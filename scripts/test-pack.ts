@@ -10,7 +10,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["core", "typescript", "cli", "solid"]
+const packages = ["core", "typescript", "openapi", "cli", "solid"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -131,7 +131,8 @@ try {
     assert.equal(prop.status, "exact")
     assert.equal(prop.value.provenance[0].source, "site/disclosure.tsx")
   `], headless)
-  install(headless, ["typescript"])
+  install(headless, ["typescript", "openapi"])
+  await cp(join(checkout, "content/api/components.openapi.json"), join(headless, "components.openapi.json"))
   await cp(join(checkout, "site/disclosure.tsx"), join(headless, "disclosure.tsx"))
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
@@ -143,6 +144,9 @@ try {
     assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
     const { entities } = componentEntities(component, { id: "component:components/disclosure" })
     assert.equal(entities.filter(entity => entity.type === "prop").length, 3)
+    const { extractOpenApi } = await import("@docs-sdk-dev/openapi")
+    const api = await extractOpenApi(read, "components.openapi.json")
+    assert.deepEqual(api.operations.map(operation => operation.operationId), ["listComponents", "getComponent", "updateComponent"])
   `], headless)
   install(headless, ["cli"])
   run(process.execPath, ["--input-type=module", "-e", `
@@ -174,7 +178,7 @@ try {
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free extraction, the operation contract, the MCP adapter and the agent guide.")
+  console.log("Packed Core, TypeScript, OpenAPI, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter and the agent guide.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

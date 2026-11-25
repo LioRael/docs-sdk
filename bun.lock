@@ -7,6 +7,7 @@
       "dependencies": {
         "@docs-sdk-dev/cli": "workspace:*",
         "@docs-sdk-dev/core": "workspace:*",
+        "@docs-sdk-dev/openapi": "workspace:*",
         "@docs-sdk-dev/solid": "workspace:*",
         "@solidjs/web": "2.0.3",
         "@ui-sdk/solid": "0.1.0-beta.16",
@@ -50,6 +51,14 @@
         "unified": "11.0.5",
       },
     },
+    "packages/openapi": {
+      "name": "@docs-sdk-dev/openapi",
+      "version": "0.0.1",
+      "dependencies": {
+        "@docs-sdk-dev/core": "0.0.1",
+        "typescript": "6.0.3",
+      },
+    },
     "packages/solid": {
       "name": "@docs-sdk-dev/solid",
       "version": "0.0.1",
@@ -79,6 +88,8 @@
     "@docs-sdk-dev/cli": ["@docs-sdk-dev/cli@workspace:packages/cli"],
 
     "@docs-sdk-dev/core": ["@docs-sdk-dev/core@workspace:packages/core"],
+
+    "@docs-sdk-dev/openapi": ["@docs-sdk-dev/openapi@workspace:packages/openapi"],
 
     "@docs-sdk-dev/solid": ["@docs-sdk-dev/solid@workspace:packages/solid"],
 

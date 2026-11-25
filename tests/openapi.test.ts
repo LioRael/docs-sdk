@@ -1,0 +1,88 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { buildSemanticIndex, createCompiler, DocsError, documentMarkdown } from "@docs-sdk-dev/core"
+import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { apiEntities, apiReference, extractOpenApi } from "../packages/openapi/src/index.ts"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const spec = "content/api/components.openapi.json"
+const files = new Map<string, string>()
+const read = async (path: string) => {
+  const text = files.get(path) ?? await readFile(path, "utf8")
+  return { text, revision: digest(text) }
+}
+
+test("extraction keeps document order, resolves local schema references and records line ranges", async () => {
+  const api = await extractOpenApi(read, spec)
+  assert.deepEqual(api.operations.map(operation => `${operation.method} ${operation.path} ${operation.operationId}`),
+    ["GET /components listComponents", "GET /components/{id} getComponent", "PUT /components/{id} updateComponent"])
+  const update = api.operations[2]!
+  assert.deepEqual(update.requestBody, { required: true, contentType: "application/json", schema: "ComponentInput" })
+  assert.deepEqual(update.responses.map(response => [response.status, response.schema ?? null]), [["200", "Component"], ["401", null]])
+  assert.deepEqual(api.operations[0]!.responses[0]!.schema, "Component[]")
+  assert.deepEqual(api.operations[0]!.parameters.map(parameter => [parameter.name, parameter.in, parameter.type, parameter.required]),
+    [["framework", "query", "string", false], ["limit", "query", "integer", false]])
+  const lines = (await readFile(spec, "utf8")).split("\n")
+  assert.match(lines[update.range.start - 1]!, /^\s*"put": \{/)
+  const input = api.schemas.find(schema => schema.name === "ComponentInput")!
+  assert.match(lines[input.fields[1]!.range.start - 1]!, /^\s*"deprecated":/)
+  assert.deepEqual(input.fields.map(field => [field.name, field.required]), [["name", true], ["deprecated", false]])
+})
+
+test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
+  const api = await extractOpenApi(read, spec)
+  const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })
+  const byId = new Map(entities.map(entity => [entity.id, entity]))
+  assert.deepEqual(byId.get("api:reference/updateComponent")!.relations!.map(relation => [relation.type, relation.target]),
+    [["requires", "schema:reference/ComponentInput"], ["references", "schema:reference/Component"]])
+  assert.deepEqual(byId.get("schema:reference/ComponentInput")!.relations!.map(relation => [relation.target, relation.order]),
+    [["field:reference/ComponentInput#name", 0], ["field:reference/ComponentInput#deprecated", 1]])
+  assert.equal(byId.get("api:reference/updateComponent")!.provenance[0]!.symbol, "PUT /components/{id}")
+})
+
+test("reference pages omit empty sections and pass the API contracts", async () => {
+  const collection = apiReference({ id: "api", scope: "reference", spec }, read)
+  const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  assert.deepEqual(documents.map(document => [document.identity.id, document.sections.map(section => section.id)]), [
+    ["list-components", ["overview", "parameters", "responses"]],
+    ["get-component", ["overview", "parameters", "responses"]],
+    ["update-component", ["overview", "parameters", "request", "responses"]],
+  ])
+  assert.match(documentMarkdown(documents[2]!), /```http\nPUT \/components\/\{id\}\n```/)
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  assert.deepEqual(diagnostics, [])
+  assert.equal(checkContracts(index, createSemanticReader(index)).status, "pass")
+})
+
+test("missing operation IDs, unsupported references and non-OpenAPI input are diagnostics", async () => {
+  const base = JSON.parse(await readFile(spec, "utf8"))
+  const cases: [string, unknown, string][] = [
+    ["no-id.json", { ...base, paths: { "/x": { get: { responses: {} } } } }, "DOCS_OPENAPI_INVALID"],
+    ["remote.json", { ...base, paths: { "/x": { get: { operationId: "x", responses: { 200: { description: "", content: {
+      "application/json": { schema: { $ref: "other.json#/X" } } } } } } } } }, "DOCS_OPENAPI_REF"],
+    ["unknown.json", { ...base, paths: { "/x": { get: { operationId: "x", responses: { 200: { description: "", content: {
+      "application/json": { schema: { $ref: "#/components/schemas/Missing" } } } } } } } } }, "DOCS_OPENAPI_REF"],
+    ["swagger.json", { swagger: "2.0" }, "DOCS_OPENAPI_INVALID"],
+  ]
+  for (const [path, value, code] of cases) {
+    files.set(path, JSON.stringify(value))
+    await assert.rejects(extractOpenApi(read, path), (error: unknown) => error instanceof DocsError && error.code === code, path)
+  }
+  files.set("spec.yaml", "openapi: 3.1.0\n")
+  await assert.rejects(extractOpenApi(read, "spec.yaml"), { code: "DOCS_OPENAPI_INVALID" })
+})
+
+test("a field without a description is a contract warning pointing at its line", async () => {
+  const base = JSON.parse(await readFile(spec, "utf8"))
+  delete base.components.schemas.ComponentInput.properties.deprecated.description
+  files.set("bare.json", JSON.stringify(base, null, 2))
+  const collection = apiReference({ id: "api", scope: "reference", spec: "bare.json" }, read)
+  const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  const { index } = buildSemanticIndex(documents, { digest })
+  const report = checkContracts(index, createSemanticReader(index))
+  assert.deepEqual(report.findings.map(finding => [finding.contract, finding.severity, finding.entity]),
+    [["field-has-description", "warning", "field:reference/ComponentInput#deprecated"]])
+  assert.ok(report.findings[0]!.evidence[0]!.range!.start > 1)
+})
