@@ -81,6 +81,15 @@ export const builtInContracts: readonly Contract[] = [
     },
   },
   {
+    id: "projection-complete", appliesTo: "section", severity: "warning",
+    description: "Every target can express the section's content. Deliberate reductions such as interactive examples are not findings.",
+    check: ({ variant }) => {
+      const losses = ((variant.data as { losses?: { severity: string; target: string; source: string; line?: number; message: string }[] }).losses ?? [])
+        .filter(loss => loss.severity === "warning")
+      return losses.length ? losses.map(loss => `${loss.target} at ${loss.source}${loss.line ? `:${loss.line}` : ""}: ${loss.message}`).join(" ") : null
+    },
+  },
+  {
     id: "prop-has-description", appliesTo: "prop", severity: "warning",
     description: "Every prop has a description in its source.",
     check: ({ entity, variant }) => {

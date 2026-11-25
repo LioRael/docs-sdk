@@ -191,7 +191,9 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
       const provenance = section.artifacts.flatMap(artifact => artifact.provenance)
       const derivedFrom = [...new Set(section.artifacts.flatMap(artifact => artifact.derivedFrom ?? []))]
       add({ id: sectionEntityId(document.identity, section.id), type: "section", context, provenance,
-        data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")) },
+        data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),
+          ...(section.artifacts.some(artifact => artifact.losses?.length)
+            ? { losses: section.artifacts.flatMap(artifact => artifact.losses ?? []) } : {}) },
         relations: derivedFrom.map(target => ({ type: "derivedFrom" as const, target })),
       }, document.key)
     }

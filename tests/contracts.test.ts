@@ -34,7 +34,9 @@ async function build(extra: { bare?: boolean; orphan?: boolean } = {}) {
 test("built-in contracts pass for components documented in locale editions", async () => {
   const { index, view } = await build()
   const report = checkContracts(index, view)
-  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5, []],
+  const sections = index.entities.filter(entity => entity.type === "section").flatMap(entity => entity.variants).length
+  // Two component rules, three props, and projection-complete on every section edition.
+  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5 + sections, []],
     "a locale-independent component is documented by the sections of any locale")
 })
 

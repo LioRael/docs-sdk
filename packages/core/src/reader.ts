@@ -1,4 +1,4 @@
-import type { Document, Identity, Provenance } from "./model.js"
+import type { Document, Identity, ProjectionLoss, Provenance } from "./model.js"
 import type { SourceRole } from "./impact.js"
 import { shardKey, variantId, type Context, type EntityVariant, type Relation, type RelationType, type SemanticEntity,
   type SemanticIndex, type SemanticPointer, type SemanticShard } from "./semantic.js"
@@ -16,6 +16,8 @@ export interface Manifest {
     provenance: Provenance[]
     markdown: string
     sections: { id: string; title?: string; markdown: string; provenance: Provenance[] }[]
+    /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
+    losses?: (ProjectionLoss & { section: string })[]
   }[]
   /** Added in M2. Absent in older builds; readers that ignore it keep working. */
   semantic?: SemanticPointer

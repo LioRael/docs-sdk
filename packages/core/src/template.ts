@@ -85,8 +85,15 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
       rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink)
       cache.set(key, rendered)
     }
+    const losses = [
+      ...rendered.losses.map(loss => ({ ...loss, source })),
+      ...("example" in content && content.example ? [{ target: "markdown" as const, kind: "interactive-example" as const,
+        severity: "info" as const, source: content.example.source,
+        message: `The interactive ${content.example.id} example appears in Markdown as its description and source only.` }] : []),
+    ]
+    const { losses: _losses, ...output } = rendered
     return {
-      ...rendered, example: "example" in content ? content.example : undefined,
+      ...output, example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...("derivedFrom" in content && content.derivedFrom?.length ? { derivedFrom: content.derivedFrom } : {}),
       provenance: [{ source, revision: loaded.revision }, assembly],
     }
