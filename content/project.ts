@@ -51,6 +51,9 @@ export const pages = [
     description: "Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.", file: "content/guides/authoring.mdx" },
 ]
 
+// The deployed site. Builds write sitemap.xml with absolute URLs under it.
+export const site = { url: "https://docs-sdk.dev" }
+
 // Documentation contracts: this reference project treats an undocumented prop as a build error.
 export const contracts = {
   "prop-has-description": { severity: "error" },

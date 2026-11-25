@@ -61,6 +61,10 @@ The build generates ten documents. The component reference uses real TypeScript 
 
 Pages and collection entries accept an optional `description`: one or two sentences for search results, link previews and the HTML `<meta name="description">`. It appears in the manifest entry and the document entity's data, and must be non-empty text when given. Migration carries Fumadocs `description` frontmatter into the generated pages.
 
+## Sitemap
+
+Export `site = { url: "https://docs.example.com" }` from `content/project.ts` and every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL fails the build and template plans with `DOCS_SITE_INVALID`. Without `site`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`.
+
 ## Read and edit
 
 ```sh
