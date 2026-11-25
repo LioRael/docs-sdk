@@ -1,10 +1,9 @@
-import { createHash } from "node:crypto"
-import { readFile, writeFile } from "node:fs/promises"
-import { join } from "node:path"
+import { createHash, randomUUID } from "node:crypto"
+import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
+import { isAbsolute, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
-import solid from "@solidjs/vite-plugin"
-import { build, type Manifest, type Plugin } from "vite"
+import type { Manifest, Plugin } from "vite"
 
 type Assets = { script: string; styles: string[] }
 type Render = (document: Document, documents: Document[], revision: string, assets: Assets) => string
@@ -29,27 +28,113 @@ function examplesPlugin(examples: readonly string[]): Plugin {
   }
 }
 
-export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = []) {
+const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
+const adapterRevision = digest(await readFile(new URL(import.meta.url)))
+
+/** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
+function modulesPlugin(modules: Set<string>): Plugin {
+  return {
+    name: "docs-sdk-modules",
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type !== "chunk") continue
+        for (const id of output.moduleIds) {
+          const file = id.split("?")[0]!
+          // node_modules is covered by the lockfile revision in the cache key; virtual modules by the example list.
+          if (isAbsolute(file) && !file.includes("/node_modules/")) modules.add(file)
+        }
+      }
+    },
+  }
+}
+
+async function unchanged(modules: Record<string, string>) {
+  for (const [file, expected] of Object.entries(modules)) {
+    const actual = await readFile(file).then(digest, () => null)
+    if (actual !== expected) return false
+  }
+  return true
+}
+
+/** Keep the newest few entries in a directory; older ones belong to sources or toolchains no longer in use. */
+async function prune(directory: string, keep: number) {
+  const entries = await Promise.all((await readdir(directory).catch(() => [] as string[])).filter(name => /^[0-9a-f]{64}$/.test(name))
+    .map(async name => ({ name, time: (await stat(join(directory, name))).mtimeMs })))
+  for (const { name } of entries.sort((left, right) => right.time - left.time).slice(keep))
+    await rm(join(directory, name), { recursive: true, force: true })
+}
+
+/** Entries under one key differ only by source contents; return the first whose recorded modules all still match. */
+async function lookup(directory: string) {
+  for (const name of await readdir(directory).catch(() => [] as string[])) {
+    if (!/^[0-9a-f]{64}$/.test(name)) continue
+    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string> }, () => null)
+    if (meta && await unchanged(meta.modules)) return join(directory, name)
+  }
+  return null
+}
+
+/**
+ * Build the Solid renderer and client bundle into `stage`. With `cache`, a previous build is reused when the toolchain
+ * revision, this adapter, the declared examples and every bundled source module are unchanged; any edit to a bundled
+ * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
+ */
+export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
+  cache?: { directory: string; toolchain: string }) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
   const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
   const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
-  await build({ ...common, plugins: [solid()], build: {
-    outDir: server, ssr: renderer, minify: false,
-  } })
+  const key = cache && digest(JSON.stringify({ format: 1, adapter: adapterRevision, toolchain: cache.toolchain, root,
+    examples: [...new Set(examples)].sort() }))
+  const slot = cache && key ? join(cache.directory, key) : undefined
+  let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
+  const found = slot ? await lookup(slot) : null
+  if (found) {
+    await cp(join(found, "server"), server, { recursive: true })
+    await cp(join(found, "public"), output, { recursive: true })
+    status = "hit"
+  } else {
+    // Vite and the Solid plugin load only on a miss; importing them costs about as much as a small build.
+    const [{ build }, { default: solid }] = await Promise.all([import("vite"), import("@solidjs/vite-plugin")])
+    const modules = new Set<string>()
+    await build({ ...common, plugins: [solid(), modulesPlugin(modules)], build: {
+      outDir: server, ssr: renderer, minify: false,
+    } })
+    await build({ ...common, plugins: [solid(), examplesPlugin(examples), modulesPlugin(modules)], build: {
+      outDir: output, manifest: true, rolldownOptions: { input: client },
+    } })
+    if (slot && cache) {
+      // Write a complete entry beside the cache, then rename it into place, so readers never see half an entry.
+      // Entries are named by their recorded sources, so reverting an edit or switching branches finds the old build.
+      const temporary = join(cache.directory, `.tmp-${randomUUID()}`)
+      try {
+        await mkdir(temporary, { recursive: true })
+        await cp(server, join(temporary, "server"), { recursive: true })
+        await cp(output, join(temporary, "public"), { recursive: true })
+        const recorded = Object.fromEntries(await Promise.all([...modules].sort().map(async file => [file, digest(await readFile(file))])))
+        await writeFile(join(temporary, "meta.json"), JSON.stringify({ modules: recorded }))
+        const entry = join(slot, digest(JSON.stringify(recorded)))
+        await mkdir(slot, { recursive: true })
+        await rm(entry, { recursive: true, force: true })
+        await rename(temporary, entry)
+        await prune(slot, 4)
+        await prune(cache.directory, 4)
+      } finally {
+        await rm(temporary, { recursive: true, force: true })
+      }
+    }
+  }
   const { htmlPage }: { htmlPage: Render } = await import(pathToFileURL(join(server, "render.js")).href)
-  await build({ ...common, plugins: [solid(), examplesPlugin(examples)], build: {
-    outDir: output, manifest: true, rolldownOptions: { input: client },
-  } })
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
-  const entry = Object.values(manifest).find(chunk => chunk.isEntry)
-  if (!entry) throw new Error("Missing Solid client entry in the Vite manifest.")
+  const clientEntry = Object.values(manifest).find(chunk => chunk.isEntry)
+  if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
 
   const styles = css ?? await readFile(new URL("../assets/style.css", import.meta.url), "utf8")
   const hash = createHash("sha256").update(styles).digest("hex").slice(0, 12)
   const style = `/assets/docs-${hash}.css`
   await writeFile(join(output, style), styles)
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
-  return { render: htmlPage, assets: { script: "/" + entry.file, styles: [style] }, examples: built }
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style] }, examples: built, cache: status }
 }

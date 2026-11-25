@@ -57,6 +57,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 - Projections never drop content silently: when a target cannot express something, record a `ProjectionLoss` on the artifact (`warning` if readers lose content, `info` for a deliberate reduction). `projection-complete` turns warnings into findings.
 - Contracts check facts in the semantic model, never style. Compare contexts by shared dimensions: a locale-independent entity is satisfied by any locale's sections. Exceptions require a reason; stale exceptions are reported.
 - Operations: an operation that changes project sources or published output has effect `write`. List every state it changes in `changes`, so the audit log and read-only callers stay correct.
+- The web build cache (`packages/solid/src/index.ts`) reuses Vite output only when every bundled source module is unchanged. If a build input is not a bundled module (a new config or virtual input), add it to the cache key, or the cache will serve stale output. `DOCS_SDK_WEB_CACHE=off` disables it.
 - MCP is an adapter over `execute`, never a separate implementation. Read-only servers expose only operations with no `changes`. Keep stdout for protocol messages; log to stderr.
 
 ### Plan/apply write model
