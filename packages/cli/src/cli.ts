@@ -12,7 +12,7 @@ const rootFlag = argv.indexOf("--root")
 const root = resolve(rootFlag === -1 ? process.cwd() : argv[rootFlag + 1] ?? ".")
 const [command, ...args] = rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
-const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact [--files] [--against <dist-dir>] [--format markdown]|check [--changed]|search <query> [context-json]|eval [dataset]|migrate fumadocs [source] [--scope s]|guide|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
+const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact [--files] [--against <dist-dir>] [--format markdown]|check [--changed]|search <query> [context-json]|eval [dataset]|migrate fumadocs [source] [--scope s] [--write <new-folder>]|guide|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
 
 /** The original commands, each a thin spelling of one operation request. */
 function legacy(): OperationRequest | null {
@@ -33,10 +33,15 @@ function legacy(): OperationRequest | null {
     case "check": return { operation: "contracts.check", input: args.includes("--changed") ? { changed: true } : {} }
     case "search": return { operation: "docs.search", input: { query: args[0] ?? "", ...(args[1] ? { context: json(args[1], {}) } : {}) } }
     case "migrate": {
-      const scope = args.indexOf("--scope")
-      const positional = args.filter((_, index) => scope === -1 || (index !== scope && index !== scope + 1))
-      return { operation: "docs.migrate", input: { from: positional[0] ?? "", ...(positional[1] ? { source: positional[1] } : {}),
-        ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }) } }
+      const flag = (name: string) => args.indexOf(name)
+      const scope = flag("--scope")
+      const write = flag("--write")
+      const flags = new Set([scope, write].filter(index => index !== -1).flatMap(index => [index, index + 1]))
+      const positional = args.filter((_, index) => !flags.has(index))
+      const input = { from: positional[0] ?? "", ...(positional[1] ? { source: positional[1] } : {}),
+        ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }) }
+      return write === -1 ? { operation: "docs.migrate", input }
+        : { operation: "docs.migrate.apply", input: { ...input, target: args[write + 1] ?? "" } }
     }
     case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
     default: return null

@@ -1,5 +1,5 @@
-import { readdir, readFile, realpath } from "node:fs/promises"
-import { isAbsolute, posix, relative, resolve } from "node:path"
+import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
+import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
 import { DocsError, inspectMdx, type MdxConstruct } from "@docs-sdk-dev/core"
 
 export interface MigrationDiagnostic {
@@ -8,6 +8,8 @@ export interface MigrationDiagnostic {
   source: string
   line?: number
   message: string
+  /** A mechanical fix the apply step makes: replace a link target on this line. */
+  fix?: { line: number; from: string; to: string }
 }
 export interface MigratedPage {
   scope: string
@@ -154,9 +156,10 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
         const [path] = url!.split(/[?#]/) as [string]
         const target = path.startsWith("/") ? path.replace(/\/$/, "") : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
         const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))
-        diagnostics.push(found
+        const to = found && posix.relative(posix.dirname(page.file), found.file)
+        diagnostics.push(found && to
           ? { code: "MIGRATE_LINK", severity: "warning", source: page.file, line: index + 1,
-            message: `Link ${url} should point to the source file: ${posix.relative(posix.dirname(page.file), found.file)}.` }
+            message: `Link ${url} should point to the source file: ${to}.`, fix: { line: index + 1, from: url!, to } }
           : { code: "MIGRATE_LINK_UNKNOWN", severity: "error", source: page.file, line: index + 1, message: `Link ${url} matches no migrated page.` })
       }
     })
@@ -179,5 +182,71 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
     redirects: pages.filter(page => page.oldUrl + "/" !== page.route).map(page => ({ from: page.oldUrl, to: page.route })),
     diagnostics: diagnostics.sort((left, right) => order[left.severity] - order[right.severity]
       || (left.source < right.source ? -1 : left.source > right.source ? 1 : (left.line ?? 0) - (right.line ?? 0))),
+  }
+}
+
+/**
+ * Write the ready pages of a migration plan into a new folder and generate the page list to import. Pages with
+ * errors are skipped, and so are pages linking to them, since they would not compile. Everything is staged under
+ * .docs-sdk and moved into place with one directory rename into a target that must not exist, so a failure leaves
+ * nothing behind and a repeat refuses instead of overwriting.
+ */
+export async function applyFumadocs(root: string, options: { source?: string; scope?: string; target: string }) {
+  const plan = await migrateFumadocs(root, options)
+  const target = posix.normalize(options.target).replace(/\/$/, "")
+  const absolute = resolve(root, target)
+  const local = relative(await realpath(root), resolve(await realpath(root), target))
+  if (!local || local.startsWith("..") || isAbsolute(local) || local.startsWith(".docs-sdk"))
+    throw new DocsError("DOCS_OPERATION_INPUT", "The target must be a new folder inside the project.", { field: "input.target" })
+  if (await lstat(absolute).then(() => true, () => false))
+    throw new DocsError("DOCS_WRITE_CONFLICT", `${target} already exists; migration writes only into a new folder.`, { source: target })
+
+  const failing = new Set(plan.diagnostics.filter(item => item.severity === "error").map(item => item.source))
+  const fixes = (file: string) => plan.diagnostics.filter(item => item.source === file && item.fix).map(item => item.fix!)
+  const linked = (file: string) => fixes(file).map(fix => posix.normalize(posix.join(posix.dirname(file), fix.to)))
+  let ready = plan.pages.filter(page => !failing.has(page.file))
+  const skipped = plan.pages.filter(page => failing.has(page.file)).map(page => ({ file: page.file, reason: "has errors" }))
+  for (let changed = true; changed;) {
+    changed = false
+    const files = new Set(ready.map(page => page.file))
+    for (const page of ready) {
+      const missing = linked(page.file).find(file => !files.has(file))
+      if (missing) {
+        skipped.push({ file: page.file, reason: `links to ${missing}, which is not migrated` })
+        ready = ready.filter(item => item !== page)
+        changed = true
+        break
+      }
+    }
+  }
+
+  const source = plan.source
+  const destination = (file: string) => posix.join(target, posix.relative(source, file))
+  await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
+  const stage = await mkdtemp(resolve(root, ".docs-sdk/migrate-"))
+  try {
+    for (const page of ready) {
+      const lines = (await readFile(resolve(root, page.file), "utf8")).split("\n")
+      for (const fix of fixes(page.file)) lines[fix.line - 1] = lines[fix.line - 1]!.replace(`](${fix.from}`, `](${fix.to}`)
+      const output = resolve(stage, posix.relative(source, page.file))
+      await mkdir(dirname(output), { recursive: true })
+      await writeFile(output, lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
+    }
+    const entries = ready.map(page => `  { scope: ${JSON.stringify(page.scope)}, id: ${JSON.stringify(page.id)}, title: ${JSON.stringify(page.title)}, file: ${JSON.stringify(destination(page.file))} },`)
+    await writeFile(resolve(stage, "pages.ts"), [
+      `// Generated by docs migrate fumadocs from ${source}. Spread migratedPages into the pages export of content/project.ts.`,
+      "export const migratedPages = [", ...entries, "]", ""].join("\n"))
+    await mkdir(dirname(absolute), { recursive: true })
+    await rename(stage, absolute)
+  } finally {
+    await rm(stage, { recursive: true, force: true })
+  }
+  const from = posix.relative("content", posix.join(target, "pages.ts"))
+  return {
+    status: "applied" as const, target,
+    written: [...ready.map(page => destination(page.file)), posix.join(target, "pages.ts")],
+    skipped,
+    next: `Add import { migratedPages } from "./${from}" to content/project.ts and spread ...migratedPages into pages, then run docs build.`,
+    redirects: plan.redirects.filter(redirect => ready.some(page => page.route === redirect.to)),
   }
 }

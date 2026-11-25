@@ -62,3 +62,42 @@ test("excluded meta.json items are skipped without an unlisted warning", async (
     await rm(folder, { recursive: true, force: true })
   }
 })
+
+test("apply writes ready pages atomically into a new folder, and the migrated project builds", async () => {
+  const { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile, readdir } = await import("node:fs/promises")
+  const { resolve } = await import("node:path")
+  const { applyFumadocs } = await import("../packages/cli/src/migrate.ts")
+  const { capture, loadProject, project } = await import("../packages/cli/src/project.ts")
+  const { publish } = await import("../packages/cli/src/web.ts")
+  const checkout = process.cwd()
+  await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(checkout, ".docs-sdk/migrate-apply-"))
+  try {
+    await Promise.all(["content", "site", "package.json", "bun.lock", "tests/fixtures/fumadocs"].map(file =>
+      cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    const result = await applyFumadocs(root, { source, target: "content/migrated" })
+    assert.deepEqual(result.written, ["content/migrated/index.mdx", "content/migrated/faq.md", "content/migrated/pages.ts"])
+    assert.deepEqual(result.skipped.map(item => [item.file.slice(source.length + 1), item.reason]), [
+      ["guides/install.mdx", "has errors"], ["guides/theming.mdx", "has errors"],
+      ["changelog.mdx", `links to ${source}/guides/install.mdx, which is not migrated`],
+    ])
+    assert.equal(await readFile(resolve(root, "content/migrated/index.mdx"), "utf8"),
+      "The toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n", "frontmatter removed")
+    assert.deepEqual((await readdir(resolve(root, ".docs-sdk"))).filter(name => name.startsWith("migrate-")), [], "no staging left")
+    await assert.rejects(applyFumadocs(root, { source, target: "content/migrated" }), { code: "DOCS_WRITE_CONFLICT" })
+
+    const definition = resolve(root, "content/project.ts")
+    const text = await readFile(definition, "utf8")
+    await writeFile(definition, `import { migratedPages } from "./migrated/pages.ts"\n${text.replace("export const pages = [", "export const pages = [\n  ...migratedPages,")}`)
+    const snapshot = await capture(root)
+    const loaded = await loadProject(root, snapshot)
+    const documents = await project(snapshot, loaded).compile()
+    assert.deepEqual(documents.filter(document => document.identity.scope === "docs").map(document => [document.route, document.title]),
+      [["/docs/index/", "Introduction"], ["/docs/faq/", "FAQ: common questions"]])
+    await publish(root, snapshot, documents, { contracts: loaded.contracts })
+    assert.match(await readFile(resolve(root, "dist/site/docs/index/index.html"), "utf8"), /Requires Node 22 or newer/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
