@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { buildSemanticIndex, createManifest, encodeSemanticShards, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, buildSourceIndex, canonicalJson, createManifest, encodeSemanticShards, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -29,8 +29,14 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
   }
 }
 
+/** Files attributed to the whole build in impact analysis. Listed whether or not they exist, since adding one matters too. */
+export const sourceRoles = {
+  "package.json": "toolchain", "bun.lock": "toolchain", "package-lock.json": "toolchain",
+  "content/project.ts": "project", "site/style.css": "projection",
+} as const
+
 export async function writeOutputs(output: string, documents: Document[], revision: string,
-  web: WebBuild) {
+  web: WebBuild, snapshot?: Snapshot) {
   const manifest = createManifest(documents, revision)
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
@@ -39,6 +45,10 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   }
   const semantic = encodeSemanticShards(index, { digest })
   manifest.semantic = semantic.pointer
+  const dependencies = canonicalJson(buildSourceIndex(index))
+  manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
+  if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, roles: { ...sourceRoles },
+    toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
   async function write(file: string, contents: string) {
     const target = join(output, file)
     await mkdir(dirname(target), { recursive: true })
@@ -64,6 +74,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   }
   await write("index.html", html.get(documents[0]!.key)!)
   for (const file of semantic.files) await write(file.path, file.text + "\n")
+  await write("dependencies.json", dependencies + "\n")
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
@@ -73,7 +84,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 export async function publish(root: string, snapshot: Snapshot, documents: Document[]) {
   const revision = digest(JSON.stringify([snapshot.revision, documents]))
   await withWeb(root, snapshot, documents, async web => {
-    await writeOutputs(web.output, documents, revision, web)
+    await writeOutputs(web.output, documents, revision, web, snapshot)
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
     const versions = join(dist, "revisions")
@@ -91,6 +102,12 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     } finally {
       await rm(next, { force: true })
     }
+    // The complete file map stays in host state: impact analysis needs it, published sites should not list every file.
+    const state = resolve(root, ".docs-sdk/snapshot.json")
+    const temporary = `${state}-${process.pid}-${Date.now()}`
+    await writeFile(temporary, JSON.stringify({ schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
+      files: Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision])) }) + "\n")
+    await rename(temporary, state)
   })
   return { buildRevision: revision, documents: documents.length, directory: "dist/site" }
 }

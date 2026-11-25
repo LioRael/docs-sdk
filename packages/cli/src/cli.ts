@@ -5,6 +5,7 @@ import { DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
+import { impact } from "./impact.js"
 import { publish } from "./web.js"
 
 const root = process.cwd()
@@ -53,7 +54,8 @@ async function main() {
       const result = await reader.trace(args[0] ?? "", JSON.parse(args[1] ?? "{}"))
       return { id: args[0] ?? "", ...result, shardsRead: reader.loaded().length }
     }
-    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace>")
+    case "impact": return impact(root)
+    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact>")
   }
 }
 try {

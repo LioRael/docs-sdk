@@ -1,0 +1,77 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { buildSemanticIndex, createCompiler, type FileChange, type SourceRole } from "@docs-sdk-dev/core"
+import { analyzeImpact, buildSourceIndex, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { componentReference } from "../packages/solid/src/component-reference.ts"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const read = async (path: string) => {
+  const text = await readFile(path, "utf8")
+  return { text, revision: digest(text) }
+}
+const data = { source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
+  summary: "Reveal content.", accessibility: "Keyboard operable." }
+const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts",
+  templateConfig: "content/templates/components.json", entries: [
+    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data },
+    { id: "disclosure", title: "Disclosure (fr)", dimensions: { version: "v1", locale: "fr" }, data,
+      sections: { props: { before: { file: "content/notes/disclosure-fr.md" } } } },
+    { id: "callout", title: "Callout", dimensions: { version: "v1", locale: "en" }, data: { ...data, source: "site/card.tsx",
+      export: "Callout", example: "site/examples/callout.tsx" } },
+  ] }, read)
+const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+const { index } = buildSemanticIndex(documents, { digest })
+const sources = buildSourceIndex(index)
+const roles: Record<string, SourceRole> = { "bun.lock": "toolchain", "content/project.ts": "project", "site/style.css": "projection" }
+const analyze = (...changes: FileChange[]) =>
+  analyzeImpact({ changes, sources, roles, semantic: createSemanticReader(index) })
+
+test("the source index names each file's dependent variants", () => {
+  assert.ok(sources.sources["site/disclosure.tsx"]!.variants.includes("component:components/disclosure@version=v1"))
+  assert.deepEqual(sources.sources["content/notes/disclosure-fr.md"]!.variants, ["section:components/disclosure#props@locale=fr,version=v1"])
+  assert.ok(sources.sources["site/disclosure.tsx"]!.revisions.length === 1)
+})
+
+test("a component source change reaches every edition that documents it, and nothing else", async () => {
+  const report = await analyze({ path: "site/disclosure.tsx", change: "modified" })
+  assert.equal(report.coverage, "complete")
+  assert.equal(report.recommendation, "rebuild-affected")
+  assert.deepEqual(report.documents.map(document => document.variant), [
+    "document:components/disclosure@locale=en,version=v1", "document:components/disclosure@locale=fr,version=v1"])
+  assert.deepEqual(report.documents[0]!.sections, ["accessibility", "overview", "props", "source", "usage"],
+    "every section generated from the component or its symbol; examples come from another file")
+  assert.deepEqual(report.documents[0]!.causes, ["site/disclosure.tsx"])
+  assert.deepEqual(Object.keys(report.entities), ["component", "prop", "symbol"])
+  assert.ok(report.entities.prop!.every(id => id.startsWith("prop:components/disclosure#")))
+})
+
+test("an edition-specific fragment affects only that edition", async () => {
+  const report = await analyze({ path: "content/notes/disclosure-fr.md", change: "modified" })
+  assert.deepEqual(report.documents.map(document => [document.variant, document.sections]),
+    [["document:components/disclosure@locale=fr,version=v1", ["props"]]])
+  assert.deepEqual(report.entities, {})
+})
+
+test("shared configuration affects all bound pages; a removed dependency still names its dependants", async () => {
+  const config = await analyze({ path: "content/templates/components.json", change: "modified" })
+  assert.equal(config.documents.length, 3)
+  const removed = await analyze({ path: "site/examples/callout.tsx", change: "removed" })
+  assert.deepEqual(removed.documents.map(document => [document.entity, document.sections]),
+    [["document:components/callout", ["examples", "preview"]]])
+  assert.equal(removed.changes[0]!.attribution, "dependants")
+})
+
+test("unattributable changes are conservative, unrelated files report no dependants", async () => {
+  const none = await analyze({ path: "README.md", change: "modified" }, { path: "notes/new.md", change: "added" })
+  assert.deepEqual([none.coverage, none.recommendation, none.documents.length], ["complete", "none", 0])
+  assert.deepEqual(none.changes.map(change => change.attribution), ["no-dependants", "no-dependants"])
+  for (const [path, attribution] of [["content/helpers.ts", "unknown-effect"], ["content/project.ts", "project"],
+    ["bun.lock", "toolchain"]] as const) {
+    const report = await analyze({ path, change: path === "content/helpers.ts" ? "added" : "modified" })
+    assert.deepEqual([report.coverage, report.recommendation, report.changes[0]!.attribution], ["conservative", "rebuild-all", attribution], path)
+  }
+  const style = await analyze({ path: "site/style.css", change: "modified" })
+  assert.deepEqual([style.coverage, style.recommendation, style.documents.length], ["complete", "rebuild-affected", 0])
+})

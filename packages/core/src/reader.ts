@@ -1,4 +1,5 @@
 import type { Document, Identity, Provenance } from "./model.js"
+import type { SourceRole } from "./impact.js"
 import { shardKey, variantId, type Context, type EntityVariant, type Relation, type RelationType, type SemanticEntity,
   type SemanticIndex, type SemanticPointer, type SemanticShard } from "./semantic.js"
 
@@ -18,6 +19,13 @@ export interface Manifest {
   }[]
   /** Added in M2. Absent in older builds; readers that ignore it keep working. */
   semantic?: SemanticPointer
+  /**
+   * Added in M3. The project snapshot the build was made from. `toolchain` is the lockfile revision; `roles` names
+   * files whose change is attributed to the whole build rather than to entities.
+   */
+  snapshot?: { schemaVersion: 1; revision: string; toolchain?: string; roles: Record<string, SourceRole> }
+  /** Added in M3. Source path → dependent entity variants, for impact analysis. */
+  dependencies?: { path: string; revision: string }
 }
 
 export function documentKey(identity: Identity) {
@@ -203,3 +211,4 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
 }
 
 export * from "./navigation.js"
+export * from "./impact.js"

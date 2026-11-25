@@ -78,7 +78,7 @@ export async function plan(root: string, request: Request) {
         before: document.sections.map(section => section.id), after: updated.sections.map(section => section.id) }
     })
     await withWeb(root, snapshot, after, async web => {
-      await writeOutputs(web.output, after, digest(candidate), web)
+      await writeOutputs(web.output, after, digest(candidate), web, snapshot)
     })
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")

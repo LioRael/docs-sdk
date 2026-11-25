@@ -5,6 +5,7 @@ import { resolve } from "node:path"
 import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
+import { impact } from "../packages/cli/src/impact.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
@@ -65,6 +66,24 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const full = await semantic.loadAll()
     assert.equal(full.entities.length, manifest.semantic!.entities)
     assert.equal(full.relations.length, manifest.semantic!.relations)
+
+    const manifestBytes = await readFile(resolve(output, "manifest.json"), "utf8")
+    const again = await capture(fixture)
+    const rebuilt = await publish(fixture, again, await project(again, await loadProject(fixture, again)).compile())
+    assert.equal(rebuilt.buildRevision, manifest.buildRevision, "unchanged inputs reproduce the build revision")
+    assert.equal(await readFile(resolve(fixture, "dist/site/manifest.json"), "utf8"), manifestBytes)
+    assert.equal(manifest.snapshot!.revision, snapshot.revision)
+
+    assert.deepEqual((await impact(fixture)).recommendation, "none")
+    const component = resolve(fixture, "site/disclosure.tsx")
+    await writeFile(component, (await readFile(component, "utf8")).replace("defaultOpen?: boolean",
+      "defaultOpen?: boolean\n  /** Called when the disclosure opens or closes. */\n  onToggle?: (open: boolean) => void"))
+    const report = await impact(fixture)
+    assert.deepEqual([report.coverage, report.recommendation], ["complete", "rebuild-affected"])
+    assert.deepEqual(report.changes.map(change => [change.path, change.attribution]), [["site/disclosure.tsx", "dependants"]])
+    assert.deepEqual(report.documents.map(document => document.route),
+      ["/components/edition/locale=en/version=v1/disclosure/", "/components/edition/locale=fr/version=v1/disclosure/"])
+    assert.ok(report.shardsRead <= 3, `impact read ${report.shardsRead} shards`)
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }
