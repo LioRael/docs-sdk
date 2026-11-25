@@ -215,9 +215,10 @@ bun run build
 bunx playwright install chromium
 bun run test:browser
 bun run bench 1000
+bun run bench:site 100 1000
 ```
 
-The benchmark reports Core compile time, warm fragment-cache reorder time, semantic index build, shard and query time, impact analysis time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
+`bench:site` copies the sample project, adds generated Markdown pages, and times each phase of a real build: capture, project load, compile, Vite builds, rendering with indexes and writes, and a full publish. At 1,000 generated pages on an Apple M2 Pro (10 cores, 16 GB, Node 26), a full publish took 1.7–2.3 s after writes were batched and navigation grouped once per build, down from 4.0–5.9 s; runs vary with machine load, so compare ranges. The `bench` script reports Core compile time, warm fragment-cache reorder time, semantic index build, shard and query time, impact analysis time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
 
 ## Implementation scope
 

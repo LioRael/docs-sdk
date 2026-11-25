@@ -26,6 +26,7 @@ bunx playwright install chromium
 bun run test:browser           # Playwright (tests/*.spec.ts), needs a prior build
 bun run test:pack              # pack and install the npm tarballs in scratch projects
 bun run bench 1000
+bun run bench:site 100 1000      # phased real-build timings with generated pages
 ```
 
 Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test by name: add `--test-name-pattern "<name>"`. Single browser spec: `bunx playwright test tests/site.spec.ts -g "<name>"`.

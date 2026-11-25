@@ -33,25 +33,47 @@ export const editionLabel = (dimensions: Record<string, string>) =>
  */
 export function buildNavigation(documents: readonly NavigableDocument[], current: NavigableDocument,
   options: { labels?: Record<string, string> } = {}): Navigation {
-  const entityKey = (document: NavigableDocument) => `document:${document.identity.scope}/${document.identity.id}`
-  const shared = (document: NavigableDocument) => Object.entries(document.identity.dimensions)
-    .filter(([key, value]) => current.identity.dimensions[key] === value).length
-  const entities = new Map<string, NavigableDocument[]>()
-  for (const document of documents) entities.set(entityKey(document), [...entities.get(entityKey(document)) ?? [], document])
+  return createNavigation(documents, options).for(current)
+}
 
-  const groups = new Map<string, NavigationGroup>()
-  for (const [entity, editions] of entities) {
-    const target = editions.find(document => document.key === current.key)
-      ?? editions.reduce((best, document) => shared(document) > shared(best) ? document : best)
-    const scope = target.identity.scope
-    let group = groups.get(scope)
-    if (!group) groups.set(scope, group = { scope, label: options.labels?.[scope] ?? scopeLabel(scope), items: [] })
-    group.items.push({ entity, title: target.title, route: target.route, current: entity === entityKey(current) })
+const entityKey = (document: NavigableDocument) => `document:${document.identity.scope}/${document.identity.id}`
+
+/**
+ * Group the documents once, then compute each page's navigation from the groups. A site renders navigation for every
+ * page, so regrouping per page made a build quadratic in the number of documents.
+ */
+export function createNavigation(documents: readonly NavigableDocument[], options: { labels?: Record<string, string> } = {}) {
+  const entities = new Map<string, NavigableDocument[]>()
+  for (const document of documents) {
+    const key = entityKey(document)
+    const editions = entities.get(key)
+    if (editions) editions.push(document)
+    else entities.set(key, [document])
   }
-  const editions = entities.get(entityKey(current)) ?? [current]
+  const order = [...entities]
   return {
-    groups: [...groups.values()],
-    editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
-      dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
+    for(current: NavigableDocument): Navigation {
+      const currentEntity = entityKey(current)
+      const shared = (document: NavigableDocument) => {
+        let count = 0
+        for (const key in document.identity.dimensions) if (current.identity.dimensions[key] === document.identity.dimensions[key]) count++
+        return count
+      }
+      const groups = new Map<string, NavigationGroup>()
+      for (const [entity, editions] of order) {
+        const target = editions.length === 1 ? editions[0]! : editions.find(document => document.key === current.key)
+          ?? editions.reduce((best, document) => shared(document) > shared(best) ? document : best)
+        const scope = target.identity.scope
+        let group = groups.get(scope)
+        if (!group) groups.set(scope, group = { scope, label: options.labels?.[scope] ?? scopeLabel(scope), items: [] })
+        group.items.push({ entity, title: target.title, route: target.route, current: entity === currentEntity })
+      }
+      const editions = entities.get(currentEntity) ?? [current]
+      return {
+        groups: [...groups.values()],
+        editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
+          dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
+      }
+    },
   }
 }

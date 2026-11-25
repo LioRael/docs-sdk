@@ -61,11 +61,21 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, roles: { ...sourceRoles },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
+  // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
+  // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
+  // would make memory grow with the site.
+  const directories = new Map<string, Promise<unknown>>()
+  const inFlight = new Set<Promise<void>>()
   async function write(file: string, contents: string) {
     const target = join(output, file)
-    await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, contents)
+    const directory = dirname(target)
+    let ready = directories.get(directory)
+    if (!ready) directories.set(directory, ready = mkdir(directory, { recursive: true }))
+    const task: Promise<void> = ready.then(() => writeFile(target, contents)).finally(() => { inFlight.delete(task) })
+    inFlight.add(task)
+    if (inFlight.size >= 32) await Promise.race(inFlight)
   }
+  async function flush() { await Promise.all(inFlight) }
   const html = new Map<string, string>()
   for (const [index, document] of documents.entries()) {
     for (const section of document.sections) {
@@ -93,6 +103,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
+  await flush()
   return html
 }
 
