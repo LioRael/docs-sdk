@@ -145,6 +145,16 @@ Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and c
 
 Every build records what each target could not express, instead of losing it silently. Raw HTML in Markdown content (`<details>`, an inline `<br>`) stays in the Markdown output but the web sanitizer removes it, so it is a `warning` loss for `web` with its source line. An interactive example appears in Markdown as its description and source only, an `info` loss for `markdown`. Losses appear in the section's semantic data, in each manifest document entry (`losses`, with the section) and, for warnings, as `projection-complete` contract findings, so the usual severities, reasoned exceptions and `check --changed` apply. The sample site has three `info` losses (its interactive previews) and no warnings.
 
+## Migrate from Fumadocs
+
+`docs migrate fumadocs [source] [--scope docs]` (operation `docs.migrate`, MCP `docs_migrate`) compiles a Fumadocs content folder (default `content/docs`) into a migration plan without writing anything:
+
+- **pages** in Fumadocs navigation order from each folder's `meta.json`, including `---Section---` separators, `...rest` and `!excluded` items, each with a stable scope and ID, title, original URL, new route and the line where its body starts after frontmatter;
+- **redirects** for every URL that changes, such as `/docs` to `/docs/index/`;
+- **diagnostics** with file and line for everything that does not carry over: each MDX component without a projection (`<Tabs>`, `<Steps>`, a `<Callout>` with attributes), imports and expressions, frontmatter that is not plain `key: value`, fields with no Docs SDK equivalent yet, links that need to name the source file (with the proposed target), unknown links, unlisted pages and duplicate IDs.
+
+`inspectMdx` in Core reports MDX constructs with the same rule compilation uses, so the plan cannot promise a page will compile when it will not. A sample plan for `tests/fixtures/fumadocs` maps five pages, one redirect, and eight MDX errors in two pages. Writing the migrated files is a later step: it changes many files at once, which the single-file write model does not cover yet.
+
 ## Documentation contracts
 
 Contracts are checkable promises about the documentation, evaluated against the semantic model. Each finding names the rule, the entity variant and the source evidence (file, revision and line).

@@ -1,0 +1,183 @@
+import { readdir, readFile, realpath } from "node:fs/promises"
+import { isAbsolute, posix, relative, resolve } from "node:path"
+import { DocsError, inspectMdx, type MdxConstruct } from "@docs-sdk-dev/core"
+
+export interface MigrationDiagnostic {
+  code: string
+  severity: "error" | "warning" | "info"
+  source: string
+  line?: number
+  message: string
+}
+export interface MigratedPage {
+  scope: string
+  id: string
+  title: string
+  file: string
+  /** Line where the content starts after frontmatter; the Docs SDK page should read from here. */
+  bodyLine: number
+  oldUrl: string
+  route: string
+  group: string
+  constructs: MdxConstruct[]
+}
+
+const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^[-.]+|[-.]+$/g, "") || "page"
+
+/**
+ * Read only plain `key: value` frontmatter, with optional quotes. Anything else (lists, nesting, multi-line values)
+ * is reported and dropped rather than guessed, since parsing YAML properly needs a parser this host does not ship.
+ */
+function frontmatter(text: string, source: string, diagnostics: MigrationDiagnostic[]) {
+  const lines = text.split("\n")
+  if (lines[0]?.trim() !== "---") return { fields: {} as Record<string, string>, bodyLine: 1 }
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
+  if (end === -1) {
+    diagnostics.push({ code: "MIGRATE_FRONTMATTER", severity: "error", source, line: 1, message: "Frontmatter is not closed with ---." })
+    return { fields: {}, bodyLine: 1 }
+  }
+  const fields: Record<string, string> = {}
+  for (let index = 1; index < end; index++) {
+    const line = lines[index]!
+    if (!line.trim() || line.trim().startsWith("#")) continue
+    const match = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line)
+    const value = match?.[2]?.trim() ?? ""
+    if (!match || !value || /^[[{|>&*!]/.test(value) || /^\s/.test(line)) {
+      diagnostics.push({ code: "MIGRATE_FRONTMATTER", severity: "warning", source, line: index + 1,
+        message: `Frontmatter line ${JSON.stringify(line.trim())} is not a plain key: value and was not carried over.` })
+      continue
+    }
+    fields[match[1]!] = /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value
+  }
+  return { fields, bodyLine: end + 2 }
+}
+
+type Meta = { title?: string; pages?: string[] }
+
+/**
+ * Compile a Fumadocs content folder into a Docs SDK migration plan: pages with stable IDs and routes in Fumadocs
+ * navigation order, a redirect for every URL that changes, and a located diagnostic for everything that does not
+ * carry over as-is. It writes nothing.
+ */
+export async function migrateFumadocs(root: string, options: { source?: string; scope?: string } = {}) {
+  const source = options.source ?? "content/docs"
+  const base = options.scope ?? "docs"
+  const directory = resolve(root, source)
+  const local = relative(await realpath(root), await realpath(directory).catch(() => {
+    throw new DocsError("DOCS_SOURCE_MISSING", `No Fumadocs content at ${source}.`, { source })
+  }))
+  if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The source must be inside the project.", { field: "input.source" })
+  if (!base.split("/").every(part => identifier.test(part))) throw new DocsError("DOCS_OPERATION_INPUT", `Invalid scope ${base}.`, { field: "input.scope" })
+
+  const diagnostics: MigrationDiagnostic[] = []
+  const pages: MigratedPage[] = []
+  const project = (path: string) => posix.join(source, path)
+
+  async function folder(path: string, group: string) {
+    const entries = await readdir(resolve(directory, path), { withFileTypes: true })
+    const names = new Map<string, "page" | "folder">()
+    for (const entry of entries) {
+      if (entry.isDirectory()) names.set(entry.name, "folder")
+      else if (/\.mdx?$/.test(entry.name)) names.set(entry.name.replace(/\.mdx?$/, ""), "page")
+    }
+    let meta: Meta = {}
+    const metaFile = posix.join(path, "meta.json")
+    if (entries.some(entry => entry.name === "meta.json")) {
+      try { meta = JSON.parse(await readFile(resolve(directory, metaFile), "utf8")) } catch (error) {
+        diagnostics.push({ code: "MIGRATE_META", severity: "error", source: project(metaFile), message: `meta.json is not valid JSON: ${(error as Error).message}` })
+      }
+    }
+    // Fumadocs orders by meta.json `pages`; "...rest" places the unlisted items, alphabetically.
+    const order: { name: string; group: string }[] = []
+    const listed = new Set<string>()
+    let current = meta.title && path ? meta.title : group
+    const rest = () => [...names.keys()].filter(name => !listed.has(name)).sort().map(name => ({ name, group: current }))
+    for (const item of meta.pages ?? ["...rest"]) {
+      const separator = /^---(.*)---$/.exec(item)
+      if (separator) { current = separator[1]!.trim() || current; continue }
+      if (item === "...rest") { const remaining = rest(); remaining.forEach(entry => listed.add(entry.name)); order.push(...remaining); continue }
+      if (item.startsWith("!")) { listed.add(item.slice(1)); continue }
+      if (/^\[.*\]\(.*\)$/.test(item)) {
+        diagnostics.push({ code: "MIGRATE_META_LINK", severity: "warning", source: project(metaFile),
+          message: `Navigation link ${item} has no Docs SDK equivalent yet and was not carried over.` })
+        continue
+      }
+      if (!names.has(item)) {
+        diagnostics.push({ code: "MIGRATE_META_UNKNOWN", severity: "warning", source: project(metaFile), message: `meta.json lists ${item}, which does not exist.` })
+        continue
+      }
+      listed.add(item)
+      order.push({ name: item, group: current })
+    }
+    for (const name of names.keys()) if (!listed.has(name)) diagnostics.push({ code: "MIGRATE_UNLISTED", severity: "info",
+      source: project(posix.join(path, names.get(name) === "folder" ? name
+        : entries.find(entry => entry.isFile() && entry.name.replace(/\.mdx?$/, "") === name)!.name)),
+      message: `${name} is not in ${project(metaFile)}, so Fumadocs hides it from navigation; it is not migrated.` })
+
+    for (const { name, group: section } of order) {
+      if (names.get(name) === "folder") { await folder(posix.join(path, name), section); continue }
+      const file = entries.find(entry => entry.isFile() && entry.name.replace(/\.mdx?$/, "") === name)!.name
+      const relativeFile = posix.join(path, file)
+      const text = await readFile(resolve(directory, relativeFile), "utf8")
+      const sourceFile = project(relativeFile)
+      const { fields, bodyLine } = frontmatter(text, sourceFile, diagnostics)
+      for (const key of Object.keys(fields)) if (key !== "title") diagnostics.push({ code: "MIGRATE_FIELD_DROPPED", severity: "info",
+        source: sourceFile, message: `Frontmatter ${key} has no Docs SDK page field yet and is not carried over.` })
+      const title = fields.title ?? name
+      if (!fields.title) diagnostics.push({ code: "MIGRATE_TITLE", severity: "warning", source: sourceFile, line: 1,
+        message: `No title in frontmatter; using ${JSON.stringify(name)}.` })
+      const scope = [base, ...path.split("/").filter(Boolean).map(slug)].join("/")
+      const id = slug(name)
+      if (id !== name) diagnostics.push({ code: "MIGRATE_RENAMED", severity: "info", source: sourceFile,
+        message: `${name} becomes the ID ${id}, since Docs SDK IDs are lowercase letters, digits, dots and dashes.` })
+      const oldUrl = "/" + [base, ...path.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
+      const body = text.split("\n").slice(bodyLine - 1).join("\n")
+      const constructs = file.endsWith(".mdx") ? inspectMdx(body, { lineOffset: bodyLine - 1 }) : []
+      for (const construct of constructs.filter(item => !item.supported)) diagnostics.push({ code: "MIGRATE_MDX", severity: "error",
+        source: sourceFile, line: construct.line, message: construct.kind === "jsx"
+          ? `<${construct.name}> has no Docs SDK projection. Rewrite it as Markdown or register a semantic component.`
+          : `${construct.kind === "esm" ? "Import or export" : "Expression"} ${JSON.stringify(construct.name)} cannot run in Docs SDK content. Remove it.` })
+      pages.push({ scope, id, title, file: sourceFile, bodyLine, oldUrl, route: `/${scope}/${id}/`, group: section, constructs })
+    }
+  }
+  await folder("", "Docs")
+
+  // Fumadocs links omit extensions and may be relative to the page URL; Docs SDK links name the source file.
+  const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
+  for (const page of pages) {
+    const text = (await readFile(resolve(root, page.file), "utf8")).split("\n")
+    text.forEach((line, index) => {
+      if (index + 1 < page.bodyLine) return
+      for (const [, url] of line.matchAll(/\]\(([^)\s]+)\)/g)) {
+        if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(url!)) continue
+        const [path] = url!.split(/[?#]/) as [string]
+        const target = path.startsWith("/") ? path.replace(/\/$/, "") : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
+        const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))
+        diagnostics.push(found
+          ? { code: "MIGRATE_LINK", severity: "warning", source: page.file, line: index + 1,
+            message: `Link ${url} should point to the source file: ${posix.relative(posix.dirname(page.file), found.file)}.` }
+          : { code: "MIGRATE_LINK_UNKNOWN", severity: "error", source: page.file, line: index + 1, message: `Link ${url} matches no migrated page.` })
+      }
+    })
+  }
+
+  const ids = new Map<string, string>()
+  for (const page of pages) {
+    const key = `${page.scope}/${page.id}`
+    if (ids.has(key)) diagnostics.push({ code: "MIGRATE_DUPLICATE", severity: "error", source: page.file,
+      message: `${page.file} and ${ids.get(key)} both become ${key}.` })
+    else ids.set(key, page.file)
+  }
+  const needsWork = new Set(diagnostics.filter(item => item.severity === "error").map(item => item.source))
+  const order = { error: 0, warning: 1, info: 2 }
+  return {
+    from: "fumadocs" as const, source,
+    summary: { pages: pages.length, ready: pages.filter(page => !needsWork.has(page.file)).length, needsWork: pages.filter(page => needsWork.has(page.file)).length,
+      errors: diagnostics.filter(item => item.severity === "error").length, warnings: diagnostics.filter(item => item.severity === "warning").length },
+    pages,
+    redirects: pages.filter(page => page.oldUrl + "/" !== page.route).map(page => ({ from: page.oldUrl, to: page.route })),
+    diagnostics: diagnostics.sort((left, right) => order[left.severity] - order[right.severity]
+      || (left.source < right.source ? -1 : left.source > right.source ? 1 : (left.line ?? 0) - (right.line ?? 0))),
+  }
+}
