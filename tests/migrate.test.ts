@@ -112,3 +112,29 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("links come from the syntax tree: code is ignored and reference definitions are fixed on apply", async () => {
+  const { mkdir, mkdtemp, readFile, rm, writeFile } = await import("node:fs/promises")
+  const { join, relative } = await import("node:path")
+  const { applyFumadocs } = await import("../packages/cli/src/migrate.ts")
+  await mkdir(".docs-sdk", { recursive: true })
+  const folder = await mkdtemp(join(process.cwd(), ".docs-sdk/migrate-links-"))
+  const output = join(process.cwd(), `.migrate-links-out-${process.pid}`)
+  try {
+    await writeFile(join(folder, "a.md"), "---\ntitle: A\n---\n\nRead the [guide][g] or [B](./b).\n\n```md\nSee [old](./missing) here.\n```\n\n[g]: ./b\n")
+    await writeFile(join(folder, "b.md"), "---\ntitle: B\n---\n\nTarget.\n")
+    const source = relative(process.cwd(), folder)
+    const plan = await migrateFumadocs(process.cwd(), { source, scope: "links" })
+    assert.deepEqual(plan.diagnostics.map(item => [item.code, item.line]), [["MIGRATE_LINK", 5], ["MIGRATE_LINK", 11]],
+      "the inline link and the definition; the link in the code block is not reported")
+    const result = await applyFumadocs(process.cwd(), { source, scope: "links", target: relative(process.cwd(), output) })
+    assert.deepEqual(result.skipped, [])
+    const written = await readFile(join(output, "a.md"), "utf8")
+    assert.match(written, /\[B\]\(b\.md\)/)
+    assert.match(written, /^\[g\]: b\.md$/m)
+    assert.match(written, /See \[old\]\(\.\/missing\) here\./, "code is untouched")
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+    await rm(output, { recursive: true, force: true })
+  }
+})

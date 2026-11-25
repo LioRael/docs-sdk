@@ -179,6 +179,21 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
   return constructs
 }
 
+/**
+ * Links and link definitions in Markdown or MDX, from the syntax tree, so text inside code is never mistaken for a
+ * link. Lines account for `lineOffset`, such as removed frontmatter.
+ */
+export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number } = {}) {
+  const links: { url: string; line?: number }[] = []
+  function visit(node: { type: string; url?: string; children?: unknown; position?: { start: { line: number } } }) {
+    if ((node.type === "link" || node.type === "definition") && node.url !== undefined)
+      links.push({ url: node.url, line: node.position ? node.position.start.line + (options.lineOffset ?? 0) : undefined })
+    if (Array.isArray(node.children)) node.children.forEach(visit)
+  }
+  visit((options.mdx ? mdx : parser).parse(text) as never)
+  return links
+}
+
 export type ResolveLink = (source: string, url: string) => string
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
   const isMdx = source.endsWith(".mdx")

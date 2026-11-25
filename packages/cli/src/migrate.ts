@@ -1,6 +1,6 @@
 import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
-import { DocsError, inspectMdx, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
+import { DocsError, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
 export interface MigrationDiagnostic {
   code: string
@@ -162,21 +162,19 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
   // Fumadocs links omit extensions and may be relative to the page URL; Docs SDK links name the source file.
   const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
   for (const page of pages) {
-    const text = (await readFile(resolve(root, page.file), "utf8")).split("\n")
-    text.forEach((line, index) => {
-      if (index + 1 < page.bodyLine) return
-      for (const [, url] of line.matchAll(/\]\(([^)\s]+)\)/g)) {
-        if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(url!)) continue
-        const [path] = url!.split(/[?#]/) as [string]
-        const target = path.startsWith("/") ? path.replace(/\/$/, "") : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
-        const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))
-        const to = found && posix.relative(posix.dirname(page.file), found.file)
-        diagnostics.push(found && to
-          ? { code: "MIGRATE_LINK", severity: "warning", source: page.file, line: index + 1,
-            message: `Link ${url} should point to the source file: ${to}.`, fix: { line: index + 1, from: url!, to } }
-          : { code: "MIGRATE_LINK_UNKNOWN", severity: "error", source: page.file, line: index + 1, message: `Link ${url} matches no migrated page.` })
-      }
-    })
+    const body = (await readFile(resolve(root, page.file), "utf8")).split("\n").slice(page.bodyLine - 1).join("\n")
+    for (const { url, line } of markdownLinks(body, { mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
+      const index = (line ?? page.bodyLine) - 1
+      if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(url)) continue
+      const [path] = url.split(/[?#]/) as [string]
+      const target = path.startsWith("/") ? path.replace(/\/$/, "") : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
+      const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))
+      const to = found && posix.relative(posix.dirname(page.file), found.file)
+      diagnostics.push(found && to
+        ? { code: "MIGRATE_LINK", severity: "warning", source: page.file, line: index + 1,
+          message: `Link ${url} should point to the source file: ${to}.`, fix: { line: index + 1, from: url, to } }
+        : { code: "MIGRATE_LINK_UNKNOWN", severity: "error", source: page.file, line: index + 1, message: `Link ${url} matches no migrated page.` })
+    }
   }
 
   const ids = new Map<string, string>()
@@ -243,8 +241,11 @@ export async function applyFumadocs(root: string, options: { source?: string; sc
     for (const page of ready) {
       const lines = (await readFile(resolve(root, page.file), "utf8")).split("\n")
       // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target.
-      for (const fix of fixes(page.file)) lines[fix.line - 1] = lines[fix.line - 1] === fix.from ? fix.to
-        : lines[fix.line - 1]!.replace(`](${fix.from}`, `](${fix.to}`)
+      for (const fix of fixes(page.file)) {
+        const line = lines[fix.line - 1]!
+        lines[fix.line - 1] = line === fix.from ? fix.to : line.includes(`](${fix.from}`)
+          ? line.replace(`](${fix.from}`, `](${fix.to}`) : line.replace(`]: ${fix.from}`, `]: ${fix.to}`)
+      }
       const output = resolve(stage, posix.relative(source, page.file))
       await mkdir(dirname(output), { recursive: true })
       await writeFile(output, lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
