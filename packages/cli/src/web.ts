@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { createManifest, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, canonicalJson, createManifest, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -30,6 +30,14 @@ export async function withWeb(root: string, snapshot: Snapshot,
 export async function writeOutputs(output: string, documents: Document[], revision: string,
   web: WebBuild) {
   const manifest = createManifest(documents, revision)
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  if (diagnostics.length) {
+    const [first] = diagnostics
+    throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
+  }
+  const semantic = canonicalJson(index)
+  manifest.semantic = { schemaVersion: 1, index: "semantic.json", revision: digest(semantic),
+    entities: index.entities.length, relations: index.relations.length }
   async function write(file: string, contents: string) {
     const target = join(output, file)
     await mkdir(dirname(target), { recursive: true })
@@ -54,6 +62,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       await write(listed.sections[position]!.markdown, sectionMarkdown(section))
   }
   await write("index.html", html.get(documents[0]!.key)!)
+  await write("semantic.json", semantic + "\n")
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))

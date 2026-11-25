@@ -71,7 +71,29 @@ bun run build
 
 The proposed move changes two editions. The report identifies the pages with custom ordering and replacement body. Plans validate candidate output and save exact candidate bytes. Apply checks the captured project revision and target bytes under a cooperative lock, then replaces the JSON atomically. A repeat apply reports the candidate already current. Rebuild publishes the source change separately.
 
-Use `createReader(manifest, readText)` to consume artifacts in a CLI, application or agent service. `reader.read(identity, sectionId)` loads only the selected artifact and returns `null` when the edition or section is absent.
+Use `createReader(manifest, readText)` to consume artifacts in a CLI, application or agent service. `reader.read(identity, sectionId)` loads only the selected artifact and returns `null` when the edition or section is absent. `reader.resolve(identity)` explains a miss: `not-found`, or `unsupported-context` with the editions that exist.
+
+## Query the semantic model
+
+Each build also writes `semantic.json`, referenced from `manifest.semantic`. It holds typed entities with stable IDs, context variants, revisions and provenance, and the relations between them. Documents and sections are always entities. The component reference preset adds components, props, source symbols and examples extracted from TypeScript source. Plain Markdown pages need nothing extra.
+
+| Entity | ID | Context |
+| --- | --- | --- |
+| Document | `document:components/disclosure` | One variant per edition, such as `locale=fr,version=v1` |
+| Section | `section:components/disclosure#props` | Same as its document |
+| Component | `component:components/disclosure` | Edition dimensions except `locale` |
+| Prop | `prop:components/disclosure#title` | Same as its component |
+| Source symbol | `symbol:site/disclosure.tsx#Disclosure` | Same as its component |
+| Example | `example:site/disclosure-example.tsx` | Same as its component |
+
+```sh
+bun run docs entity component:components/disclosure '{"version":"v1","locale":"fr"}'
+bun run docs trace 'section:components/disclosure#props' '{"version":"v1","locale":"fr"}'
+```
+
+`entity` resolves the variant for a context and lists its relations. `trace` follows `derivedFrom` and `contains` from a section to the props and symbol it was generated from, with file, revision and line range for each. A request matches a variant when every dimension the variant declares is equal; extra dimensions are ignored. A miss returns `unsupported-context` with the available contexts, and equally specific matches return `ambiguous`. There is no silent fallback.
+
+In code, `createSemanticReader(index)` from `@docs-sdk-dev/core/reader` provides `entity`, `entities`, `resolve`, `relations` and `trace` without a build toolchain. Templates and presets connect generated content to entities with `derivedFrom` on a fragment, and providers contribute entities through an entry's `entities` field. Conflicting facts for one variant, relations to unknown entities and malformed IDs fail the build with `DOCS_ENTITY_CONFLICT`, `DOCS_RELATION_UNKNOWN` or `DOCS_ENTITY_INVALID_ID`.
 
 ## Verification
 
@@ -85,7 +107,7 @@ bun run test:browser
 bun run bench 1000
 ```
 
-The benchmark reports Core compile time, warm fragment-cache reorder time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
+The benchmark reports Core compile time, warm fragment-cache reorder time, semantic index build and query time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
 
 ## Implementation scope
 

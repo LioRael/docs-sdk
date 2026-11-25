@@ -110,7 +110,7 @@ try {
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
-    import { createReader } from "@docs-sdk-dev/core/reader"
+    import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const root = new URL("./dist/site/", import.meta.url)
     const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"))
@@ -124,6 +124,12 @@ try {
     assert.equal(reads.length, 1)
     assert.equal(await reader.read(${JSON.stringify(disclosure)}, "missing"), null)
     assert.equal(reads.length, 1)
+    const semantic = createSemanticReader(JSON.parse(await readFile(new URL(manifest.semantic.index, root), "utf8")))
+    const props = semantic.relations("component:components/disclosure", { type: "contains" })
+    assert.ok(props.length > 0)
+    const prop = semantic.resolve(props[0].target, ${JSON.stringify(disclosure)}.dimensions ?? {})
+    assert.equal(prop.status, "exact")
+    assert.equal(prop.value.provenance[0].source, "site/disclosure.tsx")
   `], headless)
   install(headless, ["cli"])
   run(process.execPath, ["--input-type=module", "-e", `
@@ -133,7 +139,7 @@ try {
   `], headless)
   const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
   assert.match(guide.markdown, /Serve the generated static files/)
-  console.log("Packed Core, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move and headless reads.")
+  console.log("Packed Core, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads and semantic queries.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

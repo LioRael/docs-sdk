@@ -4,18 +4,26 @@ export interface Identity {
   dimensions?: Record<string, string>
 }
 
+import type { EntityInput, Evidence } from "./semantic.js"
+
 export interface Provenance {
   source: string
   revision?: string
   symbol?: string
   layer?: "template" | "collection" | "entry"
   position?: "before" | "body" | "after"
+  /** 1-based inclusive line range in the source. */
+  range?: { start: number; end: number }
+  extractor?: { name: string; version: string }
+  evidence?: Evidence
 }
 
 export interface Fragment {
   markdown: string
   source?: string
   example?: { id: string; source: string }
+  /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
+  derivedFrom?: readonly string[]
 }
 
 export type Content = Fragment | { file: string }
@@ -40,7 +48,8 @@ export interface Template<Data> {
     id: string
     title?: string
     required?: boolean
-    build: (context: { data: Data }) => Contents | null
+    /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
+    build: (context: { data: Data; source: string }) => Contents | null
   }[]
   validateData?: (data: unknown) => data is Data
 }
@@ -50,6 +59,8 @@ interface EntryMetadata {
   slug?: string
   dimensions?: Record<string, string>
   source?: string
+  /** Typed entities a provider extracted for this entry, such as a component and its props. */
+  entities?: readonly EntityInput[]
 }
 export type Entry<Data> = EntryMetadata & (
   | { data: Data; order?: readonly string[]; sections?: Record<string, SectionOverride>; replace?: never }
@@ -60,6 +71,8 @@ export interface Collection<Data> {
   scope: string
   template: Template<Data>
   templateConfig?: string
+  /** Where entries are declared. Entry provenance falls back to it before the template source. */
+  source?: string
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
 }
 
@@ -68,6 +81,7 @@ export interface Artifact {
   html: string
   provenance: Provenance[]
   example?: Fragment["example"]
+  derivedFrom?: readonly string[]
 }
 export interface Section {
   id: string
@@ -86,6 +100,7 @@ export interface Document {
   sections: Section[]
   omitted: { id: string; provenance: Provenance[] }[]
   provenance: Provenance[]
+  entities?: readonly EntityInput[]
 }
 export interface ReadSource {
   (path: string): Promise<{ text: string; revision: string }>

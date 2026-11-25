@@ -1,14 +1,25 @@
 #!/usr/bin/env node
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { DocsError, type Manifest } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/core/reader"
+import { DocsError, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
+import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
 import { publish } from "./web.js"
 
 const root = process.cwd()
 const [command, ...args] = process.argv.slice(2)
+async function published() {
+  const directory = await realpath(resolve(root, "dist/site"))
+  const manifest = JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest
+  return { directory, manifest }
+}
+async function semantic() {
+  const { directory, manifest } = await published()
+  if (!manifest.semantic) throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no semantic index. Rebuild with this version.")
+  const index = JSON.parse(await readFile(resolve(directory, manifest.semantic.index), "utf8")) as SemanticIndex
+  return createSemanticReader(index)
+}
 async function main() {
   switch (command) {
     case "build": {
@@ -24,17 +35,26 @@ async function main() {
     case "plan": return plan(root, JSON.parse(args[0] ?? "null"))
     case "apply": return apply(root, args[0] ?? "")
     case "read": {
-      const directory = await realpath(resolve(root, "dist/site"))
-      const manifest = JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest
+      const { directory, manifest } = await published()
       return createReader(manifest, file => readFile(resolve(directory, file), "utf8"))
         .read(JSON.parse(args[0] ?? "null"), args[1])
     }
-    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read>")
+    case "entity": {
+      const reader = await semantic()
+      const id = args[0] ?? ""
+      const context = JSON.parse(args[1] ?? "{}")
+      const entity = reader.entity(id)
+      if (!entity) return { status: "not-found", id }
+      return { id, type: entity.type, resolution: reader.resolve(id, context),
+        relations: { out: reader.relations(id, { context }), in: reader.relations(id, { direction: "in", context }) } }
+    }
+    case "trace": return { id: args[0] ?? "", ...(await semantic()).trace(args[0] ?? "", JSON.parse(args[1] ?? "{}")) }
+    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace>")
   }
 }
 try {
   const result = await main()
-  if (result && "status" in result && ["invalid", "incomplete"].includes(result.status)) process.exitCode = 1
+  if (result && "status" in result && ["invalid", "incomplete"].includes(String(result.status))) process.exitCode = 1
   console.log(JSON.stringify(result, null, 2))
 } catch (error) {
   console.error(JSON.stringify({ diagnostics: [error instanceof DocsError ? error.diagnostic()

@@ -87,16 +87,19 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
     }
     return {
       ...rendered, example: "example" in content ? content.example : undefined,
+      ...("derivedFrom" in content && content.derivedFrom?.length ? { derivedFrom: content.derivedFrom } : {}),
       provenance: [{ source, revision: loaded.revision }, assembly],
     }
   }
 
-  function baseDocument(scope: string, entry: { id: string; title: string; slug?: string; dimensions?: Record<string, string>; source?: string }, fallback: string) {
+  function baseDocument(scope: string, entry: { id: string; title: string; slug?: string; dimensions?: Record<string, string>;
+    source?: string; entities?: Document["entities"] }, fallback: string) {
     const source = entry.source ?? fallback
     if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
     return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source),
-      title: entry.title, provenance: [{ source, layer: "entry" as const }] }
+      title: entry.title, provenance: [{ source, layer: "entry" as const }],
+      ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
   return {
@@ -117,8 +120,8 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
       const definitions = new Map(template.sections.map(section => [section.id, section]))
       const sharedOrder = resolveOrder(ids, config.order ?? [], configSource)
       return Promise.all(entries.map(async entry => {
-        const base = baseDocument(collection.scope, entry, template.source)
-        const source = entry.source ?? template.source
+        const source = entry.source ?? collection.source ?? template.source
+        const base = baseDocument(collection.scope, entry, source)
         const common = { ...base, binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
           provenance: [...base.provenance, { source: template.source, revision: options.definitionRevision, layer: "template" as const },
             ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
@@ -149,7 +152,7 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
             const replace = select("replace")
             const after = select("after")
             const defaultBody = replace.value == null
-            const body = defaultBody ? definition.build({ data: entry.data }) : replace.value === false ? null : replace.value
+            const body = defaultBody ? definition.build({ data: entry.data, source }) : replace.value === false ? null : replace.value
             for (const [contents, origin, position] of [
               [before.value, before, "before"],
               [body, defaultBody ? { source: template.source, layer: "template" as const } : replace, "body"],

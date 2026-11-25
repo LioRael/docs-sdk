@@ -1,0 +1,59 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository.
+
+Docs SDK compiles shared document structure into a static Solid 2 site, Markdown, a manifest and a semantic index that applications and agents read directly. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
+
+The design source of truth is the Notion "Docs SDK — Project Design Hub" and its child pages, especially "Document Runtime & Semantic Model v0.2". Record significant architecture changes there.
+
+## UI SDK
+
+This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `@ui-sdk/solid` and `@ui-sdk/core`.
+
+- Before using ui-sdk, follow the ui-sdk skill if it's installed, and read `node_modules/@ui-sdk/solid/docs/llms.txt`.
+- To build a new component, also search `node_modules/@ui-sdk/solid/docs/core.md` by heading, and read `rendering.md` next to it.
+- If a release-age policy blocks installing or upgrading a package, stop and ask instead of changing the policy.
+
+## Commands
+
+```sh
+bun install --frozen-lockfile
+bun run check                  # tsc -b packages, then tsc --noEmit
+bun run test                   # node:test unit tests (tests/*.test.ts)
+bun run build                  # build dist/site (HTML, Markdown, manifest, semantic index, example assets)
+bun run dev                    # vite preview of dist/site
+bunx playwright install chromium
+bun run test:browser           # Playwright (tests/*.spec.ts), needs a prior build
+bun run test:pack              # pack and install the npm tarballs in scratch projects
+bun run bench 1000
+```
+
+Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test by name: add `--test-name-pattern "<name>"`. Single browser spec: `bunx playwright test tests/site.spec.ts -g "<name>"`.
+
+CI (`.github/workflows/ci.yml`) runs check, test, build, then the browser tests.
+
+## CLI
+
+`bun run docs <command>` (`packages/cli/src/cli.ts`): `build`, `validate`, `inspect <binding>`, `plan <request-json>`, `apply <planId>`, `read <identity-json> [section]`, `entity <id> [context-json]`, `trace <id> [context-json]`. The README shows the inspect → plan → apply → build edit loop and semantic queries.
+
+## Architecture
+
+- `packages/core` (`@docs-sdk-dev/core`): framework-independent compiler. Owns document identity, templates, overrides, Markdown/MDX projection, the semantic model (`semantic.ts`: entities, context variants, relations, provenance, `buildSemanticIndex`) and output contracts. `@docs-sdk-dev/core/reader` is the Read Runtime: `createReader` for documents and sections, `createSemanticReader` for entities, relations and trace. Keep Core free of Solid, DOM, Vite, UI SDK and Node file or crypto APIs; the host injects `digest`.
+- `packages/cli` (`@docs-sdk-dev/cli`): Node host. `project.ts` captures project snapshots and loads `content/project.ts` through tsx; `templates.ts` and `move.ts` implement `section.move`; `web.ts` writes HTML, Markdown, manifest and `semantic.json`, then publishes a revision atomically.
+- `packages/solid` (`@docs-sdk-dev/solid`): Solid 2 site adapter (Vite SSR and client builds, UI SDK Collapsible examples, Agent Bridge on localhost with `?agent=1`) and the component reference preset, which extracts Component, Prop, Symbol and Example entities from TypeScript.
+- `content/project.ts` declares the sample project; `content/`, `site/` hold sample content and components. `starter/` is copied by `bun run starter`.
+
+### Semantic model rules
+
+- Entity IDs are `<type>:<path>` and stay separate from slug, route, title and revision. Variant IDs append `@<sorted context>`.
+- A variant matches a request when all of its dimensions are equal; extra request dimensions are ignored. Misses return `not-found`, `unsupported-context` or `ambiguous`, never a different variant.
+- Plain Markdown is never forced into structure. Only facts that need queries, references or source checks become entities.
+- Generated content links to its facts with `derivedFrom`; relation `order` preserves section and prop order.
+
+### Plan/apply write model
+
+Plans validate candidate output, including the semantic index, against an `expectedSnapshot` and save exact candidate bytes. Apply rechecks the captured project revision and target bytes under a cooperative lock, then replaces the JSON atomically; a repeat apply reports the candidate already current. Snapshots are conservative, so an unrelated file edit can invalidate a plan. Applying does not rebuild; run `bun run build` separately.
+
+### Current scope limits
+
+Semantic MDX supports plain Markdown and `<Callout>` only. The source extractor covers exported functions with local props interfaces. Interactive Solid examples use registered build targets. The semantic index is one JSON file, not yet sharded, and the source snapshot is not yet recorded in build outputs.
