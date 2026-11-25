@@ -91,3 +91,30 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
     ...diff, shardsRead: semantic.loaded().length }
 }
+
+type Report = Awaited<ReturnType<typeof impact>>
+const cell = (text: string) => text.replaceAll("|", "\\|")
+
+/** A readable impact report for people and CI summaries. Agents should read the JSON report instead. */
+export function impactMarkdown(report: Report) {
+  const lines = ["## Documentation impact", ""]
+  const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
+  lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
+  if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")
+  if (!report.documents.length) lines.push("No documentation content changed.", "")
+  else {
+    lines.push("| Page | Edition | Sections | Caused by |", "| --- | --- | --- | --- |")
+    for (const document of report.documents) {
+      const edition = Object.entries(document.context).map(([key, value]) => `${key}=${value}`).join(", ") || "—"
+      const sections = document.sections.map(section => typeof section === "string" ? section : section.change === "modified" ? section.id : `${section.id} (${section.change})`)
+      lines.push(`| ${cell(document.title ?? document.entity)} \`${document.route ?? ""}\` | ${edition} | ${sections.join(", ") || "—"} | ${document.causes.map(cause => `\`${cause}\``).join(", ") || "project code"} |`)
+    }
+    lines.push("")
+  }
+  const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
+    .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))
+  if (facts.length) lines.push("Changed facts:", "", ...facts, "")
+  if ("unchecked" in report && report.unchecked?.length) lines.push(`Not checked: ${report.unchecked.map(item => item.includes(" ") ? item : `\`${item}\``).join(", ")}.`, "")
+  if ("fallback" in report && report.fallback) lines.push(`Fell back to file attribution: ${(report.fallback as { reason: string }).reason}`, "")
+  return lines.join("\n")
+}
