@@ -15,6 +15,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="docs-build" content={revision} />
       <title>{document.title} · Docs SDK</title>
+      {document.description && <meta name="description" content={document.description} />}
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {assets.script && <script type="module" src={assets.script}></script>}
     </head>

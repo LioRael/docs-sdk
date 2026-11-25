@@ -11,6 +11,7 @@ export interface Manifest {
     identity: Document["identity"]
     route: string
     title: string
+    description?: string
     mode: Document["mode"]
     template?: Document["template"]
     provenance: Provenance[]

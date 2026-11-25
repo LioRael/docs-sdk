@@ -129,5 +129,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute("href", "#props")
     await expect(page.getByRole("link", { name: "Read as Markdown ↗" })).toHaveAttribute("href", "/content" + route + "index.md")
     await expect(page.getByRole("button", { name: /^Search/ })).toBeHidden()
+    await openSite(page, "", "/guide/getting-started/")
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Build the sample site/)
   })
 })

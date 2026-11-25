@@ -183,7 +183,8 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     const documentId = documentEntityId(document.identity)
     const context = document.identity.dimensions
     add({ id: documentId, type: "document", context, provenance: document.provenance,
-      data: { title: document.title, route: document.route, mode: document.mode, template: document.template?.id },
+      data: { title: document.title, route: document.route, mode: document.mode, template: document.template?.id,
+        ...(document.description ? { description: document.description } : {}) },
       relations: document.sections.map((section, order) =>
         ({ type: "contains" as const, target: sectionEntityId(document.identity, section.id), order })),
     }, document.key)

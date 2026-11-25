@@ -57,6 +57,10 @@ The build generates ten documents. The component reference uses real TypeScript 
 - `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
 - `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
 
+## Page descriptions
+
+Pages and collection entries accept an optional `description`: one or two sentences for search results, link previews and the HTML `<meta name="description">`. It appears in the manifest entry and the document entity's data, and must be non-empty text when given. Migration carries Fumadocs `description` frontmatter into the generated pages.
+
 ## Read and edit
 
 ```sh
@@ -151,7 +155,7 @@ Every build records what each target could not express, instead of losing it sil
 
 - **pages** in Fumadocs navigation order from each folder's `meta.json`, including `---Section---` separators, `...rest` and `!excluded` items, each with a stable scope and ID, title, original URL, new route and the line where its body starts after frontmatter;
 - **redirects** for every URL that changes, such as `/docs` to `/docs/index/`;
-- **diagnostics** with file and line for everything that does not carry over: each MDX component without a projection (such as `<Cards>`, or a `<Callout>` with an unknown type), imports and expressions (an import of only built-in components from `fumadocs-ui/components` is removed instead, as an info fix), frontmatter that is not plain `key: value`, fields with no Docs SDK equivalent yet, links that need to name the source file (with the proposed target), unknown links, unlisted pages and duplicate IDs.
+- **diagnostics** with file and line for everything that does not carry over: each MDX component without a projection (such as `<Cards>`, or a `<Callout>` with an unknown type), imports and expressions (an import of only built-in components from `fumadocs-ui/components` is removed instead, as an info fix), frontmatter that is not plain `key: value`, fields with no Docs SDK equivalent yet (`title` and `description` carry over), links that need to name the source file (with the proposed target), unknown links, unlisted pages and duplicate IDs.
 
 `inspectMdx` in Core reports MDX constructs with the same rule compilation uses, so the plan cannot promise a page will compile when it will not. A sample plan for `tests/fixtures/fumadocs` maps five pages and one redirect with no errors: two warnings (a `tags` list in frontmatter and a link to rewrite) and an import to remove. `docs migrate fumadocs [source] --write content/migrated` (operation `docs.migrate.apply`, a write) then writes the ready pages without frontmatter and with link fixes applied, plus a generated `pages.ts` to spread into the project's `pages`. Pages with errors are skipped, and so are pages that link to them, since they would not compile; the result lists each with its reason. The files are staged under `.docs-sdk/` and moved into place with one directory rename into a target that must not exist, so a failure leaves nothing behind and a repeat refuses with `DOCS_WRITE_CONFLICT`. For the fixture this writes all five pages, which then build, with the Tabs as labelled panels and the changelog link resolving to the migrated Installation page.
 

@@ -45,8 +45,10 @@ export function collections(read: ReadSource) {
 }
 
 export const pages = [
-  { scope: "guide", id: "getting-started", title: "Getting started", file: "content/guides/getting-started.md" },
-  { scope: "guide", id: "authoring", title: "Authoring", file: "content/guides/authoring.mdx" },
+  { scope: "guide", id: "getting-started", title: "Getting started",
+    description: "Build the sample site, read sections without a browser, and maintain a shared template.", file: "content/guides/getting-started.md" },
+  { scope: "guide", id: "authoring", title: "Authoring",
+    description: "Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.", file: "content/guides/authoring.mdx" },
 ]
 
 // Documentation contracts: this reference project treats an undocumented prop as a build error.
