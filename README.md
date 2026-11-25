@@ -227,6 +227,10 @@ Tested with Claude Code 2.1.325 as the client, loading only this server with `--
 
 In code, `execute(root, request, allow)` from `@docs-sdk-dev/cli` runs a host operation, and `executeOperation`, `defineOperation` and `describeOperations` from `@docs-sdk-dev/core` define and run your own.
 
+## React
+
+`examples/react` renders a documentation page with React 19 (`react-dom/server`) from Docs SDK's published contracts alone: navigation and editions from `createNavigation` over the manifest, and a component's props table from the semantic index through `createSemanticReader`. It depends on `@docs-sdk-dev/core`, `react` and `react-dom`, and on no Solid package, which shows Core does not depend on Solid. It is an example, not a published adapter; a React Docs Framework package would build on the same reader API.
+
 ## Verification
 
 ```sh

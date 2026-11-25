@@ -2,7 +2,7 @@
   "name": "docs-sdk-workspace",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": ["packages/*", "examples/*"],
   "engines": {"node": ">=22.12.0"},
   "scripts": {
     "starter": "node --import tsx scripts/starter.ts",
