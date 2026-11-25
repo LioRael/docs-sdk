@@ -1,6 +1,6 @@
 import { renderToString } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
-import { createNavigation } from "@docs-sdk-dev/core/reader"
+import { createNavigation, pageOutline } from "@docs-sdk-dev/core/reader"
 
 // One grouping per document list, reused for every page of the build.
 const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
@@ -9,6 +9,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   let navigator = navigations.get(documents)
   if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
   const navigation = navigator.for(document)
+  const outline = pageOutline(document)
   const page = renderToString(() => <html lang={document.identity.dimensions.locale ?? "en"}>
     <head>
       <meta charset="utf-8" />
@@ -57,9 +58,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         </main>
         <aside class="outline">
           <nav aria-label="On this page">
-            {document.sections.some(section => section.title) && <p>On this page</p>}
-            {document.sections.filter(section => section.title).map(section =>
-              <a href={`#${section.id}`}>{section.title}</a>)}
+            {outline.length > 0 && <p>On this page</p>}
+            {outline.map(item => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>)}
           </nav>
           <a class="download" href={`/content${document.route}index.md`}>Read as Markdown ↗</a>
         </aside>

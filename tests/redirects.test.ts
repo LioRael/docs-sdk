@@ -77,7 +77,8 @@ test("headings get GitHub-style anchors that survive sanitizing; repeats are num
   assert.equal(headingSlug("Install the CLI (v2)!"), "install-the-cli-v2")
   assert.equal(headingSlug("Propriétés de `Disclosure`"), "propriétés-de-disclosure")
   const compiled = compileMarkdown("## Usage\n\n### Usage\n\n## <b>!</b>\n\n## Done", "x.md")
-  assert.deepEqual(compiled.headings, [{ id: "usage", text: "Usage" }, { id: "usage-1", text: "Usage" }, { id: "done", text: "Done" }])
+  assert.deepEqual(compiled.headings, [{ id: "usage", text: "Usage", depth: 2 },
+    { id: "usage-1", text: "Usage", depth: 3 }, { id: "done", text: "Done", depth: 2 }])
   assert.match(compiled.html, /<h2 id="usage">Usage<\/h2>/)
   assert.match(compiled.html, /<h3 id="usage-1">Usage<\/h3>/)
   assert.doesNotMatch(compiled.html, /user-content-/)

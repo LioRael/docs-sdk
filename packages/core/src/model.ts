@@ -104,7 +104,7 @@ export interface Artifact {
   /** Site-absolute links and images, checked against the published routes when the site is written. */
   links?: { url: string; line?: number; image?: true }[]
   /** Headings inside the artifact, in order, with the anchor IDs they render with. Sections are anchored by their own ID. */
-  headings?: { id: string; text: string }[]
+  headings?: { id: string; text: string; depth: number }[]
   example?: Fragment["example"]
   derivedFrom?: readonly string[]
 }

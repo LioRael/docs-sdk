@@ -77,3 +77,19 @@ export function createNavigation(documents: readonly NavigableDocument[], option
     },
   }
 }
+
+/**
+ * What a page's "On this page" list shows: each titled section, then the shallowest headings inside each section
+ * (nested one level under a titled section). Deeper headings stay out so the list stays short.
+ */
+export interface OutlineItem { anchor: string; text: string; level: 1 | 2 }
+export function pageOutline(document: { sections: readonly { id: string; title?: string;
+  artifacts: readonly { headings?: readonly { id: string; text: string; depth: number }[] }[] }[] }): OutlineItem[] {
+  return document.sections.flatMap(section => {
+    const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
+    const top = Math.min(...headings.map(heading => heading.depth))
+    const inner = headings.filter(heading => heading.depth === top)
+      .map(heading => ({ anchor: heading.id, text: heading.text, level: section.title ? 2 as const : 1 as const }))
+    return section.title ? [{ anchor: section.id, text: section.title, level: 1 as const }, ...inner] : inner
+  })
+}

@@ -23,7 +23,7 @@ export function headingSlug(text: string) {
  * (`usage`, `usage-1`). Returns the headings in order so links can be checked and search can point at them.
  */
 function anchorHeadings(root: HastNode) {
-  const headings: { id: string; text: string }[] = []
+  const headings: { id: string; text: string; depth: number }[] = []
   const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
   const visit = (node: HastNode) => {
     if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
@@ -32,7 +32,7 @@ function anchorHeadings(root: HastNode) {
       if (!base) return
       let id = base
       for (let count = 1; headings.some(heading => heading.id === id); count++) id = `${base}-${count}`
-      headings.push({ id, text: label })
+      headings.push({ id, text: label, depth: Number(node.tagName!.slice(1)) })
       node.properties = { ...node.properties, id }
       return
     }
