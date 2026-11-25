@@ -56,6 +56,9 @@ button {
   border-bottom: 1px solid var(--line);
   height: 64px;
 }
+.brand,.manifest {
+  white-space: nowrap;
+}
 .brand {
   font-size: 17px;
   font-weight: 650;
@@ -122,6 +125,27 @@ h1 {
   line-height: 1.13;
   letter-spacing: -.055em;
   margin: .55rem 0 1.5rem;
+}
+.editions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: -.75rem 0 1.5rem;
+  font-size: 13px;
+}
+.editions a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .1rem .65rem;
+  color: var(--muted);
+}
+.editions [aria-current] {
+  background: var(--subtle);
+  color: var(--fg);
+  font-weight: 600;
+}
+.bar nav [aria-current] {
+  color: var(--fg);
 }
 h2 {
   font-size: 1.4rem;
@@ -205,6 +229,9 @@ tr:last-child td {
   .bar {
     padding: 0 1rem;
     gap: 1rem;
+  }
+  .bar nav {
+    display: none;
   }
   .sidebar {
     border: 0;

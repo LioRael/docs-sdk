@@ -10,7 +10,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["core", "cli", "solid"]
+const packages = ["core", "typescript", "cli", "solid"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -131,6 +131,19 @@ try {
     assert.equal(prop.status, "exact")
     assert.equal(prop.value.provenance[0].source, "site/disclosure.tsx")
   `], headless)
+  install(headless, ["typescript"])
+  await cp(join(checkout, "site/disclosure.tsx"), join(headless, "disclosure.tsx"))
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { readFile } from "node:fs/promises"
+    import { componentEntities, extractComponent } from "@docs-sdk-dev/typescript"
+    assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
+    const read = async path => ({ text: await readFile(path, "utf8"), revision: "r" })
+    const component = await extractComponent(read, { source: "disclosure.tsx", export: "Disclosure" })
+    assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
+    const { entities } = componentEntities(component, { id: "component:components/disclosure" })
+    assert.equal(entities.filter(entity => entity.type === "prop").length, 3)
+  `], headless)
   install(headless, ["cli"])
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
@@ -139,7 +152,7 @@ try {
   `], headless)
   const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
   assert.match(guide.markdown, /Serve the generated static files/)
-  console.log("Packed Core, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads and semantic queries.")
+  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries and framework-free extraction.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

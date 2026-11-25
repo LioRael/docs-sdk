@@ -11,4 +11,6 @@ const reader = createReader(manifest, readText)
 const section = await reader.read({ scope: "components", id: "button", dimensions: {} }, "props")
 ```
 
-A read loads the selected artifact. A missing edition or section returns `null`.
+A read loads the selected artifact. A missing edition or section returns `null`. `reader.resolve(identity)` explains a miss as `not-found` or `unsupported-context` with the editions that exist.
+
+The same entry provides `createSemanticReader(index)` for the build's `semantic.json` (entities, context variants, relations and trace) and `buildNavigation(documents, current)`, which groups documents by scope, lists each document once in the reader's closest edition, and returns the current document's editions.

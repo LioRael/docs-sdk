@@ -18,11 +18,12 @@ The generated workspace includes the SDK source and its lockfile so it can build
 
 ## npm release candidate
 
-The three packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
+The four packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
 
 | Package | Public surface |
 | --- | --- |
 | `@docs-sdk-dev/core` | Framework-independent model, templates, compiler and artifact contracts. Use `@docs-sdk-dev/core/reader` for standalone reads. |
+| `@docs-sdk-dev/typescript` | Framework-independent code provider. `extractComponent` and `componentEntities` turn an exported component and its props interface into symbol, component and prop entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and `registerCollection` for project configuration. Reads and validation of a plain project work without Solid. |
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
 
@@ -33,6 +34,7 @@ Build and test the installable packages with `bun run test:pack`. To retain the 
 ```sh
 npm pack --pack-destination /path/to/output \
   --workspace @docs-sdk-dev/core \
+  --workspace @docs-sdk-dev/typescript \
   --workspace @docs-sdk-dev/cli \
   --workspace @docs-sdk-dev/solid
 ```
@@ -47,7 +49,7 @@ bun run build
 bun run dev
 ```
 
-The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
+The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
 
 - `content/project.ts` declares the sample project and release template and imports the component reference preset.
 - `site` contains the sample components and examples. The Solid adapter renders static HTML and loads examples on demand through UI SDK Collapsible. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
