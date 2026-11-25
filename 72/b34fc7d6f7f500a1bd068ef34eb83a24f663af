@@ -1,0 +1,39 @@
+AGENTS.md
+  s_cd3d73251b851c::t_55f2d30c4b7622 69-72
+README.md
+  s_cd3d73251b851c::t_36cacb03712162 178,189-199
+content/project.ts
+  s_cd3d73251b851c::t_6476fb0277b9d5 24-25
+packages/cli/src/check.ts
+  s_cd3d73251b851c::t_b402fca8b21d11 37-42
+packages/core/src/contracts.ts
+  s_cd3d73251b851c::t_840efbf0f6edd8 92-106
+packages/core/src/model.ts
+  s_cd3d73251b851c::t_e936c1c33434fb 61-65,112-113,120
+packages/core/src/semantic.ts
+  s_cd3d73251b851c::t_bb4b8ced922d57 182-193,199-200
+packages/core/src/template.ts
+  s_cd3d73251b851c::t_5a1392b1d64e46 103-104,109-112,116,122-123
+tests/contracts.test.ts
+  s_cd3d73251b851c::t_f49c967d08826c 20-21,23,25-26,39-41,92-132
+tests/semantic.test.ts
+  s_cd3d73251b851c::t_5e28f6e34187fc 92-93
+tests/workflow.test.ts
+  s_cd3d73251b851c::t_6276d92ea7bedd 107-108,118-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "72b34fc7d6f7f500a1bd068ef34eb83a24f663af",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
