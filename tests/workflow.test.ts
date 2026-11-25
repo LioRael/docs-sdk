@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { apply, inspect, plan } from "../src/templates.ts"
 import { capture, loadProject, project } from "../src/project.ts"
@@ -8,6 +8,7 @@ import { publish } from "../src/web.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
+  await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/workflow-"))
   try {
     await Promise.all(["content", "site", "src", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
