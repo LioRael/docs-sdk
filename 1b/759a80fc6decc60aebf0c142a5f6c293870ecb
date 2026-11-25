@@ -1,0 +1,57 @@
+AGENTS.md
+  s_cd3d73251b851c::t_dc93cf0aa3b75b 41,43,53,61
+README.md
+  s_cd3d73251b851c::t_03568f337c7ba7 55,80,98-100,120
+content/project.ts
+  s_cd3d73251b851c::t_9da53278ab8225 29
+packages/cli/src/cli.ts
+  s_cd3d73251b851c::t_0dae12fc36d563 4-5,19-21,46,48-54
+packages/cli/src/templates.ts
+  s_cd3d73251b851c::t_e5a72e0d6fba75 80
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_c338727482f7fd 3,7,23-25,40-41,66,75
+packages/core/README.md
+  s_cd3d73251b851c::t_2c1ae976d2913d 16
+packages/core/src/reader.ts
+  s_cd3d73251b851c::t_9748810e29bbe0 2-3,20,82,84-90,93-100,102-129,131-132,134-137,139,141-142,147-193,195-200
+packages/core/src/semantic.ts
+  s_cd3d73251b851c::t_206ca529b4b285 61-81,103-111,216-263
+packages/solid/README.md
+  s_cd3d73251b851c::t_dfab6226f36285 5
+packages/solid/assets/client.tsx
+  s_cd3d73251b851c::t_3a633b0f528a1b 4,44
+packages/solid/assets/virtual.d.ts
+  s_cd3d73251b851c::t_b191ad37446222 1-6
+packages/solid/src/index.ts
+  s_cd3d73251b851c::t_fec11f9360cfa2 5,7,12-32,42,53-54
+scripts/bench.ts
+  s_cd3d73251b851c::t_031680809aa61f 4,44-45,47-48
+scripts/test-pack.ts
+  s_cd3d73251b851c::t_63a8e8e4913a5b 113,127-128,130
+site/examples/callout.tsx
+  s_cd3d73251b851c::t_0bf53955969084 1
+starter/content/project.ts
+  s_cd3d73251b851c::t_994097fd9859e2 19
+tests/semantic.test.ts
+  s_cd3d73251b851c::t_c32d09379de39b 5,7,143-180
+tests/site.spec.ts
+  s_cd3d73251b851c::t_29b851441dd907 6,14,30,66-72
+tests/workflow.test.ts
+  s_cd3d73251b851c::t_f24d4bf01a1e28 53-54,56,58,61,65-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1b759a80fc6decc60aebf0c142a5f6c293870ecb",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
