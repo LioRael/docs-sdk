@@ -77,7 +77,7 @@ export async function plan(root: string, request: Request) {
           : document.customOrder ? "entry-order-override" : "same-output",
         before: document.sections.map(section => section.id), after: updated.sections.map(section => section.id) }
     })
-    await withWeb(root, snapshot, async web => {
+    await withWeb(root, snapshot, after, async web => {
       await writeOutputs(web.output, after, digest(candidate), web)
     })
     if ((await capture(root)).revision !== snapshot.revision)

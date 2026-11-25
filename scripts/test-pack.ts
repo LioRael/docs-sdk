@@ -110,7 +110,7 @@ try {
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
-    import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
+    import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const root = new URL("./dist/site/", import.meta.url)
     const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"))
@@ -124,10 +124,10 @@ try {
     assert.equal(reads.length, 1)
     assert.equal(await reader.read(${JSON.stringify(disclosure)}, "missing"), null)
     assert.equal(reads.length, 1)
-    const semantic = createSemanticReader(JSON.parse(await readFile(new URL(manifest.semantic.index, root), "utf8")))
-    const props = semantic.relations("component:components/disclosure", { type: "contains" })
+    const semantic = createSemanticLoader(manifest.semantic, url => readFile(new URL(url, root), "utf8"))
+    const props = await semantic.relations("component:components/disclosure", { type: "contains" })
     assert.ok(props.length > 0)
-    const prop = semantic.resolve(props[0].target, ${JSON.stringify(disclosure)}.dimensions ?? {})
+    const prop = await semantic.resolve(props[0].target, ${JSON.stringify(disclosure)}.dimensions ?? {})
     assert.equal(prop.status, "exact")
     assert.equal(prop.value.provenance[0].source, "site/disclosure.tsx")
   `], headless)

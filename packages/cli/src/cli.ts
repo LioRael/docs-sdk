@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { DocsError, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
-import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
 import { publish } from "./web.js"
@@ -16,9 +16,9 @@ async function published() {
 }
 async function semantic() {
   const { directory, manifest } = await published()
-  if (!manifest.semantic) throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no semantic index. Rebuild with this version.")
-  const index = JSON.parse(await readFile(resolve(directory, manifest.semantic.index), "utf8")) as SemanticIndex
-  return createSemanticReader(index)
+  if (manifest.semantic?.schemaVersion !== 2)
+    throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
+  return createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"))
 }
 async function main() {
   switch (command) {
@@ -43,12 +43,16 @@ async function main() {
       const reader = await semantic()
       const id = args[0] ?? ""
       const context = JSON.parse(args[1] ?? "{}")
-      const entity = reader.entity(id)
+      const entity = await reader.entity(id)
       if (!entity) return { status: "not-found", id }
-      return { id, type: entity.type, resolution: reader.resolve(id, context),
-        relations: { out: reader.relations(id, { context }), in: reader.relations(id, { direction: "in", context }) } }
+      return { id, type: entity.type, resolution: await reader.resolve(id, context),
+        relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }
     }
-    case "trace": return { id: args[0] ?? "", ...(await semantic()).trace(args[0] ?? "", JSON.parse(args[1] ?? "{}")) }
+    case "trace": {
+      const reader = await semantic()
+      const result = await reader.trace(args[0] ?? "", JSON.parse(args[1] ?? "{}"))
+      return { id: args[0] ?? "", ...result, shardsRead: reader.loaded().length }
+    }
     default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace>")
   }
 }

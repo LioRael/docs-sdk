@@ -26,7 +26,7 @@ export function collections(read: ReadSource) {
           after: { file: "content/notes/disclosure-after.md" } } } },
       { id: "callout", title: "Callout", order: ["overview", "usage", "props", "examples"],
         sections: { source: { omit: false } },
-        data: { source: "site/card.tsx", export: "Callout", example: "site/callout-example.tsx",
+        data: { source: "site/card.tsx", export: "Callout", example: "site/examples/callout.tsx",
           summary: "Give an instruction or prerequisite its own heading and reading space.",
           accessibility: "The heading and message remain in reading order without requiring interaction." } },
       { id: "embedded-help", title: "Embedded help", replace: { file: "content/notes/embedded-help.md" } },

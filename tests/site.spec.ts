@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const route = "/components/edition/locale=en/version=v1/disclosure/"
-async function openSite(page: Page, query = "") {
+async function openSite(page: Page, query = "", path = route) {
   await page.route("http://localhost/**", async request => {
     const url = new URL(request.request().url())
     const file = resolve("dist/site", "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""))
@@ -11,7 +11,7 @@ async function openSite(page: Page, query = "") {
     try { await request.fulfill({ body: await readFile(file), contentType }) }
     catch { await request.fulfill({ status: 404 }) }
   })
-  await page.goto("http://localhost" + route + query)
+  await page.goto("http://localhost" + path + query)
 }
 
 test("keyboard opens the UI SDK preview, loads only the selected demo and exposes expand state", async ({ page }) => {
@@ -27,7 +27,7 @@ test("keyboard opens the UI SDK preview, loads only the selected demo and expose
   await expect(run).toHaveAttribute("aria-expanded", "true")
   await expect(page.getByText("Advanced options", { exact: true })).toBeVisible()
   expect(requests.some(url => url.includes("disclosure-example-"))).toBeTruthy()
-  expect(requests.some(url => url.includes("callout-example-"))).toBeFalsy()
+  expect(requests.some(url => url.includes("/callout-"))).toBeFalsy()
   await run.press("Space")
   await expect(run).toHaveAttribute("aria-expanded", "false")
 })
@@ -61,6 +61,13 @@ test("navigation lists one entry per document and switches editions in place", a
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Disclosure (français)")
   await expect(page.getByRole("navigation", { name: "Documentation" }).getByRole("link", { name: "Disclosure (français)" }))
     .toHaveAttribute("aria-current", "page")
+})
+
+test("examples load from their declared source, whatever the file name", async ({ page }) => {
+  await openSite(page, "", "/components/callout/")
+  const run = page.getByRole("button", { name: "Run Callout example" })
+  await run.click()
+  await expect(page.getByText("Run validation against every edition.")).toBeVisible()
 })
 
 test.describe("without JavaScript", () => {

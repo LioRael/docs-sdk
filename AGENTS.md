@@ -38,9 +38,9 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, then the browser tests.
 
 ## Architecture
 
-- `packages/core` (`@docs-sdk-dev/core`): framework-independent compiler. Owns document identity, templates, overrides, Markdown/MDX projection, the semantic model (`semantic.ts`: entities, context variants, relations, provenance, `buildSemanticIndex`) and output contracts. `@docs-sdk-dev/core/reader` is the Read Runtime: `createReader` for documents and sections, `createSemanticReader` for entities, relations and trace, and `buildNavigation` (`navigation.ts`) for scope groups and edition links. Keep Core free of Solid, DOM, Vite, UI SDK and Node file or crypto APIs; the host injects `digest`.
+- `packages/core` (`@docs-sdk-dev/core`): framework-independent compiler. Owns document identity, templates, overrides, Markdown/MDX projection, the semantic model (`semantic.ts`: entities, context variants, relations, provenance, `buildSemanticIndex`) and output contracts. `@docs-sdk-dev/core/reader` is the Read Runtime: `createReader` for documents and sections, `createSemanticLoader` (sharded, on demand) and `createSemanticReader` (in memory) for entities, relations and trace, and `buildNavigation` (`navigation.ts`) for scope groups and edition links. Keep Core free of Solid, DOM, Vite, UI SDK and Node file or crypto APIs; the host injects `digest`.
 - `packages/typescript` (`@docs-sdk-dev/typescript`): framework-independent code provider. Extracts exported components and props interfaces into symbol, component and prop entities with line ranges. Depends on Core and `typescript` only.
-- `packages/cli` (`@docs-sdk-dev/cli`): Node host. `project.ts` captures project snapshots and loads `content/project.ts` through tsx; `templates.ts` and `move.ts` implement `section.move`; `web.ts` writes HTML, Markdown, manifest and `semantic.json`, then publishes a revision atomically.
+- `packages/cli` (`@docs-sdk-dev/cli`): Node host. `project.ts` captures project snapshots and loads `content/project.ts` through tsx; `templates.ts` and `move.ts` implement `section.move`; `web.ts` writes HTML, Markdown, manifest and semantic shards (`encodeSemanticShards`), passes declared examples to the Solid build, then publishes a revision atomically.
 - `packages/solid` (`@docs-sdk-dev/solid`): Solid 2 site adapter (Vite SSR and client builds, UI SDK Collapsible examples, Agent Bridge on localhost with `?agent=1`) and the component reference preset, which uses the TypeScript provider and adds the Solid example entity and page template. The renderer draws navigation from Core and does not know sample scope names.
 - `content/project.ts` declares the sample project; `content/`, `site/` hold sample content and components. `starter/` is copied by `bun run starter`.
 
@@ -50,6 +50,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, then the browser tests.
 - A variant matches a request when all of its dimensions are equal; extra request dimensions are ignored. Misses return `not-found`, `unsupported-context` or `ambiguous`, never a different variant.
 - Plain Markdown is never forced into structure. Only facts that need queries, references or source checks become entities.
 - Generated content links to its facts with `derivedFrom`; relation `order` preserves section and prop order.
+- Shards are keyed by `shardKey(id)`: the ID without its type prefix and `#` fragment. Keep related entities under one subject so a query reads one shard.
 
 ### Plan/apply write model
 
@@ -57,4 +58,4 @@ Plans validate candidate output, including the semantic index, against an `expec
 
 ### Current scope limits
 
-Semantic MDX supports plain Markdown and `<Callout>` only. The source extractor covers exported functions with local props interfaces. Interactive Solid examples use registered build targets. The semantic index is one JSON file, not yet sharded, and the source snapshot is not yet recorded in build outputs.
+Semantic MDX supports plain Markdown and `<Callout>` only. The source extractor covers exported functions with local props interfaces. Interactive Solid examples are the modules entries declare, bundled through the `virtual:docs-examples` module. The source snapshot is not yet recorded in build outputs.

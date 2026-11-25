@@ -2,9 +2,9 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
-import { buildSemanticIndex, canonicalJson, createCompiler, createManifest, defineCollection, defineTemplate, markdown,
+import { buildSemanticIndex, canonicalJson, createCompiler, encodeSemanticShards, shardKey, createManifest, defineCollection, defineTemplate, markdown,
   type Document, type EntityInput } from "@docs-sdk-dev/core"
-import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { createReader, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { componentReference, propsTable } from "../packages/solid/src/component-reference.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -139,4 +139,42 @@ test("component reference extracts typed props from real source and traces them 
   assert.deepEqual(reader.relations("example:site/disclosure-example.tsx").map(relation => [relation.type, relation.target]),
     [["demonstrates", "component:components/disclosure"]])
   assert.equal(doc.provenance[0]!.source, "content/project.ts")
+})
+
+test("shards round-trip the index and load only the subjects a query touches", async () => {
+  const read = async (path: string) => {
+    const text = await readFile(path, "utf8")
+    return { text, revision: digest(text) }
+  }
+  const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [
+    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1" }, data: { source: "site/disclosure.tsx", export: "Disclosure",
+      example: "site/disclosure-example.tsx", summary: "Reveal content.", accessibility: "Keyboard operable." } },
+    { id: "callout", title: "Callout", dimensions: { version: "v1" }, data: { source: "site/card.tsx", export: "Callout",
+      example: "site/examples/callout.tsx", summary: "Note.", accessibility: "Readable." } },
+  ] }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  const { index } = buildSemanticIndex(docs, { digest })
+  const { pointer, files } = encodeSemanticShards(index, { digest })
+  assert.equal(shardKey("prop:components/disclosure#title"), "components/disclosure")
+  assert.equal(shardKey("symbol:site/disclosure.tsx#Disclosure"), "site/disclosure.tsx")
+  assert.deepEqual(Object.keys(pointer.shards).sort(), ["components/callout", "components/disclosure", "site/card.tsx",
+    "site/disclosure-example.tsx", "site/disclosure.tsx", "site/examples/callout.tsx"])
+  assert.ok(files.every(file => /^semantic\/[0-9a-f]{20}\.json$/.test(file.path)))
+  assert.ok(files.reduce((total, file) => total + file.text.length, 0) < canonicalJson(index).length,
+    "shared source tables and derived IDs make shards smaller than the expanded index")
+
+  const byPath = new Map(files.map(file => [file.path, file.text]))
+  const reads: string[] = []
+  const loader = createSemanticLoader(pointer, async path => { reads.push(path); return byPath.get(path)! })
+  const props = await loader.relations("component:components/disclosure", { type: "contains" })
+  assert.deepEqual(props.map(relation => relation.target.split("#")[1]), ["title", "children", "defaultOpen"])
+  assert.deepEqual(loader.loaded(), ["components/disclosure"])
+  const trace = await loader.trace("section:components/disclosure#source", { version: "v1" })
+  assert.equal(trace.status, "exact")
+  if (trace.status === "exact") assert.deepEqual(trace.value.map(step => [step.entity, step.provenance[0]?.range?.start]),
+    [["section:components/disclosure#source", undefined], ["symbol:site/disclosure.tsx#Disclosure", 12]])
+  assert.deepEqual(loader.loaded().sort(), ["components/disclosure", "site/disclosure.tsx"], "trace reads the symbol shard only")
+  assert.deepEqual(await loader.resolve("component:missing/thing"), { status: "not-found" })
+  assert.equal(reads.length, 2, "unknown subjects and repeat queries read nothing")
+  assert.equal(canonicalJson(await loader.loadAll()), canonicalJson(index), "all shards decode to the original index")
 })
