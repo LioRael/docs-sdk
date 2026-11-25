@@ -73,6 +73,53 @@ test("examples load from their declared source, whatever the file name", async (
   await expect(preview.locator("aside.callout")).toContainText("Run validation against every edition.")
 })
 
+test("search opens from the header, ranks sections and navigates to the chosen one", async ({ page }) => {
+  const requests: string[] = []
+  page.on("request", request => { requests.push(request.url()) })
+  await openSite(page, "", "/guide/getting-started/")
+  const trigger = page.getByRole("button", { name: /^Search/ })
+  await expect(trigger).toBeVisible()
+  expect(requests.some(url => /\/search-[^/]*\.js$/.test(url))).toBeFalsy()
+  expect(requests.some(url => url.endsWith("/search.json"))).toBeFalsy()
+  await trigger.click()
+  const input = page.getByRole("combobox", { name: "Search documentation" })
+  await expect(input).toBeFocused()
+  await input.fill("disclosure usage")
+  await expect(page.getByRole("option").first()).toBeVisible()
+  expect((await page.getByRole("option").allTextContents()).some(title => title.includes("français")),
+    "an English page does not offer French editions").toBeFalsy()
+  await input.fill("filter components by framework")
+  const first = page.getByRole("option").first()
+  await expect(first).toContainText("List components › Parameters")
+  await input.press("Enter")
+  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
+})
+
+test("the keyboard shortcut opens search, Escape closes it and returns focus to the trigger", async ({ page }) => {
+  await openSite(page, "", "/guide/getting-started/")
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
+  await page.keyboard.press("ControlOrMeta+k")
+  const input = page.getByRole("combobox", { name: "Search documentation" })
+  await expect(input).toBeFocused()
+  await input.fill("zzzz nothing here")
+  await expect(page.getByText("No sections match “zzzz nothing here”.")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Escape")
+  await expect(input).toBeHidden()
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
+})
+
+test("search on a French page returns only French editions", async ({ page }) => {
+  await openSite(page, "", "/components/edition/locale=fr/version=v1/disclosure/")
+  await page.getByRole("button", { name: /^Search/ }).click()
+  await page.getByRole("combobox", { name: "Search documentation" }).fill("propriétés divulgation")
+  const options = page.getByRole("option")
+  await expect(options.first()).toBeVisible()
+  const titles = await options.allTextContents()
+  expect(titles.some(title => title.includes("Propriétés"))).toBeTruthy()
+  expect(titles.every(title => !title.startsWith("Disclosure ›"))).toBeTruthy()
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
@@ -81,5 +128,6 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute("href", "#props")
     await expect(page.getByRole("link", { name: "Read as Markdown ↗" })).toHaveAttribute("href", "/content" + route + "index.md")
+    await expect(page.getByRole("button", { name: /^Search/ })).toBeHidden()
   })
 })
