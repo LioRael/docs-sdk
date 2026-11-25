@@ -1,11 +1,16 @@
 #!/usr/bin/env node
+import { resolve } from "node:path"
 import { describeOperations, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { execute, operations } from "./operations.js"
+import { serveMcp } from "./mcp.js"
 
-const root = process.cwd()
-const [command, ...args] = process.argv.slice(2)
+// `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
+const argv = process.argv.slice(2)
+const rootFlag = argv.indexOf("--root")
+const root = resolve(rootFlag === -1 ? process.cwd() : argv[rootFlag + 1] ?? ".")
+const [command, ...args] = rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
-const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact|check [--changed]|operations|op <id> [input-json] [--allow read|read,write]>"
+const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact|check [--changed]|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
 
 /** The original commands, each a thin spelling of one operation request. */
 function legacy(): OperationRequest | null {
@@ -27,7 +32,11 @@ const failed = (result: unknown) => !!result && typeof result === "object" && "s
   && ["invalid", "incomplete", "fail"].includes(String(result.status))
 
 try {
-  if (command === "operations") console.log(JSON.stringify(describeOperations(operations), null, 2))
+  if (command === "mcp") {
+    // Read-only unless the caller opts in: an agent should not get write tools by default.
+    const allowFlag = args.indexOf("--allow")
+    await serveMcp({ root, allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+  } else if (command === "operations") console.log(JSON.stringify(describeOperations(operations), null, 2))
   else if (command === "op") {
     const allowFlag = args.indexOf("--allow")
     const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
