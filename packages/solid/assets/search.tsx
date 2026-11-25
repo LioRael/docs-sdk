@@ -52,8 +52,8 @@ function Search(props: { context: Record<string, string>; initiallyOpen: boolean
           <CommandList>
             <For each={results()}>
               {result => (
-                <CommandItem value={result.route} label={`${result.title}${result.heading ? ` ${result.heading}` : ""}`}>
-                  <span data-search="title">{result.title}{result.heading ? ` › ${result.heading}` : ""}</span>
+                <CommandItem value={result.route} label={[result.title, result.heading, result.subheading].filter(Boolean).join(" ")}>
+                  <span data-search="title">{[result.title, result.heading, result.subheading].filter(Boolean).join(" › ")}</span>
                   <span data-search="snippet">{result.snippet}</span>
                 </CommandItem>
               )}

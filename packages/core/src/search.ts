@@ -8,6 +8,8 @@ export interface SearchEntry {
   route: string
   title: string
   heading?: string
+  /** Headings inside the section, so a result can point at the one the query names. */
+  subheadings?: { anchor: string; text: string }[]
   context: Context
   /** Sources of the section's content, for citation checks. */
   sources: string[]
@@ -16,7 +18,11 @@ export interface SearchEntry {
   snippet: string
 }
 export interface SearchIndex { schemaVersion: 1; entries: SearchEntry[] }
-export interface SearchResult extends Omit<SearchEntry, "terms" | "length"> { score: number }
+export interface SearchResult extends Omit<SearchEntry, "terms" | "length" | "subheadings"> {
+  score: number
+  /** The heading inside the section that shares the most words with the query, when one does; `route` then targets it. */
+  subheading?: string
+}
 
 const headingWeight = 3
 const descriptionWeight = 2
@@ -52,10 +58,12 @@ export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
       // A description summarizes the whole page, so it guides page-level questions to the page's first section.
       if (position === 0 && document.description) add(document.description, descriptionWeight)
       const text = plain(body)
+      const subheadings = section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
       entries.push({
         section: variantId(sectionEntityId(document.identity, section.id), context),
         document: variantId(documentEntityId(document.identity), context),
-        route: `${document.route}#${section.id}`, title: document.title, ...(section.title ? { heading: section.title } : {}), context,
+        route: `${document.route}#${section.id}`, title: document.title, ...(section.title ? { heading: section.title } : {}),
+        ...(subheadings.length ? { subheadings } : {}), context,
         sources: [...new Set(section.artifacts.flatMap(artifact => artifact.provenance.map(item => item.source)))].sort(),
         length: Object.values(terms).reduce((total, count) => total + count, 0), terms,
         snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
@@ -72,6 +80,17 @@ const compatible = (entry: Context, request: Context) =>
 /** Words this long also match indexed words that start with them ("install" finds "installation"), at reduced weight. */
 const prefixLength = 4
 const prefixWeight = 0.5
+
+/** The subheading sharing the most weight with the expanded query terms; the first wins ties, and none if nothing is shared. */
+function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, number>) {
+  let best: { anchor: string; text: string } | undefined
+  let bestScore = 0
+  for (const subheading of subheadings ?? []) {
+    const score = [...new Set(tokenize(subheading.text))].reduce((total, token) => total + (expanded.get(token) ?? 0), 0)
+    if (score > bestScore) [best, bestScore] = [subheading, score]
+  }
+  return best
+}
 
 /**
  * BM25 ranking over section editions (k1 1.2, b 0.75), filtered to editions compatible with the context. Prefix
@@ -105,8 +124,10 @@ export function createSearch(index: SearchIndex) {
           score += weight * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average))
         }
         if (score > 0) {
-          const { terms: _terms, length: _length, ...rest } = entry
-          results.push({ ...rest, score: Number(score.toFixed(4)) })
+          const { terms: _terms, length: _length, subheadings, ...rest } = entry
+          const best = closest(subheadings, expanded)
+          results.push({ ...rest, ...(best ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text } : {}),
+            score: Number(score.toFixed(4)) })
         }
       }
       results.sort((left, right) => right.score - left.score || (left.section < right.section ? -1 : 1))

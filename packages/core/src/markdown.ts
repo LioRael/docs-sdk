@@ -20,25 +20,26 @@ export function headingSlug(text: string) {
 }
 /**
  * Give each heading an `id` from its text, after sanitizing (which would otherwise prefix it), numbering repeats
- * (`usage`, `usage-1`). Returns the anchors in order so links to them can be checked.
+ * (`usage`, `usage-1`). Returns the headings in order so links can be checked and search can point at them.
  */
 function anchorHeadings(root: HastNode) {
-  const anchors: string[] = []
+  const headings: { id: string; text: string }[] = []
   const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
   const visit = (node: HastNode) => {
     if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
-      const base = headingSlug(text(node))
+      const label = text(node).trim()
+      const base = headingSlug(label)
       if (!base) return
       let id = base
-      for (let count = 1; anchors.includes(id); count++) id = `${base}-${count}`
-      anchors.push(id)
+      for (let count = 1; headings.some(heading => heading.id === id); count++) id = `${base}-${count}`
+      headings.push({ id, text: label })
       node.properties = { ...node.properties, id }
       return
     }
     node.children?.forEach(visit)
   }
   visit(root)
-  return anchors
+  return headings
 }
 
 type Block = Extract<Node, { type: "blockquote" }>["children"][number]
@@ -261,8 +262,8 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     markdown: (changed ? parser.stringify(tree) : text).trim(),
     ...(() => {
       const hast = html.runSync(tree)
-      const anchors = anchorHeadings(hast as HastNode)
-      return { html: String(html.stringify(hast)), ...(anchors.length ? { anchors } : {}) }
+      const headings = anchorHeadings(hast as HastNode)
+      return { html: String(html.stringify(hast)), ...(headings.length ? { headings } : {}) }
     })(),
     losses,
     ...(links.length ? { links } : {}),

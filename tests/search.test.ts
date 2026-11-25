@@ -68,3 +68,18 @@ test("a page description guides page-level questions to the page's first section
   const results = createSearch(buildSearchIndex(withDescription)).query("telemetry readings").results
   assert.deepEqual(results.map(result => result.section), ["section:components/gauge#overview"])
 })
+
+test("a result points at the subheading that shares the query's words, keeping the section's rank", async () => {
+  const guide = await createCompiler(async () => ({ text: "Intro.\n\n## Install with bun\n\nRun bun add.\n\n## Configure the theme\n\nSet colors.",
+    revision: "r" })).page({ id: "setup", scope: "guide", title: "Setup", file: "content/setup.md" })
+  const index = buildSearchIndex([guide])
+  assert.deepEqual(index.entries[0]!.subheadings, [{ anchor: "install-with-bun", text: "Install with bun" },
+    { anchor: "configure-the-theme", text: "Configure the theme" }])
+  const engine = createSearch(index)
+  const [theme] = engine.query("theme colors").results
+  assert.deepEqual([theme!.section, theme!.route, theme!.subheading], ["section:guide/setup#body", "/guide/setup/#configure-the-theme", "Configure the theme"])
+  assert.equal(engine.query("config").results[0]!.route, "/guide/setup/#configure-the-theme", "prefix matches count")
+  const [intro] = engine.query("intro").results
+  assert.deepEqual([intro!.route, intro!.subheading], ["/guide/setup/#body", undefined], "no shared words: the section itself")
+  assert.ok(!("subheadings" in intro!), "results do not carry the whole heading list")
+})
