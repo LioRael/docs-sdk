@@ -103,8 +103,8 @@ export interface Artifact {
   losses?: ProjectionLoss[]
   /** Site-absolute links and images, checked against the published routes when the site is written. */
   links?: { url: string; line?: number; image?: true }[]
-  /** IDs of the headings inside the artifact, in order. Sections are anchored by their own ID. */
-  anchors?: string[]
+  /** Headings inside the artifact, in order, with the anchor IDs they render with. Sections are anchored by their own ID. */
+  headings?: { id: string; text: string }[]
   example?: Fragment["example"]
   derivedFrom?: readonly string[]
 }

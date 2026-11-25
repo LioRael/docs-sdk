@@ -77,11 +77,11 @@ test("headings get GitHub-style anchors that survive sanitizing; repeats are num
   assert.equal(headingSlug("Install the CLI (v2)!"), "install-the-cli-v2")
   assert.equal(headingSlug("Propriétés de `Disclosure`"), "propriétés-de-disclosure")
   const compiled = compileMarkdown("## Usage\n\n### Usage\n\n## <b>!</b>\n\n## Done", "x.md")
-  assert.deepEqual(compiled.anchors, ["usage", "usage-1", "done"])
+  assert.deepEqual(compiled.headings, [{ id: "usage", text: "Usage" }, { id: "usage-1", text: "Usage" }, { id: "done", text: "Done" }])
   assert.match(compiled.html, /<h2 id="usage">Usage<\/h2>/)
   assert.match(compiled.html, /<h3 id="usage-1">Usage<\/h3>/)
   assert.doesNotMatch(compiled.html, /user-content-/)
-  assert.equal(compileMarkdown("No headings.", "x.md").anchors, undefined)
+  assert.equal(compileMarkdown("No headings.", "x.md").headings, undefined)
 })
 
 test("fragments must name a section or heading of the target page, including same-page links", () => {
