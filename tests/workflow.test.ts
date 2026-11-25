@@ -104,8 +104,8 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.ok(byFile.documents[0]!.sections.length > 1, "file attribution marks every section built from the file")
 
     const changed = await check(fixture, { changed: true })
-    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 1],
-      "only the new prop changed; the component and the other props did not, and Callout is skipped")
+    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 3],
+      "only the new prop and the two Disclosure editions it reaches; the component, other props and Callout are skipped")
     await writeFile(component, (await readFile(component, "utf8")).replace("  /** Called when the disclosure opens or closes. */\n", ""))
     const failing = await check(fixture, { changed: true })
     assert.equal(failing.status, "fail")
@@ -115,6 +115,12 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const definition = await loadProject(fixture, broken)
     await assert.rejects(publish(fixture, broken, await project(broken, definition).compile(), { contracts: definition.contracts }),
       { code: "DOCS_CONTRACT_FAILED" })
+    // Editing English prose reaches the French edition through its translation, not through a file it reads.
+    const projectFile = resolve(fixture, "content/project.ts")
+    await writeFile(projectFile, (await readFile(projectFile, "utf8")).replace('summary: "Reveal', 'summary: "Edited. Reveal'))
+    const stale = await check(fixture, { changed: true })
+    assert.ok(stale.findings.some(finding => finding.contract === "translation-current"
+      && finding.entity === "document:components/disclosure@locale=fr,version=v1"), JSON.stringify(stale.findings))
 
     const found = await execute(fixture, { operation: "docs.search",
       input: { query: "propriétés de la divulgation", context: { version: "v1", locale: "fr" }, limit: 3 } }, ["read"])

@@ -58,6 +58,11 @@ interface EntryMetadata {
   title: string
   /** One or two sentences for search results, link previews and the HTML description. */
   description?: string
+  /**
+   * This edition translates another: `from` names the dimensions that differ (such as `{ locale: "en" }`) and
+   * `revision` pins the source edition's authored-content revision the translation was made from.
+   */
+  translation?: Translation
   slug?: string
   dimensions?: Record<string, string>
   source?: string
@@ -104,12 +109,15 @@ export interface Section {
   title?: string
   artifacts: Artifact[]
 }
+export interface Translation { from: Record<string, string>; revision: string }
+
 export interface Document {
   identity: Identity & { dimensions: Record<string, string> }
   key: string
   route: string
   title: string
   description?: string
+  translation?: Translation
   mode: "template" | "replacement" | "markdown"
   binding?: string
   template?: { id: string; revision: string }

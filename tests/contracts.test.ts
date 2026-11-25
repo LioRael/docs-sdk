@@ -17,11 +17,13 @@ const disclosure = { source: "site/disclosure.tsx", export: "Disclosure", exampl
 const orphan: EntityInput = { id: "component:components/orphan", type: "component", context: { version: "v1" },
   data: { name: "Orphan" }, provenance: [{ source: "src/orphan.tsx", range: { start: 3, end: 9 } }] }
 
-async function build(extra: { bare?: boolean; orphan?: boolean } = {}) {
+async function build(extra: { bare?: boolean; orphan?: boolean; translation?: { from: Record<string, string>; revision: string };
+  english?: Partial<typeof disclosure> } = {}) {
   const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [
-    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data: disclosure,
+    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data: { ...disclosure, ...extra.english },
       ...(extra.orphan ? { entities: [orphan] } : {}) },
-    { id: "disclosure", title: "Disclosure (fr)", dimensions: { version: "v1", locale: "fr" }, data: disclosure },
+    { id: "disclosure", title: "Disclosure (fr)", dimensions: { version: "v1", locale: "fr" }, data: disclosure,
+      ...(extra.translation ? { translation: extra.translation } : {}) },
     ...(extra.bare ? [{ id: "bare", title: "Bare", dimensions: { version: "v1", locale: "en" },
       data: { ...disclosure, source: "undocumented.tsx", export: "Bare", example: "site/examples/callout.tsx" } }] : []),
   ] }, read)
@@ -34,9 +36,9 @@ async function build(extra: { bare?: boolean; orphan?: boolean } = {}) {
 test("built-in contracts pass for components documented in locale editions", async () => {
   const { index, view } = await build()
   const report = checkContracts(index, view)
-  const sections = index.entities.filter(entity => entity.type === "section").flatMap(entity => entity.variants).length
-  // Two component rules, three props, and projection-complete on every section edition.
-  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5 + sections, []],
+  const editions = (type: string) => index.entities.filter(entity => entity.type === type).flatMap(entity => entity.variants).length
+  // Two component rules, three props, projection-complete on every section edition, translation-current on documents.
+  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5 + editions("section") + editions("document"), []],
     "a locale-independent component is documented by the sections of any locale")
 })
 
@@ -86,4 +88,45 @@ test("only limits the check to the given variants; custom contracts use the same
     appliesTo: "component", severity: "error",
     check: ({ variant }) => /^[A-Z]/.test((variant.data as { name: string }).name) ? null : "Lowercase component name." }
   assert.equal(checkContracts(index, view, { contracts: [named] }).status, "pass")
+})
+
+const english = "document:components/disclosure@locale=en,version=v1"
+const authored = (index: Awaited<ReturnType<typeof build>>["index"]) =>
+  (index.entities.find(entity => entity.id === "document:components/disclosure")!.variants
+    .find(variant => variant.variantId === english)!.data as { authored: string }).authored
+
+test("a translation pinned to the current source revision passes; editing the source's prose flags it", async () => {
+  const revision = authored((await build()).index)
+  const pinned = await build({ translation: { from: { locale: "en" }, revision } })
+  assert.deepEqual(checkContracts(pinned.index, pinned.view).findings, [])
+
+  const edited = await build({ english: { summary: "Reveal more content." }, translation: { from: { locale: "en" }, revision } })
+  const current = authored(edited.index)
+  assert.notEqual(current, revision)
+  const [finding] = checkContracts(edited.index, edited.view).findings
+  assert.deepEqual([finding?.contract, finding?.severity, finding?.entity],
+    ["translation-current", "warning", "document:components/disclosure@locale=fr,version=v1"])
+  assert.match(finding!.message, new RegExp(`set translation.revision to ${current}`))
+})
+
+test("facts extracted from code do not change the authored revision a translation tracks", async () => {
+  const before = authored((await build()).index)
+  // The bare component lives in another document, and the example and props of this one come from code.
+  const after = authored((await build({ bare: true })).index)
+  assert.equal(after, before)
+  const read = async (path: string) => {
+    const text = await readFile(path, "utf8")
+    return { text: path === "site/disclosure.tsx" ? text.replace("/**", "/** Changed in code.\n *") : text, revision: digest(path + "x") }
+  }
+  const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [
+    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data: disclosure }] }, read)
+  const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  const { index } = buildSemanticIndex(documents, { digest })
+  assert.match(JSON.stringify(index.entities.find(entity => entity.id === "prop:components/disclosure#title")), /Changed in code/)
+  assert.equal(authored(index), before, "changing the component source changes only generated content")
+})
+
+test("a translation of a missing edition is reported", async () => {
+  const { index, view } = await build({ translation: { from: { locale: "de" }, revision: "x" } })
+  assert.match(checkContracts(index, view).findings[0]!.message, /translates an edition \({"locale":"de"}\) that does not exist/)
 })

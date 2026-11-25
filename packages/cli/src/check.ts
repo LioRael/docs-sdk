@@ -34,5 +34,11 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
       scope = { mode: "changed", changes: previous.changes.length, entities: only.size }
     }
   }
+  if (only) {
+    // A source edition's change makes its translations stale, though their own files did not change.
+    for (const entity of index.entities) if (entity.type === "document" && entity.variants.some(variant => only!.has(variant.variantId)))
+      for (const variant of entity.variants) if ((variant.data as { translation?: unknown }).translation) only.add(variant.variantId)
+    scope.entities = only.size
+  }
   return { scope, ...checkContracts(index, reader, { config: definition.contracts, only }) }
 }

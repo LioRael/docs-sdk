@@ -89,7 +89,8 @@ test("revisions are deterministic and change only with the facts they cover", as
   const revision = (index: typeof first, id: string) => index.entities.find(entity => entity.id === id)!.variants[0]!.revision
   assert.notEqual(revision(first, "section:ui/widget#overview"), revision(second, "section:ui/widget#overview"))
   assert.equal(revision(first, "component:ui/widget"), revision(second, "component:ui/widget"))
-  assert.equal(revision(first, "document:ui/widget"), revision(second, "document:ui/widget"))
+  // The document's authored revision covers the prose people wrote, which translations track.
+  assert.notEqual(revision(first, "document:ui/widget"), revision(second, "document:ui/widget"))
 })
 
 test("document reader explains a miss instead of returning a different edition", async () => {
