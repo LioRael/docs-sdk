@@ -7,6 +7,7 @@ import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 import { check } from "../packages/cli/src/check.ts"
+import { execute } from "../packages/cli/src/operations.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
@@ -98,6 +99,15 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const definition = await loadProject(fixture, broken)
     await assert.rejects(publish(fixture, broken, await project(broken, definition).compile(), { contracts: definition.contracts }),
       { code: "DOCS_CONTRACT_FAILED" })
+
+    const readOnly = await execute(fixture, { operation: "semantic.entity",
+      input: { id: "component:components/disclosure", context: { version: "v1" } } }, ["read"])
+    assert.deepEqual([readOnly.status, (readOnly.result as { status: string }).status], ["ok", "found"])
+    const blocked = await execute(fixture, { operation: "template.apply", input: { planId: proposed.planId } }, ["read"])
+    assert.equal(blocked.status, "denied")
+    const log = (await readFile(resolve(fixture, ".docs-sdk/audit.jsonl"), "utf8")).trim().split("\n").map(line => JSON.parse(line))
+    assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.apply", "denied"]],
+      "only the state-changing request is recorded; direct function calls bypass the operation layer")
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }

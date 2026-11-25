@@ -136,6 +136,26 @@ export const contracts = {
 
 Builds fail on an unwaived error with `DOCS_CONTRACT_FAILED` and the source line, and publish `contracts.json` for agents. `bun run docs check` checks the current project without building the site. `bun run docs check --changed` checks only the entities that the changed files reach, including ones those files add, and falls back to a full check when impact coverage is conservative. Both exit with status 1 on failure. `checkContracts(index, reader, { contracts, config, only })` runs the same checks in code, including custom contracts.
 
+## Operations
+
+Every command is an operation with a published contract: a versioned ID, an input and output schema, an effect (`read` or `write`), the state it changes (`sources`, `output` or `host-state`) and whether a repeat is safe. The CLI, SDK callers and agent tool adapters run the same operations.
+
+| Operation | Effect | Changes |
+| --- | --- | --- |
+| `docs.build` | write | output, host state |
+| `template.apply` | write | sources |
+| `template.plan` | read | host state (saved plan) |
+| `docs.validate`, `template.inspect`, `docs.read`, `semantic.entity`, `semantic.trace`, `docs.impact`, `contracts.check` | read | nothing |
+
+```sh
+bun run docs operations
+bun run docs op semantic.trace '{"id":"section:components/disclosure#props","context":{"version":"v1","locale":"fr"}}' --allow read
+```
+
+`docs operations` lists the contracts for discovery. `docs op <id> <input-json>` returns an envelope with `status` (`ok`, `invalid`, `denied` or `error`), the `result`, structured `diagnostics` and a request digest. `--allow read` denies write operations, which a read-only agent should use. Input that breaks the schema returns field-level `DOCS_OPERATION_INPUT` diagnostics, and a result that breaks the output schema is reported rather than returned. Every request to an operation that changes state, including denied and rejected ones, is appended to `.docs-sdk/audit.jsonl`. The original commands (`docs build`, `docs plan`, …) run the same operations and print the result alone.
+
+In code, `execute(root, request, allow)` from `@docs-sdk-dev/cli` runs a host operation, and `executeOperation`, `defineOperation` and `describeOperations` from `@docs-sdk-dev/core` define and run your own.
+
 ## Verification
 
 ```sh

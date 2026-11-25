@@ -1,72 +1,53 @@
 #!/usr/bin/env node
-import { readFile, realpath } from "node:fs/promises"
-import { resolve } from "node:path"
-import { DocsError, type Manifest } from "@docs-sdk-dev/core"
-import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
-import { capture, loadProject, project } from "./project.js"
-import { apply, inspect, plan } from "./templates.js"
-import { impact } from "./impact.js"
-import { check } from "./check.js"
-import { publish } from "./web.js"
+import { describeOperations, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
+import { execute, operations } from "./operations.js"
 
 const root = process.cwd()
 const [command, ...args] = process.argv.slice(2)
-async function published() {
-  const directory = await realpath(resolve(root, "dist/site"))
-  const manifest = JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest
-  return { directory, manifest }
-}
-async function semantic() {
-  const { directory, manifest } = await published()
-  if (manifest.semantic?.schemaVersion !== 2)
-    throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
-  return createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"))
-}
-async function main() {
+const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
+const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact|check [--changed]|operations|op <id> [input-json] [--allow read|read,write]>"
+
+/** The original commands, each a thin spelling of one operation request. */
+function legacy(): OperationRequest | null {
   switch (command) {
-    case "build": {
-      const snapshot = await capture(root)
-      const definition = await loadProject(root, snapshot)
-      return publish(root, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts })
-    }
-    case "validate": {
-      const snapshot = await capture(root)
-      const documents = await project(snapshot, await loadProject(root, snapshot)).compile()
-      return { valid: true, documents: documents.length }
-    }
-    case "inspect": return inspect(root, args[0] ?? "")
-    case "plan": return plan(root, JSON.parse(args[0] ?? "null"))
-    case "apply": return apply(root, args[0] ?? "")
-    case "read": {
-      const { directory, manifest } = await published()
-      return createReader(manifest, file => readFile(resolve(directory, file), "utf8"))
-        .read(JSON.parse(args[0] ?? "null"), args[1])
-    }
-    case "entity": {
-      const reader = await semantic()
-      const id = args[0] ?? ""
-      const context = JSON.parse(args[1] ?? "{}")
-      const entity = await reader.entity(id)
-      if (!entity) return { status: "not-found", id }
-      return { id, type: entity.type, resolution: await reader.resolve(id, context),
-        relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }
-    }
-    case "trace": {
-      const reader = await semantic()
-      const result = await reader.trace(args[0] ?? "", JSON.parse(args[1] ?? "{}"))
-      return { id: args[0] ?? "", ...result, shardsRead: reader.loaded().length }
-    }
-    case "impact": return impact(root)
-    case "check": return check(root, { changed: args.includes("--changed") })
-    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact|check [--changed]>")
+    case "build": return { operation: "docs.build" }
+    case "validate": return { operation: "docs.validate" }
+    case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
+    case "plan": return { operation: "template.plan", input: json(args[0], null) }
+    case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
+    case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}) } }
+    case "entity": return { operation: "semantic.entity", input: { id: args[0] ?? "", context: json(args[1], {}) } }
+    case "trace": return { operation: "semantic.trace", input: { id: args[0] ?? "", context: json(args[1], {}) } }
+    case "impact": return { operation: "docs.impact" }
+    case "check": return { operation: "contracts.check", input: args.includes("--changed") ? { changed: true } : {} }
+    default: return null
   }
 }
+const failed = (result: unknown) => !!result && typeof result === "object" && "status" in result
+  && ["invalid", "incomplete", "fail"].includes(String(result.status))
+
 try {
-  const result = await main()
-  if (result && "status" in result && ["invalid", "incomplete", "fail"].includes(String(result.status))) process.exitCode = 1
-  console.log(JSON.stringify(result, null, 2))
+  if (command === "operations") console.log(JSON.stringify(describeOperations(operations), null, 2))
+  else if (command === "op") {
+    const allowFlag = args.indexOf("--allow")
+    const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
+    const positional = args.filter((_, index) => allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1))
+    const response = await execute(root, { operation: positional[0] ?? "", input: json(positional[1], {}) }, allow)
+    if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
+    console.log(JSON.stringify(response, null, 2))
+  } else {
+    const request = legacy()
+    if (!request) throw new Error(usage)
+    const response = await execute(root, request)
+    if (response.status !== "ok") {
+      console.error(JSON.stringify({ diagnostics: response.diagnostics }))
+      process.exitCode = 1
+    } else {
+      if (failed(response.result)) process.exitCode = 1
+      console.log(JSON.stringify(response.result, null, 2))
+    }
+  }
 } catch (error) {
-  console.error(JSON.stringify({ diagnostics: [error instanceof DocsError ? error.diagnostic()
-    : { code: "DOCS_COMMAND_FAILED", severity: "error", message: String(error) }] }))
+  console.error(JSON.stringify({ diagnostics: [{ code: "DOCS_COMMAND_FAILED", severity: "error", message: String(error) }] }))
   process.exitCode = 1
 }

@@ -152,7 +152,12 @@ try {
   `], headless)
   const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
   assert.match(guide.markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries and framework-free extraction.")
+  const contracts = docs(headless, "operations") as { id: string; effect: string }[]
+  assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
+  const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
+  assert.deepEqual([response.status, response.effect], ["ok", "read"])
+  assert.match(response.result.markdown, /Serve the generated static files/)
+  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free extraction and the operation contract.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

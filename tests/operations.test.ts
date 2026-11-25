@@ -1,0 +1,78 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { defineOperation, describeOperations, DocsError, executeOperation, validateSchema, type AuditRecord,
+  type JsonSchema } from "@docs-sdk-dev/core"
+import { operations } from "../packages/cli/src/operations.ts"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const echo = defineOperation({ id: "test.echo", version: 2, summary: "Echo a name.", effect: "read", changes: [], idempotent: true,
+  input: { type: "object", required: ["name"], additionalProperties: false, properties: { name: { type: "string", minLength: 1 } } },
+  output: { type: "object", required: ["greeting"] },
+  run: async ({ name }: { name: string }) => name === "broken" ? { wrong: true } : name === "fail"
+    ? Promise.reject(new DocsError("DOCS_TEST_FAILED", "Asked to fail.", { field: "name" })) : { greeting: `Hello ${name}` } })
+const write = defineOperation({ id: "test.write", version: 1, summary: "Change sources.", effect: "write", changes: ["sources"],
+  idempotent: false, input: { type: "object" }, output: { type: "object" }, run: async () => ({ written: true }) })
+const registry = [echo, write]
+async function run(request: Parameters<typeof executeOperation>[1], allow: ("read" | "write")[] = ["read", "write"]) {
+  const audits: AuditRecord[] = []
+  const response = await executeOperation(registry, request, { host: {}, allow, digest, now: () => 0, onAudit: record => { audits.push(record) } })
+  return { response, audits }
+}
+
+test("the schema subset checks types, required and unknown fields, enums, patterns and nesting", () => {
+  const schema: JsonSchema = { type: "object", required: ["id"], additionalProperties: false, properties: {
+    id: { type: "string", pattern: "^[a-z]+$" }, mode: { enum: ["a", "b"] }, tags: { type: "array", items: { type: "string" } },
+    context: { type: "object", additionalProperties: { type: "string" } } } }
+  assert.deepEqual(validateSchema(schema, { id: "ok", mode: "a", tags: ["x"], context: { locale: "fr" } }), [])
+  assert.deepEqual(validateSchema(schema, { id: "Bad", mode: "c", tags: [1], context: { locale: 2 }, extra: true }).map(issue => issue.path),
+    ["input.id", "input.mode", "input.tags.0", "input.context.locale", "input.extra"])
+  assert.deepEqual(validateSchema(schema, null), [{ path: "input", message: "Expected object, got null." }])
+  assert.deepEqual(validateSchema({ type: "number" }, 3), [], "an integer is a number")
+})
+
+test("a valid read returns the result in a stable envelope and is not audited", async () => {
+  const { response, audits } = await run({ operation: "test.echo", input: { name: "Ada" } }, ["read"])
+  assert.deepEqual(response, { schemaVersion: 1, operation: "test.echo", version: 2, effect: "read", status: "ok",
+    result: { greeting: "Hello Ada" }, diagnostics: [], audit: { request: response.audit.request, durationMs: 0 } })
+  assert.match(response.audit.request, /^[0-9a-f]{64}$/)
+  assert.deepEqual(audits, [])
+})
+
+test("unknown operations, version pins, input and output contract breaks and failures are diagnostics, not throws", async () => {
+  const cases: [Parameters<typeof executeOperation>[1], string, string][] = [
+    [{ operation: "test.missing" }, "invalid", "DOCS_OPERATION_UNKNOWN"],
+    [{ operation: "test.echo", version: 1, input: { name: "Ada" } }, "invalid", "DOCS_OPERATION_VERSION"],
+    [{ operation: "test.echo", input: { name: "" } }, "invalid", "DOCS_OPERATION_INPUT"],
+    [{ operation: "test.echo", input: { name: "broken" } }, "error", "DOCS_OPERATION_OUTPUT"],
+    [{ operation: "test.echo", input: { name: "fail" } }, "error", "DOCS_TEST_FAILED"],
+  ]
+  for (const [request, status, code] of cases) {
+    const { response } = await run(request)
+    assert.deepEqual([response.status, response.diagnostics[0]!.code], [status, code], JSON.stringify(request))
+    assert.equal(response.result, undefined)
+  }
+})
+
+test("writes need permission, and every state-changing request is audited however it ends", async () => {
+  const denied = await run({ operation: "test.write" }, ["read"])
+  assert.deepEqual([denied.response.status, denied.response.diagnostics[0]!.code], ["denied", "DOCS_OPERATION_DENIED"])
+  assert.deepEqual(denied.audits.map(record => [record.operation, record.status, record.diagnostics]),
+    [["test.write", "denied", ["DOCS_OPERATION_DENIED"]]])
+  const allowed = await run({ operation: "test.write" })
+  assert.deepEqual([allowed.response.status, allowed.audits[0]!.status, allowed.audits[0]!.changes], ["ok", "ok", ["sources"]])
+  assert.equal(allowed.audits[0]!.request, denied.audits[0]!.request, "the same request has the same digest")
+})
+
+test("the host registry is a complete, discoverable contract", () => {
+  const described = describeOperations(operations)
+  assert.equal(new Set(described.map(operation => operation.id)).size, described.length)
+  assert.ok(described.every(operation => !("run" in operation)))
+  assert.deepEqual(JSON.parse(JSON.stringify(described)), described, "descriptions are plain JSON for agents")
+  for (const operation of described) {
+    assert.equal(operation.input.type, "object", operation.id)
+    if (operation.effect === "read")
+      assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
+  }
+  assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id), ["docs.build", "template.apply"])
+})
