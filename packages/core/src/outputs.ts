@@ -1,4 +1,4 @@
-import type { Document, Section } from "./model.js"
+import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
 
 const heading = (text: string) => text.replace(/[\\`*_[\]<>#]/g, "\\$&").replace(/\r?\n/g, " ")
@@ -26,4 +26,61 @@ export function createManifest(documents: Document[], buildRevision: string): Ma
       })(),
     }
   }) }
+}
+
+/** A URL the site used to serve, and where it now lives: a page route (optionally with a fragment) or an absolute URL. */
+export interface Redirect { from: string; to: string }
+
+/**
+ * Validate redirects against the routes a build publishes and normalize `from` to the trailing-slash form routes use.
+ * A redirect may not shadow a page, repeat a `from`, or point at a route the build does not publish: each of those
+ * would serve a page that does not exist or hide one that does.
+ */
+export function resolveRedirects(redirects: readonly Redirect[], routes: Iterable<string>): Redirect[] {
+  const published = new Set(routes)
+  const seen = new Set<string>()
+  const invalid = (index: number, message: string): never => {
+    throw new DocsError("DOCS_REDIRECT_INVALID", message, { field: `redirects[${index}]` })
+  }
+  const resolved = redirects.map((redirect, index) => {
+    const { from, to } = redirect ?? {}
+    if (typeof from !== "string" || !/^\/[^?#\s]*$/.test(from) || from === "/" || from.includes("//")
+      || from.split("/").some(part => part === "." || part === ".."))
+      invalid(index, `Redirect from ${JSON.stringify(from)} must be a site path such as /docs/old/, without a query or fragment.`)
+    const path = from.endsWith("/") ? from : `${from}/`
+    if (published.has(path)) invalid(index, `Redirect from ${path} would hide the page published there.`)
+    if (seen.has(path)) invalid(index, `Two redirects start from ${path}.`)
+    seen.add(path)
+    if (typeof to !== "string") invalid(index, `Redirect from ${path} needs a target.`)
+    if (/^https?:\/\//.test(to)) {
+      try { new URL(to) } catch { invalid(index, `Redirect target ${to} is not a valid URL.`) }
+    } else if (!published.has(to.split("#")[0]!))
+      invalid(index, `Redirect from ${path} points at ${to}, which this build does not publish. Use a page route such as /guide/getting-started/.`)
+    return { from: path, to }
+  })
+  return resolved.sort((left, right) => left.from < right.from ? -1 : left.from > right.from ? 1 : 0)
+}
+
+/** A static redirect page: works on any static host, keeps a plain link for clients that ignore refresh, is not indexed. */
+export function redirectHtml(to: string) {
+  const href = to.replaceAll("&", "&amp;").replaceAll("\"", "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${href}">
+<meta http-equiv="refresh" content="0; url=${href}">
+</head>
+<body><p>This page moved to <a href="${href}">${href}</a>.</p></body>
+</html>
+`
+}
+
+/** URLs a previous build served, as a page or a redirect, that the next one serves as neither. */
+export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">, after: { routes: Iterable<string>; redirects?: readonly Redirect[] }) {
+  const served = new Set([...after.routes, ...(after.redirects ?? []).map(redirect => redirect.from)])
+  return [...new Set([...before.documents.map(document => document.route), ...(before.redirects ?? []).map(redirect => redirect.from)])]
+    .filter(route => !served.has(route)).sort()
 }

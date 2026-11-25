@@ -4,7 +4,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { createCompiler, DocsError, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { Collection, ContractConfig, ReadSource, Template } from "@docs-sdk-dev/core"
+import type { Collection, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
@@ -61,6 +61,8 @@ type ProjectDefinition = {
   contracts?: ContractConfig;
   /** The deployed site. With a url, builds write sitemap.xml with absolute page URLs. */
   site?: { url: string };
+  /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
+  redirects?: readonly Redirect[];
 }
 let loader: NamespacedUnregister | undefined
 export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {

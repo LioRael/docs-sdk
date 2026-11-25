@@ -66,6 +66,10 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 
 Plans validate candidate output, including the semantic index, against an `expectedSnapshot` and save exact candidate bytes. Apply rechecks the captured project revision and target bytes under a cooperative lock, then replaces the JSON atomically; a repeat apply reports the candidate already current. Snapshots are conservative, so an unrelated file edit can invalidate a plan. Applying does not rebuild; run `bun run build` separately.
 
+### Redirects
+
+`content/project.ts` exports `redirects` (`{ from, to }`). Builds write a static redirect page at each `from`. When you move or remove a page, check `removedRoutes` in `docs impact` and add a redirect for each one.
+
 ### Translations
 
 A translated edition declares `translation: { from, revision }`. The `translation-current` contract compares `revision` with the source edition's `authored` digest (prose only; extracted facts and examples are excluded). After updating a translation, set `revision` to the value the finding reports.

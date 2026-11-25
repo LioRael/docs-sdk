@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  type ContractConfig, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+  type ContractConfig, DocsError, documentMarkdown, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
+  type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -52,9 +53,13 @@ export function sitemap(url: string, documents: readonly Document[]) {
     "</urlset>", ""].join("\n")
 }
 
-export async function writeOutputs(output: string, documents: Document[], revision: string,
-  web: WebBuild, snapshot?: Snapshot, contracts?: ContractConfig, site?: { url: string }) {
+export interface OutputOptions { snapshot?: Snapshot; contracts?: ContractConfig; site?: { url: string }; redirects?: readonly Redirect[] }
+
+export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
+  { snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
+  const redirects = resolveRedirects(declared, documents.map(document => document.route))
+  if (redirects.length) manifest.redirects = redirects
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
     const [first] = diagnostics
@@ -117,6 +122,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("contracts.json", contractText + "\n")
   await write("search.json", searchText + "\n")
   if (site) await write("sitemap.xml", sitemap(site.url, documents))
+  for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
@@ -125,12 +131,12 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: { contracts?: ContractConfig; site?: { url: string } } = {}) {
+  options: Omit<OutputOptions, "snapshot"> = {}) {
   const revision = digest(JSON.stringify([snapshot.revision, documents]))
   let webCache: "hit" | "miss" | "off" = "off"
   await withWeb(root, snapshot, documents, async web => {
     webCache = web.cache
-    await writeOutputs(web.output, documents, revision, web, snapshot, options.contracts, options.site)
+    await writeOutputs(web.output, documents, revision, web, { ...options, snapshot })
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
     const versions = join(dist, "revisions")

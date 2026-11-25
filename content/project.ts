@@ -53,6 +53,11 @@ export const pages = [
     description: "Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.", file: "content/guides/authoring.mdx" },
 ]
 
+// URLs that moved. Each gets a static redirect page; `docs impact` lists old URLs that would otherwise break.
+export const redirects = [
+  { from: "/guide/start/", to: "/guide/getting-started/" },
+]
+
 // The deployed site. Builds write sitemap.xml with absolute URLs under it.
 export const site = { url: "https://docs-sdk.dev" }
 

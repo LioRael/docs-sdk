@@ -43,7 +43,7 @@ for (const size of sizes) {
     const loaded = await time("load project", () => loadProject(root, snapshot))
     const documents = await time("compile", () => project(snapshot, loaded).compile())
     await time("vite builds + outputs (no publish)", () => withWeb(root, snapshot, documents, async web => {
-      await time("render, index and write outputs", () => writeOutputs(web.output, documents, "bench", web, snapshot, loaded.contracts))
+      await time("render, index and write outputs", () => writeOutputs(web.output, documents, "bench", web, { snapshot, contracts: loaded.contracts }))
     }))
     phases["vite builds"] = Number((phases["vite builds + outputs (no publish)"]! - phases["render, index and write outputs"]!).toFixed(1))
     delete phases["vite builds + outputs (no publish)"]

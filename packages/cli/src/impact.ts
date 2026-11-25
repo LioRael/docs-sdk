@@ -1,6 +1,6 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { buildSemanticIndex, DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, DocsError, removedRoutes, resolveRedirects, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { capture, digest, loadProject, project } from "./project.js"
 
@@ -13,7 +13,8 @@ import { capture, digest, loadProject, project } from "./project.js"
  * fact, so an edit to one operation in a spec reports only that operation's page, and effects that file attribution
  * cannot see (a helper the project imports) are found. Rendering-only inputs (stylesheet, toolchain) and navigation
  * changes still recommend rebuilding all pages. `files` mode is the attribution-only analysis; semantic mode falls back
- * to it, saying why, when the project does not compile.
+ * to it, saying why, when the project does not compile. It also lists `removedRoutes`: URLs the baseline served, as a
+ * page or a redirect, that the current project serves as neither, so links to them would break.
  */
 export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string } = {}) {
   if (options.against && options.mode === "files")
@@ -67,13 +68,18 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...await analyzeImpact({ changes, sources, roles, semantic }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
   if (!changes.length && !options.against) return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-    changes: [], documents: [], entities: {}, navigation: false, shardsRead: 0 }
+    changes: [], documents: [], entities: {}, navigation: false, removedRoutes: [], shardsRead: 0 }
 
   let after
+  let removed: string[]
   try {
-    const { index, diagnostics } = buildSemanticIndex(await project(current, await loadProject(root, current)).compile(), { digest })
+    const definition = await loadProject(root, current)
+    const documents = await project(current, definition).compile()
+    const { index, diagnostics } = buildSemanticIndex(documents, { digest })
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
     after = index
+    const routes = documents.map(document => document.route)
+    removed = removedRoutes(manifest, { routes, redirects: resolveRedirects(definition.redirects ?? [], routes) })
   } catch (error) {
     if (options.against) throw error
     return files({ reason: "The current project does not compile, so impact is attributed by file.",
@@ -89,7 +95,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     recommendation: rendering || diff.navigation ? "rebuild-all" as const : diff.documents.length ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, shardsRead: semantic.loaded().length }
+    ...diff, removedRoutes: removed, shardsRead: semantic.loaded().length }
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
@@ -101,6 +107,9 @@ export function impactMarkdown(report: Report) {
   const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
   lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
   if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")
+  if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
+    + "are now neither a page nor a redirect. Add a redirect for each in `content/project.ts`:", "",
+    ...report.removedRoutes.map(route => `- \`${route}\``), "")
   if (!report.documents.length) lines.push("No documentation content changed.", "")
   else {
     lines.push("| Page | Edition | Sections | Caused by |", "| --- | --- | --- | --- |")
