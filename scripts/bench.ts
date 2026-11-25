@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks"
 import { readdir, readFile, stat } from "node:fs/promises"
 import { createHash } from "node:crypto"
-import { buildSemanticIndex, createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, canonicalJson, createCompiler, encodeSemanticShards, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
 import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
@@ -41,8 +41,11 @@ await time("resolve 1000 entities and their contains relations", async () => {
     semantic.relations(id, { type: "contains" })
   }
 })()
+const shards = await time(`encode semantic shards: ${count} pages`, async () => encodeSemanticShards(index, { digest }))()
+const shardBytes = shards.files.map(file => Buffer.byteLength(file.text))
 console.log(JSON.stringify({ semanticEntities: index.entities.length, semanticRelations: index.relations.length,
-  semanticBytes: Buffer.byteLength(JSON.stringify(index)) }))
+  expandedIndexBytes: Buffer.byteLength(canonicalJson(index)), shardFiles: shards.files.length,
+  shardBytesTotal: shardBytes.reduce((total, size) => total + size, 0), largestShardBytes: Math.max(...shardBytes) }))
 const manifest = createManifest(docs, "bench")
 const first = docs[0]!
 const reader = createReader(manifest, async () => "## Props\n\n| Option | Default |\n| --- | --- |\n| open | false |\n")

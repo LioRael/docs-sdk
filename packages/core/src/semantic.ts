@@ -58,6 +58,27 @@ export interface SemanticIndex {
   relations: Relation[]
 }
 
+/** Manifest pointer to a sharded semantic index. Shards are keyed by subject; see `shardKey`. */
+export interface SemanticPointer {
+  schemaVersion: 2
+  revision: string
+  entities: number
+  relations: number
+  shards: Record<string, { path: string; revision: string }>
+}
+
+/**
+ * One subject's entities and every relation that starts or ends at them. Provenance records are stored once per shard
+ * and referenced by position; variant and relation IDs are derived on load.
+ */
+export interface SemanticShard {
+  schemaVersion: 1
+  subject: string
+  sources: Provenance[]
+  entities: { id: string; type: EntityType; variants: { context: Context; revision: string; data: unknown; provenance: number[] }[] }[]
+  relations: { type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; order?: number; provenance: number[] }[]
+}
+
 export interface SemanticDiagnostic {
   code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_UNKNOWN"
   severity: "error"
@@ -79,6 +100,15 @@ export const variantId = (entity: string, context?: Context) => {
   return key ? `${entity}@${key}` : entity
 }
 export const isEntityId = (id: string) => entityPattern.test(id)
+/**
+ * The subject an entity belongs to: its ID without the type prefix and `#` fragment. A document, its sections, a
+ * component and its props share a subject, so one shard answers most questions about one page or component.
+ */
+export function shardKey(id: string) {
+  const path = id.slice(id.indexOf(":") + 1)
+  const hash = path.indexOf("#")
+  return hash === -1 ? path : path.slice(0, hash)
+}
 
 /** Stable, ordering-independent JSON used for revisions. */
 export function canonicalJson(value: unknown): string {
@@ -182,4 +212,52 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     relations: [...relations.values()].sort((left, right) => sort(left.id, right.id)),
   }
   return { index, diagnostics }
+}
+
+/**
+ * Split an index into subject shards. Paths derive from the subject digest so they are safe for any ID. The pointer's
+ * revision covers every shard, so it changes whenever any fact does.
+ */
+export function encodeSemanticShards(index: SemanticIndex, options: { digest: (text: string) => string; directory?: string }) {
+  const directory = options.directory ?? "semantic"
+  const shards = new Map<string, SemanticShard>()
+  const intern = new Map<SemanticShard, Map<string, number>>()
+  const shard = (subject: string) => {
+    let value = shards.get(subject)
+    if (!value) {
+      shards.set(subject, value = { schemaVersion: 1, subject, sources: [], entities: [], relations: [] })
+      intern.set(value, new Map())
+    }
+    return value
+  }
+  const refs = (target: SemanticShard, provenance: readonly Provenance[]) => provenance.map(item => {
+    const key = canonicalJson(item)
+    const table = intern.get(target)!
+    let ref = table.get(key)
+    if (ref === undefined) table.set(key, ref = target.sources.push(item) - 1)
+    return ref
+  })
+  for (const entity of index.entities) {
+    const target = shard(shardKey(entity.id))
+    target.entities.push({ id: entity.id, type: entity.type, variants: entity.variants.map(variant => ({
+      context: variant.context, revision: variant.revision, data: variant.data, provenance: refs(target, variant.provenance) })) })
+  }
+  for (const { id: _id, provenance, ...relation } of index.relations) {
+    for (const subject of new Set([shardKey(relation.source), shardKey(relation.target)])) {
+      const target = shard(subject)
+      target.relations.push({ ...relation, provenance: refs(target, provenance) })
+    }
+  }
+  const files: { path: string; text: string }[] = []
+  const pointer: SemanticPointer = { schemaVersion: 2, revision: "", entities: index.entities.length,
+    relations: index.relations.length, shards: {} }
+  for (const [subject, value] of [...shards].sort(([left], [right]) => sort(left, right))) {
+    const text = canonicalJson(value)
+    const path = `${directory}/${options.digest(subject).slice(0, 20)}.json`
+    if (files.some(file => file.path === path)) throw new Error(`Semantic shard path collision for ${subject}.`)
+    files.push({ path, text })
+    pointer.shards[subject] = { path, revision: options.digest(text) }
+  }
+  pointer.revision = options.digest(canonicalJson(pointer.shards))
+  return { pointer, files }
 }

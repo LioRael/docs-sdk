@@ -50,20 +50,21 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
       if (doc.mode === "template") assert.deepEqual(headings, doc.sections.flatMap(section => section.title ?? []))
       if (doc.mode === "replacement") assert.doesNotMatch(html, /data-docs-example/)
     }
-    const { createSemanticReader } = await import("@docs-sdk-dev/core/reader")
-    const index = JSON.parse(await readFile(resolve(output, manifest.semantic!.index), "utf8"))
-    assert.equal(manifest.semantic!.entities, index.entities.length)
-    const semantic = createSemanticReader(index)
+    const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
+    const semantic = createSemanticLoader(manifest.semantic!, file => readFile(resolve(output, file), "utf8"))
     for (const doc of manifest.documents) {
-      const entity = semantic.resolve(`document:${doc.identity.scope}/${doc.identity.id}`, doc.identity.dimensions)
+      const entity = await semantic.resolve(`document:${doc.identity.scope}/${doc.identity.id}`, doc.identity.dimensions)
       assert.equal(entity.status, "exact", doc.key)
-      assert.deepEqual(semantic.relations(`document:${doc.identity.scope}/${doc.identity.id}`, { type: "contains", context: doc.identity.dimensions })
+      assert.deepEqual((await semantic.relations(`document:${doc.identity.scope}/${doc.identity.id}`, { type: "contains", context: doc.identity.dimensions }))
         .map(relation => relation.target.split("#")[1]), doc.sections.map(section => section.id), "contains follows the published order")
     }
-    const trace = semantic.trace("section:components/disclosure#props", { version: "v1", locale: "fr" })
+    const trace = await semantic.trace("section:components/disclosure#props", { version: "v1", locale: "fr" })
     assert.equal(trace.status, "exact")
     if (trace.status === "exact") assert.ok(trace.value.some(step => step.type === "prop"
       && step.provenance.some(item => item.source === "site/disclosure.tsx" && item.range)))
+    const full = await semantic.loadAll()
+    assert.equal(full.entities.length, manifest.semantic!.entities)
+    assert.equal(full.relations.length, manifest.semantic!.relations)
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }

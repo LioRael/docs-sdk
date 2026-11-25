@@ -1,5 +1,6 @@
 import type { Document, Identity, Provenance } from "./model.js"
-import type { Context, EntityVariant, Relation, RelationType, SemanticEntity, SemanticIndex } from "./semantic.js"
+import { shardKey, variantId, type Context, type EntityVariant, type Relation, type RelationType, type SemanticEntity,
+  type SemanticIndex, type SemanticPointer, type SemanticShard } from "./semantic.js"
 
 export interface Manifest {
   schemaVersion: 1
@@ -16,7 +17,7 @@ export interface Manifest {
     sections: { id: string; title?: string; markdown: string; provenance: Provenance[] }[]
   }[]
   /** Added in M2. Absent in older builds; readers that ignore it keep working. */
-  semantic?: { schemaVersion: 1; index: string; revision: string; entities: number; relations: number }
+  semantic?: SemanticPointer
 }
 
 export function documentKey(identity: Identity) {
@@ -78,55 +79,125 @@ export interface TraceStep {
   via?: { relation: string; type: RelationType; from: string }
   provenance: Provenance[]
 }
+export type RelationQuery = { type?: RelationType; direction?: "out" | "in"; context?: Context }
 
-/** Read Runtime over a semantic index. It needs no build toolchain, file system or DOM. */
-export function createSemanticReader(index: SemanticIndex) {
-  const entities = new Map(index.entities.map(entity => [entity.id, entity]))
+const applies = (relation: Relation, context?: Context) => !context || !relation.context
+  || Object.entries(relation.context).every(([key, value]) => context[key] === value)
+
+/** Mutable lookup tables shared by the in-memory reader and the shard loader. */
+function createStore() {
+  const entities = new Map<string, SemanticEntity>()
+  const relations = new Map<string, Relation>()
   const outgoing = new Map<string, Relation[]>()
   const incoming = new Map<string, Relation[]>()
-  for (const relation of index.relations) {
-    outgoing.set(relation.source, [...outgoing.get(relation.source) ?? [], relation])
-    incoming.set(relation.target, [...incoming.get(relation.target) ?? [], relation])
+  function add(index: Pick<SemanticIndex, "entities" | "relations">) {
+    for (const entity of index.entities) entities.set(entity.id, entity)
+    for (const relation of index.relations) {
+      if (relations.has(relation.id)) continue
+      relations.set(relation.id, relation)
+      outgoing.set(relation.source, [...outgoing.get(relation.source) ?? [], relation])
+      incoming.set(relation.target, [...incoming.get(relation.target) ?? [], relation])
+    }
   }
-  const applies = (relation: Relation, context?: Context) => !context || !relation.context
-    || Object.entries(relation.context).every(([key, value]) => context[key] === value)
-
-  function resolve(id: string, context: Context = {}): Resolution<EntityVariant> {
-    return matchContext(entities.get(id)?.variants ?? [], context)
+  const resolve = (id: string, context: Context = {}): Resolution<EntityVariant> =>
+    matchContext(entities.get(id)?.variants ?? [], context)
+  function relationsOf(id: string, options: RelationQuery = {}) {
+    const list = options.direction === "in" ? incoming.get(id) ?? [] : outgoing.get(id) ?? []
+    return list.filter(relation => (!options.type || relation.type === options.type) && applies(relation, options.context))
+      .sort((left, right) => (left.order ?? Infinity) - (right.order ?? Infinity))
   }
+  /** Breadth-first walk over derivedFrom and contains. Targets that do not resolve exactly are listed but not expanded. */
+  function trace(id: string, context: Context = {}): Resolution<TraceStep[]> {
+    const start = resolve(id, context)
+    if (start.status !== "exact") return start
+    const steps: (TraceStep & { expand: boolean })[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId,
+      provenance: start.value.provenance, expand: true }]
+    const seen = new Set([id])
+    for (let cursor = 0; cursor < steps.length; cursor++) {
+      const step = steps[cursor]!
+      if (!step.expand) continue
+      for (const relation of relationsOf(step.entity, { context })) {
+        if (!["derivedFrom", "contains"].includes(relation.type) || seen.has(relation.target)) continue
+        seen.add(relation.target)
+        const target = resolve(relation.target, context)
+        steps.push({ entity: relation.target, type: entities.get(relation.target)?.type ?? "unknown",
+          variant: target.status === "exact" ? target.value.variantId : relation.target,
+          via: { relation: relation.id, type: relation.type, from: step.entity },
+          provenance: target.status === "exact" ? target.value.provenance : [], expand: target.status === "exact" })
+      }
+    }
+    return { status: "exact", value: steps.map(({ expand: _expand, ...step }) => step) }
+  }
+  return { entities, all: () => [...relations.values()], add, resolve, relations: relationsOf, trace }
+}
 
+/** Read Runtime over a complete in-memory semantic index. It needs no build toolchain, file system or DOM. */
+export function createSemanticReader(index: SemanticIndex) {
+  const store = createStore()
+  store.add(index)
   return {
-    entity: (id: string): SemanticEntity | null => entities.get(id) ?? null,
+    entity: (id: string): SemanticEntity | null => store.entities.get(id) ?? null,
     entities: (filter: { type?: string } = {}) => index.entities.filter(entity => !filter.type || entity.type === filter.type),
-    resolve,
-    relations(id: string, options: { type?: RelationType; direction?: "out" | "in"; context?: Context } = {}) {
-      const list = options.direction === "in" ? incoming.get(id) ?? [] : outgoing.get(id) ?? []
-      return list.filter(relation => (!options.type || relation.type === options.type) && applies(relation, options.context))
-        .sort((left, right) => (left.order ?? Infinity) - (right.order ?? Infinity))
-    },
+    resolve: store.resolve,
+    relations: store.relations,
     /**
      * Follow derivedFrom and contains edges from an entity to the facts it is built from, breadth first, and report each
      * step's provenance. Entities with no variant for the context are reported once and not expanded.
      */
-    trace(id: string, context: Context = {}): Resolution<TraceStep[]> {
-      const start = resolve(id, context)
-      if (start.status !== "exact") return start
-      const steps: TraceStep[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId, provenance: start.value.provenance }]
-      const seen = new Set([id])
-      for (let cursor = 0; cursor < steps.length; cursor++) {
-        const step = steps[cursor]!
-        if (!step.provenance.length && cursor > 0) continue
-        for (const relation of outgoing.get(step.entity) ?? []) {
-          if (!["derivedFrom", "contains"].includes(relation.type) || !applies(relation, context) || seen.has(relation.target)) continue
-          seen.add(relation.target)
-          const target = resolve(relation.target, context)
-          steps.push({ entity: relation.target, type: entities.get(relation.target)?.type ?? "unknown",
-            variant: target.status === "exact" ? target.value.variantId : relation.target,
-            via: { relation: relation.id, type: relation.type, from: step.entity },
-            provenance: target.status === "exact" ? target.value.provenance : [] })
-        }
+    trace: store.trace,
+  }
+}
+
+/** Expand a serialized shard into entities and relations, restoring the IDs and provenance it stores compactly. */
+export function decodeSemanticShard(shard: SemanticShard): Pick<SemanticIndex, "entities" | "relations"> {
+  const sources = (refs: readonly number[]) => refs.map(ref => shard.sources[ref]!)
+  return {
+    entities: shard.entities.map(entity => ({ id: entity.id, type: entity.type, variants: entity.variants.map(variant => ({
+      variantId: variantId(entity.id, variant.context), context: variant.context, revision: variant.revision,
+      data: variant.data, provenance: sources(variant.provenance) })) })),
+    relations: shard.relations.map(({ provenance, ...relation }) => ({
+      id: variantId(`${relation.type}:${relation.source}->${relation.target}`, relation.context), ...relation,
+      provenance: sources(provenance) })),
+  }
+}
+
+/**
+ * Read Runtime over a sharded build. It loads only the shards that hold the requested entities and, for trace, the
+ * shards of the entities it reaches. Each shard holds a subject's entities and every relation touching them.
+ */
+export function createSemanticLoader(pointer: SemanticPointer, readText: (path: string) => Promise<string>) {
+  const store = createStore()
+  const loads = new Map<string, Promise<void>>()
+  const load = (id: string) => loadSubject(shardKey(id))
+  function loadSubject(subject: string) {
+    const shard = Object.hasOwn(pointer.shards, subject) ? pointer.shards[subject] : undefined
+    if (!shard) return Promise.resolve()
+    let pending = loads.get(subject)
+    if (!pending) loads.set(subject, pending = readText(shard.path).then(text => store.add(decodeSemanticShard(JSON.parse(text)))))
+    return pending
+  }
+  return {
+    /** Subjects whose shards have been read, for cost reporting. */
+    loaded: () => [...loads.keys()],
+    async entity(id: string) { await load(id); return store.entities.get(id) ?? null },
+    async resolve(id: string, context: Context = {}) { await load(id); return store.resolve(id, context) },
+    async relations(id: string, options: RelationQuery = {}) { await load(id); return store.relations(id, options) },
+    async trace(id: string, context: Context = {}) {
+      await load(id)
+      for (;;) {
+        const result = store.trace(id, context)
+        if (result.status !== "exact") return result
+        const missing = result.value.filter(step => !store.entities.has(step.entity) && !loads.has(shardKey(step.entity))
+          && Object.hasOwn(pointer.shards, shardKey(step.entity)))
+        if (!missing.length) return result
+        await Promise.all(missing.map(step => load(step.entity)))
       }
-      return { status: "exact", value: steps }
+    },
+    /** Read every shard, for full scans such as listing all entities of a type. */
+    async loadAll(): Promise<SemanticIndex> {
+      await Promise.all(Object.keys(pointer.shards).map(loadSubject))
+      const sort = (left: { id: string }, right: { id: string }) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0
+      return { schemaVersion: 1, entities: [...store.entities.values()].sort(sort), relations: store.all().sort(sort) }
     },
   }
 }

@@ -52,7 +52,7 @@ bun run dev
 The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
 
 - `content/project.ts` declares the sample project and release template and imports the component reference preset.
-- `site` contains the sample components and examples. The Solid adapter renders static HTML and loads examples on demand through UI SDK Collapsible. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
+- `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
 - `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
 
 ## Read and edit
@@ -77,7 +77,7 @@ Use `createReader(manifest, readText)` to consume artifacts in a CLI, applicatio
 
 ## Query the semantic model
 
-Each build also writes `semantic.json`, referenced from `manifest.semantic`. It holds typed entities with stable IDs, context variants, revisions and provenance, and the relations between them. Documents and sections are always entities. The component reference preset adds components, props, source symbols and examples extracted from TypeScript source. Plain Markdown pages need nothing extra.
+Each build also writes a sharded semantic index under `semantic/`, listed in `manifest.semantic`. It holds typed entities with stable IDs, context variants, revisions and provenance, and the relations between them. Documents and sections are always entities. The component reference preset adds components, props, source symbols and examples extracted from TypeScript source. Plain Markdown pages need nothing extra.
 
 | Entity | ID | Context |
 | --- | --- | --- |
@@ -95,7 +95,9 @@ bun run docs trace 'section:components/disclosure#props' '{"version":"v1","local
 
 `entity` resolves the variant for a context and lists its relations. `trace` follows `derivedFrom` and `contains` from a section to the props and symbol it was generated from, with file, revision and line range for each. A request matches a variant when every dimension the variant declares is equal; extra dimensions are ignored. A miss returns `unsupported-context` with the available contexts, and equally specific matches return `ambiguous`. There is no silent fallback.
 
-In code, `createSemanticReader(index)` from `@docs-sdk-dev/core/reader` provides `entity`, `entities`, `resolve`, `relations` and `trace` without a build toolchain. Templates and presets connect generated content to entities with `derivedFrom` on a fragment, and providers contribute entities through an entry's `entities` field. Conflicting facts for one variant, relations to unknown entities and malformed IDs fail the build with `DOCS_ENTITY_CONFLICT`, `DOCS_RELATION_UNKNOWN` or `DOCS_ENTITY_INVALID_ID`.
+The index is split by subject, the entity ID without its type and `#` fragment, so a document, its sections, a component and its props share one shard, and each source file and example has its own. A shard holds its entities, every relation that touches them, and its provenance records once.
+
+In code, `createSemanticLoader(manifest.semantic, readText)` from `@docs-sdk-dev/core/reader` provides async `entity`, `resolve`, `relations` and `trace`, reading only the shards a query reaches; `loadAll()` reads every shard for full scans. `createSemanticReader(index)` offers the same queries synchronously over a complete in-memory index. Neither needs a build toolchain. Templates and presets connect generated content to entities with `derivedFrom` on a fragment, and providers contribute entities through an entry's `entities` field. Conflicting facts for one variant, relations to unknown entities and malformed IDs fail the build with `DOCS_ENTITY_CONFLICT`, `DOCS_RELATION_UNKNOWN` or `DOCS_ENTITY_INVALID_ID`.
 
 ## Verification
 
@@ -115,6 +117,6 @@ The benchmark reports Core compile time, warm fragment-cache reorder time, seman
 
 The default Web adapter pins Solid 2 and UI SDK. Template edits cover `section.move` in registered JSON. The host conservatively snapshots project files and membership for validation. This can invalidate a plan after an unrelated edit. It protects cooperating SDK writers and checks the target again before the atomic rename.
 
-Semantic MDX supports plain Markdown and `<Callout>`. Unknown JSX and executable MDX require an explicit projection. Interactive Solid examples use registered build targets with readable source and descriptions. The source extractor covers exported functions with local props interfaces. Public npm publishing, cross-process incremental builds, and broader MDX and source adapters are later milestones.
+Semantic MDX supports plain Markdown and `<Callout>`. Unknown JSX and executable MDX require an explicit projection. Interactive Solid examples are the modules entries declare, with readable source and descriptions. The source extractor covers exported functions with local props interfaces. Public npm publishing, cross-process incremental builds, and broader MDX and source adapters are later milestones.
 
 The Disclosure sample and template behavior regressions derive from [Lenso Docs](https://github.com/LioRael/lenso-docs). Its license is included. The implementation follows the [Docs SDK design](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11).
