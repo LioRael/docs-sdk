@@ -274,6 +274,9 @@ section {
 .outline {
   padding-top: 3rem;
 }
+.outline a[data-level="2"] {
+  padding-inline-start: .75rem;
+}
 .download {
   margin-top: 1.15rem;
 }

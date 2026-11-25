@@ -153,6 +153,8 @@ test.describe("without JavaScript", () => {
     await openSite(page, "", "/guide/getting-started/")
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Build the sample site/)
     await expect(page.locator("h2#start-locally"), "headings inside a section have linkable anchors").toHaveText("Start locally")
+    await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link"), "a guide outlines its headings")
+      .toHaveText(["Start locally", "Read without a browser", "Maintain a shared template"])
   })
   test("an old URL redirects to the page that replaced it", async ({ page }) => {
     await openSite(page, "", "/guide/start/")

@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { buildNavigation, editionLabel, scopeLabel, type NavigableDocument } from "@docs-sdk-dev/core/reader"
+import { buildNavigation, editionLabel, pageOutline, scopeLabel, type NavigableDocument } from "@docs-sdk-dev/core/reader"
 
 const doc = (scope: string, id: string, dimensions: Record<string, string> = {}, title = id): NavigableDocument =>
   ({ key: JSON.stringify([scope, id, dimensions]), route: `/${scope}/${Object.values(dimensions).join("/")}/${id}/`, title, identity: { scope, id, dimensions } })
@@ -30,4 +30,17 @@ test("pages without editions get no switcher; unmatched dimensions fall back to 
   assert.equal(navigation.groups[1]!.items[0]!.route, buttonEn.route)
   assert.equal(scopeLabel("sdk/api_reference"), "Api reference")
   assert.equal(editionLabel({ version: "v1", locale: "fr" }), "fr · v1")
+})
+
+test("the page outline lists titled sections, then the shallowest headings inside each", () => {
+  const heading = (id: string, depth: number) => ({ id, text: id.toUpperCase(), depth })
+  assert.deepEqual(pageOutline({ sections: [
+    { id: "body", artifacts: [{ headings: [heading("a", 2), heading("a1", 3)] }, { headings: [heading("b", 2)] }] },
+    { id: "props", title: "Props", artifacts: [{ headings: [heading("deep", 4), heading("deeper", 5)] }] },
+    { id: "plain", title: "Plain", artifacts: [{}] },
+  ] }), [
+    { anchor: "a", text: "A", level: 1 }, { anchor: "b", text: "B", level: 1 },
+    { anchor: "props", text: "Props", level: 1 }, { anchor: "deep", text: "DEEP", level: 2 },
+    { anchor: "plain", text: "Plain", level: 1 },
+  ])
 })
