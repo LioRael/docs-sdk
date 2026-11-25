@@ -1,0 +1,55 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { apply, inspect, plan } from "../src/templates.ts"
+import { capture, loadProject, project } from "../src/project.ts"
+import { publish } from "../src/web.ts"
+
+test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
+  const source = process.cwd()
+  const fixture = await mkdtemp(resolve(source, ".docs-sdk/workflow-"))
+  try {
+    await Promise.all(["content", "site", "src", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
+    const details = await inspect(fixture, "components")
+    const file = resolve(fixture, details.editable!.file)
+    const original = await readFile(file, "utf8")
+    const request = { schemaVersion: 1 as const, binding: "components", expectedSnapshot: details.snapshot,
+      operation: { type: "section.move" as const, section: "props", before: "examples" } }
+    const rejected = await plan(fixture, { ...request, operation: { ...request.operation, section: "missing" } })
+    assert.equal(rejected.status, "invalid")
+    const proposed = await plan(fixture, request)
+    assert.equal(proposed.status, "ready", JSON.stringify(proposed))
+    if (!("planId" in proposed) || !proposed.planId) throw new Error("Expected a saved plan")
+    assert.equal(proposed.impact!.considered, 4)
+    assert.equal(proposed.impact!.changed, 2)
+    assert.equal(proposed.impact!.unchangedByReason["whole-page-replacement"], 1)
+    assert.equal(proposed.impact!.unchangedByReason["entry-order-override"], 1)
+    assert.equal(await readFile(file, "utf8"), original)
+    const member = resolve(fixture, "content/notes/new-member.md")
+    await writeFile(member, "Added after planning.")
+    await assert.rejects(apply(fixture, proposed.planId), { code: "DOCS_PLAN_STALE" })
+    await rm(member)
+    const calls = await Promise.allSettled([apply(fixture, proposed.planId), apply(fixture, proposed.planId)])
+    assert.equal(calls.filter(call => call.status === "fulfilled" && call.value.status === "applied").length, 1)
+    assert.equal((await apply(fixture, proposed.planId)).status, "already_current")
+    assert.deepEqual((JSON.parse(await readFile(file, "utf8"))).sections, JSON.parse(original).sections)
+    const snapshot = await capture(fixture)
+    await publish(fixture, snapshot, await project(snapshot, await loadProject(fixture, snapshot)).compile())
+    const output = resolve(fixture, "dist/site")
+    const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as import("@docs-sdk/core").Manifest
+    for (const doc of manifest.documents) {
+      const html = await readFile(resolve(output, "." + doc.route, "index.html"), "utf8")
+      const markdown = await readFile(resolve(output, doc.markdown), "utf8")
+      assert.ok(html.includes(manifest.buildRevision))
+      const webIds = [...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1])
+      assert.deepEqual(webIds, doc.sections.map(section => section.id))
+      const headings = [...markdown.matchAll(/^## (.*)$/gm)].map(match => match[1])
+      if (doc.mode === "template") assert.deepEqual(headings, doc.sections.flatMap(section => section.title ?? []))
+      if (doc.mode === "replacement") assert.doesNotMatch(html, /data-docs-example/)
+    }
+  } finally {
+    await rm(fixture, { recursive: true, force: true })
+  }
+})

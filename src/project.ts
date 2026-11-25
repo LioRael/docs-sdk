@@ -1,0 +1,137 @@
+import { createHash } from "node:crypto"
+import { readFile, readdir, realpath, lstat } from "node:fs/promises"
+import { resolve, relative, isAbsolute, sep, posix } from "node:path"
+import { createCompiler, DocsError, validateConfig, type Document } from "@docs-sdk/core"
+import { pathToFileURL } from "node:url"
+import type { Collection, ReadSource } from "@docs-sdk/core"
+
+export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
+const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
+
+export async function capture(root: string) {
+  const files = new Map<string, { text: string; revision: string }>()
+  async function walk(directory: string) {
+    const entries = await readdir(resolve(root, directory), { withFileTypes: true })
+    for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+      if (ignored.has(entry.name)) continue
+      const path = directory ? `${directory}/${entry.name}` : entry.name
+      if (entry.isDirectory()) await walk(path)
+      else if (entry.isFile()) {
+        const bytes = await readFile(resolve(root, path))
+        files.set(path, { text: bytes.toString("utf8"), revision: digest(bytes) })
+      } else throw new DocsError("DOCS_PLAN_INCOMPLETE", "Unsupported project file type.", { source: path })
+    }
+  }
+  await walk("")
+  const revision = digest(JSON.stringify([...files].map(([path, file]) => [path, file.revision])))
+  return { files, revision }
+}
+
+export async function projectPath(root: string, file: string) {
+  const path = resolve(root, file)
+  const local = relative(root, path)
+  if (isAbsolute(file) || local !== file || file.startsWith(`..${sep}`) || !file.endsWith(".json")
+    || await realpath(path) !== resolve(await realpath(root), local) || !(await lstat(path)).isFile()) {
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Expected a registered project JSON file.", { source: file })
+  }
+  return path
+}
+
+export type Snapshot = Awaited<ReturnType<typeof capture>>
+type Compilation = ReturnType<typeof createCompiler>
+type Options = Parameters<Compilation["collection"]>[2]
+export function registerCollection<Data>(collection: Collection<Data>) {
+  return {
+    ...collection,
+    async compile(compiler: Compilation, options: Options) {
+      return compiler.collection(collection, await collection.load(), options)
+    },
+  }
+}
+type ProjectDefinition = {
+  collections: (read: ReadSource) => Record<string, {
+    id: string; templateConfig?: string; template: { id: string; source: string; sections: readonly { id: string; title?: string; required?: boolean }[] };
+    compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
+  }>;
+  pages: readonly Parameters<Compilation["page"]>[0][];
+}
+export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {
+  const entry = "content/project.ts"
+  const file = snapshot.files.get(entry)
+  if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
+  return import(pathToFileURL(resolve(root, entry)).href + "?revision=" + snapshot.revision)
+}
+
+export function project(snapshot: Snapshot, definition: ProjectDefinition,
+  candidate?: { file: string; text: string }, fragments?: Parameters<typeof createCompiler>[1]) {
+  const read = async (source: string) => {
+    if (candidate?.file === source) return { text: candidate.text, revision: digest(candidate.text) }
+    const file = snapshot.files.get(source)
+    if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Source was absent in the project snapshot.", { source })
+    return file
+  }
+  const registry = definition.collections(read)
+  const authorRoutes = new Map(definition.pages.map(page => [page.file, `/${page.scope}/${page.id}/`]))
+  const compiler = createCompiler(read, fragments, (source, url) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url
+    const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
+    const absolute = posix.normalize(posix.join(posix.dirname(source), path))
+    const route = authorRoutes.get(absolute)
+    if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", `No published route for ${url}.`, { source })
+    return route + suffix
+  })
+
+  async function binding(id: string) {
+    if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
+    const collection = registry[id as keyof typeof registry]
+    const file = collection.templateConfig
+    const ids = collection.template.sections.map(section => section.id)
+    let config: unknown = {}
+    if (file) {
+      try {
+        config = JSON.parse((await read(file)).text)
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error
+        throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", error.message, { source: file })
+      }
+    }
+    return { collection, file, ids, config: validateConfig(ids, config, file ?? collection.template.source) }
+  }
+
+  async function compile() {
+    async function compileCollection(collection: (typeof registry)[string]) {
+      const current = await binding(collection.id)
+      return collection.compile(compiler, {
+        config: current.config, definitionRevision: (await read(collection.template.source)).revision,
+      })
+    }
+    const documents: Document[] = [
+      ...await Promise.all(definition.pages.map(page => compiler.page(page))),
+      ...(await Promise.all(Object.values(registry).map(compileCollection))).flat(),
+    ]
+    const identities = new Set<string>()
+    const routes = new Map<string, Document>()
+    for (const document of documents) {
+      if (identities.has(document.key) || routes.has(document.route.toLowerCase()))
+        throw new DocsError("DOCS_DOCUMENT_DUPLICATE", `Duplicate identity or route for ${document.route}.`, { document: document.key })
+      identities.add(document.key)
+      routes.set(document.route.toLowerCase(), document)
+    }
+    for (const document of documents) {
+      for (const section of document.sections) {
+        for (const artifact of section.artifacts) {
+          for (const match of artifact.html.matchAll(/<a\b[^>]* href="(\/(?!\/)[^"]*|#[^"]*)"/g)) {
+            const url = new URL(match[1]!, "https://docs.invalid" + document.route)
+            const target = url.pathname === "/" ? documents[0] : routes.get(url.pathname.toLowerCase())
+            if (!target || (url.hash && !target.sections.some(item => `#${item.id}` === url.hash)))
+              throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${match[1]}.`,
+                { source: artifact.provenance[0]?.source, section: section.id, document: document.key })
+          }
+        }
+      }
+    }
+    return documents
+  }
+
+  return { binding, compile, read }
+}

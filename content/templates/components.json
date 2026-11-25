@@ -1,0 +1,6 @@
+{
+  "order": ["overview", "installation", "preview", "usage", "examples", "props"],
+  "sections": {
+    "source": { "omit": true }
+  }
+}

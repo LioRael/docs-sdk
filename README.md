@@ -1,0 +1,62 @@
+# Docs SDK
+
+Docs SDK turns shared document structure into a static Solid 2 site, Markdown, and a manifest that applications and agents can read directly. The framework-independent Core owns document identity, templates, overrides and output contracts. The local project host owns files and reviewed writes. The Solid site uses UI SDK for preview interaction and builds its own documentation.
+
+## Run the reference site
+
+Requires Node 22.12+ and Bun.
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun run dev
+```
+
+The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
+
+- `packages/core` holds the framework-independent compiler and the standalone `@docs-sdk/core/reader` entry.
+- `content/project.ts` declares the sample project, component reference preset, and release template.
+- `site` renders static HTML with Solid 2. Interactive examples load on demand through UI SDK Collapsible. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
+- `src` contains the Node host, CLI and shared template operations.
+- `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
+
+## Read and edit
+
+```sh
+bun run docs read '{"scope":"components","id":"disclosure","dimensions":{"locale":"en","version":"v1"}}' props
+
+snapshot=$(bun --silent run docs inspect components | jq -r .snapshot)
+request=$(jq -cn --arg snapshot "$snapshot" '{
+  schemaVersion: 1, binding: "components", expectedSnapshot: $snapshot,
+  operation: {type: "section.move", section: "props", before: "examples"}
+}')
+plan=$(bun --silent run docs plan "$request")
+printf '%s\n' "$plan"
+bun run docs apply "$(printf '%s' "$plan" | jq -er .planId)"
+bun run build
+```
+
+The proposed move changes two editions. The report identifies the pages with custom ordering and replacement body. Plans validate candidate output and save exact candidate bytes. Apply checks the captured project revision and target bytes under a cooperative lock, then replaces the JSON atomically. A repeat apply reports the candidate already current. Rebuild publishes the source change separately.
+
+Use `createReader(manifest, readText)` to consume artifacts in a CLI, application or agent service. `reader.read(identity, sectionId)` loads only the selected artifact and returns `null` when the edition or section is absent.
+
+## Verification
+
+```sh
+bun run check
+bun run test
+bun run build
+bunx playwright install chromium
+bun run test:browser
+bun run bench 1000
+```
+
+The benchmark reports Core compile time, warm fragment-cache reorder time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
+
+## Implementation scope
+
+The first slice uses pinned Solid 2 and UI SDK packages, one Core workspace package, and the site as its first Web consumer. Template edits cover `section.move` in registered JSON. The host conservatively snapshots project files and membership for validation. This can invalidate a plan after an unrelated edit. It protects cooperating SDK writers and checks the target again before the atomic rename.
+
+Semantic MDX supports plain Markdown and `<Callout>`. Unknown JSX and executable MDX require an explicit projection. Interactive Solid examples use registered build targets with readable source and descriptions. The source extractor covers exported functions with local props interfaces. Public npm publishing, a starter generator, cross-process incremental builds, and broader MDX and source adapters are later milestones.
+
+The Disclosure sample and template behavior regressions derive from [Lenso Docs](https://github.com/LioRael/lenso-docs). Its license is included. The implementation follows the [Docs SDK design](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11).

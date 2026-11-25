@@ -1,0 +1,31 @@
+{
+  "name": "docs-sdk-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "engines": {"node": ">=22.12.0"},
+  "scripts": {
+    "docs": "node --import tsx src/cli.ts",
+    "build": "node --import tsx src/cli.ts build",
+    "dev": "vite preview --outDir dist/site",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:browser": "playwright test",
+    "bench": "node --import tsx scripts/bench.ts"
+  },
+  "dependencies": {
+    "@docs-sdk/core": "workspace:*",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/core": "0.1.0-beta.16",
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "solid-js": "2.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
+}

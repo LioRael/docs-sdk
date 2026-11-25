@@ -1,0 +1,174 @@
+import { compileMarkdown, type ResolveLink } from "./markdown.ts"
+import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
+  type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig } from "./model.ts"
+import { documentKey } from "./reader.ts"
+
+export const markdown = (text: string, source?: string) => ({ markdown: text, source })
+export const defineTemplate = <Data>(template: Template<Data>) => template
+export const defineCollection = <Data>(collection: Collection<Data>) => collection
+
+const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
+const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
+const object = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+function invalid(message: string, source: string, field?: string): never {
+  throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", message, { source, field })
+}
+
+function checkContent(value: unknown) {
+  return object(value) && (
+    (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
+    || (typeof value.markdown === "string" && (value.source === undefined || typeof value.source === "string")
+      && Object.keys(value).every(key => key === "markdown" || key === "source"))
+  )
+}
+
+export function resolveOrder(ids: readonly string[], order: unknown, source: string) {
+  if (!Array.isArray(order)) invalid("Expected a section ID array.", source, "order")
+  const valid = new Set(ids)
+  const encountered = new Set<string>()
+  for (const [index, id] of order.entries()) {
+    if (!valid.has(id)) throw new DocsError("DOCS_SECTION_UNKNOWN", `Unknown section ${String(id)}.`, { source, field: `order.${index}` })
+    if (encountered.has(id)) throw new DocsError("DOCS_SECTION_DUPLICATE", `Repeated section ${id}.`, { source, section: id, field: `order.${index}` })
+    encountered.add(id)
+  }
+  return [...encountered, ...ids.filter(id => !encountered.has(id))]
+}
+
+export function validateConfig(ids: readonly string[], value: unknown, source: string): TemplateConfig {
+  if (!object(value) || Object.keys(value).some(key => key !== "order" && key !== "sections"))
+    invalid("Expected a template configuration with order and/or sections.", source)
+  if (value.order !== undefined) resolveOrder(ids, value.order, source)
+  if (value.sections !== undefined) {
+    if (!object(value.sections)) invalid("Expected an object of section overrides.", source, "sections")
+    const valid = new Set(ids)
+    for (const [id, patch] of Object.entries(value.sections)) {
+      if (!valid.has(id)) throw new DocsError("DOCS_SECTION_UNKNOWN", `Unknown section ${id}.`, { source, section: id })
+      if (!object(patch)) invalid("Expected a section override.", source, `sections.${id}`)
+      for (const [key, field] of Object.entries(patch)) {
+        const accepted = key === "omit" ? typeof field === "boolean"
+          : key === "title" ? field === null || typeof field === "string"
+            : key === "replace" ? field === null || field === false || checkContent(field)
+              : (key === "before" || key === "after") && (field === null
+                || (Array.isArray(field) ? field.every(checkContent) : checkContent(field)))
+        if (!accepted && !(field === undefined && ["before", "after", "replace", "omit", "title"].includes(key))) {
+          invalid("Invalid section override field.", source, `sections.${id}.${key}`)
+        }
+      }
+    }
+  }
+  return value as TemplateConfig
+}
+
+function routeFor(identity: Identity, slug: string, source: string) {
+  if (!identity.scope.split("/").every(part => identifier.test(part)) || !identifier.test(identity.id) || !identifier.test(slug))
+    invalid("Invalid scope, ID or slug.", source)
+  const edition = Object.entries(identity.dimensions ?? {}).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+  if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
+    invalid("Invalid dimension name or value.", source)
+  const path = edition.length ? `/edition/${edition.map(([key, value]) => `${key}=${value}`).join("/")}` : ""
+  return `/${identity.scope}${path}/${slug}/`
+}
+
+function array(contents: Contents | null | undefined): readonly Content[] {
+  return contents == null ? [] : Array.isArray(contents) ? contents : [contents as Content]
+}
+
+export function createCompiler(read: ReadSource, cache = new Map<string, ReturnType<typeof compileMarkdown>>(), resolveLink?: ResolveLink) {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number) {
+    const source = "file" in content ? content.file : content.source ?? assembly.source
+    const loaded = "file" in content ? await read(source) : { text: content.markdown, revision: undefined }
+    const key = JSON.stringify([source, loaded.text, section, headingLevel])
+    let rendered = cache.get(key)
+    if (!rendered) {
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink)
+      cache.set(key, rendered)
+    }
+    return {
+      ...rendered, example: "example" in content ? content.example : undefined,
+      provenance: [{ source, revision: loaded.revision }, assembly],
+    }
+  }
+
+  function baseDocument(scope: string, entry: { id: string; title: string; slug?: string; dimensions?: Record<string, string>; source?: string }, fallback: string) {
+    const source = entry.source ?? fallback
+    if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
+    const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
+    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source),
+      title: entry.title, provenance: [{ source, layer: "entry" as const }] }
+  }
+
+  return {
+    async page(page: { id: string; scope: string; title: string; file: string }): Promise<Document> {
+      const base = baseDocument(page.scope, page, page.file)
+      const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1)
+      return { ...base, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+    },
+    async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
+      options: { config?: unknown; definitionRevision: string }): Promise<Document[]> {
+      const { template } = collection
+      const ids = template.sections.map(section => section.id)
+      if (new Set(ids).size !== ids.length)
+        throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated template section ID.", { source: template.source })
+      if (ids.some(id => !identifier.test(id))) invalid("Invalid section ID.", template.source)
+      const configSource = collection.templateConfig ?? template.source
+      const config = validateConfig(ids, options.config === undefined ? {} : options.config, configSource)
+      const definitions = new Map(template.sections.map(section => [section.id, section]))
+      const sharedOrder = resolveOrder(ids, config.order ?? [], configSource)
+      return Promise.all(entries.map(async entry => {
+        const base = baseDocument(collection.scope, entry, template.source)
+        const source = entry.source ?? template.source
+        const common = { ...base, binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
+          provenance: [...base.provenance, { source: template.source, revision: options.definitionRevision, layer: "template" as const },
+            ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
+        if (entry.replace !== undefined) {
+          if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
+          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1)
+          return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+        }
+        if (template.validateData && !template.validateData(entry.data)) invalid("Entry data does not match the template contract.", source, "data")
+        const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
+        const order = own.order === undefined ? sharedOrder : resolveOrder(ids, own.order, source)
+        const omitted: Document["omitted"] = []
+        const sections: Document["sections"] = []
+        for (const id of order) {
+          const definition = definitions.get(id)!
+          const shared = config.sections && Object.hasOwn(config.sections, id) ? config.sections[id] : undefined
+          const local = own.sections && Object.hasOwn(own.sections, id) ? own.sections[id] : undefined
+          function select<Key extends keyof SectionOverride>(key: Key) {
+            if (local?.[key] !== undefined) return { value: local[key], source, layer: "entry" as const }
+            if (shared?.[key] !== undefined) return { value: shared[key], source: configSource, layer: "collection" as const }
+            return { value: undefined, source: template.source, layer: "template" as const }
+          }
+          const omit = select("omit")
+          const title = select("title").value ?? definition.title
+          const artifacts: Document["sections"][number]["artifacts"] = []
+          if (!omit.value) {
+            const before = select("before")
+            const replace = select("replace")
+            const after = select("after")
+            const defaultBody = replace.value == null
+            const body = defaultBody ? definition.build({ data: entry.data }) : replace.value === false ? null : replace.value
+            for (const [contents, origin, position] of [
+              [before.value, before, "before"],
+              [body, defaultBody ? { source: template.source, layer: "template" as const } : replace, "body"],
+              [after.value, after, "after"],
+            ] as const) {
+              for (const item of array(contents)) {
+                const result = await fragment(item, { source: origin.source, layer: origin.layer, position }, id, title ? 2 : 1)
+                if (result.markdown) artifacts.push(result)
+                else if (result.example) throw new DocsError("DOCS_PROJECTION_MISSING", "Example has no text projection.", { source, section: id })
+              }
+            }
+          }
+          if (!artifacts.length && definition.required) throw new DocsError("DOCS_REQUIRED_SECTION_EMPTY",
+            `Required section ${id} must have content.`, { source: omit.value ? omit.source : source, section: id, document: base.key })
+          if (artifacts.length) sections.push({ id, title, artifacts })
+          if (omit.value) omitted.push({ id, provenance: [{ source: omit.source, layer: omit.layer }] })
+        }
+        return { ...common, mode: "template" as const, customOrder: own.order !== undefined, sections, omitted }
+      }))
+    },
+  }
+}

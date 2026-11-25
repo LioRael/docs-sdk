@@ -1,0 +1,85 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createCompiler, createManifest, defineCollection, defineTemplate, DocsError, documentMarkdown, markdown } from "@docs-sdk/core"
+import { createReader } from "@docs-sdk/core/reader"
+import { moveOrder, writeOrder } from "../src/move.ts"
+
+const template = defineTemplate<{ enabled: boolean }>({
+  id: "sample", source: "template.ts",
+  sections: [
+    { id: "a", title: "First", required: true, build: () => markdown("Body A") },
+    { id: "b", title: "Second", build: ({ data }) => { assert.ok(data.enabled); return markdown("Body B") } },
+    { id: "c", title: "Third", build: () => markdown("Body C") },
+  ],
+})
+const read = async (path: string) => ({ text: path === "bad.md" ? "## Duplicate title" : path.endsWith(".mdx") ? "<Unregistered />" : "Local text", revision: "r" })
+const compiler = createCompiler(read)
+const collection = defineCollection({ id: "test", scope: "test", template, templateConfig: "config.json", load: () => [] })
+const options = { definitionRevision: "revision" }
+const entry = { id: "example", title: "Example", data: { enabled: true } }
+
+test("preserves the old append rule and applies explicit null, false and omit", async () => {
+  const [doc] = await compiler.collection(collection, [{ ...entry, data: { enabled: false }, sections: {
+    a: { before: null, replace: null, title: null }, b: { replace: false, after: { file: "after.md" } },
+    c: { omit: false },
+  } }], { ...options, config: { order: ["b"], sections: {
+    a: { before: markdown("Inherited"), replace: markdown("Replaced"), title: "New" }, c: { omit: true },
+  } } })
+  assert.deepEqual(doc.sections.map(section => section.id), ["b", "a", "c"])
+  assert.equal(doc.sections[1]!.title, "First")
+  const text = documentMarkdown(doc)
+  assert.match(text, /Local text[\s\S]*Body A[\s\S]*Body C/)
+  assert.doesNotMatch(text, /Inherited|Replaced|Body B/)
+})
+
+test("entry order stands alone; replacement keeps identity and does not run template bodies", async () => {
+  const [custom, replacement] = await compiler.collection(collection, [
+    { ...entry, order: [], sections: { c: { omit: true } } },
+    { id: "example", title: "Custom", dimensions: { locale: "fr" }, replace: { file: "custom.md" } },
+  ], { ...options, config: { order: ["c", "b", "a"] } })
+  assert.deepEqual(custom.sections.map(section => section.id), ["a", "b"])
+  assert.deepEqual(custom.omitted.map(section => section.id), ["c"])
+  assert.deepEqual(replacement.identity.dimensions, { locale: "fr" })
+  assert.equal(replacement.mode, "replacement")
+  assert.doesNotMatch(documentMarkdown(replacement), /Body A|Body B|Body C/)
+})
+
+test("rejects missing projection, heading conflicts and invalid required or order fields", async () => {
+  for (const [config, code] of [
+    [{ order: ["bogus"] }, "DOCS_SECTION_UNKNOWN"],
+    [{ order: ["a", "a"] }, "DOCS_SECTION_DUPLICATE"],
+    [{ order: null }, "DOCS_TEMPLATE_INVALID_CONFIG"],
+    [{ sections: { a: { omit: true } } }, "DOCS_REQUIRED_SECTION_EMPTY"],
+    [{ sections: { a: { before: { file: "bad.md" } } } }, "DOCS_FRAGMENT_HEADING"],
+    [{ sections: { a: { replace: { file: "unprojected.mdx" } } } }, "DOCS_PROJECTION_MISSING"],
+  ] as const) {
+    await assert.rejects(compiler.collection(collection, [entry], { ...options, config }),
+      (error: unknown) => error instanceof DocsError && error.code === code)
+  }
+})
+
+test("reader selects an exact edition and reads a single artifact on demand", async () => {
+  const [doc] = await compiler.collection(collection, [{ ...entry, dimensions: { locale: "fr", version: "v1" } }], options)
+  const manifest = createManifest([doc], "build")
+  const reads: string[] = []
+  const reader = createReader(manifest, async path => { reads.push(path); return "Body A" })
+  assert.equal(await reader.read({ scope: "test", id: entry.id, dimensions: { locale: "fr", version: "v2" } }, "a"), null)
+  const result = await reader.read({ scope: "test", id: entry.id, dimensions: { version: "v1", locale: "fr" } }, "a")
+  assert.equal(result?.markdown, "Body A")
+  assert.equal(reads.length, 1)
+  assert.match(reads[0]!, /sections\/a\.md$/)
+})
+
+test("moves sections outside partial order and preserves unrelated configuration bytes", () => {
+  const text = '{\r\n  "order": ["a"],\r\n  "sections": {"b":{"title":"order"}}\r\n}\r\n'
+  assert.equal(writeOrder(text, moveOrder(["a", "b", "c"], ["a"], "c", "a", "config.json")),
+    text.replace('["a"]', '["c", "a", "b"]'))
+  assert.equal(JSON.parse(writeOrder('{"sections":{}}', ["a", "b"])).order[1], "b")
+})
+
+test("semantic MDX projects into web and Markdown from one tree", async () => {
+  const compile = createCompiler(async () => ({ text: "<Callout>\nRead the documentation.\n</Callout>", revision: "test" }))
+  const doc = await compile.page({ scope: "guide", id: "mdx", title: "MDX", file: "guide.mdx" })
+  assert.match(documentMarkdown(doc), /> Read the documentation\./)
+  assert.match(doc.sections[0]!.artifacts[0]!.html, /<blockquote>[\s\S]*Read the documentation/)
+})

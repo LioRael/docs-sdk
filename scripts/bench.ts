@@ -1,0 +1,48 @@
+import { performance } from "node:perf_hooks"
+import { readdir, readFile, stat } from "node:fs/promises"
+import { createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk/core"
+import { createReader } from "@docs-sdk/core/reader"
+import { capture, loadProject, project } from "../src/project.ts"
+
+const count = Number(process.argv[2] ?? 1000)
+if (!Number.isSafeInteger(count) || count < 1 || count > 20000) throw new Error("Use a page count from 1 to 20000.")
+const time = <T>(label: string, fn: () => Promise<T>) => async () => {
+  const start = performance.now()
+  const result = await fn()
+  console.log(JSON.stringify({ label, ms: Number((performance.now() - start).toFixed(2)),
+    rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
+  return result
+}
+await time("real samples core compile", async () => {
+  const root = process.cwd()
+  const snapshot = await capture(root)
+  return project(snapshot, await loadProject(root, snapshot)).compile()
+})()
+const template = defineTemplate<number>({ id: "bench", source: "bench.ts", sections: [
+  { id: "overview", title: "Overview", build: ({ data }) => markdown(`Component ${data}: configure the control.`) },
+  { id: "props", title: "Props", build: () => markdown("| Option | Default |\n| --- | --- |\n| open | false |") },
+] })
+const collection = defineCollection({ id: "bench", scope: "components", template,
+  load: () => Array.from({ length: count }, (_, index) => ({ id: `component-${index}`, title: `Component ${index}`, data: index })) })
+const entries = collection.load() as readonly import("@docs-sdk/core").Entry<number>[]
+const compiler = createCompiler(async () => { throw new Error("Unexpected read") })
+const docs = await time(`cold compile: ${count} pages`, () =>
+  compiler.collection(collection, entries, { definitionRevision: "bench" }))()
+await time(`shared reorder with warm fragment cache: ${count} pages`, () =>
+  compiler.collection(collection, entries, { definitionRevision: "bench", config: { order: ["props", "overview"] } }))()
+const manifest = createManifest(docs, "bench")
+const first = docs[0]!
+const reader = createReader(manifest, async () => "## Props\n\n| Option | Default |\n| --- | --- |\n| open | false |\n")
+const section = await time("read 1000 exact sections", async () => {
+  for (let index = 0; index < 999; index++) await reader.read(first.identity, "props")
+  return reader.read(first.identity, "props")
+})()
+console.log(JSON.stringify({ fullPageBytes: Buffer.byteLength(documentMarkdown(first)), sectionBytes: Buffer.byteLength(section!.markdown) }))
+try {
+  const dir = "dist/site/assets"
+  const sizes = await Promise.all((await readdir(dir)).filter(file => file.endsWith(".js")).map(async file =>
+    [file, (await stat(`${dir}/${file}`)).size]))
+  console.log(JSON.stringify({ javascriptBytes: Object.fromEntries(sizes), guideHtmlBytes: (await readFile("dist/site/index.html")).length }))
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+}

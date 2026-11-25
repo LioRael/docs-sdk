@@ -1,0 +1,23 @@
+Docs SDK compiles shared document structure into a Solid website, Markdown and a manifest. A guide can use Markdown directly. Use a collection when several pages share a structure.
+
+## Start locally
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun run dev
+```
+
+Read the [release notes](/releases/0.0.1/) or open a component reference in the sidebar.
+
+## Read without a browser
+
+Use `@docs-sdk/core/reader` with the generated manifest and a function that reads artifacts. A document key includes its complete edition. The reader returns `null` for a missing edition or section.
+
+```sh
+bun run docs read '{"scope":"components","id":"disclosure","dimensions":{"locale":"en","version":"v1"}}' props
+```
+
+## Maintain a shared template
+
+Inspect a binding before planning an edit. A plan validates all editions and reports which pages change. Apply uses the plan ID and checks source revisions again before writing.

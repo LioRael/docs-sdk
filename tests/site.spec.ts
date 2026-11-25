@@ -1,0 +1,62 @@
+import { test, expect, type Page } from "@playwright/test"
+import { readFile } from "node:fs/promises"
+import { extname, resolve } from "node:path"
+
+const route = "/components/edition/locale=en/version=v1/disclosure/"
+async function openSite(page: Page, query = "") {
+  await page.route("http://localhost/**", async request => {
+    const url = new URL(request.request().url())
+    const file = resolve("dist/site", "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""))
+    const contentType = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" }[extname(file)]
+    try { await request.fulfill({ body: await readFile(file), contentType }) }
+    catch { await request.fulfill({ status: 404 }) }
+  })
+  await page.goto("http://localhost" + route + query)
+}
+
+test("keyboard opens the UI SDK preview, loads only the selected demo and exposes expand state", async ({ page }) => {
+  const requests: string[] = []
+  page.on("request", request => { requests.push(request.url()) })
+  await openSite(page)
+  const run = page.getByRole("button", { name: "Run Disclosure example" })
+  await expect(run).toHaveAttribute("aria-expanded", "false")
+  expect(requests.some(url => url.includes("disclosure-example-"))).toBeFalsy()
+  await run.focus()
+  await run.press("Enter")
+  await expect(run).toBeFocused()
+  await expect(run).toHaveAttribute("aria-expanded", "true")
+  await expect(page.getByText("Advanced options", { exact: true })).toBeVisible()
+  expect(requests.some(url => url.includes("disclosure-example-"))).toBeTruthy()
+  expect(requests.some(url => url.includes("callout-example-"))).toBeFalsy()
+  await run.press("Space")
+  await expect(run).toHaveAttribute("aria-expanded", "false")
+})
+
+test("Agent Bridge can open the bound preview", async ({ page }) => {
+  await openSite(page, "?agent=1")
+  const run = page.getByRole("button", { name: "Run Disclosure example" })
+  await expect(run).toBeVisible()
+  const result = await page.evaluate(async () => {
+    const agent = (window as unknown as { docsExamples: ReturnType<typeof import("@ui-sdk/solid/agent").createAgent> }).docsExamples
+    const snapshot = agent.snapshot()
+    const component = snapshot.find(item => item.component === "collapsible")
+    if (!component) throw new Error(JSON.stringify(snapshot))
+    const action = component.actions.find(value => value === "setOpen" || value === "open" || value === "toggle")
+    if (!action) throw new Error(JSON.stringify(component))
+    return agent.act({ steps: [{ ref: component.ref, action, args: action === "setOpen" ? [true] : [] }] })
+  })
+  await expect(run).toHaveAttribute("aria-expanded", "true")
+  await expect(page.getByText("Advanced options", { exact: true })).toBeVisible()
+  expect(result).toBeDefined()
+})
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false })
+  test("the document, section anchors and Markdown link are available", async ({ page }) => {
+    await openSite(page)
+    await expect(page.getByRole("heading", { name: "Disclosure", exact: true })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute("href", "#props")
+    await expect(page.getByRole("link", { name: "Read as Markdown ↗" })).toHaveAttribute("href", "/content" + route + "index.md")
+  })
+})

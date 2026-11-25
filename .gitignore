@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.docs-sdk/
+test-results/
+playwright-report/
