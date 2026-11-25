@@ -78,6 +78,16 @@ export function redirectHtml(to: string) {
 `
 }
 
+/**
+ * The `_redirects` file Netlify and Cloudflare Pages read, so those hosts answer old URLs with a real 301 instead of
+ * the static redirect page. Each old URL is listed with and without its trailing slash. Other hosts serve it as an
+ * ordinary file and keep using the static pages.
+ */
+export function hostRedirects(redirects: readonly Redirect[]) {
+  return redirects.flatMap(redirect => [`${redirect.from} ${redirect.to} 301`, `${redirect.from.slice(0, -1)} ${redirect.to} 301`])
+    .join("\n") + "\n"
+}
+
 /** URLs a previous build served, as a page or a redirect, that the next one serves as neither. */
 export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">, after: { routes: Iterable<string>; redirects?: readonly Redirect[] }) {
   const served = new Set([...after.routes, ...(after.redirects ?? []).map(redirect => redirect.from)])

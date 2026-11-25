@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
@@ -144,6 +144,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("search.json", searchText + "\n")
   if (site) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
+  if (redirects.length) await write("_redirects", hostRedirects(redirects))
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))

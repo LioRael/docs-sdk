@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { brokenLinks, DocsError, duplicateAnchors, redirectHtml, removedRoutes, resolveRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
+import { brokenLinks, DocsError, duplicateAnchors, hostRedirects, redirectHtml, removedRoutes, resolveRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
 import { compileMarkdown, headingSlug } from "../packages/core/src/markdown.ts"
 
 const routes = ["/guide/getting-started/", "/components/disclosure/"]
@@ -100,4 +100,9 @@ test("an anchor repeated on a page is reported: a heading whose slug is a sectio
   const compiled = compileMarkdown("### Props", "content/notes/x.md", "body", 2)
   const document = { key: "k", route: "/c/", sections: [{ id: "props", artifacts: [{ ...compiled, provenance: [{ source: "content/notes/x.md" }] }] }] } as unknown as Document
   assert.deepEqual(duplicateAnchors([document]), [{ document: "k", anchor: "props", source: "content/notes/x.md" }])
+})
+
+test("hosts that read _redirects get real 301s for the old URL with and without its slash", () => {
+  assert.equal(hostRedirects([{ from: "/a/old/", to: "/a/new/#x" }, { from: "/b/", to: "https://example.com/b" }]),
+    "/a/old/ /a/new/#x 301\n/a/old /a/new/#x 301\n/b/ https://example.com/b 301\n/b https://example.com/b 301\n")
 })
