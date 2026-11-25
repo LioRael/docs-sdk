@@ -1,10 +1,15 @@
 import { renderToString } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
-import { buildNavigation } from "@docs-sdk-dev/core/reader"
+import { createNavigation } from "@docs-sdk-dev/core/reader"
+
+// One grouping per document list, reused for every page of the build.
+const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] }) {
   const examples = document.sections.some(section => section.artifacts.some(artifact => artifact.example))
-  const navigation = buildNavigation(documents, document)
+  let navigator = navigations.get(documents)
+  if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
+  const navigation = navigator.for(document)
   const page = renderToString(() => <html lang={document.identity.dimensions.locale ?? "en"}>
     <head>
       <meta charset="utf-8" />
