@@ -5,6 +5,7 @@
   --muted: #5d5d5d;
   --line: #e5e5e5;
   --subtle: #f3f3f3;
+  --control: #8a8a8a;
   --accent: #204fd6;
   font: 15px/1.65 system-ui,sans-serif;
 }
@@ -15,6 +16,7 @@
     --muted: #b7b7b7;
     --line: #353535;
     --subtle: #212121;
+    --control: #707070;
     --accent: #a8bbff;
   }
 }
@@ -87,7 +89,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: .6rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control);
   border-radius: 8px;
   background: var(--bg);
   color: var(--muted);
@@ -143,7 +145,7 @@ button {
   color: inherit;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--control);
   padding: .9rem 1rem;
   outline: none;
 }
@@ -172,6 +174,7 @@ button {
 }
 [data-slot="command-item"][data-highlighted] {
   background: var(--subtle);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 [data-search="title"] {
   font-weight: 600;
