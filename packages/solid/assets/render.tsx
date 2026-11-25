@@ -6,7 +6,6 @@ import { createNavigation } from "@docs-sdk-dev/core/reader"
 const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] }) {
-  const examples = document.sections.some(section => section.artifacts.some(artifact => artifact.example))
   let navigator = navigations.get(documents)
   if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
   const navigation = navigator.for(document)
@@ -17,7 +16,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta name="docs-build" content={revision} />
       <title>{document.title} · Docs SDK</title>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
-      {examples && assets.script && <script type="module" src={assets.script}></script>}
+      {assets.script && <script type="module" src={assets.script}></script>}
     </head>
     <body>
       <a class="skip" href="#main">Skip to content</a>
@@ -27,6 +26,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           {navigation.groups.map(group => <a aria-current={group.scope === document.identity.scope ? "true" : undefined}
             href={group.items[0]!.route}>{group.label}</a>)}
         </nav>
+        <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)} hidden>
+          <button type="button">Search</button>
+        </div>
         <a class="manifest" href="/manifest.json">Manifest ↗</a>
       </header>
       <div class="layout">

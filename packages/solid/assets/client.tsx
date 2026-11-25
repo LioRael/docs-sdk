@@ -1,49 +1,21 @@
-import { createSignal } from "solid-js"
-import { render, type JSX } from "@solidjs/web"
-import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
-import examples from "virtual:docs-examples"
+// Every page loads only this bootstrap. Examples and search load when a page has them or a reader asks.
+if (document.querySelector("[data-docs-example]")) void import("./examples.tsx").then(module => module.mount())
 
-type Example = () => JSX.Element
-type Loader = () => Promise<{ default: Example }>
-
-function Playground(props: { name: string; load: Loader }) {
-  const [example, setExample] = createSignal<Example>()
-  const [error, setError] = createSignal(false)
-  let pending: Promise<void> | undefined
-  function open(opened: boolean) {
-    if (!opened || pending || example()) return
-    setError(false)
-    pending = props.load().then(module => { setExample(() => module.default) }).catch(() => { setError(true) })
-      .finally(() => { pending = undefined })
+const container = document.querySelector<HTMLElement>("[data-docs-search]")
+if (container) {
+  container.hidden = false
+  let loading: Promise<void> | undefined
+  const open = () => loading ??= import("./search.tsx").then(module => module.mountSearch(container))
+  const shortcut = (event: KeyboardEvent) => {
+    if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return
+    event.preventDefault()
+    // Once mounted, the dialog trigger owns the shortcut.
+    window.removeEventListener("keydown", shortcut)
+    void open()
   }
-  return <Collapsible onOpenChange={open}>
-    <CollapsibleTrigger aria-label={`Run ${props.name} example`}>Run example</CollapsibleTrigger>
-    <CollapsiblePanel>
-      <div class="example-body" aria-live="polite">
-        {(() => {
-          const Component = example()
-          if (Component) return <Component />
-          return error() ? "Example could not load. Close and reopen to retry." : "Loading example…"
-        })()}
-      </div>
-    </CollapsiblePanel>
-  </Collapsible>
+  window.addEventListener("keydown", shortcut)
+  container.querySelector("button")?.addEventListener("click", () => {
+    window.removeEventListener("keydown", shortcut)
+    void open()
+  }, { once: true })
 }
-
-async function mount() {
-  if (["localhost", "127.0.0.1"].includes(location.hostname)
-    && new URLSearchParams(location.search).get("agent") === "1") {
-    const { createAgent } = await import("@ui-sdk/solid/agent")
-    const agent = createAgent({ allow: ({ component }) => component === "collapsible" })
-    Object.defineProperty(window, "docsExamples", { value: agent })
-  }
-  for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
-    const file = element.dataset.docsExample
-    const name = element.dataset.docsExampleName
-    if (!file || !name) continue
-    const load = Object.hasOwn(examples, file) ? examples[file] : undefined
-    if (load) render(() => <Playground name={name} load={load} />, element)
-  }
-}
-
-void mount()

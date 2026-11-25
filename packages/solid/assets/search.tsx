@@ -1,0 +1,75 @@
+import { createSearch, type SearchResult } from "@docs-sdk-dev/core/reader"
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@ui-sdk/solid/command"
+import { Dialog, DialogBackdrop, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
+import { render } from "@solidjs/web"
+import { createSignal, For } from "solid-js"
+
+let searcher: Promise<ReturnType<typeof createSearch>> | undefined
+const load = () => searcher ??= fetch("/search.json")
+  .then(response => {
+    if (!response.ok) throw new Error(`search.json: ${response.status}`)
+    return response.json()
+  })
+  .then(createSearch)
+
+function Search(props: { context: Record<string, string> }) {
+  const [open, setOpen] = createSignal(true)
+  const [results, setResults] = createSignal<SearchResult[]>([])
+  const [failed, setFailed] = createSignal(false)
+  let latest = ""
+  async function query(text: string) {
+    latest = text
+    if (!text.trim()) {
+      setResults([])
+      return
+    }
+    try {
+      const found = (await load()).query(text, { context: props.context, limit: 8 }).results
+      if (latest === text) setResults(found)
+    } catch {
+      searcher = undefined
+      setFailed(true)
+    }
+  }
+  return (
+    <Dialog open={open()} onOpenChange={next => setOpen(next)}>
+      <DialogTrigger shortcut="mod+k">
+        Search
+        <DialogShortcut />
+      </DialogTrigger>
+      <DialogBackdrop />
+      <DialogContent>
+        <DialogTitle>Search documentation</DialogTitle>
+        <Command filter={false} onQueryChange={query} onAction={route => {
+          setOpen(false)
+          location.assign(route)
+        }}>
+          <CommandInput aria-label="Search documentation" placeholder="Search this edition…" />
+          <CommandEmpty>
+            {state => failed() ? "Search is unavailable. Close and try again."
+              : state.query.trim() ? `No sections match “${state.query}”.` : "Type a question or a name."}
+          </CommandEmpty>
+          <CommandList>
+            <For each={results()}>
+              {result => (
+                <CommandItem value={result.route} label={`${result.title}${result.heading ? ` ${result.heading}` : ""}`}>
+                  <span data-search="title">{result.title}{result.heading ? ` › ${result.heading}` : ""}</span>
+                  <span data-search="snippet">{result.snippet}</span>
+                </CommandItem>
+              )}
+            </For>
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function mountSearch(container: HTMLElement) {
+  const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
+  // Pages without a locale edition, such as guides, still have a language; search in it.
+  if (!context.locale && document.documentElement.lang) context.locale = document.documentElement.lang
+  container.replaceChildren()
+  render(() => <Search context={context} />, container)
+  void load().catch(() => undefined)
+}
