@@ -8,7 +8,7 @@ const source = "tests/fixtures/fumadocs/content/docs"
 test("inspectMdx lists constructs with original lines and the projection rule", () => {
   const constructs = inspectMdx("import { X } from \"x\"\n\n<Callout>\nOk.\n</Callout>\n\n<Callout type=\"warn\">\nNo.\n</Callout>\n\n{1 + 1}\n", { lineOffset: 4 })
   assert.deepEqual(constructs.map(item => [item.kind, item.name, item.line, item.supported]), [
-    ["esm", "import { X } from \"x\"", 5, false], ["jsx", "Callout", 7, true], ["jsx", "Callout", 11, false], ["expression", "1 + 1", 15, false],
+    ["esm", "import { X } from \"x\"", 5, false], ["jsx", "Callout", 7, true], ["jsx", "Callout", 11, true], ["expression", "1 + 1", 15, false],
   ])
 })
 
@@ -22,20 +22,19 @@ test("a Fumadocs folder compiles to pages in navigation order with routes, group
     ["Guides", "docs/faq", "FAQ: common questions", "/docs/faq", "/docs/faq/", 4],
   ], "meta.json order, the separator applying to what follows it, and ...rest alphabetically")
   assert.deepEqual(plan.redirects, [{ from: "/docs", to: "/docs/index/" }])
-  assert.deepEqual(plan.summary, { pages: 5, ready: 3, needsWork: 2, errors: 8, warnings: 2 })
+  assert.deepEqual(plan.summary, { pages: 5, ready: 4, needsWork: 1, errors: 4, warnings: 2 })
 })
 
 test("everything that does not carry over is a located diagnostic", async () => {
   const plan = await migrateFumadocs(process.cwd(), { source })
   const at = (code: string) => plan.diagnostics.filter(item => item.code === code)
     .map(item => `${item.source.slice(source.length + 1)}${item.line ? `:${item.line}` : ""}`)
-  assert.deepEqual(at("MIGRATE_MDX"), ["guides/install.mdx:5", "guides/install.mdx:9", "guides/install.mdx:10", "guides/install.mdx:11",
-    "guides/install.mdx:14", "guides/theming.mdx:5", "guides/theming.mdx:6", "guides/theming.mdx:7"])
+  assert.deepEqual(at("MIGRATE_MDX"), ["guides/install.mdx:5", "guides/install.mdx:9", "guides/install.mdx:10", "guides/install.mdx:11"],
+    "the import and Tabs; a typed Callout and Steps now project")
   assert.deepEqual(at("MIGRATE_FRONTMATTER"), ["changelog.mdx:3"])
   assert.deepEqual(at("MIGRATE_LINK"), ["changelog.mdx:6"])
   assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_LINK")!.message, /guides\/install\.mdx/)
-  assert.match(plan.diagnostics.find(item => item.line === 14)!.message, /<Callout> has no Docs SDK projection/,
-    "a Callout with attributes is not the supported form")
+  assert.match(plan.diagnostics.find(item => item.line === 9)!.message, /<Tabs> has no Docs SDK projection/)
   assert.ok(plan.diagnostics.every((item, index, list) => index === 0
     || ["error", "warning", "info"].indexOf(list[index - 1]!.severity) <= ["error", "warning", "info"].indexOf(item.severity)), "errors first")
 })
@@ -77,9 +76,10 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
       cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const result = await applyFumadocs(root, { source, target: "content/migrated" })
-    assert.deepEqual(result.written, ["content/migrated/index.mdx", "content/migrated/faq.md", "content/migrated/pages.ts"])
+    assert.deepEqual(result.written, ["content/migrated/index.mdx", "content/migrated/guides/theming.mdx", "content/migrated/faq.md",
+      "content/migrated/pages.ts"])
     assert.deepEqual(result.skipped.map(item => [item.file.slice(source.length + 1), item.reason]), [
-      ["guides/install.mdx", "has errors"], ["guides/theming.mdx", "has errors"],
+      ["guides/install.mdx", "has errors"],
       ["changelog.mdx", `links to ${source}/guides/install.mdx, which is not migrated`],
     ])
     assert.equal(await readFile(resolve(root, "content/migrated/index.mdx"), "utf8"),
@@ -93,10 +93,11 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
     const documents = await project(snapshot, loaded).compile()
-    assert.deepEqual(documents.filter(document => document.identity.scope === "docs").map(document => [document.route, document.title]),
-      [["/docs/index/", "Introduction"], ["/docs/faq/", "FAQ: common questions"]])
+    assert.deepEqual(documents.filter(document => document.identity.scope.startsWith("docs")).map(document => [document.route, document.title]),
+      [["/docs/index/", "Introduction"], ["/docs/guides/theming/", "Theming"], ["/docs/faq/", "FAQ: common questions"]])
     await publish(root, snapshot, documents, { contracts: loaded.contracts })
     assert.match(await readFile(resolve(root, "dist/site/docs/index/index.html"), "utf8"), /Requires Node 22 or newer/)
+    assert.match(await readFile(resolve(root, "dist/site/docs/guides/theming/index.html"), "utf8"), /<ol>\s*<li>Pick colors\.<\/li>/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
