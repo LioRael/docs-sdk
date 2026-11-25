@@ -22,6 +22,9 @@ test("a Fumadocs folder compiles to pages in navigation order with routes, group
     ["Guides", "docs/faq", "FAQ: common questions", "/docs/faq", "/docs/faq/", 4],
   ], "meta.json order, the separator applying to what follows it, and ...rest alphabetically")
   assert.deepEqual(plan.redirects, [{ from: "/docs", to: "/docs/index/" }])
+  assert.deepEqual(plan.pages.map(page => page.description ?? null),
+    ["What the toolkit does and who it is for.", "Add the package to a project.", null, null, null])
+  assert.ok(!plan.diagnostics.some(item => item.code === "MIGRATE_FIELD_DROPPED" && item.message.includes("description")))
   assert.deepEqual(plan.summary, { pages: 5, ready: 5, needsWork: 0, errors: 0, warnings: 2 })
 })
 
@@ -96,7 +99,9 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
       [["/docs/index/", "Introduction"], ["/docs/guides/install/", "Installation"], ["/docs/guides/theming/", "Theming"],
         ["/docs/changelog/", "Changelog"], ["/docs/faq/", "FAQ: common questions"]])
     await publish(root, snapshot, documents, { contracts: loaded.contracts })
-    assert.match(await readFile(resolve(root, "dist/site/docs/index/index.html"), "utf8"), /Requires Node 22 or newer/)
+    const index = await readFile(resolve(root, "dist/site/docs/index/index.html"), "utf8")
+    assert.match(index, /Requires Node 22 or newer/)
+    assert.match(index, /<meta name="description" content="What the toolkit does and who it is for\.">/, "the description carries over")
     assert.match(await readFile(resolve(root, "dist/site/docs/guides/theming/index.html"), "utf8"), /<ol>\s*<li>Pick colors\.<\/li>/)
     const install = await readFile(resolve(root, "dist/site/docs/guides/install/index.html"), "utf8")
     assert.match(install, /<strong>npm<\/strong>[\s\S]*npm install toolkit[\s\S]*<strong>bun<\/strong>/, "Tabs become labelled panels")

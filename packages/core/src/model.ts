@@ -56,6 +56,8 @@ export interface Template<Data> {
 interface EntryMetadata {
   id: string
   title: string
+  /** One or two sentences for search results, link previews and the HTML description. */
+  description?: string
   slug?: string
   dimensions?: Record<string, string>
   source?: string
@@ -107,6 +109,7 @@ export interface Document {
   key: string
   route: string
   title: string
+  description?: string
   mode: "template" | "replacement" | "markdown"
   binding?: string
   template?: { id: string; revision: string }

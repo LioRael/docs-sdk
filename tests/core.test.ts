@@ -83,3 +83,16 @@ test("semantic MDX projects into web and Markdown from one tree", async () => {
   assert.match(documentMarkdown(doc), /> Read the documentation\./)
   assert.match(doc.sections[0]!.artifacts[0]!.html, /<blockquote>[\s\S]*Read the documentation/)
 })
+
+test("a description flows to the manifest and the document entity, and must be non-empty", async () => {
+  const { buildSemanticIndex } = await import("@docs-sdk-dev/core")
+  const { createHash } = await import("node:crypto")
+  const compile = createCompiler(async () => ({ text: "Body.", revision: "r" }))
+  const doc = await compile.page({ scope: "guide", id: "d", title: "D", description: "  Short summary.  ", file: "d.md" })
+  assert.equal(doc.description, "Short summary.")
+  assert.equal(createManifest([doc], "b").documents[0]!.description, "Short summary.")
+  const { index } = buildSemanticIndex([doc], { digest: text => createHash("sha256").update(text).digest("hex") })
+  assert.equal((index.entities.find(entity => entity.id === "document:guide/d")!.variants[0]!.data as { description: string }).description, "Short summary.")
+  await assert.rejects(compile.page({ scope: "guide", id: "e", title: "E", description: " ", file: "e.md" }),
+    (error: unknown) => error instanceof DocsError && error.code === "DOCS_TEMPLATE_INVALID_CONFIG")
+})

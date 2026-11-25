@@ -99,18 +99,21 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
     }
   }
 
-  function baseDocument(scope: string, entry: { id: string; title: string; slug?: string; dimensions?: Record<string, string>;
-    source?: string; entities?: Document["entities"] }, fallback: string) {
+  function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string;
+    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"] }, fallback: string) {
     const source = entry.source ?? fallback
     if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
+    if (entry.description !== undefined && (typeof entry.description !== "string" || !entry.description.trim()))
+      invalid("A description must be non-empty text.", source, "description")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
     return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source),
-      title: entry.title, provenance: [{ source, layer: "entry" as const }],
+      title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
+      provenance: [{ source, layer: "entry" as const }],
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
   return {
-    async page(page: { id: string; scope: string; title: string; file: string }): Promise<Document> {
+    async page(page: { id: string; scope: string; title: string; description?: string; file: string }): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
       const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1)
       return { ...base, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
