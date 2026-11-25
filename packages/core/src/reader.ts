@@ -87,6 +87,8 @@ export interface TraceStep {
   variant: string
   /** The relation followed to reach this entity; absent for the starting entity. */
   via?: { relation: string; type: RelationType; from: string }
+  /** The variant's facts, such as a prop's type and required flag. Absent when the entity has no variant for the context. */
+  data?: unknown
   provenance: Provenance[]
 }
 export type RelationQuery = { type?: RelationType; direction?: "out" | "in"; context?: Context }
@@ -121,7 +123,7 @@ function createStore() {
     const start = resolve(id, context)
     if (start.status !== "exact") return start
     const steps: (TraceStep & { expand: boolean })[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId,
-      provenance: start.value.provenance, expand: true }]
+      data: start.value.data, provenance: start.value.provenance, expand: true }]
     const seen = new Set([id])
     for (let cursor = 0; cursor < steps.length; cursor++) {
       const step = steps[cursor]!
@@ -133,6 +135,7 @@ function createStore() {
         steps.push({ entity: relation.target, type: entities.get(relation.target)?.type ?? "unknown",
           variant: target.status === "exact" ? target.value.variantId : relation.target,
           via: { relation: relation.id, type: relation.type, from: step.entity },
+          ...(target.status === "exact" ? { data: target.value.data } : {}),
           provenance: target.status === "exact" ? target.value.provenance : [], expand: target.status === "exact" })
       }
     }

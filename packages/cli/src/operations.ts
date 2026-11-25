@@ -83,8 +83,11 @@ export const operations = [
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
       identity: { type: "object", required: ["scope", "id"], additionalProperties: false,
-        properties: { scope: text, id: text, dimensions: context } },
-      section: text } },
+        description: "A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.",
+        properties: { scope: { ...text, description: "Path before the last slash, such as components." },
+          id: { ...text, description: "Last path segment, such as disclosure." },
+          dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } },
+      section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." } } },
     output: { type: ["object", "null"], properties: { markdown: { type: "string" } } },
     async run({ identity, section }: { identity: Identity; section?: string }, { root }: Host) {
       const { directory, manifest } = await published(root)
@@ -104,7 +107,8 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "semantic.trace", version: 1, summary: "Follow derivedFrom and contains from an entity to its sources, with provenance.",
+    id: "semantic.trace", version: 1,
+    summary: "Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).",
     effect: "read", changes: [], idempotent: true, input: entityInput,
     output: { type: "object", required: ["id", "status", "shardsRead"] },
     async run({ id, context = {} }: { id: string; context?: Context }, { root }: Host) {
