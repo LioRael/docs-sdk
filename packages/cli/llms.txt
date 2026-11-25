@@ -142,6 +142,7 @@ Effect `read`; changes nothing; safe to repeat; version 1.
 Input:
 
 - `mode` ("semantic" | "files"): semantic (default) compiles the project and compares facts; files uses file attribution only.
+- `against` (string): Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only.
 
 ### contracts.check (MCP `contracts_check`)
 
