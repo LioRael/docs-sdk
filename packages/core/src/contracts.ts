@@ -67,6 +67,20 @@ export const builtInContracts: readonly Contract[] = [
       : `${entity.id} has no example that demonstrates it.`,
   },
   {
+    id: "api-documented", appliesTo: "api", severity: "error",
+    description: "Every API operation is the source of at least one published section.",
+    check: ({ entity, variant }, view) => has(view, entity.id, "derivedFrom", "section", variant.context) ? null
+      : `${entity.id} has no section derived from it, so no page documents it.`,
+  },
+  {
+    id: "field-has-description", appliesTo: "field", severity: "warning",
+    description: "Every API schema field has a description in the specification.",
+    check: ({ entity, variant }) => {
+      const { description, name } = variant.data as { description?: string; name?: string }
+      return description?.trim() ? null : `Field ${name ?? entity.id} has no description. Add one to the schema property.`
+    },
+  },
+  {
     id: "prop-has-description", appliesTo: "prop", severity: "warning",
     description: "Every prop has a description in its source.",
     check: ({ entity, variant }) => {

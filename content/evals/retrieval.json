@@ -3,29 +3,127 @@
   "k": 3,
   "minimumRecall": 1,
   "questions": [
-    { "id": "disclosure-props-en", "question": "What props does the disclosure component accept?",
-      "context": { "version": "v1", "locale": "en" },
-      "expect": { "section": "section:components/disclosure#props", "source": "site/disclosure.tsx" } },
-    { "id": "disclosure-props-fr", "question": "Quelles propriétés accepte la divulgation ?",
-      "context": { "version": "v1", "locale": "fr" },
-      "expect": { "section": "section:components/disclosure#props", "source": "content/notes/disclosure-fr.md" } },
-    { "id": "disclosure-keyboard", "question": "Can the disclosure be opened with the keyboard?",
-      "context": { "version": "v1", "locale": "en" },
-      "expect": { "section": "section:components/disclosure#accessibility" } },
-    { "id": "disclosure-start-open", "question": "How do I make the disclosure start expanded?",
-      "context": { "version": "v1", "locale": "en" },
-      "expect": { "section": "section:components/disclosure#props", "source": "site/disclosure.tsx" } },
-    { "id": "callout-install", "question": "How do I install the callout component?",
-      "expect": { "section": "section:components/callout#installation" } },
-    { "id": "callout-source", "question": "Which file exports Callout?",
-      "expect": { "section": ["section:components/callout#source", "section:components/callout#usage"], "source": "site/card.tsx" } },
-    { "id": "read-headless", "question": "How can I read a section without a browser?",
-      "expect": { "section": "section:guide/getting-started#body" } },
-    { "id": "release-changes", "question": "What changed in release 0.0.1?",
-      "expect": { "section": ["section:releases/0.0.1#changes", "section:releases/0.0.1#summary"] } },
-    { "id": "embedded-help", "question": "Embedding help inside an application",
-      "expect": { "section": "section:components/embedded-help#body" } },
-    { "id": "mdx-authoring", "question": "Can I write a callout in MDX?",
-      "expect": { "section": "section:guide/authoring#body" } }
+    {
+      "id": "disclosure-props-en",
+      "question": "What props does the disclosure component accept?",
+      "context": {
+        "version": "v1",
+        "locale": "en"
+      },
+      "expect": {
+        "section": "section:components/disclosure#props",
+        "source": "site/disclosure.tsx"
+      }
+    },
+    {
+      "id": "disclosure-props-fr",
+      "question": "Quelles propriétés accepte la divulgation ?",
+      "context": {
+        "version": "v1",
+        "locale": "fr"
+      },
+      "expect": {
+        "section": "section:components/disclosure#props",
+        "source": "content/notes/disclosure-fr.md"
+      }
+    },
+    {
+      "id": "disclosure-keyboard",
+      "question": "Can the disclosure be opened with the keyboard?",
+      "context": {
+        "version": "v1",
+        "locale": "en"
+      },
+      "expect": {
+        "section": "section:components/disclosure#accessibility"
+      }
+    },
+    {
+      "id": "disclosure-start-open",
+      "question": "How do I make the disclosure start expanded?",
+      "context": {
+        "version": "v1",
+        "locale": "en"
+      },
+      "expect": {
+        "section": "section:components/disclosure#props",
+        "source": "site/disclosure.tsx"
+      }
+    },
+    {
+      "id": "callout-install",
+      "question": "How do I install the callout component?",
+      "expect": {
+        "section": "section:components/callout#installation"
+      }
+    },
+    {
+      "id": "callout-source",
+      "question": "Which file exports Callout?",
+      "expect": {
+        "section": [
+          "section:components/callout#source",
+          "section:components/callout#usage"
+        ],
+        "source": "site/card.tsx"
+      }
+    },
+    {
+      "id": "read-headless",
+      "question": "How can I read a section without a browser?",
+      "expect": {
+        "section": "section:guide/getting-started#body"
+      }
+    },
+    {
+      "id": "release-changes",
+      "question": "What changed in release 0.0.1?",
+      "expect": {
+        "section": [
+          "section:releases/0.0.1#changes",
+          "section:releases/0.0.1#summary"
+        ]
+      }
+    },
+    {
+      "id": "embedded-help",
+      "question": "Embedding help inside an application",
+      "expect": {
+        "section": "section:components/embedded-help#body"
+      }
+    },
+    {
+      "id": "mdx-authoring",
+      "question": "Can I write a callout in MDX?",
+      "expect": {
+        "section": "section:guide/authoring#body"
+      }
+    },
+    {
+      "id": "api-update",
+      "question": "How do I update a component's metadata through the API?",
+      "expect": {
+        "section": [
+          "section:reference/update-component#overview",
+          "section:reference/update-component#request"
+        ],
+        "source": "content/api/components.openapi.json"
+      }
+    },
+    {
+      "id": "api-not-found",
+      "question": "What does the API return when no component has the ID?",
+      "expect": {
+        "section": "section:reference/get-component#responses",
+        "source": "content/api/components.openapi.json"
+      }
+    },
+    {
+      "id": "api-filter",
+      "question": "Which query parameter filters components by framework?",
+      "expect": {
+        "section": "section:reference/list-components#parameters"
+      }
+    }
   ]
 }

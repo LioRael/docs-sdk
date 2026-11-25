@@ -18,12 +18,13 @@ The generated workspace includes the SDK source and its lockfile so it can build
 
 ## npm release candidate
 
-The four packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
+The five packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
 
 | Package | Public surface |
 | --- | --- |
 | `@docs-sdk-dev/core` | Framework-independent model, templates, compiler and artifact contracts. Use `@docs-sdk-dev/core/reader` for standalone reads. |
 | `@docs-sdk-dev/typescript` | Framework-independent code provider. `extractComponent` and `componentEntities` turn an exported component and its props interface into symbol, component and prop entities. |
+| `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and `registerCollection` for project configuration. Reads and validation of a plain project work without Solid. |
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
 
@@ -35,6 +36,7 @@ Build and test the installable packages with `bun run test:pack`. To retain the 
 npm pack --pack-destination /path/to/output \
   --workspace @docs-sdk-dev/core \
   --workspace @docs-sdk-dev/typescript \
+  --workspace @docs-sdk-dev/openapi \
   --workspace @docs-sdk-dev/cli \
   --workspace @docs-sdk-dev/solid
 ```
@@ -49,7 +51,7 @@ bun run build
 bun run dev
 ```
 
-The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
+The build generates ten documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Three API reference pages come from `content/api/components.openapi.json`. Guides use Markdown or semantic MDX.
 
 - `content/project.ts` declares the sample project, release template and contract settings, and imports the component reference preset.
 - `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
@@ -121,6 +123,18 @@ Changes the index cannot attribute are never reported as harmless. The lockfile 
 
 Rebuilding unchanged inputs reproduces the same build revision and manifest bytes.
 
+## API reference from OpenAPI
+
+`apiReference({ id, scope, spec }, read)` from `@docs-sdk-dev/openapi` turns an OpenAPI 3 document in JSON into one page per operation, in document order. Page IDs are the kebab-case `operationId` and titles are its summary. Each page has Overview, Parameters, Request body and Responses sections; empty ones are omitted. The provider reads the document with TypeScript's JSON parser, so every entity records the line it was declared on:
+
+| Entity | ID | Relations |
+| --- | --- | --- |
+| Operation | `api:reference/updateComponent` | `requires` its request schema, `references` its response schemas |
+| Schema | `schema:reference/ComponentInput` | `contains` its fields in order |
+| Field | `field:reference/ComponentInput#deprecated` | |
+
+Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and contracts work as they do for components: editing the spec reports the API pages built from it. Impact is tracked per file, so any edit to one spec file marks every operation it defines; finer tracking by comparing entity revisions between builds is not implemented yet. Operations need an `operationId`, since it is the stable identity. Only local `#/components/schemas/...` references are resolved, and YAML is not supported yet; both are reported as diagnostics rather than guessed.
+
 ## Documentation contracts
 
 Contracts are checkable promises about the documentation, evaluated against the semantic model. Each finding names the rule, the entity variant and the source evidence (file, revision and line).
@@ -130,6 +144,8 @@ Contracts are checkable promises about the documentation, evaluated against the 
 | `component-documented` | A section is derived from the component | error |
 | `component-has-example` | An example demonstrates the component | warning |
 | `prop-has-description` | The prop has a JSDoc description | warning |
+| `api-documented` | A section is derived from the API operation | error |
+| `field-has-description` | The API schema field has a description | warning |
 
 Export `contracts` from `content/project.ts` to change a severity (`error`, `warning` or `off`) or add exceptions. An exception names an entity or variant and requires a reason; one that waives nothing is reported so it can be removed. This project raises `prop-has-description` to an error.
 

@@ -1,6 +1,7 @@
 import { defineCollection, defineTemplate, markdown, type ReadSource } from "@docs-sdk-dev/core"
 import { registerCollection } from "@docs-sdk-dev/cli"
 import { componentReference } from "@docs-sdk-dev/solid/component-reference"
+import { apiReference } from "@docs-sdk-dev/openapi"
 
 const disclosure = {
   source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
@@ -39,7 +40,8 @@ export function collections(read: ReadSource) {
       changes: "- Generate Solid HTML, Markdown and a manifest from shared sections.\n- Read an exact edition and section from the published artifacts.\n- Inspect, plan and apply a shared section reorder.",
     } }],
   })
-  return { components: registerCollection(components), releases: registerCollection(releases) }
+  const api = apiReference({ id: "api", scope: "reference", spec: "content/api/components.openapi.json" }, read)
+  return { components: registerCollection(components), releases: registerCollection(releases), api: registerCollection(api) }
 }
 
 export const pages = [

@@ -1,0 +1,85 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Component Registry API",
+    "version": "1.0.0",
+    "description": "Read the components a design system publishes."
+  },
+  "paths": {
+    "/components": {
+      "get": {
+        "operationId": "listComponents",
+        "summary": "List components",
+        "description": "Return every published component, newest first.",
+        "parameters": [
+          { "name": "framework", "in": "query", "required": false, "description": "Only components with an example for this framework, such as solid.", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "required": false, "description": "Maximum number of components to return. Default 50.", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The components, newest first.",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Component" } } } }
+          }
+        }
+      }
+    },
+    "/components/{id}": {
+      "get": {
+        "operationId": "getComponent",
+        "summary": "Get a component",
+        "description": "Return one component by its ID.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "Component ID, such as disclosure.", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The component.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Component" } } }
+          },
+          "404": { "description": "No component has this ID." }
+        }
+      },
+      "put": {
+        "operationId": "updateComponent",
+        "summary": "Update a component",
+        "description": "Replace a component's metadata. Requires a publisher token.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "Component ID, such as disclosure.", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ComponentInput" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated component.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Component" } } }
+          },
+          "401": { "description": "The publisher token is missing or invalid." }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Component": {
+        "type": "object",
+        "required": ["id", "name", "frameworks"],
+        "properties": {
+          "id": { "type": "string", "description": "Stable component ID." },
+          "name": { "type": "string", "description": "Display name." },
+          "frameworks": { "type": "array", "items": { "type": "string" }, "description": "Frameworks with a runnable example." },
+          "deprecated": { "type": "boolean", "description": "Whether new code should avoid the component." }
+        }
+      },
+      "ComponentInput": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "description": "Display name." },
+          "deprecated": { "type": "boolean", "description": "Whether new code should avoid the component." }
+        }
+      }
+    }
+  }
+}
