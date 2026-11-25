@@ -50,6 +50,19 @@ test("Agent Bridge can open the bound preview", async ({ page }) => {
   expect(result).toBeDefined()
 })
 
+test("navigation lists one entry per document and switches editions in place", async ({ page }) => {
+  await openSite(page)
+  const sidebar = page.getByRole("navigation", { name: "Documentation" })
+  await expect(sidebar.getByRole("link", { name: /^Disclosure/ })).toHaveCount(1)
+  const editions = page.getByRole("navigation", { name: "Editions" })
+  await expect(editions.getByRole("link", { name: "en · v1" })).toHaveAttribute("aria-current", "page")
+  await editions.getByRole("link", { name: "fr · v1" }).click()
+  await expect(page).toHaveURL(/locale=fr\/version=v1\/disclosure\/$/)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Disclosure (français)")
+  await expect(page.getByRole("navigation", { name: "Documentation" }).getByRole("link", { name: "Disclosure (français)" }))
+    .toHaveAttribute("aria-current", "page")
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {

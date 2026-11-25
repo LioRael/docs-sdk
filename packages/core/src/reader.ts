@@ -130,3 +130,5 @@ export function createSemanticReader(index: SemanticIndex) {
     },
   }
 }
+
+export * from "./navigation.js"

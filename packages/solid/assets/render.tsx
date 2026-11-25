@@ -1,11 +1,10 @@
 import { renderToString } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
+import { buildNavigation } from "@docs-sdk-dev/core/reader"
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] }) {
   const examples = document.sections.some(section => section.artifacts.some(artifact => artifact.example))
-  const groups = [...new Set(documents.map(page => page.identity.scope))]
-  const guides = documents.find(page => page.identity.scope === "guide")
-  const releases = documents.find(page => page.identity.scope === "releases")
+  const navigation = buildNavigation(documents, document)
   const page = renderToString(() => <html lang={document.identity.dimensions.locale ?? "en"}>
     <head>
       <meta charset="utf-8" />
@@ -20,22 +19,25 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <header class="bar">
         <a class="brand" href="/">Docs SDK</a>
         <nav aria-label="Primary">
-          <a href={guides?.route ?? "/"}>Docs</a>
-          {releases && <a href={releases.route}>Releases</a>}
+          {navigation.groups.map(group => <a aria-current={group.scope === document.identity.scope ? "true" : undefined}
+            href={group.items[0]!.route}>{group.label}</a>)}
         </nav>
         <a class="manifest" href="/manifest.json">Manifest ↗</a>
       </header>
       <div class="layout">
         <nav class="sidebar" aria-label="Documentation">
-          {groups.map(group => <div class="nav-group">
-            <p>{group === "guide" ? "Guide" : group === "components" ? "Components" : group === "releases" ? "Releases" : group}</p>
-            {documents.filter(page => page.identity.scope === group).map(page =>
-              <a aria-current={page.key === document.key ? "page" : undefined} href={page.route}>{page.title}</a>)}
+          {navigation.groups.map(group => <div class="nav-group">
+            <p>{group.label}</p>
+            {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
           </div>)}
         </nav>
         <main id="main">
           <p class="scope">{document.identity.scope}</p>
           <h1>{document.title}</h1>
+          {navigation.editions.length > 0 && <nav class="editions" aria-label="Editions">
+            {navigation.editions.map(edition => <a aria-current={edition.current ? "page" : undefined} href={edition.route}
+              hreflang={edition.dimensions.locale}>{edition.label}</a>)}
+          </nav>}
           {document.sections.map(section =>
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}

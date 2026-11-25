@@ -1,0 +1,14 @@
+# Docs SDK TypeScript Provider
+
+`@docs-sdk-dev/typescript` reads TypeScript source and returns component facts and semantic entities for Docs SDK. It depends on Core and the TypeScript compiler only, not on a web framework, so React, Solid or non-web hosts can use it.
+
+```ts
+import { componentEntities, extractComponent } from "@docs-sdk-dev/typescript"
+
+const component = await extractComponent(read, { source: "src/button.tsx", export: "Button" })
+const { entities, ids } = componentEntities(component, { id: "component:components/button", context: { version: "v2" } })
+```
+
+`extractComponent` supports an exported function whose first parameter uses a props interface declared in the same file. It returns props in declaration order with type text, required flag, JSDoc description and 1-based line ranges. Any other shape fails with `DOCS_COMPONENT_PROPS`.
+
+`componentEntities` produces a `symbol`, a `component` derived from it, and one `prop` per prop, each with file revision, line range and extractor provenance. Attach them to a collection entry's `entities` and reference them with `derivedFrom` from template fragments.

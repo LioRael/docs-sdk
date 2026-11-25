@@ -55,13 +55,21 @@
       "version": "0.0.1",
       "dependencies": {
         "@docs-sdk-dev/core": "0.0.1",
+        "@docs-sdk-dev/typescript": "0.0.1",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.3",
         "@ui-sdk/core": "0.1.0-beta.16",
         "@ui-sdk/solid": "0.1.0-beta.16",
         "solid-js": "2.0.3",
-        "typescript": "6.0.3",
         "vite": "8.3.8",
+      },
+    },
+    "packages/typescript": {
+      "name": "@docs-sdk-dev/typescript",
+      "version": "0.0.1",
+      "dependencies": {
+        "@docs-sdk-dev/core": "0.0.1",
+        "typescript": "6.0.3",
       },
     },
   },
@@ -73,6 +81,8 @@
     "@docs-sdk-dev/core": ["@docs-sdk-dev/core@workspace:packages/core"],
 
     "@docs-sdk-dev/solid": ["@docs-sdk-dev/solid@workspace:packages/solid"],
+
+    "@docs-sdk-dev/typescript": ["@docs-sdk-dev/typescript@workspace:packages/typescript"],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
