@@ -22,19 +22,19 @@ test("a Fumadocs folder compiles to pages in navigation order with routes, group
     ["Guides", "docs/faq", "FAQ: common questions", "/docs/faq", "/docs/faq/", 4],
   ], "meta.json order, the separator applying to what follows it, and ...rest alphabetically")
   assert.deepEqual(plan.redirects, [{ from: "/docs", to: "/docs/index/" }])
-  assert.deepEqual(plan.summary, { pages: 5, ready: 4, needsWork: 1, errors: 4, warnings: 2 })
+  assert.deepEqual(plan.summary, { pages: 5, ready: 5, needsWork: 0, errors: 0, warnings: 2 })
 })
 
 test("everything that does not carry over is a located diagnostic", async () => {
   const plan = await migrateFumadocs(process.cwd(), { source })
   const at = (code: string) => plan.diagnostics.filter(item => item.code === code)
     .map(item => `${item.source.slice(source.length + 1)}${item.line ? `:${item.line}` : ""}`)
-  assert.deepEqual(at("MIGRATE_MDX"), ["guides/install.mdx:5", "guides/install.mdx:9", "guides/install.mdx:10", "guides/install.mdx:11"],
-    "the import and Tabs; a typed Callout and Steps now project")
+  assert.deepEqual(at("MIGRATE_MDX"), [], "Tabs, a typed Callout and Steps project, and the Fumadocs import is removed")
+  assert.deepEqual(at("MIGRATE_IMPORT_REMOVED"), ["guides/install.mdx:5"])
   assert.deepEqual(at("MIGRATE_FRONTMATTER"), ["changelog.mdx:3"])
   assert.deepEqual(at("MIGRATE_LINK"), ["changelog.mdx:6"])
   assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_LINK")!.message, /guides\/install\.mdx/)
-  assert.match(plan.diagnostics.find(item => item.line === 9)!.message, /<Tabs> has no Docs SDK projection/)
+  assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_IMPORT_REMOVED")!.message, /Tab, Tabs are built into Docs SDK/)
   assert.ok(plan.diagnostics.every((item, index, list) => index === 0
     || ["error", "warning", "info"].indexOf(list[index - 1]!.severity) <= ["error", "warning", "info"].indexOf(item.severity)), "errors first")
 })
@@ -76,12 +76,11 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
       cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const result = await applyFumadocs(root, { source, target: "content/migrated" })
-    assert.deepEqual(result.written, ["content/migrated/index.mdx", "content/migrated/guides/theming.mdx", "content/migrated/faq.md",
-      "content/migrated/pages.ts"])
-    assert.deepEqual(result.skipped.map(item => [item.file.slice(source.length + 1), item.reason]), [
-      ["guides/install.mdx", "has errors"],
-      ["changelog.mdx", `links to ${source}/guides/install.mdx, which is not migrated`],
-    ])
+    assert.deepEqual(result.written, ["content/migrated/index.mdx", "content/migrated/guides/install.mdx", "content/migrated/guides/theming.mdx",
+      "content/migrated/changelog.mdx", "content/migrated/faq.md", "content/migrated/pages.ts"])
+    assert.deepEqual(result.skipped, [])
+    assert.doesNotMatch(await readFile(resolve(root, "content/migrated/guides/install.mdx"), "utf8"), /import/, "the Fumadocs import is removed")
+    assert.match(await readFile(resolve(root, "content/migrated/changelog.mdx"), "utf8"), /\]\(guides\/install\.mdx\)/, "the link names the file")
     assert.equal(await readFile(resolve(root, "content/migrated/index.mdx"), "utf8"),
       "The toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n", "frontmatter removed")
     assert.deepEqual((await readdir(resolve(root, ".docs-sdk"))).filter(name => name.startsWith("migrate-")), [], "no staging left")
@@ -94,10 +93,16 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
     const loaded = await loadProject(root, snapshot)
     const documents = await project(snapshot, loaded).compile()
     assert.deepEqual(documents.filter(document => document.identity.scope.startsWith("docs")).map(document => [document.route, document.title]),
-      [["/docs/index/", "Introduction"], ["/docs/guides/theming/", "Theming"], ["/docs/faq/", "FAQ: common questions"]])
+      [["/docs/index/", "Introduction"], ["/docs/guides/install/", "Installation"], ["/docs/guides/theming/", "Theming"],
+        ["/docs/changelog/", "Changelog"], ["/docs/faq/", "FAQ: common questions"]])
     await publish(root, snapshot, documents, { contracts: loaded.contracts })
     assert.match(await readFile(resolve(root, "dist/site/docs/index/index.html"), "utf8"), /Requires Node 22 or newer/)
     assert.match(await readFile(resolve(root, "dist/site/docs/guides/theming/index.html"), "utf8"), /<ol>\s*<li>Pick colors\.<\/li>/)
+    const install = await readFile(resolve(root, "dist/site/docs/guides/install/index.html"), "utf8")
+    assert.match(install, /<strong>npm<\/strong>[\s\S]*npm install toolkit[\s\S]*<strong>bun<\/strong>/, "Tabs become labelled panels")
+    assert.match(install, /<strong>Warning<\/strong>/)
+    assert.match(await readFile(resolve(root, "dist/site/docs/changelog/index.html"), "utf8"), /href="\/docs\/guides\/install\/"/,
+      "the rewritten link resolves to the migrated page")
   } finally {
     await rm(root, { recursive: true, force: true })
   }

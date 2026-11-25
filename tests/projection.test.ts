@@ -64,3 +64,13 @@ test("typed Callouts and Steps project to every target; other forms stay unsuppo
   for (const text of ["<Callout type=\"weird\">\nNo.\n</Callout>\n", "<Callout type={kind}>\nNo.\n</Callout>\n", "<Steps>\n<Other />\n</Steps>\n"])
     await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
 })
+
+test("Tabs keep every panel as a labelled list item; only literal item lists are accepted", async () => {
+  const { documentMarkdown, DocsError } = await import("@docs-sdk-dev/core")
+  const page = async (text: string) => createCompiler(async () => ({ text, revision: "r" })).page({ scope: "guide", id: "t", title: "T", file: "t.mdx" })
+  const document = await page("<Tabs items={[\"npm\", \"bun\"]}>\n  <Tab value=\"npm\">npm install toolkit</Tab>\n  <Tab value=\"bun\">bun add toolkit</Tab>\n</Tabs>\n")
+  assert.equal(documentMarkdown(document), "# T\n\n* **npm**\n\n  npm install toolkit\n\n* **bun**\n\n  bun add toolkit\n")
+  assert.match(document.sections[0]!.artifacts[0]!.html, /<li>\n<p><strong>npm<\/strong><\/p>\n<p>npm install toolkit<\/p>\n<\/li>/)
+  for (const text of ["<Tabs items={names}>\n<Tab value=\"a\">x</Tab>\n</Tabs>\n", "<Tabs>\n<Tab>Unlabelled</Tab>\n</Tabs>\n"])
+    await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
+})
