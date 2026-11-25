@@ -67,7 +67,10 @@ test("examples load from their declared source, whatever the file name", async (
   await openSite(page, "", "/components/callout/")
   const run = page.getByRole("button", { name: "Run Callout example" })
   await run.click()
-  await expect(page.getByText("Run validation against every edition.")).toBeVisible()
+  // The Examples section shows the same text as source code, so look only inside the preview panel.
+  const preview = page.locator(".example-body")
+  await expect(preview.locator("aside.callout")).toBeVisible()
+  await expect(preview.locator("aside.callout")).toContainText("Run validation against every edition.")
 })
 
 test.describe("without JavaScript", () => {
