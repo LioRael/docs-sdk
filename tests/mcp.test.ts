@@ -1,0 +1,66 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { createMcpServer, protocolVersions } from "../packages/cli/src/mcp.ts"
+import { operations } from "../packages/cli/src/operations.ts"
+
+const request = (id: number, method: string, params?: Record<string, unknown>) => ({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) })
+type Result = { result: any; error?: never } | { error: { code: number; message: string }; result?: never }
+
+test("initialize negotiates the protocol and declares only tools", async () => {
+  const server = createMcpServer({ root: ".", allow: ["read"] })
+  const known = await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } })) as Result
+  assert.equal(known.result.protocolVersion, "2025-06-18")
+  assert.deepEqual(known.result.capabilities, { tools: { listChanged: false } })
+  assert.equal(known.result.serverInfo.name, "docs-sdk")
+  const unknown = await createMcpServer({ root: ".", allow: ["read"] }).handle(request(1, "initialize", { protocolVersion: "1999-01-01" })) as Result
+  assert.equal(unknown.result.protocolVersion, protocolVersions[0], "an unsupported request gets the newest supported version")
+  assert.deepEqual((await server.handle(request(2, "ping")) as Result).result, {})
+  assert.equal(await server.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined, "notifications get no reply")
+})
+
+test("read-only servers list only tools that change nothing, with annotations from the contract", async () => {
+  const readOnly = createMcpServer({ root: ".", allow: ["read"] })
+  await readOnly.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
+  const tools = (await readOnly.handle(request(2, "tools/list")) as Result).result.tools as any[]
+  assert.deepEqual(tools.map(tool => tool.name), operations.filter(operation => operation.effect === "read" && !operation.changes.length)
+    .map(operation => operation.id.replaceAll(".", "_")))
+  assert.ok(!tools.some(tool => tool.name === "template_plan" || tool.name === "docs_build"))
+  const trace = tools.find(tool => tool.name === "semantic_trace")
+  assert.deepEqual(trace.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false })
+  assert.equal(trace.inputSchema.required[0], "id")
+  assert.ok(trace.outputSchema, "structured output on 2025-06-18")
+  assert.equal(tools.find(tool => tool.name === "docs_read").outputSchema, undefined, "nullable results have no output schema")
+
+  const writer = createMcpServer({ root: ".", allow: ["read", "write"] })
+  await writer.handle(request(1, "initialize", { protocolVersion: "2024-11-05" }))
+  const all = (await writer.handle(request(2, "tools/list")) as Result).result.tools as any[]
+  assert.equal(all.length, operations.length)
+  assert.equal(all.find(tool => tool.name === "template_apply").annotations.readOnlyHint, false)
+  assert.ok(all.every(tool => tool.outputSchema === undefined), "older protocols get no output schemas")
+})
+
+test("calls report failures as tool errors and hidden tools are refused and audited", async () => {
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-mcp-"))
+  try {
+    const server = createMcpServer({ root, allow: ["read"] })
+    await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
+    const missing = (await server.handle(request(2, "tools/call", { name: "docs_read", arguments: { identity: { scope: "guide", id: "x" } } })) as Result).result
+    assert.equal(missing.isError, true)
+    assert.equal(JSON.parse(missing.content[0].text).diagnostics[0].code, "DOCS_BUILD_MISSING")
+    const invalid = (await server.handle(request(3, "tools/call", { name: "semantic_trace", arguments: { id: 7 } })) as Result).result
+    assert.equal(JSON.parse(invalid.content[0].text).diagnostics[0].code, "DOCS_OPERATION_INPUT")
+    const hidden = (await server.handle(request(4, "tools/call", { name: "template_plan", arguments: {} })) as Result).result
+    assert.deepEqual([hidden.isError, JSON.parse(hidden.content[0].text).status], [true, "denied"])
+    const log = (await readFile(join(root, ".docs-sdk/audit.jsonl"), "utf8")).trim().split("\n").map(line => JSON.parse(line))
+    assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.plan", "denied"]])
+    assert.match(log[0].request, /^[0-9a-f]{64}$/)
+    assert.equal((await server.handle(request(5, "tools/call", { name: "nope" })) as Result).error!.code, -32602)
+    assert.equal((await server.handle(request(6, "resources/list")) as Result).error!.code, -32601)
+    assert.equal((await server.handle({ id: 7, method: "ping" } as never) as Result).error!.code, -32600)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

@@ -1,0 +1,127 @@
+import { readFileSync } from "node:fs"
+import { createInterface } from "node:readline"
+import { canonicalJson, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
+import { audit, execute, operations } from "./operations.js"
+import { digest } from "./project.js"
+
+/**
+ * Model Context Protocol adapter over the operation registry. It speaks the tools subset of MCP (initialize, ping,
+ * tools/list, tools/call) as newline-delimited JSON-RPC on stdio. Tools are generated from operation contracts, so
+ * MCP stays an adapter: every call goes through `execute`, with the same permission checks and audit log as the CLI.
+ */
+
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+/** Newest first. A client requesting one of these gets it back; any other request gets the newest. */
+export const protocolVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const
+/** Structured tool output (outputSchema, structuredContent) exists from this protocol version on. */
+const structuredSince = "2025-06-18"
+
+type Id = string | number
+type Message = { jsonrpc?: string; id?: Id | null; method?: string; params?: Record<string, unknown> }
+type Response = { jsonrpc: "2.0"; id: Id | null } & ({ result: unknown } | { error: { code: number; message: string; data?: unknown } })
+
+export const toolName = (operation: string) => operation.replaceAll(".", "_")
+
+function tool(operation: Operation, structured: boolean) {
+  const objectOutput = operation.output.type === "object"
+  return {
+    name: toolName(operation.id),
+    title: operation.id,
+    description: `${operation.summary} Effect: ${operation.effect}${operation.changes.length ? `, changes ${operation.changes.join(", ")}` : ""}.`,
+    inputSchema: operation.input,
+    ...(structured && objectOutput ? { outputSchema: operation.output } : {}),
+    annotations: {
+      readOnlyHint: operation.effect === "read",
+      // A write here replaces published output or one reviewed source file; neither deletes user data.
+      destructiveHint: false,
+      idempotentHint: operation.idempotent,
+      openWorldHint: false,
+    },
+  }
+}
+
+export function createMcpServer(options: { root: string; allow: readonly OperationEffect[] }) {
+  // Read-only servers expose only operations that change nothing. Plans are reads by effect, but they save files and
+  // run a full candidate build, so they need the same opt-in as writes.
+  const writes = options.allow.includes("write")
+  const available = operations.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length))
+  let negotiated: string = protocolVersions[0]
+  const reply = (id: Id | null, result: unknown): Response => ({ jsonrpc: "2.0", id, result })
+  const fail = (id: Id | null, code: number, message: string, data?: unknown): Response =>
+    ({ jsonrpc: "2.0", id, error: { code, message, ...(data === undefined ? {} : { data }) } })
+
+  /** Handle one parsed message. Notifications return undefined; requests return exactly one response. */
+  async function handle(message: Message): Promise<Response | undefined> {
+    const isRequest = message?.id !== undefined && message.id !== null
+    if (message?.jsonrpc !== "2.0" || typeof message.method !== "string")
+      return isRequest ? fail(message.id!, -32600, "Invalid JSON-RPC request.") : undefined
+    if (!isRequest) return undefined
+    const id = message.id!
+    const params = message.params ?? {}
+    switch (message.method) {
+      case "initialize": {
+        const requested = String(params.protocolVersion ?? "")
+        negotiated = (protocolVersions as readonly string[]).includes(requested) ? requested : protocolVersions[0]
+        return reply(id, {
+          protocolVersion: negotiated,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: "docs-sdk", title: "Docs SDK", version },
+          instructions: "Docs SDK operations for this project. Read tools: docs_read (exact edition or section), "
+            + "semantic_entity and semantic_trace (typed facts with source provenance), docs_impact (what a change affects), "
+            + "contracts_check (documentation contracts). Results quote their sources; prefer them over guessing."
+            + (options.allow.includes("write") ? " Write tools change project files or published output; plan before apply." : ""),
+        })
+      }
+      case "ping": return reply(id, {})
+      case "tools/list": return reply(id, { tools: available.map(operation => tool(operation, negotiated >= structuredSince)) })
+      case "tools/call": {
+        const name = String(params.name ?? "")
+        const operation = operations.find(item => toolName(item.id) === name)
+        if (!operation) return fail(id, -32602, `Unknown tool ${name}.`)
+        if (!available.includes(operation)) {
+          const diagnostics = [{ code: "DOCS_OPERATION_DENIED", severity: "error",
+            message: `${name} changes ${operation.changes.join(", ")}. Start the server with --allow read,write to use it.` }]
+          if (operation.changes.length) await audit(options.root, { operation: operation.id, version: operation.version, effect: operation.effect,
+            changes: operation.changes, request: digest(canonicalJson({ operation: operation.id, input: params.arguments ?? {} })), status: "denied", diagnostics: diagnostics.map(item => item.code) })
+          return reply(id, { content: [{ type: "text", text: JSON.stringify({ status: "denied", diagnostics }, null, 2) }], isError: true })
+        }
+        const response = await execute(options.root, { operation: operation.id, input: params.arguments ?? {} }, options.allow)
+        const ok = response.status === "ok"
+        const body = ok ? response.result : { status: response.status, diagnostics: response.diagnostics }
+        const structured = ok && negotiated >= structuredSince && operation.output.type === "object"
+        return reply(id, { content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+          ...(structured ? { structuredContent: response.result } : {}), isError: !ok })
+      }
+      default: return fail(id, -32601, `Method ${message.method} is not supported.`)
+    }
+  }
+  return { handle, tools: () => available.map(operation => tool(operation, negotiated >= structuredSince)) }
+}
+
+/** Serve on stdio until the client closes stdin. Only protocol messages go to stdout. */
+export async function serveMcp(options: { root: string; allow: readonly OperationEffect[] }) {
+  const server = createMcpServer(options)
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
+  const pending = new Set<Promise<void>>()
+  for await (const line of lines) {
+    if (!line.trim()) continue
+    const task = (async () => {
+      let message: Message
+      try { message = JSON.parse(line) } catch {
+        process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error." } }) + "\n")
+        return
+      }
+      try {
+        const response = await server.handle(message)
+        if (response) process.stdout.write(JSON.stringify(response) + "\n")
+      } catch (error) {
+        process.stderr.write(`docs-sdk mcp: ${error instanceof Error ? error.stack : String(error)}\n`)
+        if (message?.id !== undefined && message.id !== null) process.stdout.write(JSON.stringify(
+          { jsonrpc: "2.0", id: message.id, error: { code: -32603, message: "Internal error." } }) + "\n")
+      }
+    })()
+    pending.add(task)
+    void task.finally(() => pending.delete(task))
+  }
+  await Promise.all(pending)
+}

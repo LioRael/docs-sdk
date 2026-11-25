@@ -154,6 +154,20 @@ bun run docs op semantic.trace '{"id":"section:components/disclosure#props","con
 
 `docs operations` lists the contracts for discovery. `docs op <id> <input-json>` returns an envelope with `status` (`ok`, `invalid`, `denied` or `error`), the `result`, structured `diagnostics` and a request digest. `--allow read` denies write operations, which a read-only agent should use. Input that breaks the schema returns field-level `DOCS_OPERATION_INPUT` diagnostics, and a result that breaks the output schema is reported rather than returned. Every request to an operation that changes state, including denied and rejected ones, is appended to `.docs-sdk/audit.jsonl`. The original commands (`docs build`, `docs plan`, …) run the same operations and print the result alone.
 
+### Connect an agent over MCP
+
+`docs mcp` serves the operations as Model Context Protocol tools on stdio. It implements the tools part of the protocol (`initialize`, `ping`, `tools/list`, `tools/call`) and negotiates protocol versions 2024-11-05 through 2025-11-25. Tool names replace dots with underscores (`semantic.trace` becomes `semantic_trace`). Each tool carries its operation's input schema, an output schema when the result is always an object, and annotations from its contract (`readOnlyHint`, `idempotentHint`).
+
+The server is read-only by default and lists only tools that change nothing. `--allow read,write` adds `template_plan`, `template_apply` and `docs_build` for a development agent. A call to a tool the server does not offer is refused and, if it would change state, audited. Use `--root` when the client cannot set the working directory, and point the client at the project's installed `docs` binary rather than `npx docs`, which could resolve an unrelated package outside the project:
+
+```json
+{
+  "mcpServers": {
+    "docs-sdk": { "command": "/path/to/project/node_modules/.bin/docs", "args": ["mcp", "--root", "/path/to/project"] }
+  }
+}
+```
+
 In code, `execute(root, request, allow)` from `@docs-sdk-dev/cli` runs a host operation, and `executeOperation`, `defineOperation` and `describeOperations` from `@docs-sdk-dev/core` define and run your own.
 
 ## Verification

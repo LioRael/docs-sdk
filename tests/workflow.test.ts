@@ -8,6 +8,7 @@ import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 import { check } from "../packages/cli/src/check.ts"
 import { execute } from "../packages/cli/src/operations.ts"
+import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
@@ -108,6 +109,14 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const log = (await readFile(resolve(fixture, ".docs-sdk/audit.jsonl"), "utf8")).trim().split("\n").map(line => JSON.parse(line))
     assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.apply", "denied"]],
       "only the state-changing request is recorded; direct function calls bypass the operation layer")
+
+    const agent = createMcpServer({ root: fixture, allow: ["read"] })
+    await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const called = await agent.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "semantic_trace",
+      arguments: { id: "section:components/disclosure#props", context: { version: "v1", locale: "en" } } } }) as { result: any }
+    assert.equal(called.result.isError, false)
+    assert.ok(called.result.structuredContent.value.some((step: { type: string; provenance: { source: string }[] }) =>
+      step.type === "symbol" && step.provenance[0]!.source === "site/disclosure.tsx"))
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }

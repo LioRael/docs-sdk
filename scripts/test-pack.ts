@@ -157,7 +157,21 @@ try {
   const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
   assert.deepEqual([response.status, response.effect], ["ok", "read"])
   assert.match(response.result.markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free extraction and the operation contract.")
+  const session = [
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "pack", version: "0" } } },
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    { jsonrpc: "2.0", id: 2, method: "tools/list" },
+    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "docs_read", arguments: { identity: { scope: "guide", id: "deploy" } } } },
+  ].map(message => JSON.stringify(message)).join("\n") + "\n"
+  const served = spawnSync(join(headless, "node_modules/.bin/docs"), ["mcp"], { cwd: headless, input: session, encoding: "utf8" })
+  assert.equal(served.status, 0, served.stderr)
+  const replies = served.stdout.trim().split("\n").map(line => JSON.parse(line))
+  assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3], "one reply per request, none for the notification")
+  const byId = new Map(replies.map(reply => [reply.id, reply.result]))
+  assert.equal(byId.get(1).protocolVersion, "2025-06-18")
+  assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
+  assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
+  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free extraction, the operation contract and the MCP adapter.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }
