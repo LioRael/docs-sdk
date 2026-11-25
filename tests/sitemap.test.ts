@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { sitemap } from "../packages/cli/src/web.ts"
 
-const doc = (route: string) => ({ route }) as Document
+const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>
+  ({ route, key: route, identity: { scope: "s", id, dimensions } }) as Document
 
 test("the sitemap lists each route once under the site URL, with no timestamps", () => {
   const xml = sitemap("https://docs.example.com/", [doc("/guide/a/"), doc("/guide/b/"), doc("/guide/a/")])
@@ -17,4 +18,19 @@ test("the sitemap lists each route once under the site URL, with no timestamps",
 test("an invalid site URL fails clearly", () => {
   for (const url of ["docs.example.com", "ftp://docs.example.com", "https://docs.example.com/?a=1", "https://docs.example.com/#top"])
     assert.throws(() => sitemap(url, []), (error: unknown) => error instanceof DocsError && error.code === "DOCS_SITE_INVALID", url)
+})
+
+test("locale editions of a page list each other as hreflang alternates; other dimensions stay apart", () => {
+  const xml = sitemap("https://docs.example.com", [
+    doc("/d/en/v1/", { locale: "en", version: "v1" }, "d"), doc("/d/fr/v1/", { locale: "fr", version: "v1" }, "d"),
+    doc("/d/en/v2/", { locale: "en", version: "v2" }, "d"), doc("/g/", {}, "g")])
+  const alternates = '<xhtml:link rel="alternate" hreflang="en" href="https://docs.example.com/d/en/v1/"/>'
+    + '<xhtml:link rel="alternate" hreflang="fr" href="https://docs.example.com/d/fr/v1/"/>'
+  assert.equal(xml, [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    `  <url><loc>https://docs.example.com/d/en/v1/</loc>${alternates}</url>`,
+    `  <url><loc>https://docs.example.com/d/fr/v1/</loc>${alternates}</url>`,
+    "  <url><loc>https://docs.example.com/d/en/v2/</loc></url>", "  <url><loc>https://docs.example.com/g/</loc></url>",
+    "</urlset>", ""].join("\n"), "v2 has only English, so it has no alternates")
 })

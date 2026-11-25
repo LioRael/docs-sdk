@@ -95,3 +95,27 @@ export function pageOutline(document: { sections: readonly ({ id: string; title?
     return section.title ? [{ anchor: section.id, text: section.title, level: 1 as const }, ...inner] : inner
   })
 }
+
+/**
+ * Language alternates for each page: the editions of the same document that differ from it only in `locale`. Pages
+ * with one locale have none. Search engines use these (`hreflang`) to send readers to their language's edition.
+ */
+export function localeAlternates(documents: readonly NavigableDocument[]) {
+  const groups = new Map<string, NavigableDocument[]>()
+  for (const document of documents) {
+    if (!document.identity.dimensions.locale) continue
+    const { locale: _locale, ...rest } = document.identity.dimensions
+    const key = `${entityKey(document)}@${editionLabel(rest)}|${Object.keys(rest).sort().join(",")}`
+    const group = groups.get(key)
+    if (group) group.push(document)
+    else groups.set(key, [document])
+  }
+  const alternates = new Map<string, { locale: string; route: string }[]>()
+  for (const group of groups.values()) {
+    if (new Set(group.map(document => document.identity.dimensions.locale)).size < 2) continue
+    const links = group.map(document => ({ locale: document.identity.dimensions.locale!, route: document.route }))
+      .sort((left, right) => sort(left.locale, right.locale))
+    for (const document of group) alternates.set(document.key, links)
+  }
+  return alternates
+}
