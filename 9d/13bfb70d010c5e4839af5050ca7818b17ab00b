@@ -1,0 +1,88 @@
+.github/workflows/ci.yml
+  h_9d56aba080c170 1-22
+.gitignore
+  h_9d56aba080c170 1-5
+LICENSE
+  h_9d56aba080c170 1-21
+README.md
+  h_9d56aba080c170 1-62
+bun.lock
+  h_9d56aba080c170 1-4572
+content/guides/authoring.mdx
+  h_9d56aba080c170 1-11
+content/guides/getting-started.md
+  h_9d56aba080c170 1-23
+content/notes/disclosure-after.md
+  h_9d56aba080c170 1
+content/notes/disclosure-fr.md
+  h_9d56aba080c170 1
+content/notes/embedded-help.md
+  h_9d56aba080c170 1-6
+content/project.ts
+  h_9d56aba080c170 1-108
+content/templates/components.json
+  h_9d56aba080c170 1-6
+package.json
+  h_9d56aba080c170 1-31
+packages/core/package.json
+  h_9d56aba080c170 1-20
+packages/core/src/index.ts
+  h_9d56aba080c170 1-4
+packages/core/src/markdown.ts
+  h_9d56aba080c170 1-68
+packages/core/src/model.ts
+  h_9d56aba080c170 1-103
+packages/core/src/outputs.ts
+  h_9d56aba080c170 1-23
+packages/core/src/reader.ts
+  h_9d56aba080c170 1-36
+packages/core/src/template.ts
+  h_9d56aba080c170 1-174
+playwright.config.ts
+  h_9d56aba080c170 1-6
+scripts/bench.ts
+  h_9d56aba080c170 1-48
+site/callout-example.tsx
+  h_9d56aba080c170 1-5
+site/card.tsx
+  h_9d56aba080c170 1-12
+site/client.tsx
+  h_9d56aba080c170 1-49
+site/disclosure-example.tsx
+  h_9d56aba080c170 1-5
+site/disclosure.tsx
+  h_9d56aba080c170 1-19
+site/render.tsx
+  h_9d56aba080c170 1-55
+site/style.css
+  h_9d56aba080c170 1-226
+src/cli.ts
+  h_9d56aba080c170 1-42
+src/move.ts
+  h_9d56aba080c170 1-43
+src/project.ts
+  h_9d56aba080c170 1-137
+src/templates.ts
+  h_9d56aba080c170 1-157
+src/web.ts
+  h_9d56aba080c170 1-95
+tests/core.test.ts
+  h_9d56aba080c170 1-85
+tests/site.spec.ts
+  h_9d56aba080c170 1-62
+tests/workflow.test.ts
+  h_9d56aba080c170 1-55
+tsconfig.json
+  h_9d56aba080c170 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9d13bfb70d010c5e4839af5050ca7818b17ab00b",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
