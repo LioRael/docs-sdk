@@ -16,6 +16,27 @@ bun run build
 
 The generated workspace includes the SDK source and its lockfile so it can build independently of the checkout. Its README walks through adding a Markdown guide, reading an edition without a browser, and applying a reviewed reorder to two component references.
 
+## npm release candidate
+
+The three packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
+
+| Package | Public surface |
+| --- | --- |
+| `@docs-sdk-dev/core` | Framework-independent model, templates, compiler and artifact contracts. Use `@docs-sdk-dev/core/reader` for standalone reads. |
+| `@docs-sdk-dev/cli` | The `docs` executable and `registerCollection` for project configuration. Reads and validation of a plain project work without Solid. |
+| `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
+
+An installed site uses an ESM `package.json` and exports `pages` and `collections` from `content/project.ts`. The [starter project definition](starter/content/project.ts) shows the package imports. Keep the project's `package-lock.json` or `bun.lock` for planning. Use `npm exec -- docs build` and `npm exec -- docs read …` from the project root.
+
+Build and test the installable packages with `bun run test:pack`. To retain the tarballs, run `bun run build:packages` and pack into an existing output directory:
+
+```sh
+npm pack --pack-destination /path/to/output \
+  --workspace @docs-sdk-dev/core \
+  --workspace @docs-sdk-dev/cli \
+  --workspace @docs-sdk-dev/solid
+```
+
 ## Run the reference site
 
 Requires Node 22.12+ and Bun.
@@ -28,10 +49,8 @@ bun run dev
 
 The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
 
-- `packages/core` holds the framework-independent compiler and the standalone `@docs-sdk/core/reader` entry.
-- `content/project.ts` declares the sample project, component reference preset, and release template.
-- `site` renders static HTML with Solid 2. Interactive examples load on demand through UI SDK Collapsible. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
-- `src` contains the Node host, CLI and shared template operations.
+- `content/project.ts` declares the sample project and release template and imports the component reference preset.
+- `site` contains the sample components and examples. The Solid adapter renders static HTML and loads examples on demand through UI SDK Collapsible. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
 - `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
 
 ## Read and edit
@@ -59,6 +78,7 @@ Use `createReader(manifest, readText)` to consume artifacts in a CLI, applicatio
 ```sh
 bun run check
 bun run test
+bun run test:pack
 bun run build
 bunx playwright install chromium
 bun run test:browser
@@ -69,7 +89,7 @@ The benchmark reports Core compile time, warm fragment-cache reorder time, exact
 
 ## Implementation scope
 
-The first slice uses pinned Solid 2 and UI SDK packages, one Core workspace package, and the site as its first Web consumer. Template edits cover `section.move` in registered JSON. The host conservatively snapshots project files and membership for validation. This can invalidate a plan after an unrelated edit. It protects cooperating SDK writers and checks the target again before the atomic rename.
+The default Web adapter pins Solid 2 and UI SDK. Template edits cover `section.move` in registered JSON. The host conservatively snapshots project files and membership for validation. This can invalidate a plan after an unrelated edit. It protects cooperating SDK writers and checks the target again before the atomic rename.
 
 Semantic MDX supports plain Markdown and `<Callout>`. Unknown JSX and executable MDX require an explicit projection. Interactive Solid examples use registered build targets with readable source and descriptions. The source extractor covers exported functions with local props interfaces. Public npm publishing, cross-process incremental builds, and broader MDX and source adapters are later milestones.
 

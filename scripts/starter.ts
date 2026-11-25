@@ -1,5 +1,5 @@
 import { cp, mkdir, readdir, writeFile } from "node:fs/promises"
-import { resolve } from "node:path"
+import { basename, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import manifest from "../package.json" with { type: "json" }
 
@@ -14,9 +14,11 @@ async function createStarter(target: string) {
   await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", { flag: "wx" })
 
   await cp(resolve(source, "starter/content"), resolve(target, "content"), { recursive: true, force: false, errorOnExist: true })
-  for (const file of [".gitignore", "LICENSE", "bun.lock", "tsconfig.json", "packages", "site", "src",
-    "content/component-reference.ts", "content/templates/components.json"]) {
-    await cp(resolve(source, file), resolve(target, file), { recursive: true, force: false, errorOnExist: true })
+  for (const file of [".gitignore", "LICENSE", "bun.lock", "tsconfig.json", "tsconfig.package.json", "tsconfig.packages.json",
+    "packages", "site", "content/templates/components.json"]) {
+    await cp(resolve(source, file), resolve(target, file), {
+      recursive: true, force: false, errorOnExist: true, filter: path => !["dist", "node_modules"].includes(basename(path)),
+    })
   }
   await cp(resolve(source, "starter/README.md"), resolve(target, "README.md"), { force: false, errorOnExist: true })
   console.log(JSON.stringify({ directory: target }))

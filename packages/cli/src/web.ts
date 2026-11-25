@@ -1,43 +1,34 @@
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
-import { build } from "vite"
-import solid from "@solidjs/vite-plugin"
-import { createManifest, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk/core"
-import { capture, digest, type Snapshot } from "./project.ts"
+import { createManifest, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import { capture, digest, type Snapshot } from "./project.js"
 
-type Render = typeof import("../site/render.tsx").htmlPage
-export async function withWeb(root: string, snapshot: Snapshot, callback:
-  (web: { render: Render; assets: { script: string; styles: string[] }; output: string; examples: Set<string> }) => Promise<void>) {
+type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
+export async function withWeb(root: string, snapshot: Snapshot,
+  callback: (web: WebBuild & { output: string }) => Promise<void>) {
+  let adapter: typeof import("@docs-sdk-dev/solid")
+  try {
+    adapter = await import("@docs-sdk-dev/solid")
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND"
+      && error.message.startsWith("Cannot find package '@docs-sdk-dev/solid'")) {
+      throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/solid to build or validate Web output.")
+    }
+    throw error
+  }
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
   const output = join(stage, "public")
-  const server = join(stage, "server")
   try {
-    const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
-    await build({ ...common, plugins: [solid()], build: {
-      outDir: server, ssr: "site/render.tsx", minify: false,
-    } })
-    const { htmlPage }: { htmlPage: Render } = await import(pathToFileURL(join(server, "render.js")).href)
-    await build({ ...common, plugins: [solid()], build: {
-      outDir: output, manifest: true, rolldownOptions: { input: resolve(root, "site/client.tsx") },
-    } })
-    const assetManifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
-    const script = "/" + assetManifest["site/client.tsx"].file
-    const css = snapshot.files.get("site/style.css")!
-    const style = `/assets/docs-${css.revision.slice(0, 12)}.css`
-    await writeFile(join(output, style), css.text)
-    const examples = new Set<string>(Object.entries(assetManifest)
-      .filter(([, value]) => (value as { isDynamicEntry?: boolean }).isDynamicEntry)
-      .map(([file]) => file))
-    await callback({ render: htmlPage, assets: { script, styles: [style] }, output, examples })
+    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text)
+    await callback({ ...web, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
   }
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string,
-  web: { render: Render; assets: { script: string; styles: string[] }; examples: Set<string> }) {
+  web: WebBuild) {
   const manifest = createManifest(documents, revision)
   async function write(file: string, contents: string) {
     const target = join(output, file)

@@ -1,4 +1,4 @@
-import type { Document, Identity, Provenance } from "./model.ts"
+import type { Document, Identity, Provenance } from "./model.js"
 
 export interface Manifest {
   schemaVersion: 1

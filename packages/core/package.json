@@ -1,11 +1,28 @@
 {
-  "name": "@docs-sdk/core",
+  "name": "@docs-sdk-dev/core",
   "version": "0.0.1",
-  "private": true,
+  "description": "Framework-independent Docs SDK compiler and artifact reader",
+  "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
   "exports": {
-    ".": "./src/index.ts",
-    "./reader": "./src/reader.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./reader": {
+      "types": "./dist/reader.d.ts",
+      "default": "./dist/reader.js"
+    }
   },
   "dependencies": {
     "rehype-sanitize": "6.0.0",

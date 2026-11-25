@@ -6,7 +6,7 @@ import remarkStringify from "remark-stringify"
 import remarkRehype from "remark-rehype"
 import rehypeSanitize from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
-import { DocsError } from "./model.ts"
+import { DocsError } from "./model.js"
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkStringify)
 const mdx = unified().use(remarkParse).use(remarkGfm).use(remarkMdx)

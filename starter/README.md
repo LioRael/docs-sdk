@@ -32,7 +32,7 @@ bun run build
 bun --silent run docs read '{"scope":"guide","id":"deployment","dimensions":{}}'
 ```
 
-Use `@docs-sdk/core/reader` for programmatic reads. The read identity includes every edition dimension. The starter's entries use an empty dimensions object.
+Use `@docs-sdk-dev/core/reader` for programmatic reads. The read identity includes every edition dimension. The starter's entries use an empty dimensions object.
 
 ## Reorder shared sections
 

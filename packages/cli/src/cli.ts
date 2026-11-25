@@ -1,10 +1,11 @@
+#!/usr/bin/env node
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { DocsError, type Manifest } from "@docs-sdk/core"
-import { createReader } from "@docs-sdk/core/reader"
-import { capture, loadProject, project } from "./project.ts"
-import { apply, inspect, plan } from "./templates.ts"
-import { publish } from "./web.ts"
+import { DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { createReader } from "@docs-sdk-dev/core/reader"
+import { capture, loadProject, project } from "./project.js"
+import { apply, inspect, plan } from "./templates.js"
+import { publish } from "./web.js"
 
 const root = process.cwd()
 const [command, ...args] = process.argv.slice(2)

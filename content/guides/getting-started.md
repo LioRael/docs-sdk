@@ -12,7 +12,7 @@ Read the [release notes](/releases/0.0.1/) or open a component reference in the 
 
 ## Read without a browser
 
-Use `@docs-sdk/core/reader` with the generated manifest and a function that reads artifacts. A document key includes its complete edition. The reader returns `null` for a missing edition or section.
+Use `@docs-sdk-dev/core/reader` with the generated manifest and a function that reads artifacts. A document key includes its complete edition. The reader returns `null` for a missing edition or section.
 
 ```sh
 bun run docs read '{"scope":"components","id":"disclosure","dimensions":{"locale":"en","version":"v1"}}' props

@@ -1,8 +1,8 @@
 import { performance } from "node:perf_hooks"
 import { readdir, readFile, stat } from "node:fs/promises"
-import { createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk/core"
-import { createReader } from "@docs-sdk/core/reader"
-import { capture, loadProject, project } from "../src/project.ts"
+import { createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { createReader } from "@docs-sdk-dev/core/reader"
+import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
 const count = Number(process.argv[2] ?? 1000)
 if (!Number.isSafeInteger(count) || count < 1 || count > 20000) throw new Error("Use a page count from 1 to 20000.")
@@ -24,7 +24,7 @@ const template = defineTemplate<number>({ id: "bench", source: "bench.ts", secti
 ] })
 const collection = defineCollection({ id: "bench", scope: "components", template,
   load: () => Array.from({ length: count }, (_, index) => ({ id: `component-${index}`, title: `Component ${index}`, data: index })) })
-const entries = collection.load() as readonly import("@docs-sdk/core").Entry<number>[]
+const entries = collection.load() as readonly import("@docs-sdk-dev/core").Entry<number>[]
 const compiler = createCompiler(async () => { throw new Error("Unexpected read") })
 const docs = await time(`cold compile: ${count} pages`, () =>
   compiler.collection(collection, entries, { definitionRevision: "bench" }))()

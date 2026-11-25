@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import ts from "typescript"
-import { DocsError, defineCollection, defineTemplate, markdown, type Entry, type ReadSource } from "@docs-sdk/core"
+import { DocsError, defineCollection, defineTemplate, markdown, type Entry, type ReadSource } from "@docs-sdk-dev/core"
 
 type ComponentInput = {
   source: string; export: string; example: string; summary: string; accessibility: string
@@ -28,7 +30,8 @@ async function extract(input: ComponentInput, read: ReadSource): Promise<Compone
 }
 
 const component = defineTemplate<ComponentData>({
-  id: "component-reference", source: "content/component-reference.ts",
+  id: "component-reference", source: "@docs-sdk-dev/solid/component-reference",
+  revision: createHash("sha256").update(readFileSync(new URL(import.meta.url))).digest("hex"),
   sections: [
     { id: "overview", required: true, build: ({ data }) => markdown(data.summary) },
     { id: "installation", title: "Installation", build: ({ data }) =>

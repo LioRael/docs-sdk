@@ -1,7 +1,7 @@
-import { compileMarkdown, type ResolveLink } from "./markdown.ts"
+import { compileMarkdown, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
-  type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig } from "./model.ts"
-import { documentKey } from "./reader.ts"
+  type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig } from "./model.js"
+import { documentKey } from "./reader.js"
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
 export const defineTemplate = <Data>(template: Template<Data>) => template

@@ -1,4 +1,4 @@
-import { DocsError, resolveOrder } from "@docs-sdk/core"
+import { DocsError, resolveOrder } from "@docs-sdk-dev/core"
 
 export function moveOrder(ids: string[], order: readonly string[], section: string, before: string, file: string) {
   const current = resolveOrder(ids, order, file)

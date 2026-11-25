@@ -2,16 +2,16 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { apply, inspect, plan } from "../src/templates.ts"
-import { capture, loadProject, project } from "../src/project.ts"
-import { publish } from "../src/web.ts"
+import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
+import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { publish } from "../packages/cli/src/web.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/workflow-"))
   try {
-    await Promise.all(["content", "site", "src", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
     await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
     const details = await inspect(fixture, "components")
     const file = resolve(fixture, details.editable!.file)
@@ -39,7 +39,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const snapshot = await capture(fixture)
     await publish(fixture, snapshot, await project(snapshot, await loadProject(fixture, snapshot)).compile())
     const output = resolve(fixture, "dist/site")
-    const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as import("@docs-sdk/core").Manifest
+    const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as import("@docs-sdk-dev/core").Manifest
     for (const doc of manifest.documents) {
       const html = await readFile(resolve(output, "." + doc.route, "index.html"), "utf8")
       const markdown = await readFile(resolve(output, doc.markdown), "utf8")

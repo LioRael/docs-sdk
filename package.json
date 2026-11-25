@@ -6,24 +6,25 @@
   "engines": {"node": ">=22.12.0"},
   "scripts": {
     "starter": "node --import tsx scripts/starter.ts",
-    "docs": "node --import tsx src/cli.ts",
-    "build": "node --import tsx src/cli.ts build",
+    "build:packages": "tsc -b tsconfig.packages.json",
+    "docs": "tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js",
+    "build": "bun --silent run docs build",
     "dev": "vite preview --outDir dist/site",
-    "check": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "check": "tsc -b tsconfig.packages.json && tsc --noEmit",
+    "test": "tsc -b tsconfig.packages.json && node --import tsx --test tests/*.test.ts",
+    "test:pack": "tsc -b tsconfig.packages.json && node --import tsx scripts/test-pack.ts",
     "test:browser": "playwright test",
-    "bench": "node --import tsx scripts/bench.ts"
+    "bench": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts"
   },
   "dependencies": {
-    "@docs-sdk/core": "workspace:*",
+    "@docs-sdk-dev/cli": "workspace:*",
+    "@docs-sdk-dev/core": "workspace:*",
+    "@docs-sdk-dev/solid": "workspace:*",
     "@solidjs/web": "2.0.3",
-    "@ui-sdk/core": "0.1.0-beta.16",
-    "@ui-sdk/solid": "0.1.0-beta.16",
-    "solid-js": "2.0.3"
+    "@ui-sdk/solid": "0.1.0-beta.16"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@solidjs/vite-plugin": "3.0.1",
     "@types/node": "22.20.5",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

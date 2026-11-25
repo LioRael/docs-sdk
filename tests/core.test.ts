@@ -1,8 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createCompiler, createManifest, defineCollection, defineTemplate, DocsError, documentMarkdown, markdown } from "@docs-sdk/core"
-import { createReader } from "@docs-sdk/core/reader"
-import { moveOrder, writeOrder } from "../src/move.ts"
+import { createCompiler, createManifest, defineCollection, defineTemplate, DocsError, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { createReader } from "@docs-sdk-dev/core/reader"
+import { moveOrder, writeOrder } from "../packages/cli/src/move.ts"
 
 const template = defineTemplate<{ enabled: boolean }>({
   id: "sample", source: "template.ts",

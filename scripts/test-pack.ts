@@ -1,0 +1,139 @@
+import assert from "node:assert/strict"
+import { execFileSync, spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+import type { Manifest } from "@docs-sdk-dev/core/reader"
+
+const checkout = process.cwd()
+const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
+const app = join(scratch, "site")
+const headless = join(scratch, "headless")
+const packages = ["core", "cli", "solid"]
+
+function run(command: string, args: string[], cwd: string) {
+  return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+}
+
+async function createProject(root: string) {
+  await mkdir(root)
+  await writeFile(join(root, "package.json"), JSON.stringify({ private: true, type: "module" }))
+}
+
+function docs(root: string, ...args: string[]) {
+  return JSON.parse(run(join(root, "node_modules/.bin/docs"), args, root))
+}
+
+const disclosure = { scope: "components", id: "disclosure", dimensions: {} }
+const callout = { ...disclosure, id: "callout" }
+
+try {
+  const packed = Object.values<{ name: string; filename: string; files: { path: string }[] }>(JSON.parse(run("npm", [
+    "pack", "--json", "--pack-destination", scratch, ...packages.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name]),
+  ], checkout)))
+  assert.deepEqual(packed.map(pkg => pkg.name).sort(), packages.map(name => "@docs-sdk-dev/" + name).sort())
+  const tarballs = new Map(packed.map(pkg => {
+    const paths = pkg.files.map(file => file.path)
+    for (const path of ["LICENSE", "README.md", "package.json", "dist/index.js", "dist/index.d.ts"]) assert.ok(paths.includes(path))
+    assert.ok(paths.every(path => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
+    return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
+  }))
+  const install = (root: string, names: string[]) => run(
+    "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!)], root,
+  )
+
+  await createProject(app)
+  install(app, packages)
+  for (const name of packages) {
+    const installed = join(app, "node_modules", "@docs-sdk-dev", name)
+    assert.equal(await realpath(installed), join(await realpath(app), "node_modules", "@docs-sdk-dev", name))
+  }
+  await cp(join(checkout, "starter/content"), join(app, "content"), { recursive: true })
+  await cp(join(checkout, "site"), join(app, "site"), { recursive: true })
+  await cp(join(checkout, "content/templates"), join(app, "content/templates"), { recursive: true })
+  const project = join(app, "content/project.ts")
+  await writeFile(project, (await readFile(project, "utf8")).replace("export const pages = [", `export const pages = [
+  { scope: "guide", id: "deploy", title: "Deploy", file: "content/guides/deploy.md" },`))
+  await writeFile(join(app, "content/guides/deploy.md"), "Serve the generated static files.\n")
+  run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
+    "--module", "NodeNext", "--target", "ES2023", "content/project.ts"], app)
+
+  const before = docs(app, "build")
+  assert.equal(before.documents, 4)
+  const output = join(app, "dist/site")
+  const current = await realpath(output)
+  const initial = docs(app, "inspect", "components")
+  assert.equal(initial.template.source, "@docs-sdk-dev/solid/component-reference")
+  assert.ok(initial.effectiveOrder.indexOf("examples") < initial.effectiveOrder.indexOf("props"))
+
+  const plan = docs(app, "plan", JSON.stringify({
+    schemaVersion: 1, binding: initial.binding, expectedSnapshot: initial.snapshot,
+    operation: { type: "section.move", section: "props", before: "examples" },
+  }))
+  assert.equal(plan.status, "ready")
+  assert.deepEqual(plan.validation.requiredTargets, ["web", "markdown", "manifest"])
+  assert.equal(plan.impact.changed, 2)
+  const lockPath = join(app, "package-lock.json")
+  const lockfile = await readFile(lockPath)
+  assert.equal(plan.preconditions.toolchainRevision, createHash("sha256").update(lockfile).digest("hex"))
+  await writeFile(lockPath, Buffer.concat([lockfile, Buffer.from("\n")]))
+  const apply = () => docs(app, "apply", plan.planId)
+  const stale = spawnSync(join(app, "node_modules/.bin/docs"), ["apply", plan.planId], { cwd: app, encoding: "utf8" })
+  assert.equal(stale.status, 1)
+  assert.equal(JSON.parse(stale.stderr).diagnostics[0].code, "DOCS_PLAN_STALE")
+  await writeFile(lockPath, lockfile)
+  assert.deepEqual(apply(), { status: "applied", sourceApplied: true, artifactsPublished: false })
+  assert.equal(await realpath(output), current)
+  assert.equal(apply().status, "already_current")
+  const after = docs(app, "build")
+  assert.notEqual(after.buildRevision, before.buildRevision)
+  const manifest: Manifest = JSON.parse(await readFile(join(output, "manifest.json"), "utf8"))
+  assert.equal(manifest.buildRevision, after.buildRevision)
+  for (const identity of [disclosure, callout]) {
+    const doc = manifest.documents.find(page => page.identity.scope === identity.scope && page.identity.id === identity.id)!
+    const sections = doc.sections.map(section => section.id)
+    assert.ok(sections.includes("props") && sections.includes("examples"))
+    assert.ok(sections.indexOf("props") < sections.indexOf("examples"))
+    const html = await readFile(join(output, doc.route, "index.html"), "utf8")
+    assert.deepEqual([...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1]), sections)
+    assert.match(html, /data-docs-example=/)
+    const markdown = await readFile(join(output, doc.markdown), "utf8")
+    assert.deepEqual([...markdown.matchAll(/^## (.+)$/gm)].map(match => match[1]),
+      doc.sections.flatMap(section => section.title ?? []))
+  }
+
+  await createProject(headless)
+  install(headless, ["core"])
+  const artifactRoot = join(headless, "dist/site")
+  await cp(await realpath(output), artifactRoot, { recursive: true })
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { readFile } from "node:fs/promises"
+    import { createReader } from "@docs-sdk-dev/core/reader"
+    assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
+    const root = new URL("./dist/site/", import.meta.url)
+    const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"))
+    const reads = []
+    const reader = createReader(manifest, url => {
+      reads.push(url)
+      return readFile(new URL(url, root), "utf8")
+    })
+    const section = await reader.read(${JSON.stringify(disclosure)}, "props")
+    assert.match(section.markdown, /Required/)
+    assert.equal(reads.length, 1)
+    assert.equal(await reader.read(${JSON.stringify(disclosure)}, "missing"), null)
+    assert.equal(reads.length, 1)
+  `], headless)
+  install(headless, ["cli"])
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    assert.throws(() => import.meta.resolve("@docs-sdk-dev/solid"), { code: "ERR_MODULE_NOT_FOUND" })
+    assert.throws(() => import.meta.resolve("vite"), { code: "ERR_MODULE_NOT_FOUND" })
+  `], headless)
+  const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
+  assert.match(guide.markdown, /Serve the generated static files/)
+  console.log("Packed Core, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move and headless reads.")
+} finally {
+  await rm(scratch, { recursive: true, force: true })
+}

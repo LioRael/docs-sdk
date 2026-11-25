@@ -1,5 +1,5 @@
-import type { Document, Section } from "./model.ts"
-import type { Manifest } from "./reader.ts"
+import type { Document, Section } from "./model.js"
+import type { Manifest } from "./reader.js"
 
 const heading = (text: string) => text.replace(/[\\`*_[\]<>#]/g, "\\$&").replace(/\r?\n/g, " ")
 export function sectionMarkdown(section: Section) {

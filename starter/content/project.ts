@@ -1,6 +1,6 @@
-import type { ReadSource } from "@docs-sdk/core"
-import { registerCollection } from "../src/project.ts"
-import { componentReference } from "./component-reference.ts"
+import type { ReadSource } from "@docs-sdk-dev/core"
+import { registerCollection } from "@docs-sdk-dev/cli"
+import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 
 export function collections(read: ReadSource) {
   return {

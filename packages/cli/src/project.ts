@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { createCompiler, DocsError, validateConfig, type Document } from "@docs-sdk/core"
+import { createCompiler, DocsError, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
-import type { Collection, ReadSource } from "@docs-sdk/core"
+import { register, type NamespacedUnregister } from "tsx/esm/api"
+import type { Collection, ReadSource, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
@@ -50,16 +51,20 @@ export function registerCollection<Data>(collection: Collection<Data>) {
 }
 type ProjectDefinition = {
   collections: (read: ReadSource) => Record<string, {
-    id: string; templateConfig?: string; template: { id: string; source: string; sections: readonly { id: string; title?: string; required?: boolean }[] };
+    id: string; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
+      sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
+    };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
   }>;
   pages: readonly Parameters<Compilation["page"]>[0][];
 }
+let loader: NamespacedUnregister | undefined
 export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
   if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
-  return import(pathToFileURL(resolve(root, entry)).href + "?revision=" + snapshot.revision)
+  loader ??= register({ namespace: "docs-sdk" })
+  return loader.import(pathToFileURL(resolve(root, entry)).href + "?revision=" + snapshot.revision, import.meta.url)
 }
 
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
@@ -98,11 +103,15 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return { collection, file, ids, config: validateConfig(ids, config, file ?? collection.template.source) }
   }
 
+  async function templateRevision(template: { source: string; revision?: string }) {
+    return template.revision ?? (await read(template.source)).revision
+  }
+
   async function compile() {
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
       return collection.compile(compiler, {
-        config: current.config, definitionRevision: (await read(collection.template.source)).revision,
+        config: current.config, definitionRevision: await templateRevision(collection.template),
       })
     }
     const documents: Document[] = [
@@ -133,5 +142,5 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return documents
   }
 
-  return { binding, compile, read }
+  return { binding, compile, read, templateRevision }
 }

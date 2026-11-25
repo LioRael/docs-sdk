@@ -34,6 +34,8 @@ export interface TemplateConfig {
 export interface Template<Data> {
   id: string
   source: string
+  /** Definition revision supplied by a packaged template. The host hashes local template sources by default. */
+  revision?: string
   sections: readonly {
     id: string
     title?: string

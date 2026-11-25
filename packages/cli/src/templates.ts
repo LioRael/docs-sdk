@@ -1,10 +1,10 @@
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { resolve, dirname } from "node:path"
 import { randomUUID } from "node:crypto"
-import { DocsError, documentMarkdown, resolveOrder, createCompiler } from "@docs-sdk/core"
-import { capture, digest, loadProject, project, projectPath } from "./project.ts"
-import { moveOrder, writeOrder } from "./move.ts"
-import { withWeb, writeOutputs } from "./web.ts"
+import { DocsError, documentMarkdown, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
+import { capture, digest, loadProject, project, projectPath } from "./project.js"
+import { moveOrder, writeOrder } from "./move.js"
+import { withWeb, writeOutputs } from "./web.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
   operation: { type: "section.move"; section: string; before: string } }
@@ -27,7 +27,7 @@ export async function inspect(root: string, id: string) {
   return {
     schemaVersion: 1, binding: id, snapshot: snapshot.revision, template: {
       id: collection.template.id, contractVersion: 1, source: collection.template.source,
-      definitionRevision: (await input.read(collection.template.source)).revision, edit: "source-only",
+      definitionRevision: await input.templateRevision(collection.template), edit: "source-only",
       sections: collection.template.sections.map(({ id, title, required }) => ({ id, title, required: required ?? false })),
       defaultOrder: ids, targets: ["web", "markdown", "manifest"],
     }, editable: file ? { file, operations: ["section.move"], schema: {
@@ -52,6 +52,8 @@ export async function plan(root: string, request: Request) {
     }
     const snapshot = await capture(root)
     if (snapshot.revision !== request.expectedSnapshot) throw new DocsError("DOCS_PLAN_STALE", "Inspect the current project before planning.")
+    const lockfile = snapshot.files.get("package-lock.json") ?? snapshot.files.get("bun.lock")
+    if (!lockfile) throw new DocsError("DOCS_PLAN_INCOMPLETE", "Expected package-lock.json or bun.lock to validate the toolchain.")
     const definition = await loadProject(root, snapshot)
     const fragments: Parameters<typeof createCompiler>[1] = new Map()
     const input = project(snapshot, definition, undefined, fragments)
@@ -95,7 +97,7 @@ export async function plan(root: string, request: Request) {
     return {
       planId: id, status: "ready" as const,
       write: { file, beforeRevision: payload.beforeRevision, afterRevision: payload.afterRevision },
-      preconditions: { readSetDigest: snapshot.revision, toolchainRevision: (await input.read("bun.lock")).revision },
+      preconditions: { readSetDigest: snapshot.revision, toolchainRevision: lockfile.revision },
       validation: { mode: "full", requiredTargets: ["web", "markdown", "manifest"], errors: 0 },
       impact: { coverage: "complete", considered: impact.length, changed: impact.filter(document => document.changed).length,
         unchanged: impact.filter(document => !document.changed).length, unchangedByReason: counts,

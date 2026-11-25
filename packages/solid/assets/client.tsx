@@ -4,7 +4,7 @@ import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid
 
 type Example = () => JSX.Element
 type Loader = () => Promise<{ default: Example }>
-const examples = import.meta.glob<{ default: Example }>("./*-example.tsx")
+const examples = import.meta.glob<{ default: Example }>("/site/*-example.tsx")
 
 function Playground(props: { name: string; load: Loader }) {
   const [example, setExample] = createSignal<Example>()
@@ -41,7 +41,7 @@ async function mount() {
     const file = element.dataset.docsExample
     const name = element.dataset.docsExampleName
     if (!file || !name) continue
-    const load = examples["./" + file.slice("site/".length)]
+    const load = examples["/" + file]
     if (load) render(() => <Playground name={name} load={load} />, element)
   }
 }

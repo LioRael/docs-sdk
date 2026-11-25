@@ -1,6 +1,6 @@
-import { defineCollection, defineTemplate, markdown, type ReadSource } from "@docs-sdk/core"
-import { registerCollection } from "../src/project.ts"
-import { componentReference } from "./component-reference.ts"
+import { defineCollection, defineTemplate, markdown, type ReadSource } from "@docs-sdk-dev/core"
+import { registerCollection } from "@docs-sdk-dev/cli"
+import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 
 const disclosure = {
   source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",

@@ -1,5 +1,5 @@
 import { renderToString } from "@solidjs/web"
-import type { Document } from "@docs-sdk/core"
+import type { Document } from "@docs-sdk-dev/core"
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] }) {
   const examples = document.sections.some(section => section.artifacts.some(artifact => artifact.example))
