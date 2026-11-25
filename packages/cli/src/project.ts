@@ -59,6 +59,8 @@ type ProjectDefinition = {
   pages: readonly Parameters<Compilation["page"]>[0][];
   /** Severity overrides and reasoned exceptions for documentation contracts. */
   contracts?: ContractConfig;
+  /** The deployed site. With a url, builds write sitemap.xml with absolute page URLs. */
+  site?: { url: string };
 }
 let loader: NamespacedUnregister | undefined
 export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {

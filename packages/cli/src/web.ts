@@ -39,8 +39,21 @@ export const sourceRoles = {
   "content/project.ts": "project", "site/style.css": "projection",
 } as const
 
+/** Absolute page URLs for search engines. Deterministic: no timestamps, so unchanged inputs give identical bytes. */
+export function sitemap(url: string, documents: readonly Document[]) {
+  let base: URL
+  try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
+  if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
+    throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
+  const root = base.href.replace(/\/$/, "")
+  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...[...new Set(documents.map(document => document.route))].map(route => `  <url><loc>${escape(root + route)}</loc></url>`),
+    "</urlset>", ""].join("\n")
+}
+
 export async function writeOutputs(output: string, documents: Document[], revision: string,
-  web: WebBuild, snapshot?: Snapshot, contracts?: ContractConfig) {
+  web: WebBuild, snapshot?: Snapshot, contracts?: ContractConfig, site?: { url: string }) {
   const manifest = createManifest(documents, revision)
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
@@ -103,6 +116,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
   await write("search.json", searchText + "\n")
+  if (site) await write("sitemap.xml", sitemap(site.url, documents))
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
@@ -110,12 +124,13 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   return html
 }
 
-export async function publish(root: string, snapshot: Snapshot, documents: Document[], options: { contracts?: ContractConfig } = {}) {
+export async function publish(root: string, snapshot: Snapshot, documents: Document[],
+  options: { contracts?: ContractConfig; site?: { url: string } } = {}) {
   const revision = digest(JSON.stringify([snapshot.revision, documents]))
   let webCache: "hit" | "miss" | "off" = "off"
   await withWeb(root, snapshot, documents, async web => {
     webCache = web.cache
-    await writeOutputs(web.output, documents, revision, web, snapshot, options.contracts)
+    await writeOutputs(web.output, documents, revision, web, snapshot, options.contracts, options.site)
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
     const versions = join(dist, "revisions")
