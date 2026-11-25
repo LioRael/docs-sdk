@@ -117,6 +117,9 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.equal(called.result.isError, false)
     assert.ok(called.result.structuredContent.value.some((step: { type: string; provenance: { source: string }[] }) =>
       step.type === "symbol" && step.provenance[0]!.source === "site/disclosure.tsx"))
+    const title = called.result.structuredContent.value.find((step: { entity: string }) => step.entity === "prop:components/disclosure#title")
+    assert.deepEqual([title.data.type, title.data.required, title.provenance[0].range.start], ["string", true, 5],
+      "a trace answers both the facts and where they come from")
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }

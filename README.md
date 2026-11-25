@@ -93,7 +93,7 @@ bun run docs entity component:components/disclosure '{"version":"v1","locale":"f
 bun run docs trace 'section:components/disclosure#props' '{"version":"v1","locale":"fr"}'
 ```
 
-`entity` resolves the variant for a context and lists its relations. `trace` follows `derivedFrom` and `contains` from a section to the props and symbol it was generated from, with file, revision and line range for each. A request matches a variant when every dimension the variant declares is equal; extra dimensions are ignored. A miss returns `unsupported-context` with the available contexts, and equally specific matches return `ambiguous`. There is no silent fallback.
+`entity` resolves the variant for a context and lists its relations. `trace` follows `derivedFrom` and `contains` from a section to the props and symbol it was generated from, with each one's data (such as a prop's type and required flag) and its file, revision and line range. A request matches a variant when every dimension the variant declares is equal; extra dimensions are ignored. A miss returns `unsupported-context` with the available contexts, and equally specific matches return `ambiguous`. There is no silent fallback.
 
 The index is split by subject, the entity ID without its type and `#` fragment, so a document, its sections, a component and its props share one shard, and each source file and example has its own. A shard holds its entities, every relation that touches them, and its provenance records once.
 
@@ -167,6 +167,8 @@ The server is read-only by default and lists only tools that change nothing. `--
   }
 }
 ```
+
+Tested with Claude Code 2.1.325 as the client, loading only this server with `--mcp-config` and `--strict-mcp-config`. It connected, listed the seven read-only tools and answered from `semantic_trace` and `docs_read` with correct facts, line numbers and a verbatim French section. Other clients have not been tested.
 
 In code, `execute(root, request, allow)` from `@docs-sdk-dev/cli` runs a host operation, and `executeOperation`, `defineOperation` and `describeOperations` from `@docs-sdk-dev/core` define and run your own.
 
