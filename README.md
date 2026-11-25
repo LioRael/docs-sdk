@@ -175,6 +175,7 @@ Contracts are checkable promises about the documentation, evaluated against the 
 | `api-documented` | A section is derived from the API operation | error |
 | `field-has-description` | The API schema field has a description | warning |
 | `projection-complete` | Every target can express the section's content | warning |
+| `translation-current` | A translated edition was made from its source edition's current authored text | warning |
 
 Export `contracts` from `content/project.ts` to change a severity (`error`, `warning` or `off`) or add exceptions. An exception names an entity or variant and requires a reason; one that waives nothing is reported so it can be removed. This project raises `prop-has-description` to an error.
 
@@ -184,6 +185,17 @@ export const contracts = {
   "component-has-example": { exceptions: [{ entity: "component:components/internal", reason: "Not public." }] },
 }
 ```
+
+### Translations
+
+A translated edition names the edition it translates and the revision it was made from:
+
+```ts
+{ id: "disclosure", title: "Disclosure (français)", dimensions: { version: "v1", locale: "fr" },
+  translation: { from: { locale: "en" }, revision: "71b13f94…" }, data: { … } }
+```
+
+`from` lists only the dimensions that differ; the rest come from the translated edition. The revision is the source document's `authored` value in the semantic index (`bun run docs entity document:components/disclosure '{"locale":"en","version":"v1"}'`). It covers the title, description, and every section artifact that people wrote, and leaves out content generated from code: extracted props and examples are rendered from the same source in every locale, so changing a component does not mark its translations stale. When someone edits the English prose, `translation-current` warns on the French edition and gives the new revision to set after the translation has been reviewed. A missing source edition is also a finding.
 
 Builds fail on an unwaived error with `DOCS_CONTRACT_FAILED` and the source line, and publish `contracts.json` for agents. `bun run docs check` checks the current project without building the site. `bun run docs check --changed` checks only the entities that the changed files reach, including ones those files add, and falls back to a full check when impact coverage is conservative. Both exit with status 1 on failure. `checkContracts(index, reader, { contracts, config, only })` runs the same checks in code, including custom contracts.
 

@@ -179,12 +179,25 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
       ...(context ? { context } : {}), ...(input.order === undefined ? {} : { order: input.order }), provenance: dedupe(provenance) })
   }
 
+  // Files that extracted facts and examples come from: content generated from them is not translated by people.
+  const generated = new Set(documents.flatMap(document => (document.entities ?? [])
+    .filter(entity => entity.type === "example" || entity.provenance.some(item => item.evidence === "extracted"))
+    .flatMap(entity => entity.provenance.map(item => item.source))))
+  /**
+   * Revision of what people wrote in an edition: title, description and every artifact not generated from code. Keyed
+   * by section, so moving a section (which translated editions inherit from the shared template) is not a change.
+   */
+  const authored = (document: Document) => options.digest(canonicalJson({ title: document.title, description: document.description,
+    sections: Object.fromEntries(document.sections.map(section => [section.id, [section.title ?? null,
+      section.artifacts.filter(artifact => !generated.has(artifact.provenance[0]?.source ?? "")).map(artifact => artifact.markdown)]])) }))
+
   for (const document of documents) {
     const documentId = documentEntityId(document.identity)
     const context = document.identity.dimensions
     add({ id: documentId, type: "document", context, provenance: document.provenance,
       data: { title: document.title, route: document.route, mode: document.mode, template: document.template?.id,
-        ...(document.description ? { description: document.description } : {}) },
+        ...(document.description ? { description: document.description } : {}), authored: authored(document),
+        ...(document.translation ? { translation: document.translation } : {}) },
       relations: document.sections.map((section, order) =>
         ({ type: "contains" as const, target: sectionEntityId(document.identity, section.id), order })),
     }, document.key)

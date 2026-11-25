@@ -21,6 +21,8 @@ export function collections(read: ReadSource) {
     entries: [
       { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data: disclosure },
       { id: "disclosure", title: "Disclosure (français)", dimensions: { version: "v1", locale: "fr" },
+        // Made from this revision of the English edition's authored text; `docs check` warns when that text changes.
+        translation: { from: { locale: "en" }, revision: "71b13f94e25551faaaa52f25ddb8a8fea7beba040541732cdc4a0646735ed4be" },
         data: { ...disclosure, summary: "Afficher du contenu complémentaire avec un contrôle de divulgation natif.",
           accessibility: "Les touches Entrée et Espace ouvrent ou ferment le panneau lorsque le résumé a le focus." },
         sections: { props: { title: "Propriétés", before: { file: "content/notes/disclosure-fr.md" },

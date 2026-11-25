@@ -90,6 +90,21 @@ export const builtInContracts: readonly Contract[] = [
     },
   },
   {
+    id: "translation-current", appliesTo: "document", severity: "warning",
+    description: "A translated edition was made from the current authored content of its source edition.",
+    check: ({ entity, variant }, view) => {
+      const { translation } = variant.data as { translation?: { from: Context; revision: string } }
+      if (!translation) return null
+      const context = { ...variant.context, ...translation.from }
+      const source = view.entity(entity.id)?.variants.find(item => Object.keys(context).length === Object.keys(item.context).length
+        && Object.entries(context).every(([key, value]) => item.context[key] === value))
+      if (!source) return `${variant.variantId} translates an edition (${JSON.stringify(translation.from)}) that does not exist.`
+      const current = (source.data as { authored?: string }).authored
+      return current === translation.revision ? null
+        : `${variant.variantId} was translated from an older ${source.variantId}. Review what changed there, update the translation, then set translation.revision to ${current}.`
+    },
+  },
+  {
     id: "prop-has-description", appliesTo: "prop", severity: "warning",
     description: "Every prop has a description in its source.",
     check: ({ entity, variant }) => {

@@ -100,20 +100,27 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
   }
 
   function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string;
-    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"] }, fallback: string) {
+    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"] },
+    fallback: string) {
     const source = entry.source ?? fallback
     if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
     if (entry.description !== undefined && (typeof entry.description !== "string" || !entry.description.trim()))
       invalid("A description must be non-empty text.", source, "description")
+    const translation = entry.translation
+    if (translation !== undefined && (!object(translation) || !object(translation.from) || !Object.keys(translation.from).length
+      || Object.values(translation.from).some(value => typeof value !== "string") || typeof translation.revision !== "string" || !translation.revision))
+      invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
     return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
+      ...(translation ? { translation } : {}),
       provenance: [{ source, layer: "entry" as const }],
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
   return {
-    async page(page: { id: string; scope: string; title: string; description?: string; file: string }): Promise<Document> {
+    async page(page: { id: string; scope: string; title: string; description?: string; translation?: Document["translation"];
+      dimensions?: Record<string, string>; file: string }): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
       const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1)
       return { ...base, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }

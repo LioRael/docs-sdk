@@ -66,6 +66,10 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 
 Plans validate candidate output, including the semantic index, against an `expectedSnapshot` and save exact candidate bytes. Apply rechecks the captured project revision and target bytes under a cooperative lock, then replaces the JSON atomically; a repeat apply reports the candidate already current. Snapshots are conservative, so an unrelated file edit can invalidate a plan. Applying does not rebuild; run `bun run build` separately.
 
+### Translations
+
+A translated edition declares `translation: { from, revision }`. The `translation-current` contract compares `revision` with the source edition's `authored` digest (prose only; extracted facts and examples are excluded). After updating a translation, set `revision` to the value the finding reports.
+
 ### Current scope limits
 
 Semantic MDX supports plain Markdown, `<Callout>` (optional `type` and `title`), `<Steps>`/`<Step>` and `<Tabs>`/`<Tab>` (`semanticComponents`); `supported` in `packages/core/src/markdown.ts` is the single rule for compilation and `inspectMdx`. The source extractor covers exported functions with local props interfaces. Interactive Solid examples are the modules entries declare, bundled through the `virtual:docs-examples` module. Impact analysis explains what is stale but builds still rebuild everything; there is no incremental compilation yet. `.docs-sdk/snapshot.json` holds the baseline for `docs impact`; `--against <dist-dir>` compares with another published build instead.
