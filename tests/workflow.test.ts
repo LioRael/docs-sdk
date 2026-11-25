@@ -90,6 +90,15 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
       ["/components/edition/locale=fr/version=v1/disclosure/", ["props"]]], "only the props sections show the new prop")
     assert.deepEqual(report.mode === "semantic" && report.entities.prop!.map(entity => [entity.variant, entity.change]),
       [["prop:components/disclosure#onToggle@version=v1", "added"]])
+    // A CI job compares a branch with the base branch's published build; no local file map is needed.
+    await cp(resolve(fixture, "dist/site/"), resolve(fixture, "base"), { recursive: true, dereference: true })
+    const againstBase = await impact(fixture, { against: "base" })
+    assert.ok(againstBase.mode === "semantic")
+    assert.deepEqual(againstBase.documents.map(document => document.variant), report.documents.map(document => document.variant))
+    assert.deepEqual(againstBase.changes.map(change => change.path), ["site/disclosure.tsx"])
+    assert.ok("unchecked" in againstBase && againstBase.unchecked!.includes("site/style.css"))
+    await assert.rejects(impact(fixture, { against: "base", mode: "files" }), { code: "DOCS_OPERATION_INPUT" })
+    await rm(resolve(fixture, "base"), { recursive: true })
     const byFile = await impact(fixture, { mode: "files" })
     assert.ok(byFile.mode === "files" && byFile.shardsRead <= 3, `file impact read ${byFile.shardsRead} shards`)
     assert.ok(byFile.documents[0]!.sections.length > 1, "file attribution marks every section built from the file")

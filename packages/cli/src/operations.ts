@@ -167,9 +167,10 @@ export const operations = [
     summary: "Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
-      mode: { enum: ["semantic", "files"], description: "semantic (default) compiles the project and compares facts; files uses file attribution only." } } },
+      mode: { enum: ["semantic", "files"], description: "semantic (default) compiles the project and compares facts; files uses file attribution only." },
+      against: { ...text, description: "Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only." } } },
     output: { type: "object", required: ["mode", "coverage", "recommendation", "changes", "documents", "entities"] },
-    run: ({ mode }: { mode?: "semantic" | "files" }, { root }: Host) => impact(root, { mode }),
+    run: ({ mode, against }: { mode?: "semantic" | "files"; against?: string }, { root }: Host) => impact(root, { mode, against }),
   }),
   defineOperation({
     id: "contracts.check", version: 1, summary: "Check documentation contracts, optionally only for what changed since the last build.",
