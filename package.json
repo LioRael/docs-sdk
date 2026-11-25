@@ -12,6 +12,7 @@
     "dev": "vite preview --outDir dist/site",
     "check": "tsc -b tsconfig.packages.json && tsc --noEmit",
     "test": "tsc -b tsconfig.packages.json && node --import tsx --test tests/*.test.ts",
+    "guide": "tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js guide > packages/cli/llms.txt",
     "test:pack": "tsc -b tsconfig.packages.json && node --import tsx scripts/test-pack.ts",
     "test:browser": "playwright test",
     "bench": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts"

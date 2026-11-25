@@ -1,0 +1,152 @@
+# Docs SDK agent guide (@docs-sdk-dev/cli 0.0.1)
+
+Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and a semantic model of typed entities with sources. Use these operations to answer from that model instead of guessing. Run them as `docs op <id> '<input-json>'`, as `docs <command>`, or as MCP tools from `docs mcp`. Every result says where its facts come from.
+
+## Entity IDs and editions
+
+- `document:<scope>/<id>` is a page. `docs.read` takes it as `{ "scope": "<scope>", "id": "<id>" }`.
+- `section:<scope>/<id>#<section>` is a section of that page. Pass `<section>` to `docs.read`.
+- `component:<scope>/<id>`, `prop:<scope>/<id>#<name>`, `symbol:<file>#<export>` and `example:<file>` are facts extracted from source.
+- A context such as `{ "version": "v1", "locale": "fr" }` selects an edition. Pages and facts match only editions that agree on every dimension they have; a miss reports `unsupported-context` with the editions that exist, never a different edition.
+
+## Workflows
+
+1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. Ask in the language of the edition.
+2. Explain a fact: `semantic.trace` returns each fact the entity is built from with its data and source file, revision and lines.
+3. Before and after changing source: `docs.impact` lists the documents and sections a change affects, and `contracts.check` with `{ "changed": true }` checks only those. A `conservative` impact means rebuild and check everything.
+4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, then `template.apply` with the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.
+5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.
+
+## Permissions
+
+`read` operations never change sources or published output. `write` operations need explicit permission (`--allow read,write`). `docs mcp` is read-only by default and offers only operations that change nothing. Every request to an operation that changes state is recorded in `.docs-sdk/audit.jsonl`.
+
+## Operations
+
+### docs.build (MCP `docs_build`)
+
+Compile the project and publish HTML, Markdown, manifest and indexes atomically.
+
+Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
+
+Input: none.
+
+### docs.validate (MCP `docs_validate`)
+
+Compile the project without writing output.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input: none.
+
+### template.inspect (MCP `template_inspect`)
+
+Describe a template binding: sections, effective order, editable schema and consumers.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `binding` (string, required)
+
+### template.plan (MCP `template_plan`)
+
+Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.
+
+Effect `read`; changes `host-state`; safe to repeat; version 1.
+
+Input:
+
+- `schemaVersion` (1, required)
+- `binding` (string, required)
+- `expectedSnapshot` (string, required)
+- `operation` (object, required)
+- `operation.type` ("section.move", required)
+- `operation.section` (string, required)
+- `operation.before` (string, required)
+
+### template.apply (MCP `template_apply`)
+
+Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.
+
+Effect `write`; changes `sources`; safe to repeat; version 1.
+
+Input:
+
+- `planId` (string, required)
+
+### docs.read (MCP `docs_read`)
+
+Read the Markdown of an exact document edition, or one section of it. Null when absent.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `identity` (object, required): A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.
+- `identity.scope` (string, required): Path before the last slash, such as components.
+- `identity.id` (string, required): Last path segment, such as disclosure.
+- `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
+- `section` (string): Section ID, the part after # in section:<scope>/<id>#<section>, such as props.
+
+### semantic.entity (MCP `semantic_entity`)
+
+Resolve an entity variant for a context and list its relations.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `id` (string, required): Entity ID, such as component:components/button.
+- `context` (object)
+
+### semantic.trace (MCP `semantic_trace`)
+
+Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `id` (string, required): Entity ID, such as component:components/button.
+- `context` (object)
+
+### docs.search (MCP `docs_search`)
+
+Find the sections that answer a question, ranked by BM25, in the editions the context allows. Use it when you do not know an entity ID; results include section and document IDs for docs_read and semantic_trace.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `query` (string, required): Words to look for, in any language the documentation uses.
+- `context` (object): Edition, such as { "locale": "fr" }. Pages without editions always match.
+- `limit` (integer): Maximum results, 1 to 20. Default 5.
+
+### docs.eval (MCP `docs_eval`)
+
+Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `dataset` (string): Project-relative dataset path. Default content/evals/retrieval.json.
+
+### docs.impact (MCP `docs_impact`)
+
+Explain which documents, sections and entities changed files affect since the last local build.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input: none.
+
+### contracts.check (MCP `contracts_check`)
+
+Check documentation contracts, optionally only for what changed since the last build.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `changed` (boolean)

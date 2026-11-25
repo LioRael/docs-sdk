@@ -152,6 +152,9 @@ try {
   `], headless)
   const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
   assert.match(guide.markdown, /Serve the generated static files/)
+  const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
+  assert.equal(run(join(headless, "node_modules/.bin/docs"), ["guide"], headless), shipped, "docs guide prints the shipped llms.txt")
+  assert.match(shipped, /docs\.search/)
   const contracts = docs(headless, "operations") as { id: string; effect: string }[]
   assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
   const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
@@ -171,7 +174,7 @@ try {
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free extraction, the operation contract and the MCP adapter.")
+  console.log("Packed Core, TypeScript, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free extraction, the operation contract, the MCP adapter and the agent guide.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

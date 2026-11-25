@@ -12,7 +12,8 @@
   },
   "files": [
     "dist/*.js",
-    "dist/*.d.ts"
+    "dist/*.d.ts",
+    "llms.txt"
   ],
   "bin": {
     "docs": "./dist/cli.js"
