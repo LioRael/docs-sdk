@@ -6,6 +6,7 @@ import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
 import { impact } from "./impact.js"
+import { check } from "./check.js"
 import { publish } from "./web.js"
 
 const root = process.cwd()
@@ -25,7 +26,8 @@ async function main() {
   switch (command) {
     case "build": {
       const snapshot = await capture(root)
-      return publish(root, snapshot, await project(snapshot, await loadProject(root, snapshot)).compile())
+      const definition = await loadProject(root, snapshot)
+      return publish(root, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts })
     }
     case "validate": {
       const snapshot = await capture(root)
@@ -55,12 +57,13 @@ async function main() {
       return { id: args[0] ?? "", ...result, shardsRead: reader.loaded().length }
     }
     case "impact": return impact(root)
-    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact>")
+    case "check": return check(root, { changed: args.includes("--changed") })
+    default: throw new Error("Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact|check [--changed]>")
   }
 }
 try {
   const result = await main()
-  if (result && "status" in result && ["invalid", "incomplete"].includes(String(result.status))) process.exitCode = 1
+  if (result && "status" in result && ["invalid", "incomplete", "fail"].includes(String(result.status))) process.exitCode = 1
   console.log(JSON.stringify(result, null, 2))
 } catch (error) {
   console.error(JSON.stringify({ diagnostics: [error instanceof DocsError ? error.diagnostic()

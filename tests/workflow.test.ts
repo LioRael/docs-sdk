@@ -6,6 +6,7 @@ import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
+import { check } from "../packages/cli/src/check.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
@@ -84,6 +85,19 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.deepEqual(report.documents.map(document => document.route),
       ["/components/edition/locale=en/version=v1/disclosure/", "/components/edition/locale=fr/version=v1/disclosure/"])
     assert.ok(report.shardsRead <= 3, `impact read ${report.shardsRead} shards`)
+
+    const changed = await check(fixture, { changed: true })
+    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 6],
+      "Disclosure's component by two rules and its four props by one; Callout is skipped")
+    await writeFile(component, (await readFile(component, "utf8")).replace("  /** Called when the disclosure opens or closes. */\n", ""))
+    const failing = await check(fixture, { changed: true })
+    assert.equal(failing.status, "fail")
+    assert.deepEqual(failing.findings.map(finding => [finding.contract, finding.severity, finding.entity, finding.evidence[0]!.range!.start]),
+      [["prop-has-description", "error", "prop:components/disclosure#onToggle@version=v1", 10]])
+    const broken = await capture(fixture)
+    const definition = await loadProject(fixture, broken)
+    await assert.rejects(publish(fixture, broken, await project(broken, definition).compile(), { contracts: definition.contracts }),
+      { code: "DOCS_CONTRACT_FAILED" })
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }

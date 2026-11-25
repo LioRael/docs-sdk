@@ -51,7 +51,7 @@ bun run dev
 
 The build generates seven documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Guides use Markdown or semantic MDX.
 
-- `content/project.ts` declares the sample project and release template and imports the component reference preset.
+- `content/project.ts` declares the sample project, release template and contract settings, and imports the component reference preset.
 - `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
 - `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
 
@@ -114,6 +114,27 @@ bun run docs impact
 Changes the index cannot attribute are never reported as harmless. The lockfile and `package.json` (`toolchain`), `content/project.ts` (`project`) and any unattributed code or JSON file (`unknown-effect`) make the report `conservative` with `rebuild-all`. `site/style.css` (`projection`) changes rendered output only. Other unattributed files report `no-dependants`. The report explains what is stale; builds still rebuild the whole site.
 
 Rebuilding unchanged inputs reproduces the same build revision and manifest bytes.
+
+## Documentation contracts
+
+Contracts are checkable promises about the documentation, evaluated against the semantic model. Each finding names the rule, the entity variant and the source evidence (file, revision and line).
+
+| Contract | Applies to | Default |
+| --- | --- | --- |
+| `component-documented` | A section is derived from the component | error |
+| `component-has-example` | An example demonstrates the component | warning |
+| `prop-has-description` | The prop has a JSDoc description | warning |
+
+Export `contracts` from `content/project.ts` to change a severity (`error`, `warning` or `off`) or add exceptions. An exception names an entity or variant and requires a reason; one that waives nothing is reported so it can be removed. This project raises `prop-has-description` to an error.
+
+```ts
+export const contracts = {
+  "prop-has-description": { severity: "error" },
+  "component-has-example": { exceptions: [{ entity: "component:components/internal", reason: "Not public." }] },
+}
+```
+
+Builds fail on an unwaived error with `DOCS_CONTRACT_FAILED` and the source line, and publish `contracts.json` for agents. `bun run docs check` checks the current project without building the site. `bun run docs check --changed` checks only the entities that the changed files reach, including ones those files add, and falls back to a full check when impact coverage is conservative. Both exit with status 1 on failure. `checkContracts(index, reader, { contracts, config, only })` runs the same checks in code, including custom contracts.
 
 ## Verification
 

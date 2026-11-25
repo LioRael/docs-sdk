@@ -1,0 +1,87 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { buildSemanticIndex, createCompiler, DocsError, type Contract, type ContractConfig, type EntityInput } from "@docs-sdk-dev/core"
+import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { componentReference } from "../packages/solid/src/component-reference.ts"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const read = async (path: string) => {
+  const text = path === "undocumented.tsx"
+    ? "interface P {\n  label: string\n}\nexport function Bare(props: P) {\n  return null\n}\n" : await readFile(path, "utf8")
+  return { text, revision: digest(text) }
+}
+const disclosure = { source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
+  summary: "Reveal content.", accessibility: "Keyboard operable." }
+const orphan: EntityInput = { id: "component:components/orphan", type: "component", context: { version: "v1" },
+  data: { name: "Orphan" }, provenance: [{ source: "src/orphan.tsx", range: { start: 3, end: 9 } }] }
+
+async function build(extra: { bare?: boolean; orphan?: boolean } = {}) {
+  const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [
+    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data: disclosure,
+      ...(extra.orphan ? { entities: [orphan] } : {}) },
+    { id: "disclosure", title: "Disclosure (fr)", dimensions: { version: "v1", locale: "fr" }, data: disclosure },
+    ...(extra.bare ? [{ id: "bare", title: "Bare", dimensions: { version: "v1", locale: "en" },
+      data: { ...disclosure, source: "undocumented.tsx", export: "Bare", example: "site/examples/callout.tsx" } }] : []),
+  ] }, read)
+  const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  assert.deepEqual(diagnostics, [])
+  return { index, view: createSemanticReader(index) }
+}
+
+test("built-in contracts pass for components documented in locale editions", async () => {
+  const { index, view } = await build()
+  const report = checkContracts(index, view)
+  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5, []],
+    "a locale-independent component is documented by the sections of any locale")
+})
+
+test("findings carry the rule, severity, variant and source evidence", async () => {
+  const { index, view } = await build({ bare: true, orphan: true })
+  const report = checkContracts(index, view)
+  assert.equal(report.status, "fail")
+  assert.deepEqual(report.findings.map(finding => [finding.contract, finding.severity, finding.entity]), [
+    ["component-documented", "error", "component:components/orphan@version=v1"],
+    ["component-has-example", "warning", "component:components/orphan@version=v1"],
+    ["prop-has-description", "warning", "prop:components/bare#label@version=v1"],
+  ])
+  assert.deepEqual(report.findings[2]!.evidence[0]!.range, { start: 2, end: 2 })
+  assert.deepEqual(report.summary, { errors: 1, warnings: 2, waived: 0 })
+})
+
+test("severity can be raised or turned off; reasoned exceptions waive findings", async () => {
+  const { index, view } = await build({ bare: true, orphan: true })
+  const strict = checkContracts(index, view, { config: { "prop-has-description": { severity: "error" },
+    "component-has-example": { severity: "off" }, "component-documented": { severity: "off" } } })
+  assert.deepEqual([strict.status, strict.summary.errors, strict.findings.length], ["fail", 1, 1])
+  const waived = checkContracts(index, view, { config: {
+    "component-documented": { exceptions: [{ entity: "component:components/orphan", reason: "Internal helper, documented in the guide." }] },
+  } })
+  assert.equal(waived.status, "pass")
+  assert.equal(waived.summary.waived, 1)
+  assert.equal(waived.findings.find(finding => finding.contract === "component-documented")!.waived, "Internal helper, documented in the guide.")
+})
+
+test("an exception that waives nothing is reported, and configuration mistakes are errors", async () => {
+  const { index, view } = await build()
+  const stale = checkContracts(index, view, { config: {
+    "component-has-example": { exceptions: [{ entity: "component:components/disclosure", reason: "Example pending." }] } } })
+  assert.deepEqual(stale.findings.map(finding => [finding.severity, finding.message]),
+    [["warning", "The exception for component:components/disclosure waives nothing. Remove it."]])
+  const mistakes: ContractConfig[] = [{ "made-up": {} }, { "component-has-example": { exceptions: [{ entity: "component:x", reason: " " }] } }]
+  for (const config of mistakes)
+    assert.throws(() => checkContracts(index, view, { config }), (error: unknown) =>
+      error instanceof DocsError && error.code === "DOCS_CONTRACT_CONFIG")
+})
+
+test("only limits the check to the given variants; custom contracts use the same machinery", async () => {
+  const { index, view } = await build({ bare: true })
+  const scoped = checkContracts(index, view, { only: new Set(["component:components/disclosure@version=v1"]) })
+  assert.deepEqual([scoped.checked, scoped.findings.length], [2, 0])
+  const named: Contract = { id: "component-name-capitalized", description: "Component names start with a capital.",
+    appliesTo: "component", severity: "error",
+    check: ({ variant }) => /^[A-Z]/.test((variant.data as { name: string }).name) ? null : "Lowercase component name." }
+  assert.equal(checkContracts(index, view, { contracts: [named] }).status, "pass")
+})
