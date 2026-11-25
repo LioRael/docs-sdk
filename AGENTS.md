@@ -68,7 +68,7 @@ Plans validate candidate output, including the semantic index, against an `expec
 
 ### Redirects
 
-`content/project.ts` exports `redirects` (`{ from, to }`). Builds write a static redirect page at each `from`. When you move or remove a page, check `removedRoutes` in `docs impact` and add a redirect for each one. Builds fail with `DOCS_LINK_BROKEN` when content links to a site path that is neither a page nor a redirect.
+`content/project.ts` exports `redirects` (`{ from, to }`). Builds write a static redirect page at each `from`. When you move or remove a page, check `removedRoutes` in `docs impact` and add a redirect for each one. Builds fail with `DOCS_LINK_BROKEN` when content links to a site path that is neither a page nor a redirect, or to a `#fragment` that is not a section or heading anchor of that page.
 
 ### Translations
 

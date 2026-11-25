@@ -85,27 +85,52 @@ export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">,
     .filter(route => !served.has(route)).sort()
 }
 
-export interface BrokenLink { url: string; document: string; source: string; line?: number }
+export interface BrokenLink { url: string; document: string; source: string; line?: number; reason: "page" | "file" | "fragment" }
+
+/** Every anchor a page has: its section IDs and the headings inside them. */
+export const pageAnchors = (document: Document) =>
+  [...document.sections.map(section => section.id), ...document.sections.flatMap(section => section.artifacts.flatMap(artifact => artifact.anchors ?? []))]
+
+/** Anchors that appear more than once on a page, such as a heading whose slug equals a section ID. Links to them are ambiguous. */
+export function duplicateAnchors(documents: readonly Document[]) {
+  return documents.flatMap(document => {
+    const seen = new Set(document.sections.map(section => section.id))
+    const duplicates: { document: string; anchor: string; source: string }[] = []
+    for (const section of document.sections) for (const artifact of section.artifacts) for (const anchor of artifact.anchors ?? []) {
+      if (seen.has(anchor)) duplicates.push({ document: document.key, anchor, source: artifact.provenance[0]?.source ?? document.key })
+      seen.add(anchor)
+    }
+    return duplicates
+  })
+}
 
 /**
  * Site-absolute links that point at nothing the build publishes. A page link (a path ending in `/` or without a file
  * extension) must be a page route or a redirect; a link into the published Markdown (`/content/...`) must name a
- * published file. Other files (images, downloads, `/robots.txt`) belong to the host and are not checked. Fragments and
- * queries are ignored.
+ * published file. Other files (images, downloads, `/robots.txt`) belong to the host and are not checked. A fragment on a
+ * link to a page (or on a same-page `#link`) must name one of its section or heading anchors; fragments through a
+ * redirect are not checked, since the redirect may be to another site. Queries are ignored.
  */
 export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = []): BrokenLink[] {
-  const pages = new Set([...documents.map(document => document.route), ...redirects.map(redirect => redirect.from)])
+  const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
+  const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
   const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
     ...document.sections.map(section => `/content${document.route}sections/${section.id}.md`)]))
   const broken: BrokenLink[] = []
   for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts) {
     for (const link of artifact.links ?? []) {
-      const path = decodeURI(link.url.split(/[?#]/, 1)[0]!)
+      const hash = link.url.indexOf("#")
+      const fragment = hash === -1 ? "" : decodeURIComponent(link.url.slice(hash + 1))
+      let path = decodeURI(link.url.split(/[?#]/, 1)[0]!) || document.route
       const last = path.slice(path.lastIndexOf("/") + 1)
-      const ok = path.endsWith("/") || !last.includes(".") ? pages.has(path.endsWith("/") ? path : `${path}/`)
-        : !path.startsWith("/content/") || markdown.has(path)
-      if (!ok) broken.push({ url: link.url, document: document.key, source: artifact.provenance[0]?.source ?? document.key,
-        ...(link.line === undefined ? {} : { line: link.line }) })
+      let reason: BrokenLink["reason"] | undefined
+      if (path.endsWith("/") || !last.includes(".")) {
+        if (!path.endsWith("/")) path += "/"
+        if (!pages.has(path)) reason = "page"
+        else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment)) reason = "fragment"
+      } else if (path.startsWith("/content/") && !markdown.has(path)) reason = "file"
+      if (reason) broken.push({ url: link.url, document: document.key, source: artifact.provenance[0]?.source ?? document.key,
+        ...(link.line === undefined ? {} : { line: link.line }), reason })
     }
   }
   return broken
