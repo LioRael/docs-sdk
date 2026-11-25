@@ -60,3 +60,11 @@ test("the retrieval eval reports recall, MRR and citations, and fails below the 
     { id: "miss", question: "unrelated", expect: { section: "section:components/panel#props" } },
   ] }, search).status, "pass", "minimumRecall is the gate")
 })
+
+test("a page description guides page-level questions to the page's first section only", async () => {
+  const withDescription = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
+    { id: "gauge", title: "Gauge", description: "Shows telemetry readings at a glance.", data: { body: "A gauge.", props: "| `value` | number | Current. |" } },
+  ], { definitionRevision: "d" })
+  const results = createSearch(buildSearchIndex(withDescription)).query("telemetry readings").results
+  assert.deepEqual(results.map(result => result.section), ["section:components/gauge#overview"])
+})

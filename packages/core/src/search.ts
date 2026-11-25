@@ -19,6 +19,7 @@ export interface SearchIndex { schemaVersion: 1; entries: SearchEntry[] }
 export interface SearchResult extends Omit<SearchEntry, "terms" | "length"> { score: number }
 
 const headingWeight = 3
+const descriptionWeight = 2
 
 /**
  * Lowercase words of letters and digits in any script. camelCase identifiers also yield their parts, so
@@ -42,12 +43,14 @@ export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
   const entries: SearchEntry[] = []
   for (const document of documents) {
     const context = document.identity.dimensions
-    for (const section of document.sections) {
+    for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map(artifact => artifact.markdown).join("\n\n")
       const terms: Record<string, number> = {}
       const add = (text: string, weight: number) => { for (const token of tokenize(text)) terms[token] = (terms[token] ?? 0) + weight }
       add(body, 1)
       add(`${document.title} ${section.title ?? ""}`, headingWeight)
+      // A description summarizes the whole page, so it guides page-level questions to the page's first section.
+      if (position === 0 && document.description) add(document.description, descriptionWeight)
       const text = plain(body)
       entries.push({
         section: variantId(sectionEntityId(document.identity, section.id), context),
