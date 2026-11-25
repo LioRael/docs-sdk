@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  brokenLinks, type ContractConfig, DocsError, documentMarkdown, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
@@ -59,12 +59,17 @@ export function sitemap(url: string, documents: readonly Document[]) {
  */
 export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = []) {
   const redirects = resolveRedirects(declared, documents.map(document => document.route))
+  const [duplicate] = duplicateAnchors(documents)
+  if (duplicate) throw new DocsError("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on one page, so links to it `
+    + "are ambiguous. Rename the heading.", { source: duplicate.source, document: duplicate.document })
   const broken = brokenLinks(documents, redirects)
   if (broken.length) {
     const [first] = broken
     const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
-    throw new DocsError("DOCS_LINK_BROKEN", `${first!.url} is not a page, redirect or published file of this site. `
-      + `Link to the page's current route, or add a redirect for the old URL.${more}`, { source: first!.source, line: first!.line, document: first!.document })
+    const problem = first!.reason === "fragment" ? `${first!.url} names a section or heading that page does not have.`
+      : first!.reason === "file" ? `${first!.url} is not a published Markdown file.`
+      : `${first!.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
+    throw new DocsError("DOCS_LINK_BROKEN", problem + more, { source: first!.source, line: first!.line, document: first!.document })
   }
   return redirects
 }

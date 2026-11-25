@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { brokenLinks, DocsError, redirectHtml, removedRoutes, resolveRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
-import { compileMarkdown } from "../packages/core/src/markdown.ts"
+import { brokenLinks, DocsError, duplicateAnchors, redirectHtml, removedRoutes, resolveRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
+import { compileMarkdown, headingSlug } from "../packages/core/src/markdown.ts"
 
 const routes = ["/guide/getting-started/", "/components/disclosure/"]
 const fails = (redirects: unknown[], pattern: RegExp) => assert.throws(() => resolveRedirects(redirects as never, routes),
@@ -44,7 +44,7 @@ const page = (route: string, markdown: string) => compileMarkdown(markdown, `con
 test("compiled Markdown records site-absolute links and images with lines, after relative links resolve", () => {
   const compiled = page("/guide/a/", "See [b](/guide/b/#x) and [s](sibling.md).\n\n![logo](/assets/logo.png)\n\n[ext](https://example.com) [rel](#top)")
   assert.deepEqual(compiled.links, [{ url: "/guide/b/#x", line: 1 }, { url: "/guide/sibling/", line: 1 },
-    { url: "/assets/logo.png", line: 3, image: true }])
+    { url: "/assets/logo.png", line: 3, image: true }, { url: "#top", line: 5 }])
   assert.equal(compileMarkdown("No links.", "x.md").links, undefined)
 })
 
@@ -55,8 +55,8 @@ test("broken links are page paths, Markdown or build files the site does not pub
   const documents = [doc("/a/", [{ url: "/b/", line: 1 }, { url: "/b", line: 2 }, { url: "/old/#x", line: 3 }, { url: "/gone/", line: 4 },
     { url: "/content/a/index.md" }, { url: "/content/a/sections/body.md" }, { url: "/content/a/sections/nope.md", line: 7 },
     { url: "/llms.txt" }, { url: "/missing.json", line: 9 }, { url: "/assets/logo.png" }, { url: "/b/page.html" }]), doc("/b/", [])]
-  assert.deepEqual(brokenLinks(documents, [{ from: "/old/", to: "/b/" }]).map(link => [link.url, link.source, link.line]), [
-    ["/gone/", "content/a/page.md", 4], ["/content/a/sections/nope.md", "content/a/page.md", 7]],
+  assert.deepEqual(brokenLinks(documents, [{ from: "/old/", to: "/b/" }]).map(link => [link.url, link.reason, link.source, link.line]), [
+    ["/gone/", "page", "content/a/page.md", 4], ["/content/a/sections/nope.md", "file", "content/a/page.md", 7]],
     "/missing.json, /assets/logo.png and /b/page.html may be files the host serves")
 })
 
@@ -71,4 +71,33 @@ test("the build refuses a site with a broken link, naming the file and line; a r
     && error.location.source === "content/guides/a.md" && error.location.line === 3 && /\/guide\/start\//.test(error.message))
   assert.deepEqual(checkSite(documents, [{ from: "/guide/start", to: "/guide/getting-started/" }]),
     [{ from: "/guide/start/", to: "/guide/getting-started/" }])
+})
+
+test("headings get GitHub-style anchors that survive sanitizing; repeats are numbered", () => {
+  assert.equal(headingSlug("Install the CLI (v2)!"), "install-the-cli-v2")
+  assert.equal(headingSlug("Propriétés de `Disclosure`"), "propriétés-de-disclosure")
+  const compiled = compileMarkdown("## Usage\n\n### Usage\n\n## <b>!</b>\n\n## Done", "x.md")
+  assert.deepEqual(compiled.anchors, ["usage", "usage-1", "done"])
+  assert.match(compiled.html, /<h2 id="usage">Usage<\/h2>/)
+  assert.match(compiled.html, /<h3 id="usage-1">Usage<\/h3>/)
+  assert.doesNotMatch(compiled.html, /user-content-/)
+  assert.equal(compileMarkdown("No headings.", "x.md").anchors, undefined)
+})
+
+test("fragments must name a section or heading of the target page, including same-page links", () => {
+  const doc = (route: string, markdown: string) => {
+    const compiled = compileMarkdown(markdown, `content${route}page.md`, "body", 1)
+    return { key: route, route, title: route, identity: { scope: "s", id: route, dimensions: {} }, mode: "markdown", provenance: [],
+      omitted: [], sections: [{ id: "body", artifacts: [{ ...compiled, provenance: [{ source: `content${route}page.md` }] }] }] } as unknown as Document
+  }
+  const documents = [doc("/a/", "## Install\n\n[ok](/b/#setup) [section](/b/#body) [bad](/b/#missing) [self](#install) [selfbad](#nope) [old](/old/#anything)"),
+    doc("/b/", "## Setup")]
+  assert.deepEqual(brokenLinks(documents, [{ from: "/old/", to: "https://example.com/" }]).map(link => [link.url, link.reason, link.line]),
+    [["/b/#missing", "fragment", 3], ["#nope", "fragment", 3]])
+})
+
+test("an anchor repeated on a page is reported: a heading whose slug is a section ID", () => {
+  const compiled = compileMarkdown("### Props", "content/notes/x.md", "body", 2)
+  const document = { key: "k", route: "/c/", sections: [{ id: "props", artifacts: [{ ...compiled, provenance: [{ source: "content/notes/x.md" }] }] }] } as unknown as Document
+  assert.deepEqual(duplicateAnchors([document]), [{ document: "k", anchor: "props", source: "content/notes/x.md" }])
 })

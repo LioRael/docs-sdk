@@ -12,6 +12,34 @@ const parser = unified().use(remarkParse).use(remarkGfm).use(remarkStringify)
 const mdx = unified().use(remarkParse).use(remarkGfm).use(remarkMdx)
 const html = unified().use(remarkRehype).use(rehypeSanitize).use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
+type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
+
+/** GitHub-style heading slug, as Fumadocs and most Markdown hosts produce: `## Install the CLI` → `install-the-cli`. */
+export function headingSlug(text: string) {
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replace(/ /g, "-")
+}
+/**
+ * Give each heading an `id` from its text, after sanitizing (which would otherwise prefix it), numbering repeats
+ * (`usage`, `usage-1`). Returns the anchors in order so links to them can be checked.
+ */
+function anchorHeadings(root: HastNode) {
+  const anchors: string[] = []
+  const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
+  const visit = (node: HastNode) => {
+    if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
+      const base = headingSlug(text(node))
+      if (!base) return
+      let id = base
+      for (let count = 1; anchors.includes(id); count++) id = `${base}-${count}`
+      anchors.push(id)
+      node.properties = { ...node.properties, id }
+      return
+    }
+    node.children?.forEach(visit)
+  }
+  visit(root)
+  return anchors
+}
 
 type Block = Extract<Node, { type: "blockquote" }>["children"][number]
 
@@ -195,7 +223,7 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 }
 
 export type ResolveLink = (source: string, url: string) => string
-/** A site-absolute link or image in compiled Markdown, after relative links are resolved to routes. */
+/** A site-absolute link or image, or a same-page `#fragment` link, after relative links are resolved to routes. */
 export interface SiteLink { url: string; line?: number; image?: true }
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
   const isMdx = source.endsWith(".mdx")
@@ -218,7 +246,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
         changed = true
       }
     }
-    if (node.url?.startsWith("/") && !node.url.startsWith("//"))
+    if (node.url && (node.url.startsWith("/") && !node.url.startsWith("//") || node.url.startsWith("#") && node.type !== "image"))
       links.push({ url: node.url, ...(node.position ? { line: node.position.start.line } : {}), ...(node.type === "image" ? { image: true } : {}) })
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
@@ -231,7 +259,11 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   }
   return {
     markdown: (changed ? parser.stringify(tree) : text).trim(),
-    html: String(html.stringify(html.runSync(tree))),
+    ...(() => {
+      const hast = html.runSync(tree)
+      const anchors = anchorHeadings(hast as HastNode)
+      return { html: String(html.stringify(hast)), ...(anchors.length ? { anchors } : {}) }
+    })(),
     losses,
     ...(links.length ? { links } : {}),
   }

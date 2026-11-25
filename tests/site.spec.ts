@@ -152,6 +152,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("button", { name: /^Search/ })).toBeHidden()
     await openSite(page, "", "/guide/getting-started/")
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Build the sample site/)
+    await expect(page.locator("h2#start-locally"), "headings inside a section have linkable anchors").toHaveText("Start locally")
   })
   test("an old URL redirects to the page that replaced it", async ({ page }) => {
     await openSite(page, "", "/guide/start/")
