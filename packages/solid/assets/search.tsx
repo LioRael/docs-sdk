@@ -12,8 +12,8 @@ const load = () => searcher ??= fetch("/search.json")
   })
   .then(createSearch)
 
-function Search(props: { context: Record<string, string> }) {
-  const [open, setOpen] = createSignal(true)
+function Search(props: { context: Record<string, string>; initiallyOpen: boolean }) {
+  const [open, setOpen] = createSignal(props.initiallyOpen)
   const [results, setResults] = createSignal<SearchResult[]>([])
   const [failed, setFailed] = createSignal(false)
   let latest = ""
@@ -39,12 +39,12 @@ function Search(props: { context: Record<string, string> }) {
       </DialogTrigger>
       <DialogBackdrop />
       <DialogContent>
-        <DialogTitle>Search documentation</DialogTitle>
+        <DialogTitle>Documentation search</DialogTitle>
         <Command filter={false} onQueryChange={query} onAction={route => {
           setOpen(false)
           location.assign(route)
         }}>
-          <CommandInput aria-label="Search documentation" placeholder="Search this edition…" />
+          <CommandInput aria-label="Search query" placeholder="Search this edition…" />
           <CommandEmpty>
             {state => failed() ? "Search is unavailable. Close and try again."
               : state.query.trim() ? `No sections match “${state.query}”.` : "Type a question or a name."}
@@ -65,11 +65,11 @@ function Search(props: { context: Record<string, string> }) {
   )
 }
 
-export function mountSearch(container: HTMLElement) {
+export function mountSearch(container: HTMLElement, initiallyOpen = true) {
   const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
   // Pages without a locale edition, such as guides, still have a language; search in it.
   if (!context.locale && document.documentElement.lang) context.locale = document.documentElement.lang
   container.replaceChildren()
-  render(() => <Search context={context} />, container)
+  render(() => <Search context={context} initiallyOpen={initiallyOpen} />, container)
   void load().catch(() => undefined)
 }

@@ -30,13 +30,7 @@ function Playground(props: { name: string; load: Loader }) {
   </Collapsible>
 }
 
-export async function mount() {
-  if (["localhost", "127.0.0.1"].includes(location.hostname)
-    && new URLSearchParams(location.search).get("agent") === "1") {
-    const { createAgent } = await import("@ui-sdk/solid/agent")
-    const agent = createAgent({ allow: ({ component }) => component === "collapsible" })
-    Object.defineProperty(window, "docsExamples", { value: agent })
-  }
+export function mount() {
   for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     const file = element.dataset.docsExample
     const name = element.dataset.docsExampleName
