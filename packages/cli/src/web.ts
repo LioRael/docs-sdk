@@ -23,7 +23,10 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
   try {
     const examples = documents.flatMap(document => document.sections.flatMap(section =>
       section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source] : [])))
-    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples)
+    // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
+    const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
+      toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision ?? "none" }
+    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache)
     await callback({ ...web, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
@@ -109,7 +112,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[], options: { contracts?: ContractConfig } = {}) {
   const revision = digest(JSON.stringify([snapshot.revision, documents]))
+  let webCache: "hit" | "miss" | "off" = "off"
   await withWeb(root, snapshot, documents, async web => {
+    webCache = web.cache
     await writeOutputs(web.output, documents, revision, web, snapshot, options.contracts)
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
@@ -135,5 +140,5 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
       files: Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision])) }) + "\n")
     await rename(temporary, state)
   })
-  return { buildRevision: revision, documents: documents.length, directory: "dist/site" }
+  return { buildRevision: revision, documents: documents.length, directory: "dist/site", webCache }
 }

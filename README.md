@@ -220,6 +220,10 @@ bun run bench:site 100 1000
 
 `bench:site` copies the sample project, adds generated Markdown pages, and times each phase of a real build: capture, project load, compile, Vite builds, rendering with indexes and writes, and a full publish. At 1,000 generated pages on an Apple M2 Pro (10 cores, 16 GB, Node 26), a full publish took 1.7–2.3 s after writes were batched and navigation grouped once per build, down from 4.0–5.9 s; runs vary with machine load, so compare ranges. The `bench` script reports Core compile time, warm fragment-cache reorder time, semantic index build, shard and query time, impact analysis time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
 
+## Web build cache
+
+The Solid renderer and client bundle do not depend on page content, so builds and template plans reuse them from `.docs-sdk/cache/web`. A cached build is reused only when the lockfile revision, the adapter, the declared examples and every source module the previous build bundled are unchanged; the build records each bundled module's digest, including files an example imports, such as `site/card.tsx`. Any edit is a miss. Entries are named by their sources, so reverting an edit or switching back to a branch hits again. Vite loads only on a miss. `docs build` reports `webCache` as `hit`, `miss` or `off`, and `DOCS_SDK_WEB_CACHE=off` disables the cache. On the sample site a cached build takes 605–635 ms against 772–796 ms without it, and published output is byte-identical.
+
 ## Implementation scope
 
 The default Web adapter pins Solid 2 and UI SDK. Template edits cover `section.move` in registered JSON. The host conservatively snapshots project files and membership for validation. This can invalidate a plan after an unrelated edit. It protects cooperating SDK writers and checks the target again before the atomic rename.
