@@ -101,6 +101,8 @@ export interface Artifact {
   html: string
   provenance: Provenance[]
   losses?: ProjectionLoss[]
+  /** Site-absolute links and images, checked against the published routes when the site is written. */
+  links?: { url: string; line?: number; image?: true }[]
   example?: Fragment["example"]
   derivedFrom?: readonly string[]
 }

@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { DocsError, redirectHtml, removedRoutes, resolveRedirects, type Manifest } from "@docs-sdk-dev/core"
+import { brokenLinks, DocsError, redirectHtml, removedRoutes, resolveRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
+import { compileMarkdown } from "../packages/core/src/markdown.ts"
 
 const routes = ["/guide/getting-started/", "/components/disclosure/"]
 const fails = (redirects: unknown[], pattern: RegExp) => assert.throws(() => resolveRedirects(redirects as never, routes),
@@ -35,4 +36,39 @@ test("removed routes are old pages and redirects that the next build serves as n
     Pick<Manifest, "documents" | "redirects">
   assert.deepEqual(removedRoutes(before, { routes: ["/a/", "/c/new/"], redirects: [{ from: "/c/", to: "/c/new/" }] }), ["/b/", "/old/"])
   assert.deepEqual(removedRoutes(before, { routes: ["/a/", "/b/", "/c/"], redirects: [{ from: "/old/", to: "/a/" }] }), [])
+})
+
+const page = (route: string, markdown: string) => compileMarkdown(markdown, `content${route}page.md`, "body", 1,
+  (_source, url) => url === "sibling.md" ? "/guide/sibling/" : url)
+
+test("compiled Markdown records site-absolute links and images with lines, after relative links resolve", () => {
+  const compiled = page("/guide/a/", "See [b](/guide/b/#x) and [s](sibling.md).\n\n![logo](/assets/logo.png)\n\n[ext](https://example.com) [rel](#top)")
+  assert.deepEqual(compiled.links, [{ url: "/guide/b/#x", line: 1 }, { url: "/guide/sibling/", line: 1 },
+    { url: "/assets/logo.png", line: 3, image: true }])
+  assert.equal(compileMarkdown("No links.", "x.md").links, undefined)
+})
+
+test("broken links are page paths, Markdown or build files the site does not publish; host files are not checked", () => {
+  const doc = (route: string, links: { url: string; line?: number }[]) => ({ key: route, route, title: route, identity: { scope: "s", id: route, dimensions: {} },
+    mode: "markdown", provenance: [], omitted: [], sections: [{ id: "body", artifacts: [{ markdown: "", html: "", links,
+      provenance: [{ source: `content${route}page.md` }] }] }] }) as unknown as Document
+  const documents = [doc("/a/", [{ url: "/b/", line: 1 }, { url: "/b", line: 2 }, { url: "/old/#x", line: 3 }, { url: "/gone/", line: 4 },
+    { url: "/content/a/index.md" }, { url: "/content/a/sections/body.md" }, { url: "/content/a/sections/nope.md", line: 7 },
+    { url: "/llms.txt" }, { url: "/missing.json", line: 9 }, { url: "/assets/logo.png" }, { url: "/b/page.html" }]), doc("/b/", [])]
+  assert.deepEqual(brokenLinks(documents, [{ from: "/old/", to: "/b/" }]).map(link => [link.url, link.source, link.line]), [
+    ["/gone/", "content/a/page.md", 4], ["/content/a/sections/nope.md", "content/a/page.md", 7]],
+    "/missing.json, /assets/logo.png and /b/page.html may be files the host serves")
+})
+
+test("the build refuses a site with a broken link, naming the file and line; a redirect for the old URL fixes it", async () => {
+  const { checkSite } = await import("../packages/cli/src/web.ts")
+  const compiled = page("/guide/a/", "Intro.\n\nRead [the old page](/guide/start/).")
+  const documents = [{ key: "a", route: "/guide/a/", title: "A", identity: { scope: "guide", id: "a", dimensions: {} }, mode: "markdown",
+    provenance: [], omitted: [], sections: [{ id: "body", artifacts: [{ ...compiled, provenance: [{ source: "content/guides/a.md" }] }] }] },
+  { key: "b", route: "/guide/getting-started/", title: "B", identity: { scope: "guide", id: "getting-started", dimensions: {} }, mode: "markdown",
+    provenance: [], omitted: [], sections: [] }] as unknown as Document[]
+  assert.throws(() => checkSite(documents), (error: unknown) => error instanceof DocsError && error.code === "DOCS_LINK_BROKEN"
+    && error.location.source === "content/guides/a.md" && error.location.line === 3 && /\/guide\/start\//.test(error.message))
+  assert.deepEqual(checkSite(documents, [{ from: "/guide/start", to: "/guide/getting-started/" }]),
+    [{ from: "/guide/start/", to: "/guide/getting-started/" }])
 })

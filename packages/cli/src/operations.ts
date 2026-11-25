@@ -9,7 +9,7 @@ import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
-import { publish } from "./web.js"
+import { checkSite, publish } from "./web.js"
 
 export interface Host { root: string }
 
@@ -64,7 +64,9 @@ export const operations = [
     output: { type: "object", required: ["valid", "documents"] },
     async run(_input: Record<string, never>, { root }: Host) {
       const snapshot = await capture(root)
-      const documents = await project(snapshot, await loadProject(root, snapshot)).compile()
+      const definition = await loadProject(root, snapshot)
+      const documents = await project(snapshot, definition).compile()
+      checkSite(documents, definition.redirects)
       return { valid: true, documents: documents.length }
     },
   }),

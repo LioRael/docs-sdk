@@ -75,6 +75,8 @@ export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/"
 
 Each build writes a static redirect page at every `from` and lists the redirects in `manifest.json`. The page uses a meta refresh, a canonical link, `noindex` and a plain link, so it works on any static host and without JavaScript. `from` is a site path; `/guide/start` and `/guide/start/` are the same. `to` is a route the build publishes, optionally with a `#fragment`, or an absolute `http(s)` URL. The build fails with `DOCS_REDIRECT_INVALID` if a redirect would hide a page, repeat a `from`, or point at a route that does not exist.
 
+Builds and `docs validate` also check every site-absolute link in the content, including relative links after they resolve to routes. A link to a page path (one ending in `/` or without a file extension) must be a page route or a redirect. A link into the published Markdown (`/content/...`) must name a published file. Otherwise the build fails with `DOCS_LINK_BROKEN`, naming the source file and line. Other files, such as images, downloads and `/robots.txt`, belong to the host and are not checked, and fragments are ignored.
+
 `docs impact` lists `removedRoutes`: URLs the baseline build served, as a page or a redirect, that the current project serves as neither. In a pull request (`--against` the base build), these are the links the change would break. The Markdown report lists them first. `docs migrate fumadocs --write` generates `migratedRedirects` for URLs that changed, next to `migratedPages`.
 
 ## Read and edit
