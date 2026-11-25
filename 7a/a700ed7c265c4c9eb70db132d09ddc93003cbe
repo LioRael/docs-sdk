@@ -1,0 +1,14 @@
+tests/workflow.test.ts
+  h_9d56aba080c170 3,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7aa700ed7c265c4c9eb70db132d09ddc93003cbe",
+  "prompts": {},
+  "humans": {
+    "h_9d56aba080c170": {
+      "author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
