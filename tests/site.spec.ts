@@ -82,7 +82,7 @@ test("search opens from the header, ranks sections and navigates to the chosen o
   expect(requests.some(url => /\/search-[^/]*\.js$/.test(url))).toBeFalsy()
   expect(requests.some(url => url.endsWith("/search.json"))).toBeFalsy()
   await trigger.click()
-  const input = page.getByRole("combobox", { name: "Search documentation" })
+  const input = page.getByRole("combobox", { name: "Search query" })
   await expect(input).toBeFocused()
   await input.fill("disclosure usage")
   await expect(page.getByRole("option").first()).toBeVisible()
@@ -99,7 +99,7 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   await openSite(page, "", "/guide/getting-started/")
   await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
   await page.keyboard.press("ControlOrMeta+k")
-  const input = page.getByRole("combobox", { name: "Search documentation" })
+  const input = page.getByRole("combobox", { name: "Search query" })
   await expect(input).toBeFocused()
   await input.fill("zzzz nothing here")
   await expect(page.getByText("No sections match “zzzz nothing here”.")).toBeVisible()
@@ -112,12 +112,33 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
 test("search on a French page returns only French editions", async ({ page }) => {
   await openSite(page, "", "/components/edition/locale=fr/version=v1/disclosure/")
   await page.getByRole("button", { name: /^Search/ }).click()
-  await page.getByRole("combobox", { name: "Search documentation" }).fill("propriétés divulgation")
+  await page.getByRole("combobox", { name: "Search query" }).fill("propriétés divulgation")
   const options = page.getByRole("option")
   await expect(options.first()).toBeVisible()
   const titles = await options.allTextContents()
   expect(titles.some(title => title.includes("Propriétés"))).toBeTruthy()
   expect(titles.every(title => !title.startsWith("Disclosure ›"))).toBeTruthy()
+})
+
+test("an agent can open search, query it and run a result through the Agent Bridge", async ({ page }) => {
+  await openSite(page, "?agent=1", "/guide/getting-started/")
+  await page.waitForFunction(() => "docsAgent" in window)
+  type Bridge = { snapshot(): { component: string; label?: string; value?: string | null }[]; act(input: unknown): Promise<{ ok: boolean; error?: { message: string } }> }
+  await expect.poll(() => page.evaluate(() => (window as unknown as { docsAgent: { snapshot(): { component: string }[] } }).docsAgent.snapshot()
+    .map(entry => entry.component))).toContain("dialog")
+  const opened = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [{ ref: "Search", action: "setOpen", args: [true] }] }))
+  expect(opened.ok, opened.error?.message).toBe(true)
+  await expect(page.getByRole("combobox", { name: "Search query" })).toBeVisible()
+  const labels = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.snapshot().map(entry => [entry.component, entry.label]))
+  expect(labels).toEqual([["dialog", "Documentation search"], ["command", "Search query"]])
+  const queried = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [
+    { ref: "Search query", action: "setQuery", args: ["filter components by framework"] }] }))
+  expect(queried.ok, queried.error?.message).toBe(true)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.snapshot()
+    .find(entry => entry.component === "command")?.value)).toBe("/reference/list-components/#parameters")
+  // Running the result navigates away at once, so the step's own result never returns to this page.
+  await page.evaluate(() => { void (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [{ ref: "Search query", action: "run" }] }) })
+  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
 })
 
 test.describe("without JavaScript", () => {
