@@ -5,6 +5,7 @@
   "workspaces": ["packages/*"],
   "engines": {"node": ">=22.12.0"},
   "scripts": {
+    "starter": "node --import tsx scripts/starter.ts",
     "docs": "node --import tsx src/cli.ts",
     "build": "node --import tsx src/cli.ts build",
     "dev": "vite preview --outDir dist/site",

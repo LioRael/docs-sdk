@@ -1,0 +1,29 @@
+import type { ReadSource } from "@docs-sdk/core"
+import { registerCollection } from "../src/project.ts"
+import { componentReference } from "./component-reference.ts"
+
+export function collections(read: ReadSource) {
+  return {
+    components: registerCollection(componentReference({
+      id: "components",
+      scope: "components",
+      templateConfig: "content/templates/components.json",
+      entries: [
+        { id: "disclosure", title: "Disclosure", data: {
+          source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
+          summary: "Reveal supplemental content with a native disclosure control.",
+          accessibility: "Enter and Space toggle the summary when it has focus.",
+        } },
+        { id: "callout", title: "Callout", data: {
+          source: "site/card.tsx", export: "Callout", example: "site/callout-example.tsx",
+          summary: "Give a note its own heading and reading space.",
+          accessibility: "The heading and message are available without interaction.",
+        } },
+      ],
+    }, read)),
+  }
+}
+
+export const pages = [
+  { scope: "guide", id: "getting-started", title: "Getting started", file: "content/guides/getting-started.md" },
+]

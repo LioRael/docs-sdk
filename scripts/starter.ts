@@ -1,0 +1,32 @@
+import { cp, mkdir, readdir, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import manifest from "../package.json" with { type: "json" }
+
+const source = fileURLToPath(new URL("../", import.meta.url))
+
+async function createStarter(target: string) {
+  await mkdir(target, { recursive: true })
+  if ((await readdir(target)).length) throw new Error("Starter destination must be empty.")
+
+  const { docs, build, dev, check } = manifest.scripts
+  const project = { ...manifest, scripts: { docs, build, dev, check } }
+  await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", { flag: "wx" })
+
+  await cp(resolve(source, "starter/content"), resolve(target, "content"), { recursive: true, force: false, errorOnExist: true })
+  for (const file of [".gitignore", "LICENSE", "bun.lock", "tsconfig.json", "packages", "site", "src",
+    "content/component-reference.ts", "content/templates/components.json"]) {
+    await cp(resolve(source, file), resolve(target, file), { recursive: true, force: false, errorOnExist: true })
+  }
+  await cp(resolve(source, "starter/README.md"), resolve(target, "README.md"), { force: false, errorOnExist: true })
+  console.log(JSON.stringify({ directory: target }))
+}
+
+try {
+  const [target, ...extra] = process.argv.slice(2)
+  if (!target || extra.length) throw new Error("Usage: bun run starter <directory>")
+  await createStarter(resolve(target))
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 1
+}

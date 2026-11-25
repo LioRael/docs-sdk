@@ -2,6 +2,20 @@
 
 Docs SDK turns shared document structure into a static Solid 2 site, Markdown, and a manifest that applications and agents can read directly. The framework-independent Core owns document identity, templates, overrides and output contracts. The local project host owns files and reviewed writes. The Solid site uses UI SDK for preview interaction and builds its own documentation.
 
+## Start a project
+
+From an installed Docs SDK checkout, generate a project in an empty or new directory.
+
+```sh
+bun install --frozen-lockfile
+bun run starter ../my-docs
+cd ../my-docs
+bun install --frozen-lockfile
+bun run build
+```
+
+The generated workspace includes the SDK source and its lockfile so it can build independently of the checkout. Its README walks through adding a Markdown guide, reading an edition without a browser, and applying a reviewed reorder to two component references.
+
 ## Run the reference site
 
 Requires Node 22.12+ and Bun.
@@ -57,6 +71,6 @@ The benchmark reports Core compile time, warm fragment-cache reorder time, exact
 
 The first slice uses pinned Solid 2 and UI SDK packages, one Core workspace package, and the site as its first Web consumer. Template edits cover `section.move` in registered JSON. The host conservatively snapshots project files and membership for validation. This can invalidate a plan after an unrelated edit. It protects cooperating SDK writers and checks the target again before the atomic rename.
 
-Semantic MDX supports plain Markdown and `<Callout>`. Unknown JSX and executable MDX require an explicit projection. Interactive Solid examples use registered build targets with readable source and descriptions. The source extractor covers exported functions with local props interfaces. Public npm publishing, a starter generator, cross-process incremental builds, and broader MDX and source adapters are later milestones.
+Semantic MDX supports plain Markdown and `<Callout>`. Unknown JSX and executable MDX require an explicit projection. Interactive Solid examples use registered build targets with readable source and descriptions. The source extractor covers exported functions with local props interfaces. Public npm publishing, cross-process incremental builds, and broader MDX and source adapters are later milestones.
 
 The Disclosure sample and template behavior regressions derive from [Lenso Docs](https://github.com/LioRael/lenso-docs). Its license is included. The implementation follows the [Docs SDK design](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11).
