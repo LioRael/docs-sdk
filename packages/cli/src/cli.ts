@@ -4,6 +4,7 @@ import { describeOperations, type OperationEffect, type OperationRequest } from 
 import { execute, operations } from "./operations.js"
 import { serveMcp } from "./mcp.js"
 import { agentGuide } from "./guide.js"
+import { impactMarkdown } from "./impact.js"
 
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
 const argv = process.argv.slice(2)
@@ -11,7 +12,7 @@ const rootFlag = argv.indexOf("--root")
 const root = resolve(rootFlag === -1 ? process.cwd() : argv[rootFlag + 1] ?? ".")
 const [command, ...args] = rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
-const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact [--files] [--against <dist-dir>]|check [--changed]|search <query> [context-json]|eval [dataset]|guide|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
+const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact [--files] [--against <dist-dir>] [--format markdown]|check [--changed]|search <query> [context-json]|eval [dataset]|guide|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
 
 /** The original commands, each a thin spelling of one operation request. */
 function legacy(): OperationRequest | null {
@@ -61,7 +62,9 @@ try {
       process.exitCode = 1
     } else {
       if (failed(response.result)) process.exitCode = 1
-      console.log(JSON.stringify(response.result, null, 2))
+      if (command === "impact" && args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown")
+        process.stdout.write(impactMarkdown(response.result as Parameters<typeof impactMarkdown>[0]))
+      else console.log(JSON.stringify(response.result, null, 2))
     }
   }
 } catch (error) {

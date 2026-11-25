@@ -31,7 +31,7 @@ bun run bench:site 100 1000      # phased real-build timings with generated page
 
 Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test by name: add `--test-name-pattern "<name>"`. Single browser spec: `bunx playwright test tests/site.spec.ts -g "<name>"`.
 
-CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bun run docs eval`), then the browser tests. When eval fails, first ask whether the documentation lacks the words a reader would use; fix content before tuning ranking, and never edit the dataset only to make it pass.
+CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bun run docs eval`), on pull requests a documentation impact report against the base branch (job summary, non-blocking), then the browser tests. When eval fails, first ask whether the documentation lacks the words a reader would use; fix content before tuning ranking, and never edit the dataset only to make it pass.
 
 ## CLI
 

@@ -124,3 +124,18 @@ test("a renamed or added document changes navigation", () => {
   const grown = diffSemanticIndexes(index("A"), index("A", true))
   assert.deepEqual([grown.navigation, grown.documents.map(document => [document.variant, document.change])], [true, [["document:guide/b", "added"]]])
 })
+
+test("the Markdown impact report names pages, editions, sections, causes, facts and what was not checked", async () => {
+  const { impactMarkdown } = await import("../packages/cli/src/impact.ts")
+  const markdown = impactMarkdown({ baseline: { snapshot: "s", buildRevision: "b", directory: "../base/dist/site" }, current: "c",
+    unchecked: ["site/style.css", "files the baseline build did not record as sources"], mode: "semantic", coverage: "complete",
+    recommendation: "rebuild-affected", navigation: false, shardsRead: 3, changes: [{ path: "site/disclosure.tsx", change: "modified", attribution: "dependants" }],
+    documents: [{ entity: "document:components/disclosure", variant: "document:components/disclosure@locale=fr", context: { locale: "fr" },
+      title: "Disclosure | FR", route: "/components/fr/disclosure/", change: "modified",
+      sections: [{ id: "props", change: "modified" }, { id: "notes", change: "added" }], causes: ["site/disclosure.tsx"] }],
+    entities: { prop: [{ variant: "prop:components/disclosure#open", change: "added", causes: [] }] } } as never)
+  assert.match(markdown, /against `\.\.\/base\/dist\/site`/)
+  assert.match(markdown, /\| Disclosure \\\| FR `\/components\/fr\/disclosure\/` \| locale=fr \| props, notes \(added\) \| `site\/disclosure\.tsx` \|/)
+  assert.match(markdown, /- prop: `prop:components\/disclosure#open` added/)
+  assert.match(markdown, /Not checked: `site\/style\.css`, files the baseline build did not record as sources\./)
+})

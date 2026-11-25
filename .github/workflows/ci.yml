@@ -19,5 +19,15 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run docs eval
+      - name: Documentation impact against the base branch
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          git worktree add ../docs-sdk-base FETCH_HEAD
+          (cd ../docs-sdk-base && bun install --frozen-lockfile && bun --silent run build)
+          bun --silent run docs impact --against ../docs-sdk-base/dist/site --format markdown >> "$GITHUB_STEP_SUMMARY"
       - run: bunx playwright install --with-deps chromium
       - run: bun run test:browser
