@@ -153,4 +153,9 @@ test.describe("without JavaScript", () => {
     await openSite(page, "", "/guide/getting-started/")
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Build the sample site/)
   })
+  test("an old URL redirects to the page that replaced it", async ({ page }) => {
+    await openSite(page, "", "/guide/start/")
+    await expect(page).toHaveURL(/\/guide\/getting-started\/$/)
+    await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
+  })
 })

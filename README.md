@@ -65,6 +65,18 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 Export `site = { url: "https://docs.example.com" }` from `content/project.ts` and every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL fails the build and template plans with `DOCS_SITE_INVALID`. Without `site`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`.
 
+## Redirects
+
+When a page moves, keep its old URL working by exporting `redirects` from `content/project.ts`:
+
+```ts
+export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/" }]
+```
+
+Each build writes a static redirect page at every `from` and lists the redirects in `manifest.json`. The page uses a meta refresh, a canonical link, `noindex` and a plain link, so it works on any static host and without JavaScript. `from` is a site path; `/guide/start` and `/guide/start/` are the same. `to` is a route the build publishes, optionally with a `#fragment`, or an absolute `http(s)` URL. The build fails with `DOCS_REDIRECT_INVALID` if a redirect would hide a page, repeat a `from`, or point at a route that does not exist.
+
+`docs impact` lists `removedRoutes`: URLs the baseline build served, as a page or a redirect, that the current project serves as neither. In a pull request (`--against` the base build), these are the links the change would break. The Markdown report lists them first. `docs migrate fumadocs --write` generates `migratedRedirects` for URLs that changed, next to `migratedPages`.
+
 ## Read and edit
 
 ```sh

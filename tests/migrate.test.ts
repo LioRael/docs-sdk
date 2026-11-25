@@ -91,14 +91,18 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
 
     const definition = resolve(root, "content/project.ts")
     const text = await readFile(definition, "utf8")
-    await writeFile(definition, `import { migratedPages } from "./migrated/pages.ts"\n${text.replace("export const pages = [", "export const pages = [\n  ...migratedPages,")}`)
+    await writeFile(definition, `import { migratedPages, migratedRedirects } from "./migrated/pages.ts"\n${text
+      .replace("export const pages = [", "export const pages = [\n  ...migratedPages,")
+      .replace("export const redirects = [", "export const redirects = [\n  ...migratedRedirects,")}`)
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
     const documents = await project(snapshot, loaded).compile()
     assert.deepEqual(documents.filter(document => document.identity.scope.startsWith("docs")).map(document => [document.route, document.title]),
       [["/docs/index/", "Introduction"], ["/docs/guides/install/", "Installation"], ["/docs/guides/theming/", "Theming"],
         ["/docs/changelog/", "Changelog"], ["/docs/faq/", "FAQ: common questions"]])
-    await publish(root, snapshot, documents, { contracts: loaded.contracts })
+    assert.deepEqual(loaded.redirects?.slice(0, 1), [{ from: "/docs/", to: "/docs/index/" }], "the old section URL redirects")
+    await publish(root, snapshot, documents, { contracts: loaded.contracts, redirects: loaded.redirects })
+    assert.match(await readFile(resolve(root, "dist/site/docs/index.html"), "utf8"), /<meta http-equiv="refresh" content="0; url=\/docs\/index\/">/)
     const index = await readFile(resolve(root, "dist/site/docs/index/index.html"), "utf8")
     assert.match(index, /Requires Node 22 or newer/)
     assert.match(index, /<meta name="description" content="What the toolkit does and who it is for\.">/, "the description carries over")
@@ -108,6 +112,14 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
     assert.match(install, /<strong>Warning<\/strong>/)
     assert.match(await readFile(resolve(root, "dist/site/docs/changelog/index.html"), "utf8"), /href="\/docs\/guides\/install\/"/,
       "the rewritten link resolves to the migrated page")
+
+    // Dropping the migrated redirects would break the old URL; impact names it before anything is published.
+    await writeFile(definition, (await readFile(definition, "utf8")).replace("  ...migratedRedirects,\n", ""))
+    const { impact, impactMarkdown } = await import("../packages/cli/src/impact.ts")
+    const report = await impact(root)
+    assert.ok(report.mode === "semantic")
+    assert.deepEqual(report.removedRoutes, ["/docs/"])
+    assert.match(impactMarkdown(report), /URLs that would break[\s\S]*- `\/docs\/`/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

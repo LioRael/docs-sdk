@@ -31,6 +31,8 @@ export interface Manifest {
   dependencies?: { path: string; revision: string }
   /** Added in M4. Section-edition search index, ranked with BM25 by `createSearch`. */
   search?: { path: string; revision: string; entries: number }
+  /** Added in M8. Old URLs and where they now live; each `from` has a static redirect page. */
+  redirects?: { from: string; to: string }[]
   /** Added in M3. Documentation contract results for this build. */
   contracts?: { path: string; status: "pass" | "fail"; errors: number; warnings: number; waived: number }
 }
