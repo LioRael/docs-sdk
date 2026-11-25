@@ -1,6 +1,6 @@
 import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
-import { DocsError, inspectMdx, type MdxConstruct } from "@docs-sdk-dev/core"
+import { DocsError, inspectMdx, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
 export interface MigrationDiagnostic {
   code: string
@@ -136,6 +136,19 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
       const oldUrl = "/" + [base, ...path.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
       const body = text.split("\n").slice(bodyLine - 1).join("\n")
       const constructs = file.endsWith(".mdx") ? inspectMdx(body, { lineOffset: bodyLine - 1 }) : []
+      const bodyLines = body.split("\n")
+      for (const construct of constructs.filter(item => !item.supported && item.kind === "esm" && item.line)) {
+        // An import of Fumadocs UI components that Docs SDK provides built in can simply be removed.
+        const line = bodyLines[construct.line! - bodyLine]!
+        const names = /^import\s*\{([\w\s,]+)\}\s*from\s*["']fumadocs-ui\/components(?:\/[\w/-]+)?["'];?\s*$/.exec(line)?.[1]
+          ?.split(",").map(name => name.trim()).filter(Boolean)
+        if (names?.length && names.every(name => (semanticComponents as readonly string[]).includes(name))) {
+          construct.supported = true
+          diagnostics.push({ code: "MIGRATE_IMPORT_REMOVED", severity: "info", source: sourceFile, line: construct.line,
+            message: `${names.join(", ")} ${names.length === 1 ? "is" : "are"} built into Docs SDK; the import is removed.`,
+            fix: { line: construct.line!, from: line, to: "" } })
+        }
+      }
       for (const construct of constructs.filter(item => !item.supported)) diagnostics.push({ code: "MIGRATE_MDX", severity: "error",
         source: sourceFile, line: construct.line, message: construct.kind === "jsx"
           ? `<${construct.name}> has no Docs SDK projection. Rewrite it as Markdown or register a semantic component.`
@@ -203,7 +216,8 @@ export async function applyFumadocs(root: string, options: { source?: string; sc
 
   const failing = new Set(plan.diagnostics.filter(item => item.severity === "error").map(item => item.source))
   const fixes = (file: string) => plan.diagnostics.filter(item => item.source === file && item.fix).map(item => item.fix!)
-  const linked = (file: string) => fixes(file).map(fix => posix.normalize(posix.join(posix.dirname(file), fix.to)))
+  const linked = (file: string) => plan.diagnostics.filter(item => item.source === file && item.code === "MIGRATE_LINK" && item.fix)
+    .map(item => posix.normalize(posix.join(posix.dirname(file), item.fix!.to)))
   let ready = plan.pages.filter(page => !failing.has(page.file))
   const skipped = plan.pages.filter(page => failing.has(page.file)).map(page => ({ file: page.file, reason: "has errors" }))
   for (let changed = true; changed;) {
@@ -227,7 +241,9 @@ export async function applyFumadocs(root: string, options: { source?: string; sc
   try {
     for (const page of ready) {
       const lines = (await readFile(resolve(root, page.file), "utf8")).split("\n")
-      for (const fix of fixes(page.file)) lines[fix.line - 1] = lines[fix.line - 1]!.replace(`](${fix.from}`, `](${fix.to}`)
+      // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target.
+      for (const fix of fixes(page.file)) lines[fix.line - 1] = lines[fix.line - 1] === fix.from ? fix.to
+        : lines[fix.line - 1]!.replace(`](${fix.from}`, `](${fix.to}`)
       const output = resolve(stage, posix.relative(source, page.file))
       await mkdir(dirname(output), { recursive: true })
       await writeFile(output, lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))

@@ -35,15 +35,37 @@ function attributes(node: Jsx) {
 }
 const blank = (node: Jsx) => node.type === "text" && !node.value?.trim()
 /**
- * The Steps a child of Steps holds: a block Step, or one-line Steps the parser joined into a paragraph when they sit
- * on adjacent lines. Null when the child holds anything else.
+ * The items (Step or Tab) a child of their container holds: a block element, or one-line elements the parser joined
+ * into a paragraph when they sit on adjacent lines. Null when the child holds anything else.
  */
-function stepsOf(node: Jsx): Jsx[] | null {
-  if (node.type === "mdxJsxFlowElement" && node.name === "Step") return [node]
+function itemsOf(node: Jsx, name: string): Jsx[] | null {
+  if (node.type === "mdxJsxFlowElement" && node.name === name) return [node]
   if (node.type !== "paragraph") return null
   const inline = (node.children as Jsx[] ?? []).filter(child => !blank(child))
-  return inline.length && inline.every(child => child.type === "mdxJsxTextElement" && child.name === "Step") ? inline : null
+  return inline.length && inline.every(child => child.type === "mdxJsxTextElement" && child.name === name) ? inline : null
 }
+const stepsOf = (node: Jsx) => itemsOf(node, "Step")
+
+/** A Tabs `items` attribute, accepted only as a literal JSON array of strings; undefined when absent. */
+function tabItems(node: Jsx): string[] | null | undefined {
+  const attribute = node.attributes?.find(item => item.name === "items")
+  if (!attribute) return undefined
+  const value = attribute.value as { type?: string; value?: string } | undefined
+  if (attribute.type !== "mdxJsxAttribute" || value?.type !== "mdxJsxAttributeValueExpression") return null
+  try {
+    const parsed: unknown = JSON.parse(value.value ?? "")
+    return Array.isArray(parsed) && parsed.every(item => typeof item === "string") ? parsed : null
+  } catch { return null }
+}
+/** A Tab's label: its value or title. */
+function tabLabel(node: Jsx) {
+  const values = attributes(node)
+  if (!values || Object.keys(values).some(key => key !== "value" && key !== "title")) return null
+  return values.title ?? values.value ?? null
+}
+
+/** Built-in semantic components. Content may use them without imports. */
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -60,9 +82,29 @@ function supported(node: Jsx) {
       || (stepsOf(child)?.every(step => Object.keys(attributes(step) ?? { x: 1 }).length === 0) ?? false))
   return false
 }
+/** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
+function supportedTabs(node: Jsx) {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
+  if ((node.attributes ?? []).some(attribute => attribute.name !== "items") || tabItems(node) === null) return false
+  return (node.children as Jsx[] ?? []).every(child => blank(child)
+    || (itemsOf(child, "Tab")?.every(tab => tabLabel(tab) !== null) ?? false))
+}
 
 function projectMdx(node: Node, source: string, section?: string): Node {
   const element = node as unknown as Jsx
+  if (supportedTabs(element)) {
+    // Tabs keep all their content as a list of labelled panels; only switching between them is not projected.
+    const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, "Tab")!).map(tab => {
+      const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: tabLabel(tab)! }] }] } as unknown as Node
+      const content = tab.type === "mdxJsxTextElement"
+        ? [{ type: "paragraph", children: tab.children } as unknown as Node]
+        : (tab.children as Node[]).map(inner => projectMdx(inner, source, section))
+      return { type: "listItem", spread: true, children: [label, ...content] }
+    })
+    const list = { type: "list", ordered: false, spread: true, children: items, position: node.position } as unknown as Node
+    assertProjectedTree(list, source, section)
+    return list
+  }
   if (supported(element) && element.name === "Callout") {
     const values = attributes(element)!
     const children = (node as { children: Node[] }).children.map(child => projectMdx(child, source, section))
@@ -116,9 +158,15 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     const line = node.position ? node.position.start.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0) })
+        supported: supported(node) || supportedTabs(node)
+          || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
+          || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) })
       if (supported(node) && node.name === "Steps") {
         for (const child of node.children as Jsx[] ?? []) for (const step of stepsOf(child) ?? []) visit(step as never, true)
+        return
+      }
+      if (supportedTabs(node)) {
+        for (const child of node.children as Jsx[] ?? []) for (const tab of itemsOf(child, "Tab") ?? []) visit(tab as never, true)
         return
       }
     } else if (node.type === "mdxjsEsm" || node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
