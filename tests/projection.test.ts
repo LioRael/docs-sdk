@@ -52,3 +52,15 @@ test("projection-complete flags warnings with their location, ignores deliberate
     { entity: "section:guide/page#overview", reason: "Legacy note; the details block is decorative." }] } })
   assert.deepEqual([waived.status, waived.summary.waived], ["pass", 1])
 })
+
+test("typed Callouts and Steps project to every target; other forms stay unsupported", async () => {
+  const { documentMarkdown, DocsError } = await import("@docs-sdk-dev/core")
+  const page = async (text: string) => createCompiler(async () => ({ text, revision: "r" })).page({ scope: "guide", id: "p", title: "P", file: "p.mdx" })
+  const document = await page("<Steps>\n<Step>Pick colors.</Step>\n<Step>\nSet the **variables**.\n</Step>\n</Steps>\n\n<Callout type=\"warn\">\nRestart.\n</Callout>\n\n<Callout title=\"Heads up\">\nRead.\n</Callout>\n")
+  assert.equal(documentMarkdown(document), "# P\n\n1. Pick colors.\n2. Set the **variables**.\n\n> **Warning**\n>\n> Restart.\n\n> **Heads up**\n>\n> Read.\n")
+  assert.match(document.sections[0]!.artifacts[0]!.html, /<ol>\n<li>Pick colors\.<\/li>\n<li>Set the <strong>variables<\/strong>\.<\/li>\n<\/ol>/)
+  const adjacent = await page("<Steps>\n<Step>One.</Step>\n<Step>Two.</Step>\n</Steps>\n")
+  assert.equal(documentMarkdown(adjacent), "# P\n\n1. One.\n2. Two.\n", "one-line steps on adjacent lines")
+  for (const text of ["<Callout type=\"weird\">\nNo.\n</Callout>\n", "<Callout type={kind}>\nNo.\n</Callout>\n", "<Steps>\n<Other />\n</Steps>\n"])
+    await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
+})
