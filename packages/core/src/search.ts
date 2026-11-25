@@ -1,0 +1,154 @@
+import type { Document } from "./model.js"
+import { documentEntityId, sectionEntityId, variantId, type Context } from "./semantic.js"
+
+/** One section edition in the search index. Terms are weighted counts; headings and titles count more than body text. */
+export interface SearchEntry {
+  section: string
+  document: string
+  route: string
+  title: string
+  heading?: string
+  context: Context
+  /** Sources of the section's content, for citation checks. */
+  sources: string[]
+  length: number
+  terms: Record<string, number>
+  snippet: string
+}
+export interface SearchIndex { schemaVersion: 1; entries: SearchEntry[] }
+export interface SearchResult extends Omit<SearchEntry, "terms" | "length"> { score: number }
+
+const headingWeight = 3
+
+/**
+ * Lowercase words of letters and digits in any script. camelCase identifiers also yield their parts, so
+ * `defaultOpen` matches both "defaultopen" and "open". Single characters are dropped.
+ */
+export function tokenize(text: string): string[] {
+  const tokens: string[] = []
+  for (const [word] of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    const parts = word.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u)
+    for (const token of parts.length > 1 ? [word, ...parts] : [word]) {
+      const lower = token.toLowerCase()
+      if (lower.length > 1) tokens.push(lower)
+    }
+  }
+  return tokens
+}
+
+const plain = (markdown: string) => markdown.replace(/```[\s\S]*?```/g, " ").replace(/[#>*_`|[\]()-]+/g, " ").replace(/\s+/g, " ").trim()
+
+export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
+  const entries: SearchEntry[] = []
+  for (const document of documents) {
+    const context = document.identity.dimensions
+    for (const section of document.sections) {
+      const body = section.artifacts.map(artifact => artifact.markdown).join("\n\n")
+      const terms: Record<string, number> = {}
+      const add = (text: string, weight: number) => { for (const token of tokenize(text)) terms[token] = (terms[token] ?? 0) + weight }
+      add(body, 1)
+      add(`${document.title} ${section.title ?? ""}`, headingWeight)
+      const text = plain(body)
+      entries.push({
+        section: variantId(sectionEntityId(document.identity, section.id), context),
+        document: variantId(documentEntityId(document.identity), context),
+        route: `${document.route}#${section.id}`, title: document.title, ...(section.title ? { heading: section.title } : {}), context,
+        sources: [...new Set(section.artifacts.flatMap(artifact => artifact.provenance.map(item => item.source)))].sort(),
+        length: Object.values(terms).reduce((total, count) => total + count, 0), terms,
+        snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
+      })
+    }
+  }
+  return { schemaVersion: 1, entries }
+}
+
+/** Shared dimensions agree: a page without editions matches any request, a French page does not match an English one. */
+const compatible = (entry: Context, request: Context) =>
+  Object.entries(request).every(([key, value]) => !(key in entry) || entry[key] === value)
+
+/** Words this long also match indexed words that start with them ("install" finds "installation"), at reduced weight. */
+const prefixLength = 4
+const prefixWeight = 0.5
+
+/**
+ * BM25 ranking over section editions (k1 1.2, b 0.75), filtered to editions compatible with the context. Prefix
+ * matches stand in for stemming without assuming a language. Ties break by section ID so results are stable.
+ */
+export function createSearch(index: SearchIndex) {
+  const frequency = new Map<string, number>()
+  for (const entry of index.entries) for (const term of Object.keys(entry.terms)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
+  const count = index.entries.length
+  const average = index.entries.reduce((total, entry) => total + entry.length, 0) / Math.max(1, count)
+  return {
+    query(text: string, options: { context?: Context; limit?: number } = {}) {
+      const terms = [...new Set(tokenize(text))]
+      // Each query word expands to itself (weight 1) and longer indexed words it prefixes (prefixWeight), keeping the best.
+      const expanded = new Map<string, number>()
+      for (const term of terms) {
+        expanded.set(term, 1)
+        if (term.length < prefixLength) continue
+        for (const candidate of frequency.keys())
+          if (candidate !== term && candidate.startsWith(term)) expanded.set(candidate, Math.max(expanded.get(candidate) ?? 0, prefixWeight))
+      }
+      const results: SearchResult[] = []
+      for (const entry of index.entries) {
+        if (options.context && !compatible(entry.context, options.context)) continue
+        let score = 0
+        for (const [term, weight] of expanded) {
+          const tf = entry.terms[term]
+          if (!tf) continue
+          const df = frequency.get(term)!
+          const idf = Math.log(1 + (count - df + 0.5) / (df + 0.5))
+          score += weight * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average))
+        }
+        if (score > 0) {
+          const { terms: _terms, length: _length, ...rest } = entry
+          results.push({ ...rest, score: Number(score.toFixed(4)) })
+        }
+      }
+      results.sort((left, right) => right.score - left.score || (left.section < right.section ? -1 : 1))
+      return { query: text, terms, results: results.slice(0, options.limit ?? 5) }
+    },
+  }
+}
+
+export interface RetrievalQuestion {
+  id: string
+  question: string
+  context?: Context
+  /** Acceptable section entity IDs (without edition); any one in the top k counts as a hit. */
+  expect: { section: string | string[]; source?: string }
+}
+export interface RetrievalDataset { schemaVersion: 1; k?: number; minimumRecall?: number; questions: RetrievalQuestion[] }
+
+/**
+ * Deterministic retrieval evaluation: does search put an expected section in the top k, in the asked edition, and
+ * does that section cite the expected source? No model judges anything.
+ */
+export function evaluateRetrieval(dataset: RetrievalDataset, search: ReturnType<typeof createSearch>) {
+  const k = dataset.k ?? 3
+  const questions = dataset.questions.map(question => {
+    const expected = new Set(Array.isArray(question.expect.section) ? question.expect.section : [question.expect.section])
+    const { results } = search.query(question.question, { context: question.context, limit: k })
+    const position = results.findIndex(result => expected.has(result.section.split("@")[0]!))
+    const hit = position === -1 ? undefined : results[position]!
+    return {
+      id: question.id, rank: hit ? position + 1 : null, hit: !!hit,
+      ...(question.expect.source ? { cited: !!hit && hit.sources.includes(question.expect.source) } : {}),
+      top: results.map(result => result.section),
+    }
+  })
+  const hits = questions.filter(question => question.hit).length
+  const recall = questions.length ? hits / questions.length : 1
+  const mrr = questions.length ? questions.reduce((total, question) => total + (question.rank ? 1 / question.rank : 0), 0) / questions.length : 1
+  const citations = questions.filter(question => question.cited !== undefined)
+  const cited = citations.filter(question => question.cited).length
+  const minimumRecall = dataset.minimumRecall ?? 1
+  return {
+    schemaVersion: 1 as const,
+    status: recall >= minimumRecall && cited === citations.length ? "pass" as const : "fail" as const,
+    k, minimumRecall, recall: Number(recall.toFixed(4)), mrr: Number(mrr.toFixed(4)),
+    citations: { checked: citations.length, correct: cited },
+    questions,
+  }
+}

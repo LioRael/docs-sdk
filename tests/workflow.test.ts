@@ -101,6 +101,16 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     await assert.rejects(publish(fixture, broken, await project(broken, definition).compile(), { contracts: definition.contracts }),
       { code: "DOCS_CONTRACT_FAILED" })
 
+    const found = await execute(fixture, { operation: "docs.search",
+      input: { query: "propriétés de la divulgation", context: { version: "v1", locale: "fr" }, limit: 3 } }, ["read"])
+    const results = (found.result as { results: { section: string; context: Record<string, string> }[] }).results
+    assert.equal(found.status, "ok")
+    assert.ok(results.some(result => result.section === "section:components/disclosure#props@locale=fr,version=v1"))
+    assert.ok(results.every(result => result.context.locale === undefined || result.context.locale === "fr"), "no English edition")
+    const tooMany = await execute(fixture, { operation: "docs.search", input: { query: "x", limit: 50 } }, ["read"])
+    assert.equal(tooMany.diagnostics[0]!.code, "DOCS_OPERATION_INPUT")
+    const evaluated = await execute(fixture, { operation: "docs.eval" }, ["read"])
+    assert.deepEqual([evaluated.status, (evaluated.result as { status: string }).status], ["ok", "pass"])
     const readOnly = await execute(fixture, { operation: "semantic.entity",
       input: { id: "component:components/disclosure", context: { version: "v1" } } }, ["read"])
     assert.deepEqual([readOnly.status, (readOnly.result as { status: string }).status], ["ok", "found"])

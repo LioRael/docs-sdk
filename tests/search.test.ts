@@ -1,0 +1,62 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createCompiler, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
+import { buildSearchIndex, createSearch, evaluateRetrieval, tokenize } from "@docs-sdk-dev/core/reader"
+
+const template = defineTemplate<{ body: string; props: string }>({ id: "t", source: "t.ts", sections: [
+  { id: "overview", build: ({ data }) => markdown(data.body, "notes.md") },
+  { id: "props", title: "Props", build: ({ data }) => markdown(data.props, "src/widget.tsx") },
+  { id: "installation", title: "Installation", build: () => markdown("Copy the file into your project.") },
+] })
+const collection = defineCollection({ id: "c", scope: "components", template, load: () => [] })
+const documents = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
+  { id: "widget", title: "Widget", dimensions: { locale: "en" }, data: { body: "A widget shows content.",
+    props: "| `defaultOpen` | boolean | Whether it starts expanded. |" } },
+  { id: "widget", title: "Gadget", dimensions: { locale: "fr" }, data: { body: "Un gadget affiche du contenu.",
+    props: "| `defaultOpen` | boolean | Ouvert au départ. |" } },
+  { id: "panel", title: "Panel", data: { body: "Panels group content.", props: "| `title` | string | Heading. |" } },
+], { definitionRevision: "d" })
+const search = createSearch(buildSearchIndex(documents))
+
+test("tokenize splits words in any script and camelCase identifiers", () => {
+  assert.deepEqual(tokenize("defaultOpen starts, Propriétés! a 2 x1"), ["defaultopen", "default", "open", "starts", "propriétés", "x1"])
+})
+
+test("results are ranked, edition-filtered and carry IDs, routes and sources", () => {
+  const english = search.query("widget props", { context: { locale: "en" } })
+  assert.equal(english.results[0]!.section, "section:components/widget#props@locale=en")
+  assert.equal(english.results[0]!.document, "document:components/widget@locale=en")
+  assert.equal(english.results[0]!.route, "/components/edition/locale=en/widget/#props")
+  assert.deepEqual(english.results[0]!.sources, ["src/widget.tsx", "t.ts"], "content source and the template that assembled it")
+  assert.ok(english.results.every(result => result.context.locale !== "fr"), "a French edition never answers an English question")
+  const french = search.query("gadget", { context: { locale: "fr" } })
+  assert.ok(french.results.length > 0 && french.results.every(result => result.context.locale === "fr"))
+  assert.ok(search.query("panels").results.some(result => result.section === "section:components/panel#overview"),
+    "pages without editions match any context")
+  assert.deepEqual(search.query("open").results.map(result => result.section).slice(0, 2).sort(),
+    ["section:components/widget#props@locale=en", "section:components/widget#props@locale=fr"], "camelCase parts are searchable")
+  assert.deepEqual(search.query("zzz nothing").results, [])
+})
+
+test("prefixes stand in for stems without assuming a language", () => {
+  const top = search.query("install", { limit: 1 }).results[0]!
+  assert.match(top.section, /#installation(@|$)/, "install finds the Installation section")
+})
+
+test("the retrieval eval reports recall, MRR and citations, and fails below the minimum", () => {
+  const passing = evaluateRetrieval({ schemaVersion: 1, k: 2, questions: [
+    { id: "props", question: "widget props", context: { locale: "en" }, expect: { section: "section:components/widget#props", source: "src/widget.tsx" } },
+    { id: "panel", question: "panels group", expect: { section: "section:components/panel#overview" } },
+  ] }, search)
+  assert.deepEqual([passing.status, passing.recall, passing.mrr, passing.citations], ["pass", 1, 1, { checked: 1, correct: 1 }])
+  const failing = evaluateRetrieval({ schemaVersion: 1, k: 1, minimumRecall: 1, questions: [
+    { id: "miss", question: "unrelated words", expect: { section: "section:components/panel#props" } },
+    { id: "wrong-source", question: "widget props", context: { locale: "en" }, expect: { section: "section:components/widget#props", source: "other.ts" } },
+  ] }, search)
+  assert.equal(failing.status, "fail")
+  assert.deepEqual(failing.questions.map(question => [question.id, question.hit, question.cited]), [["miss", false, undefined], ["wrong-source", true, false]])
+  assert.equal(evaluateRetrieval({ schemaVersion: 1, minimumRecall: 0.5, questions: [
+    { id: "hit", question: "panels", expect: { section: "section:components/panel#overview" } },
+    { id: "miss", question: "unrelated", expect: { section: "section:components/panel#props" } },
+  ] }, search).status, "pass", "minimumRecall is the gate")
+})

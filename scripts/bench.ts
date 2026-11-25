@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks"
 import { readdir, readFile, stat } from "node:fs/promises"
 import { createHash } from "node:crypto"
-import { buildSemanticIndex, canonicalJson, createCompiler, encodeSemanticShards, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { buildSearchIndex, buildSemanticIndex, canonicalJson, createCompiler, createSearch, encodeSemanticShards, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
 import { analyzeImpact, buildSourceIndex, createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
@@ -50,6 +50,12 @@ const sourceIndex = await time(`source index: ${count} pages`, async () => build
 const impactReport = await time(`impact of a shared template change: ${count} pages`, async () =>
   analyzeImpact({ changes: [{ path: "bench.ts", change: "modified" }], sources: sourceIndex, semantic }))()
 console.log(JSON.stringify({ impactDocuments: impactReport.documents.length, dependenciesBytes: Buffer.byteLength(JSON.stringify(sourceIndex)) }))
+const searchIndex = await time(`search index: ${count} pages`, async () => buildSearchIndex(docs))()
+const searcher = createSearch(searchIndex)
+await time("100 search queries", async () => {
+  for (let index = 0; index < 100; index++) searcher.query(`component ${index} configure props`, { limit: 5 })
+})()
+console.log(JSON.stringify({ searchEntries: searchIndex.entries.length, searchBytes: Buffer.byteLength(canonicalJson(searchIndex)) }))
 const manifest = createManifest(docs, "bench")
 const first = docs[0]!
 const reader = createReader(manifest, async () => "## Props\n\n| Option | Default |\n| --- | --- |\n| open | false |\n")

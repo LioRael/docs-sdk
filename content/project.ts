@@ -5,7 +5,7 @@ import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 const disclosure = {
   source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
   summary: "Reveal supplemental content with a native disclosure control.",
-  accessibility: "The browser exposes the expanded state of the summary. Enter and Space toggle it while it has focus.",
+  accessibility: "Keyboard users open and close it with Enter or Space while the summary has focus. The browser exposes the expanded state of the summary.",
 }
 const releaseTemplate = defineTemplate<{ summary: string; changes: string }>({
   id: "release-note", source: "content/project.ts",
