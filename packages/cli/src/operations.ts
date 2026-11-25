@@ -6,6 +6,7 @@ import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, ty
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { check } from "./check.js"
 import { impact } from "./impact.js"
+import { migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
 import { publish } from "./web.js"
@@ -161,6 +162,17 @@ export const operations = [
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
       return { dataset, ...evaluateRetrieval(parsed as RetrievalDataset, await searchIndex(root)) }
     },
+  }),
+  defineOperation({
+    id: "docs.migrate", version: 1,
+    summary: "Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["from"], additionalProperties: false, properties: {
+      from: { enum: ["fumadocs"], description: "The system to migrate from." },
+      source: { ...text, description: "Project-relative content folder. Default content/docs." },
+      scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs, which keeps /docs URLs." } } },
+    output: { type: "object", required: ["from", "summary", "pages", "redirects", "diagnostics"] },
+    run: ({ source, scope }: { from: "fumadocs"; source?: string; scope?: string }, { root }: Host) => migrateFumadocs(root, { source, scope }),
   }),
   defineOperation({
     id: "docs.impact", version: 1,

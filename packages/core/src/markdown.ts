@@ -36,6 +36,39 @@ function projectMdx(node: Node, source: string, section?: string): Node {
   return node
 }
 
+export interface MdxConstruct {
+  kind: "jsx" | "esm" | "expression"
+  /** Element name for JSX; the first line of code for imports, exports and expressions. */
+  name: string
+  line?: number
+  /** Whether compilation can project it to every target today. */
+  supported: boolean
+}
+
+/**
+ * List the MDX constructs in a document without compiling it, using the same rule as compilation: only an
+ * attribute-free `<Callout>` block projects today. `lineOffset` accounts for lines a caller removed, such as
+ * frontmatter, so lines point into the original file.
+ */
+export function inspectMdx(text: string, options: { lineOffset?: number } = {}): MdxConstruct[] {
+  const constructs: MdxConstruct[] = []
+  const offset = options.lineOffset ?? 0
+  function visit(node: { type: string; name?: string | null; value?: string; attributes?: unknown[]; children?: unknown;
+    position?: { start: { line: number } } }) {
+    const line = node.position ? node.position.start.line + offset : undefined
+    if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
+      constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
+        supported: node.type === "mdxJsxFlowElement" && node.name === "Callout" && (node.attributes?.length ?? 0) === 0 })
+    } else if (node.type === "mdxjsEsm" || node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
+      constructs.push({ kind: node.type === "mdxjsEsm" ? "esm" : "expression", name: (node.value ?? "").trim().split("\n")[0]!.slice(0, 80),
+        line, supported: false })
+    }
+    if (Array.isArray(node.children)) node.children.forEach(visit)
+  }
+  visit(mdx.parse(text) as never)
+  return constructs
+}
+
 export type ResolveLink = (source: string, url: string) => string
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
   const isMdx = source.endsWith(".mdx")
