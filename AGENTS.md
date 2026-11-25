@@ -34,7 +34,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 
 ## CLI
 
-`bun run docs <command>` (`packages/cli/src/cli.ts`): `build`, `validate`, `inspect <binding>`, `plan <request-json>`, `apply <planId>`, `read <identity-json> [section]`, `entity <id> [context-json]`, `trace <id> [context-json]`, `impact`, `check [--changed]`, `search <query> [context-json]`, `eval [dataset]`, `operations`, `op <id> [input-json] [--allow read|read,write]`, `mcp [--allow read|read,write]`; every command accepts `--root <dir>`. Each command is an operation in `packages/cli/src/operations.ts`; add new commands there, with input and output schemas, effect and changed state, rather than in `cli.ts`. The README shows the inspect → plan → apply → build edit loop and semantic queries.
+`bun run docs <command>` (`packages/cli/src/cli.ts`): `build`, `validate`, `inspect <binding>`, `plan <request-json>`, `apply <planId>`, `read <identity-json> [section]`, `entity <id> [context-json]`, `trace <id> [context-json]`, `impact`, `check [--changed]`, `search <query> [context-json]`, `eval [dataset]`, `operations`, `op <id> [input-json] [--allow read|read,write]`, `mcp [--allow read|read,write]`, `guide`; every command accepts `--root <dir>`. After changing an operation, run `bun run guide` to regenerate `packages/cli/llms.txt`; `tests/guide.test.ts` fails on drift. Each command is an operation in `packages/cli/src/operations.ts`; add new commands there, with input and output schemas, effect and changed state, rather than in `cli.ts`. The README shows the inspect → plan → apply → build edit loop and semantic queries.
 
 ## Architecture
 

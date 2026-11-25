@@ -160,6 +160,10 @@ bun run docs op semantic.trace '{"id":"section:components/disclosure#props","con
 
 `docs operations` lists the contracts for discovery. `docs op <id> <input-json>` returns an envelope with `status` (`ok`, `invalid`, `denied` or `error`), the `result`, structured `diagnostics` and a request digest. `--allow read` denies write operations, which a read-only agent should use. Input that breaks the schema returns field-level `DOCS_OPERATION_INPUT` diagnostics, and a result that breaks the output schema is reported rather than returned. Every request to an operation that changes state, including denied and rejected ones, is appended to `.docs-sdk/audit.jsonl`. The original commands (`docs build`, `docs plan`, …) run the same operations and print the result alone.
 
+### Agent guide
+
+`docs guide` prints a guide for agents generated from the operation registry: entity ID shapes, edition rules, workflows (answer a question, explain a fact, check a change, edit shared order, measure retrieval), permissions, and every operation with its MCP tool name, effect, changed state and input fields. `@docs-sdk-dev/cli` ships the same text as `llms.txt`, so an agent can read the guide that matches the installed version. A test fails if the shipped file differs from the generated guide; run `bun run guide` after changing operations.
+
 ### Connect an agent over MCP
 
 `docs mcp` serves the operations as Model Context Protocol tools on stdio. It implements the tools part of the protocol (`initialize`, `ping`, `tools/list`, `tools/call`) and negotiates protocol versions 2024-11-05 through 2025-11-25. Tool names replace dots with underscores (`semantic.trace` becomes `semantic_trace`). Each tool carries its operation's input schema, an output schema when the result is always an object, and annotations from its contract (`readOnlyHint`, `idempotentHint`).

@@ -12,3 +12,5 @@ Use `npm exec -- docs` to run the installed command. The standalone `read` opera
 Every command is an operation with a versioned contract. `docs operations` lists them, and `docs op <id> <input-json> [--allow read]` runs one and returns an envelope with status, result, diagnostics and a request digest. Use `execute(root, request, allow)` from this package to run the same operations from code. Requests to operations that change state are appended to `.docs-sdk/audit.jsonl`.
 
 `docs mcp` serves the same operations as Model Context Protocol tools over stdio, read-only unless started with `--allow read,write`. Every command accepts `--root <dir>` to name the project.
+
+`llms.txt` in this package is the agent guide for this version, generated from the operation registry. `docs guide` prints the same text.
