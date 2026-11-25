@@ -99,6 +99,22 @@ The index is split by subject, the entity ID without its type and `#` fragment, 
 
 In code, `createSemanticLoader(manifest.semantic, readText)` from `@docs-sdk-dev/core/reader` provides async `entity`, `resolve`, `relations` and `trace`, reading only the shards a query reaches; `loadAll()` reads every shard for full scans. `createSemanticReader(index)` offers the same queries synchronously over a complete in-memory index. Neither needs a build toolchain. Templates and presets connect generated content to entities with `derivedFrom` on a fragment, and providers contribute entities through an entry's `entities` field. Conflicting facts for one variant, relations to unknown entities and malformed IDs fail the build with `DOCS_ENTITY_CONFLICT`, `DOCS_RELATION_UNKNOWN` or `DOCS_ENTITY_INVALID_ID`.
 
+## Analyze the impact of a change
+
+Each build records the project snapshot it was made from in `manifest.snapshot` and writes `dependencies.json`, which maps every source file to the entity variants whose provenance names it. The host keeps the complete file map of the last local build in `.docs-sdk/snapshot.json`; published output does not list every project file.
+
+```sh
+bun run build
+# edit site/disclosure.tsx
+bun run docs impact
+```
+
+`impact` compares the project with that snapshot and follows `derivedFrom` and `contains` backwards from the changed files, matching edition contexts. A change to the Disclosure source reports both Disclosure editions and the sections, component, props and symbol it reaches. A change to the French note reports only the French props section. Every document lists the files that caused it.
+
+Changes the index cannot attribute are never reported as harmless. The lockfile and `package.json` (`toolchain`), `content/project.ts` (`project`) and any unattributed code or JSON file (`unknown-effect`) make the report `conservative` with `rebuild-all`. `site/style.css` (`projection`) changes rendered output only. Other unattributed files report `no-dependants`. The report explains what is stale; builds still rebuild the whole site.
+
+Rebuilding unchanged inputs reproduces the same build revision and manifest bytes.
+
 ## Verification
 
 ```sh
@@ -111,7 +127,7 @@ bun run test:browser
 bun run bench 1000
 ```
 
-The benchmark reports Core compile time, warm fragment-cache reorder time, semantic index build and query time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
+The benchmark reports Core compile time, warm fragment-cache reorder time, semantic index build, shard and query time, impact analysis time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
 
 ## Implementation scope
 

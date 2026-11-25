@@ -2,7 +2,7 @@ import { performance } from "node:perf_hooks"
 import { readdir, readFile, stat } from "node:fs/promises"
 import { createHash } from "node:crypto"
 import { buildSemanticIndex, canonicalJson, createCompiler, encodeSemanticShards, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
-import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, buildSourceIndex, createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
 const count = Number(process.argv[2] ?? 1000)
@@ -46,6 +46,10 @@ const shardBytes = shards.files.map(file => Buffer.byteLength(file.text))
 console.log(JSON.stringify({ semanticEntities: index.entities.length, semanticRelations: index.relations.length,
   expandedIndexBytes: Buffer.byteLength(canonicalJson(index)), shardFiles: shards.files.length,
   shardBytesTotal: shardBytes.reduce((total, size) => total + size, 0), largestShardBytes: Math.max(...shardBytes) }))
+const sourceIndex = await time(`source index: ${count} pages`, async () => buildSourceIndex(index))()
+const impactReport = await time(`impact of a shared template change: ${count} pages`, async () =>
+  analyzeImpact({ changes: [{ path: "bench.ts", change: "modified" }], sources: sourceIndex, semantic }))()
+console.log(JSON.stringify({ impactDocuments: impactReport.documents.length, dependenciesBytes: Buffer.byteLength(JSON.stringify(sourceIndex)) }))
 const manifest = createManifest(docs, "bench")
 const first = docs[0]!
 const reader = createReader(manifest, async () => "## Props\n\n| Option | Default |\n| --- | --- |\n| open | false |\n")
