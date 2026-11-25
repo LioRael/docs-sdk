@@ -1,0 +1,155 @@
+import { DocsError } from "./model.js"
+import { canonicalJson } from "./semantic.js"
+
+/**
+ * The JSON Schema subset operation contracts use. Validation covers exactly these keywords; anything else in a
+ * schema is documentation only.
+ */
+export interface JsonSchema {
+  type?: JsonType | JsonType[]
+  description?: string
+  properties?: Record<string, JsonSchema>
+  required?: readonly string[]
+  additionalProperties?: boolean | JsonSchema
+  items?: JsonSchema
+  enum?: readonly unknown[]
+  pattern?: string
+  minLength?: number
+}
+type JsonType = "object" | "array" | "string" | "number" | "integer" | "boolean" | "null"
+
+/** `read` never changes project sources or published output. `write` may, and must be allowed explicitly. */
+export type OperationEffect = "read" | "write"
+/** What state an operation changes. Host state is private bookkeeping such as saved plans. */
+export type OperationState = "sources" | "output" | "host-state"
+
+export interface Operation<Input = any, Output = any, Host = unknown> {
+  id: string
+  version: number
+  summary: string
+  effect: OperationEffect
+  changes: readonly OperationState[]
+  /** Repeating the same request cannot change state twice. */
+  idempotent: boolean
+  input: JsonSchema
+  output: JsonSchema
+  run(input: Input, host: Host): Promise<Output>
+}
+export const defineOperation = <Input, Output, Host>(operation: Operation<Input, Output, Host>) => operation
+
+export interface SchemaIssue { path: string; message: string }
+
+const typeOf = (value: unknown): JsonType => value === null ? "null" : Array.isArray(value) ? "array"
+  : Number.isInteger(value) ? "integer" : typeof value as JsonType
+
+export function validateSchema(schema: JsonSchema, value: unknown, path = "input"): SchemaIssue[] {
+  const issues: SchemaIssue[] = []
+  if (schema.type) {
+    const allowed = Array.isArray(schema.type) ? schema.type : [schema.type]
+    const actual = typeOf(value)
+    if (!allowed.includes(actual) && !(actual === "integer" && allowed.includes("number")))
+      return [{ path, message: `Expected ${allowed.join(" or ")}, got ${actual}.` }]
+  }
+  if (schema.enum && !schema.enum.some(item => canonicalJson(item) === canonicalJson(value)))
+    issues.push({ path, message: `Expected one of ${schema.enum.map(item => JSON.stringify(item)).join(", ")}.` })
+  if (typeof value === "string") {
+    if (schema.minLength !== undefined && value.length < schema.minLength)
+      issues.push({ path, message: `Expected at least ${schema.minLength} character${schema.minLength === 1 ? "" : "s"}.` })
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) issues.push({ path, message: `Expected to match ${schema.pattern}.` })
+  }
+  if (Array.isArray(value) && schema.items) value.forEach((item, index) => issues.push(...validateSchema(schema.items!, item, `${path}.${index}`)))
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>
+    for (const key of schema.required ?? []) if (!(key in record)) issues.push({ path: `${path}.${key}`, message: "Required." })
+    for (const [key, item] of Object.entries(record)) {
+      const property = schema.properties?.[key]
+      if (property) issues.push(...validateSchema(property, item, `${path}.${key}`))
+      else if (schema.additionalProperties === false) issues.push({ path: `${path}.${key}`, message: "Unknown field." })
+      else if (typeof schema.additionalProperties === "object") issues.push(...validateSchema(schema.additionalProperties, item, `${path}.${key}`))
+    }
+  }
+  return issues
+}
+
+export interface OperationRequest { operation: string; version?: number; input?: unknown }
+export interface Diagnostic { code: string; severity: "error"; message: string; [location: string]: unknown }
+
+/** The stable envelope every entry point (SDK, CLI, Agent tool) returns. Domain outcomes live in `result`. */
+export interface OperationResponse<Output = unknown> {
+  schemaVersion: 1
+  operation: string
+  version: number | null
+  effect: OperationEffect | null
+  status: "ok" | "invalid" | "denied" | "error"
+  result?: Output
+  diagnostics: Diagnostic[]
+  audit: { request: string; durationMs: number }
+}
+
+export interface AuditRecord {
+  operation: string
+  version: number
+  effect: OperationEffect
+  changes: readonly OperationState[]
+  request: string
+  status: OperationResponse["status"]
+  diagnostics: string[]
+}
+
+/** What an Agent or CLI needs to choose and call an operation, without its implementation. */
+export function describeOperations(registry: readonly Operation[]) {
+  return registry.map(({ run: _run, ...contract }) => contract)
+}
+
+/**
+ * Validate, authorize, run and record one operation. Failures become structured diagnostics in the envelope, never
+ * thrown errors, so every caller handles one shape. Operations that change state are reported to `onAudit` however
+ * the request ends.
+ */
+export async function executeOperation<Host>(registry: readonly Operation<any, any, Host>[], request: OperationRequest, options: {
+  host: Host
+  allow: readonly OperationEffect[]
+  digest: (text: string) => string
+  now?: () => number
+  onAudit?: (record: AuditRecord) => void | Promise<void>
+}): Promise<OperationResponse> {
+  const now = options.now ?? (() => performance.now())
+  const started = now()
+  const requestDigest = options.digest(canonicalJson({ operation: request?.operation, version: request?.version, input: request?.input ?? {} }))
+  const operation = registry.find(item => item.id === request?.operation)
+  const respond = (status: OperationResponse["status"], diagnostics: Diagnostic[], result?: unknown): OperationResponse => ({
+    schemaVersion: 1, operation: String(request?.operation), version: operation?.version ?? null, effect: operation?.effect ?? null,
+    status, ...(result === undefined ? {} : { result }), diagnostics, audit: { request: requestDigest, durationMs: Number((now() - started).toFixed(2)) },
+  })
+  const error = (code: string, message: string, extra: Record<string, unknown> = {}): Diagnostic =>
+    ({ code, severity: "error", message, ...extra })
+
+  if (!operation) return respond("invalid", [error("DOCS_OPERATION_UNKNOWN", `Unknown operation ${String(request?.operation)}.`,
+    { available: registry.map(item => item.id) })])
+  // State-changing operations are recorded however they end, including denied and rejected requests.
+  const finish = async (response: OperationResponse) => {
+    if (operation.changes.length && options.onAudit) await options.onAudit({ operation: operation.id, version: operation.version,
+      effect: operation.effect, changes: operation.changes, request: requestDigest, status: response.status,
+      diagnostics: response.diagnostics.map(item => item.code) })
+    return response
+  }
+  if (request.version !== undefined && request.version !== operation.version)
+    return finish(respond("invalid", [error("DOCS_OPERATION_VERSION", `${operation.id} is version ${operation.version}, not ${request.version}.`)]))
+  if (!options.allow.includes(operation.effect))
+    return finish(respond("denied", [error("DOCS_OPERATION_DENIED", `${operation.id} has effect ${operation.effect}, which this caller does not allow.`)]))
+  const issues = validateSchema(operation.input, request.input ?? {})
+  if (issues.length) return finish(respond("invalid", issues.map(issue => error("DOCS_OPERATION_INPUT", issue.message, { field: issue.path }))))
+
+  let response: OperationResponse
+  try {
+    const result = await operation.run(request.input ?? {}, options.host)
+    const problems = validateSchema(operation.output, result, "result")
+    response = problems.length
+      ? respond("error", problems.map(issue => error("DOCS_OPERATION_OUTPUT", `Result breaks the ${operation.id} contract: ${issue.message}`, { field: issue.path })))
+      : respond("ok", [], result)
+  } catch (cause) {
+    response = respond("error", [cause instanceof DocsError ? cause.diagnostic() as Diagnostic
+      : error("DOCS_OPERATION_FAILED", cause instanceof Error ? cause.message : String(cause))])
+  }
+  return finish(response)
+}
