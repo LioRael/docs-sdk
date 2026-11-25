@@ -1,7 +1,8 @@
 import { performance } from "node:perf_hooks"
 import { readdir, readFile, stat } from "node:fs/promises"
-import { createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/core/reader"
+import { createHash } from "node:crypto"
+import { buildSemanticIndex, createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
 const count = Number(process.argv[2] ?? 1000)
@@ -30,6 +31,18 @@ const docs = await time(`cold compile: ${count} pages`, () =>
   compiler.collection(collection, entries, { definitionRevision: "bench" }))()
 await time(`shared reorder with warm fragment cache: ${count} pages`, () =>
   compiler.collection(collection, entries, { definitionRevision: "bench", config: { order: ["props", "overview"] } }))()
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const { index } = await time(`semantic index: ${count} pages`, async () => buildSemanticIndex(docs, { digest }))()
+const semantic = createSemanticReader(index)
+await time("resolve 1000 entities and their contains relations", async () => {
+  for (let index = 0; index < 1000; index++) {
+    const id = `document:components/component-${index % count}`
+    semantic.resolve(id)
+    semantic.relations(id, { type: "contains" })
+  }
+})()
+console.log(JSON.stringify({ semanticEntities: index.entities.length, semanticRelations: index.relations.length,
+  semanticBytes: Buffer.byteLength(JSON.stringify(index)) }))
 const manifest = createManifest(docs, "bench")
 const first = docs[0]!
 const reader = createReader(manifest, async () => "## Props\n\n| Option | Default |\n| --- | --- |\n| open | false |\n")

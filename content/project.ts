@@ -16,7 +16,7 @@ const releaseTemplate = defineTemplate<{ summary: string; changes: string }>({
 })
 export function collections(read: ReadSource) {
   const components = componentReference({
-    id: "components", scope: "components", templateConfig: "content/templates/components.json",
+    id: "components", scope: "components", templateConfig: "content/templates/components.json", source: "content/project.ts",
     entries: [
       { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data: disclosure },
       { id: "disclosure", title: "Disclosure (français)", dimensions: { version: "v1", locale: "fr" },

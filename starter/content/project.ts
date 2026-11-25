@@ -8,6 +8,7 @@ export function collections(read: ReadSource) {
       id: "components",
       scope: "components",
       templateConfig: "content/templates/components.json",
+      source: "content/project.ts",
       entries: [
         { id: "disclosure", title: "Disclosure", data: {
           source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
