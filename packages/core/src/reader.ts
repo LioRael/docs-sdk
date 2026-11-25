@@ -26,6 +26,8 @@ export interface Manifest {
   snapshot?: { schemaVersion: 1; revision: string; toolchain?: string; roles: Record<string, SourceRole> }
   /** Added in M3. Source path → dependent entity variants, for impact analysis. */
   dependencies?: { path: string; revision: string }
+  /** Added in M4. Section-edition search index, ranked with BM25 by `createSearch`. */
+  search?: { path: string; revision: string; entries: number }
   /** Added in M3. Documentation contract results for this build. */
   contracts?: { path: string; status: "pass" | "fail"; errors: number; warnings: number; waived: number }
 }
@@ -218,3 +220,4 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
 export * from "./navigation.js"
 export * from "./impact.js"
 export * from "./contracts.js"
+export * from "./search.js"

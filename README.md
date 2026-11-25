@@ -99,6 +99,12 @@ The index is split by subject, the entity ID without its type and `#` fragment, 
 
 In code, `createSemanticLoader(manifest.semantic, readText)` from `@docs-sdk-dev/core/reader` provides async `entity`, `resolve`, `relations` and `trace`, reading only the shards a query reaches; `loadAll()` reads every shard for full scans. `createSemanticReader(index)` offers the same queries synchronously over a complete in-memory index. Neither needs a build toolchain. Templates and presets connect generated content to entities with `derivedFrom` on a fragment, and providers contribute entities through an entry's `entities` field. Conflicting facts for one variant, relations to unknown entities and malformed IDs fail the build with `DOCS_ENTITY_CONFLICT`, `DOCS_RELATION_UNKNOWN` or `DOCS_ENTITY_INVALID_ID`.
 
+## Search and retrieval evaluation
+
+Each build writes `search.json`, a BM25 index over section editions, and `manifest.search` points to it. `docs search <query> [context-json]` (operation `docs.search`, MCP tool `docs_search`) returns ranked sections with their section and document IDs, route, snippet and sources, so an agent can go from a question to `docs_read` or `semantic_trace`. A context filters editions: a French question never gets an English page, and pages without editions always match. Tokens cover every script and split camelCase. Query words of four or more letters also match longer indexed words at half weight ("install" finds "Installation"); there is no language-specific stemming, so ask in the language of the edition.
+
+`content/evals/retrieval.json` holds questions with the section that answers each one and, optionally, the source that section must cite. `docs eval` reports recall@k, mean reciprocal rank and citation correctness, and fails when recall falls below `minimumRecall` or a citation is wrong. Checks are deterministic; no model scores answers. CI runs it after the build. The sample set has ten questions in English and French; recall is 1.0 and MRR 0.9 at k = 3. Its first run failed on "Can the disclosure be opened with the keyboard?" because the accessibility text never said "keyboard", a documentation gap that was fixed in the content.
+
 ## Analyze the impact of a change
 
 Each build records the project snapshot it was made from in `manifest.snapshot` and writes `dependencies.json`, which maps every source file to the entity variants whose provenance names it. The host keeps the complete file map of the last local build in `.docs-sdk/snapshot.json`; published output does not list every project file.

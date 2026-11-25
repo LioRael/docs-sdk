@@ -68,7 +68,8 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
           serverInfo: { name: "docs-sdk", title: "Docs SDK", version },
           instructions: "Docs SDK operations for this project. Entity IDs: document:<scope>/<id>, section:<scope>/<id>#<section>, "
             + "component:<scope>/<id>, prop:<scope>/<id>#<name>, symbol:<file>#<export>, example:<file>. Contexts such as "
-            + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. semantic_trace returns the facts (data) and sources of everything "
+            + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. Start with docs_search when you do not know an ID: "
+            + "it ranks sections for a question and returns their section and document IDs. semantic_trace returns the facts (data) and sources of everything "
             + "an entity is built from in one call; semantic_entity resolves one entity and lists its relations; docs_read returns "
             + "Markdown for document:<scope>/<id> as {scope, id}. docs_impact explains what a change affects; contracts_check runs "
             + "documentation contracts. Results quote their sources; prefer them over guessing."

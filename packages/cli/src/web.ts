@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { buildSearchIndex, buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   type ContractConfig, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
@@ -56,6 +56,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const dependencies = canonicalJson(buildSourceIndex(index))
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", status: report.status, ...report.summary }
+  const search = buildSearchIndex(documents)
+  const searchText = canonicalJson(search)
+  manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, roles: { ...sourceRoles },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
   async function write(file: string, contents: string) {
@@ -86,6 +89,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("dependencies.json", dependencies + "\n")
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
+  await write("search.json", searchText + "\n")
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))

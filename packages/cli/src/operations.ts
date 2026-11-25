@@ -1,8 +1,9 @@
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
-import { resolve } from "node:path"
-import { defineOperation, DocsError, executeOperation, type AuditRecord, type Context, type Identity, type JsonSchema,
+import { isAbsolute, relative, resolve } from "node:path"
+import { defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
+import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
+  type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { check } from "./check.js"
 import { impact } from "./impact.js"
 import { capture, digest, loadProject, project } from "./project.js"
@@ -29,6 +30,19 @@ async function semantic(root: string) {
     throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
   return createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"))
 }
+
+async function searchIndex(root: string) {
+  const { directory, manifest } = await published(root)
+  if (!manifest.search) throw new DocsError("DOCS_SEARCH_MISSING", "This build has no search index. Rebuild with this version.")
+  return createSearch(JSON.parse(await readFile(resolve(directory, manifest.search.path), "utf8")) as SearchIndex)
+}
+
+const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {
+  schemaVersion: { enum: [1] }, k: { type: "integer" }, minimumRecall: { type: "number" },
+  questions: { type: "array", items: { type: "object", required: ["id", "question", "expect"], additionalProperties: false, properties: {
+    id: text, question: text, context,
+    expect: { type: "object", required: ["section"], additionalProperties: false, properties: {
+      section: { type: ["string", "array"], items: text }, source: text } } } } } } }
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and Agent tool adapters share this list. */
 export const operations = [
@@ -114,6 +128,38 @@ export const operations = [
     async run({ id, context = {} }: { id: string; context?: Context }, { root }: Host) {
       const reader = await semantic(root)
       return { id, ...await reader.trace(id, context), shardsRead: reader.loaded().length }
+    },
+  }),
+  defineOperation({
+    id: "docs.search", version: 1,
+    summary: "Find the sections that answer a question, ranked by BM25, in the editions the context allows. Use it when you do not know an entity ID; results include section and document IDs for docs_read and semantic_trace.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["query"], additionalProperties: false, properties: {
+      query: { ...text, description: "Words to look for, in any language the documentation uses." },
+      context: { ...context, description: "Edition, such as { \"locale\": \"fr\" }. Pages without editions always match." },
+      limit: { type: "integer", description: "Maximum results, 1 to 20. Default 5." } } },
+    output: { type: "object", required: ["query", "results"] },
+    async run({ query, context, limit }: { query: string; context?: Context; limit?: number }, { root }: Host) {
+      if (limit !== undefined && (limit < 1 || limit > 20)) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
+      return (await searchIndex(root)).query(query, { context, limit })
+    },
+  }),
+  defineOperation({
+    id: "docs.eval", version: 1,
+    summary: "Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, properties: {
+      dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." } } },
+    output: { type: "object", required: ["status", "recall", "mrr", "questions"] },
+    async run({ dataset = "content/evals/retrieval.json" }: { dataset?: string }, { root }: Host) {
+      const path = resolve(root, dataset)
+      const local = relative(resolve(root), path)
+      if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
+      const text = await readFile(path, "utf8").catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
+      const parsed: unknown = JSON.parse(text)
+      const issues = validateSchema(datasetSchema, parsed, "dataset")
+      if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
+      return { dataset, ...evaluateRetrieval(parsed as RetrievalDataset, await searchIndex(root)) }
     },
   }),
   defineOperation({
