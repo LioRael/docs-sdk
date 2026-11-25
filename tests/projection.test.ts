@@ -1,0 +1,54 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { buildSemanticIndex, createCompiler, createManifest, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
+import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const files: Record<string, string> = {
+  "notes/raw.md": "Intro.\n\n<details><summary>More</summary>Hidden text</details>\n\nLine one<br>line two.\n",
+  "notes/plain.md": "Only **Markdown** here.\n",
+}
+const read = async (path: string) => ({ text: files[path]!, revision: digest(files[path]!) })
+const template = defineTemplate<{ note: string }>({ id: "t", source: "t.ts", sections: [
+  { id: "overview", build: ({ data }) => ({ file: data.note }) },
+  { id: "preview", title: "Preview", build: () => ({ ...markdown("Try it."), example: { id: "Widget", source: "examples/widget.tsx" } }) },
+] })
+const collection = defineCollection({ id: "c", scope: "guide", template, load: () => [] })
+const compile = (note: string) => createCompiler(read).collection(collection, [{ id: "page", title: "Page", data: { note } }], { definitionRevision: "d" })
+
+test("raw HTML is reported as a web loss with its line, and inline HTML counts too", async () => {
+  const [document] = await compile("notes/raw.md")
+  const artifact = document!.sections[0]!.artifacts[0]!
+  assert.doesNotMatch(artifact.html, /Hidden text/, "the sanitizer still removes it from web output")
+  assert.match(artifact.markdown, /Hidden text/, "Markdown keeps it")
+  assert.deepEqual(artifact.losses!.map(loss => [loss.target, loss.kind, loss.severity, loss.source, loss.line]), [
+    ["web", "raw-html", "warning", "notes/raw.md", 3],
+    ["web", "raw-html", "warning", "notes/raw.md", 5],
+  ], "the details block and the inline <br>")
+})
+
+test("interactive examples are an info loss for Markdown, and the manifest lists losses per section", async () => {
+  const [document] = await compile("notes/plain.md")
+  assert.equal(document!.sections[0]!.artifacts[0]!.losses, undefined, "plain Markdown loses nothing")
+  const manifest = createManifest([document!], "b")
+  assert.deepEqual(manifest.documents[0]!.losses!.map(loss => [loss.section, loss.target, loss.kind, loss.severity, loss.source]),
+    [["preview", "markdown", "interactive-example", "info", "examples/widget.tsx"]])
+})
+
+test("projection-complete flags warnings with their location, ignores deliberate reductions, and is configurable", async () => {
+  const check = async (note: string, config = {}) => {
+    const { index } = buildSemanticIndex(await compile(note), { digest })
+    return checkContracts(index, createSemanticReader(index), { config })
+  }
+  assert.equal((await check("notes/plain.md")).findings.length, 0, "an interactive example is not a finding")
+  const lossy = await check("notes/raw.md")
+  assert.deepEqual(lossy.findings.map(finding => [finding.contract, finding.severity, finding.entity]),
+    [["projection-complete", "warning", "section:guide/page#overview"]])
+  assert.match(lossy.findings[0]!.message, /^web at notes\/raw\.md:3: Raw HTML "<details>/)
+  assert.equal(lossy.status, "pass", "a warning does not fail")
+  assert.equal((await check("notes/raw.md", { "projection-complete": { severity: "error" } })).status, "fail")
+  const waived = await check("notes/raw.md", { "projection-complete": { exceptions: [
+    { entity: "section:guide/page#overview", reason: "Legacy note; the details block is decorative." }] } })
+  assert.deepEqual([waived.status, waived.summary.waived], ["pass", 1])
+})

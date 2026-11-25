@@ -44,7 +44,12 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   if (isMdx) {
     tree.children = tree.children.map(node => projectMdx(node, source, section))
   }
-  function visit(node: { type: string; url?: string; children?: unknown }) {
+  // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
+  const losses: { target: "web"; kind: "raw-html"; severity: "warning"; line?: number; message: string }[] = []
+  function visit(node: { type: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
+    if (node.type === "html" && node.value?.trim()) losses.push({ target: "web", kind: "raw-html", severity: "warning",
+      line: node.position?.start.line,
+      message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
     if (resolveLink && node.url !== undefined) {
       const next = resolveLink(source, node.url)
       if (next !== node.url) {
@@ -64,5 +69,6 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   return {
     markdown: (changed ? parser.stringify(tree) : text).trim(),
     html: String(html.stringify(html.runSync(tree))),
+    losses,
   }
 }

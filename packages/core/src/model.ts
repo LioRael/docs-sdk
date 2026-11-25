@@ -76,10 +76,24 @@ export interface Collection<Data> {
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
 }
 
+/**
+ * Something a projection target cannot express. `warning` means readers of that target lose content; `info` means a
+ * deliberate reduction, such as an interactive example shown as text in Markdown.
+ */
+export interface ProjectionLoss {
+  target: "web" | "markdown"
+  kind: "raw-html" | "interactive-example"
+  severity: "warning" | "info"
+  source: string
+  line?: number
+  message: string
+}
+
 export interface Artifact {
   markdown: string
   html: string
   provenance: Provenance[]
+  losses?: ProjectionLoss[]
   example?: Fragment["example"]
   derivedFrom?: readonly string[]
 }

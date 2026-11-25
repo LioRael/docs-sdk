@@ -137,6 +137,10 @@ Rebuilding unchanged inputs reproduces the same build revision and manifest byte
 
 Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and contracts work as they do for components: editing the spec reports the API pages built from it. Semantic impact reports exactly the operations whose facts changed; file attribution (`--files`) marks every operation in an edited spec. Operations need an `operationId`, since it is the stable identity. Only local `#/components/schemas/...` references are resolved, and YAML is not supported yet; both are reported as diagnostics rather than guessed.
 
+## Projection completeness
+
+Every build records what each target could not express, instead of losing it silently. Raw HTML in Markdown content (`<details>`, an inline `<br>`) stays in the Markdown output but the web sanitizer removes it, so it is a `warning` loss for `web` with its source line. An interactive example appears in Markdown as its description and source only, an `info` loss for `markdown`. Losses appear in the section's semantic data, in each manifest document entry (`losses`, with the section) and, for warnings, as `projection-complete` contract findings, so the usual severities, reasoned exceptions and `check --changed` apply. The sample site has three `info` losses (its interactive previews) and no warnings.
+
 ## Documentation contracts
 
 Contracts are checkable promises about the documentation, evaluated against the semantic model. Each finding names the rule, the entity variant and the source evidence (file, revision and line).
@@ -148,6 +152,7 @@ Contracts are checkable promises about the documentation, evaluated against the 
 | `prop-has-description` | The prop has a JSDoc description | warning |
 | `api-documented` | A section is derived from the API operation | error |
 | `field-has-description` | The API schema field has a description | warning |
+| `projection-complete` | Every target can express the section's content | warning |
 
 Export `contracts` from `content/project.ts` to change a severity (`error`, `warning` or `off`) or add exceptions. An exception names an entity or variant and requires a reason; one that waives nothing is reported so it can be removed. This project raises `prop-has-description` to an error.
 
