@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  type ContractConfig, DocsError, documentMarkdown, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
+  brokenLinks, type ContractConfig, DocsError, documentMarkdown, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
@@ -53,12 +53,28 @@ export function sitemap(url: string, documents: readonly Document[]) {
     "</urlset>", ""].join("\n")
 }
 
+/**
+ * Checks that depend on the whole site rather than one document: redirects against the published routes, and every
+ * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
+ */
+export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = []) {
+  const redirects = resolveRedirects(declared, documents.map(document => document.route))
+  const broken = brokenLinks(documents, redirects)
+  if (broken.length) {
+    const [first] = broken
+    const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
+    throw new DocsError("DOCS_LINK_BROKEN", `${first!.url} is not a page, redirect or published file of this site. `
+      + `Link to the page's current route, or add a redirect for the old URL.${more}`, { source: first!.source, line: first!.line, document: first!.document })
+  }
+  return redirects
+}
+
 export interface OutputOptions { snapshot?: Snapshot; contracts?: ContractConfig; site?: { url: string }; redirects?: readonly Redirect[] }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
   { snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
-  const redirects = resolveRedirects(declared, documents.map(document => document.route))
+  const redirects = checkSite(documents, declared)
   if (redirects.length) manifest.redirects = redirects
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {

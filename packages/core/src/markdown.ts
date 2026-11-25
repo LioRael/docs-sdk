@@ -195,6 +195,8 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 }
 
 export type ResolveLink = (source: string, url: string) => string
+/** A site-absolute link or image in compiled Markdown, after relative links are resolved to routes. */
+export interface SiteLink { url: string; line?: number; image?: true }
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
   const isMdx = source.endsWith(".mdx")
   const tree = (isMdx ? mdx : parser).parse(text)
@@ -204,6 +206,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   }
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const losses: { target: "web"; kind: "raw-html"; severity: "warning"; line?: number; message: string }[] = []
+  const links: SiteLink[] = []
   function visit(node: { type: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
     if (node.type === "html" && node.value?.trim()) losses.push({ target: "web", kind: "raw-html", severity: "warning",
       line: node.position?.start.line,
@@ -215,6 +218,8 @@ export function compileMarkdown(text: string, source: string, section?: string, 
         changed = true
       }
     }
+    if (node.url?.startsWith("/") && !node.url.startsWith("//"))
+      links.push({ url: node.url, ...(node.position ? { line: node.position.start.line } : {}), ...(node.type === "image" ? { image: true } : {}) })
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
   for (const node of tree.children) {
@@ -228,5 +233,6 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     markdown: (changed ? parser.stringify(tree) : text).trim(),
     html: String(html.stringify(html.runSync(tree))),
     losses,
+    ...(links.length ? { links } : {}),
   }
 }

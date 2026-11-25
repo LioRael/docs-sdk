@@ -84,3 +84,29 @@ export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">,
   return [...new Set([...before.documents.map(document => document.route), ...(before.redirects ?? []).map(redirect => redirect.from)])]
     .filter(route => !served.has(route)).sort()
 }
+
+export interface BrokenLink { url: string; document: string; source: string; line?: number }
+
+/**
+ * Site-absolute links that point at nothing the build publishes. A page link (a path ending in `/` or without a file
+ * extension) must be a page route or a redirect; a link into the published Markdown (`/content/...`) must name a
+ * published file. Other files (images, downloads, `/robots.txt`) belong to the host and are not checked. Fragments and
+ * queries are ignored.
+ */
+export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = []): BrokenLink[] {
+  const pages = new Set([...documents.map(document => document.route), ...redirects.map(redirect => redirect.from)])
+  const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
+    ...document.sections.map(section => `/content${document.route}sections/${section.id}.md`)]))
+  const broken: BrokenLink[] = []
+  for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts) {
+    for (const link of artifact.links ?? []) {
+      const path = decodeURI(link.url.split(/[?#]/, 1)[0]!)
+      const last = path.slice(path.lastIndexOf("/") + 1)
+      const ok = path.endsWith("/") || !last.includes(".") ? pages.has(path.endsWith("/") ? path : `${path}/`)
+        : !path.startsWith("/content/") || markdown.has(path)
+      if (!ok) broken.push({ url: link.url, document: document.key, source: artifact.provenance[0]?.source ?? document.key,
+        ...(link.line === undefined ? {} : { line: link.line }) })
+    }
+  }
+  return broken
+}
