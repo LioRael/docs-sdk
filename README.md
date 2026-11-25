@@ -117,9 +117,11 @@ bun run build
 bun run docs impact
 ```
 
-`impact` compares the project with that snapshot and follows `derivedFrom` and `contains` backwards from the changed files, matching edition contexts. A change to the Disclosure source reports both Disclosure editions and the sections, component, props and symbol it reaches. A change to the French note reports only the French props section. Every document lists the files that caused it.
+`impact --files` compares the project with that snapshot and follows `derivedFrom` and `contains` backwards from the changed files, matching edition contexts. A change to the Disclosure source reports both Disclosure editions and the sections, component, props and symbol it reaches. A change to the French note reports only the French props section. Every document lists the files that caused it.
 
-Changes the index cannot attribute are never reported as harmless. The lockfile and `package.json` (`toolchain`), `content/project.ts` (`project`) and any unattributed code or JSON file (`unknown-effect`) make the report `conservative` with `rebuild-all`. `site/style.css` (`projection`) changes rendered output only. Other unattributed files report `no-dependants`. The report explains what is stale; builds still rebuild the whole site.
+By default `impact` runs in semantic mode: it compiles the current project and compares it with the published semantic index fact by fact, using each variant's data rather than its revision (revisions include the whole file's revision). Editing one response description in an OpenAPI spec reports only that operation's Responses section and its `api` entity, where file attribution would mark every operation in the file. Changes the project definition causes indirectly, such as a helper it imports, are found the same way, and new facts are reported as `added`. A changed document title or route, or an added or removed page, sets `navigation` and recommends rebuilding all pages, since every page lists them. If the project does not compile, `impact` falls back to file attribution and says why. `docs impact --files` runs file attribution only.
+
+In file attribution, changes the index cannot attribute are never reported as harmless. The lockfile and `package.json` (`toolchain`), `content/project.ts` (`project`) and any unattributed code or JSON file (`unknown-effect`) make the report `conservative` with `rebuild-all`. `site/style.css` (`projection`) changes rendered output only. Other unattributed files report `no-dependants`. The report explains what is stale; builds still rebuild the whole site.
 
 Rebuilding unchanged inputs reproduces the same build revision and manifest bytes.
 
@@ -133,7 +135,7 @@ Rebuilding unchanged inputs reproduces the same build revision and manifest byte
 | Schema | `schema:reference/ComponentInput` | `contains` its fields in order |
 | Field | `field:reference/ComponentInput#deprecated` | |
 
-Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and contracts work as they do for components: editing the spec reports the API pages built from it. Impact is tracked per file, so any edit to one spec file marks every operation it defines; finer tracking by comparing entity revisions between builds is not implemented yet. Operations need an `operationId`, since it is the stable identity. Only local `#/components/schemas/...` references are resolved, and YAML is not supported yet; both are reported as diagnostics rather than guessed.
+Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and contracts work as they do for components: editing the spec reports the API pages built from it. Semantic impact reports exactly the operations whose facts changed; file attribution (`--files`) marks every operation in an edited spec. Operations need an `operationId`, since it is the stable identity. Only local `#/components/schemas/...` references are resolved, and YAML is not supported yet; both are reported as diagnostics rather than guessed.
 
 ## Documentation contracts
 

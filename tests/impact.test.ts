@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { buildSemanticIndex, createCompiler, type FileChange, type SourceRole } from "@docs-sdk-dev/core"
-import { analyzeImpact, buildSourceIndex, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, buildSourceIndex, createSemanticReader, diffSemanticIndexes } from "@docs-sdk-dev/core/reader"
 import { componentReference } from "../packages/solid/src/component-reference.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -74,4 +74,53 @@ test("unattributable changes are conservative, unrelated files report no dependa
   }
   const style = await analyze({ path: "site/style.css", change: "modified" })
   assert.deepEqual([style.coverage, style.recommendation, style.documents.length], ["complete", "rebuild-affected", 0])
+})
+
+test("the semantic diff reports only facts and sections whose content changed", async () => {
+  const edited = new Map<string, string>()
+  const readEdited = async (path: string) => {
+    const text = edited.get(path) ?? await readFile(path, "utf8")
+    return { text, revision: digest(text) }
+  }
+  const compile = async () => {
+    const editedCollection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [
+      { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data },
+      { id: "disclosure", title: "Disclosure (fr)", dimensions: { version: "v1", locale: "fr" }, data,
+        sections: { props: { before: { file: "content/notes/disclosure-fr.md" } } } },
+    ] }, readEdited)
+    const compiled = await createCompiler(readEdited).collection(editedCollection, await editedCollection.load(), { definitionRevision: "d" })
+    return buildSemanticIndex(compiled, { digest }).index
+  }
+  const before = await compile()
+  const source = await readFile("site/disclosure.tsx", "utf8")
+  edited.set("site/disclosure.tsx", source.replace("Whether the disclosure starts expanded.", "Whether the disclosure is open at first."))
+  const diff = diffSemanticIndexes(before, await compile(), ["site/disclosure.tsx"])
+  // The Source section quotes the file's revision, so any edit to the file genuinely changes it.
+  const touched = [{ id: "props", change: "modified" }, { id: "source", change: "modified" }]
+  assert.deepEqual(diff.documents.map(document => [document.variant, document.sections]), [
+    ["document:components/disclosure@locale=en,version=v1", touched],
+    ["document:components/disclosure@locale=fr,version=v1", touched],
+  ], "a prop description changes the props tables, not the overview, usage or accessibility")
+  assert.deepEqual(diff.entities, { prop: [{ variant: "prop:components/disclosure#defaultOpen@version=v1", change: "modified",
+    causes: ["site/disclosure.tsx"] }] })
+  assert.equal(diff.navigation, false)
+  assert.deepEqual(diff.documents[0]!.causes, ["site/disclosure.tsx"])
+
+  edited.set("site/disclosure.tsx", source.replace("defaultOpen?: boolean", "defaultOpen?: boolean\n  /** Called on toggle. */\n  onToggle?: () => void"))
+  const added = diffSemanticIndexes(before, await compile(), ["site/disclosure.tsx"])
+  assert.deepEqual(added.entities.prop, [{ variant: "prop:components/disclosure#onToggle@version=v1", change: "added", causes: ["site/disclosure.tsx"] }])
+})
+
+test("a renamed or added document changes navigation", () => {
+  const index = (title: string, extra = false) => ({ schemaVersion: 1 as const, relations: [], entities: [
+    { id: "document:guide/a", type: "document", variants: [{ variantId: "document:guide/a", context: {}, revision: "r",
+      data: { title, route: "/guide/a/" }, provenance: [{ source: "content/project.ts" }] }] },
+    ...extra ? [{ id: "document:guide/b", type: "document", variants: [{ variantId: "document:guide/b", context: {}, revision: "r",
+      data: { title: "B", route: "/guide/b/" }, provenance: [] }] }] : [],
+  ] })
+  assert.equal(diffSemanticIndexes(index("A"), index("A")).documents.length, 0)
+  const renamed = diffSemanticIndexes(index("A"), index("Alpha"), ["content/project.ts"])
+  assert.deepEqual([renamed.navigation, renamed.documents[0]!.change, renamed.documents[0]!.causes], [true, "modified", ["content/project.ts"]])
+  const grown = diffSemanticIndexes(index("A"), index("A", true))
+  assert.deepEqual([grown.navigation, grown.documents.map(document => [document.variant, document.change])], [true, [["document:guide/b", "added"]]])
 })

@@ -82,15 +82,21 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     await writeFile(component, (await readFile(component, "utf8")).replace("defaultOpen?: boolean",
       "defaultOpen?: boolean\n  /** Called when the disclosure opens or closes. */\n  onToggle?: (open: boolean) => void"))
     const report = await impact(fixture)
-    assert.deepEqual([report.coverage, report.recommendation], ["complete", "rebuild-affected"])
+    assert.deepEqual([report.mode, report.coverage, report.recommendation], ["semantic", "complete", "rebuild-affected"])
     assert.deepEqual(report.changes.map(change => [change.path, change.attribution]), [["site/disclosure.tsx", "dependants"]])
-    assert.deepEqual(report.documents.map(document => document.route),
-      ["/components/edition/locale=en/version=v1/disclosure/", "/components/edition/locale=fr/version=v1/disclosure/"])
-    assert.ok(report.shardsRead <= 3, `impact read ${report.shardsRead} shards`)
+    assert.ok(report.mode === "semantic")
+    assert.deepEqual(report.documents.map(document => [document.route, document.sections.map(section => section.id)]), [
+      ["/components/edition/locale=en/version=v1/disclosure/", ["props"]],
+      ["/components/edition/locale=fr/version=v1/disclosure/", ["props"]]], "only the props sections show the new prop")
+    assert.deepEqual(report.mode === "semantic" && report.entities.prop!.map(entity => [entity.variant, entity.change]),
+      [["prop:components/disclosure#onToggle@version=v1", "added"]])
+    const byFile = await impact(fixture, { mode: "files" })
+    assert.ok(byFile.mode === "files" && byFile.shardsRead <= 3, `file impact read ${byFile.shardsRead} shards`)
+    assert.ok(byFile.documents[0]!.sections.length > 1, "file attribution marks every section built from the file")
 
     const changed = await check(fixture, { changed: true })
-    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 6],
-      "Disclosure's component by two rules and its four props by one; Callout is skipped")
+    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 1],
+      "only the new prop changed; the component and the other props did not, and Callout is skipped")
     await writeFile(component, (await readFile(component, "utf8")).replace("  /** Called when the disclosure opens or closes. */\n", ""))
     const failing = await check(fixture, { changed: true })
     assert.equal(failing.status, "fail")
