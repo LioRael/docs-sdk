@@ -4,7 +4,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { createCompiler, DocsError, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { Collection, ReadSource, Template } from "@docs-sdk-dev/core"
+import type { Collection, ContractConfig, ReadSource, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
@@ -57,6 +57,8 @@ type ProjectDefinition = {
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
   }>;
   pages: readonly Parameters<Compilation["page"]>[0][];
+  /** Severity overrides and reasoned exceptions for documentation contracts. */
+  contracts?: ContractConfig;
 }
 let loader: NamespacedUnregister | undefined
 export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {

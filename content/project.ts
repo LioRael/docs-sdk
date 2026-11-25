@@ -46,3 +46,8 @@ export const pages = [
   { scope: "guide", id: "getting-started", title: "Getting started", file: "content/guides/getting-started.md" },
   { scope: "guide", id: "authoring", title: "Authoring", file: "content/guides/authoring.mdx" },
 ]
+
+// Documentation contracts: this reference project treats an undocumented prop as a build error.
+export const contracts = {
+  "prop-has-description": { severity: "error" },
+} as const

@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { buildSemanticIndex, buildSourceIndex, canonicalJson, createManifest, encodeSemanticShards, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+  type ContractConfig, DocsError, documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -36,17 +37,25 @@ export const sourceRoles = {
 } as const
 
 export async function writeOutputs(output: string, documents: Document[], revision: string,
-  web: WebBuild, snapshot?: Snapshot) {
+  web: WebBuild, snapshot?: Snapshot, contracts?: ContractConfig) {
   const manifest = createManifest(documents, revision)
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
   }
+  const report = checkContracts(index, createSemanticReader(index), { config: contracts })
+  const failed = report.findings.find(finding => finding.severity === "error" && finding.waived === undefined)
+  if (failed) {
+    const [evidence] = failed.evidence
+    throw new DocsError("DOCS_CONTRACT_FAILED", `${failed.contract}: ${failed.message}`,
+      { document: failed.entity, source: evidence?.source, line: evidence?.range?.start })
+  }
   const semantic = encodeSemanticShards(index, { digest })
   manifest.semantic = semantic.pointer
   const dependencies = canonicalJson(buildSourceIndex(index))
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
+  manifest.contracts = { path: "contracts.json", status: report.status, ...report.summary }
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, roles: { ...sourceRoles },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
   async function write(file: string, contents: string) {
@@ -75,16 +84,18 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("index.html", html.get(documents[0]!.key)!)
   for (const file of semantic.files) await write(file.path, file.text + "\n")
   await write("dependencies.json", dependencies + "\n")
+  const contractText = canonicalJson(report)
+  await write("contracts.json", contractText + "\n")
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
   return html
 }
 
-export async function publish(root: string, snapshot: Snapshot, documents: Document[]) {
+export async function publish(root: string, snapshot: Snapshot, documents: Document[], options: { contracts?: ContractConfig } = {}) {
   const revision = digest(JSON.stringify([snapshot.revision, documents]))
   await withWeb(root, snapshot, documents, async web => {
-    await writeOutputs(web.output, documents, revision, web, snapshot)
+    await writeOutputs(web.output, documents, revision, web, snapshot, options.contracts)
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
     const versions = join(dist, "revisions")
