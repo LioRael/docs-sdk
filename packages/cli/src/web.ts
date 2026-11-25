@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { buildSearchIndex, buildSemanticIndex, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { buildSearchIndex, buildSemanticIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
@@ -40,17 +40,26 @@ export const sourceRoles = {
   "content/project.ts": "project", "site/style.css": "projection",
 } as const
 
-/** Absolute page URLs for search engines. Deterministic: no timestamps, so unchanged inputs give identical bytes. */
+/**
+ * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.
+ * Deterministic: no timestamps, so unchanged inputs give identical bytes.
+ */
 export function sitemap(url: string, documents: readonly Document[]) {
   let base: URL
   try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
   if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
     throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
   const root = base.href.replace(/\/$/, "")
-  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-  return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...[...new Set(documents.map(document => document.route))].map(route => `  <url><loc>${escape(root + route)}</loc></url>`),
-    "</urlset>", ""].join("\n")
+  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+  const alternates = localeAlternates(documents)
+  const seen = new Set<string>()
+  const urls = documents.filter(document => !seen.has(document.route) && seen.add(document.route)).map(document => {
+    const links = (alternates.get(document.key) ?? []).map(link =>
+      `<xhtml:link rel="alternate" hreflang="${escape(link.locale)}" href="${escape(root + link.route)}"/>`)
+    return `  <url><loc>${escape(root + document.route)}</loc>${links.join("")}</url>`
+  })
+  return ['<?xml version="1.0" encoding="UTF-8"?>', `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${alternates.size
+    ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>`, ...urls, "</urlset>", ""].join("\n")
 }
 
 /**
