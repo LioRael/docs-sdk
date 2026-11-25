@@ -1,0 +1,47 @@
+AGENTS.md
+  s_cd3d73251b851c::t_a999b651945368 69-72
+README.md
+  s_cd3d73251b851c::t_683cee178a0021 68-79
+content/project.ts
+  s_cd3d73251b851c::t_27cbbf58d62fcf 56-60
+packages/cli/src/impact.ts
+  s_cd3d73251b851c::t_dfa6bf6bd5d648 3,16-17,71,74,76-78,81-82,98,110-112
+packages/cli/src/migrate.ts
+  s_cd3d73251b851c::t_30722d4cfc4eef 237-240,260-263,274-276
+packages/cli/src/operations.ts
+  s_cd3d73251b851c::t_6d1c8472b4b5eb 57-58
+packages/cli/src/project.ts
+  s_cd3d73251b851c::t_2763a09d8a59b2 7,64-65
+packages/cli/src/templates.ts
+  s_cd3d73251b851c::t_b1b981aaca574b 81-82
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_098a8a8ed99f6e 4-5,56-59,61-62,125,134,139
+packages/core/src/outputs.ts
+  s_cd3d73251b851c::t_ac3511e7c18423 1,30-86
+packages/core/src/reader.ts
+  s_cd3d73251b851c::t_b555554a90af53 34-35
+scripts/bench-site.ts
+  s_cd3d73251b851c::t_824f1ca5eaabdc 46
+tests/migrate.test.ts
+  s_cd3d73251b851c::t_214ddfe2d68ff8 94-96,103-105,115-122
+tests/redirects.test.ts
+  s_cd3d73251b851c::t_1d4edac3065b24 1-38
+tests/site.spec.ts
+  s_cd3d73251b851c::t_4d1867165fa5ab 156-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "38585ca78c60c91dc1894a6e464223cf93ee46f3",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
