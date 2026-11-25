@@ -29,6 +29,8 @@ test("React renders a guide with its description and no facts table", () => {
   assert.match(html, /<h1>Authoring<\/h1><p>Write guides in Markdown or MDX/)
   assert.doesNotMatch(html, /<table>/)
   assert.match(html, /<h2>Reference<\/h2>/)
+  const outline = renderPage({ manifest, semantic: index, documentKey: key("guide", "getting-started") })
+  assert.match(outline, /<li data-level="1"><a href="#start-locally">Start locally<\/a><\/li>/, "the outline comes from manifest headings")
 })
 
 test("the React example depends on Core and React only", async () => {

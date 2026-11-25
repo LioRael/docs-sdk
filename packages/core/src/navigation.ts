@@ -83,10 +83,12 @@ export function createNavigation(documents: readonly NavigableDocument[], option
  * (nested one level under a titled section). Deeper headings stay out so the list stays short.
  */
 export interface OutlineItem { anchor: string; text: string; level: 1 | 2 }
-export function pageOutline(document: { sections: readonly { id: string; title?: string;
-  artifacts: readonly { headings?: readonly { id: string; text: string; depth: number }[] }[] }[] }): OutlineItem[] {
+type Heading = { id: string; text: string; depth: number }
+/** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
+export function pageOutline(document: { sections: readonly ({ id: string; title?: string } &
+  ({ artifacts: readonly { headings?: readonly Heading[] }[] } | { headings?: readonly Heading[] }))[] }): OutlineItem[] {
   return document.sections.flatMap(section => {
-    const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
+    const headings = "artifacts" in section ? section.artifacts.flatMap(artifact => artifact.headings ?? []) : section.headings ?? []
     const top = Math.min(...headings.map(heading => heading.depth))
     const inner = headings.filter(heading => heading.depth === top)
       .map(heading => ({ anchor: heading.id, text: heading.text, level: section.title ? 2 as const : 1 as const }))
