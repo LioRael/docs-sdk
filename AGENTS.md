@@ -52,7 +52,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 - Plain Markdown is never forced into structure. Only facts that need queries, references or source checks become entities.
 - Generated content links to its facts with `derivedFrom`; relation `order` preserves section and prop order.
 - Shards are keyed by `shardKey(id)`: the ID without its type prefix and `#` fragment. Keep related entities under one subject so a query reads one shard.
-- Impact flows backwards along `derivedFrom` and `contains` only. A new relation type that carries content must join that walk, or impact will under-report. Unattributable changes must stay conservative.
+- Semantic impact (default) diffs variant data between the published index and a fresh compile; keep entity data free of incidental values (timestamps, absolute paths) or every build will look changed. File attribution flows backwards along `derivedFrom` and `contains` only. A new relation type that carries content must join that walk, or impact will under-report. Unattributable changes must stay conservative.
 - Contracts check facts in the semantic model, never style. Compare contexts by shared dimensions: a locale-independent entity is satisfied by any locale's sections. Exceptions require a reason; stale exceptions are reported.
 - Operations: an operation that changes project sources or published output has effect `write`. List every state it changes in `changes`, so the audit log and read-only callers stay correct.
 - MCP is an adapter over `execute`, never a separate implementation. Read-only servers expose only operations with no `changes`. Keep stdout for protocol messages; log to stderr.

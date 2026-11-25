@@ -22,7 +22,12 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
   if (options.changed) {
     const previous = await impact(root)
     if (previous.coverage !== "complete") scope = { mode: "all", reason: "Impact coverage is conservative, so every entity is checked." }
-    else {
+    else if (previous.mode === "semantic") {
+      // The semantic diff already compares the current sources with the build, including facts that are new.
+      only = new Set([...previous.documents.map(document => document.variant),
+        ...Object.values(previous.entities).flat().map(entity => entity.variant)])
+      scope = { mode: "changed", changes: previous.changes.length, entities: only.size }
+    } else {
       const current = await analyzeImpact({ changes: previous.changes, sources: buildSourceIndex(index), semantic: reader })
       only = new Set([previous, current].flatMap(report => [...report.documents.map(document => document.variant),
         ...Object.values(report.entities).flat()]))

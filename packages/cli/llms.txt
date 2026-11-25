@@ -135,11 +135,13 @@ Input:
 
 ### docs.impact (MCP `docs_impact`)
 
-Explain which documents, sections and entities changed files affect since the last local build.
+Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.
 
 Effect `read`; changes nothing; safe to repeat; version 1.
 
-Input: none.
+Input:
+
+- `mode` ("semantic" | "files"): semantic (default) compiles the project and compares facts; files uses file attribution only.
 
 ### contracts.check (MCP `contracts_check`)
 

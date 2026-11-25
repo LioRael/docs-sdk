@@ -1,5 +1,5 @@
 import type { Context, Relation, SemanticEntity, SemanticIndex } from "./semantic.js"
-import { variantId } from "./semantic.js"
+import { canonicalJson, variantId } from "./semantic.js"
 
 /** Source path → the entity variants whose provenance names it. Derived from the semantic index, never maintained by hand. */
 export interface SourceIndex {
@@ -138,5 +138,79 @@ export async function analyzeImpact(options: {
     documents: documents.sort((left, right) => sort(left.variant, right.variant)),
     entities: Object.fromEntries(Object.entries(grouped).sort(([left], [right]) => sort(left, right))
       .map(([type, ids]) => [type, ids.sort()])),
+  }
+}
+
+export type VariantChange = "added" | "removed" | "modified"
+export interface SemanticDiff {
+  documents: { entity: string; variant: string; context: Context; title?: string; route?: string; change: VariantChange
+    sections: { id: string; change: VariantChange }[]; causes: string[] }[]
+  entities: Record<string, { variant: string; change: VariantChange; causes: string[] }[]>
+  /** A document was added, removed, renamed or moved, so every page's navigation changes. */
+  navigation: boolean
+}
+
+/**
+ * Compare two semantic indexes variant by variant on their data, not their revisions: revisions include whole-file
+ * source revisions, so any edit to a file would change every entity it defines. Data equality is the precise test of
+ * whether a fact or a section's content changed. `changedFiles` explains causes: the changed files a variant's
+ * provenance names, before or after. An empty cause list means the change came from code the index cannot attribute,
+ * such as a helper the project definition imports.
+ */
+export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex, changedFiles: readonly string[] = []): SemanticDiff {
+  type Entry = { entity: SemanticEntity; variant: SemanticEntity["variants"][number]; data: string }
+  const table = (index: SemanticIndex) => new Map(index.entities.flatMap(entity => entity.variants.map(variant =>
+    [variant.variantId, { entity, variant, data: canonicalJson(variant.data) }] as [string, Entry])))
+  const old = table(before)
+  const next = table(after)
+  const files = new Set(changedFiles)
+  const changes = new Map<string, { change: VariantChange; entry: Entry; causes: string[] }>()
+  for (const id of new Set([...old.keys(), ...next.keys()])) {
+    const left = old.get(id)
+    const right = next.get(id)
+    const change: VariantChange | null = !left ? "added" : !right ? "removed" : left.data === right.data ? null : "modified"
+    if (!change) continue
+    const causes = [...new Set([...left?.variant.provenance ?? [], ...right?.variant.provenance ?? []]
+      .map(item => item.source).filter(source => files.has(source)))].sort()
+    changes.set(id, { change, entry: (right ?? left)!, causes })
+  }
+
+  const documents = new Map<string, SemanticDiff["documents"][number]>()
+  const documentOf = (entry: Entry) => {
+    const id = variantId(entry.entity.id, entry.variant.context)
+    let document = documents.get(id)
+    if (!document) {
+      const data = entry.variant.data as { title?: string; route?: string }
+      documents.set(id, document = { entity: entry.entity.id, variant: id, context: entry.variant.context, title: data.title,
+        route: data.route, change: "modified", sections: [], causes: [] })
+    }
+    return document
+  }
+  const entities: SemanticDiff["entities"] = {}
+  let navigation = false
+  for (const [id, { change, entry, causes }] of changes) {
+    if (entry.entity.type === "document") {
+      const document = documentOf(entry)
+      document.change = change
+      document.causes.push(...causes)
+      const left = old.get(id)?.variant.data as { title?: string; route?: string } | undefined
+      const right = next.get(id)?.variant.data as { title?: string; route?: string } | undefined
+      if (change !== "modified" || left?.title !== right?.title || left?.route !== right?.route) navigation = true
+    } else if (entry.entity.type === "section") {
+      const [path, section] = entry.entity.id.slice("section:".length).split("#") as [string, string]
+      const owner = (next.get(variantId(`document:${path}`, entry.variant.context)) ?? old.get(variantId(`document:${path}`, entry.variant.context)))
+      if (!owner) continue
+      const document = documentOf(owner)
+      document.sections.push({ id: section, change })
+      document.causes.push(...causes)
+    } else (entities[entry.entity.type] ??= []).push({ variant: id, change, causes })
+  }
+  const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
+  return {
+    documents: [...documents.values()].sort((left, right) => sort(left.variant, right.variant)).map(document => ({ ...document,
+      sections: document.sections.sort((left, right) => sort(left.id, right.id)), causes: [...new Set(document.causes)].sort() })),
+    entities: Object.fromEntries(Object.entries(entities).sort(([left], [right]) => sort(left, right))
+      .map(([type, list]) => [type, list.sort((left, right) => sort(left.variant, right.variant))])),
+    navigation,
   }
 }

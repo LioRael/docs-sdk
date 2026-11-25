@@ -163,10 +163,13 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.impact", version: 1, summary: "Explain which documents, sections and entities changed files affect since the last local build.",
-    effect: "read", changes: [], idempotent: true, input: none,
-    output: { type: "object", required: ["coverage", "recommendation", "changes", "documents", "entities"] },
-    run: (_input: Record<string, never>, { root }: Host) => impact(root),
+    id: "docs.impact", version: 1,
+    summary: "Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, properties: {
+      mode: { enum: ["semantic", "files"], description: "semantic (default) compiles the project and compares facts; files uses file attribution only." } } },
+    output: { type: "object", required: ["mode", "coverage", "recommendation", "changes", "documents", "entities"] },
+    run: ({ mode }: { mode?: "semantic" | "files" }, { root }: Host) => impact(root, { mode }),
   }),
   defineOperation({
     id: "contracts.check", version: 1, summary: "Check documentation contracts, optionally only for what changed since the last build.",
