@@ -18,6 +18,10 @@ export function createManifest(documents: Document[], buildRevision: string): Ma
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
+        ...(() => {
+          const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
+          return headings.length ? { headings } : {}
+        })(),
       })),
       ...(() => {
         const losses = document.sections.flatMap(section => section.artifacts.flatMap(artifact =>

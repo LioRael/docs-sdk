@@ -1,6 +1,6 @@
 import { createElement as h, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createNavigation, createSemanticReader, type Manifest } from "@docs-sdk-dev/core/reader"
+import { createNavigation, createSemanticReader, pageOutline, type Manifest } from "@docs-sdk-dev/core/reader"
 import type { SemanticIndex } from "@docs-sdk-dev/core"
 
 type Prop = { name: string; type: string; required: boolean; description: string }
@@ -35,8 +35,8 @@ export function DocumentPage(props: { manifest: Manifest; semantic: SemanticInde
     h("h1", null, current.title),
     current.description ? h("p", null, current.description) : null,
     editions,
-    h("ol", { "aria-label": "Sections" }, current.sections.map(section =>
-      h("li", { key: section.id }, h("a", { href: `#${section.id}` }, section.title ?? section.id)))),
+    h("ol", { "aria-label": "On this page" }, pageOutline(current).map(item =>
+      h("li", { key: item.anchor, "data-level": item.level }, h("a", { href: `#${item.anchor}` }, item.text)))),
     table))
 }
 

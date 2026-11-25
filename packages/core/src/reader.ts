@@ -16,7 +16,9 @@ export interface Manifest {
     template?: Document["template"]
     provenance: Provenance[]
     markdown: string
-    sections: { id: string; title?: string; markdown: string; provenance: Provenance[] }[]
+    sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
+      /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
+      headings?: { id: string; text: string; depth: number }[] }[]
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
   }[]
