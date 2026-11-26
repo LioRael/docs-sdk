@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError } from "@docs-sdk-dev/core"
 import { componentEntities, extractComponent } from "../packages/typescript/src/index.ts"
-import { propsTable } from "../packages/solid/src/component-reference.ts"
+import { presetTextFor, propsTable } from "../packages/solid/src/component-reference.ts"
 
 const extract = (text: string, name = "Button") =>
   extractComponent(async () => ({ text, revision: "r" }), { source: "button.tsx", export: name })
@@ -82,4 +82,17 @@ test("quoted prop names read as their text, and method signatures are function-t
 test("types with backticks keep them in the props table", () => {
   const row = propsTable([{ name: "width", type: "`${number}px`", required: false, description: "Width." }]).split("\n")[2]
   assert.equal(row, "| `width` | `` `${number}px` `` | No | Width. |")
+})
+
+test("preset text follows the edition's locale, falls back by language then to English, and takes checked overrides", () => {
+  assert.equal(presetTextFor(undefined).required, "Required")
+  assert.equal(presetTextFor("fr").required, "Requise")
+  assert.equal(presetTextFor("fr-CA").yes, "Oui", "a regional locale uses its language")
+  assert.equal(presetTextFor("de").prop, "Prop", "a locale without built-in text uses English")
+  const overrides = { fr: { required: "Obligatoire" }, "fr-CA": { yes: "Ouais" } }
+  assert.deepEqual([presetTextFor("fr-CA", overrides).required, presetTextFor("fr-CA", overrides).yes, presetTextFor("fr", overrides).yes],
+    ["Obligatoire", "Ouais", "Oui"], "language overrides apply to its regions; a region's own override wins")
+  assert.throws(() => presetTextFor("fr", { fr: { requred: "x" } as never }), { code: "DOCS_TEMPLATE_INVALID_CONFIG", message: /text\.fr\.requred/ })
+  const french = propsTable([{ name: "small", type: "boolean", required: false, description: "", deprecated: "Use size." }], presetTextFor("fr"))
+  assert.equal(french, "| Propriété | Type | Requise | Description |\n| --- | --- | --- | --- |\n| `small` | `boolean` | Non | **Obsolète.** Use size. |")
 })
