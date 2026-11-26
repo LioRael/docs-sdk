@@ -333,3 +333,31 @@ test("API pages are written in the collection's language, with checked overrides
   assert.throws(() => apiReference({ id: "x", scope: "reference", spec, text: { fr: { requird: "x" } as never } }, read),
     { code: "DOCS_TEMPLATE_INVALID_CONFIG", message: /text\.fr\.requird/ })
 })
+
+test("one collection per tag gives each tag its own navigation group, sharing entities through entityScope", async () => {
+  const { createNavigation } = await import("@docs-sdk-dev/core/reader")
+  const pet = { $ref: "#/components/schemas/Pet" }
+  files.set("tagged.json", JSON.stringify({ openapi: "3.1.0", info: { title: "Shop", version: "1" }, paths: {
+    "/pets": { get: { operationId: "listPets", tags: ["pets"], responses: { "200": { description: "OK.", content: { "application/json": { schema: { type: "array", items: pet } } } } } } },
+    "/orders": { post: { operationId: "orderPet", tags: ["store", "pets"], requestBody: { content: { "application/json": { schema: pet } } },
+      responses: { "201": { description: "Ordered." } } } },
+    "/health": { get: { operationId: "health", responses: { "200": { description: "Up." } } } } },
+    components: { schemas: { Pet: { type: "object", properties: { name: { type: "string", description: "Name." } } } } } }))
+  const collection = (tag: string) => apiReference({ id: tag, scope: `reference/${tag}`, spec: "tagged.json", tags: [tag], entityScope: "reference" }, read)
+  const documents = (await Promise.all(["pets", "store"].map(async tag => {
+    const c = collection(tag)
+    return createCompiler(read).collection(c, await c.load(), { definitionRevision: "d" })
+  }))).flat()
+  assert.deepEqual(documents.map(document => `${document.identity.scope}/${document.identity.id}`),
+    ["reference/pets/list-pets", "reference/pets/order-pet", "reference/store/order-pet"], "an operation with two tags is in both groups")
+  assert.deepEqual(createNavigation(documents).for(documents[0]!).groups.map(group => [group.scope, group.label, group.items.length]),
+    [["reference/pets", "Pets", 2], ["reference/store", "Store", 1]])
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  assert.deepEqual(diagnostics, [], "the shared schema and api entities agree, so nothing conflicts")
+  assert.deepEqual(index.entities.filter(entity => entity.type === "schema" || entity.type === "api").map(entity => entity.id).sort(),
+    ["api:reference/listPets", "api:reference/orderPet", "schema:reference/Pet"])
+  assert.deepEqual((await extractOpenApi(read, "tagged.json")).operations.map(operation => operation.tags ?? null), [["pets"], ["store", "pets"], null])
+  await assert.rejects(async () => collection("stroe").load(), { code: "DOCS_OPENAPI_INVALID", message: /has the tag stroe/ })
+  const other = apiReference({ id: "other", scope: "reference/other", spec: "tagged.json", tags: [], untagged: true, entityScope: "reference" }, read)
+  assert.deepEqual((await other.load()).map(entry => entry.id), ["health"], "untagged operations can have a group of their own")
+})
