@@ -1,0 +1,32 @@
+`componentReference` from `@docs-sdk-dev/solid/component-reference` builds a reference page for each Solid UI element from its source file. The input table, usage line, live preview and example code are read from the code, so they never drift from it.
+
+```ts title="content/project.ts"
+const ui = componentReference({
+  id: "ui", scope: "ui", templateConfig: "content/templates/ui.json",
+  entries: [{ id: "tabs", title: "Tabs", data: {
+    source: "src/tabs.tsx", export: "Tabs", example: "src/tabs-example.tsx",
+    summary: "Switch between related panels.",
+    accessibility: "Arrow keys move between tabs.",
+  } }],
+}, read)
+```
+
+`source` and `export` name the function. Its inputs come from the function's local interface, with each field's JSDoc comment as its description. `example` is a file that renders it: the page shows the example live and as code.
+
+## Sections
+
+The preset writes eight sections, from Overview to Source; the template config lists them. A shared JSON template config sets their order and which ones every page leaves out, and `docs plan` can edit it:
+
+```json title="content/templates/ui.json"
+{ "order": ["overview", "preview", "usage", "examples", "props"], "sections": { "source": { "omit": true } } }
+```
+
+One entry can still differ: `order` and `sections` on the entry rename, omit or restore a section, or add a Markdown file before or after it. `replace` swaps the whole page for a Markdown file while keeping its place in the collection.
+
+## Editions
+
+Entries with the same `id` and different `dimensions`, such as `{ version: "v1", locale: "fr" }`, are editions of one page. Each edition can rename sections in its language, and generated text, such as table headings, follows its locale: English and French are built in, and `text` supplies other languages. A translated edition records the revision it was made from, so contracts flag it when the original's prose moves on.
+
+## Facts
+
+Every page is built from entities with `component:`, `prop:`, `symbol:` and `example:` IDs, each citing the file, revision and lines it came from. `docs trace` follows a section to them, `docs impact` reports the pages a source edit reaches, and contracts check that each input is described and each element has an example.
