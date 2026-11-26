@@ -15,7 +15,13 @@ export interface NavigationItem {
 }
 export interface NavigationGroup { scope: string; label: string; items: NavigationItem[] }
 export interface EditionLink { label: string; dimensions: Record<string, string>; route: string; title: string; current: boolean }
-export interface Navigation { groups: NavigationGroup[]; editions: EditionLink[] }
+export interface Navigation {
+  groups: NavigationGroup[]
+  editions: EditionLink[]
+  /** The pages before and after this one in navigation order, across groups. Absent at either end or off the navigation. */
+  previous?: NavigationItem
+  next?: NavigationItem
+}
 
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 export const scopeLabel = (scope: string) => {
@@ -69,8 +75,12 @@ export function createNavigation(documents: readonly NavigableDocument[], option
         group.items.push({ entity, title: target.title, route: target.route, current: entity === currentEntity })
       }
       const editions = entities.get(currentEntity) ?? [current]
+      const items = [...groups.values()].flatMap(group => group.items)
+      const position = items.findIndex(item => item.current)
       return {
         groups: [...groups.values()],
+        ...(position > 0 ? { previous: items[position - 1] } : {}),
+        ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
         editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
           dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
       }

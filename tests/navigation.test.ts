@@ -44,3 +44,14 @@ test("the page outline lists titled sections, then the shallowest headings insid
     { anchor: "plain", text: "Plain", level: 1 },
   ])
 })
+
+test("previous and next follow navigation order across groups, in the reader's edition", () => {
+  const french = buildNavigation(all, buttonFr)
+  assert.deepEqual([french.previous?.title, french.next?.title], ["start", "Dialogue"], "the next page stays French")
+  const first = buildNavigation(all, guide)
+  assert.deepEqual([first.previous, first.next?.title], [undefined, "Button"])
+  const last = buildNavigation(all, all.at(-1)!)
+  assert.deepEqual([last.previous?.title, last.next], ["Dialog", undefined])
+  const outside = buildNavigation(all, doc("site", "404"))
+  assert.deepEqual([outside.previous, outside.next], [undefined, undefined], "a page off the navigation has neither")
+})

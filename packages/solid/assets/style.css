@@ -280,6 +280,32 @@ section {
 .download {
   margin-top: 1.15rem;
 }
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.pager a {
+  display: flex;
+  flex-direction: column;
+  max-width: 48%;
+  color: var(--fg);
+  text-decoration: none;
+}
+.pager a[rel="next"] {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.pager span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pager a:hover {
+  color: var(--accent);
+}
 .outline .edit {
   margin-top: .1rem;
 }
