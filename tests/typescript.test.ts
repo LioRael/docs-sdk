@@ -78,3 +78,8 @@ test("quoted prop names read as their text, and method signatures are function-t
   const { ids } = componentEntities(component, { id: "component:ui/button" })
   assert.equal(ids.props["aria-label"], "prop:ui/button#aria-label")
 })
+
+test("types with backticks keep them in the props table", () => {
+  const row = propsTable([{ name: "width", type: "`${number}px`", required: false, description: "Width." }]).split("\n")[2]
+  assert.equal(row, "| `width` | `` `${number}px` `` | No | Width. |")
+})

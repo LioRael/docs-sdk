@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createCompiler, createManifest, defineCollection, defineTemplate, DocsError, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { createCompiler, createManifest, defineCollection, defineTemplate, DocsError, documentMarkdown, inlineCode, markdown } from "@docs-sdk-dev/core"
 import { createReader } from "@docs-sdk-dev/core/reader"
 import { moveOrder, writeOrder } from "../packages/cli/src/move.ts"
 
@@ -95,4 +95,14 @@ test("a description flows to the manifest and the document entity, and must be n
   assert.equal((index.entities.find(entity => entity.id === "document:guide/d")!.variants[0]!.data as { description: string }).description, "Short summary.")
   await assert.rejects(compile.page({ scope: "guide", id: "e", title: "E", description: " ", file: "e.md" }),
     (error: unknown) => error instanceof DocsError && error.code === "DOCS_TEMPLATE_INVALID_CONFIG")
+})
+
+test("inlineCode shows text with backticks exactly", async () => {
+  assert.deepEqual(["size", "`${number}px`", "a``b", "`"].map(inlineCode), ["`size`", "`` `${number}px` ``", "```a``b```", "`` ` ``"])
+  // CommonMark gives back the text unchanged for each of them.
+  const { compileMarkdown } = await import("../packages/core/src/markdown.ts")
+  for (const text of ["`${number}px`", "a``b", "`"]) {
+    const html = (await compileMarkdown(inlineCode(text), "t.md")).html
+    assert.ok(html.includes(`<code>${text}</code>`), html)
+  }
 })

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { posix } from "node:path"
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
-import { defineCollection, defineTemplate, DocsError, markdown, type Context, type EntityInput, type Provenance,
+import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Provenance,
   type ReadSource } from "@docs-sdk-dev/core"
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -297,7 +297,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const { value: scheme } = component(declared, `/components/securitySchemes/${escapeKey(name)}`, root, "securitySchemes")
       const type = String(scheme.type ?? "unknown")
       const label = type === "http" ? `HTTP ${scheme.scheme ?? ""}`.trim()
-        : type === "apiKey" ? `API key in ${scheme.in} \`${scheme.name}\``
+        : type === "apiKey" ? `API key in ${scheme.in} ${inlineCode(scheme.name)}`
         : type === "oauth2" ? "OAuth 2" : type === "openIdConnect" ? "OpenID Connect" : type === "mutualTLS" ? "Mutual TLS" : type
       return { name, type, label, scopes: Array.isArray(scopes) ? scopes.map(String) : [] }
     }))
@@ -401,7 +401,7 @@ const schemaNamed = (spec: ApiSpec, type: string) => spec.schemas.find(schema =>
 const describe = (item: { description: string; deprecated?: true }) =>
   item.deprecated ? ["**Deprecated.**", item.description].filter(Boolean).join(" ") : item.description
 const fieldTable = (schema: Schema) => table(["Field", "Type", "Required", "Description"], schema.fields.map(field =>
-  [`\`${field.name}\``, `\`${field.type}\``, field.required ? "Yes" : "No", describe(field)]))
+  [inlineCode(field.name), inlineCode(field.type), field.required ? "Yes" : "No", describe(field)]))
 
 /** A fenced block longer than any backtick run inside it. JSON values print as JSON; strings print as written. */
 function codeBlock(text: string, language: string) {
@@ -409,13 +409,13 @@ function codeBlock(text: string, language: string) {
   return `${fence}${language}\n${text}\n${fence}`
 }
 const exampleBlocks = (examples: Example[] | undefined, status?: string) => (examples ?? []).flatMap(example => [
-  `Example${status ? ` \`${status}\`` : ""}${example.name === "example" ? "" : ` \`${example.name}\``}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
+  `Example${status ? ` ${inlineCode(status)}` : ""}${example.name === "example" ? "" : ` ${inlineCode(example.name)}`}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
   typeof example.value === "string" ? codeBlock(example.value, "text") : codeBlock(JSON.stringify(example.value, null, 2), "json")])
 
 /** "Authentication: `a` (HTTP bearer) and `b` (…), or `c` (…)." An empty alternative means the call may also be anonymous. */
 function authentication(security: SecurityScheme[][]) {
   if (!security.length) return "Authentication: none."
-  const scheme = (item: SecurityScheme) => `\`${item.name}\` (${item.label}${item.scopes.length ? `, scopes ${item.scopes.map(scope => `\`${scope}\``).join(", ")}` : ""})`
+  const scheme = (item: SecurityScheme) => `${inlineCode(item.name)} (${item.label}${item.scopes.length ? `, scopes ${item.scopes.map(scope => inlineCode(scope)).join(", ")}` : ""})`
   const options = security.map(alternative => alternative.length ? alternative.map(scheme).join(" and ") : "none")
   return `Authentication: ${options.join(", or ")}.`
 }
@@ -431,13 +431,13 @@ const template = defineTemplate<Page>({
         .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
     { id: "parameters", title: "Parameters", build: ({ data }) => data.operation.parameters.length ? {
       ...markdown(table(["Name", "In", "Type", "Required", "Description"], data.operation.parameters.map(parameter =>
-        [`\`${parameter.name}\``, parameter.in, `\`${parameter.type}\``, parameter.required ? "Yes" : "No", describe(parameter)])), data.spec.source),
+        [inlineCode(parameter.name), parameter.in, inlineCode(parameter.type), parameter.required ? "Yes" : "No", describe(parameter)])), data.spec.source),
       derivedFrom: [data.api] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
       if (!body) return null
       const schema = schemaNamed(data.spec, body.schema)
-      const lines = [`\`${body.contentType}\`, ${body.required ? "required" : "optional"}: \`${body.schema}\`.`]
+      const lines = [`${inlineCode(body.contentType)}, ${body.required ? "required" : "optional"}: ${inlineCode(body.schema)}.`]
       if (schema?.fields.length) lines.push(fieldTable(schema))
       lines.push(...exampleBlocks(body.examples))
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [data.api, ...schema ? [`schema:${data.scope}/${schema.name}`] : []] }
@@ -449,8 +449,8 @@ const template = defineTemplate<Page>({
           !!schema?.fields.length && all.findIndex(other => other?.name === schema.name) === index)
       return {
         ...markdown([table(["Status", "Description", "Body"], data.operation.responses.map(response =>
-          [`\`${response.status}\``, response.description, response.schema ? `\`${response.schema}\`` : ""])),
-          ...bodies.flatMap(schema => [`\`${schema.name}\`:`, fieldTable(schema)]),
+          [inlineCode(response.status), response.description, response.schema ? inlineCode(response.schema) : ""])),
+          ...bodies.flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema)]),
           ...data.operation.responses.flatMap(response => exampleBlocks(response.examples, response.status))].join("\n\n"), data.spec.source),
         derivedFrom: [data.api, ...data.schemas] }
     } },
