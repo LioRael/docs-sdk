@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import ts from "typescript"
+import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
 import { defineCollection, defineTemplate, DocsError, markdown, type Context, type EntityInput, type Provenance,
   type ReadSource } from "@docs-sdk-dev/core"
 
@@ -27,17 +28,18 @@ export interface ApiSpec { source: string; revision: string; title: string; vers
 const methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"]
 type Json = Record<string, any>
 
+const escapeKey = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
+
 /** JSON pointer (`/paths/~1components/get`) → 1-based line range of the value, from TypeScript's JSON parser. */
-function ranges(source: string, text: string) {
+function jsonRanges(source: string, text: string) {
   const file = ts.parseJsonText(source, text)
   const map = new Map<string, LineRange>()
   const line = (position: number) => file.getLineAndCharacterOfPosition(position).line + 1
-  const escape = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
   function visit(node: ts.Node, pointer: string) {
     map.set(pointer, { start: line(node.getStart(file)), end: line(node.getEnd()) })
     if (ts.isObjectLiteralExpression(node)) for (const property of node.properties) {
       if (ts.isPropertyAssignment(property) && (ts.isStringLiteral(property.name) || ts.isIdentifier(property.name)))
-        visit(property.initializer, `${pointer}/${escape(property.name.text)}`)
+        visit(property.initializer, `${pointer}/${escapeKey(property.name.text)}`)
     } else if (ts.isArrayLiteralExpression(node)) node.elements.forEach((element, index) => visit(element, `${pointer}/${index}`))
   }
   const root = file.statements[0]?.expression
@@ -45,21 +47,56 @@ function ranges(source: string, text: string) {
   return map
 }
 
-/**
- * Read an OpenAPI 3 document in JSON. Operations keep document order; local `#/components/schemas/<Name>` references
- * resolve to schema names. Other references and YAML are reported rather than guessed.
- */
-export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
-  const { text, revision } = await read(source)
+/** The same pointer map for YAML. A mapping value's range starts at its key, matching where a reader looks for it. */
+function yamlRanges(root: YamlNode | null, counter: LineCounter) {
+  const map = new Map<string, LineRange>()
+  const line = (offset: number) => counter.linePos(offset).line
+  // A block value's end offset sits after its trailing newline; step back so the range ends on its last line.
+  const range = (start: number, end: number) => ({ start: line(start), end: line(Math.max(start, end - 1)) })
+  function visit(node: unknown, pointer: string, start?: number) {
+    const own = (node as YamlNode | null)?.range
+    if (own) map.set(pointer, range(start ?? own[0], own[1]))
+    if (isMap(node)) for (const pair of node.items) {
+      const key = isScalar(pair.key) ? pair.key.value : pair.key
+      if (typeof key !== "string" && typeof key !== "number") continue
+      visit(pair.value, `${pointer}/${escapeKey(String(key))}`, isScalar(pair.key) ? pair.key.range?.[0] : undefined)
+    } else if (isSeq(node)) node.items.forEach((item, index) => visit(item, `${pointer}/${index}`))
+  }
+  visit(root, "")
+  return map
+}
+
+/** `.yaml` and `.yml` sources are YAML; everything else is JSON. */
+function parseSpec(source: string, text: string): { spec: Json; lines: Map<string, LineRange> } {
+  if (/\.ya?ml$/i.test(source)) {
+    const counter = new LineCounter()
+    const document = parseDocument(text, { lineCounter: counter, prettyErrors: false, uniqueKeys: true })
+    const [error] = document.errors
+    if (error) throw new DocsError("DOCS_OPENAPI_INVALID", `Expected an OpenAPI document in YAML: ${error.message}`,
+      { source, line: counter.linePos(error.pos[0]).line })
+    const spec = document.toJS({ maxAliasCount: 100 }) as unknown
+    if (!spec || typeof spec !== "object" || Array.isArray(spec))
+      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected an OpenAPI document: the YAML root is not a mapping.", { source })
+    return { spec: spec as Json, lines: yamlRanges(document.contents, counter) }
+  }
   let spec: Json
   try { spec = JSON.parse(text) } catch (error) {
     throw new DocsError("DOCS_OPENAPI_INVALID", `Expected an OpenAPI document in JSON: ${(error as Error).message}`, { source })
   }
+  return { spec, lines: jsonRanges(source, text) }
+}
+
+/**
+ * Read an OpenAPI 3 document in JSON, or in YAML when the source ends in `.yaml` or `.yml`. Operations keep document
+ * order; local `#/components/schemas/<Name>` references resolve to schema names. Other references are reported rather
+ * than guessed.
+ */
+export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
+  const { text, revision } = await read(source)
+  const { spec, lines } = parseSpec(source, text)
   if (typeof spec.openapi !== "string" || !spec.openapi.startsWith("3."))
     throw new DocsError("DOCS_OPENAPI_INVALID", "Expected an OpenAPI 3 document with an openapi version field.", { source })
-  const lines = ranges(source, text)
   const at = (pointer: string) => lines.get(pointer) ?? { start: 1, end: 1 }
-  const escape = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
 
   function typeOf(schema: Json | undefined, pointer: string): string {
     if (!schema) return "unknown"
@@ -78,7 +115,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     for (const method of methods) {
       const operation = item[method] as Json | undefined
       if (!operation) continue
-      const pointer = `/paths/${escape(path)}/${method}`
+      const pointer = `/paths/${escapeKey(path)}/${method}`
       if (typeof operation.operationId !== "string" || !operation.operationId)
         throw new DocsError("DOCS_OPENAPI_INVALID", `${method.toUpperCase()} ${path} needs an operationId for a stable identity.`, { source, line: at(pointer).start })
       const body = operation.requestBody?.content as Json | undefined
@@ -90,11 +127,11 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           name: parameter.name, in: parameter.in, type: typeOf(parameter.schema, `${pointer}/parameters/${index}/schema`),
           required: parameter.required === true, description: parameter.description ?? "" })),
         ...(contentType ? { requestBody: { required: operation.requestBody.required === true, contentType,
-          schema: typeOf(media!.schema, `${pointer}/requestBody/content/${escape(contentType)}/schema`) } } : {}),
+          schema: typeOf(media!.schema, `${pointer}/requestBody/content/${escapeKey(contentType)}/schema`) } } : {}),
         responses: Object.entries<Json>(operation.responses ?? {}).map(([status, response]) => {
           const [type, content] = Object.entries<Json>(response.content ?? {})[0] ?? []
           return { status, description: response.description ?? "",
-            ...(type ? { schema: typeOf(content!.schema, `${pointer}/responses/${status}/content/${escape(type)}/schema`) } : {}) }
+            ...(type ? { schema: typeOf(content!.schema, `${pointer}/responses/${status}/content/${escapeKey(type)}/schema`) } : {}) }
         }),
         range: at(pointer),
       })
@@ -102,11 +139,11 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   }
   const schemas = Object.entries<Json>(spec.components?.schemas ?? {}).map(([name, schema]): Schema => {
     const required = new Set<string>(schema.required ?? [])
-    const pointer = `/components/schemas/${escape(name)}`
+    const pointer = `/components/schemas/${escapeKey(name)}`
     return { name, type: typeOf({ ...schema, $ref: undefined }, pointer), range: at(pointer),
       fields: Object.entries<Json>(schema.properties ?? {}).map(([field, property]) => ({
-        name: field, type: typeOf(property, `${pointer}/properties/${escape(field)}`), required: required.has(field),
-        description: property.description ?? "", range: at(`${pointer}/properties/${escape(field)}`) })) }
+        name: field, type: typeOf(property, `${pointer}/properties/${escapeKey(field)}`), required: required.has(field),
+        description: property.description ?? "", range: at(`${pointer}/properties/${escapeKey(field)}`) })) }
   })
   return { source, revision, title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
 }
