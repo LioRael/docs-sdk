@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/pr
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { checkSite, publish } from "../packages/cli/src/web.ts"
+import { execute } from "../packages/cli/src/operations.ts"
 
 test("public/ is copied byte for byte, checked against generated output, and attributed as projection", async () => {
   const checkout = process.cwd()
@@ -34,6 +35,20 @@ test("public/ is copied byte for byte, checked against generated output, and att
       ["public/guide/getting-started/extra.png", /the page or redirect at \/guide\/getting-started\//],
       ["public/guide", /the page or redirect at \/guide\/getting-started\//], ["public/assets", /a directory the build writes/]] as const)
       assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT", message: inside })
+
+    // docs validate checks site settings too, so a bad one fails before a build would.
+    const settings = resolve(root, "content/project.ts")
+    const original = await readFile(settings, "utf8")
+    const validate = async () => (await execute(root, { operation: "docs.validate", input: {} }, ["read"]))
+    assert.equal((await validate()).status, "ok")
+    for (const [setting, field] of [['image: "/images/missing.png"', "site.image"], ['editUrl: "https://example.com/no-placeholder"', "site.editUrl"],
+      ['title: " "', "site.title"]] as const) {
+      await writeFile(settings, original.replace(/^export const site = \{.*\}$/m, `export const site = { url: "https://docs-sdk.dev", ${setting} }`))
+      const response = await validate()
+      assert.deepEqual([response.status, response.diagnostics[0]?.code, response.diagnostics[0]?.field], ["error", "DOCS_SITE_INVALID", field], setting)
+    }
+    await writeFile(settings, original.replace(/^export const site = \{.*\}$/m, 'export const site = { url: "https://docs-sdk.dev", image: "/images/logo.png" }'))
+    assert.equal((await validate()).status, "ok", "an image in public/ is valid")
   } finally {
     await rm(root, { recursive: true, force: true })
   }
