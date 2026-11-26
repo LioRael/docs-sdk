@@ -110,8 +110,19 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
 }
 
 export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
-  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>> };
+  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string };
   redirects?: readonly Redirect[] }
+
+/** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
+export function siteEditUrl(site?: { editUrl?: unknown }) {
+  const pattern = site?.editUrl
+  if (pattern === undefined) return undefined
+  let valid = typeof pattern === "string" && pattern.includes("{path}")
+  if (valid) try { valid = /^https?:$/.test(new URL((pattern as string).replaceAll("{path}", "x")).protocol) } catch { valid = false }
+  if (!valid) throw new DocsError("DOCS_SITE_INVALID", "site.editUrl must be an http or https URL containing {path}, "
+    + "such as https://github.com/acme/docs/edit/main/{path}.", { field: "site.editUrl" })
+  return pattern as string
+}
 
 /** The site's name, from site.title; projects that set none are called "Documentation". */
 export function siteTitle(site?: { title?: unknown }) {
@@ -131,10 +142,11 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   const title = siteTitle(site)
   const labels = site?.labels
+  const editUrl = siteEditUrl(site)
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   const render = (document: Document, options: { root?: string }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { ...options, title, labels, search: searchPaths })
+      return web.render(document, documents, revision, web.assets, { ...options, title, labels, search: searchPaths, editUrl })
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })

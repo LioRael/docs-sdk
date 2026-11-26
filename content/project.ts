@@ -59,7 +59,7 @@ export const redirects = [
 ]
 
 // The site's name (page titles, header, llms.txt) and deployed URL (sitemap.xml and canonical links).
-export const site = { url: "https://docs-sdk.dev", title: "Docs SDK" }
+export const site = { url: "https://docs-sdk.dev", title: "Docs SDK", editUrl: "https://github.com/LioRael/docs-sdk/edit/main/{path}" }
 
 // Documentation contracts: this reference project treats an undocumented prop as a build error.
 export const contracts = {

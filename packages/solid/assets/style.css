@@ -280,6 +280,9 @@ section {
 .download {
   margin-top: 1.15rem;
 }
+.outline .edit {
+  margin-top: .1rem;
+}
 pre,table,.example:not(:empty) {
   border: 1px solid var(--line);
   border-radius: 8px;
