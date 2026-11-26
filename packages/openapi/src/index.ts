@@ -343,6 +343,11 @@ const table = (head: string[], rows: string[][]) =>
   [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map(row => `| ${row.map(cell).join(" | ")} |`)].join("\n")
 const kebab = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase()
 
+/** The schema a body type names, looking through array markers (`Component[]` → `Component`). */
+const schemaNamed = (spec: ApiSpec, type: string) => spec.schemas.find(schema => schema.name === type.replace(/(\[\])+$/, ""))
+const fieldTable = (schema: Schema) => table(["Field", "Type", "Required", "Description"], schema.fields.map(field =>
+  [`\`${field.name}\``, `\`${field.type}\``, field.required ? "Yes" : "No", field.description]))
+
 type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[] }
 
 const template = defineTemplate<Page>({
@@ -357,17 +362,23 @@ const template = defineTemplate<Page>({
       derivedFrom: [data.api] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
-      const schema = body && data.spec.schemas.find(item => item.name === body.schema)
       if (!body) return null
+      const schema = schemaNamed(data.spec, body.schema)
       const lines = [`\`${body.contentType}\`, ${body.required ? "required" : "optional"}: \`${body.schema}\`.`]
-      if (schema) lines.push(table(["Field", "Type", "Required", "Description"], schema.fields.map(field =>
-        [`\`${field.name}\``, `\`${field.type}\``, field.required ? "Yes" : "No", field.description])))
+      if (schema?.fields.length) lines.push(fieldTable(schema))
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [data.api, ...schema ? [`schema:${data.scope}/${schema.name}`] : []] }
     } },
-    { id: "responses", title: "Responses", required: true, build: ({ data }) => ({
-      ...markdown(table(["Status", "Description", "Body"], data.operation.responses.map(response =>
-        [`\`${response.status}\``, response.description, response.schema ? `\`${response.schema}\`` : ""])), data.spec.source),
-      derivedFrom: [data.api, ...data.schemas] }) },
+    { id: "responses", title: "Responses", required: true, build: ({ data }) => {
+      // Each response body schema with fields gets one table, in first-use order, so readers see what a response holds.
+      const bodies = [...new Set(data.operation.responses.flatMap(response => response.schema ? [response.schema] : []))]
+        .map(name => schemaNamed(data.spec, name)).filter((schema, index, all): schema is Schema =>
+          !!schema?.fields.length && all.findIndex(other => other?.name === schema.name) === index)
+      return {
+        ...markdown([table(["Status", "Description", "Body"], data.operation.responses.map(response =>
+          [`\`${response.status}\``, response.description, response.schema ? `\`${response.schema}\`` : ""])),
+          ...bodies.flatMap(schema => [`\`${schema.name}\`:`, fieldTable(schema)])].join("\n\n"), data.spec.source),
+        derivedFrom: [data.api, ...data.schemas] }
+    } },
   ],
 })
 
