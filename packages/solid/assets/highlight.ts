@@ -1,0 +1,64 @@
+import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
+import dark from "@pierre/highlights/themes/github-dark"
+import light from "@pierre/highlights/themes/github-light"
+
+/**
+ * Syntax highlighting for the site, as Lenso Docs does it: Pierre Highlights tokenizes each labelled code block at
+ * build time, and every token carries its light and dark colors as CSS variables, so one HTML page serves both color
+ * schemes with no script. Core's HTML, the published Markdown and agent output stay plain; this runs only when the
+ * site renders a page.
+ */
+
+// GitHub's comment colors are too faint on these backgrounds; these keep 4.5:1 contrast, as in Lenso Docs.
+function withCommentColor(theme: Theme, color: string): Theme {
+  const syntax = Object.fromEntries(Object.entries(theme.style.syntax ?? {}).map(([scope, style]) => [scope,
+    scope === "comment" || scope.startsWith("comment.") ? typeof style === "string" ? color : { ...style, color } : style]))
+  return { ...theme, style: { ...theme.style, syntax } }
+}
+const themes = { light: withCommentColor(light, "#616973"), dark: withCommentColor(dark, "#a1aab7") }
+
+const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
+const decode = (html: string) => html.replace(/&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hexCode: string, decimal: string, name: string) =>
+  hexCode ? String.fromCodePoint(parseInt(hexCode, 16)) : decimal ? String.fromCodePoint(Number(decimal))
+    : ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" } as Record<string, string>)[name.toLowerCase()]!)
+const encode = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+
+const cache = new Map<string, string | null>()
+
+/** The highlighted inner HTML of a code block, or null to keep it as it is (unknown language, or tokens that do not
+ * reproduce the source exactly). */
+function highlight(code: string, language: string): string | null {
+  const key = `${language}\n${code}`
+  const cached = cache.get(key)
+  if (cached !== undefined) return cached
+  let result: string | null = null
+  if (language !== "ansi" && isSupportedLanguage(language)) {
+    try {
+      const lines = codeToTokens(code, { lang: language, themes, defaultColor: false, tokenizeMaxLineLength: 10_000 }).tokens
+      const source = code.split("\n")
+      if (lines.length === source.length && lines.every((line, index) => line.map(token => token.content).join("") === source[index])) {
+        result = lines.map(line => line.map(token => {
+          const lightColor = token.htmlStyle?.["--hls-light"]
+          const darkColor = token.htmlStyle?.["--hls-dark"]
+          if ((lightColor && !hex.test(lightColor)) || (darkColor && !hex.test(darkColor)) || (!lightColor && !darkColor)) return encode(token.content)
+          return `<span style="--docs-token-light:${lightColor ?? "currentColor"};--docs-token-dark:${darkColor ?? "currentColor"}">${encode(token.content)}</span>`
+        }).join("")).join("\n")
+      }
+    } catch {
+      result = null
+    }
+  }
+  cache.set(key, result)
+  return result
+}
+
+/** Highlight the labelled code blocks of a section's sanitized HTML; other blocks and content are left as they are. */
+export function highlightHtml(html: string) {
+  if (!html.includes('<pre><code class="language-')) return html
+  return html.replace(/<pre><code class="language-([\w#+.-]+)">([^]*?)<\/code><\/pre>/g, (block, language: string, body: string) => {
+    const code = decode(body)
+    const trailing = code.endsWith("\n") ? "\n" : ""
+    const inner = highlight(trailing ? code.slice(0, -1) : code, language)
+    return inner === null ? block : `<pre data-highlighted><code class="language-${language}">${inner}${trailing}</code></pre>`
+  })
+}

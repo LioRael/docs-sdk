@@ -364,6 +364,15 @@ pre {
 code {
   font-size: .89em;
 }
+/* Highlighted code: each token carries its light and dark colors; the color scheme picks one. */
+pre[data-highlighted] span[style] {
+  color: var(--docs-token-light);
+}
+@media(prefers-color-scheme:dark) {
+  pre[data-highlighted] span[style] {
+    color: var(--docs-token-dark);
+  }
+}
 /* A titled code block: the title sits on top of the block as one bordered unit. */
 .prose figure {
   margin: 1rem 0;

@@ -73,6 +73,10 @@ Scopes nest by path, as in Lenso Docs: `reference/api/pets` sits in the `referen
 
 As in Lenso Docs, every page writes its navigation twice: open for wider screens, and inside a closed `<details>` Menu for screens 560px wide or narrower. CSS shows exactly one, so phones start at the page's content and open the navigation with Menu, with or without JavaScript, and screen readers find a single navigation. Large sites keep both copies small, since they list only the current group (see Benchmarks).
 
+## Syntax highlighting
+
+The site highlights labelled code blocks (```` ```ts ````) at build time with Pierre Highlights, the engine Lenso Docs chose after measuring it against Shiki (about 20 times faster to start, a sixth of the memory). Each token carries its light and dark color, from GitHub's light and dark themes with comments darkened for contrast, so pages need no script and follow the reader's color scheme. A block in a language Pierre does not know, or whose tokens would not reproduce the source exactly, stays plain. Only the Web site is highlighted: Core's HTML, the published Markdown and agent output keep plain code. On `bench:site` with 2,500 code blocks, highlighting costs no measurable build time beyond run-to-run noise.
+
 ## Copying code
 
 Code blocks get a Copy button when JavaScript runs. Its 0.7 KB of plain DOM code loads only on pages that have code. The button says "Copied" (or "Copy failed"), and a polite status region announces the result without moving focus. Its text follows the page's interface language.
