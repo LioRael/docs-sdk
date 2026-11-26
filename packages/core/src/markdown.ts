@@ -109,7 +109,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "Cards", "Card", "Accordions", "Accordion"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -150,6 +150,44 @@ function supportedList(node: Jsx): (typeof lists)[keyof typeof lists] | undefine
   return ok ? list : undefined
 }
 
+/**
+ * The Folder and File elements among some children, looking through paragraphs that join one-line elements; null when
+ * anything else is there. Children of an inline element are inline already.
+ */
+function treeEntries(children: Jsx[] | undefined): Jsx[] | null {
+  const entries: Jsx[] = []
+  for (const child of children ?? []) {
+    if (blank(child)) continue
+    if ((child.type === "mdxJsxFlowElement" || child.type === "mdxJsxTextElement") && (child.name === "Folder" || child.name === "File")) entries.push(child)
+    else if (child.type === "paragraph") {
+      const inner = treeEntries(child.children as Jsx[])
+      if (!inner) return null
+      entries.push(...inner)
+    } else return null
+  }
+  return entries
+}
+/** A File has a name; a Folder has a name, may be `defaultOpen` (a display hint), and holds Folders and Files. */
+function treeEntryOk(node: Jsx): boolean {
+  const named = (node.attributes ?? []).every(attribute => attribute.type === "mdxJsxAttribute" && (
+    (attribute.name === "name" && typeof attribute.value === "string" && !!attribute.value)
+    || (node.name === "Folder" && attribute.name === "defaultOpen" && (attribute.value === null || attribute.value === "true" || attribute.value === "false"))))
+  if (!named || !node.attributes?.some(attribute => attribute.name === "name")) return false
+  if (node.name === "File") return treeEntries(node.children as Jsx[])?.length === 0
+  return treeEntries(node.children as Jsx[])?.every(treeEntryOk) ?? false
+}
+const supportedFiles = (node: Jsx) => node.type === "mdxJsxFlowElement" && node.name === "Files" && !node.attributes?.length
+  && (treeEntries(node.children as Jsx[])?.every(treeEntryOk) ?? false)
+/** A file tree as nested lists: folders as `name/` holding their entries, files as `name`. */
+function treeList(entries: Jsx[]): Node {
+  return { type: "list", ordered: false, spread: false, children: entries.map(entry => {
+    const name = String(entry.attributes!.find(attribute => attribute.name === "name")!.value)
+    const label = { type: "paragraph", children: [{ type: "inlineCode", value: entry.name === "Folder" ? `${name}/` : name }] }
+    const inner = entry.name === "Folder" ? treeEntries(entry.children as Jsx[])! : []
+    return { type: "listItem", spread: false, children: [label, ...inner.length ? [treeList(inner)] : []] }
+  }) } as unknown as Node
+}
+
 /** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
 function supportedTabs(node: Jsx) {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
@@ -160,6 +198,11 @@ function supportedTabs(node: Jsx) {
 
 function projectMdx(node: Node, source: string, section?: string): Node {
   const element = node as unknown as Jsx
+  if (supportedFiles(element)) {
+    const tree = { ...treeList(treeEntries(element.children as Jsx[])!), position: node.position } as Node
+    assertProjectedTree(tree, source, section)
+    return tree
+  }
   const list = supportedList(element)
   if (list) {
     // Cards become a list of links with their descriptions; Accordions a list of labelled panels with all content.
@@ -246,9 +289,18 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || supportedTabs(node) || !!supportedList(node)
+        supported: supported(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
+      if (supportedFiles(node)) {
+        // Every entry of a supported tree is supported; list them so migration reports name each element.
+        const walk = (entries: Jsx[]) => entries.forEach(entry => {
+          visit({ ...entry, children: [] } as never, false, () => true)
+          if (entry.name === "Folder") walk(treeEntries(entry.children as Jsx[])!)
+        })
+        walk(treeEntries(node.children as Jsx[])!)
+        return
+      }
       const list = supportedList(node)
       if (list) {
         for (const child of node.children as Jsx[] ?? []) for (const entry of itemsOf(child, list.item) ?? []) visit(entry as never, false, list.ok)
