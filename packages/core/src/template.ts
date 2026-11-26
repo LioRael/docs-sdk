@@ -86,9 +86,11 @@ function array(contents: Contents | null | undefined): readonly Content[] {
 }
 
 export function createCompiler(read: ReadSource, cache = new Map<string, ReturnType<typeof compileMarkdown>>(), resolveLink?: ResolveLink) {
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number) {
+  /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
-    const loaded = "file" in content ? await read(source) : { text: content.markdown, revision: undefined }
+    const file = "file" in content ? await read(source) : undefined
+    const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
     const key = JSON.stringify([source, loaded.text, section, headingLevel])
     let rendered = cache.get(key)
     if (!rendered) {
@@ -130,9 +132,11 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
 
   return {
     async page(page: { id: string; scope: string; title: string; description?: string; translation?: Document["translation"];
-      dimensions?: Record<string, string>; file: string }): Promise<Document> {
+      dimensions?: Record<string, string>; file: string;
+      /** The file's text prepared for compiling, such as a discovered page's with frontmatter and title blanked. */
+      text?: string }): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
-      const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1)
+      const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
       return { ...base, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,

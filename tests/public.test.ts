@@ -16,7 +16,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
     const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00, 0xfe, 0x80])
     await mkdir(resolve(root, "public/images"), { recursive: true })
     await writeFile(resolve(root, "public/images/logo.png"), image)
-    const guide = resolve(root, "content/guides/getting-started.md")
+    const guide = resolve(root, "content/pages/guide/getting-started.md")
     await writeFile(guide, `${await readFile(guide, "utf8")}\n![Logo](/images/logo.png)\n`)
 
     const snapshot = await capture(root)
@@ -52,12 +52,12 @@ test("public/ is copied byte for byte, checked against generated output, and att
 
     // Link errors from compiling name the line, not only the file.
     await writeFile(settings, original)
-    const authoring = resolve(root, "content/guides/authoring.mdx")
+    const authoring = resolve(root, "content/pages/guide/authoring.mdx")
     const authored = await readFile(authoring, "utf8")
     for (const [link, message] of [["/guide/nope/", /Unresolved documentation link \/guide\/nope\//], ["./missing.md", /No published route for \.\/missing\.md/]] as const) {
       await writeFile(authoring, `${authored}\nSee [it](${link}).\n`)
       const [diagnostic] = (await validate()).diagnostics
-      assert.deepEqual([diagnostic?.code, diagnostic?.source, diagnostic?.line], ["DOCS_REFERENCE_UNKNOWN", "content/guides/authoring.mdx",
+      assert.deepEqual([diagnostic?.code, diagnostic?.source, diagnostic?.line], ["DOCS_REFERENCE_UNKNOWN", "content/pages/guide/authoring.mdx",
         authored.split("\n").length + 1], link)
       assert.match(diagnostic!.message, message)
     }

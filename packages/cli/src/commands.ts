@@ -20,7 +20,7 @@ export const commands: readonly Command[] = [
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed]", operation: "contracts.check" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>]", operation: "docs.migrate" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] --write <new-folder>", operation: "docs.migrate.apply" },
+  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] --write", operation: "docs.migrate.apply" },
 ]
 
 /** Commands that are not operations: they describe or serve the operations. */
@@ -60,12 +60,14 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       const flag = (flagName: string) => args.indexOf(flagName)
       const scope = flag("--scope")
       const write = flag("--write")
-      const flags = new Set([scope, write].filter(index => index !== -1).flatMap(index => [index, index + 1]))
+      // --write may name its folder; the default is content/pages/<scope>.
+      const writeValue = write !== -1 && args[write + 1] !== undefined && !args[write + 1]!.startsWith("--")
+      const flags = new Set([...scope === -1 ? [] : [scope, scope + 1], ...write === -1 ? [] : writeValue ? [write, write + 1] : [write]])
       const positional = args.filter((_, index) => !flags.has(index))
       const input = { from: positional[0] ?? "", ...(positional[1] ? { source: positional[1] } : {}),
         ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }) }
       return write === -1 ? { operation: "docs.migrate", input }
-        : { operation: "docs.migrate.apply", input: { ...input, target: args[write + 1] ?? "" } }
+        : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {} } }
     }
     case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
     default: return null

@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "overview",
+    "getting-started",
+    "authoring",
+    "configuration",
+    "agents",
+    "search",
+    "impact",
+    "contracts",
+    "component-reference",
+    "api-reference",
+    "migrate-from-fumadocs"
+  ]
+}

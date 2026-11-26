@@ -1,4 +1,10 @@
-A project configures its site with one `site` export next to its pages and collections. Every field is optional.
+---
+description: "Set the site's title, URL, navigation, edit links, preview image, interface language, static files and redirects."
+---
+
+# Configuration
+
+A project configures its site with one `site` export in `content/project.ts`, next to its collections; pages are the files under `content/pages`. Every field is optional.
 
 ```ts title="content/project.ts"
 export const site = {

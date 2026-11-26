@@ -19,16 +19,13 @@ test("with sidebar \"section\", a page lists only its own section's pages and li
   try {
     await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
-    await mkdir(resolve(root, "content/generated"), { recursive: true })
-    const entries: string[] = []
-    for (const [group, count] of [["a", 130], ["b", 130]] as const)
-      for (let index = 0; index < count; index++) {
-        await writeFile(resolve(root, `content/generated/${group}-${index}.md`), `Page ${index} of ${group}.\n`)
-        entries.push(`  { scope: "generated-${group}", id: "page-${index}", title: "${group.toUpperCase()} ${index}", file: "content/generated/${group}-${index}.md" },`)
-      }
+    for (const [group, count] of [["a", 130], ["b", 130]] as const) {
+      await mkdir(resolve(root, `content/pages/generated-${group}`), { recursive: true })
+      for (let index = 0; index < count; index++)
+        await writeFile(resolve(root, `content/pages/generated-${group}/page-${index}.md`), `# ${group.toUpperCase()} ${index}\n\nPage ${index} of ${group}.\n`)
+    }
     const definition = resolve(root, "content/project.ts")
-    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`)
-      .replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
+    await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
     await publish(root, snapshot, await project(snapshot, loaded).compile(), { site: loaded.site, redirects: loaded.redirects })
@@ -61,12 +58,13 @@ test("nested scopes are folders, open only on the current page's path; header ta
   try {
     await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
-    await mkdir(resolve(root, "content/nested"), { recursive: true })
     const pages = [["reference/api/pets", "list-pets", "List pets"], ["reference/api/pets", "get-pet", "Get a pet"], ["reference/api/store", "order", "Order"]]
-    for (const [, id] of pages) await writeFile(resolve(root, `content/nested/${id}.md`), `About ${id}.\n`)
-    const definition = resolve(root, "content/project.ts")
-    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [",
-      `export const pages = [\n${pages.map(([scope, id, title]) => `  { scope: "${scope}", id: "${id}", title: "${title}", file: "content/nested/${id}.md" },`).join("\n")}`))
+    for (const [scope, id, title] of pages) {
+      await mkdir(resolve(root, `content/pages/${scope}`), { recursive: true })
+      await writeFile(resolve(root, `content/pages/${scope}/${id}.md`), `# ${title}\n\nAbout ${id}.\n`)
+    }
+    // _meta.json orders a folder; without one, pages follow their order field, then title.
+    await writeFile(resolve(root, "content/pages/reference/api/pets/_meta.json"), JSON.stringify({ pages: ["list-pets", "get-pet"] }))
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
     await publish(root, snapshot, await project(snapshot, loaded).compile(), { site: loaded.site, redirects: loaded.redirects })
@@ -77,7 +75,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
     assert.match(sidebar, /<a href="\/reference\/api\/pets\/list-pets\/">List pets<\/a><a aria-current="page" href="\/reference\/api\/pets\/get-pet\/">Get a pet<\/a>/)
     assert.match(sidebar, /<details class="nav-folder"><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/, "off the path: closed")
     const tabs = /<nav aria-label="Primary">([^]*?)<\/nav>/.exec(html)![1]!
-    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Sample API", "Guide", "CLI", "Sample components", "Sample releases"])
+    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Guide", "Sample API", "CLI", "Sample components", "Sample releases"])
     assert.match(tabs, /<a aria-current="true" href="[^"]+">Sample API<\/a>/, "the project's title names the section")
   } finally {
     await rm(root, { recursive: true, force: true })

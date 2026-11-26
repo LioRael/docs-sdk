@@ -254,7 +254,7 @@ test.describe("without JavaScript", () => {
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Docs SDK")
     await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link")).toHaveText(["PreviousOverview", "NextAuthoring"])
     await expect(page.getByRole("link", { name: "Edit this page ↗" }))
-      .toHaveAttribute("href", "https://github.com/LioRael/docs-sdk/edit/main/content/guides/getting-started.md")
+      .toHaveAttribute("href", "https://github.com/LioRael/docs-sdk/edit/main/content/pages/guide/getting-started.md")
     await expect(page.locator('link[rel="alternate"][hreflang]'), "a page with one locale has no alternates").toHaveCount(0)
     await expect(page.locator("h2#start-locally"), "headings inside a section have linkable anchors").toHaveText("Start locally")
     await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link"), "a guide outlines its headings")

@@ -24,7 +24,3 @@ export function collections(read: ReadSource) {
     }, read)),
   }
 }
-
-export const pages = [
-  { scope: "guide", id: "getting-started", title: "Getting started", file: "content/guides/getting-started.md" },
-]

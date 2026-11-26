@@ -1,3 +1,9 @@
+---
+description: "Docs SDK keeps documentation as structure and builds a site, Markdown and a manifest from it. Its layers, packages and status."
+---
+
+# Overview
+
 Docs SDK keeps documentation as structure: pages, sections and the facts they are built from, each with a stable ID and the file and line it came from. One build turns that structure into a website, Markdown and a manifest, so readers, applications and agents all read the same documentation.
 
 ## What it does

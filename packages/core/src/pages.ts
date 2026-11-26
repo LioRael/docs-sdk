@@ -1,0 +1,159 @@
+import { DocsError } from "./model.js"
+
+/**
+ * Pages from files, as Lenso Docs finds them: every `.md` and `.mdx` file under the pages directory is a page. Its
+ * folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
+ * is the page's first `# heading`, or `title` in frontmatter; frontmatter may also set `description`, `order` and
+ * `id`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
+ * the rest follow by `order`, then title. Nothing is registered by hand.
+ *
+ * Frontmatter and the title heading are blanked rather than removed from the text the page compiles, so source
+ * lines in diagnostics and provenance still point into the file.
+ */
+export interface DiscoveredPage {
+  scope: string
+  id: string
+  title: string
+  description?: string
+  /** Project path of the file. */
+  file: string
+  /** The file's text with frontmatter and the title heading blanked out, line for line. */
+  text: string
+}
+export interface PageDiscovery {
+  pages: DiscoveredPage[]
+  /** Folder titles from `_meta.json`, by scope, for the navigation. */
+  titles: Record<string, string>
+}
+
+const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
+const fields = new Set(["title", "description", "order", "id"])
+const fail = (message: string, source: string, extra: { field?: string; line?: number } = {}): never => {
+  throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
+}
+
+/** Plain `key: value` frontmatter, values optionally quoted. Lists, nesting and multi-line values are refused. */
+function frontmatter(lines: string[], source: string) {
+  if (lines[0]?.trim() !== "---") return { values: {} as Record<string, string>, end: 0 }
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
+  if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
+  const values: Record<string, string> = {}
+  for (let index = 1; index < end; index++) {
+    const line = lines[index]!
+    if (!line.trim() || line.trimStart().startsWith("#")) continue
+    const match = /^([A-Za-z][\w-]*):\s*(.*?)\s*$/.exec(line)
+    if (!match) fail("Frontmatter takes plain key: value lines.", source, { line: index + 1 })
+    const [, key, raw] = match as unknown as [string, string, string]
+    if (!fields.has(key)) fail(`Unknown frontmatter field ${key}; pages take title, description, order and id.`, source, { field: key, line: index + 1 })
+    // Double quotes take JSON escapes, so a value written with JSON.stringify reads back exactly.
+    let value = raw
+    if (/^".*"$/.test(raw)) {
+      try { value = JSON.parse(raw) as string } catch { fail(`${key} is not a valid quoted string.`, source, { field: key, line: index + 1 }) }
+    } else if (/^'.*'$/.test(raw)) value = raw.slice(1, -1)
+    values[key] = value
+  }
+  return { values, end: end + 1 }
+}
+
+/** Read one page file. `path` is relative to the pages directory; `source` is its project path. */
+export function readPage(path: string, text: string, source: string): DiscoveredPage & { order: number } {
+  const parts = path.replace(/\.mdx?$/, "").split("/")
+  const name = parts.pop()!
+  if (!parts.length) fail("Put the page in a folder: the folder is its scope, such as guide/.", source)
+  if (parts.some(part => part.startsWith("@"))) fail("Edition folders such as @locale=fr are not supported yet.", source)
+  for (const part of [...parts, name]) if (!identifier.test(part))
+    fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
+  const lines = text.split("\n")
+  const { values, end } = frontmatter(lines, source)
+  const id = values.id ?? name
+  if (!identifier.test(id)) fail("id must use lowercase letters, digits, dots and dashes.", source, { field: "id" })
+  let order = 0
+  if (values.order !== undefined) {
+    order = Number(values.order)
+    if (!Number.isFinite(order) || !values.order.trim()) fail("order must be a number.", source, { field: "order" })
+  }
+  const blank = new Set<number>(Array.from({ length: end }, (_, index) => index))
+  let title = values.title
+  // The first content line may be the title heading; it becomes the page title, not part of the body.
+  const first = lines.findIndex((line, index) => index >= end && line.trim() !== "")
+  const heading = first === -1 ? undefined : /^#\s+(.+?)\s*#*\s*$/.exec(lines[first]!)
+  if (heading) {
+    title ??= heading[1]!.replace(/`/g, "")
+    blank.add(first)
+  }
+  if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
+  if (values.description !== undefined && !values.description.trim()) fail("description must be non-empty text.", source, { field: "description" })
+  return { scope: parts.join("/"), id, title: title.trim(), ...(values.description ? { description: values.description } : {}),
+    file: source, text: lines.map((line, index) => blank.has(index) ? "" : line).join("\n"), order }
+}
+
+interface Meta { title?: string; pages?: string[] }
+function readMeta(text: string, source: string): Meta {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch (error) {
+    fail(`_meta.json is not valid JSON: ${(error as Error).message}`, source)
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) fail("_meta.json holds an object.", source)
+  const meta = value as Record<string, unknown>
+  for (const key of Object.keys(meta)) if (key !== "title" && key !== "pages") fail(`Unknown _meta.json field ${key}; it takes title and pages.`, source, { field: key })
+  if (meta.title !== undefined && (typeof meta.title !== "string" || !meta.title.trim())) fail("title must be non-empty text.", source, { field: "title" })
+  if (meta.pages !== undefined && (!Array.isArray(meta.pages) || meta.pages.some(item => typeof item !== "string")))
+    fail("pages lists file IDs and folder names.", source, { field: "pages" })
+  return meta as Meta
+}
+
+/**
+ * Discover the pages under `directory` (a project path such as `content/pages`) from the project's files, in navigation
+ * order: each folder's `_meta.json` order first, then by `order` and title, folders after their listed position.
+ */
+export function discoverPages(files: Iterable<{ path: string; text: string }>, directory: string): PageDiscovery {
+  const prefix = `${directory}/`
+  const pages: (DiscoveredPage & { order: number; folder: string })[] = []
+  const metas = new Map<string, Meta & { source: string }>()
+  for (const { path, text } of files) {
+    if (!path.startsWith(prefix)) continue
+    const local = path.slice(prefix.length)
+    const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
+    if (local.endsWith("/_meta.json") || local === "_meta.json") metas.set(folder, { ...readMeta(text, path), source: path })
+    else if (/\.mdx?$/.test(local)) pages.push({ ...readPage(local, text, path), folder })
+  }
+  const seen = new Map<string, string>()
+  for (const page of pages) {
+    const key = `${page.scope}/${page.id}`
+    if (seen.has(key)) fail(`${seen.get(key)} and ${page.file} are both ${key}; set a different id in one of them.`, page.file, { field: "id" })
+    seen.set(key, page.file)
+  }
+  // Folders, including ones that only hold other folders.
+  const folders = new Set<string>([""])
+  for (const page of pages) for (let path = page.folder; path; path = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") folders.add(path)
+  const ordered: DiscoveredPage[] = []
+  function visit(folder: string) {
+    type Item = { kind: "page"; name: string; order: number; title: string; page: DiscoveredPage } | { kind: "folder"; name: string; order: number; title: string }
+    const items: Item[] = [
+      ...pages.filter(page => page.folder === folder).map(page => ({ kind: "page" as const, name: page.file.slice(page.file.lastIndexOf("/") + 1).replace(/\.mdx?$/, ""),
+        order: page.order, title: page.title, page })),
+      ...[...folders].filter(path => path && (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") === folder)
+        .map(path => ({ kind: "folder" as const, name: path.slice(path.lastIndexOf("/") + 1), order: 0, title: path.slice(path.lastIndexOf("/") + 1) })),
+    ]
+    const meta = metas.get(folder)
+    const listed = meta?.pages ?? []
+    for (const name of listed) if (!items.some(item => item.name === name))
+      fail(`_meta.json lists ${name}, which is neither a page nor a folder here.`, meta!.source, { field: "pages" })
+    const rank = (item: Item) => { const index = listed.indexOf(item.name); return index === -1 ? listed.length : index }
+    items.sort((left, right) => rank(left) - rank(right) || left.order - right.order
+      || (left.title < right.title ? -1 : left.title > right.title ? 1 : 0))
+    for (const item of items) {
+      if (item.kind === "page") {
+        const { order: _order, folder: _folder, ...page } = item.page as DiscoveredPage & { order: number; folder: string }
+        ordered.push(page)
+      } else visit(folder ? `${folder}/${item.name}` : item.name)
+    }
+  }
+  visit("")
+  for (const folder of metas.keys()) if (folder && !folders.has(folder))
+    fail("_meta.json is in a folder without pages.", metas.get(folder)!.source)
+  const titles = Object.fromEntries([...metas].flatMap(([folder, meta]) => folder && meta.title ? [[folder, meta.title.trim()]] : []))
+  return { pages: ordered, titles }
+}

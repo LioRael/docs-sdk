@@ -16,24 +16,22 @@ await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
 for (const size of sizes) {
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/bench-site-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
-    await mkdir(resolve(root, "content/guides/generated"), { recursive: true })
-    const entries: string[] = []
     for (let index = 0; index < size; index++) {
-      await writeFile(resolve(root, `content/guides/generated/page-${index}.md`), [
-        `Page ${index} explains how to configure feature ${index} for a production deployment.`, "",
+      // A hundred pages per navigation group, as large sites are organized, rather than one group of every page.
+      const folder = resolve(root, `content/pages/generated/part-${Math.floor(index / 100)}`)
+      if (index % 100 === 0) await mkdir(folder, { recursive: true })
+      await writeFile(resolve(folder, `page-${index}.md`), [
+        `# Feature ${index}`, "", `Page ${index} explains how to configure feature ${index} for a production deployment.`, "",
         "## Options", "", "| Option | Default | Description |", "| --- | --- | --- |",
         `| \`enabled\` | \`true\` | Turns feature ${index} on. |`, `| \`retries\` | \`3\` | Attempts before giving up. |`, "",
         "## Example", "", "```ts", `configure({ feature: ${index}, enabled: true })`, "```", "",
       ].join("\n"))
-      // A hundred pages per navigation group, as large sites are organized, rather than one group of every page.
-      entries.push(`  { scope: "generated/part-${Math.floor(index / 100)}", id: "page-${index}", title: "Feature ${index}", file: "content/guides/generated/page-${index}.md" },`)
     }
     const definition = resolve(root, "content/project.ts")
     // A large site lists only the current section in its sidebar, as it would in production.
-    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`)
-      .replace("export const site = {", 'export const site = { navigation: { sidebar: "section" },'))
+    await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
 
     const phases: Record<string, number> = {}
     const time = async <T>(label: string, run: () => Promise<T>) => {

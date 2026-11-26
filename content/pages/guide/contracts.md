@@ -1,3 +1,9 @@
+---
+description: "Checkable promises about the documentation: complete reference pages, written descriptions and current translations."
+---
+
+# Contracts
+
 Contracts are promises about the documentation that every build checks against the semantic model, such as complete reference pages and current translations. Each finding names the rule, the entity and the file, revision and line it comes from.
 
 | Contract | Requires | Default |
