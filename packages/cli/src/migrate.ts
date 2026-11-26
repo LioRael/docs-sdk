@@ -163,9 +163,19 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
   const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
   for (const page of pages) {
     const body = (await readFile(resolve(root, page.file), "utf8")).split("\n").slice(page.bodyLine - 1).join("\n")
-    for (const { url, line } of markdownLinks(body, { mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
+    for (const { url, line, image } of markdownLinks(body, { mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(url)) continue
+      if (image) {
+        // Fumadocs serves images from the Next.js app's public/ folder; Docs SDK serves them from this project's public/.
+        const [path] = url.split(/[?#]/) as [string]
+        diagnostics.push(path.startsWith("/")
+          ? { code: "MIGRATE_ASSET", severity: "warning", source: page.file, line: index + 1,
+            message: `Image ${path} comes from the Fumadocs app's public/ folder. Copy it to public${path} here, or the build reports a broken image.` }
+          : { code: "MIGRATE_ASSET_RELATIVE", severity: "error", source: page.file, line: index + 1,
+            message: `Image ${url} is relative to the page. Move it into public/ and link it by its site path, such as /images/${posix.basename(path)}.` })
+        continue
+      }
       const [path] = url.split(/[?#]/) as [string]
       const target = path.startsWith("/") ? path.replace(/\/$/, "") : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
       const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))

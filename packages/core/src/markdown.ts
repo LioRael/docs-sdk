@@ -213,10 +213,11 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
  * link. Lines account for `lineOffset`, such as removed frontmatter.
  */
 export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number } = {}) {
-  const links: { url: string; line?: number }[] = []
+  const links: { url: string; line?: number; image?: true }[] = []
   function visit(node: { type: string; url?: string; children?: unknown; position?: { start: { line: number } } }) {
-    if ((node.type === "link" || node.type === "definition") && node.url !== undefined)
-      links.push({ url: node.url, line: node.position ? node.position.start.line + (options.lineOffset ?? 0) : undefined })
+    if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined)
+      links.push({ url: node.url, line: node.position ? node.position.start.line + (options.lineOffset ?? 0) : undefined,
+        ...(node.type === "image" ? { image: true as const } : {}) })
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
   visit((options.mdx ? mdx : parser).parse(text) as never)
