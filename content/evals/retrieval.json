@@ -171,6 +171,22 @@
         "section": "section:guide/agents#body",
         "source": "content/guides/agents.md"
       }
+    },
+    {
+      "id": "search-eval-ci",
+      "question": "How do I check that search still finds the right sections after a content change?",
+      "expect": {
+        "section": "section:guide/search#body",
+        "source": "content/guides/search.md"
+      }
+    },
+    {
+      "id": "search-shards",
+      "question": "Why does the first site search stay small on a large site?",
+      "expect": {
+        "section": "section:guide/search#body",
+        "source": "content/guides/search.md"
+      }
     }
   ]
 }
