@@ -50,6 +50,9 @@ export function collections(read: ReadSource) {
 }
 
 export const pages = [
+  { scope: "guide", id: "overview", title: "Overview",
+    description: "Docs SDK keeps documentation as structure and builds a site, Markdown and a manifest from it. Its layers, packages and status.",
+    file: "content/guides/overview.md" },
   { scope: "guide", id: "getting-started", title: "Getting started",
     description: "Build the sample site, read sections without a browser, and maintain a shared template.", file: "content/guides/getting-started.md" },
   { scope: "guide", id: "authoring", title: "Authoring",
@@ -86,7 +89,8 @@ export const redirects = [
 ]
 
 // The site's name (page titles, header, llms.txt) and deployed URL (sitemap.xml and canonical links).
-export const site = { url: "https://docs-sdk.dev", title: "Docs SDK", editUrl: "https://github.com/LioRael/docs-sdk/edit/main/{path}" }
+// The sample collections show what the presets generate; they do not document Docs SDK itself, so their sections say so.
+export const site = { url: "https://docs-sdk.dev", title: "Docs SDK", editUrl: "https://github.com/LioRael/docs-sdk/edit/main/{path}", navigation: { titles: { components: "Sample components", reference: "Sample API", releases: "Sample releases" } } }
 
 // Documentation contracts: this reference project treats an undocumented prop as a build error.
 export const contracts = {

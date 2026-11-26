@@ -240,7 +240,7 @@ test.describe("without JavaScript", () => {
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
     await openSite(page)
     await expect(page.getByRole("heading", { name: "Disclosure", exact: true })).toBeVisible()
-    await expect(page.locator("main .scope"), "the scope reads as its navigation label").toHaveText("Components")
+    await expect(page.locator("main .scope"), "the scope reads as its navigation label").toHaveText("Sample components")
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute("href", "#props")
     await expect(page.getByRole("link", { name: "Read as Markdown ↗" })).toHaveAttribute("href", "/content" + route + "index.md")
@@ -252,7 +252,7 @@ test.describe("without JavaScript", () => {
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /^Build the sample site/)
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", "https://docs-sdk.dev/guide/getting-started/")
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Docs SDK")
-    await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link")).toHaveText(["NextAuthoring"])
+    await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link")).toHaveText(["PreviousOverview", "NextAuthoring"])
     await expect(page.getByRole("link", { name: "Edit this page ↗" }))
       .toHaveAttribute("href", "https://github.com/LioRael/docs-sdk/edit/main/content/guides/getting-started.md")
     await expect(page.locator('link[rel="alternate"][hreflang]'), "a page with one locale has no alternates").toHaveCount(0)

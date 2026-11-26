@@ -161,9 +161,10 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
 
 /**
  * The site's `llms.txt` (llmstxt.org): one section per scope in manifest order, each page linked to its Markdown, with
- * its edition when it has one and its description when it has one, so an agent can choose what to read.
+ * its edition when it has one and its description when it has one, so an agent can choose what to read. `titles`
+ * names scopes as the site's navigation does.
  */
-export function llmsText(manifest: Pick<Manifest, "documents">, title: string) {
+export function llmsText(manifest: Pick<Manifest, "documents">, title: string, titles?: Readonly<Record<string, string>>) {
   const text = (value: string) => value.replace(/[[\]\n]/g, " ")
   const scopes = new Map<string, string[]>()
   for (const document of manifest.documents) {
@@ -174,5 +175,5 @@ export function llmsText(manifest: Pick<Manifest, "documents">, title: string) {
     if (lines) lines.push(line)
     else scopes.set(document.identity.scope, [line])
   }
-  return [`# ${title}`, "", ...[...scopes].flatMap(([scope, lines]) => [`## ${scopeLabel(scope)}`, "", ...lines, ""])].join("\n")
+  return [`# ${title}`, "", ...[...scopes].flatMap(([scope, lines]) => [`## ${titles?.[scope] ?? scopeLabel(scope)}`, "", ...lines, ""])].join("\n")
 }
