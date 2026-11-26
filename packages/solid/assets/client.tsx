@@ -6,6 +6,7 @@ const container = document.querySelector<HTMLElement>("[data-docs-search]")
 async function start() {
   if (agentMode) (await import("./agent.ts")).connect()
   if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
+  if (document.querySelector(".prose pre")) (await import("./copy.ts")).mount()
   if (!container) return
   container.hidden = false
   let loading: Promise<void> | undefined

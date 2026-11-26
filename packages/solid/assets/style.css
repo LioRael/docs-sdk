@@ -399,3 +399,31 @@ tr:last-child td {
     padding: 1.5rem 0;
   }
 }
+.prose pre.has-copy {
+  position: relative;
+}
+.copy {
+  position: absolute;
+  inset-block-start: .5rem;
+  inset-inline-end: .5rem;
+  font: inherit;
+  font-size: 12px;
+  padding: .15rem .5rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

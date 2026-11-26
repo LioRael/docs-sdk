@@ -65,6 +65,10 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 Export `site = { title: "Acme Docs", url: "https://docs.example.com" }` from `content/project.ts`. The `title` names the site in page titles, the header and `llms.txt`; without one the site is called "Documentation". With a `url`, every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL or an empty title fails the build and template plans with `DOCS_SITE_INVALID`. Without a `url`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers. With a `url`, each page's head also names its absolute canonical URL and the same alternates as `<link rel="alternate" hreflang>`.
 
+## Copying code
+
+Code blocks get a Copy button when JavaScript runs. Its 0.7 KB of plain DOM code loads only on pages that have code. The button says "Copied" (or "Copy failed"), and a polite status region announces the result without moving focus. Its text follows the page's interface language.
+
 ## Previous and next
 
 Each page ends with links to the pages before and after it in navigation order, across groups and in the reader's edition (a French page's next page is French where one exists). `createNavigation(...).for(page)` returns them as `previous` and `next` for other renderers.
