@@ -223,6 +223,10 @@ button {
   padding-left: .55rem;
   border-radius: 5px;
 }
+/* The Menu toggle exists only for phones with JavaScript (see the 560px rules). */
+.nav-menu > summary {
+  display: none;
+}
 .sidebar [aria-current] {
   background: var(--subtle);
   color: var(--fg);
@@ -420,9 +424,24 @@ tr:last-child td {
     border: 0;
     border-bottom: 1px solid var(--line);
     padding: 1rem 0;
+  }
+  .nav-groups {
     display: flex;
     flex-wrap: wrap;
     gap: .75rem 1.15rem;
+  }
+  /* With JavaScript, phones collapse the navigation behind Menu; before the script runs, show it collapsed already. */
+  .js .nav-menu > summary {
+    display: list-item;
+    cursor: pointer;
+    font-weight: 600;
+    padding: .25rem 0;
+  }
+  .js .nav-menu[open] > summary {
+    margin-bottom: .75rem;
+  }
+  .js .nav-menu:not(.ready) > .nav-groups {
+    display: none;
   }
   .nav-group {
     margin: 0;
