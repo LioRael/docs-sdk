@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { createCompiler, DocsError, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { createCompiler, discoverPages, DocsError, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { Collection, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
@@ -39,6 +39,12 @@ export async function projectPath(root: string, file: string) {
 }
 
 export type Snapshot = Awaited<ReturnType<typeof capture>>
+
+/** Markdown and MDX files under this directory are pages; folders are scopes, `_meta.json` orders and names them. */
+export const pagesDirectory = "content/pages"
+export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].map(([path, file]) => ({ path, text: file.text }))
+/** Folder titles from `_meta.json` files, by scope. */
+export const pageTitles = (snapshot: Snapshot) => discoverPages(snapshotFiles(snapshot), pagesDirectory).titles
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
 export function registerCollection<Data>(collection: Collection<Data>) {
@@ -56,7 +62,11 @@ type ProjectDefinition = {
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
   }>;
-  pages: readonly Parameters<Compilation["page"]>[0][];
+  /**
+   * Pages declared by hand, for files outside `content/pages`. Markdown and MDX files under `content/pages` are pages
+   * without being listed here (see `discoverPages`).
+   */
+  pages?: readonly Parameters<Compilation["page"]>[0][];
   /** Severity overrides and reasoned exceptions for documentation contracts. */
   contracts?: ContractConfig;
   /**
@@ -95,7 +105,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return file
   }
   const registry = definition.collections(read)
-  const authorRoutes = new Map(definition.pages.map(page => [page.file, `/${page.scope}/${page.id}/`]))
+  const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages, ...definition.pages ?? []]
+  const authorRoutes = new Map(pages.map(page => [page.file, `/${page.scope}/${page.id}/`]))
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
@@ -135,7 +146,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       })
     }
     const documents: Document[] = [
-      ...await Promise.all(definition.pages.map(page => compiler.page(page))),
+      ...await Promise.all(pages.map(page => compiler.page(page))),
       ...(await Promise.all(Object.values(registry).map(compileCollection))).flat(),
     ]
     const identities = new Set<string>()

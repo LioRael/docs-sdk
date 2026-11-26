@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
-import { capture, digest, type Snapshot } from "./project.js"
+import { capture, digest, pageTitles, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -201,7 +201,11 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // if any input changed meanwhile.
   const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
   const redirects = checkSite(documents, declared, publicFiles)
-  const { root, title, editUrl, image, sidebar, titles } = siteSettings(site, publicFiles)
+  const settings = siteSettings(site, publicFiles)
+  const { root, title, editUrl, image, sidebar } = settings
+  // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
+  const folderTitles = snapshot ? pageTitles(snapshot) : {}
+  const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.

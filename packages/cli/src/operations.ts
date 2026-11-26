@@ -186,13 +186,13 @@ export const operations = [
     id: "docs.migrate.apply", version: 1,
     summary: "Write the ready pages of a migration plan, without frontmatter and with links fixed, plus a generated pages.ts, into a new folder in one atomic rename. Pages with errors, and pages linking to them, are skipped and listed.",
     effect: "write", changes: ["sources"], idempotent: true,
-    input: { type: "object", required: ["from", "target"], additionalProperties: false, properties: {
+    input: { type: "object", required: ["from"], additionalProperties: false, properties: {
       from: { enum: ["fumadocs"], description: "The system to migrate from." },
       source: { ...text, description: "Project-relative content folder. Default content/docs." },
       scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
-      target: { ...text, description: "New project-relative folder to create, such as content/migrated. It must not exist." } } },
+      target: { ...text, description: "The folder to create, content/pages/<scope> (the default). It must not exist." } } },
     output: { type: "object", required: ["status", "target", "written", "skipped", "next"] },
-    run: ({ source, scope, target }: { from: "fumadocs"; source?: string; scope?: string; target: string }, { root }: Host) =>
+    run: ({ source, scope, target }: { from: "fumadocs"; source?: string; scope?: string; target?: string }, { root }: Host) =>
       applyFumadocs(root, { source, scope, target }),
   }),
   defineOperation({

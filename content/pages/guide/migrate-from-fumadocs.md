@@ -1,3 +1,9 @@
+---
+description: "Plan a Fumadocs site's move, see what needs attention, then write the pages and redirects."
+---
+
+# Migrate from Fumadocs
+
 `docs migrate fumadocs` reads a Fumadocs content folder and plans its move to Docs SDK without writing anything:
 
 ```sh
@@ -17,9 +23,9 @@ MDX is checked with the same rule the compiler uses, so a page the plan calls re
 ## Write the pages
 
 ```sh
-bun run docs migrate fumadocs content/docs --write content/migrated
+bun run docs migrate fumadocs content/docs --write
 ```
 
-This writes the ready pages, without frontmatter and with links fixed, and a `pages.ts` to spread into the project's `pages`. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
+This writes the ready pages to `content/pages/docs`, the folder of the `--scope`, where they are found without registering anything. Each keeps its title and description as frontmatter, links are fixed, and a `_meta.json` per folder keeps the Fumadocs order. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
 
-Add the `redirects` from the plan to the project, then build: old URLs keep working, and `docs impact` lists any that would not.
+The redirects for moved URLs are in `redirects.ts` in the same folder: spread them into the project's `redirects`, then build. Old URLs keep working, and `docs impact` lists any that would not.

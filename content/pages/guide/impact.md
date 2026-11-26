@@ -1,3 +1,9 @@
+---
+description: "See which pages, editions, sections and facts an edit affects before publishing, locally or in a pull request."
+---
+
+# Impact
+
 `docs impact` tells you what an edit will affect before you publish it: which pages, editions, sections and facts, and which file caused each.
 
 ```sh

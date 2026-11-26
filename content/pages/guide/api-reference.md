@@ -1,3 +1,9 @@
+---
+description: "Generate one page per OpenAPI operation, with field tables, tag groups and schemas shared across files."
+---
+
+# API reference
+
 `apiReference` from `@docs-sdk-dev/openapi` builds one page per operation from an OpenAPI 3 document, in JSON or YAML:
 
 ```ts title="content/project.ts"

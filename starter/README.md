@@ -13,16 +13,22 @@ The published revision is at `dist/site`. It contains the HTML site, Markdown ar
 
 ## Add a guide
 
-Create `content/guides/deployment.md` with ordinary Markdown:
+Create `content/pages/guide/deployment.md` with ordinary Markdown. The file is the page: its folder `guide` is its section, its name `deployment` its ID, and its first heading its title. Nothing needs registering.
 
 ```markdown
+---
+description: Publish the built site.
+---
+
+# Deployment
+
 Build the site and serve the static files.
 ```
 
-Add an entry to the exported `pages` array in `content/project.ts`:
+Pages in a folder are ordered by title, or by `order` in frontmatter. To set the order, or the folder's name in the navigation, add `content/pages/guide/_meta.json`:
 
-```ts
-{ scope: "guide", id: "deployment", title: "Deployment", file: "content/guides/deployment.md" },
+```json
+{ "title": "Guides", "pages": ["getting-started", "deployment"] }
 ```
 
 Build again and read the guide from the generated artifacts using the CLI:

@@ -1,3 +1,9 @@
+---
+description: "Build the sample site, read sections without a browser, and maintain a shared template."
+---
+
+# Getting started
+
 Docs SDK compiles shared document structure into a Solid website, Markdown and a manifest. A guide can use Markdown directly. Use a collection when several pages share a structure.
 
 ## Start locally

@@ -65,7 +65,7 @@ test("excluded meta.json items are skipped without an unlisted warning", async (
   }
 })
 
-test("apply writes ready pages atomically into a new folder, and the migrated project builds", async () => {
+test("apply writes ready pages atomically as discovered pages, and the migrated project builds", async () => {
   const { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile, readdir } = await import("node:fs/promises")
   const { resolve } = await import("node:path")
   const { applyFumadocs } = await import("../packages/cli/src/migrate.ts")
@@ -78,24 +78,27 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
     await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src", "tests/fixtures/fumadocs"].map(file =>
       cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
-    const result = await applyFumadocs(root, { source, target: "content/migrated" })
-    assert.deepEqual(result.written, ["content/migrated/index.mdx", "content/migrated/guides/install.mdx", "content/migrated/guides/theming.mdx",
-      "content/migrated/changelog.mdx", "content/migrated/faq.md", "content/migrated/pages.ts"])
+    const result = await applyFumadocs(root, { source })
+    assert.deepEqual(result.written, ["content/pages/docs/index.mdx", "content/pages/docs/guides/install.mdx", "content/pages/docs/guides/theming.mdx",
+      "content/pages/docs/changelog.mdx", "content/pages/docs/faq.md", "content/pages/docs/_meta.json", "content/pages/docs/guides/_meta.json",
+      "content/pages/docs/redirects.ts"])
+    assert.deepEqual(JSON.parse(await readFile(resolve(root, "content/pages/docs/_meta.json"), "utf8")), { pages: ["index", "guides", "changelog", "faq"] },
+      "the Fumadocs order is kept")
     assert.deepEqual(result.skipped, [])
-    assert.doesNotMatch(await readFile(resolve(root, "content/migrated/guides/install.mdx"), "utf8"), /import/, "the Fumadocs import is removed")
-    assert.match(await readFile(resolve(root, "content/migrated/changelog.mdx"), "utf8"), /\]\(guides\/install\.mdx\)/, "the link names the file")
-    assert.equal(await readFile(resolve(root, "content/migrated/index.mdx"), "utf8"),
-      "The toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n"
+    assert.doesNotMatch(await readFile(resolve(root, "content/pages/docs/guides/install.mdx"), "utf8"), /import/, "the Fumadocs import is removed")
+    assert.match(await readFile(resolve(root, "content/pages/docs/changelog.mdx"), "utf8"), /\]\(guides\/install\.mdx\)/, "the link names the file")
+    assert.equal(await readFile(resolve(root, "content/pages/docs/index.mdx"), "utf8"),
+      "---\ntitle: \"Introduction\"\ndescription: \"What the toolkit does and who it is for.\"\n---\nThe toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n"
       + "  <Card title=\"Installation\" href=\"guides/install.mdx\" description=\"Add the package.\" />\n  <Card title=\"Theming\" href=\"guides/theming.mdx\" />\n"
       + "</Cards>\n\n<Accordions type=\"single\">\n<Accordion title=\"Does it need JavaScript?\">\nNo. Pages are readable without it.\n</Accordion>\n</Accordions>\n",
-      "frontmatter and both imports removed")
+      "frontmatter rewritten to title and description, and both imports removed")
     assert.deepEqual((await readdir(resolve(root, ".docs-sdk"))).filter(name => name.startsWith("migrate-")), [], "no staging left")
-    await assert.rejects(applyFumadocs(root, { source, target: "content/migrated" }), { code: "DOCS_WRITE_CONFLICT" })
+    await assert.rejects(applyFumadocs(root, { source }), { code: "DOCS_WRITE_CONFLICT" })
 
     const definition = resolve(root, "content/project.ts")
     const text = await readFile(definition, "utf8")
-    await writeFile(definition, `import { migratedPages, migratedRedirects } from "./migrated/pages.ts"\n${text
-      .replace("export const pages = [", "export const pages = [\n  ...migratedPages,")
+    // Pages need no registration; only the redirects are wired in.
+    await writeFile(definition, `import { migratedRedirects } from "./pages/docs/redirects.ts"\n${text
       .replace("export const redirects = [", "export const redirects = [\n  ...migratedRedirects,")}`)
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
@@ -133,24 +136,28 @@ test("links come from the syntax tree: code is ignored and reference definitions
   const { join, relative } = await import("node:path")
   const { applyFumadocs } = await import("../packages/cli/src/migrate.ts")
   await mkdir(".docs-sdk", { recursive: true })
-  const folder = await mkdtemp(join(process.cwd(), ".docs-sdk/migrate-links-"))
-  const output = join(process.cwd(), `.migrate-links-out-${process.pid}`)
+  // A project of its own, since migrated pages are written to its content/pages.
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/migrate-links-"))
+  const folder = join(root, "fumadocs")
   try {
+    await mkdir(folder)
     await writeFile(join(folder, "a.md"), "---\ntitle: A\n---\n\nRead the [guide][g] or [B](./b).\n\n```md\nSee [old](./missing) here.\n```\n\n[g]: ./b\n")
     await writeFile(join(folder, "b.md"), "---\ntitle: B\n---\n\nTarget.\n")
-    const source = relative(process.cwd(), folder)
-    const plan = await migrateFumadocs(process.cwd(), { source, scope: "links" })
+    const source = relative(root, folder)
+    const plan = await migrateFumadocs(root, { source, scope: "links" })
     assert.deepEqual(plan.diagnostics.map(item => [item.code, item.line]), [["MIGRATE_LINK", 5], ["MIGRATE_LINK", 11]],
       "the inline link and the definition; the link in the code block is not reported")
-    const result = await applyFumadocs(process.cwd(), { source, scope: "links", target: relative(process.cwd(), output) })
+    await assert.rejects(applyFumadocs(root, { source, scope: "links", target: "content/migrated" }), { code: "DOCS_OPERATION_INPUT" },
+      "pages are found by their folder, so the target is the scope's folder")
+    const result = await applyFumadocs(root, { source, scope: "links" })
     assert.deepEqual(result.skipped, [])
-    const written = await readFile(join(output, "a.md"), "utf8")
+    const written = await readFile(join(root, "content/pages/links/a.md"), "utf8")
+    assert.match(written, /^---\ntitle: "A"\n---\n/, "the title is kept as frontmatter")
     assert.match(written, /\[B\]\(b\.md\)/)
     assert.match(written, /^\[g\]: b\.md$/m)
     assert.match(written, /See \[old\]\(\.\/missing\) here\./, "code is untouched")
   } finally {
-    await rm(folder, { recursive: true, force: true })
-    await rm(output, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true })
   }
 })
 

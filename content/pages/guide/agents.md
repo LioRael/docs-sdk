@@ -1,3 +1,9 @@
+---
+description: "Answer agents from the documentation's structure: search, sections, traced facts, MCP and the agent guide."
+---
+
+# Agents
+
 Docs SDK answers agents from the documentation's structure, not from scraped pages. Every answer names where its facts come from: the section, the source file and the lines.
 
 ## Ask a question

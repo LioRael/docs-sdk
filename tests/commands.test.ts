@@ -10,7 +10,7 @@ const samples: Record<string, string[]> = {
   "docs.build": [], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.apply": ["plan"],
   "docs.read": ['{"scope":"guide","id":"overview"}', "body"], "semantic.entity": ["document:guide/overview"],
   "semantic.trace": ["document:guide/overview", "{}"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"],
-  "contracts.check": ["--changed"], "docs.migrate": ["fumadocs"], "docs.migrate.apply": ["fumadocs", "--write", "content/migrated"],
+  "contracts.check": ["--changed"], "docs.migrate": ["fumadocs"], "docs.migrate.apply": ["fumadocs", "--write"],
 }
 
 test("every command in the table parses to the operation it names, and every operation has a command", () => {

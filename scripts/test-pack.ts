@@ -52,10 +52,8 @@ try {
   await cp(join(checkout, "starter/content"), join(app, "content"), { recursive: true })
   await cp(join(checkout, "site"), join(app, "site"), { recursive: true })
   await cp(join(checkout, "content/templates"), join(app, "content/templates"), { recursive: true })
-  const project = join(app, "content/project.ts")
-  await writeFile(project, (await readFile(project, "utf8")).replace("export const pages = [", `export const pages = [
-  { scope: "guide", id: "deploy", title: "Deploy", file: "content/guides/deploy.md" },`))
-  await writeFile(join(app, "content/guides/deploy.md"), "Serve the generated static files.\n")
+  // A file under content/pages is a page without registration.
+  await writeFile(join(app, "content/pages/guide/deploy.md"), "# Deploy\n\nServe the generated static files.\n")
   run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
     "--module", "NodeNext", "--target", "ES2023", "content/project.ts"], app)
 

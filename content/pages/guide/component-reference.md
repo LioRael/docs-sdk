@@ -1,3 +1,9 @@
+---
+description: "Generate reference pages from Solid source files: input tables, live previews, examples, editions and a shared section order."
+---
+
+# Solid reference pages
+
 `componentReference` from `@docs-sdk-dev/solid/component-reference` builds a reference page for each Solid UI element from its source file. The input table, usage line, live preview and example code are read from the code, so they never drift from it.
 
 ```ts title="content/project.ts"

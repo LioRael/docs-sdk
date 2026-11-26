@@ -137,7 +137,7 @@
       "question": "How do I keep an old URL working when a page moves?",
       "expect": {
         "section": "section:guide/authoring#body",
-        "source": "content/guides/authoring.mdx"
+        "source": "content/pages/guide/authoring.mdx"
       }
     },
     {
@@ -145,7 +145,7 @@
       "question": "How do I make a large site's sidebar list only the current section?",
       "expect": {
         "section": "section:guide/configuration#body",
-        "source": "content/guides/configuration.md"
+        "source": "content/pages/guide/configuration.md"
       }
     },
     {
@@ -153,7 +153,7 @@
       "question": "Where do I set the image that link previews show?",
       "expect": {
         "section": "section:guide/configuration#body",
-        "source": "content/guides/configuration.md"
+        "source": "content/pages/guide/configuration.md"
       }
     },
     {
@@ -161,7 +161,7 @@
       "question": "How do I connect an MCP client to the docs?",
       "expect": {
         "section": "section:guide/agents#body",
-        "source": "content/guides/agents.md"
+        "source": "content/pages/guide/agents.md"
       }
     },
     {
@@ -169,7 +169,7 @@
       "question": "Is the MCP server read-only, and how do I let an agent apply edits?",
       "expect": {
         "section": "section:guide/agents#body",
-        "source": "content/guides/agents.md"
+        "source": "content/pages/guide/agents.md"
       }
     },
     {
@@ -177,7 +177,7 @@
       "question": "How do I check that search still finds the right sections after a content change?",
       "expect": {
         "section": "section:guide/search#body",
-        "source": "content/guides/search.md"
+        "source": "content/pages/guide/search.md"
       }
     },
     {
@@ -185,7 +185,7 @@
       "question": "Why does the first site search stay small on a large site?",
       "expect": {
         "section": "section:guide/search#body",
-        "source": "content/guides/search.md"
+        "source": "content/pages/guide/search.md"
       }
     },
     {
@@ -193,7 +193,7 @@
       "question": "How can a pull request job list the pages a change affects compared with the base branch?",
       "expect": {
         "section": "section:guide/impact#body",
-        "source": "content/guides/impact.md"
+        "source": "content/pages/guide/impact.md"
       }
     },
     {
@@ -201,7 +201,7 @@
       "question": "How do I waive a contract for one internal component?",
       "expect": {
         "section": "section:guide/contracts#body",
-        "source": "content/guides/contracts.md"
+        "source": "content/pages/guide/contracts.md"
       }
     },
     {
@@ -209,7 +209,7 @@
       "question": "How does the build warn that a French translation is out of date?",
       "expect": {
         "section": "section:guide/contracts#body",
-        "source": "content/guides/contracts.md"
+        "source": "content/pages/guide/contracts.md"
       }
     },
     {
@@ -217,7 +217,7 @@
       "question": "Where do the descriptions in a generated Solid prop table come from?",
       "expect": {
         "section": "section:guide/component-reference#body",
-        "source": "content/guides/component-reference.md"
+        "source": "content/pages/guide/component-reference.md"
       }
     },
     {
@@ -225,7 +225,7 @@
       "question": "How do I split a large OpenAPI spec into one navigation group per tag?",
       "expect": {
         "section": "section:guide/api-reference#body",
-        "source": "content/guides/api-reference.md"
+        "source": "content/pages/guide/api-reference.md"
       }
     },
     {
@@ -233,7 +233,7 @@
       "question": "How do I move a Fumadocs site to Docs SDK?",
       "expect": {
         "section": "section:guide/migrate-from-fumadocs#body",
-        "source": "content/guides/migrate-from-fumadocs.md"
+        "source": "content/pages/guide/migrate-from-fumadocs.md"
       }
     },
     {
@@ -241,7 +241,7 @@
       "question": "What is the difference between Docs SDK, Docs Site and Docs Framework?",
       "expect": {
         "section": "section:guide/overview#body",
-        "source": "content/guides/overview.md"
+        "source": "content/pages/guide/overview.md"
       }
     },
     {
@@ -249,7 +249,7 @@
       "question": "Can I install the packages from npm yet?",
       "expect": {
         "section": "section:guide/overview#body",
-        "source": "content/guides/overview.md"
+        "source": "content/pages/guide/overview.md"
       }
     },
     {

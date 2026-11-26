@@ -1,3 +1,9 @@
+---
+description: "Site search and agent search rank sections; a retrieval evaluation checks them on every build."
+---
+
+# Search
+
 Readers and agents search the same sections, through two indexes built from the same text. A retrieval evaluation checks, on every build, that known questions still reach the sections that answer them.
 
 ## The search box
