@@ -141,6 +141,14 @@ test("an agent can open search, query it and run a result through the Agent Brid
   await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
 })
 
+test("the 404 page offers navigation and search, and names no canonical URL", async ({ page }) => {
+  await openSite(page, "", "/404.html")
+  await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Documentation" }).getByRole("link").first()).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {

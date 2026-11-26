@@ -133,7 +133,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     if (inFlight.size >= 32) await Promise.race(inFlight)
   }
   async function flush() { await Promise.all(inFlight) }
-  const html = new Map<string, string>()
+  let home: string | undefined
   for (const [index, document] of documents.entries()) {
     for (const section of document.sections) {
       for (const { example } of section.artifacts) {
@@ -145,13 +145,21 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     }
     const listed = manifest.documents[index]!
     const rendered = web.render(document, documents, revision, web.assets, root)
-    html.set(document.key, rendered)
+    home ??= rendered
     await write(`${document.route}index.html`, rendered)
     await write(listed.markdown, documentMarkdown(document))
     for (const [position, section] of document.sections.entries())
       await write(listed.sections[position]!.markdown, sectionMarkdown(section))
   }
-  await write("index.html", html.get(documents[0]!.key)!)
+  await write("index.html", home!)
+  // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
+  // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
+  const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
+    mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
+      markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
+      html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
+  await write("404.html", web.render(notFound, documents, revision, web.assets))
+  await write("content/404/index.md", documentMarkdown(notFound))
   for (const file of semantic.files) await write(file.path, file.text + "\n")
   await write("dependencies.json", dependencies + "\n")
   const contractText = canonicalJson(report)
@@ -164,7 +172,6 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
   await flush()
-  return html
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],

@@ -65,6 +65,10 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 Export `site = { url: "https://docs.example.com" }` from `content/project.ts` and every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL fails the build and template plans with `DOCS_SITE_INVALID`. Without `site`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers. With `site`, each page's head also names its absolute canonical URL and the same alternates as `<link rel="alternate" hreflang>`.
 
+## Not found page
+
+Every build writes `404.html`, which Netlify, Cloudflare Pages and GitHub Pages serve for unknown URLs. It uses the site's layout, with navigation and search, so a reader who follows a dead link can still find the page. It has no canonical URL and is not listed in the manifest or sitemap.
+
 ## Redirects
 
 When a page moves, keep its old URL working by exporting `redirects` from `content/project.ts`:
