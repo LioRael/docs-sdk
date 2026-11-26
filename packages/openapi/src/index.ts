@@ -9,7 +9,8 @@ const { version } = JSON.parse(readFileSync(new URL("../package.json", import.me
 export const extractor = { name: "@docs-sdk-dev/openapi", version }
 
 export interface LineRange { start: number; end: number }
-export interface Field { name: string; type: string; required: boolean; description: string; range: LineRange }
+/** `source` and `revision` name the file the field is declared in: a field inherited through `allOf` may come from another file. */
+export interface Field { name: string; type: string; required: boolean; description: string; source: string; revision: string; range: LineRange }
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
 export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 export interface Parameter { name: string; in: string; type: string; required: boolean; description: string }
@@ -212,8 +213,45 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const name = match ? unescapeKey(match[1]!) : posix.basename(target.source).replace(/\.(?:json|ya?ml)$/i, "")
       return register(name, target, fragment, location)
     }
-    if (schema.type === "array") return `${typeOf(schema.items, `${pointer}/items`, file)}[]`
-    return typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
+    const wrap = (type: string) => /[ |&]/.test(type) ? `(${type})` : type
+    const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file)))
+    let type: string
+    if (Array.isArray(schema.allOf) && schema.allOf.length) type = members("allOf").join(" & ")
+    else if (Array.isArray(schema.oneOf) && schema.oneOf.length) type = members("oneOf").join(" | ")
+    else if (Array.isArray(schema.anyOf) && schema.anyOf.length) type = members("anyOf").join(" | ")
+    else if (Array.isArray(schema.enum) && schema.enum.length) type = schema.enum.map(value => JSON.stringify(value)).join(" | ")
+    else if ("const" in schema) type = JSON.stringify(schema.const)
+    else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
+    else type = typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
+    // OpenAPI 3.0 marks optional null with `nullable`; 3.1 lists "null" in `type`, which the line above already shows.
+    return schema.nullable === true && !/(^|\| )null($| \|)/.test(type) ? `${type} | null` : type
+  }
+
+  /**
+   * A schema's fields: those inherited through `allOf` members (references followed, in order), then its own. A later
+   * declaration of the same name replaces an earlier one in place; a field is required if any level requires it.
+   */
+  function fieldsOf(schema: Json, pointer: string, file: Loaded, depth = 0): Field[] {
+    if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
+    const fields = new Map<string, Field>()
+    for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
+      let value = member, at = `${pointer}/allOf/${index}`, from = file
+      if (typeof member.$ref === "string") {
+        typeOf(member, at, file)
+        const { target, fragment } = follow(member.$ref, file, at)
+        value = valueAt(target, fragment) as Json
+        at = fragment
+        from = target
+      }
+      for (const field of fieldsOf(value, at, from, depth + 1)) fields.set(field.name, field)
+    }
+    for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
+      const at = `${pointer}/properties/${escapeKey(name)}`
+      fields.set(name, { name, type: typeOf(property, at, file), required: false, description: property.description ?? "",
+        source: file.source, revision: file.revision, range: rangeIn(file, at) })
+    }
+    const required = new Set<string>(schema.required ?? [])
+    return [...fields.values()].map(field => required.has(field.name) ? { ...field, required: true } : field)
   }
 
   const operations: ApiOperation[] = []
@@ -256,11 +294,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const name = order[index]!
     const { file, pointer } = named.get(name)!
     const schema = valueAt(file, pointer) as Json
-    const required = new Set<string>(schema.required ?? [])
-    schemas.push({ name, source: file.source, revision: file.revision, type: typeOf({ ...schema, $ref: undefined }, pointer, file),
-      range: rangeIn(file, pointer), fields: Object.entries<Json>(schema.properties ?? {}).map(([field, property]) => ({
-        name: field, type: typeOf(property, `${pointer}/properties/${escapeKey(field)}`, file), required: required.has(field),
-        description: property.description ?? "", range: rangeIn(file, `${pointer}/properties/${escapeKey(field)}`) })) })
+    // A schema composed with allOf is the object its members describe together; its fields say what that object holds.
+    const type = Array.isArray(schema.allOf) && schema.allOf.length ? "object" : typeOf({ ...schema, $ref: undefined }, pointer, file)
+    schemas.push({ name, source: file.source, revision: file.revision, type, range: rangeIn(file, pointer), fields: fieldsOf(schema, pointer, file) })
   }
   return { source, revision: root.revision, title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
 }
@@ -295,9 +331,9 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
       data: { name, type: schema.type, required: schema.fields.filter(field => field.required).map(field => field.name) },
       relations: schema.fields.map((field, order) => ({ type: "contains" as const, target: `field:${options.scope}/${name}#${field.name}`,
         evidence: "extracted" as const, order })) })
-    for (const { range: fieldRange, ...field } of schema.fields)
+    for (const { range: fieldRange, source, revision, ...field } of schema.fields)
       entities.push({ id: `field:${options.scope}/${name}#${field.name}`, type: "field", context, data: field,
-        provenance: [at(fieldRange, `${name}.${field.name}`, schema)] })
+        provenance: [at(fieldRange, `${name}.${field.name}`, { source, revision })] })
   }
   return { id, schemas: used.map(schemaId), entities }
 }
