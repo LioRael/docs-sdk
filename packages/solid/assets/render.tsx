@@ -13,6 +13,16 @@ const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAl
  * names the page's canonical URL and its locale editions as hreflang alternates; both must be absolute, so they are
  * omitted without it.
  */
+/**
+ * Wrap each table so a wide one scrolls inside its own box instead of widening the page on narrow screens. The box is
+ * focusable, so keyboard users can scroll it, and named, as focusable regions must be. Sanitized HTML writes tables
+ * as a bare `<table>` tag.
+ */
+const escapeAttribute = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
+export const scrollableTables = (html: string, label: string) => html.includes("<table>")
+  ? html.replaceAll("<table>", `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeAttribute(label)}"><table>`).replaceAll("</table>", "</table></div>")
+  : html
+
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string }) {
   const siteRoot = site.root
@@ -74,7 +84,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
               {section.artifacts.map(artifact => <>
-                <div class="prose" innerHTML={artifact.html}></div>
+                <div class="prose" innerHTML={scrollableTables(artifact.html, labels.table)}></div>
                 {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}></div>}
               </>)}
             </section>)}

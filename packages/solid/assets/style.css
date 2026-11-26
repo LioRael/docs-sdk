@@ -343,6 +343,18 @@ table {
   width: 100%;
   font-size: 14px;
 }
+/* A table wider than the column scrolls inside its box; the table keeps its border and full width when it fits. */
+.table-scroll {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+.table-scroll > table {
+  margin: 0;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 th,td {
   text-align: left;
   padding: .5rem .75rem;
