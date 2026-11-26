@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises"
 import { stringify } from "yaml"
 import { buildSemanticIndex, createCompiler, DocsError, documentMarkdown } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { apiEntities, apiReference, extractOpenApi } from "../packages/openapi/src/index.ts"
+import { apiEntities, apiReference, apiTextFor, extractOpenApi } from "../packages/openapi/src/index.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const spec = "content/api/components.openapi.json"
@@ -317,4 +317,19 @@ test("a field without a description is a contract warning pointing at its line",
   assert.deepEqual(report.findings.map(finding => [finding.contract, finding.severity, finding.entity]),
     [["field-has-description", "warning", "field:reference/ComponentInput#deprecated"]])
   assert.ok(report.findings[0]!.evidence[0]!.range!.start > 1)
+})
+
+test("API pages are written in the collection's language, with checked overrides", async () => {
+  const french = apiReference({ id: "api-fr", scope: "reference", spec, context: { locale: "fr" } }, read)
+  const [list, , update] = (await createCompiler(read).collection(french, await french.load(), { definitionRevision: "d" })).map(documentMarkdown)
+  assert.match(list!, /\| Nom \| Emplacement \| Type \| Requis \| Description \|/)
+  assert.match(list!, /\| `framework` \| query \| `string` \| Non \|/)
+  assert.match(update!, /Authentification : `publisherToken` \(HTTP bearer\)\./)
+  assert.match(update!, /`application\/json`, requis: `ComponentInput`\./)
+  assert.match(update!, /\| Statut \| Description \| Corps \|/)
+  assert.equal(apiTextFor("fr-CA").yes, "Oui", "a regional locale uses its language")
+  assert.equal(apiTextFor("de").yes, "Yes", "a locale without built-in text uses English")
+  assert.equal(apiTextFor("fr", { fr: { required: "Obligatoire" } }).required, "Obligatoire")
+  assert.throws(() => apiReference({ id: "x", scope: "reference", spec, text: { fr: { requird: "x" } as never } }, read),
+    { code: "DOCS_TEMPLATE_INVALID_CONFIG", message: /text\.fr\.requird/ })
 })

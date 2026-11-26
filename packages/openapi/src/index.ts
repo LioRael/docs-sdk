@@ -398,48 +398,76 @@ const kebab = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").repl
 
 /** The schema a body type names, looking through array markers (`Component[]` → `Component`). */
 const schemaNamed = (spec: ApiSpec, type: string) => spec.schemas.find(schema => schema.name === type.replace(/(\[\])+$/, ""))
-const describe = (item: { description: string; deprecated?: true }) =>
-  item.deprecated ? ["**Deprecated.**", item.description].filter(Boolean).join(" ") : item.description
-const fieldTable = (schema: Schema) => table(["Field", "Type", "Required", "Description"], schema.fields.map(field =>
-  [inlineCode(field.name), inlineCode(field.type), field.required ? "Yes" : "No", describe(field)]))
+/**
+ * The text API pages write inside sections, per locale. Section titles are not here: a collection's template config
+ * names them (`sections.parameters.title`), like any template's.
+ */
+export const englishApiText = {
+  name: "Name", in: "In", type: "Type", required: "Required", description: "Description", field: "Field", status: "Status",
+  body: "Body", yes: "Yes", no: "No", requiredBody: "required", optionalBody: "optional", example: "Example",
+  deprecated: "Deprecated.", authentication: "Authentication:", none: "none", and: "and", or: "or", scopes: "scopes",
+}
+export type ApiText = typeof englishApiText
+const builtInApiText: Record<string, ApiText> = {
+  en: englishApiText,
+  fr: {
+    name: "Nom", in: "Emplacement", type: "Type", required: "Requis", description: "Description", field: "Champ", status: "Statut",
+    body: "Corps", yes: "Oui", no: "Non", requiredBody: "requis", optionalBody: "facultatif", example: "Exemple",
+    deprecated: "Obsolète.", authentication: "Authentification :", none: "aucune", and: "et", or: "ou", scopes: "portées",
+  },
+}
+/** The text for a locale: project overrides, then built-in text for the locale or its language, then English. */
+export function apiTextFor(locale: string | undefined, overrides: Record<string, Partial<ApiText>> = {}): ApiText {
+  for (const [key, values] of Object.entries(overrides)) for (const name of Object.keys(values))
+    if (!Object.hasOwn(englishApiText, name))
+      throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", `text.${key}.${name} is not text API pages write.`, { field: `text.${key}.${name}` })
+  const language = locale?.split("-")[0]
+  const base = (locale && builtInApiText[locale]) || (language && builtInApiText[language]) || englishApiText
+  return { ...base, ...(language ? overrides[language] : {}), ...(locale ? overrides[locale] : {}) }
+}
+
+const describe = (item: { description: string; deprecated?: true }, text: ApiText) =>
+  item.deprecated ? [`**${text.deprecated}**`, item.description].filter(Boolean).join(" ") : item.description
+const fieldTable = (schema: Schema, text: ApiText) => table([text.field, text.type, text.required, text.description], schema.fields.map(field =>
+  [inlineCode(field.name), inlineCode(field.type), field.required ? text.yes : text.no, describe(field, text)]))
 
 /** A fenced block longer than any backtick run inside it. JSON values print as JSON; strings print as written. */
-function codeBlock(text: string, language: string) {
-  const fence = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(match => match[0].length + 1)))
-  return `${fence}${language}\n${text}\n${fence}`
+function codeBlock(code: string, language: string) {
+  const fence = "`".repeat(Math.max(3, ...[...code.matchAll(/`+/g)].map(match => match[0].length + 1)))
+  return `${fence}${language}\n${code}\n${fence}`
 }
-const exampleBlocks = (examples: Example[] | undefined, status?: string) => (examples ?? []).flatMap(example => [
-  `Example${status ? ` ${inlineCode(status)}` : ""}${example.name === "example" ? "" : ` ${inlineCode(example.name)}`}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
+const exampleBlocks = (examples: Example[] | undefined, text: ApiText, status?: string) => (examples ?? []).flatMap(example => [
+  `${text.example}${status ? ` ${inlineCode(status)}` : ""}${example.name === "example" ? "" : ` ${inlineCode(example.name)}`}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
   typeof example.value === "string" ? codeBlock(example.value, "text") : codeBlock(JSON.stringify(example.value, null, 2), "json")])
 
 /** "Authentication: `a` (HTTP bearer) and `b` (…), or `c` (…)." An empty alternative means the call may also be anonymous. */
-function authentication(security: SecurityScheme[][]) {
-  if (!security.length) return "Authentication: none."
-  const scheme = (item: SecurityScheme) => `${inlineCode(item.name)} (${item.label}${item.scopes.length ? `, scopes ${item.scopes.map(scope => inlineCode(scope)).join(", ")}` : ""})`
-  const options = security.map(alternative => alternative.length ? alternative.map(scheme).join(" and ") : "none")
-  return `Authentication: ${options.join(", or ")}.`
+function authentication(security: SecurityScheme[][], text: ApiText) {
+  if (!security.length) return `${text.authentication} ${text.none}.`
+  const scheme = (item: SecurityScheme) => `${inlineCode(item.name)} (${item.label}${item.scopes.length ? `, ${text.scopes} ${item.scopes.map(scope => inlineCode(scope)).join(", ")}` : ""})`
+  const options = security.map(alternative => alternative.length ? alternative.map(scheme).join(` ${text.and} `) : text.none)
+  return `${text.authentication} ${options.join(`, ${text.or} `)}.`
 }
 
-type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[] }
+type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[]; text: ApiText }
 
 const template = defineTemplate<Page>({
   id: "api-reference", source: "@docs-sdk-dev/openapi", revision: version,
   sections: [
     { id: "overview", required: true, build: ({ data }) => ({
-      ...markdown([data.operation.deprecated ? "**Deprecated.**" : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
-        data.operation.security ? authentication(data.operation.security) : ""]
+      ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
+        data.operation.security ? authentication(data.operation.security, data.text) : ""]
         .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
-    { id: "parameters", title: "Parameters", build: ({ data }) => data.operation.parameters.length ? {
-      ...markdown(table(["Name", "In", "Type", "Required", "Description"], data.operation.parameters.map(parameter =>
-        [inlineCode(parameter.name), parameter.in, inlineCode(parameter.type), parameter.required ? "Yes" : "No", describe(parameter)])), data.spec.source),
-      derivedFrom: [data.api] } : null },
+    { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, text } }) => operation.parameters.length ? {
+      ...markdown(table([text.name, text.in, text.type, text.required, text.description], operation.parameters.map(parameter =>
+        [inlineCode(parameter.name), parameter.in, inlineCode(parameter.type), parameter.required ? text.yes : text.no, describe(parameter, text)])), spec.source),
+      derivedFrom: [api] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
       if (!body) return null
       const schema = schemaNamed(data.spec, body.schema)
-      const lines = [`${inlineCode(body.contentType)}, ${body.required ? "required" : "optional"}: ${inlineCode(body.schema)}.`]
-      if (schema?.fields.length) lines.push(fieldTable(schema))
-      lines.push(...exampleBlocks(body.examples))
+      const lines = [`${inlineCode(body.contentType)}, ${body.required ? data.text.requiredBody : data.text.optionalBody}: ${inlineCode(body.schema)}.`]
+      if (schema?.fields.length) lines.push(fieldTable(schema, data.text))
+      lines.push(...exampleBlocks(body.examples, data.text))
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [data.api, ...schema ? [`schema:${data.scope}/${schema.name}`] : []] }
     } },
     { id: "responses", title: "Responses", required: true, build: ({ data }) => {
@@ -448,10 +476,10 @@ const template = defineTemplate<Page>({
         .map(name => schemaNamed(data.spec, name)).filter((schema, index, all): schema is Schema =>
           !!schema?.fields.length && all.findIndex(other => other?.name === schema.name) === index)
       return {
-        ...markdown([table(["Status", "Description", "Body"], data.operation.responses.map(response =>
+        ...markdown([table([data.text.status, data.text.description, data.text.body], data.operation.responses.map(response =>
           [inlineCode(response.status), response.description, response.schema ? inlineCode(response.schema) : ""])),
-          ...bodies.flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema)]),
-          ...data.operation.responses.flatMap(response => exampleBlocks(response.examples, response.status))].join("\n\n"), data.spec.source),
+          ...bodies.flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema, data.text)]),
+          ...data.operation.responses.flatMap(response => exampleBlocks(response.examples, data.text, response.status))].join("\n\n"), data.spec.source),
         derivedFrom: [data.api, ...data.schemas] }
     } },
   ],
@@ -462,7 +490,11 @@ const template = defineTemplate<Page>({
  * operation summary. Entries carry the api, schema and field entities, so pages, search and contracts share them.
  */
 export function apiReference(options: { id: string; scope: string; spec: string; source?: string; templateConfig?: string;
-  context?: Context }, read: ReadSource) {
+  context?: Context;
+  /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
+  text?: Record<string, Partial<ApiText>> }, read: ReadSource) {
+  // Pages are written in the language of the collection's context; check overrides when the project loads.
+  const text = apiTextFor(options.context?.locale, options.text)
   return defineCollection({
     id: options.id, scope: options.scope, template, templateConfig: options.templateConfig, source: options.source ?? options.spec,
     async load() {
@@ -471,7 +503,7 @@ export function apiReference(options: { id: string; scope: string; spec: string;
         const extracted = apiEntities(spec, operation, { scope: options.scope, context: options.context })
         return { id: kebab(operation.operationId), title: operation.summary || operation.operationId, source: options.spec,
           ...(options.context && Object.keys(options.context).length ? { dimensions: options.context } : {}),
-          data: { spec, operation, scope: options.scope, api: extracted.id, schemas: extracted.schemas }, entities: extracted.entities }
+          data: { spec, operation, scope: options.scope, api: extracted.id, schemas: extracted.schemas, text }, entities: extracted.entities }
       })
     },
   })
