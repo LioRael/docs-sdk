@@ -13,7 +13,7 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/apply-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
     await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
     const details = await inspect(fixture, "components")
     const target = resolve(fixture, details.editable!.file)

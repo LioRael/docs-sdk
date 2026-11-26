@@ -2,6 +2,7 @@ import { defineCollection, defineTemplate, markdown, type ReadSource } from "@do
 import { registerCollection } from "@docs-sdk-dev/cli"
 import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 import { apiReference } from "@docs-sdk-dev/openapi"
+import { cliCommands, cliReference } from "./cli-reference.ts"
 
 const disclosure = {
   source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
@@ -46,7 +47,8 @@ export function collections(read: ReadSource) {
     } }],
   })
   const api = apiReference({ id: "api", scope: "reference", spec: "content/api/components.openapi.json" }, read)
-  return { components: registerCollection(components), releases: registerCollection(releases), api: registerCollection(api) }
+  return { "cli-commands": registerCollection(cliCommands), cli: registerCollection(cliReference(read)), components: registerCollection(components),
+    releases: registerCollection(releases), api: registerCollection(api) }
 }
 
 export const pages = [
@@ -90,7 +92,7 @@ export const redirects = [
 
 // The site's name (page titles, header, llms.txt) and deployed URL (sitemap.xml and canonical links).
 // The sample collections show what the presets generate; they do not document Docs SDK itself, so their sections say so.
-export const site = { url: "https://docs-sdk.dev", title: "Docs SDK", editUrl: "https://github.com/LioRael/docs-sdk/edit/main/{path}", navigation: { titles: { components: "Sample components", reference: "Sample API", releases: "Sample releases" } } }
+export const site = { url: "https://docs-sdk.dev", title: "Docs SDK", editUrl: "https://github.com/LioRael/docs-sdk/edit/main/{path}", navigation: { titles: { cli: "CLI", components: "Sample components", reference: "Sample API", releases: "Sample releases" } } }
 
 // Documentation contracts: this reference project treats an undocumented prop as a build error.
 export const contracts = {

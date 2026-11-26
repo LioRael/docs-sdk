@@ -1,4 +1,5 @@
 export { registerCollection } from "./project.js"
 export { audit, execute, operations, type Host } from "./operations.js"
 export { agentGuide } from "./guide.js"
+export { commands, parseCommand, utilityCommands, type Command } from "./commands.js"
 export { createMcpServer, protocolVersions, serveMcp, toolName } from "./mcp.js"

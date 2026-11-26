@@ -21,7 +21,7 @@ test("the web build cache reuses identical builds and misses on any bundled sour
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/cache-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
     await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
     const build = async () => {
       const snapshot = await capture(fixture)

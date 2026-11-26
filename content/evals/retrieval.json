@@ -251,6 +251,25 @@
         "section": "section:guide/overview#body",
         "source": "content/guides/overview.md"
       }
+    },
+    {
+      "id": "cli-read-input",
+      "question": "What input does docs.read take?",
+      "expect": {
+        "section": "section:cli/docs-read#input",
+        "source": "packages/cli/src/operations.ts"
+      }
+    },
+    {
+      "id": "cli-check-changed",
+      "question": "Which command checks contracts only for what changed since the last build?",
+      "expect": {
+        "section": [
+          "section:cli/contracts-check#usage",
+          "section:cli/contracts-check#overview",
+          "section:cli/commands#body"
+        ]
+      }
     }
   ]
 }

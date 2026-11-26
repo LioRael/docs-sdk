@@ -11,7 +11,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/public-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00, 0xfe, 0x80])
     await mkdir(resolve(root, "public/images"), { recursive: true })
