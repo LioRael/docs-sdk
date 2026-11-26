@@ -88,7 +88,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const absolute = posix.normalize(posix.join(posix.dirname(source), path))
     const route = authorRoutes.get(absolute)
-    if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", `No published route for ${url}.`, { source })
+    if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
+      : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
   })
 

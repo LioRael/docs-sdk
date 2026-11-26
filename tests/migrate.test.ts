@@ -150,3 +150,20 @@ test("links come from the syntax tree: code is ignored and reference definitions
     await rm(output, { recursive: true, force: true })
   }
 })
+
+test("images: site paths must be copied into public/, relative images are errors", async () => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { resolve, relative } = await import("node:path")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const directory = await mkdtemp(resolve(".docs-sdk/migrate-images-"))
+  try {
+    await writeFile(resolve(directory, "index.md"), "---\ntitle: Home\n---\n\n![Logo](/images/logo.png)\n\n![Diagram](./diagram.png)\n")
+    const plan = await migrateFumadocs(process.cwd(), { source: relative(process.cwd(), directory) })
+    assert.deepEqual(plan.diagnostics.filter(item => item.code.startsWith("MIGRATE_ASSET")).map(item => [item.code, item.severity, item.line]),
+      [["MIGRATE_ASSET_RELATIVE", "error", 7], ["MIGRATE_ASSET", "warning", 5]])
+    assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_ASSET")!.message, /Copy it to public\/images\/logo\.png/)
+    assert.ok(!plan.diagnostics.some(item => item.code === "MIGRATE_LINK_UNKNOWN"), "images are not page links")
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
