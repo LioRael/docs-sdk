@@ -9,3 +9,13 @@ Keep section IDs stable when editing titles or translating an edition.
 Define a template with section IDs and a function that supplies the content of each section. A collection owns the entries and their editions. Each entry can supply local section overrides.
 
 See [Getting started](./getting-started.md) for the local build and command examples.
+
+## Moved pages
+
+When a page moves, keep its old URL working with a redirect in the project definition:
+
+```ts title="content/project.ts"
+export const redirects = [
+  { from: "/guide/start/", to: "/guide/getting-started/" },
+]
+```
