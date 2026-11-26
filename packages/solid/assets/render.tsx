@@ -45,6 +45,15 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find(group => group.scope === document.identity.scope)?.label
+  const groups = () => <div class="nav-groups">
+    {navigation.groups.map(group => compact && !group.items.some(item => item.current)
+      // A large site lists only the current group's pages; another group is one link to its first page.
+      ? <div class="nav-group" data-collapsed><p><a href={group.items[0]!.route}>{group.label}</a></p></div>
+      : <div class="nav-group">
+        <p>{group.label}</p>
+        {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
+      </div>)}
+  </div>
   const page = renderToString(() => <html lang={lang}>
     <head>
       <meta charset="utf-8" />
@@ -63,8 +72,6 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
-      {/* Marks the page as scripted before it paints, so phones show the collapsed menu at once instead of the open list. */}
-      <script innerHTML={'document.documentElement.classList.add("js")'}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {assets.script && <script type="module" src={assets.script}></script>}
     </head>
@@ -84,18 +91,12 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       </header>
       <div class="layout">
         <nav class="sidebar" aria-label={labels.documentationNavigation}>
-          {/* Open in the HTML, so the list is there without JavaScript; on phones the client closes it behind Menu. */}
-          <details class="nav-menu" open>
+          {/* As in Lenso Docs, the groups are written twice: open for wider screens, and inside a closed Menu for
+              phones. CSS shows one of them, so phones start at the content with or without JavaScript. */}
+          <div class="nav-desktop">{groups()}</div>
+          <details class="nav-mobile">
             <summary>{labels.menu}</summary>
-            <div class="nav-groups">
-              {navigation.groups.map(group => compact && !group.items.some(item => item.current)
-                // A large site lists only the current group's pages; another group is one link to its first page.
-                ? <div class="nav-group" data-collapsed><p><a href={group.items[0]!.route}>{group.label}</a></p></div>
-                : <div class="nav-group">
-                  <p>{group.label}</p>
-                  {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
-                </div>)}
-            </div>
+            {groups()}
           </details>
         </nav>
         <main id="main">

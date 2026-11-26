@@ -36,22 +36,7 @@ function keepEarlyKeys(loading: Promise<void>) {
   loading.catch(stop)
 }
 
-/**
- * Phones get the navigation behind a Menu toggle; wider screens always show it. The HTML ships it open, so pages read
- * the same without JavaScript. Crossing the breakpoint resets it; in between, the reader's choice stands.
- */
-function collapseNavigationOnPhones() {
-  const menu = document.querySelector<HTMLDetailsElement>("details.nav-menu")
-  if (!menu) return
-  const phone = matchMedia("(max-width:560px)")
-  const fit = () => { menu.open = !phone.matches }
-  fit()
-  menu.classList.add("ready")
-  phone.addEventListener("change", fit)
-}
-
 async function start() {
-  collapseNavigationOnPhones()
   if (agentMode) (await import("./agent.ts")).connect()
   if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
   if (document.querySelector(".prose pre")) (await import("./copy.ts")).mount()

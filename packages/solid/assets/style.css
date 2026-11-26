@@ -236,8 +236,8 @@ button {
   padding-left: .55rem;
   border-radius: 5px;
 }
-/* The Menu toggle exists only for phones with JavaScript (see the 560px rules). */
-.nav-menu > summary {
+/* Wider screens show the open copy of the navigation; phones show the Menu copy (see the 560px rules). */
+.nav-mobile {
   display: none;
 }
 .sidebar [aria-current] {
@@ -443,18 +443,19 @@ tr:last-child td {
     flex-wrap: wrap;
     gap: .75rem 1.15rem;
   }
-  /* With JavaScript, phones collapse the navigation behind Menu; before the script runs, show it collapsed already. */
-  .js .nav-menu > summary {
-    display: list-item;
+  .nav-desktop {
+    display: none;
+  }
+  .nav-mobile {
+    display: block;
+  }
+  .nav-mobile > summary {
     cursor: pointer;
     font-weight: 600;
     padding: .25rem 0;
   }
-  .js .nav-menu[open] > summary {
+  .nav-mobile[open] > summary {
     margin-bottom: .75rem;
-  }
-  .js .nav-menu:not(.ready) > .nav-groups {
-    display: none;
   }
   .nav-group {
     margin: 0;
