@@ -19,7 +19,7 @@ test("the manifest lists a section's headings in order", () => {
 
 test("a heading read returns its part of the section, including deeper headings and ignoring fenced code", async () => {
   const install = await reader.read(identity, "body", "install")
-  assert.deepEqual(install?.heading, { id: "install", text: "Install", depth: 2 })
+  assert.deepEqual(install && "heading" in install ? install.heading : undefined, { id: "install", text: "Install", depth: 2 })
   assert.equal(install?.markdown, "## Install\n\nRun it.\n\n```md\n## Not a heading\n```\n\n### With bun\n\nbun add x\n")
   assert.equal((await reader.read(identity, "body", "with-bun"))?.markdown, "### With bun\n\nbun add x\n")
   assert.equal((await reader.read(identity, "body", "configure"))?.markdown, "## Configure\n\nSet colors.\n")
