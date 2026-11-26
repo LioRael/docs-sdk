@@ -151,6 +151,16 @@ export function siteTitle(site?: { title?: unknown }) {
   return site.title.trim()
 }
 
+/**
+ * Every site setting the CLI can check without a web adapter, resolved: the root for absolute URLs, the title, the
+ * edit URL pattern and the preview image. `docs validate` and builds share it. Labels belong to the adapter, which
+ * checks them when it renders.
+ */
+export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[]) {
+  const root = site?.url !== undefined ? siteRoot(site.url) : undefined
+  return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles) }
+}
+
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
   { root: projectRoot, snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
@@ -158,11 +168,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // if any input changed meanwhile.
   const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
   const redirects = checkSite(documents, declared, publicFiles)
-  const root = site?.url !== undefined ? siteRoot(site.url) : undefined
-  const title = siteTitle(site)
+  const { root, title, editUrl, image } = siteSettings(site, publicFiles)
   const labels = site?.labels
-  const editUrl = siteEditUrl(site)
-  const image = siteImage(site, root, publicFiles)
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
