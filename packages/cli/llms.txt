@@ -11,7 +11,7 @@ Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and 
 
 ## Workflows
 
-1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; cite that route.
+1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; cite that route, and pass its anchor as `heading` (with `section`) to `docs.read` to read only that part.
 2. Explain a fact: `semantic.trace` returns each fact the entity is built from with its data and source file, revision and lines.
 3. Before and after changing source: `docs.impact` lists the documents and sections a change affects, and `contracts.check` with `{ "changed": true }` checks only those. A `conservative` impact means rebuild and check everything.
 4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, then `template.apply` with the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.
@@ -90,6 +90,7 @@ Input:
 - `identity.id` (string, required): Last path segment, such as disclosure.
 - `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
 - `section` (string): Section ID, the part after # in section:<scope>/<id>#<section>, such as props.
+- `heading` (string): A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section.
 
 ### semantic.entity (MCP `semantic_entity`)
 
