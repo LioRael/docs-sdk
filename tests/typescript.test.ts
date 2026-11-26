@@ -1,0 +1,45 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { DocsError } from "@docs-sdk-dev/core"
+import { extractComponent } from "../packages/typescript/src/index.ts"
+
+const extract = (text: string, name = "Button") =>
+  extractComponent(async () => ({ text, revision: "r" }), { source: "button.tsx", export: name })
+const props = async (text: string, name?: string) =>
+  (await extract(text, name)).props.map(prop => `${prop.name}${prop.required ? "" : "?"}:${prop.type}`)
+
+test("components can be functions, arrow or function expression consts, or consts typed with a generic props argument", async () => {
+  const types = "interface ButtonProps {\n  /** The label. */\n  label: string\n  disabled?: boolean\n}\n"
+  const expected = ["label:string", "disabled?:boolean"]
+  assert.deepEqual(await props(types + "export function Button(props: ButtonProps) { return null }"), expected)
+  assert.deepEqual(await props(types + "export const Button = (props: ButtonProps) => null"), expected)
+  assert.deepEqual(await props(types + "export const Button = function (props: ButtonProps) { return null }"), expected)
+  assert.deepEqual(await props(types + "export const Button: Component<ButtonProps> = props => null"), expected)
+  assert.deepEqual(await props(types + "const Button = (props: ButtonProps) => null\nexport { Button }"), expected)
+  const arrow = await extract(types + "export const Button = (props: ButtonProps) =>\n  null\n")
+  assert.deepEqual([arrow.propsType, arrow.range, arrow.props[0]!.description, arrow.props[0]!.range], ["ButtonProps", { start: 6, end: 7 }, "The label.", { start: 3, end: 3 }])
+})
+
+test("props may be a type alias of an object type, and interfaces include props from local bases first", async () => {
+  assert.deepEqual(await props("type ButtonProps = {\n  label: string\n  size?: 'sm' | 'lg'\n}\nexport const Button = (props: ButtonProps) => null"),
+    ["label:string", "size?:'sm' | 'lg'"])
+  const extended = [
+    "interface Base { id: string; label?: string }", "type Sized = { size: number }",
+    "interface ButtonProps extends Base, Sized, JSX.HTMLAttributes<HTMLButtonElement> { label: string; onPress?: () => void }",
+    "export function Button(props: ButtonProps) { return null }"].join("\n")
+  // A redeclared prop replaces the inherited one in place; bases from other modules are not read.
+  assert.deepEqual(await props(extended), ["id:string", "label:string", "size:number", "onPress?:() => void"])
+})
+
+test("other shapes are reported rather than guessed", async () => {
+  const cases: [string, RegExp][] = [
+    ["interface ButtonProps { a: string }\nfunction Button(props: ButtonProps) { return null }", /exported component Button/],
+    ["interface ButtonProps { a: string }\nexport const Button = 1", /props to be typed/],
+    ["export function Button(props: { a: string }) { return null }", /props to be typed/],
+    ["export function Button(props: Imported) { return null }", /Imported to be a local interface/],
+    ["type ButtonProps = A & { a: string }\nexport function Button(props: ButtonProps) { return null }", /ButtonProps to be a local interface/],
+    ["interface ButtonProps extends Other { a: string }\ninterface Other extends ButtonProps {}\nexport function Button(props: ButtonProps) { return null }", /extends itself/],
+  ]
+  for (const [text, message] of cases)
+    await assert.rejects(extract(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_COMPONENT_PROPS" && message.test(error.message), text)
+})

@@ -18,23 +18,67 @@ export interface ExtractedComponent {
 }
 
 /**
- * Read one exported component function and its local props interface. Props keep declaration order and their
- * 1-based line ranges. Other component shapes are reported as DOCS_COMPONENT_PROPS rather than guessed.
+ * Read one exported component and its local props type. The component is `export function X(props: P)`, or
+ * `export const X = (props: P) => …` (an arrow or function expression), or `const X: Component<P> = …` where the props
+ * type is the annotation's first type argument; it may also be exported later with `export { X }`. The props type is a
+ * local `interface` (with props from the local interfaces it extends first; bases from other modules are not read) or a
+ * local `type P = { … }`. Props keep
+ * declaration order and their 1-based line ranges. Other shapes are reported as DOCS_COMPONENT_PROPS rather than guessed.
  */
 export async function extractComponent(read: ReadSource, input: { source: string; export: string }): Promise<ExtractedComponent> {
   const { text, revision } = await read(input.source)
   const file = ts.createSourceFile(input.source, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const fn = file.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === input.export
-    && node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) as ts.FunctionDeclaration | undefined
-  const propsType = fn?.parameters[0]?.type?.getText(file)
-  const props = file.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === propsType) as ts.InterfaceDeclaration | undefined
-  if (!fn || !props || !propsType)
-    throw new DocsError("DOCS_COMPONENT_PROPS", `Expected exported function ${input.export} with a local props interface.`, { source: input.source })
+  const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source }) }
+  const exported = (node: ts.Node) => ts.canHaveModifiers(node) && !!ts.getModifiers(node)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
+  const listed = file.statements.some(node => ts.isExportDeclaration(node) && !node.moduleSpecifier && node.exportClause
+    && ts.isNamedExports(node.exportClause) && node.exportClause.elements.some(element =>
+      element.name.text === input.export && (element.propertyName ?? element.name).text === input.export))
+
+  // The declaration and the type its props are written with.
+  let declaration: ts.Node | undefined
+  let propsNode: ts.TypeNode | undefined
+  for (const node of file.statements) {
+    if (ts.isFunctionDeclaration(node) && node.name?.text === input.export) {
+      declaration = node
+      propsNode = node.parameters[0]?.type
+    } else if (ts.isVariableStatement(node)) {
+      const variable = node.declarationList.declarations.find(item => ts.isIdentifier(item.name) && item.name.text === input.export)
+      if (!variable) continue
+      declaration = node
+      const fn = variable.initializer && (ts.isArrowFunction(variable.initializer) || ts.isFunctionExpression(variable.initializer)) ? variable.initializer : undefined
+      const annotation = variable.type && ts.isTypeReferenceNode(variable.type) ? variable.type.typeArguments?.[0] : undefined
+      propsNode = fn?.parameters[0]?.type ?? annotation
+    }
+  }
+  if (!declaration || !(exported(declaration) || listed))
+    fail(`Expected an exported component ${input.export}: a function, or a const holding an arrow or function expression.`)
+  if (!propsNode || !ts.isTypeReferenceNode(propsNode) || !ts.isIdentifier(propsNode.typeName))
+    fail(`Expected ${input.export}'s props to be typed with a local interface or type alias.`)
+  const propsType = (propsNode as ts.TypeReferenceNode).typeName.getText(file)
+
   const lines = (node: ts.Node): LineRange => ({ start: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
     end: file.getLineAndCharacterOfPosition(node.getEnd()).line + 1 })
+  const members = (name: string, seen: Set<string>): ts.PropertySignature[] => {
+    if (seen.has(name)) fail(`${name} extends itself.`)
+    seen.add(name)
+    const local = file.statements.find(node => (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name.text === name)
+    if (local && ts.isInterfaceDeclaration(local)) {
+      const inherited = (local.heritageClauses ?? []).flatMap(clause => clause.types).flatMap(base => {
+        const baseName = ts.isIdentifier(base.expression) ? base.expression.text : undefined
+        const declared = baseName && file.statements.some(node => (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name.text === baseName)
+        // Bases from other modules (such as DOM attribute types) are not read; their props are left out, as before.
+        return declared ? members(baseName, seen) : []
+      })
+      return [...inherited, ...local.members.filter(ts.isPropertySignature)]
+    }
+    if (local && ts.isTypeAliasDeclaration(local) && ts.isTypeLiteralNode(local.type)) return local.type.members.filter(ts.isPropertySignature)
+    return fail(`Expected ${name} to be a local interface or a type alias of an object type.`)
+  }
+  const properties = new Map<string, ts.PropertySignature>()
+  for (const property of members(propsType, new Set())) properties.set(property.name.getText(file), property)
   return {
-    name: input.export, source: input.source, revision, propsType, range: lines(fn),
-    props: props.members.filter(ts.isPropertySignature).map(property => {
+    name: input.export, source: input.source, revision, propsType, range: lines(declaration!),
+    props: [...properties.values()].map(property => {
       const doc = ts.getJSDocCommentsAndTags(property).find(ts.isJSDoc)?.comment
       return { name: property.name.getText(file), type: property.type?.getText(file) ?? "unknown",
         required: !property.questionToken, description: typeof doc === "string" ? doc : "", range: lines(property) }
