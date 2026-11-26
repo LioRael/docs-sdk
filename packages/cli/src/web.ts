@@ -110,7 +110,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
 }
 
 export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
-  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string };
+  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string };
   redirects?: readonly Redirect[] }
 
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
@@ -122,6 +122,25 @@ export function siteEditUrl(site?: { editUrl?: unknown }) {
   if (!valid) throw new DocsError("DOCS_SITE_INVALID", "site.editUrl must be an http or https URL containing {path}, "
     + "such as https://github.com/acme/docs/edit/main/{path}.", { field: "site.editUrl" })
   return pattern as string
+}
+
+/**
+ * The absolute URL of site.image for link previews. A site path must name a file in public/ (when the build knows
+ * them) and becomes absolute with site.url; without one there is no absolute URL to give, so previews get none.
+ */
+export function siteImage(site: { image?: unknown } | undefined, root: string | undefined, publicFiles?: readonly string[]) {
+  const image = site?.image
+  if (image === undefined) return undefined
+  const fail = (message: string): never => { throw new DocsError("DOCS_SITE_INVALID", message, { field: "site.image" }) }
+  if (typeof image !== "string" || !image) return fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
+  if (image.startsWith("/") && !image.startsWith("//")) {
+    if (publicFiles && !publicFiles.includes(`public${image}`)) fail(`site.image ${image} is not a file in public/.`)
+    return root ? root + image : undefined
+  }
+  let url: URL | undefined
+  try { url = new URL(image) } catch { url = undefined }
+  if (!url || !/^https?:$/.test(url.protocol)) fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
+  return image
 }
 
 /** The site's name, from site.title; projects that set none are called "Documentation". */
@@ -143,10 +162,12 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const title = siteTitle(site)
   const labels = site?.labels
   const editUrl = siteEditUrl(site)
+  const image = siteImage(site, root, publicFiles)
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
-  const render = (document: Document, options: { root?: string }) => {
+  // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
+  const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { ...options, title, labels, search: searchPaths, editUrl })
+      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, ...preview && image ? { image } : {} })
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })
@@ -206,7 +227,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       }
     }
     const listed = manifest.documents[index]!
-    const rendered = render(document, { root })
+    const rendered = render(document, { root, preview: true })
     home ??= rendered
     await write(`${document.route}index.html`, rendered)
     await write(listed.markdown, documentMarkdown(document))

@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
-import { siteEditUrl, siteTitle, sitemap } from "../packages/cli/src/web.ts"
+import { siteEditUrl, siteImage, siteTitle, sitemap } from "../packages/cli/src/web.ts"
 import { editSource } from "@docs-sdk-dev/core/reader"
 
 const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>
@@ -62,4 +62,16 @@ test("the edit URL needs {path} and http(s); a page is edited at its entry sourc
   assert.equal(editSource({ provenance: [{ source: "@pkg/template", layer: "template" }, { source: "content/project.ts", layer: "entry" }] }),
     "content/project.ts")
   assert.equal(editSource({ provenance: [{ source: "@pkg/x", layer: "entry" }] }), undefined)
+})
+
+test("site.image is a public file made absolute with site.url, or an absolute http(s) URL", () => {
+  const root = "https://docs.example.com"
+  const publicFiles = ["public/images/social.png"]
+  assert.equal(siteImage(undefined, root, publicFiles), undefined)
+  assert.equal(siteImage({ image: "/images/social.png" }, root, publicFiles), "https://docs.example.com/images/social.png")
+  assert.equal(siteImage({ image: "/images/social.png" }, undefined, publicFiles), undefined, "no absolute URL without site.url")
+  assert.equal(siteImage({ image: "https://cdn.example.com/card.png" }, undefined, publicFiles), "https://cdn.example.com/card.png")
+  for (const image of ["/images/missing.png", "images/social.png", "//cdn.example.com/x.png", "ftp://x/y.png", "", 3])
+    assert.throws(() => siteImage({ image }, root, publicFiles), (error: unknown) => error instanceof DocsError
+      && error.code === "DOCS_SITE_INVALID" && error.location.field === "site.image", String(image))
 })

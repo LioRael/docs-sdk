@@ -24,7 +24,7 @@ export const scrollableTables = (html: string, label: string) => html.includes("
   : html
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -53,7 +53,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta property="og:title" content={document.title} />
       {document.description && <meta property="og:description" content={document.description} />}
       {siteRoot && <meta property="og:url" content={siteRoot + document.route} />}
-      <meta name="twitter:card" content="summary" />
+      {site.image && <meta property="og:image" content={site.image} />}
+      <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
