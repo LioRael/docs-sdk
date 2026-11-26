@@ -3,7 +3,9 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { defineOperation, describeOperations, DocsError, executeOperation, validateSchema, type AuditRecord,
   type JsonSchema } from "@docs-sdk-dev/core"
-import { operations } from "../packages/cli/src/operations.ts"
+import { mkdir, mkdtemp, rm } from "node:fs/promises"
+import { resolve } from "node:path"
+import { execute, operations } from "../packages/cli/src/operations.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const echo = defineOperation({ id: "test.echo", version: 2, summary: "Echo a name.", effect: "read", changes: [], idempotent: true,
@@ -75,4 +77,22 @@ test("the host registry is a complete, discoverable contract", () => {
       assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
   }
   assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id), ["docs.build", "template.apply", "docs.migrate.apply"])
+})
+
+test("read operations on an unbuilt project say to build it, and an out-of-range search limit is refused first", async () => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/unbuilt-"))
+  try {
+    const run = async (operation: string, input: unknown) => {
+      const response = await execute(root, { operation, input } as Parameters<typeof execute>[1], ["read"])
+      return [response.status, response.diagnostics[0]?.code, response.diagnostics[0]?.field]
+    }
+    for (const [operation, input] of [["docs.read", { identity: { scope: "guide", id: "x" } }], ["semantic.trace", { id: "document:guide/x" }],
+      ["semantic.entity", { id: "document:guide/x" }], ["docs.search", { query: "install" }]] as const)
+      assert.deepEqual(await run(operation, input), ["error", "DOCS_BUILD_MISSING", undefined], operation)
+    for (const limit of [0, 21])
+      assert.deepEqual(await run("docs.search", { query: "install", limit }), ["error", "DOCS_OPERATION_INPUT", "input.limit"], String(limit))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })
