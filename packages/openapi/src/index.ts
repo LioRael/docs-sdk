@@ -228,8 +228,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   }
 
   /**
-   * A schema's fields: those inherited through `allOf` members (references followed, in order), then its own. A later
-   * declaration of the same name replaces an earlier one in place; a field is required if any level requires it.
+   * A schema's fields: those inherited through `allOf` members (references followed, in order), then its own, each
+   * followed by the fields of an inline object it holds. A later declaration of the same name replaces an earlier one in
+   * place; a field is required if any level requires it, and a nested field if its own object requires it.
    */
   function fieldsOf(schema: Json, pointer: string, file: Loaded, depth = 0): Field[] {
     if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
@@ -249,6 +250,13 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const at = `${pointer}/properties/${escapeKey(name)}`
       fields.set(name, { name, type: typeOf(property, at, file), required: false, description: property.description ?? "",
         source: file.source, revision: file.revision, range: rangeIn(file, at) })
+      // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
+      // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
+      const inline = (value: Json | undefined) => !!value && typeof value.$ref !== "string" && (!!value.properties || !!value.allOf)
+      const nested = inline(property) ? { value: property, at, prefix: `${name}.` }
+        : property.type === "array" && inline(property.items) ? { value: property.items as Json, at: `${at}/items`, prefix: `${name}[].` } : undefined
+      if (nested) for (const field of fieldsOf(nested.value, nested.at, file, depth + 1))
+        fields.set(nested.prefix + field.name, { ...field, name: nested.prefix + field.name })
     }
     const required = new Set<string>(schema.required ?? [])
     return [...fields.values()].map(field => required.has(field.name) ? { ...field, required: true } : field)

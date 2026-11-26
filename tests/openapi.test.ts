@@ -142,6 +142,33 @@ test("composed schemas show their member types and inherit allOf fields, citing 
     { name: "id", type: "string", required: true, description: "Identifier." }])
 })
 
+test("inline objects list their fields after the parent, and referenced schemas stay separate", async () => {
+  files.set("people.json", JSON.stringify({ openapi: "3.1.0", info: { title: "People", version: "1" }, paths: { "/people": { post: {
+    operationId: "createPerson", requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/Person" } } } },
+    responses: { "204": { description: "Created." } } } } }, components: { schemas: {
+      Tag: { type: "object", properties: { label: { type: "string" } } },
+      Person: { type: "object", required: ["address"], properties: {
+        address: { type: "object", description: "Where they live.", required: ["street"], properties: {
+          street: { type: "string", description: "Street line." }, geo: { type: "object", properties: { lat: { type: "number" } } } } },
+        links: { type: "array", items: { type: "object", required: ["href"], properties: { href: { type: "string" } } } },
+        tags: { type: "array", items: { $ref: "#/components/schemas/Tag" } } } } } } }, null, 2))
+  const api = await extractOpenApi(read, "people.json")
+  const person = api.schemas.find(schema => schema.name === "Person")!
+  assert.deepEqual(person.fields.map(field => [field.name, field.type, field.required]), [
+    ["address", "object", true], ["address.street", "string", true], ["address.geo", "object", false], ["address.geo.lat", "number", false],
+    ["links", "object[]", false], ["links[].href", "string", true], ["tags", "Tag[]", false]])
+  const lines = files.get("people.json")!.split("\n")
+  assert.match(lines[person.fields[1]!.range.start - 1]!, /^\s*"street": \{/)
+  const { entities } = apiEntities(api, api.operations[0]!, { scope: "people" })
+  assert.ok(entities.some(entity => entity.id === "field:people/Person#links[].href"))
+  const collection = apiReference({ id: "api", scope: "people", spec: "people.json" }, read)
+  const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  assert.match(documentMarkdown(documents[0]!), /\| `address.street` \| `string` \| Yes \| Street line. \|/)
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  assert.deepEqual(diagnostics, [])
+  assert.ok(checkContracts(index, createSemanticReader(index)).findings.some(finding => finding.entity === "field:people/Person#address.geo.lat"))
+})
+
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
   const api = await extractOpenApi(read, spec)
   const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })
