@@ -105,11 +105,14 @@ export const operations = [
         properties: { scope: { ...text, description: "Path before the last slash, such as components." },
           id: { ...text, description: "Last path segment, such as disclosure." },
           dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } },
-      section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." } } },
+      section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
+      heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
     output: { type: ["object", "null"], properties: { markdown: { type: "string" } } },
-    async run({ identity, section }: { identity: Identity; section?: string }, { root }: Host) {
+    async run({ identity, section, heading }: { identity: Identity; section?: string; heading?: string }, { root }: Host) {
+      if (heading !== undefined && section === undefined)
+        throw new DocsError("DOCS_OPERATION_INPUT", "A heading is read within a section; pass section too.", { field: "input.heading" })
       const { directory, manifest } = await published(root)
-      return createReader(manifest, file => readFile(resolve(directory, file), "utf8")).read(identity, section)
+      return createReader(manifest, file => readFile(resolve(directory, file), "utf8")).read(identity, section, heading)
     },
   }),
   defineOperation({

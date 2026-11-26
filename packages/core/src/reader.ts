@@ -81,13 +81,40 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       return available ? { status: "unsupported-context", available: available.map(item => item.identity.dimensions) }
         : { status: "not-found" }
     },
-    async read(identity: Identity, sectionId?: string) {
+    /**
+     * Read a document edition, one section, or the part of a section under one heading (its anchor, as search results
+     * and `headings` name it): the heading line through the line before the next heading at the same or a higher level.
+     */
+    async read(identity: Identity, sectionId?: string, headingId?: string) {
       const document = lookup(identity)
       const target = sectionId === undefined ? document : document?.sections.find(section => section.id === sectionId)
       if (!target) return null
-      return { ...target, markdown: await readText(target.markdown) }
+      const markdown = await readText(target.markdown)
+      if (headingId === undefined) return { ...target, markdown }
+      if (!("headings" in target)) return null
+      const headings = target.headings ?? []
+      const index = headings.findIndex(heading => heading.id === headingId)
+      if (index === -1) return null
+      const lines = markdownHeadingLines(markdown).slice(target.title ? 1 : 0)
+      // Headings are located by position; a section whose Markdown uses setext headings cannot be split this way.
+      if (lines.length !== headings.length) return null
+      const end = headings.findIndex((heading, position) => position > index && heading.depth <= headings[index]!.depth)
+      const text = markdown.split("\n").slice(lines[index], end === -1 ? undefined : lines[end]).join("\n").trim() + "\n"
+      return { ...target, heading: headings[index]!, markdown: text }
     },
   }
+}
+
+/** Zero-based line numbers of ATX headings outside fenced code. */
+function markdownHeadingLines(markdown: string) {
+  const lines: number[] = []
+  let fence: string | undefined
+  for (const [number, line] of markdown.split("\n").entries()) {
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+    if (marker && (!fence || marker[0] === fence[0] && marker.length >= fence.length)) { fence = fence ? undefined : marker; continue }
+    if (!fence && /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)) lines.push(number)
+  }
+  return lines
 }
 
 export interface TraceStep {

@@ -12,7 +12,7 @@ const rootFlag = argv.indexOf("--root")
 const root = resolve(rootFlag === -1 ? process.cwd() : argv[rootFlag + 1] ?? ".")
 const [command, ...args] = rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
-const usage = "Usage: docs <build|validate|inspect|plan|apply|read|entity|trace|impact [--files] [--against <dist-dir>] [--format markdown]|check [--changed]|search <query> [context-json]|eval [dataset]|migrate fumadocs [source] [--scope s] [--write <new-folder>]|guide|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
+const usage = "Usage: docs <build|validate|inspect|plan|apply|read <identity-json> [section] [heading]|entity|trace|impact [--files] [--against <dist-dir>] [--format markdown]|check [--changed]|search <query> [context-json]|eval [dataset]|migrate fumadocs [source] [--scope s] [--write <new-folder>]|guide|operations|op <id> [input-json] [--allow read|read,write]|mcp [--allow read|read,write]> [--root <dir>]"
 
 /** The original commands, each a thin spelling of one operation request. */
 function legacy(): OperationRequest | null {
@@ -22,7 +22,8 @@ function legacy(): OperationRequest | null {
     case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
     case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
-    case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}) } }
+    case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),
+      ...(args[2] ? { heading: args[2] } : {}) } }
     case "entity": return { operation: "semantic.entity", input: { id: args[0] ?? "", context: json(args[1], {}) } }
     case "trace": return { operation: "semantic.trace", input: { id: args[0] ?? "", context: json(args[1], {}) } }
     case "impact": {

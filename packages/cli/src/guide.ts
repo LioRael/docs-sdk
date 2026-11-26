@@ -45,7 +45,7 @@ export function agentGuide() {
     "## Workflows", "",
     "1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. "
       + "Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; "
-      + "cite that route.",
+      + "cite that route, and pass its anchor as `heading` (with `section`) to `docs.read` to read only that part.",
     "2. Explain a fact: `semantic.trace` returns each fact the entity is built from with its data and source file, revision and lines.",
     "3. Before and after changing source: `docs.impact` lists the documents and sections a change affects, and `contracts.check` "
       + "with `{ \"changed\": true }` checks only those. A `conservative` impact means rebuild and check everything.",
