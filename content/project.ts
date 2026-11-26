@@ -54,6 +54,9 @@ export const pages = [
     description: "Build the sample site, read sections without a browser, and maintain a shared template.", file: "content/guides/getting-started.md" },
   { scope: "guide", id: "authoring", title: "Authoring",
     description: "Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.", file: "content/guides/authoring.mdx" },
+  { scope: "guide", id: "configuration", title: "Configuration",
+    description: "Set the site's title, URL, navigation, edit links, preview image, interface language, static files and redirects.",
+    file: "content/guides/configuration.md" },
 ]
 
 // URLs that moved. Each gets a static redirect page; `docs impact` lists old URLs that would otherwise break.
