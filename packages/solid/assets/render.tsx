@@ -1,6 +1,6 @@
 import { renderToString } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
-import { createNavigation, localeAlternates, pageOutline } from "@docs-sdk-dev/core/reader"
+import { createNavigation, editSource, localeAlternates, pageOutline } from "@docs-sdk-dev/core/reader"
 import { clientLabelKeys, labelsFor } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
@@ -14,7 +14,7 @@ const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAl
  * omitted without it.
  */
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string> }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -25,6 +25,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
   const outline = pageOutline(document)
+  const source = site.editUrl && editSource(document)
+  const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find(group => group.scope === document.identity.scope)?.label
   const page = renderToString(() => <html lang={lang}>
@@ -83,6 +85,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             {outline.map(item => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>)}
           </nav>
           <a class="download" href={`/content${document.route}index.md`}>{labels.readAsMarkdown}</a>
+          {edit && <a class="edit" href={edit}>{labels.editPage}</a>}
         </aside>
       </div>
     </body>

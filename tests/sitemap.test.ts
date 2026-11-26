@@ -1,7 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
-import { siteTitle, sitemap } from "../packages/cli/src/web.ts"
+import { siteEditUrl, siteTitle, sitemap } from "../packages/cli/src/web.ts"
+import { editSource } from "@docs-sdk-dev/core/reader"
 
 const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>
   ({ route, key: route, identity: { scope: "s", id, dimensions } }) as Document
@@ -51,4 +52,14 @@ test("the site title defaults to Documentation, is trimmed, and must be non-empt
   assert.equal(siteTitle({ title: "  Acme Docs " }), "Acme Docs")
   for (const title of ["", "  ", 3]) assert.throws(() => siteTitle({ title }), (error: unknown) =>
     error instanceof DocsError && error.code === "DOCS_SITE_INVALID" && error.location.field === "site.title")
+})
+
+test("the edit URL needs {path} and http(s); a page is edited at its entry source, never a package template", () => {
+  assert.equal(siteEditUrl(undefined), undefined)
+  assert.equal(siteEditUrl({ editUrl: "https://github.com/a/b/edit/main/{path}" }), "https://github.com/a/b/edit/main/{path}")
+  for (const editUrl of ["https://github.com/a/b", "ftp://x/{path}", "{path}", 7]) assert.throws(() => siteEditUrl({ editUrl }),
+    (error: unknown) => error instanceof DocsError && error.code === "DOCS_SITE_INVALID" && error.location.field === "site.editUrl", String(editUrl))
+  assert.equal(editSource({ provenance: [{ source: "@pkg/template", layer: "template" }, { source: "content/project.ts", layer: "entry" }] }),
+    "content/project.ts")
+  assert.equal(editSource({ provenance: [{ source: "@pkg/x", layer: "entry" }] }), undefined)
 })

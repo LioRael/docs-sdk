@@ -63,7 +63,9 @@ type ProjectDefinition = {
    * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
    * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
    */
-  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>> };
+  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>;
+    /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
+    editUrl?: string };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
 }

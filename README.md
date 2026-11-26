@@ -65,6 +65,10 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 Export `site = { title: "Acme Docs", url: "https://docs.example.com" }` from `content/project.ts`. The `title` names the site in page titles, the header and `llms.txt`; without one the site is called "Documentation". With a `url`, every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL or an empty title fails the build and template plans with `DOCS_SITE_INVALID`. Without a `url`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers. With a `url`, each page's head also names its absolute canonical URL and the same alternates as `<link rel="alternate" hreflang>`.
 
+## Edit links
+
+With `site.editUrl`, a URL pattern containing `{path}` such as `https://github.com/acme/docs/edit/main/{path}`, every page links to the project file that defines it ("Edit this page"). For a guide that's its Markdown file; for a collection entry it's the file that declares the entry, such as `content/project.ts`. A pattern without `{path}` or without an http(s) URL fails with `DOCS_SITE_INVALID`. `editSource(document)` in `@docs-sdk-dev/core/reader` gives other renderers the same path.
+
 ## Interface language
 
 The default site's own text (skip link, navigation names, "On this page", the search dialog, example controls) follows each page's `locale`. English and French ship; other locales use English unless the project supplies labels:

@@ -119,3 +119,8 @@ export function localeAlternates(documents: readonly NavigableDocument[]) {
   }
   return alternates
 }
+
+/** The project file a person edits to change a page: its entry source, never a package template. */
+export function editSource(document: { provenance: readonly { source: string; layer?: string }[] }) {
+  return document.provenance.find(item => item.layer === "entry" && !item.source.startsWith("@"))?.source
+}
