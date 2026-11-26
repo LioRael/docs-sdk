@@ -111,7 +111,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
 
 export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
-    navigation?: { sidebar?: "all" | "section" } };
+    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, string> } };
   redirects?: readonly Redirect[] }
 
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
@@ -144,14 +144,35 @@ export function siteImage(site: { image?: unknown } | undefined, root: string | 
   return image
 }
 
+const navigationError = 'site.navigation takes sidebar: "all" or "section", and titles: an object from scope to its name.'
+function siteNavigation(site?: { navigation?: unknown }) {
+  const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
+  if (navigation === undefined) return {}
+  const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
+  if (!keys || keys.some(key => key !== "sidebar" && key !== "titles"))
+    throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
+  return navigation
+}
+
 /** How much navigation each page lists, from site.navigation.sidebar: "all" (the default) or "section". */
 export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" {
-  const navigation = site?.navigation as { sidebar?: unknown } | undefined
-  if (navigation === undefined) return "all"
-  const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some(key => key !== "sidebar") || (navigation.sidebar !== undefined && navigation.sidebar !== "all" && navigation.sidebar !== "section"))
-    throw new DocsError("DOCS_SITE_INVALID", 'site.navigation takes sidebar: "all" or "section".', { field: "site.navigation" })
-  return (navigation.sidebar as "all" | "section" | undefined) ?? "all"
+  const { sidebar } = siteNavigation(site)
+  if (sidebar !== undefined && sidebar !== "all" && sidebar !== "section")
+    throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.sidebar" })
+  return (sidebar as "all" | "section" | undefined) ?? "all"
+}
+
+/**
+ * Names for navigation sections and folders, from site.navigation.titles, by scope (`reference/api` for a nested
+ * one). A scope without one is named from its last path segment.
+ */
+export function siteNavigationTitles(site?: { navigation?: unknown }): Record<string, string> | undefined {
+  const { titles } = siteNavigation(site)
+  if (titles === undefined) return undefined
+  if (!titles || typeof titles !== "object" || Array.isArray(titles)
+    || Object.values(titles).some(title => typeof title !== "string" || !title.trim()))
+    throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.titles" })
+  return Object.fromEntries(Object.entries(titles as Record<string, string>).map(([scope, title]) => [scope, title.trim()]))
 }
 
 /** The site's name, from site.title; projects that set none are called "Documentation". */
@@ -169,7 +190,8 @@ export function siteTitle(site?: { title?: unknown }) {
  */
 export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[]) {
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
-  return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles), sidebar: siteSidebar(site) }
+  return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles), sidebar: siteSidebar(site),
+    titles: siteNavigationTitles(site) }
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
@@ -179,13 +201,13 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // if any input changed meanwhile.
   const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
   const redirects = checkSite(documents, declared, publicFiles)
-  const { root, title, editUrl, image, sidebar } = siteSettings(site, publicFiles)
+  const { root, title, editUrl, image, sidebar, titles } = siteSettings(site, publicFiles)
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, ...preview && image ? { image } : {} })
+      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, ...preview && image ? { image } : {} })
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })
@@ -282,7 +304,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await copyFile(resolve(projectRoot!, file), target)
   }
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", llmsText(manifest, title))
+  await write("llms.txt", llmsText(manifest, title, titles))
   await flush()
 }
 

@@ -235,6 +235,22 @@
         "section": "section:guide/migrate-from-fumadocs#body",
         "source": "content/guides/migrate-from-fumadocs.md"
       }
+    },
+    {
+      "id": "overview-layers",
+      "question": "What is the difference between Docs SDK, Docs Site and Docs Framework?",
+      "expect": {
+        "section": "section:guide/overview#body",
+        "source": "content/guides/overview.md"
+      }
+    },
+    {
+      "id": "overview-npm",
+      "question": "Can I install the packages from npm yet?",
+      "expect": {
+        "section": "section:guide/overview#body",
+        "source": "content/guides/overview.md"
+      }
     }
   ]
 }

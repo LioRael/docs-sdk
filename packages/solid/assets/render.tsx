@@ -28,13 +28,13 @@ export const scrollableTables = (html: string, label: string) => html.includes("
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string> }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(Object.fromEntries(clientLabelKeys.map(key => [key, labels[key]])))
   let navigator = navigations.get(documents)
-  if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
+  if (!navigator) navigations.set(documents, navigator = createNavigation(documents, { labels: site.titles }))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)

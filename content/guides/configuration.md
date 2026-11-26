@@ -28,6 +28,8 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 - `"all"`, the default, lists every section.
 - `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
 
+`navigation.titles` names sections and folders by scope, such as `{ reference: "API", "reference/api": "Endpoints" }`, in the navigation and `llms.txt`. Without one, a scope is named from its last path segment.
+
 On phones the navigation starts closed behind a Menu toggle, with or without JavaScript.
 
 ## Edit links and link previews

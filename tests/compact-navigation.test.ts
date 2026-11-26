@@ -28,7 +28,7 @@ test("with sidebar \"section\", a page lists only its own section's pages and li
       }
     const definition = resolve(root, "content/project.ts")
     await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`)
-      .replace("export const site = {", 'export const site = { navigation: { sidebar: "section" },'))
+      .replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
     await publish(root, snapshot, await project(snapshot, loaded).compile(), { site: loaded.site, redirects: loaded.redirects })
@@ -43,7 +43,7 @@ test("with sidebar \"section\", a page lists only its own section's pages and li
     assert.match(guide, /aria-current="page" href="\/guide\/getting-started\/"/, "its own group stays listed")
 
     // Without the setting nothing is collapsed, however many links: the project chooses, not a threshold.
-    await writeFile(definition, (await readFile(definition, "utf8")).replace('navigation: { sidebar: "section" },', ""))
+    await writeFile(definition, (await readFile(definition, "utf8")).replace('sidebar: "section", ', ""))
     const plain = await capture(root)
     const unset = await loadProject(root, plain)
     await publish(root, plain, await project(plain, unset).compile(), { site: unset.site, redirects: unset.redirects })
@@ -77,8 +77,8 @@ test("nested scopes are folders, open only on the current page's path; header ta
     assert.match(sidebar, /<a href="\/reference\/api\/pets\/list-pets\/">List pets<\/a><a aria-current="page" href="\/reference\/api\/pets\/get-pet\/">Get a pet<\/a>/)
     assert.match(sidebar, /<details class="nav-folder"><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/, "off the path: closed")
     const tabs = /<nav aria-label="Primary">([^]*?)<\/nav>/.exec(html)![1]!
-    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Reference", "Guide", "Components", "Releases"])
-    assert.match(tabs, /<a aria-current="true" href="[^"]+">Reference<\/a>/)
+    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Sample API", "Guide", "Sample components", "Sample releases"])
+    assert.match(tabs, /<a aria-current="true" href="[^"]+">Sample API<\/a>/, "the project's title names the section")
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -89,4 +89,16 @@ test("site.navigation is checked: sidebar is all or section", async () => {
   assert.deepEqual([siteSidebar(undefined), siteSidebar({ navigation: {} }), siteSidebar({ navigation: { sidebar: "section" } })], ["all", "all", "section"])
   for (const navigation of [{ sidebar: "folders" }, { side: "all" }, "section", null])
     assert.throws(() => siteSidebar({ navigation }), { code: "DOCS_SITE_INVALID", message: /sidebar: "all" or "section"/ }, JSON.stringify(navigation))
+})
+
+test("site.navigation.titles names scopes in the navigation and llms.txt", async () => {
+  const { siteNavigationTitles } = await import("../packages/cli/src/web.ts")
+  assert.equal(siteNavigationTitles({}), undefined)
+  assert.deepEqual(siteNavigationTitles({ navigation: { titles: { reference: " API " } } }), { reference: "API" })
+  for (const titles of [["API"], { reference: "" }, { reference: 3 }, "API", null])
+    assert.throws(() => siteNavigationTitles({ navigation: { titles } }), { code: "DOCS_SITE_INVALID" }, JSON.stringify(titles))
+  const { llmsText } = await import("@docs-sdk-dev/core")
+  const manifest = { documents: [{ identity: { scope: "reference", id: "a", dimensions: {} }, title: "A", markdown: "content/a.md" }] }
+  assert.match(llmsText(manifest as never, "Docs", { reference: "API" }), /^## API$/m)
+  assert.match(llmsText(manifest as never, "Docs"), /^## Reference$/m)
 })

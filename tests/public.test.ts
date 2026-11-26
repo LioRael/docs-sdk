@@ -33,7 +33,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
       { code: "DOCS_LINK_BROKEN", message: /\/images\/logo\.png is not a file in public\// })
     for (const [file, inside] of [["public/manifest.json", /a file the build writes/], ["public/content/x.md", /a directory the build writes/],
       ["public/guide/getting-started/extra.png", /the page or redirect at \/guide\/getting-started\//],
-      ["public/guide", /the page or redirect at \/guide\/getting-started\//], ["public/assets", /a directory the build writes/]] as const)
+      ["public/guide", /the page or redirect at \/guide\/overview\//], ["public/assets", /a directory the build writes/]] as const)
       assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT", message: inside })
 
     // docs validate checks site settings too, so a bad one fails before a build would.
@@ -42,7 +42,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
     const validate = async () => (await execute(root, { operation: "docs.validate", input: {} }, ["read"]))
     assert.equal((await validate()).status, "ok")
     for (const [setting, field] of [['image: "/images/missing.png"', "site.image"], ['editUrl: "https://example.com/no-placeholder"', "site.editUrl"],
-      ['title: " "', "site.title"]] as const) {
+      ['title: " "', "site.title"], ['navigation: { titles: { guide: "" } }', "site.navigation.titles"]] as const) {
       await writeFile(settings, original.replace(/^export const site = \{.*\}$/m, `export const site = { url: "https://docs-sdk.dev", ${setting} }`))
       const response = await validate()
       assert.deepEqual([response.status, response.diagnostics[0]?.code, response.diagnostics[0]?.field], ["error", "DOCS_SITE_INVALID", field], setting)
