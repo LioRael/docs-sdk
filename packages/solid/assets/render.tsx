@@ -1,6 +1,6 @@
-import { renderToString } from "@solidjs/web"
+import { renderToString, type JSX } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
-import { createNavigation, editSource, localeAlternates, pageOutline } from "@docs-sdk-dev/core/reader"
+import { createNavigation, editSource, localeAlternates, pageOutline, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import { clientLabelKeys, labelsFor } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
@@ -25,6 +25,8 @@ export const scrollableTables = (html: string, label: string) => html.includes("
 
 /** Sites with more navigation links than this list only the current group's pages; smaller sites list every page. */
 export const compactNavigationAbove = 200
+/** A scope's first page: its own, or the first one nested in it. */
+const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string }) {
@@ -45,13 +47,23 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find(group => group.scope === document.identity.scope)?.label
+  const links = (items: readonly NavigationItem[]) =>
+    items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)
+  // As in Lenso Docs, a nested scope is a folder, open only on the current page's path, so deep trees stay short and
+  // still open without JavaScript.
+  const folder = (node: NavigationNode): JSX.Element => compact && !node.active
+    // On a large site a folder off the current path is one link, like another section, rather than all its pages.
+    ? <div class="nav-folder" data-collapsed><a href={firstRoute(node)}>{node.label}</a></div>
+    : <details class="nav-folder" open={node.active || undefined}>
+      <summary>{node.label}</summary>{links(node.items)}{node.children.map(folder)}
+    </details>
   const groups = () => <div class="nav-groups">
-    {navigation.groups.map(group => compact && !group.items.some(item => item.current)
-      // A large site lists only the current group's pages; another group is one link to its first page.
-      ? <div class="nav-group" data-collapsed><p><a href={group.items[0]!.route}>{group.label}</a></p></div>
+    {navigation.sections.map(section => compact && !section.active
+      // A large site lists only the current section's pages; another section is one link to its first page.
+      ? <div class="nav-group" data-collapsed><p><a href={firstRoute(section)}>{section.label}</a></p></div>
       : <div class="nav-group">
-        <p>{group.label}</p>
-        {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
+        <p>{section.label}</p>
+        {links(section.items)}{section.children.map(folder)}
       </div>)}
   </div>
   const page = renderToString(() => <html lang={lang}>
@@ -80,8 +92,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <header class="bar">
         <a class="brand" href="/">{site.title}</a>
         <nav aria-label={labels.primaryNavigation}>
-          {navigation.groups.map(group => <a aria-current={group.scope === document.identity.scope ? "true" : undefined}
-            href={group.items[0]!.route}>{group.label}</a>)}
+          {navigation.sections.map(section => <a aria-current={section.active ? "true" : undefined}
+            href={firstRoute(section)}>{section.label}</a>)}
         </nav>
         <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
           data-docs-search-index={site.search?.[lang] ?? "/search.json"} hidden>

@@ -214,16 +214,16 @@ button {
   font-weight: 650;
 }
 /* On large sites another group is one link: it reads as that group's heading, with an arrow saying it leads there. */
-.sidebar .nav-group[data-collapsed] a {
+.sidebar [data-collapsed] a {
   display: inline;
   padding: 0;
   color: inherit;
 }
-.sidebar .nav-group[data-collapsed] a::after {
+.sidebar [data-collapsed] a::after {
   content: " →" / "";
   color: var(--muted);
 }
-.sidebar .nav-group[data-collapsed] a:hover {
+.sidebar [data-collapsed] a:hover {
   text-decoration: underline;
 }
 .sidebar a,.outline a {
@@ -235,6 +235,26 @@ button {
 .sidebar a {
   padding-left: .55rem;
   border-radius: 5px;
+}
+/* Nested scopes are folders: a summary line, then their pages and folders indented beneath. */
+.nav-folder {
+  margin: .15rem 0;
+}
+.nav-folder > summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding: .2rem 0;
+  color: var(--muted);
+}
+.nav-folder[open] > summary {
+  color: var(--fg);
+}
+.nav-folder > :not(summary) {
+  margin-left: .75rem;
+}
+.nav-folder[data-collapsed] {
+  font-size: 13px;
+  padding: .2rem 0;
 }
 /* Wider screens show the open copy of the navigation; phones show the Menu copy (see the 560px rules). */
 .nav-mobile {

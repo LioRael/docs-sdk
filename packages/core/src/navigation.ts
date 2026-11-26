@@ -14,9 +14,17 @@ export interface NavigationItem {
   current: boolean
 }
 export interface NavigationGroup { scope: string; label: string; items: NavigationItem[] }
+/**
+ * A scope in the navigation tree: its own pages, then the scopes nested in it (`reference/pets` sits under
+ * `reference`). `active` marks the scopes on the current page's path. A scope with no pages of its own still appears
+ * when scopes nest under it.
+ */
+export interface NavigationNode { scope: string; label: string; items: NavigationItem[]; children: NavigationNode[]; active: boolean }
 export interface EditionLink { label: string; dimensions: Record<string, string>; route: string; title: string; current: boolean }
 export interface Navigation {
   groups: NavigationGroup[]
+  /** The same pages as `groups`, nested by scope path. Top-level nodes are the site's sections. */
+  sections: NavigationNode[]
   editions: EditionLink[]
   /** The pages before and after this one in navigation order, across groups. Absent at either end or off the navigation. */
   previous?: NavigationItem
@@ -75,10 +83,26 @@ export function createNavigation(documents: readonly NavigableDocument[], option
         group.items.push({ entity, title: target.title, route: target.route, current: entity === currentEntity })
       }
       const editions = entities.get(currentEntity) ?? [current]
+      // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
+      const nodes = new Map<string, NavigationNode>()
+      const sections: NavigationNode[] = []
+      const here = current.identity.scope
+      const node = (scope: string): NavigationNode => {
+        const found = nodes.get(scope)
+        if (found) return found
+        const parent = scope.includes("/") ? node(scope.slice(0, scope.lastIndexOf("/"))) : undefined
+        const created: NavigationNode = { scope, label: options.labels?.[scope] ?? scopeLabel(scope), items: [], children: [],
+          active: here === scope || here.startsWith(`${scope}/`) }
+        nodes.set(scope, created)
+        ;(parent ? parent.children : sections).push(created)
+        return created
+      }
+      for (const group of groups.values()) node(group.scope).items = group.items
       const items = [...groups.values()].flatMap(group => group.items)
       const position = items.findIndex(item => item.current)
       return {
         groups: [...groups.values()],
+        sections,
         ...(position > 0 ? { previous: items[position - 1] } : {}),
         ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
         editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
