@@ -124,6 +124,21 @@
       "expect": {
         "section": "section:reference/list-components#parameters"
       }
+    },
+    {
+      "id": "api-auth",
+      "question": "What authentication does updating a component require?",
+      "expect": {
+        "section": "section:reference/update-component#overview"
+      }
+    },
+    {
+      "id": "guide-moved-page",
+      "question": "How do I keep an old URL working when a page moves?",
+      "expect": {
+        "section": "section:guide/authoring#body",
+        "source": "content/guides/authoring.mdx"
+      }
     }
   ]
 }
