@@ -98,7 +98,16 @@ function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, 
  */
 export function createSearch(index: SearchIndex) {
   const frequency = new Map<string, number>()
-  for (const entry of index.entries) for (const term of Object.keys(entry.terms)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
+  // Postings: the entries each word appears in, so a query scores only entries that share a word with it.
+  const postings = new Map<string, number[]>()
+  for (const [position, entry] of index.entries.entries()) for (const term of Object.keys(entry.terms)) {
+    frequency.set(term, (frequency.get(term) ?? 0) + 1)
+    const list = postings.get(term)
+    if (list) list.push(position)
+    else postings.set(term, [position])
+  }
+  // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
+  const vocabulary = [...frequency.keys()].sort()
   const count = index.entries.length
   const average = index.entries.reduce((total, entry) => total + entry.length, 0) / Math.max(1, count)
   return {
@@ -109,11 +118,24 @@ export function createSearch(index: SearchIndex) {
       for (const term of terms) {
         expanded.set(term, 1)
         if (term.length < prefixLength) continue
-        for (const candidate of frequency.keys())
-          if (candidate !== term && candidate.startsWith(term)) expanded.set(candidate, Math.max(expanded.get(candidate) ?? 0, prefixWeight))
+        let low = 0
+        let high = vocabulary.length
+        while (low < high) {
+          const middle = (low + high) >> 1
+          if (vocabulary[middle]! < term) low = middle + 1
+          else high = middle
+        }
+        for (let position = low; position < vocabulary.length && vocabulary[position]!.startsWith(term); position++) {
+          const candidate = vocabulary[position]!
+          if (candidate !== term) expanded.set(candidate, Math.max(expanded.get(candidate) ?? 0, prefixWeight))
+        }
       }
-      const results: SearchResult[] = []
-      for (const entry of index.entries) {
+      const candidates = new Set<number>()
+      for (const term of expanded.keys()) for (const position of postings.get(term) ?? []) candidates.add(position)
+      const scored: { entry: SearchEntry; score: number }[] = []
+      // Entries in index order and terms in expansion order, so scores and ties match a full scan exactly.
+      for (const position of [...candidates].sort((left, right) => left - right)) {
+        const entry = index.entries[position]!
         if (options.context && !compatible(entry.context, options.context)) continue
         let score = 0
         for (const [term, weight] of expanded) {
@@ -123,15 +145,16 @@ export function createSearch(index: SearchIndex) {
           const idf = Math.log(1 + (count - df + 0.5) / (df + 0.5))
           score += weight * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average))
         }
-        if (score > 0) {
-          const { terms: _terms, length: _length, subheadings, ...rest } = entry
-          const best = closest(subheadings, expanded)
-          results.push({ ...rest, ...(best ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text } : {}),
-            score: Number(score.toFixed(4)) })
-        }
+        if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }
-      results.sort((left, right) => right.score - left.score || (left.section < right.section ? -1 : 1))
-      return { query: text, terms, results: results.slice(0, options.limit ?? 5) }
+      scored.sort((left, right) => right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1))
+      // Only the returned results need their subheading chosen and their fields copied.
+      const results: SearchResult[] = scored.slice(0, options.limit ?? 5).map(({ entry, score }) => {
+        const { terms: _terms, length: _length, subheadings, ...rest } = entry
+        const best = closest(subheadings, expanded)
+        return { ...rest, ...(best ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text } : {}), score }
+      })
+      return { query: text, terms, results }
     },
   }
 }
