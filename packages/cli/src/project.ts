@@ -148,7 +148,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
             const target = url.pathname === "/" ? documents[0] : routes.get(url.pathname.toLowerCase())
             if (!target || (url.hash && !target.sections.some(item => `#${item.id}` === url.hash)))
               throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${match[1]}.`,
-                { source: artifact.provenance[0]?.source, section: section.id, document: document.key })
+                { source: artifact.provenance[0]?.source, section: section.id, document: document.key,
+                  // The href is HTML-escaped; the recorded link keeps its source line.
+                  line: artifact.links?.find(link => link.url === match[1]!.replaceAll("&amp;", "&"))?.line })
           }
         }
       }
