@@ -213,6 +213,19 @@ button {
   font-size: 13px;
   font-weight: 650;
 }
+/* On large sites another group is one link: it reads as that group's heading, with an arrow saying it leads there. */
+.sidebar .nav-group[data-collapsed] a {
+  display: inline;
+  padding: 0;
+  color: inherit;
+}
+.sidebar .nav-group[data-collapsed] a::after {
+  content: " →" / "";
+  color: var(--muted);
+}
+.sidebar .nav-group[data-collapsed] a:hover {
+  text-decoration: underline;
+}
 .sidebar a,.outline a {
   display: block;
   color: var(--muted);

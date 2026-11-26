@@ -187,7 +187,7 @@ By default `impact` runs in semantic mode: it compiles the current project and c
 
 In file attribution, changes the index cannot attribute are never reported as harmless. The lockfile and `package.json` (`toolchain`), `content/project.ts` (`project`) and any unattributed code or JSON file (`unknown-effect`) make the report `conservative` with `rebuild-all`. `site/style.css` (`projection`) changes rendered output only. Other unattributed files report `no-dependants`. The report explains what is stale; builds still rebuild the whole site.
 
-Rebuilding unchanged inputs reproduces the same build revision and manifest bytes.
+Rebuilding unchanged inputs reproduces the same build revision and manifest bytes. The revision covers the web adapter's output too (its renderer, client chunks and stylesheet), so upgrading or editing the adapter publishes a new revision even when the content is unchanged.
 
 ## API reference from OpenAPI
 
@@ -317,7 +317,7 @@ bun run bench:site 100 1000
 
 `bench:site` copies the sample project, adds generated Markdown pages, and times each phase of a real build: capture, project load, compile, Vite builds, rendering with indexes and writes, and a full publish. At 1,000 generated pages on an Apple M2 Pro (10 cores, 16 GB, Node 26), a full publish took 1.7–2.3 s after writes were batched and navigation grouped once per build, down from 4.0–5.9 s; runs vary with machine load, so compare ranges. The `bench` script reports Core compile time, warm fragment-cache reorder time, semantic index build, shard and query time, impact analysis time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
 
-Every page carries its navigation in its HTML, so it reads without JavaScript. Listing every page on every page would make a site grow with its page count squared, so once the navigation has more than 200 links, a page lists its own group's pages in full and every other group as one link to that group's first page. Smaller sites list every page. Measured with `bench:site` (100 pages per group): at 2,500 pages a page is 13 KB and the site 81 MB, where listing everything made them 122 KB and 342 MB; a full publish takes about 2.8 s at 2,500 pages and 6.4 s at 5,000, down from 8.7 s and 21.7 s. A single group of thousands of pages is still listed in full on each of its pages.
+Every page carries its navigation in its HTML, so it reads without JavaScript. Listing every page on every page would make a site grow with its page count squared, so once the navigation has more than 200 links, a page lists its own group's pages in full and every other group as one link to that group's first page, styled as the group's heading with an arrow. Smaller sites list every page. Measured with `bench:site` (100 pages per group): at 2,500 pages a page is 13 KB and the site 81 MB, where listing everything made them 122 KB and 342 MB; a full publish takes about 2.8 s at 2,500 pages and 6.4 s at 5,000, down from 8.7 s and 21.7 s. A single group of thousands of pages is still listed in full on each of its pages.
 
 ## Web build cache
 
