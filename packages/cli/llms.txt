@@ -7,6 +7,7 @@ Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and 
 - `document:<scope>/<id>` is a page. `docs.read` takes it as `{ "scope": "<scope>", "id": "<id>" }`.
 - `section:<scope>/<id>#<section>` is a section of that page. Pass `<section>` to `docs.read`.
 - `component:<scope>/<id>`, `prop:<scope>/<id>#<name>`, `symbol:<file>#<export>` and `example:<file>` are facts extracted from source.
+- From OpenAPI: `api:<scope>/<operationId>` is an operation (method, path, parameters, request body, responses, examples, `security`, `deprecated`); `schema:<scope>/<Name>` a schema it uses; `field:<scope>/<Name>#<field>` a field, where fields of inline objects read `address.street` and of arrays of inline objects `links[].href`. Each cites the spec file and lines it is declared in, which may be a shared file the spec refers to.
 - A context such as `{ "version": "v1", "locale": "fr" }` selects an edition. Pages and facts match only editions that agree on every dimension they have; a miss reports `unsupported-context` with the editions that exist, never a different edition.
 
 ## Pages as MCP resources
