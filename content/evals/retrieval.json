@@ -155,6 +155,22 @@
         "section": "section:guide/configuration#body",
         "source": "content/guides/configuration.md"
       }
+    },
+    {
+      "id": "agents-mcp-config",
+      "question": "How do I connect an MCP client to the docs?",
+      "expect": {
+        "section": "section:guide/agents#body",
+        "source": "content/guides/agents.md"
+      }
+    },
+    {
+      "id": "agents-mcp-write",
+      "question": "Is the MCP server read-only, and how do I let an agent apply edits?",
+      "expect": {
+        "section": "section:guide/agents#body",
+        "source": "content/guides/agents.md"
+      }
     }
   ]
 }

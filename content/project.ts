@@ -57,6 +57,9 @@ export const pages = [
   { scope: "guide", id: "configuration", title: "Configuration",
     description: "Set the site's title, URL, navigation, edit links, preview image, interface language, static files and redirects.",
     file: "content/guides/configuration.md" },
+  { scope: "guide", id: "agents", title: "Agents",
+    description: "Answer agents from the documentation's structure: search, sections, traced facts, MCP and the agent guide.",
+    file: "content/guides/agents.md" },
 ]
 
 // URLs that moved. Each gets a static redirect page; `docs impact` lists old URLs that would otherwise break.
