@@ -26,6 +26,7 @@ export const englishLabels = {
   copied: "Copied",
   copyFailed: "Copy failed",
   table: "Table",
+  menu: "Menu",
 }
 export type Labels = typeof englishLabels
 
@@ -58,6 +59,7 @@ const builtIn: Record<string, Labels> = {
     copied: "Copié",
     copyFailed: "Échec de la copie",
     table: "Tableau",
+    menu: "Menu",
   },
 }
 

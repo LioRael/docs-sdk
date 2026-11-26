@@ -57,6 +57,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
+      {/* Marks the page as scripted before it paints, so phones show the collapsed menu at once instead of the open list. */}
+      <script innerHTML={'document.documentElement.classList.add("js")'}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {assets.script && <script type="module" src={assets.script}></script>}
     </head>
@@ -76,10 +78,16 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       </header>
       <div class="layout">
         <nav class="sidebar" aria-label={labels.documentationNavigation}>
-          {navigation.groups.map(group => <div class="nav-group">
-            <p>{group.label}</p>
-            {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
-          </div>)}
+          {/* Open in the HTML, so the list is there without JavaScript; on phones the client closes it behind Menu. */}
+          <details class="nav-menu" open>
+            <summary>{labels.menu}</summary>
+            <div class="nav-groups">
+              {navigation.groups.map(group => <div class="nav-group">
+                <p>{group.label}</p>
+                {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
+              </div>)}
+            </div>
+          </details>
         </nav>
         <main id="main">
           {scope && <p class="scope">{scope}</p>}
