@@ -34,3 +34,13 @@ test("locale editions of a page list each other as hreflang alternates; other di
     "  <url><loc>https://docs.example.com/d/en/v2/</loc></url>", "  <url><loc>https://docs.example.com/g/</loc></url>",
     "</urlset>", ""].join("\n"), "v2 has only English, so it has no alternates")
 })
+
+test("llms.txt groups pages by scope with editions and descriptions, and keeps link text safe", async () => {
+  const { llmsText } = await import("@docs-sdk-dev/core")
+  const entry = (scope: string, id: string, title: string, dimensions: Record<string, string> = {}, description?: string) =>
+    ({ identity: { scope, id, dimensions }, title, markdown: `content/${scope}/${id}/index.md`, ...(description ? { description } : {}) })
+  assert.equal(llmsText({ documents: [entry("guide", "a", "Start [here]", {}, "Install and run.\nQuickly."),
+    entry("components/ui", "b", "B", { locale: "fr", version: "v1" }), entry("guide", "c", "C")] } as never, "Site"), [
+    "# Site", "", "## Guide", "", "- [Start  here ](/content/guide/a/index.md): Install and run. Quickly.",
+    "- [C](/content/guide/c/index.md)", "", "## Ui", "", "- [B](/content/components/ui/b/index.md) (fr · v1)", ""].join("\n"))
+})

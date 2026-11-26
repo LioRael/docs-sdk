@@ -1,5 +1,6 @@
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
+import { editionLabel, scopeLabel } from "./navigation.js"
 
 const heading = (text: string) => text.replace(/[\\`*_[\]<>#]/g, "\\$&").replace(/\r?\n/g, " ")
 export function sectionMarkdown(section: Section) {
@@ -156,4 +157,22 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
     }
   }
   return broken
+}
+
+/**
+ * The site's `llms.txt` (llmstxt.org): one section per scope in manifest order, each page linked to its Markdown, with
+ * its edition when it has one and its description when it has one, so an agent can choose what to read.
+ */
+export function llmsText(manifest: Pick<Manifest, "documents">, title: string) {
+  const text = (value: string) => value.replace(/[[\]\n]/g, " ")
+  const scopes = new Map<string, string[]>()
+  for (const document of manifest.documents) {
+    const edition = editionLabel(document.identity.dimensions)
+    const line = `- [${text(document.title)}](/${document.markdown})${edition ? ` (${edition})` : ""}`
+      + (document.description ? `: ${text(document.description)}` : "")
+    const lines = scopes.get(document.identity.scope)
+    if (lines) lines.push(line)
+    else scopes.set(document.identity.scope, [line])
+  }
+  return [`# ${title}`, "", ...[...scopes].flatMap(([scope, lines]) => [`## ${scopeLabel(scope)}`, "", ...lines, ""])].join("\n")
 }
