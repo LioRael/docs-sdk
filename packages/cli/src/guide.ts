@@ -42,6 +42,10 @@ export function agentGuide() {
     "- `component:<scope>/<id>`, `prop:<scope>/<id>#<name>`, `symbol:<file>#<export>` and `example:<file>` are facts extracted from source.",
     "- A context such as `{ \"version\": \"v1\", \"locale\": \"fr\" }` selects an edition. Pages and facts match only editions that agree "
       + "on every dimension they have; a miss reports `unsupported-context` with the editions that exist, never a different edition.", "",
+    "## Pages as MCP resources", "",
+    "`docs mcp` also lists every published edition as a read-only `text/markdown` resource, `docs://site/<markdown path>` "
+      + "(for example `docs://site/content/guide/getting-started/index.md`), titled with its edition. Attach one to read a whole page; "
+      + "use `docs.read` with `section` or `heading` when only part of it is needed. The list is empty until the site is built.", "",
     "## Workflows", "",
     "1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. "
       + "Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; "
