@@ -55,3 +55,20 @@ test("previous and next follow navigation order across groups, in the reader's e
   const outside = buildNavigation(all, doc("site", "404"))
   assert.deepEqual([outside.previous, outside.next], [undefined, undefined], "a page off the navigation has neither")
 })
+
+test("sections nest scopes by path, in first-appearance order, and mark the current page's path active", () => {
+  const documents = [doc("guide", "start"), doc("reference/api/pets", "list"), doc("reference/cli", "build"),
+    doc("reference/api/store", "order"), doc("reference/api/pets", "get")]
+  const navigation = buildNavigation(documents, documents[4]!, { labels: { "reference/api": "HTTP API" } })
+  const shape = (nodes: typeof navigation.sections): unknown => nodes.map(node =>
+    [node.scope, node.label, node.active, node.items.map(item => item.title), shape(node.children)])
+  assert.deepEqual(shape(navigation.sections), [
+    ["guide", "Guide", false, ["start"], []],
+    ["reference", "Reference", true, [], [
+      ["reference/api", "HTTP API", true, [], [
+        ["reference/api/pets", "Pets", true, ["list", "get"], []],
+        ["reference/api/store", "Store", false, ["order"], []]]],
+      ["reference/cli", "Cli", false, ["build"], []]]]])
+  assert.deepEqual(navigation.groups.map(group => group.scope), ["guide", "reference/api/pets", "reference/cli", "reference/api/store"],
+    "groups are unchanged")
+})
