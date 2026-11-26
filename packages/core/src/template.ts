@@ -4,6 +4,16 @@ import { DocsError, type Collection, type Content, type Contents, type Document,
 import { documentKey } from "./reader.js"
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
+
+/**
+ * A Markdown code span that shows `text` exactly: the backtick run around it is longer than any run inside, and a
+ * space pads text that starts or ends with a backtick (CommonMark strips one such space on each side).
+ */
+export function inlineCode(text: string) {
+  const fence = "`".repeat(Math.max(0, ...[...text.matchAll(/`+/g)].map(match => match[0].length)) + 1)
+  const pad = text.startsWith("`") || text.endsWith("`") ? " " : ""
+  return `${fence}${pad}${text}${pad}${fence}`
+}
 export const defineTemplate = <Data>(template: Template<Data>) => template
 export const defineCollection = <Data>(collection: Collection<Data>) => collection
 

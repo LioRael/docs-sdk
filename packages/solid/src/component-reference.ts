@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
-import { defineCollection, defineTemplate, markdown, type Context, type EntityInput, type Entry,
+import { defineCollection, defineTemplate, inlineCode, markdown, type Context, type EntityInput, type Entry,
   type ReadSource } from "@docs-sdk-dev/core"
 import { componentEntities, extractComponent, type PropFact } from "@docs-sdk-dev/typescript"
 
@@ -24,8 +24,8 @@ export const propsTable = (props: readonly PropFact[]) => {
   const head = ["Prop", "Type", "Required", ...defaults ? ["Default"] : [], "Description"]
   const describe = (prop: PropFact) => prop.deprecated === undefined ? prop.description
     : ["**Deprecated.**", prop.deprecated, prop.description].filter(Boolean).join(" ")
-  return [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...props.map(prop => `| ${[`\`${prop.name}\``,
-    `\`${quote(prop.type)}\``, prop.required ? "Yes" : "No", ...defaults ? [prop.default ? `\`${quote(prop.default)}\`` : ""] : [],
+  return [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...props.map(prop => `| ${[inlineCode(prop.name),
+    inlineCode(quote(prop.type)), prop.required ? "Yes" : "No", ...defaults ? [prop.default ? inlineCode(quote(prop.default)) : ""] : [],
     quote(describe(prop))].join(" | ")} |`)].join("\n")
 }
 
