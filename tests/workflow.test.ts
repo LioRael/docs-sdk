@@ -15,7 +15,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/workflow-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
     await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
     const details = await inspect(fixture, "components")
     const file = resolve(fixture, details.editable!.file)

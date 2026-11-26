@@ -75,7 +75,7 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/migrate-apply-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "tests/fixtures/fumadocs"].map(file =>
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src", "tests/fixtures/fumadocs"].map(file =>
       cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const result = await applyFumadocs(root, { source, target: "content/migrated" })

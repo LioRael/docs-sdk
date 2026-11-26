@@ -1,0 +1,73 @@
+import type { OperationRequest } from "@docs-sdk-dev/core"
+
+/**
+ * The `docs` commands, each a short spelling of one operation request. The CLI parses them with `parseCommand`; its
+ * usage line and the site's CLI reference are generated from this table, so neither can name a command that does
+ * not exist. Every operation can also be run as `docs op <id> '<input-json>'`.
+ */
+export interface Command { name: string; arguments: string; operation: string }
+export const commands: readonly Command[] = [
+  { name: "build", arguments: "", operation: "docs.build" },
+  { name: "validate", arguments: "", operation: "docs.validate" },
+  { name: "inspect", arguments: "<binding>", operation: "template.inspect" },
+  { name: "plan", arguments: "<request-json>", operation: "template.plan" },
+  { name: "apply", arguments: "<planId>", operation: "template.apply" },
+  { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
+  { name: "entity", arguments: "<id> [context-json]", operation: "semantic.entity" },
+  { name: "trace", arguments: "<id> [context-json]", operation: "semantic.trace" },
+  { name: "search", arguments: "<query> [context-json]", operation: "docs.search" },
+  { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
+  { name: "impact", arguments: "[--files] [--against <dist-dir>] [--format markdown]", operation: "docs.impact" },
+  { name: "check", arguments: "[--changed]", operation: "contracts.check" },
+  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>]", operation: "docs.migrate" },
+  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] --write <new-folder>", operation: "docs.migrate.apply" },
+]
+
+/** Commands that are not operations: they describe or serve the operations. */
+export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
+  { name: "op", arguments: "<id> [input-json] [--allow read|read,write]", summary: "Run any operation by its ID with JSON input, and print the full response envelope." },
+  { name: "operations", arguments: "", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
+  { name: "guide", arguments: "", summary: "Print the agent guide for the installed version." },
+  { name: "mcp", arguments: "[--allow read|read,write]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write." },
+]
+
+/** Every command accepts `--root <dir>` to name the project, for callers that cannot set the working directory. */
+export const usage = `Usage: docs <${[...commands, ...utilityCommands]
+  .map(command => [command.name, command.arguments].filter(Boolean).join(" ")).join("|")}> [--root <dir>]`
+
+const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
+
+/** The operation request a command spells, or null when `name` is not one of `commands`. */
+export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
+  switch (name) {
+    case "build": return { operation: "docs.build" }
+    case "validate": return { operation: "docs.validate" }
+    case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
+    case "plan": return { operation: "template.plan", input: json(args[0], null) }
+    case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
+    case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),
+      ...(args[2] ? { heading: args[2] } : {}) } }
+    case "entity": return { operation: "semantic.entity", input: { id: args[0] ?? "", context: json(args[1], {}) } }
+    case "trace": return { operation: "semantic.trace", input: { id: args[0] ?? "", context: json(args[1], {}) } }
+    case "impact": {
+      const against = args.indexOf("--against")
+      return { operation: "docs.impact", input: { ...args.includes("--files") ? { mode: "files" } : {},
+        ...against === -1 ? {} : { against: args[against + 1] ?? "" } } }
+    }
+    case "check": return { operation: "contracts.check", input: args.includes("--changed") ? { changed: true } : {} }
+    case "search": return { operation: "docs.search", input: { query: args[0] ?? "", ...(args[1] ? { context: json(args[1], {}) } : {}) } }
+    case "migrate": {
+      const flag = (flagName: string) => args.indexOf(flagName)
+      const scope = flag("--scope")
+      const write = flag("--write")
+      const flags = new Set([scope, write].filter(index => index !== -1).flatMap(index => [index, index + 1]))
+      const positional = args.filter((_, index) => !flags.has(index))
+      const input = { from: positional[0] ?? "", ...(positional[1] ? { source: positional[1] } : {}),
+        ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }) }
+      return write === -1 ? { operation: "docs.migrate", input }
+        : { operation: "docs.migrate.apply", input: { ...input, target: args[write + 1] ?? "" } }
+    }
+    case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
+    default: return null
+  }
+}

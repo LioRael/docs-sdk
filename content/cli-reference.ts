@@ -1,0 +1,85 @@
+import { defineCollection, defineTemplate, markdown, type EntityInput, type JsonSchema, type ReadSource } from "@docs-sdk-dev/core"
+import { commands, operations, toolName, utilityCommands } from "@docs-sdk-dev/cli"
+
+/**
+ * The CLI reference: one page per operation, generated from the operation registry and the command table the
+ * installed CLI runs, so the reference cannot describe a command or input that does not exist. Each page is derived
+ * from an `operation:` entity that cites the lines declaring it.
+ */
+const registry = "packages/cli/src/operations.ts"
+const table = "packages/cli/src/commands.ts"
+
+type Operation = (typeof operations)[number]
+interface CliData { operation: Operation; entity: string; commands: string[] }
+
+// Descriptions mention placeholders such as <scope>; escape them so Markdown does not read them as HTML.
+const cell = (text: string) => text.replaceAll("<", "\\<").replaceAll("|", "\\|").replaceAll("\n", " ")
+function fields(schema: JsonSchema, prefix = ""): string[] {
+  const required = new Set(schema.required ?? [])
+  return Object.entries(schema.properties ?? {}).flatMap(([name, property]) => {
+    const type = property.enum ? property.enum.map(value => JSON.stringify(value)).join(" \\| ")
+      : Array.isArray(property.type) ? property.type.join(" \\| ") : property.type ?? "any"
+    const row = `| \`${prefix}${name}\` | ${type} | ${required.has(name) ? "Yes" : "No"} | ${cell(property.description ?? "")} |`
+    return [row, ...(property.type === "object" && property.properties ? fields(property, `${prefix}${name}.`) : [])]
+  })
+}
+
+const page = defineTemplate<CliData>({
+  id: "cli-operation", source: "content/cli-reference.ts",
+  sections: [
+    { id: "overview", required: true, build: ({ data: { operation, entity } }) => ({
+      ...markdown(`${operation.summary}\n\nEffect \`${operation.effect}\`, changes ${operation.changes.length
+        ? operation.changes.map(state => `\`${state}\``).join(" and ") : "nothing"}, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}.${operation.effect === "write" ? " An MCP server offers it only when started with `--allow read,write`." : ""}`, registry),
+      derivedFrom: [entity] }) },
+    { id: "usage", title: "Usage", required: true, build: ({ data: { operation, commands: lines, entity } }) => ({
+      ...markdown(["```sh", ...lines.map(line => `docs ${line}`), `docs op ${operation.id} '<json>'`, "```", "",
+        `As an MCP tool: \`${toolName(operation.id)}\`.`].join("\n"), table),
+      derivedFrom: [entity] }) },
+    { id: "input", title: "Input", required: true, build: ({ data: { operation, entity } }) => {
+      const rows = fields(operation.input)
+      return { ...markdown(rows.length ? ["| Field | Type | Required | Description |", "| --- | --- | --- | --- |", ...rows].join("\n") : "No input.", registry),
+        derivedFrom: [entity] }
+    } },
+  ],
+})
+
+export function cliReference(read: ReadSource) {
+  return defineCollection({
+    id: "cli", scope: "cli", template: page, source: registry,
+    async load() {
+      const { text, revision } = await read(registry)
+      const lines = text.split("\n")
+      const starts = lines.flatMap((line, index) => line.includes("defineOperation({") ? [index] : [])
+      return operations.map(operation => {
+        const declared = lines.findIndex(line => line.includes(`id: "${operation.id}"`))
+        const start = starts.filter(index => index <= declared).at(-1) ?? declared
+        const next = starts.find(index => index > declared)
+        const entity = `operation:cli/${operation.id}`
+        const entities: EntityInput[] = [{ id: entity, type: "operation",
+          data: { effect: operation.effect, changes: operation.changes, idempotent: operation.idempotent, version: operation.version,
+            mcpTool: toolName(operation.id), input: operation.input },
+          provenance: [{ source: registry, revision, symbol: operation.id, range: { start: start + 1, end: next ?? lines.length } }] }]
+        return { id: operation.id.replaceAll(".", "-"), title: operation.id, description: operation.summary, source: registry, entities,
+          data: { operation, entity, commands: commands.filter(command => command.operation === operation.id)
+            .map(command => [command.name, command.arguments].filter(Boolean).join(" ")) } }
+      })
+    },
+  })
+}
+
+const commandList = defineTemplate<Record<string, never>>({
+  id: "cli-commands", source: "content/cli-reference.ts",
+  sections: [{ id: "body", required: true, build: () => {
+    const usage = (command: { name: string; arguments: string }) => `\`docs ${[command.name, command.arguments].filter(Boolean).join(" ")}\``
+    return markdown(["Every command runs one operation, and `docs op <id> '<input-json>'` runs any of them by ID. Add `--root <dir>` "
+      + "to name the project when the working directory cannot be set.", "", "| Command | Runs |", "| --- | --- |",
+    ...commands.map(command => `| ${usage(command)} | [${command.operation}](/cli/${command.operation.replaceAll(".", "-")}/) |`),
+    ...utilityCommands.map(command => `| ${usage(command)} | ${cell(command.summary)} |`)].join("\n"), table)
+  } }],
+})
+
+/** The commands page: every `docs` command and what it runs. */
+export const cliCommands = defineCollection({
+  id: "cli-commands", scope: "cli", template: commandList, source: table,
+  load: () => [{ id: "commands", title: "Commands", description: "Every docs command, the operation it runs, and the commands that serve operations to agents.", data: {} }],
+})

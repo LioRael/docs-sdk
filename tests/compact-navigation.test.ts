@@ -17,7 +17,7 @@ test("with sidebar \"section\", a page lists only its own section's pages and li
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/compact-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     await mkdir(resolve(root, "content/generated"), { recursive: true })
     const entries: string[] = []
@@ -59,7 +59,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/folders-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     await mkdir(resolve(root, "content/nested"), { recursive: true })
     const pages = [["reference/api/pets", "list-pets", "List pets"], ["reference/api/pets", "get-pet", "Get a pet"], ["reference/api/store", "order", "Order"]]
@@ -77,7 +77,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
     assert.match(sidebar, /<a href="\/reference\/api\/pets\/list-pets\/">List pets<\/a><a aria-current="page" href="\/reference\/api\/pets\/get-pet\/">Get a pet<\/a>/)
     assert.match(sidebar, /<details class="nav-folder"><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/, "off the path: closed")
     const tabs = /<nav aria-label="Primary">([^]*?)<\/nav>/.exec(html)![1]!
-    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Sample API", "Guide", "Sample components", "Sample releases"])
+    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Sample API", "Guide", "CLI", "Sample components", "Sample releases"])
     assert.match(tabs, /<a aria-current="true" href="[^"]+">Sample API<\/a>/, "the project's title names the section")
   } finally {
     await rm(root, { recursive: true, force: true })
