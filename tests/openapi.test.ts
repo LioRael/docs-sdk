@@ -216,6 +216,36 @@ test("request and response examples carry into the data and print as code blocks
   assert.doesNotMatch(markdown, /remote/)
 })
 
+test("security requirements resolve their schemes, defaulting to the document's", async () => {
+  const spec = { openapi: "3.1.0", info: { title: "Auth", version: "1" }, security: [{ bearer: [] }],
+    paths: { "/a": {
+      get: { operationId: "inherits", responses: { "200": { description: "OK." } } },
+      put: { operationId: "scoped", security: [{ oauth: ["write", "admin"] }, { key: [], bearer: [] }], responses: { "200": { description: "OK." } } },
+      post: { operationId: "open", security: [], responses: { "200": { description: "OK." } } },
+      patch: { operationId: "optional", security: [{}, { bearer: [] }], responses: { "200": { description: "OK." } } } } },
+    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" }, key: { type: "apiKey", in: "header", name: "X-Key" },
+      oauth: { type: "oauth2", flows: {} } } } }
+  files.set("auth.json", JSON.stringify(spec, null, 2))
+  const api = await extractOpenApi(read, "auth.json")
+  const summary = (operation: typeof api.operations[number]) =>
+    operation.security?.map(alternative => alternative.map(item => `${item.name}:${item.label}:${item.scopes.join("+")}`))
+  assert.deepEqual(api.operations.map(operation => [operation.operationId, summary(operation)]), [
+    ["inherits", [["bearer:HTTP bearer:"]]], ["scoped", [["oauth:OAuth 2:write+admin"], ["key:API key in header `X-Key`:", "bearer:HTTP bearer:"]]],
+    ["open", []], ["optional", [[], ["bearer:HTTP bearer:"]]]])
+  const collection = apiReference({ id: "api", scope: "auth", spec: "auth.json" }, read)
+  const pages = (await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })).map(documentMarkdown)
+  assert.match(pages[1]!, /Authentication: `oauth` \(OAuth 2, scopes `write`, `admin`\), or `key` \(API key in header `X-Key`\) and `bearer` \(HTTP bearer\)\./)
+  assert.match(pages[2]!, /Authentication: none\./)
+  assert.match(pages[3]!, /Authentication: none, or `bearer` \(HTTP bearer\)\./)
+
+  const { security: _, ...noDefault } = spec
+  files.set("plain.json", JSON.stringify({ ...noDefault, paths: { "/a": { get: noDefault.paths["/a"].get } } }))
+  assert.equal((await extractOpenApi(read, "plain.json")).operations[0]!.security, undefined)
+  files.set("unknown.json", JSON.stringify({ ...spec, security: [{ cookie: [] }] }, null, 2))
+  await assert.rejects(extractOpenApi(read, "unknown.json"), (error: unknown) => error instanceof DocsError
+    && error.code === "DOCS_OPENAPI_REF" && /Unknown security scheme cookie/.test(error.message))
+})
+
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
   const api = await extractOpenApi(read, spec)
   const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })

@@ -43,6 +43,7 @@
         "operationId": "updateComponent",
         "summary": "Update a component",
         "description": "Replace a component's metadata. Requires a publisher token.",
+        "security": [{ "publisherToken": [] }],
         "parameters": [
           { "name": "id", "in": "path", "required": true, "description": "Component ID, such as disclosure.", "schema": { "type": "string" } }
         ],
@@ -61,6 +62,9 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "publisherToken": { "type": "http", "scheme": "bearer", "description": "A token issued to component publishers." }
+    },
     "schemas": {
       "Component": {
         "type": "object",
