@@ -118,6 +118,30 @@ test("parameters, responses and request bodies follow references, here or in ano
     && error.code === "DOCS_OPENAPI_REF" && error.location.line === 13)
 })
 
+test("composed schemas show their member types and inherit allOf fields, citing the file each field is declared in", async () => {
+  files.set("pets/base.json", JSON.stringify({ components: { schemas: { Base: { type: "object", required: ["id"], properties: {
+    id: { type: "string", description: "Identifier." } } } } } }, null, 2))
+  files.set("pets/api.json", JSON.stringify({ openapi: "3.0.3", info: { title: "Pets", version: "1" }, paths: { "/dogs": { post: {
+    operationId: "createDog", requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/Dog" } } } },
+    responses: { "204": { description: "Created." } } } } }, components: { schemas: { Dog: { required: ["owner"], allOf: [
+      { $ref: "base.json#/components/schemas/Base" },
+      { type: "object", required: ["bark"], properties: { bark: { type: "string", enum: ["loud", "soft"] },
+        owner: { oneOf: [{ type: "string" }, { $ref: "base.json#/components/schemas/Base" }] }, nick: { type: "string", nullable: true },
+        tags: { type: "array", items: { anyOf: [{ type: "string" }, { type: "number" }] } }, kind: { const: "dog" },
+        alias: { type: ["string", "null"], nullable: true } } }] } } } }, null, 2))
+  const api = await extractOpenApi(read, "pets/api.json")
+  const dog = api.schemas.find(schema => schema.name === "Dog")!
+  assert.equal(dog.type, "object")
+  assert.deepEqual(dog.fields.map(field => [field.name, field.type, field.required, field.source]), [
+    ["id", "string", true, "pets/base.json"], ["bark", '"loud" | "soft"', true, "pets/api.json"], ["owner", "string | Base", true, "pets/api.json"],
+    ["nick", "string | null", false, "pets/api.json"], ["tags", "(string | number)[]", false, "pets/api.json"], ["kind", '"dog"', false, "pets/api.json"],
+    ["alias", "string | null", false, "pets/api.json"]])
+  const { entities } = apiEntities(api, api.operations[0]!, { scope: "pets" })
+  const id = entities.find(entity => entity.id === "field:pets/Dog#id")!
+  assert.deepEqual([id.provenance[0]!.source, id.provenance[0]!.range!.start, id.data], ["pets/base.json", 10,
+    { name: "id", type: "string", required: true, description: "Identifier." }])
+})
+
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
   const api = await extractOpenApi(read, spec)
   const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })
