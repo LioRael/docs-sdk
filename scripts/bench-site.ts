@@ -27,7 +27,8 @@ for (const size of sizes) {
         `| \`enabled\` | \`true\` | Turns feature ${index} on. |`, `| \`retries\` | \`3\` | Attempts before giving up. |`, "",
         "## Example", "", "```ts", `configure({ feature: ${index}, enabled: true })`, "```", "",
       ].join("\n"))
-      entries.push(`  { scope: "generated", id: "page-${index}", title: "Feature ${index}", file: "content/guides/generated/page-${index}.md" },`)
+      // A hundred pages per navigation group, as large sites are organized, rather than one group of every page.
+      entries.push(`  { scope: "generated/part-${Math.floor(index / 100)}", id: "page-${index}", title: "Feature ${index}", file: "content/guides/generated/page-${index}.md" },`)
     }
     const definition = resolve(root, "content/project.ts")
     await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`))
