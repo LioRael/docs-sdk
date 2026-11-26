@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs"
+import { readFile } from "node:fs/promises"
+import { resolve } from "node:path"
 import { createInterface } from "node:readline"
-import { canonicalJson, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
-import { audit, execute, operations } from "./operations.js"
+import { canonicalJson, documentEntityId, editionLabel, variantId, type Manifest, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
+import { audit, execute, operations, published } from "./operations.js"
 import { digest } from "./project.js"
 
 /**
- * Model Context Protocol adapter over the operation registry. It speaks the tools subset of MCP (initialize, ping,
- * tools/list, tools/call) as newline-delimited JSON-RPC on stdio. Tools are generated from operation contracts, so
+ * Model Context Protocol adapter over the operation registry. It speaks the tools and resources subsets of MCP
+ * (initialize, ping, tools/list, tools/call, resources/list, resources/read) as newline-delimited JSON-RPC on stdio.
+ * Resources are the published Markdown of each document edition, read-only, so clients can attach pages as context. Tools are generated from operation contracts, so
  * MCP stays an adapter: every call goes through `execute`, with the same permission checks and audit log as the CLI.
  */
 
@@ -21,6 +24,14 @@ type Message = { jsonrpc?: string; id?: Id | null; method?: string; params?: Rec
 type Response = { jsonrpc: "2.0"; id: Id | null } & ({ result: unknown } | { error: { code: number; message: string; data?: unknown } })
 
 export const toolName = (operation: string) => operation.replaceAll(".", "_")
+
+const resourceUri = (document: Manifest["documents"][number]) => `docs://site/${document.markdown}`
+function resource(document: Manifest["documents"][number]) {
+  const edition = editionLabel(document.identity.dimensions)
+  return { uri: resourceUri(document), name: variantId(documentEntityId(document.identity), document.identity.dimensions),
+    title: edition ? `${document.title} (${edition})` : document.title, mimeType: "text/markdown",
+    ...(document.description ? { description: document.description } : {}) }
+}
 
 function tool(operation: Operation, structured: boolean) {
   const objectOutput = operation.output.type === "object"
@@ -64,7 +75,7 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
         negotiated = (protocolVersions as readonly string[]).includes(requested) ? requested : protocolVersions[0]
         return reply(id, {
           protocolVersion: negotiated,
-          capabilities: { tools: { listChanged: false } },
+          capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
           serverInfo: { name: "docs-sdk", title: "Docs SDK", version },
           instructions: "Docs SDK operations for this project. Entity IDs: document:<scope>/<id>, section:<scope>/<id>#<section>, "
             + "component:<scope>/<id>, prop:<scope>/<id>#<name>, symbol:<file>#<export>, example:<file>. Contexts such as "
@@ -72,7 +83,8 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
             + "it ranks sections for a question and returns their section and document IDs. semantic_trace returns the facts (data) and sources of everything "
             + "an entity is built from in one call; semantic_entity resolves one entity and lists its relations; docs_read returns "
             + "Markdown for document:<scope>/<id> as {scope, id}. docs_impact explains what a change affects; contracts_check runs "
-            + "documentation contracts. Results quote their sources; prefer them over guessing."
+            + "documentation contracts. Each published page is also a resource (docs://site/content/...): attach it to read the whole page. "
+            + "Results quote their sources; prefer them over guessing."
             + (options.allow.includes("write") ? " Write tools change project files or published output; plan before apply." : ""),
         })
       }
@@ -95,6 +107,19 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
         const structured = ok && negotiated >= structuredSince && operation.output.type === "object"
         return reply(id, { content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
           ...(structured ? { structuredContent: response.result } : {}), isError: !ok })
+      }
+      case "resources/list": {
+        // Before the first build there is nothing published to offer; that is an empty list, not an error.
+        const site = await published(options.root).catch(() => undefined)
+        return reply(id, { resources: site ? site.manifest.documents.map(resource) : [] })
+      }
+      case "resources/read": {
+        const uri = String(params.uri ?? "")
+        const site = await published(options.root).catch(() => undefined)
+        // Only URIs the list offers resolve, so no path from the client reaches the file system.
+        const document = site?.manifest.documents.find(item => resourceUri(item) === uri)
+        if (!site || !document) return fail(id, -32002, `Resource not found: ${uri}`, { uri })
+        return reply(id, { contents: [{ uri, mimeType: "text/markdown", text: await readFile(resolve(site.directory, document.markdown), "utf8") }] })
       }
       default: return fail(id, -32601, `Method ${message.method} is not supported.`)
     }

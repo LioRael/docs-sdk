@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createMcpServer, protocolVersions } from "../packages/cli/src/mcp.ts"
@@ -9,11 +9,11 @@ import { operations } from "../packages/cli/src/operations.ts"
 const request = (id: number, method: string, params?: Record<string, unknown>) => ({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) })
 type Result = { result: any; error?: never } | { error: { code: number; message: string }; result?: never }
 
-test("initialize negotiates the protocol and declares only tools", async () => {
+test("initialize negotiates the protocol and declares tools and resources", async () => {
   const server = createMcpServer({ root: ".", allow: ["read"] })
   const known = await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } })) as Result
   assert.equal(known.result.protocolVersion, "2025-06-18")
-  assert.deepEqual(known.result.capabilities, { tools: { listChanged: false } })
+  assert.deepEqual(known.result.capabilities, { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } })
   assert.equal(known.result.serverInfo.name, "docs-sdk")
   const unknown = await createMcpServer({ root: ".", allow: ["read"] }).handle(request(1, "initialize", { protocolVersion: "1999-01-01" })) as Result
   assert.equal(unknown.result.protocolVersion, protocolVersions[0], "an unsupported request gets the newest supported version")
@@ -58,8 +58,35 @@ test("calls report failures as tool errors and hidden tools are refused and audi
     assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.plan", "denied"]])
     assert.match(log[0].request, /^[0-9a-f]{64}$/)
     assert.equal((await server.handle(request(5, "tools/call", { name: "nope" })) as Result).error!.code, -32602)
-    assert.equal((await server.handle(request(6, "resources/list")) as Result).error!.code, -32601)
+    assert.equal((await server.handle(request(6, "prompts/list")) as Result).error!.code, -32601, "prompts are not offered")
     assert.equal((await server.handle({ id: 7, method: "ping" } as never) as Result).error!.code, -32600)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("published pages are resources: listed with their editions, read by URI only, empty before a build", async () => {
+  const root = await mkdtemp(join(tmpdir(), "docs-mcp-resources-"))
+  try {
+    const server = createMcpServer({ root, allow: ["read"] })
+    assert.deepEqual((await server.handle(request(1, "resources/list")) as Result).result, { resources: [] })
+    const site = join(root, "dist/site")
+    await mkdir(join(site, "content/components/edition/locale=fr/disclosure"), { recursive: true })
+    await writeFile(join(site, "content/components/edition/locale=fr/disclosure/index.md"), "# Divulgation\n")
+    await writeFile(join(site, "secret.txt"), "not a resource")
+    await writeFile(join(site, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: "b", documents: [{ key: "k",
+      identity: { scope: "components", id: "disclosure", dimensions: { locale: "fr" } }, route: "/components/edition/locale=fr/disclosure/",
+      title: "Divulgation", description: "Afficher du contenu.", mode: "template", provenance: [], sections: [],
+      markdown: "content/components/edition/locale=fr/disclosure/index.md" }] }))
+    const listed = (await server.handle(request(2, "resources/list")) as Result).result.resources
+    assert.deepEqual(listed, [{ uri: "docs://site/content/components/edition/locale=fr/disclosure/index.md",
+      name: "document:components/disclosure@locale=fr", title: "Divulgation (fr)", mimeType: "text/markdown", description: "Afficher du contenu." }])
+    const read = (await server.handle(request(3, "resources/read", { uri: listed[0].uri })) as Result).result
+    assert.deepEqual(read.contents, [{ uri: listed[0].uri, mimeType: "text/markdown", text: "# Divulgation\n" }])
+    for (const uri of ["docs://site/secret.txt", "docs://site/../manifest.json", "file:///etc/hosts"]) {
+      const refused = await server.handle(request(4, "resources/read", { uri })) as Result
+      assert.equal(refused.error?.code, -32002, uri)
+    }
   } finally {
     await rm(root, { recursive: true, force: true })
   }

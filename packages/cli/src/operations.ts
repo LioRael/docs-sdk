@@ -19,7 +19,7 @@ const context: JsonSchema = { type: "object", additionalProperties: { type: "str
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
 
-async function published(root: string) {
+export async function published(root: string) {
   const directory = await realpath(resolve(root, "dist/site")).catch(() => {
     throw new DocsError("DOCS_BUILD_MISSING", "Build the project before reading it.")
   })
