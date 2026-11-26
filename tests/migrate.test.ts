@@ -25,17 +25,17 @@ test("a Fumadocs folder compiles to pages in navigation order with routes, group
   assert.deepEqual(plan.pages.map(page => page.description ?? null),
     ["What the toolkit does and who it is for.", "Add the package to a project.", null, null, null])
   assert.ok(!plan.diagnostics.some(item => item.code === "MIGRATE_FIELD_DROPPED" && item.message.includes("description")))
-  assert.deepEqual(plan.summary, { pages: 5, ready: 5, needsWork: 0, errors: 0, warnings: 2 })
+  assert.deepEqual(plan.summary, { pages: 5, ready: 5, needsWork: 0, errors: 0, warnings: 4 })
 })
 
 test("everything that does not carry over is a located diagnostic", async () => {
   const plan = await migrateFumadocs(process.cwd(), { source })
   const at = (code: string) => plan.diagnostics.filter(item => item.code === code)
     .map(item => `${item.source.slice(source.length + 1)}${item.line ? `:${item.line}` : ""}`)
-  assert.deepEqual(at("MIGRATE_MDX"), [], "Tabs, a typed Callout and Steps project, and the Fumadocs import is removed")
-  assert.deepEqual(at("MIGRATE_IMPORT_REMOVED"), ["guides/install.mdx:5"])
+  assert.deepEqual(at("MIGRATE_MDX"), [], "Tabs, Cards, Accordions, a typed Callout and Steps project, and the Fumadocs imports are removed")
+  assert.deepEqual(at("MIGRATE_IMPORT_REMOVED"), ["guides/install.mdx:5", "index.mdx:6", "index.mdx:7"], "adjacent imports are each removed")
   assert.deepEqual(at("MIGRATE_FRONTMATTER"), ["changelog.mdx:3"])
-  assert.deepEqual(at("MIGRATE_LINK"), ["changelog.mdx:6"])
+  assert.deepEqual(at("MIGRATE_LINK"), ["changelog.mdx:6", "index.mdx:16", "index.mdx:17"], "Card hrefs are links too")
   assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_LINK")!.message, /guides\/install\.mdx/)
   assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_IMPORT_REMOVED")!.message, /Tab, Tabs are built into Docs SDK/)
   assert.ok(plan.diagnostics.every((item, index, list) => index === 0
@@ -85,7 +85,10 @@ test("apply writes ready pages atomically into a new folder, and the migrated pr
     assert.doesNotMatch(await readFile(resolve(root, "content/migrated/guides/install.mdx"), "utf8"), /import/, "the Fumadocs import is removed")
     assert.match(await readFile(resolve(root, "content/migrated/changelog.mdx"), "utf8"), /\]\(guides\/install\.mdx\)/, "the link names the file")
     assert.equal(await readFile(resolve(root, "content/migrated/index.mdx"), "utf8"),
-      "The toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n", "frontmatter removed")
+      "The toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n"
+      + "  <Card title=\"Installation\" href=\"guides/install.mdx\" description=\"Add the package.\" />\n  <Card title=\"Theming\" href=\"guides/theming.mdx\" />\n"
+      + "</Cards>\n\n<Accordions type=\"single\">\n<Accordion title=\"Does it need JavaScript?\">\nNo. Pages are readable without it.\n</Accordion>\n</Accordions>\n",
+      "frontmatter and both imports removed")
     assert.deepEqual((await readdir(resolve(root, ".docs-sdk"))).filter(name => name.startsWith("migrate-")), [], "no staging left")
     await assert.rejects(applyFumadocs(root, { source, target: "content/migrated" }), { code: "DOCS_WRITE_CONFLICT" })
 

@@ -139,15 +139,18 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
       const constructs = file.endsWith(".mdx") ? inspectMdx(body, { lineOffset: bodyLine - 1 }) : []
       const bodyLines = body.split("\n")
       for (const construct of constructs.filter(item => !item.supported && item.kind === "esm" && item.line)) {
-        // An import of Fumadocs UI components that Docs SDK provides built in can simply be removed.
-        const line = bodyLines[construct.line! - bodyLine]!
-        const names = /^import\s*\{([\w\s,]+)\}\s*from\s*["']fumadocs-ui\/components(?:\/[\w/-]+)?["'];?\s*$/.exec(line)?.[1]
-          ?.split(",").map(name => name.trim()).filter(Boolean)
-        if (names?.length && names.every(name => (semanticComponents as readonly string[]).includes(name))) {
+        // Imports of Fumadocs UI components that Docs SDK provides built in can simply be removed. Adjacent import lines
+        // parse as one block, so every line of it must be such an import, and each is removed.
+        const lines = bodyLines.slice(construct.line! - bodyLine, (construct.endLine ?? construct.line!) - bodyLine + 1)
+          .map((text, index) => ({ text, line: construct.line! + index })).filter(item => item.text.trim())
+        const imports = lines.map(item => ({ ...item, names: /^import\s*\{([\w\s,]+)\}\s*from\s*["']fumadocs-ui\/components(?:\/[\w/-]+)?["'];?\s*$/
+          .exec(item.text)?.[1]?.split(",").map(name => name.trim()).filter(Boolean) }))
+        if (imports.length && imports.every(item => item.names?.length
+          && item.names.every(name => (semanticComponents as readonly string[]).includes(name)))) {
           construct.supported = true
-          diagnostics.push({ code: "MIGRATE_IMPORT_REMOVED", severity: "info", source: sourceFile, line: construct.line,
-            message: `${names.join(", ")} ${names.length === 1 ? "is" : "are"} built into Docs SDK; the import is removed.`,
-            fix: { line: construct.line!, from: line, to: "" } })
+          for (const item of imports) diagnostics.push({ code: "MIGRATE_IMPORT_REMOVED", severity: "info", source: sourceFile, line: item.line,
+            message: `${item.names!.join(", ")} ${item.names!.length === 1 ? "is" : "are"} built into Docs SDK; the import is removed.`,
+            fix: { line: item.line, from: item.text, to: "" } })
         }
       }
       for (const construct of constructs.filter(item => !item.supported)) diagnostics.push({ code: "MIGRATE_MDX", severity: "error",
@@ -254,11 +257,14 @@ export async function applyFumadocs(root: string, options: { source?: string; sc
   try {
     for (const page of ready) {
       const lines = (await readFile(resolve(root, page.file), "utf8")).split("\n")
-      // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target.
+      // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target:
+      // an inline link, a link definition, or a Card's href.
       for (const fix of fixes(page.file)) {
         const line = lines[fix.line - 1]!
-        lines[fix.line - 1] = line === fix.from ? fix.to : line.includes(`](${fix.from}`)
-          ? line.replace(`](${fix.from}`, `](${fix.to}`) : line.replace(`]: ${fix.from}`, `]: ${fix.to}`)
+        const forms = [[`](${fix.from}`, `](${fix.to}`], [`]: ${fix.from}`, `]: ${fix.to}`],
+          [`href="${fix.from}"`, `href="${fix.to}"`], [`href='${fix.from}'`, `href='${fix.to}'`]] as const
+        const form = forms.find(([from]) => line.includes(from))
+        lines[fix.line - 1] = line === fix.from ? fix.to : form ? line.replace(form[0], form[1]) : line
       }
       const output = resolve(stage, posix.relative(source, page.file))
       await mkdir(dirname(output), { recursive: true })

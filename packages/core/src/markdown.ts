@@ -94,7 +94,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "Cards", "Card", "Accordions", "Accordion"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -111,6 +111,30 @@ function supported(node: Jsx) {
       || (stepsOf(child)?.every(step => Object.keys(attributes(step) ?? { x: 1 }).length === 0) ?? false))
   return false
 }
+/** A Card needs a title and may link (`href`) and describe itself (`description`); other attributes are refused. */
+function cardOk(node: Jsx) {
+  const values = attributes(node)
+  return !!values?.title && Object.keys(values).every(key => key === "title" || key === "href" || key === "description")
+}
+/** An Accordion needs a title and may carry an `id` or `value`, which do not change what it shows. */
+function accordionOk(node: Jsx) {
+  const values = attributes(node)
+  return !!values?.title && Object.keys(values).every(key => key === "title" || key === "id" || key === "value")
+}
+/** Containers of string-attribute items: Cards of Card, Accordions (optionally `type`) of Accordion. */
+const lists = {
+  Cards: { item: "Card", attributes: [] as string[], ok: cardOk },
+  Accordions: { item: "Accordion", attributes: ["type"], ok: accordionOk },
+} as const
+function supportedList(node: Jsx): (typeof lists)[keyof typeof lists] | undefined {
+  if (node.type !== "mdxJsxFlowElement" || !node.name || !Object.hasOwn(lists, node.name)) return undefined
+  const list = lists[node.name as keyof typeof lists]
+  const values = attributes(node)
+  if (!values || Object.keys(values).some(key => !(list.attributes as readonly string[]).includes(key))) return undefined
+  const ok = (node.children as Jsx[] ?? []).every(child => blank(child) || (itemsOf(child, list.item)?.every(list.ok) ?? false))
+  return ok ? list : undefined
+}
+
 /** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
 function supportedTabs(node: Jsx) {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
@@ -121,6 +145,23 @@ function supportedTabs(node: Jsx) {
 
 function projectMdx(node: Node, source: string, section?: string): Node {
   const element = node as unknown as Jsx
+  const list = supportedList(element)
+  if (list) {
+    // Cards become a list of links with their descriptions; Accordions a list of labelled panels with all content.
+    const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, list.item)!).map(item => {
+      const values = attributes(item)!
+      const title = { type: "text", value: values.title! }
+      const head = list.item === "Card" && values.href ? { type: "link", url: values.href, children: [title] } : { type: "strong", children: [title] }
+      const label = { type: "paragraph", children: [head, ...values.description ? [{ type: "text", value: ` — ${values.description}` }] : []] } as unknown as Node
+      const content = item.type === "mdxJsxTextElement"
+        ? (item.children as Node[] ?? []).length ? [{ type: "paragraph", children: item.children } as unknown as Node] : []
+        : (item.children as Node[]).map(inner => projectMdx(inner, source, section))
+      return { type: "listItem", spread: content.length > 0, children: [label, ...content] }
+    })
+    const projected = { type: "list", ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
+    assertProjectedTree(projected, source, section)
+    return projected
+  }
   if (supportedTabs(element)) {
     // Tabs keep all their content as a list of labelled panels; only switching between them is not projected.
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, "Tab")!).map(tab => {
@@ -172,6 +213,8 @@ export interface MdxConstruct {
   /** Element name for JSX; the first line of code for imports, exports and expressions. */
   name: string
   line?: number
+  /** The last line it spans, such as the last of several adjacent import lines that parse as one block. */
+  endLine?: number
   /** Whether compilation can project it to every target today. */
   supported: boolean
 }
@@ -183,13 +226,19 @@ export interface MdxConstruct {
 export function inspectMdx(text: string, options: { lineOffset?: number } = {}): MdxConstruct[] {
   const constructs: MdxConstruct[] = []
   const offset = options.lineOffset ?? 0
-  function visit(node: Jsx & { position?: { start: { line: number } } }, insideSteps = false) {
+  function visit(node: Jsx & { position?: { start: { line: number }; end: { line: number } } }, insideSteps = false, item?: (node: Jsx) => boolean) {
     const line = node.position ? node.position.start.line + offset : undefined
+    const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || supportedTabs(node)
+        supported: supported(node) || supportedTabs(node) || !!supportedList(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
-          || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) })
+          || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
+      const list = supportedList(node)
+      if (list) {
+        for (const child of node.children as Jsx[] ?? []) for (const entry of itemsOf(child, list.item) ?? []) visit(entry as never, false, list.ok)
+        return
+      }
       if (supported(node) && node.name === "Steps") {
         for (const child of node.children as Jsx[] ?? []) for (const step of stepsOf(child) ?? []) visit(step as never, true)
         return
@@ -200,7 +249,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
       }
     } else if (node.type === "mdxjsEsm" || node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
       constructs.push({ kind: node.type === "mdxjsEsm" ? "esm" : "expression", name: (node.value ?? "").trim().split("\n")[0]!.slice(0, 80),
-        line, supported: false })
+        line, endLine, supported: false })
     }
     if (Array.isArray(node.children)) node.children.forEach(child => visit(child as never))
   }
@@ -210,14 +259,20 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
 
 /**
  * Links and link definitions in Markdown or MDX, from the syntax tree, so text inside code is never mistaken for a
- * link. Lines account for `lineOffset`, such as removed frontmatter.
+ * link, and the `href` of a built-in `<Card>`. Lines account for `lineOffset`, such as removed frontmatter.
  */
 export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number } = {}) {
   const links: { url: string; line?: number; image?: true }[] = []
-  function visit(node: { type: string; url?: string; children?: unknown; position?: { start: { line: number } } }) {
+  const lineOf = (position?: { start: { line: number } }) => position ? position.start.line + (options.lineOffset ?? 0) : undefined
+  function visit(node: { type: string; url?: string; name?: string; attributes?: Jsx["attributes"]; children?: unknown; position?: { start: { line: number } } }) {
     if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined)
-      links.push({ url: node.url, line: node.position ? node.position.start.line + (options.lineOffset ?? 0) : undefined,
-        ...(node.type === "image" ? { image: true as const } : {}) })
+      links.push({ url: node.url, line: lineOf(node.position), ...(node.type === "image" ? { image: true as const } : {}) })
+    // A built-in Card projects to a link, so its href is one too.
+    if ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === "Card") {
+      const href = node.attributes?.find(attribute => attribute.type === "mdxJsxAttribute" && attribute.name === "href")
+      if (typeof href?.value === "string")
+        links.push({ url: href.value, line: lineOf((href as { position?: { start: { line: number } } }).position ?? node.position) })
+    }
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
   visit((options.mdx ? mdx : parser).parse(text) as never)
