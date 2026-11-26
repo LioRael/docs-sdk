@@ -169,6 +169,29 @@ test("inline objects list their fields after the parent, and referenced schemas 
   assert.ok(checkContracts(index, createSemanticReader(index)).findings.some(finding => finding.entity === "field:people/Person#address.geo.lat"))
 })
 
+test("deprecated operations, parameters and fields are marked in their data and on the page", async () => {
+  files.set("old.json", JSON.stringify({ openapi: "3.1.0", info: { title: "Old", version: "1" }, paths: { "/items": { post: {
+    operationId: "createItem", deprecated: true, summary: "Create an item.",
+    parameters: [{ name: "legacy", in: "query", deprecated: true, description: "Ignored.", schema: { type: "string" } },
+      { name: "dryRun", in: "query", schema: { type: "boolean" } }],
+    requestBody: { content: { "application/json": { schema: { type: "object", properties: {} } } } },
+    responses: { "200": { description: "Created.", content: { "application/json": { schema: { $ref: "#/components/schemas/Item" } } } } } } } },
+    components: { schemas: { Item: { type: "object", properties: { code: { type: "string", deprecated: true }, name: { type: "string", description: "Shown." } } } } } }))
+  const api = await extractOpenApi(read, "old.json")
+  const [operation] = api.operations
+  assert.equal(operation!.deprecated, true)
+  assert.deepEqual(operation!.parameters.map(parameter => parameter.deprecated ?? false), [true, false])
+  assert.ok(!("deprecated" in operation!.parameters[1]!))
+  const item = api.schemas.find(schema => schema.name === "Item")!
+  assert.deepEqual(item.fields.map(field => [field.name, field.deprecated ?? false]), [["code", true], ["name", false]])
+  const collection = apiReference({ id: "api", scope: "old", spec: "old.json" }, read)
+  const markdown = documentMarkdown((await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" }))[0]!)
+  assert.match(markdown, /\*\*Deprecated\.\*\*\n\nCreate an item\./)
+  assert.match(markdown, /\| `legacy` \| query \| `string` \| No \| \*\*Deprecated\.\*\* Ignored\. \|/)
+  assert.match(markdown, /\| `code` \| `string` \| No \| \*\*Deprecated\.\*\* \|/)
+  assert.match(markdown, /\| `dryRun` \| query \| `boolean` \| No \|  \|/)
+})
+
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
   const api = await extractOpenApi(read, spec)
   const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })

@@ -10,10 +10,11 @@ export const extractor = { name: "@docs-sdk-dev/openapi", version }
 
 export interface LineRange { start: number; end: number }
 /** `source` and `revision` name the file the field is declared in: a field inherited through `allOf` may come from another file. */
-export interface Field { name: string; type: string; required: boolean; description: string; source: string; revision: string; range: LineRange }
+export interface Field { name: string; type: string; required: boolean; description: string; deprecated?: true; source: string; revision: string; range: LineRange }
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
 export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
-export interface Parameter { name: string; in: string; type: string; required: boolean; description: string }
+/** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
+export interface Parameter { name: string; in: string; type: string; required: boolean; description: string; deprecated?: true }
 export interface Response { status: string; description: string; schema?: string }
 export interface ApiOperation {
   operationId: string
@@ -21,6 +22,7 @@ export interface ApiOperation {
   path: string
   summary: string
   description: string
+  deprecated?: true
   parameters: Parameter[]
   requestBody?: { required: boolean; contentType: string; schema: string }
   responses: Response[]
@@ -30,6 +32,7 @@ export interface ApiOperation {
 }
 export interface ApiSpec { source: string; revision: string; title: string; version: string; operations: ApiOperation[]; schemas: Schema[] }
 
+const deprecated = (value: Json) => value.deprecated === true ? { deprecated: true as const } : {}
 const methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"]
 type Json = Record<string, any>
 
@@ -249,7 +252,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
       const at = `${pointer}/properties/${escapeKey(name)}`
       fields.set(name, { name, type: typeOf(property, at, file), required: false, description: property.description ?? "",
-        source: file.source, revision: file.revision, range: rangeIn(file, at) })
+        ...deprecated(property), source: file.source, revision: file.revision, range: rangeIn(file, at) })
       // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
       // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
       const inline = (value: Json | undefined) => !!value && typeof value.$ref !== "string" && (!!value.properties || !!value.allOf)
@@ -279,10 +282,10 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const [contentType, media] = Object.entries<Json>(body?.value.content ?? {})[0] ?? []
       operations.push({
         operationId: operation.operationId, method: method.toUpperCase(), path,
-        summary: operation.summary ?? "", description: operation.description ?? "",
+        summary: operation.summary ?? "", description: operation.description ?? "", ...deprecated(operation),
         parameters: parameters.map(({ value, pointer, file }) => ({
           name: value.name, in: value.in, type: typeOf(value.schema, `${pointer}/schema`, file),
-          required: value.required === true, description: value.description ?? "" })),
+          required: value.required === true, description: value.description ?? "", ...deprecated(value) })),
         ...(body && contentType ? { requestBody: { required: body.value.required === true, contentType,
           schema: typeOf(media!.schema, `${body.pointer}/content/${escapeKey(contentType)}/schema`, body.file) } } : {}),
         responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
@@ -353,8 +356,10 @@ const kebab = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").repl
 
 /** The schema a body type names, looking through array markers (`Component[]` → `Component`). */
 const schemaNamed = (spec: ApiSpec, type: string) => spec.schemas.find(schema => schema.name === type.replace(/(\[\])+$/, ""))
+const describe = (item: { description: string; deprecated?: true }) =>
+  item.deprecated ? ["**Deprecated.**", item.description].filter(Boolean).join(" ") : item.description
 const fieldTable = (schema: Schema) => table(["Field", "Type", "Required", "Description"], schema.fields.map(field =>
-  [`\`${field.name}\``, `\`${field.type}\``, field.required ? "Yes" : "No", field.description]))
+  [`\`${field.name}\``, `\`${field.type}\``, field.required ? "Yes" : "No", describe(field)]))
 
 type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[] }
 
@@ -362,11 +367,11 @@ const template = defineTemplate<Page>({
   id: "api-reference", source: "@docs-sdk-dev/openapi", revision: version,
   sections: [
     { id: "overview", required: true, build: ({ data }) => ({
-      ...markdown([data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```"]
+      ...markdown([data.operation.deprecated ? "**Deprecated.**" : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```"]
         .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
     { id: "parameters", title: "Parameters", build: ({ data }) => data.operation.parameters.length ? {
       ...markdown(table(["Name", "In", "Type", "Required", "Description"], data.operation.parameters.map(parameter =>
-        [`\`${parameter.name}\``, parameter.in, `\`${parameter.type}\``, parameter.required ? "Yes" : "No", parameter.description])), data.spec.source),
+        [`\`${parameter.name}\``, parameter.in, `\`${parameter.type}\``, parameter.required ? "Yes" : "No", describe(parameter)])), data.spec.source),
       derivedFrom: [data.api] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
