@@ -92,3 +92,17 @@ test("Cards project to a list of links and Accordions to labelled panels; expres
     assert.equal(inspectMdx(text)[0]!.supported, false, text)
   }
 })
+
+test("Files trees project to nested lists of folders and files", async () => {
+  const { documentMarkdown, DocsError, inspectMdx } = await import("@docs-sdk-dev/core")
+  const page = async (text: string) => createCompiler(async () => ({ text, revision: "r" })).page({ scope: "guide", id: "f", title: "F", file: "f.mdx" })
+  const tree = "<Files>\n  <Folder name=\"app\" defaultOpen>\n    <File name=\"layout.tsx\" />\n    <Folder name=\"docs\"><File name=\"page.mdx\" /></Folder>\n  </Folder>\n  <File name=\"package.json\" />\n</Files>\n"
+  assert.equal(documentMarkdown(await page(tree)), "# F\n\n* `app/`\n  * `layout.tsx`\n  * `docs/`\n    * `page.mdx`\n* `package.json`\n")
+  assert.deepEqual(inspectMdx(tree).map(item => [item.name, item.supported]),
+    [["Files", true], ["Folder", true], ["File", true], ["Folder", true], ["File", true], ["File", true]])
+  for (const text of ["<Files>\n<File />\n</Files>\n", "<Files>\n<File name=\"a\" icon={<Icon />} />\n</Files>\n",
+    "<Files>\n<Folder name=\"a\">\nSome prose.\n</Folder>\n</Files>\n", "<Files>\n<Other name=\"a\" />\n</Files>\n"]) {
+    await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
+    assert.equal(inspectMdx(text)[0]!.supported, false, text)
+  }
+})
