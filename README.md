@@ -187,7 +187,7 @@ Rebuilding unchanged inputs reproduces the same build revision and manifest byte
 
 ## API reference from OpenAPI
 
-`apiReference({ id, scope, spec }, read)` from `@docs-sdk-dev/openapi` turns an OpenAPI 3 document in JSON, or YAML when the file ends in `.yaml` or `.yml`, into one page per operation, in document order. Page IDs are the kebab-case `operationId` and titles are its summary. Each page has Overview, Parameters, Request body and Responses sections; empty ones are omitted. The provider reads JSON with TypeScript's JSON parser and YAML with the `yaml` package, keeping source positions either way, so every entity records the line it was declared on:
+`apiReference({ id, scope, spec }, read)` from `@docs-sdk-dev/openapi` turns an OpenAPI 3 document in JSON, or YAML when the file ends in `.yaml` or `.yml`, into one page per operation, in document order. Page IDs are the kebab-case `operationId` and titles are its summary. Each page has Overview, Parameters, Request body and Responses sections; empty ones are omitted. Request and response body schemas get a field table (type, required, description), one per schema. The provider reads JSON with TypeScript's JSON parser and YAML with the `yaml` package, keeping source positions either way, so every entity records the line it was declared on:
 
 | Entity | ID | Relations |
 | --- | --- | --- |

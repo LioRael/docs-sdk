@@ -162,6 +162,18 @@ test("reference pages omit empty sections and pass the API contracts", async () 
     ["update-component", ["overview", "parameters", "request", "responses"]],
   ])
   assert.match(documentMarkdown(documents[2]!), /```http\nPUT \/components\/\{id\}\n```/)
+  // Response body fields are documented once per schema, after the status table; request bodies keep their own table.
+  const update = documentMarkdown(documents[2]!)
+  assert.match(documentMarkdown(documents[0]!), /`Component`:\n\n\| Field \| Type \| Required \| Description \|[^]*\| `deprecated` \| `boolean` \| No \|/)
+  assert.equal(update.split("`Component`:").length - 1, 1)
+  assert.match(update, /## Request body[^]*\| `name` \| `string` \| Yes \|[^]*## Responses/)
+  const twice = JSON.parse(await readFile(spec, "utf8"))
+  twice.paths["/components/{id}"].get.responses["202"] = { description: "Queued.", content: { "application/json": {
+    schema: { type: "array", items: { $ref: "#/components/schemas/Component" } } } } }
+  files.set("twice.json", JSON.stringify(twice, null, 2))
+  const repeated = apiReference({ id: "api", scope: "reference", spec: "twice.json" }, read)
+  const get = (await createCompiler(read).collection(repeated, await repeated.load(), { definitionRevision: "d" }))[1]!
+  assert.equal(documentMarkdown(get).split("`Component`:").length - 1, 1)
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   assert.deepEqual(diagnostics, [])
   assert.equal(checkContracts(index, createSemanticReader(index)).status, "pass")
