@@ -18,8 +18,16 @@ function codeFence(code: string) {
   return `${fence}tsx\n${code.trim()}\n${fence}`
 }
 /** Props table projected from extracted facts. The facts, not this text, are the source of truth. */
-export const propsTable = (props: readonly PropFact[]) => ["| Prop | Type | Required | Description |", "| --- | --- | --- | --- |",
-  ...props.map(prop => `| \`${prop.name}\` | \`${quote(prop.type)}\` | ${prop.required ? "Yes" : "No"} | ${quote(prop.description)} |`)].join("\n")
+export const propsTable = (props: readonly PropFact[]) => {
+  // The Default column appears only when some prop declares one, so tables without defaults stay as they were.
+  const defaults = props.some(prop => prop.default !== undefined)
+  const head = ["Prop", "Type", "Required", ...defaults ? ["Default"] : [], "Description"]
+  const describe = (prop: PropFact) => prop.deprecated === undefined ? prop.description
+    : ["**Deprecated.**", prop.deprecated, prop.description].filter(Boolean).join(" ")
+  return [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...props.map(prop => `| ${[`\`${prop.name}\``,
+    `\`${quote(prop.type)}\``, prop.required ? "Yes" : "No", ...defaults ? [prop.default ? `\`${quote(prop.default)}\`` : ""] : [],
+    quote(describe(prop))].join(" | ")} |`)].join("\n")
+}
 
 async function extract(scope: string, entry: { id: string; dimensions?: Record<string, string> }, input: ComponentInput,
   read: ReadSource): Promise<{ data: ComponentData; entities: EntityInput[] }> {

@@ -5,7 +5,11 @@ import { DocsError, type Context, type EntityInput, type Provenance, type ReadSo
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 export const extractor = { name: "@docs-sdk-dev/typescript", version }
 
-export interface PropFact { name: string; type: string; required: boolean; description: string }
+/**
+ * `default` comes from a `@default` (or `@defaultValue`) JSDoc tag. `deprecated` is present when the prop has a
+ * `@deprecated` tag and holds its message, which may be empty. Both are absent otherwise.
+ */
+export interface PropFact { name: string; type: string; required: boolean; description: string; default?: string; deprecated?: string }
 export interface LineRange { start: number; end: number }
 export interface ExtractedComponent {
   /** The exported function name. */
@@ -79,9 +83,15 @@ export async function extractComponent(read: ReadSource, input: { source: string
   return {
     name: input.export, source: input.source, revision, propsType, range: lines(declaration!),
     props: [...properties.values()].map(property => {
-      const doc = ts.getJSDocCommentsAndTags(property).find(ts.isJSDoc)?.comment
+      const doc = ts.getJSDocCommentsAndTags(property).find(ts.isJSDoc)
+      const tag = (...names: string[]) => doc?.tags?.find(item => names.includes(item.tagName.text))
+      const text = (comment: string | ts.NodeArray<ts.JSDocComment> | undefined) => (ts.getTextOfJSDocComment(comment) ?? "").trim()
+      const fallback = tag("default", "defaultValue")
+      const deprecation = tag("deprecated")
       return { name: property.name.getText(file), type: property.type?.getText(file) ?? "unknown",
-        required: !property.questionToken, description: typeof doc === "string" ? doc : "", range: lines(property) }
+        required: !property.questionToken, description: text(doc?.comment),
+        ...fallback ? { default: text(fallback.comment) } : {}, ...deprecation ? { deprecated: text(deprecation.comment) } : {},
+        range: lines(property) }
     }),
   }
 }
