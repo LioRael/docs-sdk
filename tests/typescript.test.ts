@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError } from "@docs-sdk-dev/core"
 import { extractComponent } from "../packages/typescript/src/index.ts"
+import { propsTable } from "../packages/solid/src/component-reference.ts"
 
 const extract = (text: string, name = "Button") =>
   extractComponent(async () => ({ text, revision: "r" }), { source: "button.tsx", export: name })
@@ -42,4 +43,27 @@ test("other shapes are reported rather than guessed", async () => {
   ]
   for (const [text, message] of cases)
     await assert.rejects(extract(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_COMPONENT_PROPS" && message.test(error.message), text)
+})
+
+test("@default and @deprecated tags become prop facts and table columns only when present", async () => {
+  const component = await extract([
+    "interface ButtonProps {",
+    "  /** Visual size. Matches {@link Sizes}.\n   * @default \"md\"\n   */",
+    "  size?: string",
+    "  /** @deprecated Use `size`. */",
+    "  small?: boolean",
+    "  /** Click handler. */",
+    "  onPress: () => void",
+    "}",
+    "export function Button(props: ButtonProps) { return null }"].join("\n"))
+  assert.deepEqual(component.props.map(({ range: _, ...prop }) => prop), [
+    { name: "size", type: "string", required: false, description: "Visual size. Matches {@link Sizes}.", default: "\"md\"" },
+    { name: "small", type: "boolean", required: false, description: "", deprecated: "Use `size`." },
+    { name: "onPress", type: "() => void", required: true, description: "Click handler." }])
+  assert.equal(propsTable(component.props), [
+    "| Prop | Type | Required | Default | Description |", "| --- | --- | --- | --- | --- |",
+    "| `size` | `string` | No | `\"md\"` | Visual size. Matches {@link Sizes}. |",
+    "| `small` | `boolean` | No |  | **Deprecated.** Use `size`. |",
+    "| `onPress` | `() => void` | Yes |  | Click handler. |"].join("\n"))
+  assert.equal(propsTable(component.props.slice(2)).split("\n")[0], "| Prop | Type | Required | Description |")
 })
