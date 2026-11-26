@@ -2,8 +2,13 @@
   "name": "docs-sdk-workspace",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "examples/*"],
-  "engines": {"node": ">=22.12.0"},
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "starter": "node --import tsx scripts/starter.ts",
     "build:packages": "tsc -b tsconfig.packages.json",
@@ -16,7 +21,8 @@
     "test:pack": "tsc -b tsconfig.packages.json && node --import tsx scripts/test-pack.ts",
     "test:browser": "playwright test",
     "bench": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts",
-    "bench:site": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts"
+    "bench:site": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts",
+    "bench:search": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts"
   },
   "dependencies": {
     "@docs-sdk-dev/cli": "workspace:*",

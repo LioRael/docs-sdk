@@ -323,6 +323,17 @@ bun run bench:site 100 1000
 
 Every page carries its navigation in its HTML, so it reads without JavaScript. Listing every page on every page makes a site grow with its page count squared, so large sites should set `site.navigation.sidebar` to `"section"` (see Navigation): each page then lists its own section and path in full and every other section or folder as one link. Measured with `bench:site`, which uses that setting and puts 100 pages in each folder: at 2,500 pages a page is about 13 KB and the site about 81 MB, where listing everything made them 122 KB and 342 MB; a full publish takes roughly 3–5 s at 2,500 pages and 6–10 s at 5,000 (runs vary with machine load), against 8.7 s and 21.7 s listing everything. Splitting a very large scope into nested scopes keeps each folder short.
 
+`bun run bench:search 100 1000 10000 50000` measures site search at scale: the per-locale index the search box downloads (all of it, on first use), its size gzipped, and the time to parse it into a searcher in the browser. With synthetic pages of a title and a short paragraph:
+
+| Pages | Index | Gzipped | Parse in browser | Lookup |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 65 kB | 4 kB | 1 ms | 0.1 ms |
+| 1,000 | 660 kB | 38 kB | 7 ms | <0.1 ms |
+| 10,000 | 6.7 MB | 370 kB | 89 ms | 0.1 ms |
+| 50,000 | 33.9 MB | 1.85 MB | 864 ms | 0.3 ms |
+
+Up to a few thousand pages the whole index is small; past ten thousand, a chunked static index that loads only what a query needs would serve the site better, while the full index stays for agents and `docs eval`.
+
 ## Web build cache
 
 The Solid renderer and client bundle do not depend on page content, so builds and template plans reuse them from `.docs-sdk/cache/web`. A cached build is reused only when the lockfile revision, the adapter, the declared examples and every source module the previous build bundled are unchanged; the build records each bundled module's digest, including files an example imports, such as `site/card.tsx`. Any edit is a miss. Entries are named by their sources, so reverting an edit or switching back to a branch hits again. Vite loads only on a miss. `docs build` reports `webCache` as `hit`, `miss` or `off`, and `DOCS_SDK_WEB_CACHE=off` disables the cache. On the sample site a cached build takes 605–635 ms against 772–796 ms without it, and published output is byte-identical.
