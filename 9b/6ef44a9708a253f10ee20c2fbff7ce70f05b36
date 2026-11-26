@@ -1,0 +1,86 @@
+tests/pages.test.ts
+  s_cd3d73251b851c::t_6cd224b80c5b3f 1-51
+packages/core/src/pages.ts
+  s_cd3d73251b851c::t_824c748cf1b33e 1-155
+  s_cd3d73251b851c::t_12eec0181c0f20 156-159
+AGENTS.md
+  s_cd3d73251b851c::t_910f4140beccfe 49
+README.md
+  s_cd3d73251b851c::t_7816f8ec5a0143 31,60-63,235
+content/evals/retrieval.json
+  s_cd3d73251b851c::t_6e736c8e580ba2 140,148,156,164,172,180,188,196,204,212,220,228,236,244,252
+content/pages/guide/_meta.json
+  s_cd3d73251b851c::t_c53925516c85de 1-15
+content/pages/guide/agents.md
+  s_cd3d73251b851c::t_186d752889b5b9 1-6
+content/pages/guide/api-reference.md
+  s_cd3d73251b851c::t_9272b5dd0a3480 1-6
+content/pages/guide/authoring.mdx
+  s_cd3d73251b851c::t_46c026bf7d8f4f 1-6,13-33
+content/pages/guide/component-reference.md
+  s_cd3d73251b851c::t_45a20f88c36777 1-6
+content/pages/guide/configuration.md
+  s_cd3d73251b851c::t_9b8d6c5d24e60d 1-7
+content/pages/guide/contracts.md
+  s_cd3d73251b851c::t_5cc56f89dcb824 1-6
+content/pages/guide/getting-started.md
+  s_cd3d73251b851c::t_d36a13a24753ef 1-6
+content/pages/guide/impact.md
+  s_cd3d73251b851c::t_9064ffcbaf1570 1-6
+content/pages/guide/migrate-from-fumadocs.md
+  s_cd3d73251b851c::t_2bafd90b51f053 1-6,26,29,31
+content/pages/guide/overview.md
+  s_cd3d73251b851c::t_2b028ba6515d18 1-6
+content/pages/guide/search.md
+  s_cd3d73251b851c::t_b2c23b09ba034e 1-6
+packages/cli/llms.txt
+  s_cd3d73251b851c::t_6738254a488ec2 167
+packages/cli/src/commands.ts
+  s_cd3d73251b851c::t_b775082655826d 23,63-65,70
+packages/cli/src/migrate.ts
+  s_cd3d73251b851c::t_87b0be6039981e 214-219,221,223-228,236,257-267,271-276,283-285,289-290,292-296,298-302,311-312,314-315
+packages/cli/src/operations.ts
+  s_cd3d73251b851c::t_7161be650c4c89 189,193,195
+packages/cli/src/project.ts
+  s_cd3d73251b851c::t_ab657557a4f53e 4,42-47,65-69,108-109,149
+packages/cli/src/web.ts
+  s_cd3d73251b851c::t_fcd40959b2f79d 6,204-208
+packages/core/src/index.ts
+  s_cd3d73251b851c::t_542266a11492c4 7
+packages/core/src/template.ts
+  s_cd3d73251b851c::t_5c59728d9e2208 89-90,92-93,135-137,139
+scripts/bench-site.ts
+  s_cd3d73251b851c::t_a84e4a79ddff3a 19,22-26,34
+scripts/test-pack.ts
+  s_cd3d73251b851c::t_3bbc9e741bb456 55-56
+starter/README.md
+  s_cd3d73251b851c::t_b4f519ce01f653 16,19-24,28,30-31
+starter/content/pages/guide/getting-started.md
+  s_cd3d73251b851c::t_76adc0f3b3d12d 1-3
+tests/commands.test.ts
+  s_cd3d73251b851c::t_229ce45574b900 13
+tests/compact-navigation.test.ts
+  s_cd3d73251b851c::t_2010456da66df6 22-26,28,62-67,78
+tests/migrate.test.ts
+  s_cd3d73251b851c::t_0412e16e457702 68,81-86,88-91,94,96,100-101,139-141,143,146-147,150-152,154-155,160
+tests/public.test.ts
+  s_cd3d73251b851c::t_586cc3a3adb86e 19,55,60
+tests/site.spec.ts
+  s_cd3d73251b851c::t_2a14a8cdf7bff7 257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9b6ef44a9708a253f10ee20c2fbff7ce70f05b36",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
