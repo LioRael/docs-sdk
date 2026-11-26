@@ -1,7 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
+import { createCompiler, documentMarkdown } from "@docs-sdk-dev/core"
 import { commands, operations, parseCommand, utilityCommands } from "@docs-sdk-dev/cli"
+import { cliCommands, cliReference } from "../content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
@@ -23,14 +25,23 @@ test("every command in the table parses to the operation it names, and every ope
 })
 
 test("the site's CLI reference is generated from the table and the registry", async () => {
-  const page = await readFile("dist/site/content/cli/docs-search/index.md", "utf8")
-  assert.match(page, /docs search <query> \[context-json\]\ndocs op docs\.search '<json>'/)
-  assert.match(page, /As an MCP tool: `docs_search`\./)
-  assert.match(page, /\| `query` \| string \| Yes \|/)
-  const read = await readFile("dist/site/cli/docs-read/index.html", "utf8")
-  assert.match(read, /document:&#x3C;scope>\/&#x3C;id> is read as/, "placeholders in descriptions survive as text")
-  const write = await readFile("dist/site/content/cli/docs-build/index.md", "utf8")
-  assert.match(write, /An MCP server offers it only when started with `--allow read,write`\./)
-  const list = await readFile("dist/site/content/cli/commands/index.md", "utf8")
-  for (const command of [...commands, ...utilityCommands]) assert.ok(list.includes(`\`docs ${[command.name, command.arguments].filter(Boolean).join(" ")}\``), command.name)
+  // Compiled from the collection itself, so the check does not depend on a prior build.
+  const read = async (path: string) => { const text = await readFile(path, "utf8"); return { text, revision: "r" } }
+  const compiler = createCompiler(read)
+  const cli = cliReference(read)
+  const documents = [...await compiler.collection(cli, await cli.load(), { definitionRevision: "d" }),
+    ...await compiler.collection(cliCommands, await cliCommands.load(), { definitionRevision: "d" })]
+  const page = (id: string) => documentMarkdown(documents.find(document => document.identity.id === id)!)
+  assert.match(page("docs-search"), /docs search <query> \[context-json\]\ndocs op docs\.search '<json>'/)
+  assert.match(page("docs-search"), /As an MCP tool: `docs_search`\./)
+  assert.match(page("docs-search"), /\| `query` \| string \| Yes \|/)
+  assert.match(page("docs-build"), /An MCP server offers it only when started with `--allow read,write`\./)
+  assert.match(page("docs-read"), /document:\\<scope>\/\\<id> is read as/, "placeholders in descriptions are escaped, not dropped as HTML")
+  const html = documents.find(document => document.identity.id === "docs-read")!.sections.find(section => section.id === "input")!.artifacts[0]!.html
+  assert.match(html, /document:&#x3C;scope>\/&#x3C;id> is read as/)
+  for (const command of [...commands, ...utilityCommands])
+    assert.ok(page("commands").includes(`\`docs ${[command.name, command.arguments].filter(Boolean).join(" ")}\``), command.name)
+  const entity = documents.find(document => document.identity.id === "docs-search")!.entities?.find(item => item.id === "operation:cli/docs.search")
+  const declared = (await readFile("packages/cli/src/operations.ts", "utf8")).split("\n")
+  assert.match(declared[entity!.provenance[0]!.range!.start]!, /id: "docs\.search"/, "the entity cites the lines that declare it")
 })
