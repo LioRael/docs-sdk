@@ -47,6 +47,13 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <title>{document.title} · {site.title}</title>
       {document.description && <meta name="description" content={document.description} />}
       {siteRoot && <link rel="canonical" href={siteRoot + document.route} />}
+      {/* Link previews in chat apps and social networks read Open Graph; the URL needs site.url, as canonical does. */}
+      <meta property="og:type" content="article" />
+      <meta property="og:site_name" content={site.title} />
+      <meta property="og:title" content={document.title} />
+      {document.description && <meta property="og:description" content={document.description} />}
+      {siteRoot && <meta property="og:url" content={siteRoot + document.route} />}
+      <meta name="twitter:card" content="summary" />
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}

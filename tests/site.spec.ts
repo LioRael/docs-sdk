@@ -170,6 +170,7 @@ test("the 404 page offers navigation and search, and names no canonical URL", as
   await expect(page.getByRole("navigation", { name: "Documentation" }).getByRole("link").first()).toBeVisible()
   await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+  await expect(page.locator('meta[property="og:url"]'), "nor an Open Graph URL").toHaveCount(0)
   await expect(page.locator("main .scope"), "a page outside the navigation names no scope").toHaveCount(0)
 })
 
@@ -220,6 +221,10 @@ test.describe("without JavaScript", () => {
     await openSite(page, "", "/guide/getting-started/")
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Build the sample site/)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs-sdk.dev/guide/getting-started/")
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Getting started")
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /^Build the sample site/)
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", "https://docs-sdk.dev/guide/getting-started/")
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Docs SDK")
     await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link")).toHaveText(["NextAuthoring"])
     await expect(page.getByRole("link", { name: "Edit this page ↗" }))
       .toHaveAttribute("href", "https://github.com/LioRael/docs-sdk/edit/main/content/guides/getting-started.md")
