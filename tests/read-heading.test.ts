@@ -30,3 +30,17 @@ test("a missing heading or section is null, never another part", async () => {
   assert.equal(await reader.read(identity, "nope", "install"), null)
   assert.match((await reader.read(identity, "body"))!.markdown, /Intro\.[\s\S]*Set colors\./)
 })
+
+test("a custom heading id ([#id] after the text) names the anchor and is read like any heading", async () => {
+  const source = "## Install the CLI [#install]\n\nRun it.\n\n## Again [#install]\n\nTwice.\n\n## Not an id [#two words]\n"
+  const page = await createCompiler(async () => ({ text: source, revision: "r" })).page({ id: "cli", scope: "guide", title: "CLI", file: "content/cli.md" })
+  const section = page.sections[0]!.artifacts[0]!
+  assert.deepEqual(section.headings, [{ id: "install", text: "Install the CLI", depth: 2 }, { id: "install-1", text: "Again", depth: 2 },
+    { id: "not-an-id-two-words", text: "Not an id [#two words]", depth: 2 }], "repeats are numbered; only word ids are taken")
+  assert.match(section.html, /<h2 id="install">Install the CLI<\/h2>/)
+  assert.match(sectionMarkdown(page.sections[0]!), /^## Install the CLI$/m)
+  const cliManifest = createManifest([page], "b")
+  const cliFiles = new Map([[cliManifest.documents[0]!.sections[0]!.markdown, sectionMarkdown(page.sections[0]!)]])
+  const read = await createReader(cliManifest, async path => cliFiles.get(path)!).read({ scope: "guide", id: "cli" }, "body", "install")
+  assert.equal(read?.markdown, "## Install the CLI\n\nRun it.\n")
+})
