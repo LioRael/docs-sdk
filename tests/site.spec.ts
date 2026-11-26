@@ -167,6 +167,18 @@ test("a code block's Copy button copies its code and says so", async ({ page, co
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await block.locator("code").textContent())
 })
 
+test("on a phone, a wide table scrolls in its own named, focusable box instead of widening the page", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await openSite(page, "", "/reference/update-component/")
+  const box = page.getByRole("region", { name: "Table" }).first()
+  await expect(box.locator("table")).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page itself never scrolls sideways").toBeLessThanOrEqual(375)
+  expect(await box.evaluate(element => element.scrollWidth > element.clientWidth), "the table is wider than its box").toBe(true)
+  await box.focus()
+  await page.keyboard.press("ArrowRight")
+  await expect.poll(() => box.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
