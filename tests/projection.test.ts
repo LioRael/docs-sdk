@@ -106,3 +106,24 @@ test("Files trees project to nested lists of folders and files", async () => {
     assert.equal(inspectMdx(text)[0]!.supported, false, text)
   }
 })
+
+test("TypeTable reads a literal object into a props table, without evaluating anything", async () => {
+  const { documentMarkdown, DocsError, inspectMdx } = await import("@docs-sdk-dev/core")
+  const page = async (text: string) => createCompiler(async () => ({ text, revision: "r" })).page({ scope: "guide", id: "t", title: "T", file: "t.mdx" })
+  const table = "<TypeTable type={{\n  size: { description: \"Visual size.\", type: \"'sm' | 'lg'\", default: '\"sm\"' },\n"
+    + "  'on-press': { type: `() => void`, required: true },\n  small: { type: \"boolean\", deprecated: true, description: \"Use size.\" },\n}} />\n"
+  const document = await page(table)
+  // Compared with runs of spaces collapsed; the serializer pads columns to equal width.
+  assert.equal(documentMarkdown(document).replace(/ {2,}/g, " "), "# T\n\n| Prop | Type | Required | Default | Description |\n"
+    + "| ---------- | -------------- | -------- | ------- | ------------------------- |\n"
+    + "| `size` | `'sm' \\| 'lg'` | No | `\"sm\"` | Visual size. |\n"
+    + "| `on-press` | `() => void` | Yes | | |\n"
+    + "| `small` | `boolean` | No | | **Deprecated.** Use size. |\n")
+  assert.deepEqual(inspectMdx(table).map(item => [item.name, item.supported]), [["TypeTable", true]])
+  for (const text of ["<TypeTable type={props} />\n", "<TypeTable type={{ ...base }} />\n", "<TypeTable type={{ a: load() }} />\n",
+    "<TypeTable type={{ a: { type: `${t}` } }} />\n", "<TypeTable type={{ a: { color: \"red\" } }} />\n",
+    "<TypeTable type={{ a: { required: \"yes\" } }} />\n", "<TypeTable type={{ [key]: { type: \"x\" } }} />\n", "<TypeTable type=\"x\" />\n"]) {
+    await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
+    assert.equal(inspectMdx(text)[0]!.supported, false, text)
+  }
+})
