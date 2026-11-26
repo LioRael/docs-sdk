@@ -105,6 +105,12 @@ button {
   border-radius: 4px;
   padding: 0 .3rem;
 }
+/* A keyboard shortcut means nothing on a touch-only device, such as a phone. */
+@media not (any-pointer: fine) {
+  .search [data-slot="dialog-shortcut"] {
+    display: none;
+  }
+}
 [data-slot="dialog-backdrop"] {
   position: fixed;
   inset: 0;
