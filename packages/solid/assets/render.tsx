@@ -78,6 +78,10 @@ export function htmlPage(document: Document, documents: Document[], revision: st
                 {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}></div>}
               </>)}
             </section>)}
+          {(navigation.previous || navigation.next) && <nav class="pager" aria-label={labels.pagination}>
+            {navigation.previous && <a rel="prev" href={navigation.previous.route}><span>{labels.previousPage}</span>{navigation.previous.title}</a>}
+            {navigation.next && <a rel="next" href={navigation.next.route}><span>{labels.nextPage}</span>{navigation.next.title}</a>}
+          </nav>}
         </main>
         <aside class="outline">
           <nav aria-label={labels.onThisPage}>
