@@ -12,6 +12,7 @@ Each build also writes `search.json`, a BM25 index over every section edition, w
 
 Both indexes rank whole sections. When a heading inside a section shares the most words with the query, the result links to that heading's anchor and names it, so a reader lands on the part that answers rather than the top of a long section. Some rules to write for:
 
+- Question words do not count: a query leaves out the function words of its language, such as "how", "do" and "the" in English or "comment" and "la" in French. Negations and "have" stay, since they change the meaning.
 - Words of four or more letters also match longer words at half weight, so "valid" finds "validation". There is no stemming beyond that, so a question is asked in its edition's language.
 - Words split at camelCase, so "defaultOpen" also matches "default" and "open".
 - A page's description counts toward its first section at twice the weight of body text. A description that says what the page answers helps page-level questions find it.

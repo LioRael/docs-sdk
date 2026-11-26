@@ -1,4 +1,4 @@
-import { closestSubheading } from "@docs-sdk-dev/core/reader"
+import { closestSubheading, queryTerms } from "@docs-sdk-dev/core/reader"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@ui-sdk/solid/command"
 import { Dialog, DialogBackdrop, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
 import { render } from "@solidjs/web"
@@ -39,10 +39,12 @@ function Search(props: { context: Record<string, string>; initiallyOpen: boolean
       return
     }
     try {
-      const hits = (await (await load()).search<Hit>({ term: text, properties: fields, boost, limit: 40 })).hits
+      // The words that carry the question, as agent search ranks them: "how do I" and "the" do not count.
+      const term = queryTerms(text, props.context.locale).join(" ")
+      const hits = (await (await load()).search<Hit>({ term, properties: fields, boost, limit: 40 })).hits
       const found = hits.map(hit => hit.document).filter(record => compatible(record.context, props.context)).slice(0, 8)
         .map((record): SearchResult => {
-          const subheading = closestSubheading(record.subheadings, text)
+          const subheading = closestSubheading(record.subheadings, text, props.context.locale)
           return { title: record.title, ...(record.heading ? { heading: record.heading } : {}), snippet: record.snippet,
             ...(subheading ? { route: `${record.route.split("#")[0]}#${subheading.anchor}`, subheading: subheading.text } : { route: record.route }) }
         })

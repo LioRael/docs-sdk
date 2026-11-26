@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createCompiler, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
-import { buildSearchIndex, createSearch, evaluateRetrieval, tokenize } from "@docs-sdk-dev/core/reader"
+import { buildSearchIndex, createSearch, evaluateRetrieval, queryTerms, tokenize } from "@docs-sdk-dev/core/reader"
 
 const template = defineTemplate<{ body: string; props: string }>({ id: "t", source: "t.ts", sections: [
   { id: "overview", build: ({ data }) => markdown(data.body, "notes.md") },
@@ -36,6 +36,26 @@ test("results are ranked, edition-filtered and carry IDs, routes and sources", (
   assert.deepEqual(search.query("open").results.map(result => result.section).slice(0, 2).sort(),
     ["section:components/widget#props@locale=en", "section:components/widget#props@locale=fr"], "camelCase parts are searchable")
   assert.deepEqual(search.query("zzz nothing").results, [])
+})
+
+test("a query leaves out its language's function words, and keeps them when nothing else is left", () => {
+  assert.deepEqual(queryTerms("How do I make the widget start expanded?"), ["make", "widget", "start", "expanded"], "English without a locale")
+  assert.deepEqual(queryTerms("Quelles propriétés accepte la divulgation ?", "fr-CA"), ["propriétés", "accepte", "divulgation"], "a regional locale uses its language")
+  assert.deepEqual(queryTerms("comment marche le thème", "fr"), ["marche", "thème"])
+  assert.deepEqual(queryTerms("comment syntax"), ["comment", "syntax"], "French function words do not apply to an English query")
+  assert.deepEqual(queryTerms("Wie öffnet man das Widget?", "de"), ["wie", "öffnet", "man", "das", "widget"], "no built-in list: every word counts")
+  assert.deepEqual(queryTerms("no component has this ID"), ["no", "component", "has", "id"], "negation and possession carry meaning")
+  assert.deepEqual(queryTerms("how to"), ["how", "to"], "a query of only function words keeps them")
+  assert.deepEqual(search.query("How do I make the widget start expanded?").terms, ["make", "widget", "start", "expanded"])
+})
+
+test("pages full of question words do not outrank the section that answers", async () => {
+  const faq = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
+    { id: "faq", title: "FAQ", data: { body: "How do I do this? How is the thing done? How do you do it? What is it?", props: "" } },
+  ], { definitionRevision: "d" })
+  const mixed = createSearch(buildSearchIndex([...documents, ...faq]))
+  assert.equal(mixed.query("How do I install the widget?", { context: { locale: "en" }, limit: 1 }).results[0]!.section,
+    "section:components/widget#installation@locale=en")
 })
 
 test("prefixes stand in for stems without assuming a language", () => {
