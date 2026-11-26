@@ -1,13 +1,22 @@
 import { renderToString } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
-import { createNavigation, pageOutline } from "@docs-sdk-dev/core/reader"
+import { createNavigation, localeAlternates, pageOutline } from "@docs-sdk-dev/core/reader"
 
 // One grouping per document list, reused for every page of the build.
 const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
 
-export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] }) {
+const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAlternates>>()
+
+/**
+ * Render one page. With `siteRoot` (the validated site URL without a trailing slash), the head names the page's
+ * canonical URL and its locale editions as hreflang alternates; both must be absolute, so they are omitted without it.
+ */
+export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
+  siteRoot?: string) {
   let navigator = navigations.get(documents)
   if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
+  let alternates = alternatesOf.get(documents)
+  if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
   const outline = pageOutline(document)
   const page = renderToString(() => <html lang={document.identity.dimensions.locale ?? "en"}>
@@ -17,6 +26,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta name="docs-build" content={revision} />
       <title>{document.title} · Docs SDK</title>
       {document.description && <meta name="description" content={document.description} />}
+      {siteRoot && <link rel="canonical" href={siteRoot + document.route} />}
+      {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
+        <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {assets.script && <script type="module" src={assets.script}></script>}
     </head>
