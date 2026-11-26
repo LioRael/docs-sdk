@@ -3,14 +3,29 @@ import remarkParse from "remark-parse"
 import remarkGfm from "remark-gfm"
 import remarkMdx from "remark-mdx"
 import remarkStringify from "remark-stringify"
-import remarkRehype from "remark-rehype"
-import rehypeSanitize from "rehype-sanitize"
+import remarkRehype, { defaultHandlers } from "remark-rehype"
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError } from "./model.js"
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkStringify)
 const mdx = unified().use(remarkParse).use(remarkGfm).use(remarkMdx)
-const html = unified().use(remarkRehype).use(rehypeSanitize).use(rehypeStringify)
+/** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
+export function codeTitle(meta: string | null | undefined) {
+  const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
+  return match ? (match[1] ?? match[2] ?? match[3])!.trim() || undefined : undefined
+}
+// A titled code block becomes a figure captioned with its title. The sanitizer allows figure and figcaption, which
+// carry no attributes, on top of its default schema.
+const html = unified()
+  .use(remarkRehype, { handlers: { code(state, node) {
+    const block = defaultHandlers.code(state, node)
+    const title = codeTitle(node.meta)
+    return title ? { type: "element", tagName: "figure", properties: {}, children: [
+      { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
+  } } })
+  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption"] })
+  .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
 

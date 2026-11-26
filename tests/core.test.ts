@@ -106,3 +106,13 @@ test("inlineCode shows text with backticks exactly", async () => {
     assert.ok(html.includes(`<code>${text}</code>`), html)
   }
 })
+
+test("a code block's title becomes a figure caption on the web and stays in the Markdown", async () => {
+  const { compileMarkdown, codeTitle } = await import("../packages/core/src/markdown.ts")
+  assert.deepEqual(['title="config.ts"', "title='a b.ts' {1,3}", "title=x.js", "{1} title=\"\"", "showLineNumbers", undefined].map(codeTitle),
+    ["config.ts", "a b.ts", "x.js", undefined, undefined, undefined])
+  const titled = await compileMarkdown('```ts title="a <b>.ts"\nexport {}\n```\n', "t.md")
+  assert.equal(titled.html, '<figure><figcaption>a &#x3C;b>.ts</figcaption><pre><code class="language-ts">export {}\n</code></pre></figure>')
+  assert.match(titled.markdown, /^```ts title="a <b>\.ts"$/m)
+  assert.equal((await compileMarkdown("```sh\nbun i\n```\n", "t.md")).html, '<pre><code class="language-sh">bun i\n</code></pre>', "untitled blocks are unchanged")
+})
