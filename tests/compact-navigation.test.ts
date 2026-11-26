@@ -12,7 +12,7 @@ const links = (html: string, group: string) => {
   return [...sidebar.matchAll(new RegExp(`href="/generated-${group}/page-\\d+/"`, "g"))].length
 }
 
-test("above 200 navigation links, a page lists only its own section's pages and links to the others", async () => {
+test("with sidebar \"section\", a page lists only its own section's pages and links to the others", async () => {
   const checkout = process.cwd()
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/compact-"))
@@ -27,7 +27,8 @@ test("above 200 navigation links, a page lists only its own section's pages and 
         entries.push(`  { scope: "generated-${group}", id: "page-${index}", title: "${group.toUpperCase()} ${index}", file: "content/generated/${group}-${index}.md" },`)
       }
     const definition = resolve(root, "content/project.ts")
-    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`))
+    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`)
+      .replace("export const site = {", 'export const site = { navigation: { sidebar: "section" },'))
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)
     await publish(root, snapshot, await project(snapshot, loaded).compile(), { site: loaded.site, redirects: loaded.redirects })
@@ -40,6 +41,14 @@ test("above 200 navigation links, a page lists only its own section's pages and 
     const guide = await readFile(resolve(root, "dist/site/guide/getting-started/index.html"), "utf8")
     assert.deepEqual([links(guide, "a"), links(guide, "b")], [1, 1], "a page outside both groups links to each once")
     assert.match(guide, /aria-current="page" href="\/guide\/getting-started\/"/, "its own group stays listed")
+
+    // Without the setting nothing is collapsed, however many links: the project chooses, not a threshold.
+    await writeFile(definition, (await readFile(definition, "utf8")).replace('navigation: { sidebar: "section" },', ""))
+    const plain = await capture(root)
+    const unset = await loadProject(root, plain)
+    await publish(root, plain, await project(plain, unset).compile(), { site: unset.site, redirects: unset.redirects })
+    const everything = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
+    assert.deepEqual([links(everything, "a"), links(everything, "b")], [130, 130])
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -73,4 +82,11 @@ test("nested scopes are folders, open only on the current page's path; header ta
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test("site.navigation is checked: sidebar is all or section", async () => {
+  const { siteSidebar } = await import("../packages/cli/src/web.ts")
+  assert.deepEqual([siteSidebar(undefined), siteSidebar({ navigation: {} }), siteSidebar({ navigation: { sidebar: "section" } })], ["all", "all", "section"])
+  for (const navigation of [{ sidebar: "folders" }, { side: "all" }, "section", null])
+    assert.throws(() => siteSidebar({ navigation }), { code: "DOCS_SITE_INVALID", message: /sidebar: "all" or "section"/ }, JSON.stringify(navigation))
 })

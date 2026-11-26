@@ -67,7 +67,12 @@ type ProjectDefinition = {
     /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
     editUrl?: string;
     /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
-    image?: string };
+    image?: string;
+    /**
+     * `sidebar: "section"` lists only the current section in the sidebar, with other sections and folders off the
+     * current path as one link each, as large sites need; `"all"` (the default) lists every section.
+     */
+    navigation?: { sidebar?: "all" | "section" } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
 }

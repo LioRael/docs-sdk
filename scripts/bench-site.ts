@@ -31,7 +31,9 @@ for (const size of sizes) {
       entries.push(`  { scope: "generated/part-${Math.floor(index / 100)}", id: "page-${index}", title: "Feature ${index}", file: "content/guides/generated/page-${index}.md" },`)
     }
     const definition = resolve(root, "content/project.ts")
-    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`))
+    // A large site lists only the current section in its sidebar, as it would in production.
+    await writeFile(definition, (await readFile(definition, "utf8")).replace("export const pages = [", `export const pages = [\n${entries.join("\n")}`)
+      .replace("export const site = {", 'export const site = { navigation: { sidebar: "section" },'))
 
     const phases: Record<string, number> = {}
     const time = async <T>(label: string, run: () => Promise<T>) => {
@@ -44,11 +46,11 @@ for (const size of sizes) {
     const loaded = await time("load project", () => loadProject(root, snapshot))
     const documents = await time("compile", () => project(snapshot, loaded).compile())
     await time("vite builds + outputs (no publish)", () => withWeb(root, snapshot, documents, async web => {
-      await time("render, index and write outputs", () => writeOutputs(web.output, documents, "bench", web, { snapshot, contracts: loaded.contracts }))
+      await time("render, index and write outputs", () => writeOutputs(web.output, documents, "bench", web, { snapshot, contracts: loaded.contracts, site: loaded.site }))
     }))
     phases["vite builds"] = Number((phases["vite builds + outputs (no publish)"]! - phases["render, index and write outputs"]!).toFixed(1))
     delete phases["vite builds + outputs (no publish)"]
-    await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts }))
+    await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts, site: loaded.site }))
     console.log(JSON.stringify({ pages: size, documents: documents.length, ms: phases, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
   } finally {
     await rm(root, { recursive: true, force: true })

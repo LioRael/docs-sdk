@@ -23,13 +23,11 @@ export const scrollableTables = (html: string, label: string) => html.includes("
   ? html.replaceAll("<table>", `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeAttribute(label)}"><table>`).replaceAll("</table>", "</table></div>")
   : html
 
-/** Sites with more navigation links than this list only the current group's pages; smaller sites list every page. */
-export const compactNavigationAbove = 200
 /** A scope's first page: its own, or the first one nested in it. */
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -40,8 +38,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
-  // squared. Above this many links, only the current group is listed in full.
-  const compact = navigation.groups.reduce((total, group) => total + group.items.length, 0) > compactNavigationAbove
+  // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
+  const compact = site.sidebar === "section"
   const outline = pageOutline(document)
   const source = site.editUrl && editSource(document)
   const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
