@@ -1,6 +1,6 @@
 import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { buildSearchIndex, buildSemanticIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { buildSearchIndex, buildSemanticIndex, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
@@ -93,7 +93,7 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
 /** Top-level outputs the build writes; a public file may not replace them or sit inside a generated directory. */
 const generated = new Set(["index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
   "llms.txt", "_redirects"])
-const generatedDirectories = ["assets/", "content/", "semantic/"]
+const generatedDirectories = ["assets/", "content/", "semantic/", "search/"]
 
 /** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
 function checkPublic(files: readonly string[], documents: readonly Document[], redirects: readonly Redirect[]) {
@@ -134,7 +134,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   const render = (document: Document, options: { root?: string }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { ...options, title, labels })
+      return web.render(document, documents, revision, web.assets, { ...options, title, labels, search: searchPaths })
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })
@@ -162,6 +162,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const search = buildSearchIndex(documents)
   const searchText = canonicalJson(search)
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
+  // The site's search box loads only its page's locale; agents and other readers use the full index.
+  const searchByLocale = splitSearchIndex(search)
+  const searchPaths = Object.fromEntries([...searchByLocale.keys()].map(locale => [locale, `/search/${locale}.json`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision,
     roles: { ...sourceRoles, ...Object.fromEntries((publicFiles ?? []).map(file => [file, "projection" as const])) },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
@@ -212,6 +215,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
   await write("search.json", searchText + "\n")
+  for (const [locale, subset] of searchByLocale) await write(`search/${locale}.json`, canonicalJson(subset) + "\n")
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   if (redirects.length) await write("_redirects", hostRedirects(redirects))

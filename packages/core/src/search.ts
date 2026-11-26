@@ -17,7 +17,16 @@ export interface SearchEntry {
   terms: Record<string, number>
   snippet: string
 }
-export interface SearchIndex { schemaVersion: 1; entries: SearchEntry[] }
+export interface SearchIndex {
+  schemaVersion: 1
+  entries: SearchEntry[]
+  /**
+   * Statistics of the collection the entries were taken from, when they are a subset of it: BM25 scores depend on how
+   * many entries hold each word and on the average entry length, so a subset scores exactly like the whole only with
+   * the whole's statistics. Absent for a complete index.
+   */
+  collection?: { entries: number; averageLength: number; frequency: Record<string, number> }
+}
 export interface SearchResult extends Omit<SearchEntry, "terms" | "length" | "subheadings"> {
   score: number
   /** The heading inside the section that shares the most words with the query, when one does; `route` then targets it. */
@@ -73,6 +82,31 @@ export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
   return { schemaVersion: 1, entries }
 }
 
+/**
+ * One index per locale for sites with two or more: a locale's index keeps its own entries and those without a locale,
+ * which are exactly the entries a search in that locale can return. Empty for sites with fewer locales.
+ */
+export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
+  const locales = [...new Set(index.entries.flatMap(entry => entry.context.locale ? [entry.context.locale] : []))].sort()
+  if (locales.length < 2) return new Map()
+  const { frequency, count, average } = statistics(index)
+  return new Map(locales.map(locale => {
+    const entries = index.entries.filter(entry => entry.context.locale === undefined || entry.context.locale === locale)
+    const terms = new Set(entries.flatMap(entry => Object.keys(entry.terms)))
+    return [locale, { schemaVersion: 1, entries, collection: { entries: count, averageLength: average,
+      frequency: Object.fromEntries([...terms].sort().map(term => [term, frequency.get(term)!])) } }]
+  }))
+}
+
+function statistics(index: SearchIndex) {
+  if (index.collection) return { frequency: new Map(Object.entries(index.collection.frequency)), count: index.collection.entries,
+    average: index.collection.averageLength }
+  const frequency = new Map<string, number>()
+  for (const entry of index.entries) for (const term of Object.keys(entry.terms)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
+  return { frequency, count: index.entries.length,
+    average: index.entries.reduce((total, entry) => total + entry.length, 0) / Math.max(1, index.entries.length) }
+}
+
 /** Shared dimensions agree: a page without editions matches any request, a French page does not match an English one. */
 const compatible = (entry: Context, request: Context) =>
   Object.entries(request).every(([key, value]) => !(key in entry) || entry[key] === value)
@@ -97,19 +131,16 @@ function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, 
  * matches stand in for stemming without assuming a language. Ties break by section ID so results are stable.
  */
 export function createSearch(index: SearchIndex) {
-  const frequency = new Map<string, number>()
+  const { frequency, count, average } = statistics(index)
   // Postings: the entries each word appears in, so a query scores only entries that share a word with it.
   const postings = new Map<string, number[]>()
   for (const [position, entry] of index.entries.entries()) for (const term of Object.keys(entry.terms)) {
-    frequency.set(term, (frequency.get(term) ?? 0) + 1)
     const list = postings.get(term)
     if (list) list.push(position)
     else postings.set(term, [position])
   }
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
-  const count = index.entries.length
-  const average = index.entries.reduce((total, entry) => total + entry.length, 0) / Math.max(1, count)
   return {
     query(text: string, options: { context?: Context; limit?: number } = {}) {
       const terms = [...new Set(tokenize(text))]

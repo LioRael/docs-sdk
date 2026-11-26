@@ -14,7 +14,7 @@ const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAl
  * omitted without it.
  */
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>> }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string> }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -48,7 +48,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           {navigation.groups.map(group => <a aria-current={group.scope === document.identity.scope ? "true" : undefined}
             href={group.items[0]!.route}>{group.label}</a>)}
         </nav>
-        <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)} hidden>
+        <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
+          data-docs-search-index={site.search?.[lang] ?? "/search.json"} hidden>
           <button type="button">{labels.search}</button>
         </div>
         <a class="manifest" href="/manifest.json">{labels.manifest}</a>

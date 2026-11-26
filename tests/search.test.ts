@@ -83,3 +83,16 @@ test("a result points at the subheading that shares the query's words, keeping t
   assert.deepEqual([intro!.route, intro!.subheading], ["/guide/setup/#body", undefined], "no shared words: the section itself")
   assert.ok(!("subheadings" in intro!), "results do not carry the whole heading list")
 })
+
+test("a locale's index answers that locale's searches exactly as the full index does", async () => {
+  const { splitSearchIndex } = await import("@docs-sdk-dev/core")
+  const full = buildSearchIndex(documents)
+  const split = splitSearchIndex(full)
+  assert.deepEqual([...split.keys()], ["en", "fr"])
+  assert.ok(split.get("fr")!.entries.every(entry => entry.context.locale !== "en"))
+  for (const locale of ["en", "fr"]) for (const query of ["widget props", "panel", "contenu", "default open", "copy"])
+    assert.deepEqual(createSearch(split.get(locale)!).query(query, { context: { locale }, limit: 10 }),
+      search.query(query, { context: { locale }, limit: 10 }), `${locale}: ${query}`)
+  assert.equal(splitSearchIndex({ schemaVersion: 1, entries: full.entries.filter(entry => entry.context.locale !== "fr") }).size, 0,
+    "one locale: no split")
+})
