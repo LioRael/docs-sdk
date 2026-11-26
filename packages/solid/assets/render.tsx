@@ -8,11 +8,13 @@ const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNav
 const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAlternates>>()
 
 /**
- * Render one page. With `siteRoot` (the validated site URL without a trailing slash), the head names the page's
- * canonical URL and its locale editions as hreflang alternates; both must be absolute, so they are omitted without it.
+ * Render one page under the site's title. With `site.root` (the validated site URL without a trailing slash), the head
+ * names the page's canonical URL and its locale editions as hreflang alternates; both must be absolute, so they are
+ * omitted without it.
  */
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  siteRoot?: string) {
+  site: { root?: string; title: string }) {
+  const siteRoot = site.root
   let navigator = navigations.get(documents)
   if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
   let alternates = alternatesOf.get(documents)
@@ -24,7 +26,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="docs-build" content={revision} />
-      <title>{document.title} · Docs SDK</title>
+      <title>{document.title} · {site.title}</title>
       {document.description && <meta name="description" content={document.description} />}
       {siteRoot && <link rel="canonical" href={siteRoot + document.route} />}
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
@@ -35,7 +37,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     <body>
       <a class="skip" href="#main">Skip to content</a>
       <header class="bar">
-        <a class="brand" href="/">Docs SDK</a>
+        <a class="brand" href="/">{site.title}</a>
         <nav aria-label="Primary">
           {navigation.groups.map(group => <a aria-current={group.scope === document.identity.scope ? "true" : undefined}
             href={group.items[0]!.route}>{group.label}</a>)}

@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
-import { sitemap } from "../packages/cli/src/web.ts"
+import { siteTitle, sitemap } from "../packages/cli/src/web.ts"
 
 const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>
   ({ route, key: route, identity: { scope: "s", id, dimensions } }) as Document
@@ -43,4 +43,12 @@ test("llms.txt groups pages by scope with editions and descriptions, and keeps l
     entry("components/ui", "b", "B", { locale: "fr", version: "v1" }), entry("guide", "c", "C")] } as never, "Site"), [
     "# Site", "", "## Guide", "", "- [Start  here ](/content/guide/a/index.md): Install and run. Quickly.",
     "- [C](/content/guide/c/index.md)", "", "## Ui", "", "- [B](/content/components/ui/b/index.md) (fr · v1)", ""].join("\n"))
+})
+
+test("the site title defaults to Documentation, is trimmed, and must be non-empty text", () => {
+  assert.equal(siteTitle(undefined), "Documentation")
+  assert.equal(siteTitle({ url: "https://x.dev" } as { title?: unknown }), "Documentation")
+  assert.equal(siteTitle({ title: "  Acme Docs " }), "Acme Docs")
+  for (const title of ["", "  ", 3]) assert.throws(() => siteTitle({ title }), (error: unknown) =>
+    error instanceof DocsError && error.code === "DOCS_SITE_INVALID" && error.location.field === "site.title")
 })

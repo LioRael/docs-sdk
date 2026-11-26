@@ -109,7 +109,16 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   }
 }
 
-export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig; site?: { url: string }; redirects?: readonly Redirect[] }
+export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig; site?: { url?: string; title?: string };
+  redirects?: readonly Redirect[] }
+
+/** The site's name, from site.title; projects that set none are called "Documentation". */
+export function siteTitle(site?: { title?: unknown }) {
+  if (site?.title === undefined) return "Documentation"
+  if (typeof site.title !== "string" || !site.title.trim())
+    throw new DocsError("DOCS_SITE_INVALID", "site.title must be non-empty text.", { field: "site.title" })
+  return site.title.trim()
+}
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
   { root: projectRoot, snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
@@ -118,7 +127,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // if any input changed meanwhile.
   const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
   const redirects = checkSite(documents, declared, publicFiles)
-  const root = site ? siteRoot(site.url) : undefined
+  const root = site?.url !== undefined ? siteRoot(site.url) : undefined
+  const title = siteTitle(site)
   if (redirects.length) manifest.redirects = redirects
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
@@ -169,7 +179,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       }
     }
     const listed = manifest.documents[index]!
-    const rendered = web.render(document, documents, revision, web.assets, root)
+    const rendered = web.render(document, documents, revision, web.assets, { root, title })
     home ??= rendered
     await write(`${document.route}index.html`, rendered)
     await write(listed.markdown, documentMarkdown(document))
@@ -183,14 +193,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
       markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
       html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
-  await write("404.html", web.render(notFound, documents, revision, web.assets))
+  await write("404.html", web.render(notFound, documents, revision, web.assets, { title }))
   await write("content/404/index.md", documentMarkdown(notFound))
   for (const file of semantic.files) await write(file.path, file.text + "\n")
   await write("dependencies.json", dependencies + "\n")
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
   await write("search.json", searchText + "\n")
-  if (site) await write("sitemap.xml", sitemap(site.url, documents))
+  if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   if (redirects.length) await write("_redirects", hostRedirects(redirects))
   for (const file of publicFiles ?? []) {
@@ -199,7 +209,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await copyFile(resolve(projectRoot!, file), target)
   }
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", llmsText(manifest, "Docs SDK"))
+  await write("llms.txt", llmsText(manifest, title))
   await flush()
 }
 
