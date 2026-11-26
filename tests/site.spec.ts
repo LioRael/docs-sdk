@@ -198,6 +198,15 @@ test("on a phone, a wide table scrolls in its own named, focusable box instead o
   await expect.poll(() => box.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
 })
 
+test("on a phone, a code block's Copy button sits above the code instead of covering it", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await openSite(page, "", "/guide/getting-started/")
+  const block = page.locator(".prose pre").first()
+  await expect(block.locator("button.copy")).toBeVisible()
+  const [button, code] = await Promise.all([block.locator("button.copy").boundingBox(), block.locator("code").boundingBox()])
+  expect(button!.y + button!.height).toBeLessThanOrEqual(code!.y)
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {

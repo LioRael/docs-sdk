@@ -437,6 +437,12 @@ tr:last-child td {
 .prose pre.has-copy {
   position: relative;
 }
+/* On a phone the code's first line runs under the button; give the button its own row above the code instead. */
+@media(max-width:560px) {
+  .prose pre.has-copy {
+    padding-top: 2.75rem;
+  }
+}
 .copy {
   position: absolute;
   inset-block-start: .5rem;
