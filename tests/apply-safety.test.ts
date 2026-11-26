@@ -60,3 +60,27 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
     await rm(fixture, { recursive: true, force: true })
   }
 })
+
+test("apply writes only to a regular project JSON file: no escaping the project by path or symlink", async () => {
+  const { projectPath } = await import("../packages/cli/src/project.ts")
+  const { mkdtemp: temp, symlink: link } = await import("node:fs/promises")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await temp(resolve(".docs-sdk/guard-"))
+  const outside = await temp(resolve(".docs-sdk/outside-"))
+  try {
+    await mkdir(resolve(root, "content/templates"), { recursive: true })
+    await writeFile(resolve(root, "content/templates/ok.json"), "{}")
+    await writeFile(resolve(root, "content/notes.md"), "Not JSON.")
+    await mkdir(resolve(root, "content/folder.json"))
+    await writeFile(resolve(outside, "secret.json"), "{}")
+    await link(resolve(outside, "secret.json"), resolve(root, "content/templates/linked.json"))
+    await link(outside, resolve(root, "content/away"))
+    assert.equal(await projectPath(root, "content/templates/ok.json"), resolve(root, "content/templates/ok.json"))
+    for (const file of ["../outside.json", resolve(root, "content/templates/ok.json"), "content/../content/templates/ok.json",
+      "content/notes.md", "content/folder.json", "content/templates/linked.json", "content/away/secret.json"])
+      await assert.rejects(projectPath(root, file), { code: "DOCS_WRITE_CONFLICT", message: /registered project JSON file/ }, file)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
+  }
+})
