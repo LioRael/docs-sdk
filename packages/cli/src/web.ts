@@ -40,16 +40,21 @@ export const sourceRoles = {
   "content/project.ts": "project", "site/style.css": "projection",
 } as const
 
+/** Validate site.url and return it without a trailing slash, ready to prefix routes. */
+export function siteRoot(url: string) {
+  let base: URL
+  try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
+  if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
+    throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
+  return base.href.replace(/\/$/, "")
+}
+
 /**
  * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.
  * Deterministic: no timestamps, so unchanged inputs give identical bytes.
  */
 export function sitemap(url: string, documents: readonly Document[]) {
-  let base: URL
-  try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
-  if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
-    throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
-  const root = base.href.replace(/\/$/, "")
+  const root = siteRoot(url)
   const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
   const alternates = localeAlternates(documents)
   const seen = new Set<string>()
@@ -89,6 +94,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   { snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
   const redirects = checkSite(documents, declared)
+  const root = site ? siteRoot(site.url) : undefined
   if (redirects.length) manifest.redirects = redirects
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
@@ -138,7 +144,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       }
     }
     const listed = manifest.documents[index]!
-    const rendered = web.render(document, documents, revision, web.assets)
+    const rendered = web.render(document, documents, revision, web.assets, root)
     html.set(document.key, rendered)
     await write(`${document.route}index.html`, rendered)
     await write(listed.markdown, documentMarkdown(document))

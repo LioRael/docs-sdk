@@ -6,7 +6,8 @@ import { DocsError, type Document } from "@docs-sdk-dev/core"
 import type { Manifest, Plugin } from "vite"
 
 type Assets = { script: string; styles: string[] }
-type Render = (document: Document, documents: Document[], revision: string, assets: Assets) => string
+/** `siteRoot` is the validated site URL without a trailing slash; with it, pages name absolute canonical and hreflang links. */
+type Render = (document: Document, documents: Document[], revision: string, assets: Assets, siteRoot?: string) => string
 
 const virtualExamples = "virtual:docs-examples"
 

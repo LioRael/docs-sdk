@@ -63,7 +63,7 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 ## Sitemap
 
-Export `site = { url: "https://docs.example.com" }` from `content/project.ts` and every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL fails the build and template plans with `DOCS_SITE_INVALID`. Without `site`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers.
+Export `site = { url: "https://docs.example.com" }` from `content/project.ts` and every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL fails the build and template plans with `DOCS_SITE_INVALID`. Without `site`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers. With `site`, each page's head also names its absolute canonical URL and the same alternates as `<link rel="alternate" hreflang>`.
 
 ## Redirects
 

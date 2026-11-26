@@ -152,6 +152,8 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("button", { name: /^Search/ })).toBeHidden()
     await openSite(page, "", "/guide/getting-started/")
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Build the sample site/)
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs-sdk.dev/guide/getting-started/")
+    await expect(page.locator('link[rel="alternate"][hreflang]'), "a page with one locale has no alternates").toHaveCount(0)
     await expect(page.locator("h2#start-locally"), "headings inside a section have linkable anchors").toHaveText("Start locally")
     await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link"), "a guide outlines its headings")
       .toHaveText(["Start locally", "Read without a browser", "Maintain a shared template"])
