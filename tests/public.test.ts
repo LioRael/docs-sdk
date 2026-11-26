@@ -49,6 +49,19 @@ test("public/ is copied byte for byte, checked against generated output, and att
     }
     await writeFile(settings, original.replace(/^export const site = \{.*\}$/m, 'export const site = { url: "https://docs-sdk.dev", image: "/images/logo.png" }'))
     assert.equal((await validate()).status, "ok", "an image in public/ is valid")
+
+    // Link errors from compiling name the line, not only the file.
+    await writeFile(settings, original)
+    const authoring = resolve(root, "content/guides/authoring.mdx")
+    const authored = await readFile(authoring, "utf8")
+    for (const [link, message] of [["/guide/nope/", /Unresolved documentation link \/guide\/nope\//], ["./missing.md", /No published route for \.\/missing\.md/]] as const) {
+      await writeFile(authoring, `${authored}\nSee [it](${link}).\n`)
+      const [diagnostic] = (await validate()).diagnostics
+      assert.deepEqual([diagnostic?.code, diagnostic?.source, diagnostic?.line], ["DOCS_REFERENCE_UNKNOWN", "content/guides/authoring.mdx",
+        authored.split("\n").length + 1], link)
+      assert.match(diagnostic!.message, message)
+    }
+    await writeFile(authoring, authored)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

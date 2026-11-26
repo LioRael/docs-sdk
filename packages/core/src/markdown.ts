@@ -432,7 +432,13 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       line: node.position?.start.line,
       message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
     if (resolveLink && node.url !== undefined) {
-      const next = resolveLink(source, node.url)
+      let next: string
+      try { next = resolveLink(source, node.url) } catch (error) {
+        // The resolver knows the file but not where the link is; add the line it was found on.
+        if (error instanceof DocsError && error.location.line === undefined && node.position)
+          throw new DocsError(error.code, error.message, { ...error.location, line: node.position.start.line })
+        throw error
+      }
       if (next !== node.url) {
         node.url = next
         changed = true
