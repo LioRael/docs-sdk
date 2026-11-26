@@ -10,7 +10,8 @@ type Assets = { script: string; styles: string[] }
  * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
  * slash; with it, pages name absolute canonical and hreflang links.
  */
-type Render = (document: Document, documents: Document[], revision: string, assets: Assets, site: { root?: string; title: string }) => string
+type Render = (document: Document, documents: Document[], revision: string, assets: Assets,
+  site: { root?: string; title: string; labels?: Record<string, Record<string, string>> }) => string
 
 const virtualExamples = "virtual:docs-examples"
 

@@ -1,6 +1,7 @@
 import { renderToString } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
 import { createNavigation, localeAlternates, pageOutline } from "@docs-sdk-dev/core/reader"
+import { clientLabelKeys, labelsFor } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
 const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
@@ -13,15 +14,18 @@ const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAl
  * omitted without it.
  */
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>> }) {
   const siteRoot = site.root
+  const lang = document.identity.dimensions.locale ?? "en"
+  const labels = labelsFor(lang, site.labels)
+  const clientLabels = JSON.stringify(Object.fromEntries(clientLabelKeys.map(key => [key, labels[key]])))
   let navigator = navigations.get(documents)
   if (!navigator) navigations.set(documents, navigator = createNavigation(documents))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
   const outline = pageOutline(document)
-  const page = renderToString(() => <html lang={document.identity.dimensions.locale ?? "en"}>
+  const page = renderToString(() => <html lang={lang}>
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,21 +38,21 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {assets.script && <script type="module" src={assets.script}></script>}
     </head>
-    <body>
-      <a class="skip" href="#main">Skip to content</a>
+    <body data-docs-labels={clientLabels}>
+      <a class="skip" href="#main">{labels.skipToContent}</a>
       <header class="bar">
         <a class="brand" href="/">{site.title}</a>
-        <nav aria-label="Primary">
+        <nav aria-label={labels.primaryNavigation}>
           {navigation.groups.map(group => <a aria-current={group.scope === document.identity.scope ? "true" : undefined}
             href={group.items[0]!.route}>{group.label}</a>)}
         </nav>
         <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)} hidden>
-          <button type="button">Search</button>
+          <button type="button">{labels.search}</button>
         </div>
-        <a class="manifest" href="/manifest.json">Manifest ↗</a>
+        <a class="manifest" href="/manifest.json">{labels.manifest}</a>
       </header>
       <div class="layout">
-        <nav class="sidebar" aria-label="Documentation">
+        <nav class="sidebar" aria-label={labels.documentationNavigation}>
           {navigation.groups.map(group => <div class="nav-group">
             <p>{group.label}</p>
             {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
@@ -57,7 +61,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         <main id="main">
           <p class="scope">{document.identity.scope}</p>
           <h1>{document.title}</h1>
-          {navigation.editions.length > 0 && <nav class="editions" aria-label="Editions">
+          {navigation.editions.length > 0 && <nav class="editions" aria-label={labels.editions}>
             {navigation.editions.map(edition => <a aria-current={edition.current ? "page" : undefined} href={edition.route}
               hreflang={edition.dimensions.locale}>{edition.label}</a>)}
           </nav>}
@@ -71,11 +75,11 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             </section>)}
         </main>
         <aside class="outline">
-          <nav aria-label="On this page">
-            {outline.length > 0 && <p>On this page</p>}
+          <nav aria-label={labels.onThisPage}>
+            {outline.length > 0 && <p>{labels.onThisPage}</p>}
             {outline.map(item => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>)}
           </nav>
-          <a class="download" href={`/content${document.route}index.md`}>Read as Markdown ↗</a>
+          <a class="download" href={`/content${document.route}index.md`}>{labels.readAsMarkdown}</a>
         </aside>
       </div>
     </body>

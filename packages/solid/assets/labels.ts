@@ -1,0 +1,73 @@
+/** Interface text of the default site, per locale. `{query}` and `{name}` are filled in where they appear. */
+export const englishLabels = {
+  skipToContent: "Skip to content",
+  primaryNavigation: "Primary",
+  documentationNavigation: "Documentation",
+  editions: "Editions",
+  onThisPage: "On this page",
+  readAsMarkdown: "Read as Markdown ↗",
+  manifest: "Manifest ↗",
+  search: "Search",
+  searchTitle: "Documentation search",
+  searchQuery: "Search query",
+  searchPlaceholder: "Search this edition…",
+  searchHint: "Type a question or a name.",
+  searchNoResults: "No sections match “{query}”.",
+  searchFailed: "Search is unavailable. Close and try again.",
+  runExample: "Run example",
+  runExampleNamed: "Run {name} example",
+  exampleLoading: "Loading example…",
+  exampleFailed: "Example could not load. Close and reopen to retry.",
+}
+export type Labels = typeof englishLabels
+
+const builtIn: Record<string, Labels> = {
+  en: englishLabels,
+  fr: {
+    skipToContent: "Aller au contenu",
+    primaryNavigation: "Principale",
+    documentationNavigation: "Documentation",
+    editions: "Éditions",
+    onThisPage: "Sur cette page",
+    readAsMarkdown: "Lire en Markdown ↗",
+    manifest: "Manifeste ↗",
+    search: "Rechercher",
+    searchTitle: "Recherche dans la documentation",
+    searchQuery: "Requête de recherche",
+    searchPlaceholder: "Rechercher dans cette édition…",
+    searchHint: "Saisissez une question ou un nom.",
+    searchNoResults: "Aucune section ne correspond à « {query} ».",
+    searchFailed: "La recherche est indisponible. Fermez puis réessayez.",
+    runExample: "Lancer l’exemple",
+    runExampleNamed: "Lancer l’exemple {name}",
+    exampleLoading: "Chargement de l’exemple…",
+    exampleFailed: "L’exemple n’a pas pu être chargé. Fermez puis rouvrez pour réessayer.",
+  },
+}
+
+/**
+ * Labels for a locale: the project's overrides for it, then the built-in labels for its language (English and French
+ * ship), then English. Unknown keys and non-text values are configuration errors.
+ */
+export function labelsFor(locale: string, overrides: Record<string, Partial<Record<string, unknown>>> = {}): Labels {
+  for (const [key, values] of Object.entries(overrides)) for (const [name, value] of Object.entries(values ?? {})) {
+    if (!(name in englishLabels)) throw new Error(`site.labels.${key}.${name} is not a label. Labels: ${Object.keys(englishLabels).join(", ")}.`)
+    if (typeof value !== "string" || !value.trim()) throw new Error(`site.labels.${key}.${name} must be non-empty text.`)
+  }
+  const language = locale.split("-")[0]!
+  return { ...englishLabels, ...builtIn[language], ...builtIn[locale], ...overrides[language], ...overrides[locale] } as Labels
+}
+
+export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+
+/** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
+export const clientLabelKeys = ["search", "searchTitle", "searchQuery", "searchPlaceholder", "searchHint", "searchNoResults",
+  "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed"] as const
+export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
+export function readClientLabels(): ClientLabels {
+  try {
+    return { ...englishLabels, ...JSON.parse(document.body.dataset.docsLabels ?? "{}") }
+  } catch {
+    return englishLabels
+  }
+}

@@ -65,6 +65,16 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 Export `site = { title: "Acme Docs", url: "https://docs.example.com" }` from `content/project.ts`. The `title` names the site in page titles, the header and `llms.txt`; without one the site is called "Documentation". With a `url`, every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL or an empty title fails the build and template plans with `DOCS_SITE_INVALID`. Without a `url`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers. With a `url`, each page's head also names its absolute canonical URL and the same alternates as `<link rel="alternate" hreflang>`.
 
+## Interface language
+
+The default site's own text (skip link, navigation names, "On this page", the search dialog, example controls) follows each page's `locale`. English and French ship; other locales use English unless the project supplies labels:
+
+```ts
+export const site = { title: "Acme Docs", labels: { de: { onThisPage: "Auf dieser Seite", search: "Suchen" } } }
+```
+
+Labels for a locale come from the project's entry for that locale, then its language (`fr` for `fr-CA`), then the built-in labels, then English. An unknown label name or empty text fails with `DOCS_SITE_INVALID`. On a localized page, the Agent Bridge controls carry the localized names, such as "Requête de recherche" for the search query.
+
 ## Static files
 
 Files under `public/` are copied to the site root byte for byte: `public/images/logo.png` is served at `/images/logo.png`. A file that would replace a generated output (`index.html`, `manifest.json`, `_redirects` and the like), sit inside a generated directory (`assets/`, `content/`, `semantic/`), or sit inside a page or redirect path fails the build with `DOCS_PUBLIC_CONFLICT`. Image links in content must name a file in `public/` or a built asset, or the build fails with `DOCS_LINK_BROKEN`. Other file links, such as downloads, are not checked. Relative file links (`![](./diagram.png)`) fail with `DOCS_REFERENCE_UNKNOWN`, which says to move the file into `public/`. `docs migrate fumadocs` reports Fumadocs images the same way: a site path such as `/images/logo.png` is a `MIGRATE_ASSET` warning to copy the file from the Fumadocs app's `public/`, and a relative image is a `MIGRATE_ASSET_RELATIVE` error. Static files have the `projection` role, so changing one makes `docs impact` recommend a rebuild.

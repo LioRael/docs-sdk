@@ -2,11 +2,13 @@ import { createSignal } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
 import examples from "virtual:docs-examples"
+import { fill, readClientLabels } from "./labels.ts"
 
 type Example = () => JSX.Element
 type Loader = () => Promise<{ default: Example }>
 
 function Playground(props: { name: string; load: Loader }) {
+  const labels = readClientLabels()
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
   let pending: Promise<void> | undefined
@@ -17,13 +19,13 @@ function Playground(props: { name: string; load: Loader }) {
       .finally(() => { pending = undefined })
   }
   return <Collapsible onOpenChange={open}>
-    <CollapsibleTrigger aria-label={`Run ${props.name} example`}>Run example</CollapsibleTrigger>
+    <CollapsibleTrigger aria-label={fill(labels.runExampleNamed, { name: props.name })}>{labels.runExample}</CollapsibleTrigger>
     <CollapsiblePanel>
       <div class="example-body" aria-live="polite">
         {(() => {
           const Component = example()
           if (Component) return <Component />
-          return error() ? "Example could not load. Close and reopen to retry." : "Loading example…"
+          return error() ? labels.exampleFailed : labels.exampleLoading
         })()}
       </div>
     </CollapsiblePanel>

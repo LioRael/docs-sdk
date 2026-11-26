@@ -109,7 +109,8 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   }
 }
 
-export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig; site?: { url?: string; title?: string };
+export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
+  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>> };
   redirects?: readonly Redirect[] }
 
 /** The site's name, from site.title; projects that set none are called "Documentation". */
@@ -129,6 +130,17 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const redirects = checkSite(documents, declared, publicFiles)
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   const title = siteTitle(site)
+  const labels = site?.labels
+  // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
+  const render = (document: Document, options: { root?: string }) => {
+    try {
+      return web.render(document, documents, revision, web.assets, { ...options, title, labels })
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("site.labels"))
+        throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })
+      throw error
+    }
+  }
   if (redirects.length) manifest.redirects = redirects
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   if (diagnostics.length) {
@@ -179,7 +191,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       }
     }
     const listed = manifest.documents[index]!
-    const rendered = web.render(document, documents, revision, web.assets, { root, title })
+    const rendered = render(document, { root })
     home ??= rendered
     await write(`${document.route}index.html`, rendered)
     await write(listed.markdown, documentMarkdown(document))
@@ -193,7 +205,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
       markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
       html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
-  await write("404.html", web.render(notFound, documents, revision, web.assets, { title }))
+  await write("404.html", render(notFound, {}))
   await write("content/404/index.md", documentMarkdown(notFound))
   for (const file of semantic.files) await write(file.path, file.text + "\n")
   await write("dependencies.json", dependencies + "\n")
