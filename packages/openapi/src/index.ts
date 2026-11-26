@@ -15,7 +15,9 @@ export interface Field { name: string; type: string; required: boolean; descript
 export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 /** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
 export interface Parameter { name: string; in: string; type: string; required: boolean; description: string; deprecated?: true }
-export interface Response { status: string; description: string; schema?: string }
+/** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
+export interface Example { name: string; summary?: string; value: unknown }
+export interface Response { status: string; description: string; schema?: string; examples?: Example[] }
 export interface ApiOperation {
   operationId: string
   method: string
@@ -24,7 +26,7 @@ export interface ApiOperation {
   description: string
   deprecated?: true
   parameters: Parameter[]
-  requestBody?: { required: boolean; contentType: string; schema: string }
+  requestBody?: { required: boolean; contentType: string; schema: string; examples?: Example[] }
   responses: Response[]
   range: LineRange
   /** Components the operation reached through `$ref` (parameters, responses, request bodies), with where each is declared. */
@@ -265,6 +267,19 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return [...fields.values()].map(field => required.has(field.name) ? { ...field, required: true } : field)
   }
 
+  /**
+   * A media type's examples: `example`, then each of `examples` in order (references to `#/components/examples/<Name>`
+   * followed). Examples that only name an `externalValue` are left out; the provider reads project files, not URLs.
+   */
+  function examplesOf(media: Json, pointer: string, file: Loaded): { examples?: Example[] } {
+    const examples: Example[] = "example" in media ? [{ name: "example", value: media.example }] : []
+    for (const [name, value] of Object.entries<Json>(media.examples ?? {})) {
+      const { value: example } = component(value, `${pointer}/examples/${escapeKey(name)}`, file, "examples")
+      if ("value" in example) examples.push({ name, ...typeof example.summary === "string" ? { summary: example.summary } : {}, value: example.value })
+    }
+    return examples.length ? { examples } : {}
+  }
+
   const operations: ApiOperation[] = []
   for (const [path, item] of Object.entries<Json>(spec.paths ?? {})) {
     for (const method of methods) {
@@ -287,12 +302,14 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           name: value.name, in: value.in, type: typeOf(value.schema, `${pointer}/schema`, file),
           required: value.required === true, description: value.description ?? "", ...deprecated(value) })),
         ...(body && contentType ? { requestBody: { required: body.value.required === true, contentType,
-          schema: typeOf(media!.schema, `${body.pointer}/content/${escapeKey(contentType)}/schema`, body.file) } } : {}),
+          schema: typeOf(media!.schema, `${body.pointer}/content/${escapeKey(contentType)}/schema`, body.file),
+          ...examplesOf(media!, `${body.pointer}/content/${escapeKey(contentType)}`, body.file) } } : {}),
         responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
           const response = component(value, `${pointer}/responses/${escapeKey(status)}`, root, "responses")
           const [type, content] = Object.entries<Json>(response.value.content ?? {})[0] ?? []
           return { status, description: response.value.description ?? "",
-            ...(type ? { schema: typeOf(content!.schema, `${response.pointer}/content/${escapeKey(type)}/schema`, response.file) } : {}) }
+            ...(type ? { schema: typeOf(content!.schema, `${response.pointer}/content/${escapeKey(type)}/schema`, response.file),
+              ...examplesOf(content!, `${response.pointer}/content/${escapeKey(type)}`, response.file) } : {}) }
         }),
         range: at(pointer),
         components: reached,
@@ -361,6 +378,15 @@ const describe = (item: { description: string; deprecated?: true }) =>
 const fieldTable = (schema: Schema) => table(["Field", "Type", "Required", "Description"], schema.fields.map(field =>
   [`\`${field.name}\``, `\`${field.type}\``, field.required ? "Yes" : "No", describe(field)]))
 
+/** A fenced block longer than any backtick run inside it. JSON values print as JSON; strings print as written. */
+function codeBlock(text: string, language: string) {
+  const fence = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(match => match[0].length + 1)))
+  return `${fence}${language}\n${text}\n${fence}`
+}
+const exampleBlocks = (examples: Example[] | undefined, status?: string) => (examples ?? []).flatMap(example => [
+  `Example${status ? ` \`${status}\`` : ""}${example.name === "example" ? "" : ` \`${example.name}\``}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
+  typeof example.value === "string" ? codeBlock(example.value, "text") : codeBlock(JSON.stringify(example.value, null, 2), "json")])
+
 type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[] }
 
 const template = defineTemplate<Page>({
@@ -379,6 +405,7 @@ const template = defineTemplate<Page>({
       const schema = schemaNamed(data.spec, body.schema)
       const lines = [`\`${body.contentType}\`, ${body.required ? "required" : "optional"}: \`${body.schema}\`.`]
       if (schema?.fields.length) lines.push(fieldTable(schema))
+      lines.push(...exampleBlocks(body.examples))
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [data.api, ...schema ? [`schema:${data.scope}/${schema.name}`] : []] }
     } },
     { id: "responses", title: "Responses", required: true, build: ({ data }) => {
@@ -389,7 +416,8 @@ const template = defineTemplate<Page>({
       return {
         ...markdown([table(["Status", "Description", "Body"], data.operation.responses.map(response =>
           [`\`${response.status}\``, response.description, response.schema ? `\`${response.schema}\`` : ""])),
-          ...bodies.flatMap(schema => [`\`${schema.name}\`:`, fieldTable(schema)])].join("\n\n"), data.spec.source),
+          ...bodies.flatMap(schema => [`\`${schema.name}\`:`, fieldTable(schema)]),
+          ...data.operation.responses.flatMap(response => exampleBlocks(response.examples, response.status))].join("\n\n"), data.spec.source),
         derivedFrom: [data.api, ...data.schemas] }
     } },
   ],
