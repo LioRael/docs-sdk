@@ -9,6 +9,6 @@ const component = await extractComponent(read, { source: "src/button.tsx", expor
 const { entities, ids } = componentEntities(component, { id: "component:components/button", context: { version: "v2" } })
 ```
 
-`extractComponent` supports an exported function whose first parameter uses a props interface declared in the same file. It returns props in declaration order with type text, required flag, JSDoc description and 1-based line ranges. Any other shape fails with `DOCS_COMPONENT_PROPS`.
+`extractComponent` supports an exported component written as `function X(props: P)`, `const X = (props: P) => …` (or a `function` expression), or `const X: Component<P> = …`, exported directly or with `export { X }`. `P` is an interface or an object type alias declared in the same file; props from local interfaces it extends come first, and bases from other modules are not read. It returns props in declaration order with type text, required flag, JSDoc description and 1-based line ranges. Any other shape fails with `DOCS_COMPONENT_PROPS`.
 
 `componentEntities` produces a `symbol`, a `component` derived from it, and one `prop` per prop, each with file revision, line range and extractor provenance. Attach them to a collection entry's `entities` and reference them with `derivedFrom` from template fragments.
