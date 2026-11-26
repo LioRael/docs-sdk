@@ -139,6 +139,22 @@
         "section": "section:guide/authoring#body",
         "source": "content/guides/authoring.mdx"
       }
+    },
+    {
+      "id": "config-sidebar-section",
+      "question": "How do I make a large site's sidebar list only the current section?",
+      "expect": {
+        "section": "section:guide/configuration#body",
+        "source": "content/guides/configuration.md"
+      }
+    },
+    {
+      "id": "config-preview-image",
+      "question": "Where do I set the image that link previews show?",
+      "expect": {
+        "section": "section:guide/configuration#body",
+        "source": "content/guides/configuration.md"
+      }
     }
   ]
 }
