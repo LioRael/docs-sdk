@@ -109,7 +109,7 @@ Builds and `docs validate` also check every site-absolute link in the content, i
 
 The "On this page" list comes from `pageOutline(document)` in `@docs-sdk-dev/core/reader`. It lists the titled sections, then the shallowest headings inside each, nested under the section; a guide with one untitled section lists its own headings. Other renderers can use the same function.
 
-Headings inside sections get GitHub-style anchors (`## Install the CLI` → `#install-the-cli`; repeats become `-1`, `-2`), which is what Fumadocs and most Markdown hosts produce, so migrated links keep working. An anchor that appears twice on a page, such as a `### Props` heading inside the `props` section, fails with `DOCS_ANCHOR_DUPLICATE`, since links to it would be ambiguous.
+Headings inside sections get GitHub-style anchors (`## Install the CLI` → `#install-the-cli`; repeats become `-1`, `-2`), which is what Fumadocs and most Markdown hosts produce, so migrated links keep working. Fumadocs' custom anchors work too: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `#install` (letters, digits, `_` and `-`). An anchor that appears twice on a page, such as a `### Props` heading inside the `props` section, fails with `DOCS_ANCHOR_DUPLICATE`, since links to it would be ambiguous.
 
 `docs impact` lists `removedRoutes`: URLs the baseline build served, as a page or a redirect, that the current project serves as neither. In a pull request (`--against` the base build), these are the links the change would break. The Markdown report lists them first. `docs migrate fumadocs --write` generates `migratedRedirects` for URLs that changed, next to `migratedPages`.
 

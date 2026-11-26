@@ -35,15 +35,17 @@ export function headingSlug(text: string) {
 }
 /**
  * Give each heading an `id` from its text, after sanitizing (which would otherwise prefix it), numbering repeats
- * (`usage`, `usage-1`). Returns the headings in order so links can be checked and search can point at them.
+ * (`usage`, `usage-1`). `custom` holds the ids authors chose (`## Install [#setup]`), in heading order. Returns the
+ * headings in order so links can be checked and search can point at them.
  */
-function anchorHeadings(root: HastNode) {
+function anchorHeadings(root: HastNode, custom: (string | undefined)[] = []) {
+  let index = 0
   const headings: { id: string; text: string; depth: number }[] = []
   const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
   const visit = (node: HastNode) => {
     if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
       const label = text(node).trim()
-      const base = headingSlug(label)
+      const base = custom[index++] ?? headingSlug(label)
       if (!base) return
       let id = base
       for (let count = 1; headings.some(heading => heading.id === id); count++) id = `${base}-${count}`
@@ -440,6 +442,20 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       links.push({ url: node.url, ...(node.position ? { line: node.position.start.line } : {}), ...(node.type === "image" ? { image: true } : {}) })
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
+  // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
+  const custom: (string | undefined)[] = []
+  const customId = (node: { type: string; children?: unknown }) => {
+    if (node.type === "heading") {
+      const last = (node.children as { type: string; value?: string }[] | undefined)?.at(-1)
+      const match = last?.type === "text" ? /\s*\[#([\p{L}\p{N}_-]+)\]\s*$/u.exec(last.value ?? "") : null
+      if (match) {
+        last!.value = last!.value!.slice(0, match.index)
+        changed = true
+      }
+      custom.push(match?.[1])
+    } else if (Array.isArray(node.children)) (node.children as { type: string }[]).forEach(customId)
+  }
+  tree.children.forEach(customId)
   for (const node of tree.children) {
     if (section && node.type === "heading" && node.depth <= headingLevel) {
       throw new DocsError("DOCS_FRAGMENT_HEADING", "Fragment heading conflicts with the document structure.",
@@ -451,7 +467,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     markdown: (changed ? parser.stringify(tree) : text).trim(),
     ...(() => {
       const hast = html.runSync(tree)
-      const headings = anchorHeadings(hast as HastNode)
+      const headings = anchorHeadings(hast as HastNode, custom)
       return { html: String(html.stringify(hast)), ...(headings.length ? { headings } : {}) }
     })(),
     losses,
