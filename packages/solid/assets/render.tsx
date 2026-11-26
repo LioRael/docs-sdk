@@ -25,6 +25,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
   const outline = pageOutline(document)
+  // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
+  const scope = navigation.groups.find(group => group.scope === document.identity.scope)?.label
   const page = renderToString(() => <html lang={lang}>
     <head>
       <meta charset="utf-8" />
@@ -59,7 +61,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           </div>)}
         </nav>
         <main id="main">
-          <p class="scope">{document.identity.scope}</p>
+          {scope && <p class="scope">{scope}</p>}
           <h1>{document.title}</h1>
           {navigation.editions.length > 0 && <nav class="editions" aria-label={labels.editions}>
             {navigation.editions.map(edition => <a aria-current={edition.current ? "page" : undefined} href={edition.route}

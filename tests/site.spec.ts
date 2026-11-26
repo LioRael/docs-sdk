@@ -151,6 +151,7 @@ test("the 404 page offers navigation and search, and names no canonical URL", as
   await expect(page.getByRole("navigation", { name: "Documentation" }).getByRole("link").first()).toBeVisible()
   await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+  await expect(page.locator("main .scope"), "a page outside the navigation names no scope").toHaveCount(0)
 })
 
 test.describe("without JavaScript", () => {
@@ -158,6 +159,7 @@ test.describe("without JavaScript", () => {
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
     await openSite(page)
     await expect(page.getByRole("heading", { name: "Disclosure", exact: true })).toBeVisible()
+    await expect(page.locator("main .scope"), "the scope reads as its navigation label").toHaveText("Components")
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute("href", "#props")
     await expect(page.getByRole("link", { name: "Read as Markdown ↗" })).toHaveAttribute("href", "/content" + route + "index.md")
