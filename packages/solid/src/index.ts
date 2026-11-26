@@ -2,7 +2,8 @@ import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { isAbsolute, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { DocsError, type Document } from "@docs-sdk-dev/core"
+import { DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import { buildStaticIndex } from "@zbsearch/static"
 import type { Manifest, Plugin } from "vite"
 
 type Assets = { script: string; styles: string[] }
@@ -144,5 +145,27 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
   const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.js"))), manifest, hash]))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style] }, examples: built, cache: status, identity }
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style] }, examples: built, cache: status, identity,
+    search: searchFiles }
+}
+
+/** The fields the site's search reads, and the weight each counts for, shared by the index and the search box. */
+export const searchFields = ["title", "heading", "subheadingText", "description", "text"] as const
+
+/**
+ * The site's search index for a set of search records, as Lenso Docs builds it: ZBSearch's static shards, so the search
+ * box fetches only the dictionary and the shards a query needs instead of the whole index. Records keep only what a
+ * result shows; agents read the full index (search.json) instead.
+ */
+export async function searchFiles(records: readonly SearchRecord[]) {
+  const { files } = await buildStaticIndex({
+    records: records.map(record => ({
+      title: record.title, ...(record.heading ? { heading: record.heading } : {}),
+      subheadingText: (record.subheadings ?? []).map(subheading => subheading.text).join(" "),
+      ...(record.description ? { description: record.description } : {}), text: record.text,
+      route: record.route, snippet: record.snippet, context: record.context, ...(record.subheadings ? { subheadings: record.subheadings } : {}),
+    })),
+    schema: Object.fromEntries(searchFields.map(field => [field, "string" as const])),
+  })
+  return files
 }

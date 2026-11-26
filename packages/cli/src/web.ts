@@ -1,6 +1,6 @@
 import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { buildSearchIndex, buildSemanticIndex, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
 import { capture, digest, type Snapshot } from "./project.js"
@@ -214,8 +214,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const searchText = canonicalJson(search)
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
   // The site's search box loads only its page's locale; agents and other readers use the full index.
-  const searchByLocale = splitSearchIndex(search)
-  const searchPaths = Object.fromEntries([...searchByLocale.keys()].map(locale => [locale, `/search/${locale}.json`]))
+  // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
+  // fetches only what a query needs; search.json stays whole for agents and docs eval.
+  const records = searchRecords(documents)
+  const locales = [...splitSearchIndex(search).keys()]
+  const searchSets: [string, typeof records][] = locales.length
+    ? locales.map(locale => [locale, records.filter(record => record.context.locale === undefined || record.context.locale === locale)])
+    : [["all", records]]
+  const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision,
     roles: { ...sourceRoles, ...Object.fromEntries((publicFiles ?? []).map(file => [file, "projection" as const])) },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
@@ -224,7 +230,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // would make memory grow with the site.
   const directories = new Map<string, Promise<unknown>>()
   const inFlight = new Set<Promise<void>>()
-  async function write(file: string, contents: string) {
+  async function write(file: string, contents: string | Uint8Array) {
     const target = join(output, file)
     const directory = dirname(target)
     let ready = directories.get(directory)
@@ -266,7 +272,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
   await write("search.json", searchText + "\n")
-  for (const [locale, subset] of searchByLocale) await write(`search/${locale}.json`, canonicalJson(subset) + "\n")
+  for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set)) await write(`search/${key}/${path}`, bytes)
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   if (redirects.length) await write("_redirects", hostRedirects(redirects))

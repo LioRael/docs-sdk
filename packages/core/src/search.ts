@@ -54,32 +54,68 @@ export function tokenize(text: string): string[] {
 
 const plain = (markdown: string) => markdown.replace(/```[\s\S]*?```/g, " ").replace(/[#>*_`|[\]()-]+/g, " ").replace(/\s+/g, " ").trim()
 
-export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
-  const entries: SearchEntry[] = []
+/** Each section edition with the text search reads from it; one traversal, so both kinds of index see the same text. */
+function* searchSections(documents: readonly Document[]) {
   for (const document of documents) {
     const context = document.identity.dimensions
     for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map(artifact => artifact.markdown).join("\n\n")
-      const terms: Record<string, number> = {}
-      const add = (text: string, weight: number) => { for (const token of tokenize(text)) terms[token] = (terms[token] ?? 0) + weight }
-      add(body, 1)
-      add(`${document.title} ${section.title ?? ""}`, headingWeight)
-      // A description summarizes the whole page, so it guides page-level questions to the page's first section.
-      if (position === 0 && document.description) add(document.description, descriptionWeight)
       const text = plain(body)
       const subheadings = section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
-      entries.push({
-        section: variantId(sectionEntityId(document.identity, section.id), context),
-        document: variantId(documentEntityId(document.identity), context),
-        route: `${document.route}#${section.id}`, title: document.title, ...(section.title ? { heading: section.title } : {}),
-        ...(subheadings.length ? { subheadings } : {}), context,
-        sources: [...new Set(section.artifacts.flatMap(artifact => artifact.provenance.map(item => item.source)))].sort(),
-        length: Object.values(terms).reduce((total, count) => total + count, 0), terms,
+      yield {
+        document, section, context, body, text,
+        // A description summarizes the whole page, so it guides page-level questions to the page's first section.
+        description: position === 0 ? document.description : undefined,
+        base: {
+          section: variantId(sectionEntityId(document.identity, section.id), context),
+          document: variantId(documentEntityId(document.identity), context),
+          route: `${document.route}#${section.id}`, title: document.title, ...(section.title ? { heading: section.title } : {}),
+          ...(subheadings.length ? { subheadings } : {}), context,
+          sources: [...new Set(section.artifacts.flatMap(artifact => artifact.provenance.map(item => item.source)))].sort(),
+        },
         snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
-      })
+      }
     }
   }
+}
+
+export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
+  const entries: SearchEntry[] = []
+  for (const { document, section, body, description, base, snippet } of searchSections(documents)) {
+    const terms: Record<string, number> = {}
+    const add = (text: string, weight: number) => { for (const token of tokenize(text)) terms[token] = (terms[token] ?? 0) + weight }
+    add(body, 1)
+    add(`${document.title} ${section.title ?? ""}`, headingWeight)
+    if (description) add(description, descriptionWeight)
+    entries.push({ ...base, length: Object.values(terms).reduce((total, count) => total + count, 0), terms, snippet })
+  }
   return { schemaVersion: 1, entries }
+}
+
+/**
+ * A section edition's searchable text, for engines that tokenize and score text themselves, such as the site's static
+ * search index. It is the same text `buildSearchIndex` counts: the page title, section heading, subheadings, the page
+ * description on its first section, and the section's text without code blocks.
+ */
+export interface SearchRecord extends Omit<SearchEntry, "terms" | "length"> {
+  description?: string
+  text: string
+}
+export function searchRecords(documents: readonly Document[]): SearchRecord[] {
+  return [...searchSections(documents)].map(({ base, description, text, snippet }) => ({ ...base, ...(description ? { description } : {}), text, snippet }))
+}
+
+/**
+ * The subheading of a result that shares the most words with a query, as search results point at it: whole words
+ * count fully, and indexed words starting with a query word of four or more letters count half. None if nothing is shared.
+ */
+export function closestSubheading(subheadings: SearchEntry["subheadings"], query: string) {
+  const words = [...new Set(tokenize(query))]
+  const expanded = new Map<string, number>()
+  for (const subheading of subheadings ?? []) for (const token of tokenize(subheading.text))
+    for (const word of words) if (token === word) expanded.set(token, 1)
+      else if (word.length >= prefixLength && token.startsWith(word) && !expanded.has(token)) expanded.set(token, prefixWeight)
+  return closest(subheadings, expanded)
 }
 
 /**

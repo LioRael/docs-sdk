@@ -95,7 +95,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             href={firstRoute(section)}>{section.label}</a>)}
         </nav>
         <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
-          data-docs-search-index={site.search?.[lang] ?? "/search.json"} hidden>
+          data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? "/search/all/"} hidden>
           <button type="button">{labels.search}</button>
         </div>
         <a class="manifest" href="/manifest.json">{labels.manifest}</a>
