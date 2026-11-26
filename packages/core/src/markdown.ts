@@ -109,7 +109,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -188,6 +188,70 @@ function treeList(entries: Jsx[]): Node {
   }) } as unknown as Node
 }
 
+type Estree = { type: string; value?: unknown; computed?: boolean; key?: Estree; name?: string; properties?: Estree[];
+  quasis?: { value: { cooked?: string | null } }[]; expressions?: unknown[]; body?: { expression?: Estree }[] }
+/** A string, number, boolean or null literal, or a template literal without substitutions; undefined for anything else. */
+function literal(node: Estree | undefined): string | number | boolean | null | undefined {
+  if (node?.type === "Literal" && (node.value === null || ["string", "number", "boolean"].includes(typeof node.value)))
+    return node.value as string | number | boolean | null
+  if (node?.type === "TemplateLiteral" && !node.expressions?.length) return node.quasis?.[0]?.value.cooked ?? undefined
+  return undefined
+}
+/** The entries of an object literal with plain keys, or null when it has spreads, computed keys or methods. */
+function objectEntries(node: Estree | undefined): [string, Estree][] | null {
+  if (node?.type !== "ObjectExpression") return null
+  const entries: [string, Estree][] = []
+  for (const property of node.properties ?? []) {
+    const key = property.key?.type === "Identifier" ? property.key.name : typeof literal(property.key) === "string" ? literal(property.key) as string : undefined
+    if (property.type !== "Property" || property.computed || key === undefined || !property.value) return null
+    entries.push([key, property.value as unknown as Estree])
+  }
+  return entries
+}
+type TypeRow = { name: string; type: string; description: string; default?: string; required: boolean; deprecated: boolean }
+const typeFields = { description: "string", type: "string", typeDescription: "string", default: "string", required: "boolean", deprecated: "boolean" } as const
+/**
+ * A TypeTable's rows, read from its `type` attribute without evaluating it: an object literal of names to objects of
+ * literal `description`, `type`, `typeDescription`, `default`, `required` and `deprecated`. Null for anything else.
+ */
+function typeTableRows(node: Jsx): TypeRow[] | null {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "TypeTable" || (node.children as Jsx[] ?? []).some(child => !blank(child))) return null
+  const [attribute, ...rest] = node.attributes ?? []
+  const value = attribute?.value as { type?: string; data?: { estree?: Estree } } | undefined
+  if (rest.length || attribute?.type !== "mdxJsxAttribute" || attribute.name !== "type" || value?.type !== "mdxJsxAttributeValueExpression") return null
+  const rows = objectEntries(value.data?.estree?.body?.[0]?.expression)
+  if (!rows) return null
+  const result: TypeRow[] = []
+  for (const [name, spec] of rows) {
+    const fields = objectEntries(spec)
+    if (!fields) return null
+    const values: Record<string, unknown> = {}
+    for (const [key, item] of fields) {
+      const expected = typeFields[key as keyof typeof typeFields]
+      const read = literal(item)
+      if (!expected || typeof read !== expected) return null
+      values[key] = read
+    }
+    result.push({ name, type: String(values.typeDescription ?? values.type ?? ""), description: String(values.description ?? ""),
+      ...typeof values.default === "string" ? { default: values.default } : {}, required: values.required === true, deprecated: values.deprecated === true })
+  }
+  return result
+}
+/** The same columns as generated props tables; Default only when some row has one. */
+function typeTable(rows: TypeRow[]): Node {
+  const defaults = rows.some(row => row.default !== undefined)
+  const text = (value: string) => ({ type: "text", value })
+  const code = (value: string) => value ? [{ type: "inlineCode", value }] : []
+  const cell = (children: unknown[]) => ({ type: "tableCell", children })
+  const head = ["Prop", "Type", "Required", ...defaults ? ["Default"] : [], "Description"]
+  return { type: "table", align: head.map(() => null), children: [
+    { type: "tableRow", children: head.map(label => cell([text(label)])) },
+    ...rows.map(row => ({ type: "tableRow", children: [cell(code(row.name)), cell(code(row.type)), cell([text(row.required ? "Yes" : "No")]),
+      ...defaults ? [cell(code(row.default ?? ""))] : [],
+      cell(row.deprecated ? [{ type: "strong", children: [text("Deprecated.")] }, ...row.description ? [text(` ${row.description}`)] : []] : row.description ? [text(row.description)] : [])] })),
+  ] } as unknown as Node
+}
+
 /** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
 function supportedTabs(node: Jsx) {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
@@ -198,6 +262,8 @@ function supportedTabs(node: Jsx) {
 
 function projectMdx(node: Node, source: string, section?: string): Node {
   const element = node as unknown as Jsx
+  const rows = typeTableRows(element)
+  if (rows) return { ...typeTable(rows), position: node.position } as Node
   if (supportedFiles(element)) {
     const tree = { ...treeList(treeEntries(element.children as Jsx[])!), position: node.position } as Node
     assertProjectedTree(tree, source, section)
@@ -289,7 +355,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node)
+        supported: supported(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
       if (supportedFiles(node)) {
