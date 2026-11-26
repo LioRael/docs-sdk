@@ -58,8 +58,8 @@ export const redirects = [
   { from: "/guide/start/", to: "/guide/getting-started/" },
 ]
 
-// The deployed site. Builds write sitemap.xml with absolute URLs under it.
-export const site = { url: "https://docs-sdk.dev" }
+// The site's name (page titles, header, llms.txt) and deployed URL (sitemap.xml and canonical links).
+export const site = { url: "https://docs-sdk.dev", title: "Docs SDK" }
 
 // Documentation contracts: this reference project treats an undocumented prop as a build error.
 export const contracts = {

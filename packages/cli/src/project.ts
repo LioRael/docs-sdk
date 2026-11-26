@@ -59,8 +59,11 @@ type ProjectDefinition = {
   pages: readonly Parameters<Compilation["page"]>[0][];
   /** Severity overrides and reasoned exceptions for documentation contracts. */
   contracts?: ContractConfig;
-  /** The deployed site. With a url, builds write sitemap.xml with absolute page URLs. */
-  site?: { url: string };
+  /**
+   * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
+   * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
+   */
+  site?: { url?: string; title?: string };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
 }
