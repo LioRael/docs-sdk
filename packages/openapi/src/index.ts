@@ -18,6 +18,8 @@ export interface Parameter { name: string; in: string; type: string; required: b
 /** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
 export interface Example { name: string; summary?: string; value: unknown }
 export interface Response { status: string; description: string; schema?: string; examples?: Example[] }
+/** A security scheme an operation requires. `label` describes it for readers, e.g. "HTTP bearer" or "API key in header `X-Key`". */
+export interface SecurityScheme { name: string; type: string; label: string; scopes: string[] }
 export interface ApiOperation {
   operationId: string
   method: string
@@ -25,6 +27,11 @@ export interface ApiOperation {
   summary: string
   description: string
   deprecated?: true
+  /**
+   * How to authenticate, when the spec says: any one of the alternatives, each needing all of its schemes. An empty
+   * list means the operation needs none. Absent when neither the operation nor the document declares `security`.
+   */
+  security?: SecurityScheme[][]
   parameters: Parameter[]
   requestBody?: { required: boolean; contentType: string; schema: string; examples?: Example[] }
   responses: Response[]
@@ -280,6 +287,22 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return examples.length ? { examples } : {}
   }
 
+  /** Security requirements, with each scheme looked up in `components.securitySchemes` (references followed). */
+  function securityOf(requirements: unknown, pointer: string): SecurityScheme[][] {
+    if (!Array.isArray(requirements))
+      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected security to be a list of requirements.", { source, line: at(pointer).start })
+    return requirements.map((requirement: Json, index) => Object.entries<unknown>(requirement ?? {}).map(([name, scopes]) => {
+      const declared = spec.components?.securitySchemes?.[name] as Json | undefined
+      if (!declared) throw new DocsError("DOCS_OPENAPI_REF", `Unknown security scheme ${name}.`, { source, line: at(`${pointer}/${index}`).start })
+      const { value: scheme } = component(declared, `/components/securitySchemes/${escapeKey(name)}`, root, "securitySchemes")
+      const type = String(scheme.type ?? "unknown")
+      const label = type === "http" ? `HTTP ${scheme.scheme ?? ""}`.trim()
+        : type === "apiKey" ? `API key in ${scheme.in} \`${scheme.name}\``
+        : type === "oauth2" ? "OAuth 2" : type === "openIdConnect" ? "OpenID Connect" : type === "mutualTLS" ? "Mutual TLS" : type
+      return { name, type, label, scopes: Array.isArray(scopes) ? scopes.map(String) : [] }
+    }))
+  }
+
   const operations: ApiOperation[] = []
   for (const [path, item] of Object.entries<Json>(spec.paths ?? {})) {
     for (const method of methods) {
@@ -298,6 +321,8 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       operations.push({
         operationId: operation.operationId, method: method.toUpperCase(), path,
         summary: operation.summary ?? "", description: operation.description ?? "", ...deprecated(operation),
+        ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`) }
+          : "security" in spec ? { security: securityOf(spec.security, "/security") } : {}),
         parameters: parameters.map(({ value, pointer, file }) => ({
           name: value.name, in: value.in, type: typeOf(value.schema, `${pointer}/schema`, file),
           required: value.required === true, description: value.description ?? "", ...deprecated(value) })),
@@ -387,13 +412,22 @@ const exampleBlocks = (examples: Example[] | undefined, status?: string) => (exa
   `Example${status ? ` \`${status}\`` : ""}${example.name === "example" ? "" : ` \`${example.name}\``}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
   typeof example.value === "string" ? codeBlock(example.value, "text") : codeBlock(JSON.stringify(example.value, null, 2), "json")])
 
+/** "Authentication: `a` (HTTP bearer) and `b` (…), or `c` (…)." An empty alternative means the call may also be anonymous. */
+function authentication(security: SecurityScheme[][]) {
+  if (!security.length) return "Authentication: none."
+  const scheme = (item: SecurityScheme) => `\`${item.name}\` (${item.label}${item.scopes.length ? `, scopes ${item.scopes.map(scope => `\`${scope}\``).join(", ")}` : ""})`
+  const options = security.map(alternative => alternative.length ? alternative.map(scheme).join(" and ") : "none")
+  return `Authentication: ${options.join(", or ")}.`
+}
+
 type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[] }
 
 const template = defineTemplate<Page>({
   id: "api-reference", source: "@docs-sdk-dev/openapi", revision: version,
   sections: [
     { id: "overview", required: true, build: ({ data }) => ({
-      ...markdown([data.operation.deprecated ? "**Deprecated.**" : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```"]
+      ...markdown([data.operation.deprecated ? "**Deprecated.**" : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
+        data.operation.security ? authentication(data.operation.security) : ""]
         .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
     { id: "parameters", title: "Parameters", build: ({ data }) => data.operation.parameters.length ? {
       ...markdown(table(["Name", "In", "Type", "Required", "Description"], data.operation.parameters.map(parameter =>
