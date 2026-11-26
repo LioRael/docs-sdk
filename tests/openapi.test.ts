@@ -86,6 +86,38 @@ test("schemas can live in other project files, resolved relative to the file tha
   await assert.rejects(extractOpenApi(read, "split/bad.yaml"), /Two different schemas are named Pet/)
 })
 
+test("parameters, responses and request bodies follow references, here or in another file", async () => {
+  files.set("parts/api.yaml", [
+    "openapi: 3.1.0", "info:", "  title: Parts", "  version: 1.0.0", "paths:", "  /parts:", "    parameters:",
+    "      - $ref: \"#/components/parameters/Region\"", "    post:", "      operationId: createPart", "      parameters:",
+    "        - $ref: common.yaml#/components/parameters/Limit", "      requestBody:", "        $ref: \"#/components/requestBodies/NewPart\"",
+    "      responses:", "        \"404\":", "          $ref: common.yaml#/components/responses/NotFound",
+    "components:", "  parameters:", "    Region:", "      name: region", "      in: header", "      required: true", "      schema:",
+    "        type: string", "  requestBodies:", "    NewPart:", "      required: true", "      content:", "        application/json:",
+    "          schema:", "            $ref: common.yaml#/components/schemas/Part", ""].join("\n"))
+  files.set("parts/common.yaml", ["components:", "  parameters:", "    Limit:", "      name: limit", "      in: query",
+    "      description: At most this many.", "      schema:", "        type: integer", "  responses:", "    NotFound:",
+    "      description: No such part.", "      content:", "        application/json:", "          schema:",
+    "            $ref: \"#/components/schemas/Problem\"", "  schemas:", "    Part:", "      type: object", "    Problem:", "      type: object", ""].join("\n"))
+  const api = await extractOpenApi(read, "parts/api.yaml")
+  const [operation] = api.operations
+  assert.deepEqual(operation!.parameters.map(parameter => [parameter.name, parameter.in, parameter.type, parameter.required, parameter.description]),
+    [["region", "header", "string", true, ""], ["limit", "query", "integer", false, "At most this many."]])
+  assert.deepEqual(operation!.requestBody, { required: true, contentType: "application/json", schema: "Part" })
+  assert.deepEqual(operation!.responses, [{ status: "404", description: "No such part.", schema: "Problem" }])
+  assert.deepEqual(operation!.components.map(item => `${item.source}#${item.pointer}@${item.range.start}`), [
+    "parts/api.yaml#/components/parameters/Region@20", "parts/common.yaml#/components/parameters/Limit@3",
+    "parts/api.yaml#/components/requestBodies/NewPart@27", "parts/common.yaml#/components/responses/NotFound@10"])
+  const { entities } = apiEntities(api, operation!, { scope: "parts" })
+  const sources = entities.find(entity => entity.id === "api:parts/createPart")!.provenance.map(item => item.source)
+  assert.deepEqual([...new Set(sources)], ["parts/api.yaml", "parts/common.yaml"])
+  assert.equal((entities[0]!.data as Record<string, unknown>).components, undefined)
+
+  files.set("parts/bad.yaml", files.get("parts/api.yaml")!.replace("#/components/requestBodies/NewPart", "#/components/schemas/Part"))
+  await assert.rejects(extractOpenApi(read, "parts/bad.yaml"), (error: unknown) => error instanceof DocsError
+    && error.code === "DOCS_OPENAPI_REF" && error.location.line === 13)
+})
+
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
   const api = await extractOpenApi(read, spec)
   const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })

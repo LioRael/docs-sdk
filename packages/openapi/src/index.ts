@@ -24,6 +24,8 @@ export interface ApiOperation {
   requestBody?: { required: boolean; contentType: string; schema: string }
   responses: Response[]
   range: LineRange
+  /** Components the operation reached through `$ref` (parameters, responses, request bodies), with where each is declared. */
+  components: { source: string; revision: string; pointer: string; range: LineRange }[]
 }
 export interface ApiSpec { source: string; revision: string; title: string; version: string; operations: ApiOperation[]; schemas: Schema[] }
 
@@ -105,7 +107,9 @@ function referencedFile(from: string, path: string) {
  * order. Schema references resolve to schema names: `#/components/schemas/<Name>` in the same file, the same pointer in
  * another project file (`schemas.yaml#/components/schemas/<Name>`), or a whole file that is one schema
  * (`schemas/Pet.yaml`, named after the file). Paths are relative to the file holding the reference, and each schema
- * records the file it came from. Two different schemas with one name, and other references, are reported rather than guessed.
+ * records the file it came from. Parameters, responses and request bodies may likewise refer to
+ * `#/components/{parameters,responses,requestBodies}/<Name>`, here or in another file. Two different schemas with one
+ * name, and other references, are reported rather than guessed.
  */
 export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
   const files = new Map<string, Loaded>()
@@ -158,22 +162,48 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
   const at = (pointer: string) => rangeIn(root, pointer)
 
+  type Located = { value: Json; pointer: string; file: Loaded }
+  /** The file and pointer a `$ref` names, relative to the file holding it. */
+  function follow(ref: string, file: Loaded, pointer: string) {
+    const location = { source: file.source, line: rangeIn(file, pointer).start }
+    const hash = ref.indexOf("#")
+    const path = hash === -1 ? ref : ref.slice(0, hash)
+    const fragment = hash === -1 ? "" : ref.slice(hash + 1)
+    let target = file
+    if (path) {
+      const resolved = referencedFile(file.source, path)
+      if (!resolved) throw new DocsError("DOCS_OPENAPI_REF", `Only references to files inside the project are supported, not ${ref}.`, location)
+      const loaded = files.get(resolved)
+      if (!loaded) throw new DocsError("DOCS_OPENAPI_REF", `Cannot read ${resolved} for ${ref}: ${failed.get(resolved)}`, location)
+      target = loaded
+    }
+    return { target, path, fragment, location }
+  }
+
+  /** A parameter, response or request body, following `$ref` to `#/components/<kind>/<Name>` here or in another file. */
+  let reached: ApiOperation["components"] = []
+  function component(value: Json, pointer: string, file: Loaded, kind: string): Located {
+    for (let depth = 0; typeof value?.$ref === "string"; depth++) {
+      const ref = value.$ref as string
+      const { target, fragment, location } = follow(ref, file, pointer)
+      if (depth > 16 || !new RegExp(`^/components/${kind}/[^/]+$`).test(fragment))
+        throw new DocsError("DOCS_OPENAPI_REF", `Expected a reference to #/components/${kind}/<Name>, not ${ref}.`, location)
+      const next = valueAt(target, fragment)
+      if (!next || typeof next !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown ${kind} ${ref}.`, location)
+      value = next as Json
+      pointer = fragment
+      file = target
+      if (!reached.some(item => item.source === file.source && item.pointer === pointer))
+        reached.push({ source: file.source, revision: file.revision, pointer, range: rangeIn(file, pointer) })
+    }
+    return { value, pointer, file }
+  }
+
   function typeOf(schema: Json | undefined, pointer: string, file = root): string {
     if (!schema) return "unknown"
     if (typeof schema.$ref === "string") {
       const ref = schema.$ref
-      const location = { source: file.source, line: rangeIn(file, pointer).start }
-      const hash = ref.indexOf("#")
-      const path = hash === -1 ? ref : ref.slice(0, hash)
-      const fragment = hash === -1 ? "" : ref.slice(hash + 1)
-      let target = file
-      if (path) {
-        const resolved = referencedFile(file.source, path)
-        if (!resolved) throw new DocsError("DOCS_OPENAPI_REF", `Only references to files inside the project are supported, not ${ref}.`, location)
-        const loaded = files.get(resolved)
-        if (!loaded) throw new DocsError("DOCS_OPENAPI_REF", `Cannot read ${resolved} for ${ref}: ${failed.get(resolved)}`, location)
-        target = loaded
-      }
+      const { target, path, fragment, location } = follow(ref, file, pointer)
       const match = /^\/components\/schemas\/([^/]+)$/.exec(fragment)
       if (!match && (fragment || !path))
         throw new DocsError("DOCS_OPENAPI_REF", `Only schema references (#/components/schemas/<Name>, or a whole file) are supported, not ${ref}.`, location)
@@ -194,22 +224,29 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const pointer = `/paths/${escapeKey(path)}/${method}`
       if (typeof operation.operationId !== "string" || !operation.operationId)
         throw new DocsError("DOCS_OPENAPI_INVALID", `${method.toUpperCase()} ${path} needs an operationId for a stable identity.`, { source, line: at(pointer).start })
-      const body = operation.requestBody?.content as Json | undefined
-      const [contentType, media] = Object.entries<Json>(body ?? {})[0] ?? []
+      reached = []
+      const parameters = [
+        ...(item.parameters ?? []).map((value: Json, index: number) => component(value, `/paths/${escapeKey(path)}/parameters/${index}`, root, "parameters")),
+        ...(operation.parameters ?? []).map((value: Json, index: number) => component(value, `${pointer}/parameters/${index}`, root, "parameters")),
+      ]
+      const body = operation.requestBody ? component(operation.requestBody, `${pointer}/requestBody`, root, "requestBodies") : undefined
+      const [contentType, media] = Object.entries<Json>(body?.value.content ?? {})[0] ?? []
       operations.push({
         operationId: operation.operationId, method: method.toUpperCase(), path,
         summary: operation.summary ?? "", description: operation.description ?? "",
-        parameters: [...item.parameters ?? [], ...operation.parameters ?? []].map((parameter: Json, index: number) => ({
-          name: parameter.name, in: parameter.in, type: typeOf(parameter.schema, `${pointer}/parameters/${index}/schema`),
-          required: parameter.required === true, description: parameter.description ?? "" })),
-        ...(contentType ? { requestBody: { required: operation.requestBody.required === true, contentType,
-          schema: typeOf(media!.schema, `${pointer}/requestBody/content/${escapeKey(contentType)}/schema`) } } : {}),
-        responses: Object.entries<Json>(operation.responses ?? {}).map(([status, response]) => {
-          const [type, content] = Object.entries<Json>(response.content ?? {})[0] ?? []
-          return { status, description: response.description ?? "",
-            ...(type ? { schema: typeOf(content!.schema, `${pointer}/responses/${status}/content/${escapeKey(type)}/schema`) } : {}) }
+        parameters: parameters.map(({ value, pointer, file }) => ({
+          name: value.name, in: value.in, type: typeOf(value.schema, `${pointer}/schema`, file),
+          required: value.required === true, description: value.description ?? "" })),
+        ...(body && contentType ? { requestBody: { required: body.value.required === true, contentType,
+          schema: typeOf(media!.schema, `${body.pointer}/content/${escapeKey(contentType)}/schema`, body.file) } } : {}),
+        responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
+          const response = component(value, `${pointer}/responses/${escapeKey(status)}`, root, "responses")
+          const [type, content] = Object.entries<Json>(response.value.content ?? {})[0] ?? []
+          return { status, description: response.value.description ?? "",
+            ...(type ? { schema: typeOf(content!.schema, `${response.pointer}/content/${escapeKey(type)}/schema`, response.file) } : {}) }
         }),
         range: at(pointer),
+        components: reached,
       })
     }
   }
@@ -240,10 +277,11 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
   const schemaId = (name: string) => `schema:${options.scope}/${name}`
   const known = new Map(spec.schemas.map(schema => [schema.name, schema]))
   const used = schemasOf(operation).filter(name => known.has(name))
-  const { range, ...data } = operation
+  const { range, components, ...data } = operation
   const id = `api:${options.scope}/${operation.operationId}`
   const entities: EntityInput[] = [{
-    id, type: "api", context, data, provenance: [at(range, `${operation.method} ${operation.path}`)],
+    id, type: "api", context, data, provenance: [at(range, `${operation.method} ${operation.path}`),
+      ...components.map(item => at(item.range, `#${item.pointer}`, item))],
     relations: [
       ...(operation.requestBody && known.has(operation.requestBody.schema.replace(/(\[\])+$/, ""))
         ? [{ type: "requires" as const, target: schemaId(operation.requestBody.schema.replace(/(\[\])+$/, "")), evidence: "extracted" as const }] : []),
