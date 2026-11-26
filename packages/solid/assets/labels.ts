@@ -22,6 +22,9 @@ export const englishLabels = {
   runExampleNamed: "Run {name} example",
   exampleLoading: "Loading example…",
   exampleFailed: "Example could not load. Close and reopen to retry.",
+  copyCode: "Copy",
+  copied: "Copied",
+  copyFailed: "Copy failed",
 }
 export type Labels = typeof englishLabels
 
@@ -50,6 +53,9 @@ const builtIn: Record<string, Labels> = {
     runExampleNamed: "Lancer l’exemple {name}",
     exampleLoading: "Chargement de l’exemple…",
     exampleFailed: "L’exemple n’a pas pu être chargé. Fermez puis rouvrez pour réessayer.",
+    copyCode: "Copier",
+    copied: "Copié",
+    copyFailed: "Échec de la copie",
   },
 }
 
@@ -70,7 +76,7 @@ export const fill = (text: string, values: Record<string, string>) => text.repla
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
 export const clientLabelKeys = ["search", "searchTitle", "searchQuery", "searchPlaceholder", "searchHint", "searchNoResults",
-  "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed"] as const
+  "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed", "copyCode", "copied", "copyFailed"] as const
 export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
 export function readClientLabels(): ClientLabels {
   try {

@@ -154,6 +154,19 @@ test("the 404 page offers navigation and search, and names no canonical URL", as
   await expect(page.locator("main .scope"), "a page outside the navigation names no scope").toHaveCount(0)
 })
 
+test("a code block's Copy button copies its code and says so", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await openSite(page, "", "/guide/getting-started/")
+  const block = page.locator(".prose pre").first()
+  // The button's name changes from "Copy" to "Copied", so hold it by its place, not its name.
+  const button = block.locator("button.copy")
+  await expect(button).toHaveAccessibleName("Copy")
+  await button.click()
+  await expect(button).toHaveText("Copied")
+  await expect(page.getByRole("status")).toHaveText("Copied")
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await block.locator("code").textContent())
+})
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
