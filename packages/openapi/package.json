@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@docs-sdk-dev/core": "0.0.1",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "2.9.1"
   }
 }

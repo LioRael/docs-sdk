@@ -24,7 +24,7 @@ The five packages ship ESM JavaScript and TypeScript declarations. They use the 
 | --- | --- |
 | `@docs-sdk-dev/core` | Framework-independent model, templates, compiler and artifact contracts. Use `@docs-sdk-dev/core/reader` for standalone reads. |
 | `@docs-sdk-dev/typescript` | Framework-independent code provider. `extractComponent` and `componentEntities` turn an exported component and its props interface into symbol, component and prop entities. |
-| `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
+| `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON or YAML) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and `registerCollection` for project configuration. Reads and validation of a plain project work without Solid. |
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
 
@@ -187,7 +187,7 @@ Rebuilding unchanged inputs reproduces the same build revision and manifest byte
 
 ## API reference from OpenAPI
 
-`apiReference({ id, scope, spec }, read)` from `@docs-sdk-dev/openapi` turns an OpenAPI 3 document in JSON into one page per operation, in document order. Page IDs are the kebab-case `operationId` and titles are its summary. Each page has Overview, Parameters, Request body and Responses sections; empty ones are omitted. The provider reads the document with TypeScript's JSON parser, so every entity records the line it was declared on:
+`apiReference({ id, scope, spec }, read)` from `@docs-sdk-dev/openapi` turns an OpenAPI 3 document in JSON, or YAML when the file ends in `.yaml` or `.yml`, into one page per operation, in document order. Page IDs are the kebab-case `operationId` and titles are its summary. Each page has Overview, Parameters, Request body and Responses sections; empty ones are omitted. The provider reads JSON with TypeScript's JSON parser and YAML with the `yaml` package, keeping source positions either way, so every entity records the line it was declared on:
 
 | Entity | ID | Relations |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Rebuilding unchanged inputs reproduces the same build revision and manifest byte
 | Schema | `schema:reference/ComponentInput` | `contains` its fields in order |
 | Field | `field:reference/ComponentInput#deprecated` | |
 
-Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and contracts work as they do for components: editing the spec reports the API pages built from it. Semantic impact reports exactly the operations whose facts changed; file attribution (`--files`) marks every operation in an edited spec. Operations need an `operationId`, since it is the stable identity. Only local `#/components/schemas/...` references are resolved, and YAML is not supported yet; both are reported as diagnostics rather than guessed.
+Sections are `derivedFrom` the operation and schemas, so `trace`, `impact` and contracts work as they do for components: editing the spec reports the API pages built from it. Semantic impact reports exactly the operations whose facts changed; file attribution (`--files`) marks every operation in an edited spec. Operations need an `operationId`, since it is the stable identity. Only local `#/components/schemas/...` references are resolved; other references are reported as diagnostics rather than guessed. Malformed YAML and duplicate keys fail with `DOCS_OPENAPI_INVALID` and their line, as does a YAML root that is not a mapping.
 
 ## Projection completeness
 

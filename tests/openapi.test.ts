@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
+import { stringify } from "yaml"
 import { buildSemanticIndex, createCompiler, DocsError, documentMarkdown } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, apiReference, extractOpenApi } from "../packages/openapi/src/index.ts"
@@ -29,6 +30,22 @@ test("extraction keeps document order, resolves local schema references and reco
   const input = api.schemas.find(schema => schema.name === "ComponentInput")!
   assert.match(lines[input.fields[1]!.range.start - 1]!, /^\s*"deprecated":/)
   assert.deepEqual(input.fields.map(field => [field.name, field.required]), [["name", true], ["deprecated", false]])
+})
+
+test("a YAML document extracts the same facts as its JSON form, with line ranges into the YAML", async () => {
+  const yaml = stringify(JSON.parse(await readFile(spec, "utf8")))
+  files.set("components.openapi.yaml", yaml)
+  const fromJson = await extractOpenApi(read, spec)
+  const fromYaml = await extractOpenApi(read, "components.openapi.yaml")
+  const facts = (api: typeof fromJson) => JSON.stringify(api, (key, value) => key === "range" || key === "source" || key === "revision" ? undefined : value)
+  assert.equal(facts(fromYaml), facts(fromJson))
+  const lines = yaml.split("\n")
+  const update = fromYaml.operations[2]!
+  assert.match(lines[update.range.start - 1]!, /^\s*put:$/)
+  assert.ok(update.range.end > update.range.start && lines[update.range.end - 1]!.trim() !== "")
+  const field = fromYaml.schemas.find(schema => schema.name === "ComponentInput")!.fields[1]!
+  assert.match(lines[field.range.start - 1]!, /^\s*deprecated:$/)
+  assert.match(lines[fromYaml.operations[0]!.range.start - 1]!, /^\s*get:$/)
 })
 
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
@@ -70,8 +87,13 @@ test("missing operation IDs, unsupported references and non-OpenAPI input are di
     files.set(path, JSON.stringify(value))
     await assert.rejects(extractOpenApi(read, path), (error: unknown) => error instanceof DocsError && error.code === code, path)
   }
-  files.set("spec.yaml", "openapi: 3.1.0\n")
-  await assert.rejects(extractOpenApi(read, "spec.yaml"), { code: "DOCS_OPENAPI_INVALID" })
+  files.set("broken.yaml", "openapi: 3.1.0\ninfo:\n  title: [unclosed\n")
+  await assert.rejects(extractOpenApi(read, "broken.yaml"), { code: "DOCS_OPENAPI_INVALID" })
+  files.set("twice.yml", "openapi: 3.1.0\nopenapi: 3.0.0\n")
+  await assert.rejects(extractOpenApi(read, "twice.yml"), (error: unknown) => error instanceof DocsError
+    && error.code === "DOCS_OPENAPI_INVALID" && error.location.line === 2)
+  files.set("list.yaml", "- openapi: 3.1.0\n")
+  await assert.rejects(extractOpenApi(read, "list.yaml"), { code: "DOCS_OPENAPI_INVALID" })
 })
 
 test("a field without a description is a contract warning pointing at its line", async () => {
