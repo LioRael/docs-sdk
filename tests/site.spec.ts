@@ -95,6 +95,25 @@ test("search opens from the header, ranks sections and navigates to the chosen o
   await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
 })
 
+test("what a reader types while search is still loading reaches the search input", async ({ page }) => {
+  await openSite(page, "", "/guide/getting-started/")
+  // Hold the search chunk back so the reader types before the dialog exists.
+  await page.route(/\/search-[^/]*\.js$/, async request => {
+    await new Promise(resolve => setTimeout(resolve, 600))
+    await request.fallback()
+  })
+  await page.getByRole("button", { name: /^Search/ }).click()
+  await page.keyboard.type("filter componentz")
+  await page.keyboard.press("Backspace")
+  await page.keyboard.type("s by framework")
+  const input = page.getByRole("combobox", { name: "Search query" })
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue("filter components by framework")
+  await expect(page.getByRole("option").first()).toContainText("List components › Parameters")
+  await page.keyboard.type(" now")
+  await expect(input, "typing after the input has focus is not doubled").toHaveValue("filter components by framework now")
+})
+
 test("the keyboard shortcut opens search, Escape closes it and returns focus to the trigger", async ({ page }) => {
   await openSite(page, "", "/guide/getting-started/")
   await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
