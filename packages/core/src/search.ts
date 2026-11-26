@@ -52,6 +52,33 @@ export function tokenize(text: string): string[] {
   return tokens
 }
 
+/**
+ * Function words per built-in language: articles, pronouns, prepositions, conjunctions, auxiliaries and question
+ * words. They say how a question is asked, not what it is about, so a query leaves them out. Negations stay, since
+ * they change the meaning, and so does "have", which often means possession ("no component has this ID"). Single letters are never indexed, so they are not listed.
+ */
+const functionWords: Record<string, ReadonlySet<string>> = {
+  en: new Set(("about am an and are as at be been being but by can could did do does doing done for from he her here hers him his how if in into is it its me my of on or our ours she should so than that the their "
+    + "theirs them then there these they this those to us was we were what when where which while who whom whose why "
+    + "will with would you your yours").split(" ")),
+  fr: new Set(("au aux avec ce ces cet cette comment dans de des du elle elles en est et être il ils je la le les leur "
+    + "leurs lui ma mais me mes mon nous on ont ou où par pour qu quand que quel quelle quelles quels qui quoi sa se ses "
+    + "son sont sur ta te tes ton tu un une vos votre vous").split(" ")),
+}
+
+/**
+ * The words of a query that carry its meaning: its tokens without the function words of its language. The language
+ * is the locale's (`fr-CA` uses `fr`); without a locale it is English, the interface's default, and a language
+ * without a built-in list keeps every word. A query of only function words keeps them all, so it still finds something.
+ */
+export function queryTerms(text: string, locale?: string): string[] {
+  const terms = [...new Set(tokenize(text))]
+  const words = functionWords[(locale ?? "en").toLowerCase().split(/[-_]/)[0]!]
+  if (!words) return terms
+  const meaningful = terms.filter(term => !words.has(term))
+  return meaningful.length ? meaningful : terms
+}
+
 const plain = (markdown: string) => markdown.replace(/```[\s\S]*?```/g, " ").replace(/[#>*_`|[\]()-]+/g, " ").replace(/\s+/g, " ").trim()
 
 /** Each section edition with the text search reads from it; one traversal, so both kinds of index see the same text. */
@@ -109,8 +136,8 @@ export function searchRecords(documents: readonly Document[]): SearchRecord[] {
  * The subheading of a result that shares the most words with a query, as search results point at it: whole words
  * count fully, and indexed words starting with a query word of four or more letters count half. None if nothing is shared.
  */
-export function closestSubheading(subheadings: SearchEntry["subheadings"], query: string) {
-  const words = [...new Set(tokenize(query))]
+export function closestSubheading(subheadings: SearchEntry["subheadings"], query: string, locale?: string) {
+  const words = queryTerms(query, locale)
   const expanded = new Map<string, number>()
   for (const subheading of subheadings ?? []) for (const token of tokenize(subheading.text))
     for (const word of words) if (token === word) expanded.set(token, 1)
@@ -163,8 +190,9 @@ function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, 
 }
 
 /**
- * BM25 ranking over section editions (k1 1.2, b 0.75), filtered to editions compatible with the context. Prefix
- * matches stand in for stemming without assuming a language. Ties break by section ID so results are stable.
+ * BM25 ranking over section editions (k1 1.2, b 0.75), filtered to editions compatible with the context. A query
+ * ranks with its `queryTerms`, so function words of its locale's language do not count. Prefix matches stand in for
+ * stemming. Ties break by section ID so results are stable.
  */
 export function createSearch(index: SearchIndex) {
   const { frequency, count, average } = statistics(index)
@@ -179,7 +207,7 @@ export function createSearch(index: SearchIndex) {
   const vocabulary = [...frequency.keys()].sort()
   return {
     query(text: string, options: { context?: Context; limit?: number } = {}) {
-      const terms = [...new Set(tokenize(text))]
+      const terms = queryTerms(text, options.context?.locale)
       // Each query word expands to itself (weight 1) and longer indexed words it prefixes (prefixWeight), keeping the best.
       const expanded = new Map<string, number>()
       for (const term of terms) {
