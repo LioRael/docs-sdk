@@ -44,13 +44,19 @@ export function agentGuide() {
       + "on every dimension they have; a miss reports `unsupported-context` with the editions that exist, never a different edition.", "",
     "## Workflows", "",
     "1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. "
-      + "Ask in the language of the edition.",
+      + "Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; "
+      + "cite that route.",
     "2. Explain a fact: `semantic.trace` returns each fact the entity is built from with its data and source file, revision and lines.",
     "3. Before and after changing source: `docs.impact` lists the documents and sections a change affects, and `contracts.check` "
       + "with `{ \"changed\": true }` checks only those. A `conservative` impact means rebuild and check everything.",
     "4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, then `template.apply` with "
       + "the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.",
-    "5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.", "",
+    "5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.",
+    "6. Move or remove a page: after changing an ID or slug, `docs.impact` lists `removedRoutes`, the URLs that would break. Add each to "
+      + "the `redirects` export of `content/project.ts` (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
+      + "for any content link to a path that is neither a page nor a redirect, or to a `#fragment` the page lacks.",
+    "7. Keep translations current: a finding from `translation-current` names the source edition that changed and the revision to set. "
+      + "Compare the two editions with `docs.read`, update the translation, then set `translation.revision` to that value.", "",
     "## Permissions", "",
     "`read` operations never change sources or published output. `write` operations need explicit permission (`--allow read,write`). "
       + "`docs mcp` is read-only by default and offers only operations that change nothing. Every request to an operation that "
