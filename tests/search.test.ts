@@ -58,6 +58,16 @@ test("pages full of question words do not outrank the section that answers", asy
     "section:components/widget#installation@locale=en")
 })
 
+test("a query word counts once per section, at its best match, however many longer words it prefixes", async () => {
+  const pages = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
+    { id: "many", title: "Many", data: { body: "The reader reads readable readouts with readers and readings.", props: "" } },
+    { id: "one", title: "One", data: { body: "Read the file once.", props: "" } },
+  ], { definitionRevision: "d" })
+  const prefixes = createSearch(buildSearchIndex(pages))
+  assert.equal(prefixes.query("read", { limit: 1 }).results[0]!.section, "section:components/one#overview",
+    "the exact word outranks a pile of words that only start with it")
+})
+
 test("prefixes stand in for stems without assuming a language", () => {
   const top = search.query("install", { limit: 1 }).results[0]!
   assert.match(top.section, /#installation(@|$)/, "install finds the Installation section")

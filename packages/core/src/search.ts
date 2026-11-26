@@ -209,9 +209,14 @@ export function createSearch(index: SearchIndex) {
     query(text: string, options: { context?: Context; limit?: number } = {}) {
       const terms = queryTerms(text, options.context?.locale)
       // Each query word expands to itself (weight 1) and longer indexed words it prefixes (prefixWeight), keeping the best.
+      // A word counts once per entry, at its best match: a page with "read", "reads" and "reader" does not score
+      // "read" three times.
       const expanded = new Map<string, number>()
+      const groups: string[][] = []
       for (const term of terms) {
         expanded.set(term, 1)
+        const group = [term]
+        groups.push(group)
         if (term.length < prefixLength) continue
         let low = 0
         let high = vocabulary.length
@@ -222,7 +227,10 @@ export function createSearch(index: SearchIndex) {
         }
         for (let position = low; position < vocabulary.length && vocabulary[position]!.startsWith(term); position++) {
           const candidate = vocabulary[position]!
-          if (candidate !== term) expanded.set(candidate, Math.max(expanded.get(candidate) ?? 0, prefixWeight))
+          if (candidate !== term) {
+            expanded.set(candidate, Math.max(expanded.get(candidate) ?? 0, prefixWeight))
+            group.push(candidate)
+          }
         }
       }
       const candidates = new Set<number>()
@@ -233,12 +241,16 @@ export function createSearch(index: SearchIndex) {
         const entry = index.entries[position]!
         if (options.context && !compatible(entry.context, options.context)) continue
         let score = 0
-        for (const [term, weight] of expanded) {
-          const tf = entry.terms[term]
-          if (!tf) continue
-          const df = frequency.get(term)!
-          const idf = Math.log(1 + (count - df + 0.5) / (df + 0.5))
-          score += weight * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average))
+        for (const group of groups) {
+          let best = 0
+          for (const term of group) {
+            const tf = entry.terms[term]
+            if (!tf) continue
+            const df = frequency.get(term)!
+            const idf = Math.log(1 + (count - df + 0.5) / (df + 0.5))
+            best = Math.max(best, expanded.get(term)! * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average)))
+          }
+          score += best
         }
         if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }
