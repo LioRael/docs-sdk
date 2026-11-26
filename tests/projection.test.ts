@@ -74,3 +74,21 @@ test("Tabs keep every panel as a labelled list item; only literal item lists are
   for (const text of ["<Tabs items={names}>\n<Tab value=\"a\">x</Tab>\n</Tabs>\n", "<Tabs>\n<Tab>Unlabelled</Tab>\n</Tabs>\n"])
     await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
 })
+
+test("Cards project to a list of links and Accordions to labelled panels; expression attributes stay unsupported", async () => {
+  const { documentMarkdown, DocsError, inspectMdx } = await import("@docs-sdk-dev/core")
+  const page = async (text: string) => createCompiler(async () => ({ text, revision: "r" })).page({ scope: "guide", id: "c", title: "C", file: "c.mdx" })
+  const cards = "<Cards>\n  <Card title=\"Install\" href=\"/guide/install/\" description=\"Add the package.\" />\n  <Card title=\"Theming\" href=\"/guide/theming/\">Colors and fonts.</Card>\n  <Card title=\"Later\" />\n</Cards>\n"
+  const document = await page(cards)
+  assert.equal(documentMarkdown(document),
+    "# C\n\n* [Install](/guide/install/) — Add the package.\n\n* [Theming](/guide/theming/)\n\n  Colors and fonts.\n\n* **Later**\n")
+  assert.deepEqual(document.sections[0]!.artifacts[0]!.links?.map(link => link.url), ["/guide/install/", "/guide/theming/"])
+  const accordions = await page("<Accordions type=\"single\">\n<Accordion title=\"Can I self-host?\">\nYes, it is **static**.\n</Accordion>\n<Accordion title=\"Is there a CLI?\" id=\"cli\">Yes.</Accordion>\n</Accordions>\n")
+  assert.equal(documentMarkdown(accordions), "# C\n\n* **Can I self-host?**\n\n  Yes, it is **static**.\n\n* **Is there a CLI?**\n\n  Yes.\n")
+  assert.deepEqual(inspectMdx(cards).map(item => [item.name, item.supported]), [["Cards", true], ["Card", true], ["Card", true], ["Card", true]])
+  for (const text of ["<Cards>\n<Card title=\"A\" icon={<Icon />} />\n</Cards>\n", "<Cards>\n<Card href=\"/a/\" />\n</Cards>\n",
+    "<Accordions>\n<Accordion>Untitled</Accordion>\n</Accordions>\n", "<Cards columns=\"2\">\n<Card title=\"A\" />\n</Cards>\n"]) {
+    await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
+    assert.equal(inspectMdx(text)[0]!.supported, false, text)
+  }
+})
