@@ -100,9 +100,11 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   const pages = [...documents.map(document => document.route), ...redirects.map(redirect => redirect.from)].map(route => route.slice(1))
   for (const file of files) {
     const path = file.slice("public/".length)
+    // A file inside a generated directory, or named like one (public/guide while /guide/... pages exist), cannot coexist.
+    const directories = [...generatedDirectories, ...pages.filter(Boolean)]
+    const inside = directories.find(directory => path.startsWith(directory) || directory.startsWith(`${path}/`))
     const conflict = generated.has(path) ? "a file the build writes"
-      : generatedDirectories.find(directory => path.startsWith(directory)) ? "a directory the build writes"
-      : pages.find(page => page && path.startsWith(page)) ? `the page or redirect at /${pages.find(page => page && path.startsWith(page))}` : undefined
+      : inside ? generatedDirectories.includes(inside) ? "a directory the build writes" : `the page or redirect at /${inside}` : undefined
     if (conflict) throw new DocsError("DOCS_PUBLIC_CONFLICT", `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`, { source: file })
   }
 }

@@ -29,7 +29,8 @@ test("public/ is copied byte for byte, checked against generated output, and att
     assert.throws(() => checkSite(documents, definition.redirects, ["public/images/missing.png"]),
       { code: "DOCS_LINK_BROKEN", message: /\/images\/logo\.png is not a file in public\// })
     for (const [file, inside] of [["public/manifest.json", /a file the build writes/], ["public/content/x.md", /a directory the build writes/],
-      ["public/guide/getting-started/extra.png", /the page or redirect at \/guide\/getting-started\//]] as const)
+      ["public/guide/getting-started/extra.png", /the page or redirect at \/guide\/getting-started\//],
+      ["public/guide", /the page or redirect at \/guide\/getting-started\//], ["public/assets", /a directory the build writes/]] as const)
       assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT", message: inside })
   } finally {
     await rm(root, { recursive: true, force: true })
