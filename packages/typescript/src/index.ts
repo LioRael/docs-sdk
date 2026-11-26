@@ -62,7 +62,7 @@ export async function extractComponent(read: ReadSource, input: { source: string
 
   const lines = (node: ts.Node): LineRange => ({ start: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
     end: file.getLineAndCharacterOfPosition(node.getEnd()).line + 1 })
-  const members = (name: string, seen: Set<string>): ts.PropertySignature[] => {
+  const members = (name: string, seen: Set<string>): Member[] => {
     if (seen.has(name)) fail(`${name} extends itself.`)
     seen.add(name)
     const local = file.statements.find(node => (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name.text === name)
@@ -73,13 +73,20 @@ export async function extractComponent(read: ReadSource, input: { source: string
         // Bases from other modules (such as DOM attribute types) are not read; their props are left out, as before.
         return declared ? members(baseName, seen) : []
       })
-      return [...inherited, ...local.members.filter(ts.isPropertySignature)]
+      return [...inherited, ...local.members.filter(isMember)]
     }
-    if (local && ts.isTypeAliasDeclaration(local) && ts.isTypeLiteralNode(local.type)) return local.type.members.filter(ts.isPropertySignature)
+    if (local && ts.isTypeAliasDeclaration(local) && ts.isTypeLiteralNode(local.type)) return local.type.members.filter(isMember)
     return fail(`Expected ${name} to be a local interface or a type alias of an object type.`)
   }
-  const properties = new Map<string, ts.PropertySignature>()
-  for (const property of members(propsType, new Set())) properties.set(property.name.getText(file), property)
+  // Quoted names (`"aria-label"`) read as their text; computed names keep their source text.
+  const nameOf = (member: Member) => ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name)
+    ? member.name.text : member.name.getText(file)
+  // A method signature (`onPress(event: Event): void`) is a prop holding a function of that signature.
+  const typeOf = (member: Member) => ts.isMethodSignature(member)
+    ? `${member.typeParameters ? `<${member.typeParameters.map(item => item.getText(file)).join(", ")}>` : ""}(${member.parameters.map(item => item.getText(file)).join(", ")}) => ${member.type?.getText(file) ?? "void"}`
+    : member.type?.getText(file) ?? "unknown"
+  const properties = new Map<string, Member>()
+  for (const property of members(propsType, new Set())) properties.set(nameOf(property), property)
   return {
     name: input.export, source: input.source, revision, propsType, range: lines(declaration!),
     props: [...properties.values()].map(property => {
@@ -88,13 +95,16 @@ export async function extractComponent(read: ReadSource, input: { source: string
       const text = (comment: string | ts.NodeArray<ts.JSDocComment> | undefined) => (ts.getTextOfJSDocComment(comment) ?? "").trim()
       const fallback = tag("default", "defaultValue")
       const deprecation = tag("deprecated")
-      return { name: property.name.getText(file), type: property.type?.getText(file) ?? "unknown",
+      return { name: nameOf(property), type: typeOf(property),
         required: !property.questionToken, description: text(doc?.comment),
         ...fallback ? { default: text(fallback.comment) } : {}, ...deprecation ? { deprecated: text(deprecation.comment) } : {},
         range: lines(property) }
     }),
   }
 }
+
+type Member = ts.PropertySignature | ts.MethodSignature
+const isMember = (node: ts.Node): node is Member => ts.isPropertySignature(node) || ts.isMethodSignature(node)
 
 export interface ComponentEntityIds { component: string; symbol: string; props: Record<string, string> }
 

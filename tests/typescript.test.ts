@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError } from "@docs-sdk-dev/core"
-import { extractComponent } from "../packages/typescript/src/index.ts"
+import { componentEntities, extractComponent } from "../packages/typescript/src/index.ts"
 import { propsTable } from "../packages/solid/src/component-reference.ts"
 
 const extract = (text: string, name = "Button") =>
@@ -66,4 +66,15 @@ test("@default and @deprecated tags become prop facts and table columns only whe
     "| `small` | `boolean` | No |  | **Deprecated.** Use `size`. |",
     "| `onPress` | `() => void` | Yes |  | Click handler. |"].join("\n"))
   assert.equal(propsTable(component.props.slice(2)).split("\n")[0], "| Prop | Type | Required | Description |")
+})
+
+test("quoted prop names read as their text, and method signatures are function-typed props", async () => {
+  const component = await extract([
+    "interface ButtonProps {", "  \"aria-label\"?: string", "  /** Called on press. */", "  onPress(event: Event): void",
+    "  format?<T>(value: T): string", "  label: string", "}", "export function Button(props: ButtonProps) { return null }"].join("\n"))
+  assert.deepEqual(component.props.map(prop => [prop.name, prop.type, prop.required, prop.description]), [
+    ["aria-label", "string", false, ""], ["onPress", "(event: Event) => void", true, "Called on press."],
+    ["format", "<T>(value: T) => string", false, ""], ["label", "string", true, ""]])
+  const { ids } = componentEntities(component, { id: "component:ui/button" })
+  assert.equal(ids.props["aria-label"], "prop:ui/button#aria-label")
 })
