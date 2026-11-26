@@ -23,6 +23,9 @@ export const scrollableTables = (html: string, label: string) => html.includes("
   ? html.replaceAll("<table>", `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeAttribute(label)}"><table>`).replaceAll("</table>", "</table></div>")
   : html
 
+/** Sites with more navigation links than this list only the current group's pages; smaller sites list every page. */
+export const compactNavigationAbove = 200
+
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string }) {
   const siteRoot = site.root
@@ -34,6 +37,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
+  // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
+  // squared. Above this many links, only the current group is listed in full.
+  const compact = navigation.groups.reduce((total, group) => total + group.items.length, 0) > compactNavigationAbove
   const outline = pageOutline(document)
   const source = site.editUrl && editSource(document)
   const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
@@ -82,10 +88,13 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           <details class="nav-menu" open>
             <summary>{labels.menu}</summary>
             <div class="nav-groups">
-              {navigation.groups.map(group => <div class="nav-group">
-                <p>{group.label}</p>
-                {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
-              </div>)}
+              {navigation.groups.map(group => compact && !group.items.some(item => item.current)
+                // A large site lists only the current group's pages; another group is one link to its first page.
+                ? <div class="nav-group" data-collapsed><p><a href={group.items[0]!.route}>{group.label}</a></p></div>
+                : <div class="nav-group">
+                  <p>{group.label}</p>
+                  {group.items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)}
+                </div>)}
             </div>
           </details>
         </nav>
