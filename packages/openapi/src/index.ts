@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs"
+import { posix } from "node:path"
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
 import { defineCollection, defineTemplate, DocsError, markdown, type Context, type EntityInput, type Provenance,
@@ -9,7 +10,8 @@ export const extractor = { name: "@docs-sdk-dev/openapi", version }
 
 export interface LineRange { start: number; end: number }
 export interface Field { name: string; type: string; required: boolean; description: string; range: LineRange }
-export interface Schema { name: string; type: string; fields: Field[]; range: LineRange }
+/** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
+export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 export interface Parameter { name: string; in: string; type: string; required: boolean; description: string }
 export interface Response { status: string; description: string; schema?: string }
 export interface ApiOperation {
@@ -86,27 +88,101 @@ function parseSpec(source: string, text: string): { spec: Json; lines: Map<strin
   return { spec, lines: jsonRanges(source, text) }
 }
 
+type Loaded = { source: string; revision: string; spec: Json; lines: Map<string, LineRange> }
+const unescapeKey = (key: string) => key.replaceAll("~1", "/").replaceAll("~0", "~")
+const valueAt = (file: Loaded, pointer: string) =>
+  pointer.split("/").slice(1).map(unescapeKey).reduce<unknown>((value, key) => (value as Json | undefined)?.[key], file.spec)
+
+/** A relative file reference resolved against the file containing it. URLs, absolute paths and paths leaving the project are refused. */
+function referencedFile(from: string, path: string) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith("/")) return undefined
+  const resolved = posix.normalize(posix.join(posix.dirname(from), path))
+  return resolved === ".." || resolved.startsWith("../") ? undefined : resolved
+}
+
 /**
  * Read an OpenAPI 3 document in JSON, or in YAML when the source ends in `.yaml` or `.yml`. Operations keep document
- * order; local `#/components/schemas/<Name>` references resolve to schema names. Other references are reported rather
- * than guessed.
+ * order. Schema references resolve to schema names: `#/components/schemas/<Name>` in the same file, the same pointer in
+ * another project file (`schemas.yaml#/components/schemas/<Name>`), or a whole file that is one schema
+ * (`schemas/Pet.yaml`, named after the file). Paths are relative to the file holding the reference, and each schema
+ * records the file it came from. Two different schemas with one name, and other references, are reported rather than guessed.
  */
 export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
-  const { text, revision } = await read(source)
-  const { spec, lines } = parseSpec(source, text)
+  const files = new Map<string, Loaded>()
+  const failed = new Map<string, string>()
+  const load = async (path: string) => {
+    const { text, revision } = await read(path)
+    const file = { source: path, revision, ...parseSpec(path, text) }
+    files.set(path, file)
+    return file
+  }
+  const root = await load(source)
+  const spec = root.spec
   if (typeof spec.openapi !== "string" || !spec.openapi.startsWith("3."))
     throw new DocsError("DOCS_OPENAPI_INVALID", "Expected an OpenAPI 3 document with an openapi version field.", { source })
-  const at = (pointer: string) => lines.get(pointer) ?? { start: 1, end: 1 }
 
-  function typeOf(schema: Json | undefined, pointer: string): string {
+  // Load every project file the documents refer to, transitively, so resolution below stays synchronous. A file that
+  // cannot be loaded is reported only if a schema reference actually reaches it.
+  const pending = [root]
+  while (pending.length) {
+    const file = pending.pop()!
+    const paths: string[] = []
+    const walk = (value: unknown) => {
+      if (Array.isArray(value)) value.forEach(walk)
+      else if (value && typeof value === "object") for (const [key, item] of Object.entries(value)) {
+        if (key !== "$ref") walk(item)
+        else if (typeof item === "string" && !item.startsWith("#")) {
+          const path = referencedFile(file.source, item.split("#")[0]!)
+          if (path) paths.push(path)
+        }
+      }
+    }
+    walk(file.spec)
+    for (const path of paths) if (!files.has(path) && !failed.has(path)) {
+      try { pending.push(await load(path)) } catch (error) { failed.set(path, (error as Error).message) }
+    }
+  }
+
+  const named = new Map<string, { file: Loaded; pointer: string }>()
+  const order: string[] = []
+  const register = (name: string, file: Loaded, pointer: string, at: { source: string; line: number }) => {
+    const existing = named.get(name)
+    if (!existing) { named.set(name, { file, pointer }); order.push(name) }
+    else if (existing.file !== file || existing.pointer !== pointer)
+      throw new DocsError("DOCS_OPENAPI_REF", `Two different schemas are named ${name}: ${existing.file.source}#${existing.pointer} `
+        + `and ${file.source}#${pointer}.`, at)
+    return name
+  }
+  for (const name of Object.keys(spec.components?.schemas ?? {}))
+    register(name, root, `/components/schemas/${escapeKey(name)}`, { source, line: 1 })
+  const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
+  const at = (pointer: string) => rangeIn(root, pointer)
+
+  function typeOf(schema: Json | undefined, pointer: string, file = root): string {
     if (!schema) return "unknown"
     if (typeof schema.$ref === "string") {
-      const match = /^#\/components\/schemas\/([^/]+)$/.exec(schema.$ref)
-      if (!match) throw new DocsError("DOCS_OPENAPI_REF", `Only local schema references are supported, not ${schema.$ref}.`, { source, line: at(pointer).start })
-      if (!spec.components?.schemas?.[match[1]!]) throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${schema.$ref}.`, { source, line: at(pointer).start })
-      return match[1]!
+      const ref = schema.$ref
+      const location = { source: file.source, line: rangeIn(file, pointer).start }
+      const hash = ref.indexOf("#")
+      const path = hash === -1 ? ref : ref.slice(0, hash)
+      const fragment = hash === -1 ? "" : ref.slice(hash + 1)
+      let target = file
+      if (path) {
+        const resolved = referencedFile(file.source, path)
+        if (!resolved) throw new DocsError("DOCS_OPENAPI_REF", `Only references to files inside the project are supported, not ${ref}.`, location)
+        const loaded = files.get(resolved)
+        if (!loaded) throw new DocsError("DOCS_OPENAPI_REF", `Cannot read ${resolved} for ${ref}: ${failed.get(resolved)}`, location)
+        target = loaded
+      }
+      const match = /^\/components\/schemas\/([^/]+)$/.exec(fragment)
+      if (!match && (fragment || !path))
+        throw new DocsError("DOCS_OPENAPI_REF", `Only schema references (#/components/schemas/<Name>, or a whole file) are supported, not ${ref}.`, location)
+      const value = valueAt(target, fragment)
+      if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
+      const name = match ? unescapeKey(match[1]!) : posix.basename(target.source).replace(/\.(?:json|ya?ml)$/i, "")
+      return register(name, target, fragment, location)
     }
-    if (schema.type === "array") return `${typeOf(schema.items, `${pointer}/items`)}[]`
+    if (schema.type === "array") return `${typeOf(schema.items, `${pointer}/items`, file)}[]`
     return typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
   }
 
@@ -137,15 +213,19 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       })
     }
   }
-  const schemas = Object.entries<Json>(spec.components?.schemas ?? {}).map(([name, schema]): Schema => {
+  // Fields can reach schemas in further files, which join the end of `order` and are read in turn.
+  const schemas: Schema[] = []
+  for (let index = 0; index < order.length; index++) {
+    const name = order[index]!
+    const { file, pointer } = named.get(name)!
+    const schema = valueAt(file, pointer) as Json
     const required = new Set<string>(schema.required ?? [])
-    const pointer = `/components/schemas/${escapeKey(name)}`
-    return { name, type: typeOf({ ...schema, $ref: undefined }, pointer), range: at(pointer),
-      fields: Object.entries<Json>(schema.properties ?? {}).map(([field, property]) => ({
-        name: field, type: typeOf(property, `${pointer}/properties/${escapeKey(field)}`), required: required.has(field),
-        description: property.description ?? "", range: at(`${pointer}/properties/${escapeKey(field)}`) })) }
-  })
-  return { source, revision, title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
+    schemas.push({ name, source: file.source, revision: file.revision, type: typeOf({ ...schema, $ref: undefined }, pointer, file),
+      range: rangeIn(file, pointer), fields: Object.entries<Json>(schema.properties ?? {}).map(([field, property]) => ({
+        name: field, type: typeOf(property, `${pointer}/properties/${escapeKey(field)}`, file), required: required.has(field),
+        description: property.description ?? "", range: rangeIn(file, `${pointer}/properties/${escapeKey(field)}`) })) })
+  }
+  return { source, revision: root.revision, title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
 }
 
 /** Schema names an operation refers to, without array markers. */
@@ -155,8 +235,8 @@ export const schemasOf = (operation: ApiOperation) => [...new Set([operation.req
 /** Entities for one operation and the schemas it uses. IDs: api:<scope>/<operationId>, schema:<scope>/<Name>, field:<scope>/<Name>#<field>. */
 export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { scope: string; context?: Context }) {
   const context = options.context ?? {}
-  const at = (range: LineRange, symbol: string): Provenance =>
-    ({ source: spec.source, revision: spec.revision, symbol, range, extractor, evidence: "extracted" })
+  const at = (range: LineRange, symbol: string, file: { source: string; revision: string } = spec): Provenance =>
+    ({ source: file.source, revision: file.revision, symbol, range, extractor, evidence: "extracted" })
   const schemaId = (name: string) => `schema:${options.scope}/${name}`
   const known = new Map(spec.schemas.map(schema => [schema.name, schema]))
   const used = schemasOf(operation).filter(name => known.has(name))
@@ -173,13 +253,13 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
   }]
   for (const name of used) {
     const schema = known.get(name)!
-    entities.push({ id: schemaId(name), type: "schema", context, provenance: [at(schema.range, name)],
+    entities.push({ id: schemaId(name), type: "schema", context, provenance: [at(schema.range, name, schema)],
       data: { name, type: schema.type, required: schema.fields.filter(field => field.required).map(field => field.name) },
       relations: schema.fields.map((field, order) => ({ type: "contains" as const, target: `field:${options.scope}/${name}#${field.name}`,
         evidence: "extracted" as const, order })) })
     for (const { range: fieldRange, ...field } of schema.fields)
       entities.push({ id: `field:${options.scope}/${name}#${field.name}`, type: "field", context, data: field,
-        provenance: [at(fieldRange, `${name}.${field.name}`)] })
+        provenance: [at(fieldRange, `${name}.${field.name}`, schema)] })
   }
   return { id, schemas: used.map(schemaId), entities }
 }

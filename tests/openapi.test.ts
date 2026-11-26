@@ -48,6 +48,44 @@ test("a YAML document extracts the same facts as its JSON form, with line ranges
   assert.match(lines[fromYaml.operations[0]!.range.start - 1]!, /^\s*get:$/)
 })
 
+test("schemas can live in other project files, resolved relative to the file that refers to them", async () => {
+  files.set("split/api.yaml", [
+    "openapi: 3.1.0", "info:", "  title: Pets", "  version: 1.0.0", "paths:", "  /pets/{id}:", "    get:",
+    "      operationId: getPet", "      responses:", "        \"200\":", "          description: The pet.", "          content:",
+    "            application/json:", "              schema:", "                $ref: ./shared.yaml#/components/schemas/Pet",
+    "    put:", "      operationId: putPet", "      requestBody:", "        content:", "          application/json:",
+    "            schema:", "              $ref: models/Tag.yaml", "      responses:", "        \"204\":", "          description: Saved.", ""].join("\n"))
+  files.set("split/shared.yaml", ["components:", "  schemas:", "    Pet:", "      type: object", "      required: [name]", "      properties:",
+    "        name:", "          type: string", "          description: The name.", "        tags:", "          type: array",
+    "          items:", "            $ref: models/Tag.yaml", ""].join("\n"))
+  files.set("split/models/Tag.yaml", ["type: object", "properties:", "  label:", "    type: string", "    description: Shown on the pet.", ""].join("\n"))
+  const api = await extractOpenApi(read, "split/api.yaml")
+  assert.deepEqual(api.operations.map(operation => [operation.operationId, operation.requestBody?.schema ?? null, operation.responses[0]!.schema ?? null]),
+    [["getPet", null, "Pet"], ["putPet", "Tag", null]])
+  assert.deepEqual(api.schemas.map(schema => [schema.name, schema.source, schema.range.start, schema.fields.map(field => `${field.name}:${field.type}`)]),
+    [["Pet", "split/shared.yaml", 3, ["name:string", "tags:Tag[]"]], ["Tag", "split/models/Tag.yaml", 1, ["label:string"]]])
+  const { entities } = apiEntities(api, api.operations[0]!, { scope: "pets" })
+  const pet = entities.find(entity => entity.id === "schema:pets/Pet")!
+  assert.deepEqual([pet.provenance[0]!.source, pet.provenance[0]!.revision], ["split/shared.yaml", digest(files.get("split/shared.yaml")!)])
+  assert.equal(entities.find(entity => entity.id === "field:pets/Pet#name")!.provenance[0]!.range!.start, 7)
+
+  const failures: [string, string, number][] = [
+    ["https://example.com/pet.yaml", "split/api.yaml", 14],
+    ["../../outside.yaml", "split/api.yaml", 14],
+    ["./missing.yaml#/components/schemas/Pet", "split/api.yaml", 14],
+    ["./shared.yaml#/definitions/Pet", "split/api.yaml", 14],
+    ["./shared.yaml#/components/schemas/Cat", "split/api.yaml", 14],
+  ]
+  for (const [ref, at, line] of failures) {
+    files.set("split/bad.yaml", files.get("split/api.yaml")!.replace("./shared.yaml#/components/schemas/Pet", ref))
+    await assert.rejects(extractOpenApi(read, "split/bad.yaml"), (error: unknown) => error instanceof DocsError
+      && error.code === "DOCS_OPENAPI_REF" && error.location.source === at.replace("api", "bad") && error.location.line === line, ref)
+  }
+  files.set("split/models/Pet.yaml", "type: object\n")
+  files.set("split/bad.yaml", files.get("split/api.yaml")!.replace("models/Tag.yaml", "models/Pet.yaml"))
+  await assert.rejects(extractOpenApi(read, "split/bad.yaml"), /Two different schemas are named Pet/)
+})
+
 test("entities link operations to the schemas they require or return, and schemas to ordered fields", async () => {
   const api = await extractOpenApi(read, spec)
   const { entities } = apiEntities(api, api.operations[2]!, { scope: "reference" })
