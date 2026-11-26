@@ -271,10 +271,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
   options: Omit<OutputOptions, "snapshot"> = {}) {
-  const revision = digest(JSON.stringify([snapshot.revision, documents]))
+  let revision = ""
   let webCache: "hit" | "miss" | "off" = "off"
   await withWeb(root, snapshot, documents, async web => {
     webCache = web.cache
+    // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
+    // content: otherwise a changed web adapter with unchanged content would find its revision already published and
+    // keep serving the old pages.
+    revision = digest(JSON.stringify([snapshot.revision, documents, web.identity]))
     await writeOutputs(web.output, documents, revision, web, { ...options, root, snapshot })
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")

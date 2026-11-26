@@ -49,3 +49,24 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     await rm(fixture, { recursive: true, force: true })
   }
 })
+
+test("a build's identity covers what it ships, so a changed adapter style or script is a new revision", async () => {
+  const { buildSite } = await import("@docs-sdk-dev/solid")
+  const source = process.cwd()
+  await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(source, ".docs-sdk/identity-"))
+  try {
+    const cache = { directory: join(root, "cache"), toolchain: "t" }
+    const build = async (css: string) => {
+      const stage = await mkdtemp(join(root, "stage-"))
+      return buildSite(source, stage, css, [], cache)
+    }
+    const first = await build("body { color: red }")
+    const again = await build("body { color: red }")
+    assert.deepEqual([first.cache, again.cache], ["miss", "hit"])
+    assert.equal(again.identity, first.identity, "a cached build of the same inputs has the same identity")
+    assert.notEqual((await build("body { color: blue }")).identity, first.identity, "a different stylesheet is a different build")
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

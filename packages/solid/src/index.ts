@@ -141,5 +141,8 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const style = `/assets/docs-${hash}.css`
   await writeFile(join(output, style), styles)
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style] }, examples: built, cache: status }
+  // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
+  // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
+  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.js"))), manifest, hash]))
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style] }, examples: built, cache: status, identity }
 }
