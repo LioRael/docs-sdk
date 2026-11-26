@@ -159,6 +159,15 @@ try {
   const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
   assert.equal(run(join(headless, "node_modules/.bin/docs"), ["guide"], headless), shipped, "docs guide prints the shipped llms.txt")
   assert.match(shipped, /docs\.search/)
+  // Without the Web adapter, building says what to install instead of failing on a missing module.
+  await mkdir(join(headless, "content"), { recursive: true })
+  await writeFile(join(headless, "content/project.ts"), "export const collections = () => ({})\n"
+    + "export const pages = [{ scope: \"guide\", id: \"start\", title: \"Start\", file: \"content/start.md\" }]\n")
+  await writeFile(join(headless, "content/start.md"), "Start here.\n")
+  const unbuildable = spawnSync(join(headless, "node_modules/.bin/docs"), ["build"], { cwd: headless, encoding: "utf8" })
+  assert.equal(unbuildable.status, 1, unbuildable.stdout)
+  assert.deepEqual(JSON.parse(unbuildable.stderr).diagnostics.map((item: { code: string; message: string }) => [item.code, item.message]),
+    [["DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/solid to build or validate Web output."]])
   const contracts = docs(headless, "operations") as { id: string; effect: string }[]
   assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
   const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
@@ -178,7 +187,7 @@ try {
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, OpenAPI, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter and the agent guide.")
+  console.log("Packed Core, TypeScript, OpenAPI, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide and the missing Web adapter error.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }
