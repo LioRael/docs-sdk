@@ -27,6 +27,8 @@ export interface ApiOperation {
   summary: string
   description: string
   deprecated?: true
+  /** The operation's tags, in spec order; absent when it has none. */
+  tags?: string[]
   /**
    * How to authenticate, when the spec says: any one of the alternatives, each needing all of its schemes. An empty
    * list means the operation needs none. Absent when neither the operation nor the document declares `security`.
@@ -321,6 +323,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       operations.push({
         operationId: operation.operationId, method: method.toUpperCase(), path,
         summary: operation.summary ?? "", description: operation.description ?? "", ...deprecated(operation),
+        ...Array.isArray(operation.tags) && operation.tags.length ? { tags: operation.tags.map(String) } : {},
         ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`) }
           : "security" in spec ? { security: securityOf(spec.security, "/security") } : {}),
         parameters: parameters.map(({ value, pointer, file }) => ({
@@ -491,6 +494,15 @@ const template = defineTemplate<Page>({
  */
 export function apiReference(options: { id: string; scope: string; spec: string; source?: string; templateConfig?: string;
   context?: Context;
+  /**
+   * Only the operations with any of these tags. Declaring one collection per tag, each with its own scope, gives each
+   * tag its own navigation group. Every tag listed must match an operation.
+   */
+  tags?: readonly string[];
+  /** With `tags`, also the operations that have no tags, so a group such as "Other" can hold them. */
+  untagged?: boolean;
+  /** The scope of entity IDs (api:, schema:, field:), when collections of one spec share them; defaults to `scope`. */
+  entityScope?: string;
   /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
   text?: Record<string, Partial<ApiText>> }, read: ReadSource) {
   // Pages are written in the language of the collection's context; check overrides when the project loads.
@@ -499,11 +511,16 @@ export function apiReference(options: { id: string; scope: string; spec: string;
     id: options.id, scope: options.scope, template, templateConfig: options.templateConfig, source: options.source ?? options.spec,
     async load() {
       const spec = await extractOpenApi(read, options.spec)
-      return spec.operations.map(operation => {
-        const extracted = apiEntities(spec, operation, { scope: options.scope, context: options.context })
+      const wanted = options.tags && new Set(options.tags)
+      for (const tag of wanted ?? []) if (!spec.operations.some(operation => operation.tags?.includes(tag)))
+        throw new DocsError("DOCS_OPENAPI_INVALID", `No operation in ${options.spec} has the tag ${tag}.`, { source: options.spec, field: "tags" })
+      const operations = wanted ? spec.operations.filter(operation => operation.tags?.some(tag => wanted.has(tag))
+        || options.untagged && !operation.tags) : spec.operations
+      return operations.map(operation => {
+        const extracted = apiEntities(spec, operation, { scope: options.entityScope ?? options.scope, context: options.context })
         return { id: kebab(operation.operationId), title: operation.summary || operation.operationId, source: options.spec,
           ...(options.context && Object.keys(options.context).length ? { dimensions: options.context } : {}),
-          data: { spec, operation, scope: options.scope, api: extracted.id, schemas: extracted.schemas, text }, entities: extracted.entities }
+          data: { spec, operation, scope: options.entityScope ?? options.scope, api: extracted.id, schemas: extracted.schemas, text }, entities: extracted.entities }
       })
     },
   })
