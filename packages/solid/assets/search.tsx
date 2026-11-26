@@ -3,6 +3,7 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogBackdrop, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
 import { render } from "@solidjs/web"
 import { createSignal, For } from "solid-js"
+import { fill, readClientLabels } from "./labels.ts"
 
 let searcher: Promise<ReturnType<typeof createSearch>> | undefined
 const load = () => searcher ??= fetch("/search.json")
@@ -13,6 +14,7 @@ const load = () => searcher ??= fetch("/search.json")
   .then(createSearch)
 
 function Search(props: { context: Record<string, string>; initiallyOpen: boolean }) {
+  const labels = readClientLabels()
   const [open, setOpen] = createSignal(props.initiallyOpen)
   const [results, setResults] = createSignal<SearchResult[]>([])
   const [failed, setFailed] = createSignal(false)
@@ -34,20 +36,20 @@ function Search(props: { context: Record<string, string>; initiallyOpen: boolean
   return (
     <Dialog open={open()} onOpenChange={next => setOpen(next)}>
       <DialogTrigger shortcut="mod+k">
-        Search
+        {labels.search}
         <DialogShortcut />
       </DialogTrigger>
       <DialogBackdrop />
       <DialogContent>
-        <DialogTitle>Documentation search</DialogTitle>
+        <DialogTitle>{labels.searchTitle}</DialogTitle>
         <Command filter={false} onQueryChange={query} onAction={route => {
           setOpen(false)
           location.assign(route)
         }}>
-          <CommandInput aria-label="Search query" placeholder="Search this edition…" />
+          <CommandInput aria-label={labels.searchQuery} placeholder={labels.searchPlaceholder} />
           <CommandEmpty>
-            {state => failed() ? "Search is unavailable. Close and try again."
-              : state.query.trim() ? `No sections match “${state.query}”.` : "Type a question or a name."}
+            {state => failed() ? labels.searchFailed
+              : state.query.trim() ? fill(labels.searchNoResults, { query: state.query }) : labels.searchHint}
           </CommandEmpty>
           <CommandList>
             <For each={results()}>

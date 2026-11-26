@@ -25,6 +25,8 @@ test("public/ is copied byte for byte, checked against generated output, and att
     assert.deepEqual(await readFile(resolve(root, "dist/site/images/logo.png")), image, "binary bytes survive")
     const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
     assert.equal(manifest.snapshot.roles["public/images/logo.png"], "projection")
+    await assert.rejects(publish(root, snapshot, documents, { site: { labels: { fr: { onThisPag: "x" } } } }),
+      { code: "DOCS_SITE_INVALID", message: /site\.labels\.fr\.onThisPag is not a label/ }, "label mistakes are site configuration errors")
 
     assert.throws(() => checkSite(documents, definition.redirects, ["public/images/missing.png"]),
       { code: "DOCS_LINK_BROKEN", message: /\/images\/logo\.png is not a file in public\// })

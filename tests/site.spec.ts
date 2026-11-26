@@ -109,10 +109,14 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
 })
 
-test("search on a French page returns only French editions", async ({ page }) => {
+test("search on a French page speaks French and returns only French editions", async ({ page }) => {
   await openSite(page, "", "/components/edition/locale=fr/version=v1/disclosure/")
-  await page.getByRole("button", { name: /^Search/ }).click()
-  await page.getByRole("combobox", { name: "Search query" }).fill("propriétés divulgation")
+  await expect(page.getByRole("link", { name: "Aller au contenu" })).toBeAttached()
+  await expect(page.getByRole("navigation", { name: "Sur cette page" })).toBeVisible()
+  await page.getByRole("button", { name: /^Rechercher/ }).click()
+  await expect(page.getByRole("dialog", { name: "Recherche dans la documentation" })).toBeVisible()
+  await expect(page.getByText("Saisissez une question ou un nom.")).toBeVisible()
+  await page.getByRole("combobox", { name: "Requête de recherche" }).fill("propriétés divulgation")
   const options = page.getByRole("option")
   await expect(options.first()).toBeVisible()
   const titles = await options.allTextContents()
