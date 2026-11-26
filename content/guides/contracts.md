@@ -40,4 +40,4 @@ A translated edition names the edition it translates and the revision it was mad
   translation: { from: { locale: "en" }, revision: "71b13f94…" }, data: { … } }
 ```
 
-`from` lists only the dimensions that differ. The revision is the source page's `authored` value, which `docs entity` shows. It covers the text people wrote and leaves out what is generated from code, so regenerated reference tables do not mark translations stale. When someone edits the English prose, `translation-current` warns on the French edition and gives the revision to set once the translation has been reviewed.
+`from` lists only the dimensions that differ. The revision is the source page's `authored` value, which `docs entity` shows. It covers the text people wrote and leaves out what is generated from code, so regenerated reference tables do not mark translations stale. When someone edits the English prose, `translation-current` warns on the French edition and gives the revision to set once the translation is reviewed.

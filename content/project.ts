@@ -61,7 +61,7 @@ export const pages = [
     description: "Answer agents from the documentation's structure: search, sections, traced facts, MCP and the agent guide.",
     file: "content/guides/agents.md" },
   { scope: "guide", id: "search", title: "Search",
-    description: "How site search and agent search rank sections, and how a retrieval evaluation checks them on every build.",
+    description: "Site search and agent search rank sections; a retrieval evaluation checks them on every build.",
     file: "content/guides/search.md" },
   { scope: "guide", id: "impact", title: "Impact",
     description: "See which pages, editions, sections and facts an edit affects before publishing, locally or in a pull request.",
@@ -69,6 +69,15 @@ export const pages = [
   { scope: "guide", id: "contracts", title: "Contracts",
     description: "Checkable promises about the documentation: complete reference pages, written descriptions and current translations.",
     file: "content/guides/contracts.md" },
+  { scope: "guide", id: "component-reference", title: "Solid reference pages",
+    description: "Generate reference pages from Solid source files: input tables, live previews, examples, editions and a shared section order.",
+    file: "content/guides/component-reference.md" },
+  { scope: "guide", id: "api-reference", title: "API reference",
+    description: "Generate one page per OpenAPI operation, with field tables, tag groups and schemas shared across files.",
+    file: "content/guides/api-reference.md" },
+  { scope: "guide", id: "migrate-from-fumadocs", title: "Migrate from Fumadocs",
+    description: "Plan a Fumadocs site's move, see what needs attention, then write the pages and redirects.",
+    file: "content/guides/migrate-from-fumadocs.md" },
 ]
 
 // URLs that moved. Each gets a static redirect page; `docs impact` lists old URLs that would otherwise break.
