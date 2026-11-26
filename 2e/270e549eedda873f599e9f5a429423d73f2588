@@ -1,0 +1,27 @@
+packages/solid/README.md
+  s_cd3d73251b851c::t_bdd10dc5523e15 5
+packages/solid/src/component-reference.ts
+  s_cd3d73251b851c::t_ceb3bc2a27fb6d 21-30
+packages/typescript/README.md
+  s_cd3d73251b851c::t_6e052d8b4c087e 12
+packages/typescript/src/index.ts
+  s_cd3d73251b851c::t_c72352ade1b8ef 8-12,86-90,92-94
+tests/typescript.test.ts
+  s_cd3d73251b851c::t_2618a17ae914fa 5,47-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2e270e549eedda873f599e9f5a429423d73f2588",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
