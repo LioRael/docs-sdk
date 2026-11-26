@@ -1,13 +1,13 @@
 import { buildSemanticIndex, DocsError } from "@docs-sdk-dev/core"
-import { analyzeImpact, buildSourceIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { impact } from "./impact.js"
 import { capture, digest, loadProject, project } from "./project.js"
 
 /**
  * Check documentation contracts against the current project, without building the site. With `changed`, only the
- * entities that changed files reach are checked: those the last build knew (from its impact report) and those the
- * current sources define (so a newly added prop is included). A conservative impact report widens the check to
- * everything rather than guessing.
+ * entities whose facts changed since the last build are checked, from the semantic impact report (so a newly added
+ * prop is included), plus the translations of documents it reaches. If impact cannot compare facts, every entity is
+ * checked rather than guessed at.
  */
 export async function check(root: string, options: { changed?: boolean } = {}) {
   const snapshot = await capture(root)
@@ -20,17 +20,14 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
   let only: Set<string> | undefined
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = { mode: "all" }
   if (options.changed) {
+    // The project compiled above, so impact compares facts; it only falls back to file attribution if the sources
+    // change in between, and then every entity is checked rather than guessed at.
     const previous = await impact(root)
-    if (previous.coverage !== "complete") scope = { mode: "all", reason: "Impact coverage is conservative, so every entity is checked." }
-    else if (previous.mode === "semantic") {
+    if (previous.mode !== "semantic") scope = { mode: "all", reason: "Impact could not compare facts, so every entity is checked." }
+    else {
       // The semantic diff already compares the current sources with the build, including facts that are new.
       only = new Set([...previous.documents.map(document => document.variant),
         ...Object.values(previous.entities).flat().map(entity => entity.variant)])
-      scope = { mode: "changed", changes: previous.changes.length, entities: only.size }
-    } else {
-      const current = await analyzeImpact({ changes: previous.changes, sources: buildSourceIndex(index), semantic: reader })
-      only = new Set([previous, current].flatMap(report => [...report.documents.map(document => document.variant),
-        ...Object.values(report.entities).flat()]))
       scope = { mode: "changed", changes: previous.changes.length, entities: only.size }
     }
   }
