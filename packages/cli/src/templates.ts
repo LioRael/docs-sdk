@@ -79,7 +79,7 @@ export async function plan(root: string, request: Request) {
     })
     await withWeb(root, snapshot, after, async web => {
       await writeOutputs(web.output, after, digest(candidate), web,
-        { snapshot, contracts: definition.contracts, site: definition.site, redirects: definition.redirects })
+        { root, snapshot, contracts: definition.contracts, site: definition.site, redirects: definition.redirects })
     })
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
