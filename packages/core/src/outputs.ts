@@ -58,7 +58,7 @@ export function resolveRedirects(redirects: readonly Redirect[], routes: Iterabl
     if (typeof to !== "string") invalid(index, `Redirect from ${path} needs a target.`)
     if (/^https?:\/\//.test(to)) {
       try { new URL(to) } catch { invalid(index, `Redirect target ${to} is not a valid URL.`) }
-    } else if (!published.has(to.split("#")[0]!))
+    } else if (!published.has(to.split(/[?#]/, 1)[0]!))
       invalid(index, `Redirect from ${path} points at ${to}, which this build does not publish. Use a page route such as /guide/getting-started/.`)
     return { from: path, to }
   })
@@ -101,6 +101,9 @@ export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">,
 
 export interface BrokenLink { url: string; document: string; source: string; line?: number; reason: "page" | "file" | "fragment" }
 
+/** Decode a URL part, or undefined when its percent-escapes are malformed (such a link cannot resolve to anything). */
+const decode = (text: string, whole: (text: string) => string) => { try { return whole(text) } catch { return undefined } }
+
 /** Every anchor a page has: its section IDs and the headings inside them. */
 export const pageAnchors = (document: Document) =>
   [...document.sections.map(section => section.id), ...document.sections.flatMap(section => section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => heading.id)))]
@@ -135,11 +138,14 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
   for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts) {
     for (const link of artifact.links ?? []) {
       const hash = link.url.indexOf("#")
-      const fragment = hash === -1 ? "" : decodeURIComponent(link.url.slice(hash + 1))
-      let path = decodeURI(link.url.split(/[?#]/, 1)[0]!) || document.route
+      const fragment = hash === -1 ? "" : decode(link.url.slice(hash + 1), decodeURIComponent)
+      const decoded = decode(link.url.split(/[?#]/, 1)[0]!, decodeURI)
+      let path = decoded === "" ? document.route : decoded ?? ""
       const last = path.slice(path.lastIndexOf("/") + 1)
       let reason: BrokenLink["reason"] | undefined
-      if (path.endsWith("/") || !last.includes(".")) {
+      if (decoded === undefined) reason = "page"
+      else if (fragment === undefined) reason = "fragment"
+      else if (path.endsWith("/") || !last.includes(".")) {
         if (!path.endsWith("/")) path += "/"
         if (!pages.has(path)) reason = "page"
         else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment)) reason = "fragment"

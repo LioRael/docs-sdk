@@ -11,7 +11,9 @@ test("redirects normalize to route form and sort; targets may carry a fragment o
   assert.deepEqual(resolveRedirects([
     { from: "/start", to: "/guide/getting-started/#install" },
     { from: "/a/old/", to: "https://example.com/docs" },
-  ], routes), [{ from: "/a/old/", to: "https://example.com/docs" }, { from: "/start/", to: "/guide/getting-started/#install" }])
+    { from: "/q", to: "/components/disclosure/?tab=props" },
+  ], routes), [{ from: "/a/old/", to: "https://example.com/docs" }, { from: "/q/", to: "/components/disclosure/?tab=props" },
+    { from: "/start/", to: "/guide/getting-started/#install" }])
 })
 
 test("a redirect may not hide a page, repeat, escape the site or point at a missing route", () => {
@@ -115,4 +117,11 @@ test("with the published static files, an image link must name one of them or a 
       { url: "/download.zip", line: 4 }] }] }] } as unknown as Document
   assert.deepEqual(brokenLinks([doc], [], new Set(["/logo.png"])).map(link => [link.url, link.reason, link.line]), [["/missing.png", "file", 2]])
   assert.deepEqual(brokenLinks([doc]), [], "without the file list, images are the host's")
+})
+
+test("a link with malformed percent-escapes is reported, not thrown", () => {
+  const doc = { key: "/a/", route: "/a/", title: "A", identity: { scope: "s", id: "a", dimensions: {} }, mode: "markdown", provenance: [], omitted: [],
+    sections: [{ id: "body", artifacts: [{ markdown: "", html: "", provenance: [{ source: "content/a.md" }],
+      links: [{ url: "/b/%zz", line: 1 }, { url: "/a/#%E0%A4%A", line: 2 }, { url: "/a/%62ody/", line: 3 }] }] }] } as unknown as Document
+  assert.deepEqual(brokenLinks([doc]).map(link => [link.url, link.reason]), [["/b/%zz", "page"], ["/a/#%E0%A4%A", "fragment"], ["/a/%62ody/", "page"]])
 })
