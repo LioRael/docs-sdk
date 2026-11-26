@@ -1,0 +1,31 @@
+README.md
+  s_cd3d73251b851c::t_27739021570b6a 178
+content/evals/retrieval.json
+  s_cd3d73251b851c::t_337ae2f4b4ca00 214-237
+content/guides/api-reference.md
+  s_cd3d73251b851c::t_d1d9b3b50adae1 1-30
+content/guides/component-reference.md
+  s_cd3d73251b851c::t_050a27938c2e20 1-32
+content/guides/contracts.md
+  s_cd3d73251b851c::t_382a743e7babd7 43
+content/guides/migrate-from-fumadocs.md
+  s_cd3d73251b851c::t_84275328426a8e 1-25
+content/project.ts
+  s_cd3d73251b851c::t_8b504a0c4dfb12 64,72-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "adc23d5411a4140488fbe198df75cc1b021f7a22",
+  "prompts": {},
+  "sessions": {
+    "s_cd3d73251b851c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d0d640-187f-4951-a4ce-d7609a27879c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
