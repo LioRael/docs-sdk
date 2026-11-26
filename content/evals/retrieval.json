@@ -187,6 +187,30 @@
         "section": "section:guide/search#body",
         "source": "content/guides/search.md"
       }
+    },
+    {
+      "id": "impact-pull-request",
+      "question": "How can a pull request job list the pages a change affects compared with the base branch?",
+      "expect": {
+        "section": "section:guide/impact#body",
+        "source": "content/guides/impact.md"
+      }
+    },
+    {
+      "id": "contracts-waive",
+      "question": "How do I waive a contract for one internal component?",
+      "expect": {
+        "section": "section:guide/contracts#body",
+        "source": "content/guides/contracts.md"
+      }
+    },
+    {
+      "id": "contracts-stale-translation",
+      "question": "How does the build warn that a French translation is out of date?",
+      "expect": {
+        "section": "section:guide/contracts#body",
+        "source": "content/guides/contracts.md"
+      }
     }
   ]
 }
