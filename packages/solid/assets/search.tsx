@@ -6,7 +6,8 @@ import { createSignal, For } from "solid-js"
 import { fill, readClientLabels } from "./labels.ts"
 
 let searcher: Promise<ReturnType<typeof createSearch>> | undefined
-const load = () => searcher ??= fetch("/search.json")
+let indexPath = "/search.json"
+const load = () => searcher ??= fetch(indexPath)
   .then(response => {
     if (!response.ok) throw new Error(`search.json: ${response.status}`)
     return response.json()
@@ -69,6 +70,7 @@ function Search(props: { context: Record<string, string>; initiallyOpen: boolean
 
 export function mountSearch(container: HTMLElement, initiallyOpen = true) {
   const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
+  indexPath = container.dataset.docsSearchIndex ?? "/search.json"
   // Pages without a locale edition, such as guides, still have a language; search in it.
   if (!context.locale && document.documentElement.lang) context.locale = document.documentElement.lang
   container.replaceChildren()
