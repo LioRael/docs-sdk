@@ -28,6 +28,7 @@
   "dependencies": {
     "@docs-sdk-dev/core": "0.0.1",
     "@docs-sdk-dev/typescript": "0.0.1",
+    "@pierre/highlights": "0.5.2",
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.3",
     "@ui-sdk/core": "0.1.0-beta.16",

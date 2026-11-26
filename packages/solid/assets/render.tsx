@@ -1,6 +1,7 @@
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
 import { createNavigation, editSource, localeAlternates, pageOutline, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, labelsFor } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
@@ -120,7 +121,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
               {section.artifacts.map(artifact => <>
-                <div class="prose" innerHTML={scrollableTables(artifact.html, labels.table)}></div>
+                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html), labels.table)}></div>
                 {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}></div>}
               </>)}
             </section>)}
