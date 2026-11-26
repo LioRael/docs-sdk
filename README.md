@@ -67,7 +67,7 @@ Export `site = { title: "Acme Docs", url: "https://docs.example.com" }` from `co
 
 ## Navigation on phones
 
-The navigation is in every page's HTML, open, so it is there without JavaScript. With JavaScript, screens 560px wide or narrower show it collapsed behind a Menu toggle (a native `<details>`, so keyboards and screen readers need nothing extra), and the page starts at its content. A one-line inline script marks the page as scripted before it paints, so phones never see the open list flash closed. Wider screens always show the navigation.
+As in Lenso Docs, every page writes its navigation twice: open for wider screens, and inside a closed `<details>` Menu for screens 560px wide or narrower. CSS shows exactly one, so phones start at the page's content and open the navigation with Menu, with or without JavaScript, and screen readers find a single navigation. Large sites keep both copies small, since they list only the current group (see Benchmarks).
 
 ## Copying code
 

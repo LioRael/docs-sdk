@@ -7,7 +7,8 @@ import { publish } from "../packages/cli/src/web.ts"
 
 /** Links to a group's pages in the page's navigation (the sidebar), not in its pager or content. */
 const links = (html: string, group: string) => {
-  const sidebar = /<nav class="sidebar"[^]*?<\/nav>/.exec(html)?.[0] ?? ""
+  // The sidebar holds the groups twice (open for wide screens, behind Menu for phones); count one copy.
+  const sidebar = /<div class="nav-desktop">[^]*?<details class="nav-mobile">/.exec(html)?.[0] ?? ""
   return [...sidebar.matchAll(new RegExp(`href="/generated/${group}/page-\\d+/"`, "g"))].length
 }
 

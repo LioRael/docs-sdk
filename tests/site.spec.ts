@@ -225,12 +225,17 @@ test("on a phone the navigation starts collapsed behind Menu; wider screens alwa
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
-  test("on a phone the navigation is open: collapsing it needs the script", async ({ page }) => {
+  test("on a phone the navigation is collapsed behind Menu and opens, with no script at all", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await openSite(page, "", "/reference/update-component/")
     const navigation = page.getByRole("navigation", { name: "Documentation" })
-    await expect(navigation.getByRole("link", { name: "Getting started" })).toBeVisible()
+    const link = navigation.getByRole("link", { name: "Getting started" })
+    await expect(link).toBeHidden()
+    await navigation.getByText("Menu", { exact: true }).click()
+    await expect(link).toBeVisible()
+    await page.setViewportSize({ width: 1024, height: 800 })
     await expect(navigation.getByText("Menu", { exact: true })).toBeHidden()
+    await expect(navigation.getByRole("link", { name: "Getting started" })).toBeVisible()
   })
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
     await openSite(page)
