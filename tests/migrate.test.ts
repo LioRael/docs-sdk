@@ -170,3 +170,29 @@ test("images: site paths must be copied into public/, relative images are errors
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test("meta.json problems are located diagnostics, and pages still migrate", async () => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { join, relative } = await import("node:path")
+  await mkdir(".docs-sdk", { recursive: true })
+  const folder = await mkdtemp(join(process.cwd(), ".docs-sdk/migrate-meta-"))
+  try {
+    await writeFile(join(folder, "meta.json"), JSON.stringify({ pages: ["a", "[GitHub](https://github.com/acme/docs)", "ghost", "guides"] }))
+    await writeFile(join(folder, "a.md"), "---\ntitle: A\n---\n\nFirst.\n")
+    await mkdir(join(folder, "guides"))
+    await writeFile(join(folder, "guides/meta.json"), "{ \"pages\": [")
+    await writeFile(join(folder, "guides/z.md"), "---\ntitle: Z\n---\n\nLast.\n")
+    await writeFile(join(folder, "guides/b.md"), "---\ntitle: B\n---\n\nSecond.\n")
+    const source = relative(process.cwd(), folder)
+    const plan = await migrateFumadocs(process.cwd(), { source })
+    assert.deepEqual(plan.diagnostics.filter(item => item.code.startsWith("MIGRATE_META")).map(item => [item.code, item.severity, item.source]), [
+      ["MIGRATE_META", "error", `${source}/guides/meta.json`],
+      ["MIGRATE_META_LINK", "warning", `${source}/meta.json`],
+      ["MIGRATE_META_UNKNOWN", "warning", `${source}/meta.json`]])
+    assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_META_UNKNOWN")!.message, /lists ghost, which does not exist/)
+    assert.deepEqual(plan.pages.map(page => page.id), ["a", "b", "z"], "a folder whose meta.json cannot be read lists its pages alphabetically")
+    assert.equal(plan.summary.ready, 3, "a broken meta.json is the folder's problem, not its pages'")
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+})
