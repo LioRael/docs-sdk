@@ -65,7 +65,9 @@ type ProjectDefinition = {
    */
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>;
     /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
-    editUrl?: string };
+    editUrl?: string;
+    /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
+    image?: string };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
 }
