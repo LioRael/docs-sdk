@@ -66,7 +66,7 @@ export const operations = [
       const snapshot = await capture(root)
       const definition = await loadProject(root, snapshot)
       const documents = await project(snapshot, definition).compile()
-      checkSite(documents, definition.redirects)
+      checkSite(documents, definition.redirects, [...snapshot.files.keys()].filter(path => path.startsWith("public/")))
       return { valid: true, documents: documents.length }
     },
   }),

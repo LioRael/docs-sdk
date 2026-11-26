@@ -1,0 +1,37 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { checkSite, publish } from "../packages/cli/src/web.ts"
+
+test("public/ is copied byte for byte, checked against generated output, and attributed as projection", async () => {
+  const checkout = process.cwd()
+  await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(checkout, ".docs-sdk/public-"))
+  try {
+    await Promise.all(["content", "site", "package.json", "bun.lock"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    const image = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00, 0xfe, 0x80])
+    await mkdir(resolve(root, "public/images"), { recursive: true })
+    await writeFile(resolve(root, "public/images/logo.png"), image)
+    const guide = resolve(root, "content/guides/getting-started.md")
+    await writeFile(guide, `${await readFile(guide, "utf8")}\n![Logo](/images/logo.png)\n`)
+
+    const snapshot = await capture(root)
+    const definition = await loadProject(root, snapshot)
+    const documents = await project(snapshot, definition).compile()
+    await publish(root, snapshot, documents, { contracts: definition.contracts, site: definition.site, redirects: definition.redirects })
+    assert.deepEqual(await readFile(resolve(root, "dist/site/images/logo.png")), image, "binary bytes survive")
+    const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+    assert.equal(manifest.snapshot.roles["public/images/logo.png"], "projection")
+
+    assert.throws(() => checkSite(documents, definition.redirects, ["public/images/missing.png"]),
+      { code: "DOCS_LINK_BROKEN", message: /\/images\/logo\.png is not a file in public\// })
+    for (const [file, inside] of [["public/manifest.json", /a file the build writes/], ["public/content/x.md", /a directory the build writes/],
+      ["public/guide/getting-started/extra.png", /the page or redirect at \/guide\/getting-started\//]] as const)
+      assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT", message: inside })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

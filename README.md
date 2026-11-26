@@ -65,6 +65,10 @@ Pages and collection entries accept an optional `description`: one or two senten
 
 Export `site = { url: "https://docs.example.com" }` from `content/project.ts` and every build writes `sitemap.xml` with each page's absolute URL. It has no timestamps, so unchanged inputs still produce identical output. An invalid URL fails the build and template plans with `DOCS_SITE_INVALID`. Without `site`, no sitemap is written, since a sitemap needs absolute URLs. This project uses `https://docs-sdk.dev`. The editions of a page that differ only in `locale` list each other as `hreflang` alternates (`xhtml:link`), so search engines send readers to their language's edition. `localeAlternates(documents)` in `@docs-sdk-dev/core/reader` computes them for other renderers. With `site`, each page's head also names its absolute canonical URL and the same alternates as `<link rel="alternate" hreflang>`.
 
+## Static files
+
+Files under `public/` are copied to the site root byte for byte: `public/images/logo.png` is served at `/images/logo.png`. A file that would replace a generated output (`index.html`, `manifest.json`, `_redirects` and the like), sit inside a generated directory (`assets/`, `content/`, `semantic/`), or sit inside a page or redirect path fails the build with `DOCS_PUBLIC_CONFLICT`. Image links in content must name a file in `public/` or a built asset, or the build fails with `DOCS_LINK_BROKEN`. Other file links, such as downloads, are not checked. Static files have the `projection` role, so changing one makes `docs impact` recommend a rebuild.
+
 ## Not found page
 
 Every build writes `404.html`, which Netlify, Cloudflare Pages and GitHub Pages serve for unknown URLs. It uses the site's layout, with navigation and search, so a reader who follows a dead link can still find the page. It has no canonical URL and is not listed in the manifest or sitemap.

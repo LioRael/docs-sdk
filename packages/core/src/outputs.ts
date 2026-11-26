@@ -121,11 +121,12 @@ export function duplicateAnchors(documents: readonly Document[]) {
 /**
  * Site-absolute links that point at nothing the build publishes. A page link (a path ending in `/` or without a file
  * extension) must be a page route or a redirect; a link into the published Markdown (`/content/...`) must name a
- * published file. Other files (images, downloads, `/robots.txt`) belong to the host and are not checked. A fragment on a
+ * published file. With `files` (the static files the build publishes), an image must be one of them or a built asset
+ * under `/assets/`. Other files (downloads, `/robots.txt`) may belong to the host and are not checked. A fragment on a
  * link to a page (or on a same-page `#link`) must name one of its section or heading anchors; fragments through a
  * redirect are not checked, since the redirect may be to another site. Queries are ignored.
  */
-export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = []): BrokenLink[] {
+export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>): BrokenLink[] {
   const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
   const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
   const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
@@ -142,7 +143,8 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
         if (!path.endsWith("/")) path += "/"
         if (!pages.has(path)) reason = "page"
         else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment)) reason = "fragment"
-      } else if (path.startsWith("/content/") && !markdown.has(path)) reason = "file"
+      } else if (path.startsWith("/content/") ? !markdown.has(path)
+        : link.image && files && !files.has(path) && !path.startsWith("/assets/")) reason = "file"
       if (reason) broken.push({ url: link.url, document: document.key, source: artifact.provenance[0]?.source ?? document.key,
         ...(link.line === undefined ? {} : { line: link.line }), reason })
     }

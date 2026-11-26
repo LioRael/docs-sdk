@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
@@ -71,29 +71,51 @@ export function sitemap(url: string, documents: readonly Document[]) {
  * Checks that depend on the whole site rather than one document: redirects against the published routes, and every
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
  */
-export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = []) {
+export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = [], files?: readonly string[]) {
   const redirects = resolveRedirects(declared, documents.map(document => document.route))
+  if (files) checkPublic(files, documents, redirects)
   const [duplicate] = duplicateAnchors(documents)
   if (duplicate) throw new DocsError("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on one page, so links to it `
     + "are ambiguous. Rename the heading.", { source: duplicate.source, document: duplicate.document })
-  const broken = brokenLinks(documents, redirects)
+  const broken = brokenLinks(documents, redirects, files && new Set(files.map(file => file.slice("public".length))))
   if (broken.length) {
     const [first] = broken
     const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
     const problem = first!.reason === "fragment" ? `${first!.url} names a section or heading that page does not have.`
-      : first!.reason === "file" ? `${first!.url} is not a published Markdown file.`
+      : first!.reason === "file" ? first!.url.startsWith("/content/") ? `${first!.url} is not a published Markdown file.`
+        : `${first!.url} is not a file in public/, so the image would not load.`
       : `${first!.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
     throw new DocsError("DOCS_LINK_BROKEN", problem + more, { source: first!.source, line: first!.line, document: first!.document })
   }
   return redirects
 }
 
-export interface OutputOptions { snapshot?: Snapshot; contracts?: ContractConfig; site?: { url: string }; redirects?: readonly Redirect[] }
+/** Top-level outputs the build writes; a public file may not replace them or sit inside a generated directory. */
+const generated = new Set(["index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
+  "llms.txt", "_redirects"])
+const generatedDirectories = ["assets/", "content/", "semantic/"]
+
+/** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
+function checkPublic(files: readonly string[], documents: readonly Document[], redirects: readonly Redirect[]) {
+  const pages = [...documents.map(document => document.route), ...redirects.map(redirect => redirect.from)].map(route => route.slice(1))
+  for (const file of files) {
+    const path = file.slice("public/".length)
+    const conflict = generated.has(path) ? "a file the build writes"
+      : generatedDirectories.find(directory => path.startsWith(directory)) ? "a directory the build writes"
+      : pages.find(page => page && path.startsWith(page)) ? `the page or redirect at /${pages.find(page => page && path.startsWith(page))}` : undefined
+    if (conflict) throw new DocsError("DOCS_PUBLIC_CONFLICT", `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`, { source: file })
+  }
+}
+
+export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig; site?: { url: string }; redirects?: readonly Redirect[] }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
+  { root: projectRoot, snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
-  const redirects = checkSite(documents, declared)
+  // Static files are copied from disk, not the snapshot's text, so binary files stay intact; publish refuses the build
+  // if any input changed meanwhile.
+  const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
+  const redirects = checkSite(documents, declared, publicFiles)
   const root = site ? siteRoot(site.url) : undefined
   if (redirects.length) manifest.redirects = redirects
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
@@ -116,7 +138,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const search = buildSearchIndex(documents)
   const searchText = canonicalJson(search)
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
-  if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, roles: { ...sourceRoles },
+  if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision,
+    roles: { ...sourceRoles, ...Object.fromEntries((publicFiles ?? []).map(file => [file, "projection" as const])) },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
@@ -168,6 +191,11 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   if (site) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   if (redirects.length) await write("_redirects", hostRedirects(redirects))
+  for (const file of publicFiles ?? []) {
+    const target = join(output, file.slice("public/".length))
+    await mkdir(dirname(target), { recursive: true })
+    await copyFile(resolve(projectRoot!, file), target)
+  }
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", ["# Docs SDK", "", ...manifest.documents.map(document =>
     `- [${document.title}](/${document.markdown})`), ""].join("\n"))
@@ -180,7 +208,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
   let webCache: "hit" | "miss" | "off" = "off"
   await withWeb(root, snapshot, documents, async web => {
     webCache = web.cache
-    await writeOutputs(web.output, documents, revision, web, { ...options, snapshot })
+    await writeOutputs(web.output, documents, revision, web, { ...options, root, snapshot })
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
     const versions = join(dist, "revisions")

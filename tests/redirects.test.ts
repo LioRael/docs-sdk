@@ -107,3 +107,12 @@ test("hosts that read _redirects get real 301s for the old URL with and without 
   assert.equal(hostRedirects([{ from: "/a/old/", to: "/a/new/#x" }, { from: "/b/", to: "https://example.com/b" }]),
     "/a/old/ /a/new/#x 301\n/a/old /a/new/#x 301\n/b/ https://example.com/b 301\n/b https://example.com/b 301\n")
 })
+
+test("with the published static files, an image link must name one of them or a built asset", () => {
+  const doc = { key: "/a/", route: "/a/", title: "A", identity: { scope: "s", id: "a", dimensions: {} }, mode: "markdown", provenance: [], omitted: [],
+    sections: [{ id: "body", artifacts: [{ markdown: "", html: "", provenance: [{ source: "content/a.md" }], links: [
+      { url: "/logo.png", image: true, line: 1 }, { url: "/missing.png", image: true, line: 2 }, { url: "/assets/docs-x.css", image: true },
+      { url: "/download.zip", line: 4 }] }] }] } as unknown as Document
+  assert.deepEqual(brokenLinks([doc], [], new Set(["/logo.png"])).map(link => [link.url, link.reason, link.line]), [["/missing.png", "file", 2]])
+  assert.deepEqual(brokenLinks([doc]), [], "without the file list, images are the host's")
+})
