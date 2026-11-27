@@ -5,6 +5,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
+import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
@@ -69,6 +70,22 @@ export const operations = [
     output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"] },
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
+  defineOperation({
+    id: "fragment.preview", version: 1, projectCode: "required", effect: "read", changes: [], idempotent: true,
+    summary: "Preview replacement Markdown for a single-source local fragment and compare compiled project pages.",
+    input: { type: "object", required: ["id", "file", "markdown"], additionalProperties: false,
+      properties: { id: text, context, file: text, markdown: { type: "string" } } },
+    output: { type: "object", required: ["variant", "file", "snapshot", "sourceRevision", "candidateRevision", "changedRoutes"] },
+    run: (input: Parameters<typeof previewFragment>[1], { root }: Host) => previewFragment(root, input),
+  }),
+  defineOperation({
+    id: "fragment.apply", version: 1, projectCode: "required", effect: "write", changes: ["sources"], idempotent: true,
+    summary: "Commit reviewed shared Markdown against its project snapshot and candidate digest.",
+    input: { type: "object", required: ["id", "file", "markdown", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
+      properties: { id: text, context, file: text, markdown: { type: "string" }, expectedSnapshot: text, candidateRevision: text } },
+    output: { type: "object", required: ["status", "sourceApplied"] },
+    run: (input: Parameters<typeof applyFragment>[1], { root }: Host) => applyFragment(root, input),
+  }),
   defineOperation({
     id: "navigation.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Review the discovered page order for a local folder navigation edit.",
