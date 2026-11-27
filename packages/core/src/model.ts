@@ -157,7 +157,7 @@ export interface Document {
 }
 export interface ReadSource {
   /** Byte-capable hosts can also expose an independent copy of the original input on demand. */
-  (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array }>
+  (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>
 }
 
 const docsErrorBrand = Symbol.for("@docs-sdk-dev/core/DocsError")

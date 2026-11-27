@@ -164,3 +164,63 @@ test("smart HTTP synchronizes a named ref and restores its old commit after the 
   assert.equal(await readFile(path, "utf8"), lock)
   assert.notEqual((await updateGitSource(project, "museum", "sync")).commit, first.commit)
 })
+
+test("fresh CLI builds replay a locked upstream OpenAPI file and binary asset with the repository offline", async t => {
+  const { execFile } = await import("node:child_process")
+  const { promisify } = await import("node:util")
+  const { execute } = await import("../packages/cli/src/operations.ts")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/git-provider-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const repo = join(root, "upstream"), project = join(root, "first"), fresh = join(root, "second")
+  await mkdir(repo)
+  const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=Docs", "-c", "user.email=docs@example.test",
+    "-c", "commit.gpgsign=false", ...args], { stdio: "pipe" })
+  git("init", "-q")
+  const spec = await readFile("examples/content/content/sources/sessions.openapi.json")
+  await writeFile(join(repo, "api.json"), spec)
+  await writeFile(join(repo, "logo.bin"), Uint8Array.of(255, 0, 5))
+  git("add", ".")
+  git("commit", "-qm", "first")
+  const commit = git("rev-parse", "HEAD").toString().trim()
+  await mkdir(join(project, "content/pages/guide"), { recursive: true })
+  await writeFile(join(project, "content/pages/guide/intro.md"), "# Sessions\n\nCall POST /session to sign in.")
+  await writeFile(join(project, "package.json"), '{"type":"module"}')
+  await writeFile(join(project, "docs.sources.json"), JSON.stringify({ schemaVersion: 1, sources: {
+    sessions: { repository: "../upstream", ref: "HEAD", providerInputs: true },
+  } }))
+  await writeFile(join(project, "content/project.ts"), `import { extractOpenApi, apiEntities } from "@docs-sdk-dev/openapi"
+    export const collections = () => ({})
+    const spec = "content/sources/sessions/api.json", logo = "content/sources/sessions/logo.bin"
+    export const providers = [{ id: "api", revision: "1", inputs: [spec, logo], async collect(read) {
+      const api = await extractOpenApi(read, spec)
+      return { entities: api.operations.flatMap(op => apiEntities(api, op, { scope: "sessions" }).entities),
+        relations: [{ source: "section:guide/intro#body", target: "api:sessions/signIn", type: "derivedFrom",
+          provenance: [{ source: spec, revision: api.revision, git: (await read(spec)).git }] }],
+        assets: [{ path: "logo.bin", bytes: (await read(logo)).bytes() }] }
+    } }]`)
+  const request = { input: { name: "sessions" }, operation: "sources.sync" }
+  assert.equal((await execute(project, request)).status, "ok")
+  await cp(project, fresh, { recursive: true, filter: path => path !== join(project, ".docs-sdk") })
+  await writeFile(join(repo, "api.json"), spec.toString().replace("signIn", "otherOperation"))
+  git("commit", "-qam", "updated")
+  assert.equal((await execute(fresh, { ...request, operation: "sources.restore" })).status, "ok")
+  await rename(repo, join(root, "offline"))
+  async function build(dir: string) {
+    const { stdout } = await promisify(execFile)(process.execPath, [join(process.cwd(), "packages/cli/dist/cli.js"), "build", "--root", dir])
+    const report = JSON.parse(stdout)
+    const site = join(dir, "dist/site")
+    const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
+    assert.deepEqual(manifest.providers[0].inputs[0], { source: "content/sources/sessions/api.json", revision: digest(spec),
+      git: { source: "sessions", commit, path: "api.json", ownership: "upstream" } })
+    assert.deepEqual([...await readFile(join(site, "logo.bin"))], [255, 0, 5])
+    const entity = await execute(dir, { operation: "semantic.entity", input: { id: "api:sessions/signIn" } })
+    assert.match(JSON.stringify(entity.result), /signIn/)
+    return [manifest.snapshot.revision, report.buildRevision, report.inventoryRevision]
+  }
+  assert.deepEqual(await build(fresh), await build(project))
+  await mkdir(join(fresh, "content/sources/sessions"), { recursive: true })
+  await writeFile(join(fresh, "content/sources/sessions/api.json"), "local")
+  const { capture } = await import("../packages/cli/src/project.ts")
+  await assert.rejects(capture(fresh), { code: "DOCS_GIT_SOURCE", location: { source: "content/sources/sessions/api.json" } })
+})
