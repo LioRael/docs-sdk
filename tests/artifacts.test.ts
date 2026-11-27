@@ -121,3 +121,52 @@ test("a portal resolves colliding external IDs only from the selected project, r
   await writeFile(join(root, "accounts", a.reads[2]!), "damaged")
   await assert.rejects(createReferenceReader([a]).resolve(ref), { code: "DOCS_ARTIFACT_INTEGRITY" })
 })
+
+test("mixed delivery resolves aliases, renders verified Markdown on demand and delegates unowned paths", async t => {
+  const { readFile } = await import("node:fs/promises")
+  const { openPinnedReader, documentKey } = await import("@docs-sdk-dev/core/reader")
+  const { digest } = await import("../packages/cli/src/project.ts")
+  const { createPortalHandler } = await import("../examples/react/src/delivery.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-mixed-delivery-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const documents = []
+  for (const scope of ["help", "guide"]) {
+    const identity = { scope, id: "welcome", dimensions: { locale: "en" } }
+    const route = "/" + scope + "/welcome/"
+    await mkdir(join(root, scope, "welcome"), { recursive: true })
+    await writeFile(join(root, route, "index.html"), "Static " + scope)
+    await writeFile(join(root, scope + ".md"), "# Hello\n\nFrom **" + scope + "**.\n")
+    documents.push({ identity, key: documentKey(identity), title: "Welcome", route, markdown: scope + ".md", sections: [] })
+  }
+  await writeFile(join(root, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: "one", documents,
+    redirects: [{ from: "/old/", to: "/help/welcome/#hello" }] }))
+  const { revision } = await sealArtifacts(root, "one")
+  const reads: string[] = []
+  const publication = await openPinnedReader(revision, { sha256: digest, readBytes(path) { reads.push(path); return readFile(join(root, path)) } })
+  const handle = createPortalHandler(publication, { renderOnRequest: scope => scope === "help",
+    serveAsset: async () => new Response("host asset") })
+  const request = (path: string, method = "GET") => handle(new Request("https://portal.example" + path, { method }))
+  assert.equal((await request("/old?q=1")).headers.get("location"), "https://portal.example/help/welcome/?q=1#hello")
+  assert.equal((await request("/help/welcome")).status, 301)
+  assert.equal((await request("/help/welcome/", "HEAD")).headers.get("Cache-Control"), "private, no-store")
+  assert.deepEqual(reads, ["artifacts.json", "manifest.json"])
+  const dynamic = await request("/help/welcome/")
+  assert.match(await dynamic.text(), /<strong>help<\/strong>/)
+  assert.equal(await (await request("/guide/welcome/")).text(), "Static guide")
+  assert.equal(await (await request("/theme.css")).text(), "host asset")
+  assert.equal((await request("/guide/welcome/", "POST")).status, 405)
+  assert.deepEqual(reads.slice(2), ["help.md", "guide/welcome/index.html"])
+  const { createPortalServer } = await import("../examples/react/src/node-server.ts")
+  const server = createPortalServer("https://portal.example", publication, { renderOnRequest: () => true,
+    serveAsset: async () => new Response(null, { status: 404 }) })
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
+  try {
+    const address = server.address()
+    assert.ok(address && typeof address === "object")
+    const response = await fetch("http://127.0.0.1:" + address.port + "/help/welcome/")
+    assert.equal(response.status, 200)
+    assert.match(await response.text(), /<strong>help<\/strong>/)
+  } finally { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())) }
+  await writeFile(join(root, "help.md"), "unreviewed")
+  await assert.rejects(request("/help/welcome/"), { code: "DOCS_ARTIFACT_INTEGRITY" })
+})
