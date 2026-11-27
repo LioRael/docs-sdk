@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
 import { describeOperations, type OperationEffect } from "@docs-sdk-dev/core"
 import { execute, operations } from "./operations.js"
@@ -35,7 +36,8 @@ try {
     const allowFlag = args.indexOf("--allow")
     const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
     const positional = args.filter((arg, index) => arg !== "--no-project-code" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
-    const response = await execute(root, { operation: positional[0] ?? "", input: json(positional[1], {}) }, allow, !args.includes("--no-project-code"))
+    const input = positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
+    const response = await execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"))
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {

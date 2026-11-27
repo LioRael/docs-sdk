@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -63,4 +64,24 @@ test("the help host commits reviewed migration bytes through the write operation
     assert.deepEqual((await run({ ...input, expectedSourceRevision: winner.candidateRevision })).result, { status: "applied", sourceApplied: true })
   }
   assert.equal(await readFile(path, "utf8"), candidate)
+})
+
+test("the built CLI reads a large reviewed document from stdin and retains operation permissions", async t => {
+  const { digest } = await import("../packages/cli/src/project.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-native-stdin-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  const file = "content/article.json", original = '{"schemaVersion":1,"blocks":[]}'
+  const candidate = JSON.stringify({ schemaVersion: 1, blocks: [{ type: "markdown", value: "多年生植物🌿".repeat(20000) }] })
+  await writeFile(join(root, file), original)
+  const input = JSON.stringify({ file, candidate, expectedSourceRevision: digest(original), candidateRevision: digest(candidate) })
+  const call = (input: string, allow: string) => spawnSync(process.execPath,
+    ["packages/cli/dist/cli.js", "op", "content.replace", "-", "--allow", allow, "--no-project-code", "--root", root], { input, encoding: "utf8" })
+  assert.equal(JSON.parse(call(input, "read").stdout).status, "denied")
+  assert.equal(JSON.parse(call("{", "write").stderr).diagnostics[0].code, "DOCS_COMMAND_FAILED")
+  assert.equal(await readFile(join(root, file), "utf8"), original)
+  const applied = call(input, "write")
+  assert.equal(applied.status, 0, applied.stderr)
+  assert.equal(JSON.parse(applied.stdout).result.status, "applied")
+  assert.equal(await readFile(join(root, file), "utf8"), candidate)
 })
