@@ -34,6 +34,19 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 
 On phones the navigation starts closed behind a Menu toggle, with or without JavaScript.
 
+## Home page
+
+The site opens on the first page. Give that page `layout: home` in its frontmatter for a landing page: the site's title as the heading, the page's description as the lead, the links in `actions` as buttons, and the page's first list as cards. Agents still read it as ordinary Markdown.
+
+```yaml
+layout: home
+actions:
+  - text: Get started
+    href: /guide/getting-started/
+```
+
+Every page ends with links for agents: `llms.txt`, `manifest.json` and the page itself in Markdown.
+
 ## Edit links and link previews
 
 `editUrl` is a URL pattern with `{path}`. Every page then links to the project file that defines it, as "Edit this page".
