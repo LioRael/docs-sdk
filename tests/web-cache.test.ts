@@ -105,3 +105,36 @@ test("effective Vite environment and installed dependency bytes invalidate cache
   assert.equal(installed.status, "miss")
   assert.match(installed.text, /NEW_PACKAGE_VALUE/)
 })
+
+test("a project-owned Solid theme composes default regions and updates on an imported theme change", async t => {
+  const base = resolve(".docs-sdk")
+  await mkdir(base, { recursive: true })
+  const root = await mkdtemp(join(base, "theme-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "site"))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "content/project.ts"), 'export const collections = () => ({})')
+  await writeFile(join(root, "content/pages/guide/about.md"), "# About")
+  const theme = join(root, "site/theme.tsx"), label = join(root, "site/label.ts")
+  await writeFile(label, 'export const label = "Visitor centre"')
+  await writeFile(theme, `import { label } from "./label"
+    export default { Header: p => <header data-brand={p.locale}>{label}</header>,
+      Footer: p => <div data-document={p.document.route}>{p.children}</div> }`)
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const build = async () => {
+    const result = await buildSite(root)
+    return { ...result, html: await readFile(join(root, "dist/site/guide/about/index.html"), "utf8") }
+  }
+  const first = await build()
+  assert.match(first.html, /data-brand="en">Visitor centre/)
+  assert.match(first.html, /data-document="\/guide\/about\/"/)
+  assert.match(first.html, /data-slot="docs-footer"/)
+  assert.match(first.html, /href="\/manifest.json"/)
+  assert.doesNotMatch(first.html, /class="bar"/)
+  assert.equal((await build()).webCache, "hit")
+  await writeFile(label, 'export const label = "Archive"')
+  const changed = await build()
+  assert.equal(changed.webCache, "miss")
+  assert.match(changed.html, /data-brand="en">Archive/)
+})

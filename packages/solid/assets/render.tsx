@@ -1,6 +1,8 @@
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, createNavigation, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, pageOutline, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import theme from "virtual:docs-theme"
+import type { ThemeRegionProps } from "@docs-sdk-dev/solid"
 import { highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
 
@@ -97,6 +99,10 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         {links(section.items)}{section.children.map(folder)}
       </div>)}
   </div>
+  const fallback = (props: ThemeRegionProps) => props.children
+  const Header = theme.Header ?? fallback, Sidebar = theme.Sidebar ?? fallback
+  const Outline = theme.Outline ?? fallback, Footer = theme.Footer ?? fallback
+  const region = { document, navigation, siteTitle: site.title, locale: lang }
   const page = renderToString(() => <html lang={lang}>
     <head>
       <meta charset="utf-8" />
@@ -120,7 +126,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     </head>
     <body data-docs-labels={clientLabels}>
       <a class="skip" href="#main">{labels.skipToContent}</a>
-      <header class="bar">
+      <Header {...region}><header class="bar" data-slot="docs-header">
         <a class="brand" href="/">{site.title}</a>
         <nav aria-label={labels.primaryNavigation}>
           {navigation.sections.map(section => <a aria-current={section.active ? "true" : undefined}
@@ -130,9 +136,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? "/search/all/"} hidden>
           <button type="button">{labels.search}</button>
         </div>
-      </header>
+      </header></Header>
       <div class="layout" data-layout={home ? "home" : undefined}>
-        <nav class="sidebar" aria-label={labels.documentationNavigation}>
+        <Sidebar {...region}><nav data-slot="docs-sidebar" class="sidebar" aria-label={labels.documentationNavigation}>
           {/* As in Lenso Docs, the groups are written twice: open for wider screens, and inside a closed Menu for
               phones. CSS shows one of them, so phones start at the content with or without JavaScript. */}
           <div class="nav-desktop">{groups()}</div>
@@ -140,7 +146,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <summary>{labels.menu}</summary>
             {groups()}
           </details>
-        </nav>
+        </nav></Sidebar>
         <main id="main">
           {home ? <header class="hero">
             <h1>{site.title}</h1>
@@ -176,22 +182,22 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             {navigation.next && <a rel="next" href={navigation.next.route}><span>{labels.nextPage}</span>{navigation.next.title}</a>}
           </nav>}
         </main>
-        {!home && <aside class="outline">
+        {!home && <Outline {...region}><aside class="outline" data-slot="docs-outline">
           <nav aria-label={labels.onThisPage}>
             {outline.length > 0 && <p>{labels.onThisPage}</p>}
             {outline.map(item => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>)}
           </nav>
           <a class="download" href={`/content${document.route}index.md`}>{labels.readAsMarkdown}</a>
           {edit && <a class="edit" href={edit}>{labels.editPage}</a>}
-        </aside>}
+        </aside></Outline>}
       </div>
       {/* What agents read: the site's guide, its manifest, and this page as Markdown. */}
-      <footer class="site-footer">
+      <Footer {...region}><footer class="site-footer" data-slot="docs-footer">
         <span>{labels.forAgents}</span>
         <a href="/llms.txt">llms.txt</a>
         <a href="/manifest.json">manifest.json</a>
         <a href={`/content${document.route}index.md`}>{labels.pageAsMarkdown}</a>
-      </footer>
+      </footer></Footer>
     </body>
   </html>)
   return "<!doctype html>\n" + page

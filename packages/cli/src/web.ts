@@ -30,7 +30,8 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
       toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision ?? "none" }
-    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache)
+    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
+      { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined })
     await callback({ ...web, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
@@ -40,7 +41,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
 /** Files attributed to the whole build in impact analysis. Listed whether or not they exist, since adding one matters too. */
 export const sourceRoles = {
   "package.json": "toolchain", "bun.lock": "toolchain", "package-lock.json": "toolchain",
-  "content/project.ts": "project", "site/style.css": "projection",
+  "content/project.ts": "project", "site/style.css": "projection", "site/theme.tsx": "projection",
 } as const
 
 /** Validate site.url and return it without a trailing slash, ready to prefix routes. */

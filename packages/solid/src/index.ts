@@ -6,6 +6,15 @@ import { segmentSearchText, DocsError, type Document, type SearchRecord } from "
 import { buildStaticIndex } from "@zbsearch/static"
 import type { Manifest, Plugin } from "vite"
 
+export interface ThemeRegionProps {
+  document: Document
+  navigation: import("@docs-sdk-dev/core/reader").Navigation
+  locale: string
+  siteTitle: string
+  children: import("@solidjs/web").JSX.Element
+}
+export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
+
 type Assets = { script: string; styles: string[] }
 /**
  * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
@@ -32,6 +41,14 @@ function examplesPlugin(examples: readonly string[]): Plugin {
     load: id => id === resolved ? `export default {${[...new Set(examples)].sort()
       .map(file => `${JSON.stringify(file)}: () => import(${JSON.stringify("/" + file)})`).join(",\n")}}` : undefined,
   }
+}
+
+function themePlugin(file?: string): Plugin {
+  if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
+    throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
+  const id = "virtual:docs-theme"
+  return { name: "docs-sdk-theme", resolveId: key => key === id ? "\0" + id : undefined,
+    load: key => key === "\0" + id ? file ? `export { default } from ${JSON.stringify("/" + file)}` : "export default {}" : undefined }
 }
 
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -86,7 +103,7 @@ async function lookup(directory: string) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }) {
+  cache?: { directory: string; toolchain: string }, options: { theme?: string } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -94,7 +111,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv("production", root)
-  const key = cache && digest(JSON.stringify({ format: 2, adapter: adapterRevision, toolchain: cache.toolchain, root,
+  const key = cache && digest(JSON.stringify({ format: 2, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
   const slot = cache && key ? join(cache.directory, key) : undefined
@@ -108,7 +125,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const { build } = vite
     const { default: solid } = await import("@solidjs/vite-plugin")
     const modules = new Set<string>()
-    await build({ ...common, plugins: [solid(), modulesPlugin(modules)], build: {
+    await build({ ...common, plugins: [solid(), themePlugin(options.theme), modulesPlugin(modules)], build: {
       outDir: server, ssr: renderer, minify: false,
     } })
     await build({ ...common, plugins: [solid(), examplesPlugin(examples), modulesPlugin(modules)], build: {
