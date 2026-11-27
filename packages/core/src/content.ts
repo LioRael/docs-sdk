@@ -7,6 +7,7 @@ import { bindArguments, isContentTree, record, upgradeCustomBlock, type Argument
   type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
 
 export { isContentTree, parseContentMarkdown, upgradeCustomBlock }
+export { parseContentMdx } from "./markdown.js"
 export { upgradeContentBlocks } from "./content-schema.js"
 export type { Inline, TableAlignment, ParagraphBlock, ListBlock, LiteralBlock, JsonValue, ParameterValue,
   FragmentParameter, FragmentInclude, ContentReference, CustomBlock, InstanceBlock, ContentBlock, ContentTree, CustomBlockSchema } from "./content-schema.js"

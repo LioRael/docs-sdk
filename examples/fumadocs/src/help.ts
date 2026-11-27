@@ -7,10 +7,11 @@ import { faqFragment } from "../../content/src/faq-fragment.ts"
 /** The host owns its source files, metadata, slugs and base URL. */
 export async function createHelpPortal(file: string) {
   const markdown = await readFile(file, "utf8")
-  const faq = readPage("support/licensing.md", markdown, file)
+  const path = file.endsWith(".mdx") ? "support/licensing.mdx" : "support/licensing.md"
+  const faq = readPage(path, markdown, file)
   const data = { title: faq.title, file, markdown }
   const pages: StaticSource<{ pageData: typeof data; metaData: MetaData }> = {
-    files: [{ type: "page", path: "support/licensing.md", data }],
+    files: [{ type: "page", path, data }],
   }
   const source = loader(pages, { baseUrl: "/handbook" })
 

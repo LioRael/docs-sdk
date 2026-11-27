@@ -26,3 +26,23 @@ test("Fumadocs owns navigation while Docs SDK composes help from the resolved pa
   assert.match((await createHelpPortal(file)).readHelp(slugs)!.markdown, /ISC license/)
   assert.match(JSON.stringify(live.release), /MIT license/)
 })
+
+test("an existing Fumadocs MDX source supplies portable help through a host alias", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "docs-sdk-fumadocs-mdx-"))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const file = join(directory, "licensing.mdx")
+  const source = '# Licensing\n\n<SupportNote title="Renewal">\n\nKeep the **receipt**.\n\n</SupportNote>\n'
+  await writeFile(file, source)
+  const portal = await createHelpPortal(file)
+  const help = portal.readHelp(["support", "licensing"])!
+  assert.equal(help.url, "/handbook/support/licensing")
+  assert.match(help.markdown, /Renewal[\s\S]*receipt/)
+  assert.doesNotMatch(help.markdown, /SupportNote/)
+  assert.equal(portal.source.getPage(["support", "licensing"])?.data.markdown, source)
+  const { parseContentMdx } = await import("@docs-sdk-dev/core/content")
+  const parsed = parseContentMdx(source, { file, aliases: new Map([["SupportNote", "Callout"]]) })
+  assert.deepEqual(parsed.losses.map(item => [item.source, item.line, item.severity]), [[file, 3, "info"]])
+  const { start, end } = parsed.ranges[1]!
+  assert.equal(source.slice(start, end), source.slice(source.indexOf("<"), source.lastIndexOf(">") + 1))
+  assert.throws(() => parseContentMdx("# Help\n\n{run()}\n", { file }), { code: "DOCS_PROJECTION_MISSING", location: { source: file, section: undefined, line: 3 } })
+})
