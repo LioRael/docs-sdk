@@ -23,7 +23,14 @@ export interface ContentProvider {
   collect(read: ReadSource): ProviderOutput | Promise<ProviderOutput>
 }
 /** Host-owned, in-memory cache. Holds at most one output per provider ID. */
-export type ProviderCache = Map<string, { key: string; output: ProviderOutput }>
+export type ProviderCache = Map<string, ProviderCacheEntry>
+export interface ProviderCacheEntry { key: string; output: ProviderOutput }
+/** A host may persist declared provider outputs. Core checks the key again before using a hit. */
+export interface ProviderCacheStore {
+  get(provider: string, key: string): ProviderCacheEntry | undefined | Promise<ProviderCacheEntry | undefined>
+  /** A Map returns itself, a database may return a completion promise. Both are accepted. */
+  set(provider: string, entry: ProviderCacheEntry): unknown
+}
 export interface ProviderReceipt {
   id: string
   revision: string
@@ -33,7 +40,7 @@ export interface ProviderReceipt {
 }
 
 /** Run page-independent providers against one host source reader. Each source is captured once in this run. */
-export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string, reuse?: { cache: ProviderCache; hostRevision?: string }) {
+export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string, reuse?: { cache: ProviderCacheStore; hostRevision?: string }) {
   const sources = new Map<string, ReturnType<ReadSource>>()
   const ids = new Set<string>()
   const entities: EntityInput[] = []
@@ -59,7 +66,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     if (declared) await Promise.all([...declared].map(readInput))
     const ordered = [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! }))
     const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered]) : undefined
-    const existing = key ? reuse?.cache.get(provider.id) : undefined
+    const existing = key ? await reuse!.cache.get(provider.id, key) : undefined
     const reused = existing && existing.key === key
     const result = reused ? structuredClone(existing.output) : await provider.collect(readInput)
     for (const relation of result.relations ?? []) relations.push(relation)
@@ -71,7 +78,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       assets.set(asset.path, bytes)
       return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
-    if (key && !reused) reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
+    if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
     receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
       diagnostics: result.diagnostics ?? [] })
   }
