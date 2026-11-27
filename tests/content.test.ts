@@ -348,3 +348,17 @@ test("portable code retains its text, fence metadata and the original source ran
   for (const attrs of [{ language: "a b" }, { language: "ts", meta: "a\nb" }, { meta: "orphan" }])
     assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ type: "codeBlock", value: "", ...attrs }] }))
 })
+
+test("portable MDX keeps all tab panels and Markdown source ranges through a nested host alias", async () => {
+  const { parseContentMdx, parseContentMarkdown } = await import("@docs-sdk-dev/core/content")
+  const prose = "## 安裝\n\nKeep `<Panel>` verbatim."
+  const tabs = '<Tabs>\n<Panel value="Alpha">\n\nFirst choice.\n\n</Panel>\n<Panel value="Beta">\n\nSecond choice.\n\n</Panel>\n</Tabs>'
+  const raw = prose + "\n\n" + tabs
+  const result = parseContentMdx(raw, { aliases: new Map([["Panel", "Tab"]]) })
+  assert.deepEqual(result.content.blocks.slice(0, 2), parseContentMarkdown(prose).content.blocks)
+  assert.equal(result.source.slice(result.ranges[2]!.start, result.ranges[2]!.end), tabs)
+  const output = projectContent(result.content)
+  assert.match(output.markdown, /Alpha[\s\S]*First choice[\s\S]*Beta[\s\S]*Second choice/)
+  assert.match(output.html, /First choice/)
+  assert.equal(result.losses.length, 1)
+})

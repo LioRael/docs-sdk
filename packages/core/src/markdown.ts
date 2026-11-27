@@ -8,7 +8,7 @@ import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
-import { DocsError } from "./model.js"
+import { DocsError, type ProjectionLoss } from "./model.js"
 
 const parser = markdownParser().use(remarkStringify)
 const codePrinter = markdownParser().use(remarkStringify, { fences: true })
@@ -575,33 +575,60 @@ export function compileMarkdown(text: string, source: string, section?: string, 
 /** Markdown is authoritative. Offsets refer to UTF-16 positions in this exact source string. */
 export function parseContentMarkdown(source: string) {
   const tree = parser.parse(source)
-  const ranges: { start: number; end: number }[] = []
-  const blocks = tree.children.map((node): LiteralBlock => {
-    const start = node.position!.start.offset!
-    const end = node.position!.end.offset!
-    ranges.push({ start, end })
-    if (node.type === "paragraph" || node.type === "heading") {
-      const children = portableInlines(node.children)
-      if (children) return node.type === "heading" ? { type: "heading", depth: node.depth, children } : { type: "paragraph", children }
-    }
-    if (node.type === "code" && (!node.lang || /^\S+$/u.test(node.lang)) && (!node.meta || !/[\r\n]/.test(node.meta)))
-      return { type: "codeBlock", value: node.value, ...(node.lang && { language: node.lang }), ...(node.meta && { meta: node.meta }) }
-    if (node.type === "list") {
-      const list = portableList(node)
-      if (list) return list
-    }
-    if (node.type === "table" && node.align?.length) {
-      const rows: Inline[][][] = []
-      for (const row of node.children) {
-        const cells = row.children.map(cell => portableInlines(cell.children))
-        if (cells.length !== node.align.length || !cells.every(cell => cell !== undefined)) break
-        rows.push(cells)
-      }
-      if (rows.length === node.children.length) return { type: "table", align: node.align, rows }
-    }
-    return { type: "markdown", value: source.slice(start, end) }
-  })
+  const ranges = tree.children.map(nodeRange)
+  const blocks = tree.children.map((node, i) => portableBlock(node, () => source.slice(ranges[i]!.start, ranges[i]!.end)))
   return { source, ranges, content: { schemaVersion: 1 as const, blocks } }
+}
+
+function nodeRange(node: Node) {
+  return { start: node.position!.start.offset!, end: node.position!.end.offset! }
+}
+
+/** Read semantic MDX as portable content. Aliases name built-in projections and never execute a component. */
+export function parseContentMdx(source: string, options: { file?: string; aliases?: ReadonlyMap<string, typeof semanticComponents[number]> } = {}) {
+  const file = options.file ?? "content.mdx"
+  const tree = mdx.parse(source)
+  const ranges = tree.children.map(nodeRange)
+  const losses: ProjectionLoss[] = []
+  function applyAliases(node: Jsx) {
+    if (node.name && (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement"))
+      node.name = options.aliases?.get(node.name) ?? node.name
+    if (Array.isArray(node.children)) (node.children as Jsx[]).forEach(applyAliases)
+  }
+  const blocks = tree.children.map((node, i) => {
+    const element = node as unknown as Jsx
+    const originalName = element.name
+    if (options.aliases?.size) applyAliases(element)
+    const projected = projectMdx(node, file)
+    if (projected === node) return portableBlock(node, () => source.slice(ranges[i]!.start, ranges[i]!.end))
+    losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source: file, line: node.position?.start.line,
+      message: `<${originalName}> uses its static content projection.` })
+    return portableBlock(projected, () => parser.stringify({ type: "root", children: [projected] }).trimEnd())
+  })
+  return { source, ranges, losses, content: { schemaVersion: 1 as const, blocks } }
+}
+
+function portableBlock(node: Node, fallback: () => string): LiteralBlock {
+  if (node.type === "paragraph" || node.type === "heading") {
+    const children = portableInlines(node.children)
+    if (children) return node.type === "heading" ? { type: "heading", depth: node.depth, children } : { type: "paragraph", children }
+  }
+  if (node.type === "code" && (!node.lang || /^\S+$/u.test(node.lang)) && (!node.meta || !/[\r\n]/.test(node.meta)))
+    return { type: "codeBlock", value: node.value, ...(node.lang && { language: node.lang }), ...(node.meta && { meta: node.meta }) }
+  if (node.type === "list") {
+    const list = portableList(node)
+    if (list) return list
+  }
+  if (node.type === "table" && node.align?.length) {
+    const rows: Inline[][][] = []
+    for (const row of node.children) {
+      const cells = row.children.map(cell => portableInlines(cell.children))
+      if (cells.length !== node.align.length || !cells.every(cell => cell !== undefined)) break
+      rows.push(cells)
+    }
+    if (rows.length === node.children.length) return { type: "table", align: node.align, rows }
+  }
+  return { type: "markdown", value: fallback() }
 }
 
 type MarkdownInline = Extract<Node, { type: "paragraph" }>["children"][number]

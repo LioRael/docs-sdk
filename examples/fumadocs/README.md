@@ -13,3 +13,5 @@ The example loads an existing FAQ as a Fumadocs static source. Fumadocs chooses 
 The integration test runs the installed loader, follows the generated route and checks that a later source edit updates live help while the previously detached content retains its original wording. The default Docs Site is optional.
 
 [Fumadocs Loader API](https://fumadocs.dev/docs/headless/source-api)
+
+A host can also pass an MDX file. The example maps its local `SupportNote` name to the built-in `Callout` text projection. The loader retains the original MDX. The portable codec returns the original source, top-level source offsets, projected blocks and a located informational record for each reduced component block. Expressions and modules without a static projection report an error.

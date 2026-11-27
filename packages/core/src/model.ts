@@ -107,7 +107,7 @@ export interface Collection<Data> {
  */
 export interface ProjectionLoss {
   target: "web" | "markdown"
-  kind: "raw-html" | "interactive-example"
+  kind: "raw-html" | "interactive-example" | "mdx-component"
   severity: "warning" | "info"
   source: string
   line?: number
