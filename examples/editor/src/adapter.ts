@@ -98,8 +98,8 @@ function fromEditor(node: EditorNode): ContentBlock {
 
 /** Bind ProseMirror transactions to revision-local top-level splices. Unchanged blocks retain original JSON. */
 export function mountEditor(element: HTMLElement, content: ContentTree, apply: (patch: ContentPatch) => void,
-  select: (block: ContentBlock | null) => void = () => {}) {
-  const state = EditorState.create({ doc: schema.node("doc", null, content.blocks.map(toEditor)), plugins: [history(), new Plugin({
+  select: (block: ContentBlock | null) => void = () => {}, plugins: readonly Plugin[] = []) {
+  const state = EditorState.create({ doc: schema.node("doc", null, content.blocks.map(toEditor)), plugins: [...plugins, history(), new Plugin({
     appendTransaction(transactions, _old, state) {
       if (!transactions.some(tr => tr.docChanged)) return null
       const seen = new Set<string>()
@@ -144,6 +144,7 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
     },
   })
   return {
+    view,
     destroy: () => view.destroy(),
     selectedBlock() {
       const selection = view.state.selection
