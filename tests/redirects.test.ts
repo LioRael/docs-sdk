@@ -142,3 +142,24 @@ test("a reusable fragment cache respects the resolver's inputs and recomputes un
   route = "/updated/"
   assert.match(await rendered(), /updated/)
 })
+
+test("resolve local image references against their published route, including extensionless and escaped filenames", () => {
+  const body = [
+    "![Plan](../../media/floor%20plan.svg#room)", "![Logo][brand]", "![Outdoor](./missing.png?size=2)",
+    "![Duplicate][brand]", "![CDN](//static.example.org/remote.png)", "", "[brand]: /media/logo",
+    "[unused]: /missing-unused/", "",
+  ].join("\n")
+  const route = "/guide/visitor/"
+  const rendered = page(route, body)
+  const doc = { key: "visitor", route, sections: [{ id: "body", artifacts: [{ ...rendered, provenance: [{ source: "visitor.md" }] }] }] } as unknown as Document
+  const files = new Set(["/media/floor plan.svg", "/media/logo"])
+  assert.deepEqual(brokenLinks([doc], [], files).map(link => [link.url, link.reason, link.line, link.section]), [
+    ["./missing.png?size=2", "file", 3, "body"],
+  ])
+  files.add("/guide/visitor/missing.png")
+  assert.ok(brokenLinks([doc], [], files).some(link => link.url.startsWith("./missing")), "the root copy needs the relative image too")
+  files.add("/missing.png")
+  assert.deepEqual(brokenLinks([doc], [], files), [])
+  files.delete("/media/logo")
+  assert.deepEqual(brokenLinks([doc], [], files).filter(link => link.url === "/media/logo").map(link => link.line), [2, 4])
+})

@@ -146,6 +146,21 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
       if (!known.has(url)) { links.push({ url }); known.add(url) }
     }
     for (const link of links) {
+      if (link.image) {
+        if (!files) continue
+        const routes = document === documents[0] && !link.url.startsWith("/") ? [document.route, "/"] : [document.route]
+        const missing = routes.some(route => {
+          const base = new URL(route, "https://docs.invalid")
+          const target = URL.parse(link.url, base)
+          if (target && target.origin !== base.origin) return false
+          const path = target && !/%(?:2f|5c)/i.test(target.pathname) ? decode(target.pathname, decodeURIComponent) : undefined
+          return !path || !files.has(path) && !path.startsWith("/assets/")
+        })
+        if (missing)
+          broken.push({ url: link.url, document: document.key, section: section.id, source: artifact.provenance[0]?.source ?? document.key,
+            ...(link.line === undefined ? {} : { line: link.line }), reason: "file" })
+        continue
+      }
       const hash = link.url.indexOf("#")
       const fragment = hash === -1 ? "" : decode(link.url.slice(hash + 1), decodeURIComponent)
       const decoded = decode(link.url.split(/[?#]/, 1)[0]!, decodeURI)
@@ -158,8 +173,7 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
         if (!path.endsWith("/")) path += "/"
         if (!pages.has(path)) reason = "page"
         else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment)) reason = "fragment"
-      } else if (path.startsWith("/content/") ? !markdown.has(path)
-        : link.image && files && !files.has(path) && !path.startsWith("/assets/")) reason = "file"
+      } else if (path.startsWith("/content/") && !markdown.has(path)) reason = "file"
       if (reason) broken.push({ url: link.url, document: document.key, section: section.id, source: artifact.provenance[0]?.source ?? document.key,
         ...(link.line === undefined ? {} : { line: link.line }), reason })
     }
