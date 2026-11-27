@@ -34,12 +34,12 @@ export async function capture(root: string) {
   return { files, publicAssets, revision }
 }
 
-export async function projectPath(root: string, file: string) {
+export async function projectPath(root: string, file: string, extension: ".json" | ".md" = ".json") {
   const path = resolve(root, file)
   const local = relative(root, path)
-  if (isAbsolute(file) || local !== file || file.startsWith(`..${sep}`) || !file.endsWith(".json")
+  if (isAbsolute(file) || local !== file || file.startsWith(`..${sep}`) || !file.endsWith(extension)
     || await realpath(path) !== resolve(await realpath(root), local) || !(await lstat(path)).isFile()) {
-    throw new DocsError("DOCS_WRITE_CONFLICT", "Expected a registered project JSON file.", { source: file })
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Expected a registered local project file.", { source: file })
   }
   return path
 }
