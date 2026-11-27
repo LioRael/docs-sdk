@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createCompiler, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
-import { buildSearchIndex, createSearch, evaluateRetrieval, queryTerms, tokenize } from "@docs-sdk-dev/core/reader"
+import { buildSearchIndex, indexSearchRecords, splitSearchIndex, createSearch, evaluateRetrieval, queryTerms, tokenize } from "@docs-sdk-dev/core/reader"
 
 const template = defineTemplate<{ body: string; props: string }>({ id: "t", source: "t.ts", sections: [
   { id: "overview", build: ({ data }) => markdown(data.body, "notes.md") },
@@ -198,4 +198,20 @@ test("warm search extraction reuses exact bodies while metadata, policy and memb
   const empty = builder.stats()
   builder.records(edited)
   assert.equal(builder.stats().parsed - empty.parsed, cold.parsed)
+})
+
+test("constructor remains a numeric search term after full and sharded publication", () => {
+  const record = (id: string, text: string, locale: string) => ({ section: "section:api/" + id, document: "document:api/" + id,
+    route: "/api/" + id, title: id, context: { locale }, sources: [], snippet: text, text })
+  const index = indexSearchRecords([record("create", "Constructor constructor", "en"), record("read", "widget", "en"),
+    record("ouvrir", "Ouvrir", "fr")])
+  assert.equal(index.entries[0]!.terms["constructor"], 2)
+  assert.ok(index.entries.every(entry => Number.isFinite(entry.length)))
+  for (const artifact of [index, splitSearchIndex(index).get("en")!]) {
+    const reader = createSearch(JSON.parse(JSON.stringify(artifact)))
+    assert.deepEqual(reader.query("constructor").results.map(hit => hit.document), ["document:api/create"])
+    const hits = reader.query("constructor widget").results
+    assert.deepEqual(hits.map(hit => hit.document).sort(), ["document:api/create", "document:api/read"])
+    assert.ok(hits.every(hit => Number.isFinite(hit.score)))
+  }
 })
