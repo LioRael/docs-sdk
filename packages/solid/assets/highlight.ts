@@ -53,11 +53,12 @@ function highlight(code: string, language: string): string | null {
 }
 
 /** Highlight the labelled code blocks of a section's sanitized HTML; other blocks and content are left as they are. */
-export function highlightHtml(html: string) {
+export function highlightHtml(html: string, renderMath?: (tex: string) => string | null) {
   if (!html.includes('<pre><code class="language-')) return html
   return html.replace(/<pre><code class="language-([\w#+.-]+)">([^]*?)<\/code><\/pre>/g, (block, language: string, body: string) => {
     const code = decode(body)
     const trailing = code.endsWith("\n") ? "\n" : ""
+    if (language === "math" && renderMath) return renderMath(code.trimEnd()) ?? block
     const inner = highlight(trailing ? code.slice(0, -1) : code, language)
     return inner === null ? block : `<pre data-highlighted><code class="language-${language}">${inner}${trailing}</code></pre>`
   })

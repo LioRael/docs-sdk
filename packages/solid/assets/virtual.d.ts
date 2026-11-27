@@ -9,3 +9,8 @@ declare module "virtual:docs-theme" {
   const theme: import("@docs-sdk-dev/solid").SiteTheme
   export default theme
 }
+
+declare module "virtual:docs-math" {
+  const renderMath: ((tex: string) => string | null) | undefined
+  export default renderMath
+}
