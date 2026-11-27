@@ -15,6 +15,8 @@ export const commands: readonly Command[] = [
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
   { name: "validate", arguments: "", operation: "docs.validate" },
+  { name: "fragment", arguments: "preview <request-json>", operation: "fragment.preview" },
+  { name: "fragment", arguments: "apply <request-json>", operation: "fragment.apply" },
   { name: "nav", arguments: "preview <request-json>", operation: "navigation.preview" },
   { name: "nav", arguments: "apply <request-json>", operation: "navigation.apply" },
   { name: "mdx", arguments: "<file> [<edit-json> <expected-revision>]", operation: "content.mdx.preview" },
@@ -70,9 +72,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(against < 0 ? {} : { against: args[against + 1] ?? "" }) } }
     }
     case "validate": return { operation: "docs.validate" }
+    case "fragment":
     case "nav": {
-      if (args[0] !== "preview" && args[0] !== "apply") throw new Error("Expected nav preview or nav apply.")
-      return { operation: "navigation." + args[0], input: json(args[1], null) }
+      if (args[0] !== "preview" && args[0] !== "apply") throw new Error("Expected preview or apply.")
+      return { operation: (name === "nav" ? "navigation." : "fragment.") + args[0], input: json(args[1], null) }
     }
     case "mdx": return { operation: "content.mdx.preview", input: { file: args[0] ?? "", ...(args[1] && { edit: json(args[1], null), expectedRevision: args[2] ?? "" }) } }
     case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
