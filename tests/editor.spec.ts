@@ -87,3 +87,17 @@ test("editing a linked label preserves its URL, marks and adjacent image on publ
   await expect(link.locator("strong")).toContainText("new")
   await expect(page.locator('#preview img[alt="Map legend"]')).toHaveAttribute("src", "/legend.svg")
 })
+
+test("publish a multiline edit to an addressed code block", async ({ page }) => {
+  await page.goto(url)
+  const code = page.locator('pre[data-block-id="directions"] code')
+  await code.click()
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("<south gate>")
+  await expect(code).toHaveText("North gate\n<south gate>", { useInnerText: true })
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByLabel("Revision").selectOption("Published")
+  await expect(page.locator("#preview pre code")).toContainText("<south gate>")
+  await expect(page.locator("#preview south")).toHaveCount(0)
+})

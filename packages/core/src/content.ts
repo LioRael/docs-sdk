@@ -20,6 +20,7 @@ export type LiteralBlock =
   | ParagraphBlock
   | ListBlock
   | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
+  | { type: "codeBlock"; value: string; language?: string; meta?: string }
   | { type: "markdown"; value: string }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
@@ -159,6 +160,9 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
           && Array.isArray(rows) && rows.length > 0 && rows.every(row => Array.isArray(row) && row.length === align.length
             && row.every(cell => Array.isArray(cell) && cell.every(inline)))
       }
+      case "codeBlock": return typeof block.value === "string"
+        && (block.language === undefined || typeof block.language === "string" && /^\S+$/u.test(block.language))
+        && (block.meta === undefined || !!block.language && typeof block.meta === "string" && !!block.meta.trim() && !/[\r\n]/.test(block.meta))
       case "markdown": return typeof block.value === "string"
       case "heading":
       case "paragraph":
