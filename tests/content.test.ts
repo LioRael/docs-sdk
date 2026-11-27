@@ -185,3 +185,23 @@ test("a Fumadocs page feeds a locally customized help view and a frozen release 
   assert.match(projectContent(release.content).markdown, /MIT license/)
   assert.equal(original, await readFile(path, "utf8"))
 })
+
+test("structured tables round-trip alignment, empty cells, escaped pipes and marks with exact source ranges", () => {
+  const source = "Intro.\n\n| Key | Example |\n| :--- | ---: |\n| **token** | `a\\|b` |\n| empty | |"
+  const parsed = parseContentMarkdown(source)
+  const table = parsed.content.blocks[1]!
+  assert.ok(table.type === "table")
+  assert.deepEqual(table.align, ["left", "right"])
+  assert.deepEqual(table.rows[2]![1], [])
+  const range = parsed.ranges[1]!
+  assert.equal(source.slice(range.start, range.end), source.slice(8))
+  assert.ok(isContentTree(parsed.content))
+  const result = projectContent(parsed.content)
+  assert.match(result.html, /<table>/)
+  assert.match(result.html, /<code>a\|b<\/code>/)
+  assert.deepEqual(parseContentMarkdown(result.markdown).content, parsed.content)
+  for (const change of [{ rows: [] }, { align: ["bogus", null] }, { rows: [[[]]] }])
+    assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ ...table, ...change }] }), false)
+  const unsupported = "| Name |\n| --- |\n| [Docs](/docs) |"
+  assert.deepEqual(parseContentMarkdown(unsupported).content.blocks, [{ type: "markdown", value: unsupported }])
+})
