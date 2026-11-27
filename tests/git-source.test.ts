@@ -110,3 +110,57 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   await writeFile(join(target, "intro.md"), "# My page")
   await assert.rejects(buildSite(project), { code: "DOCS_GIT_SOURCE" })
 })
+
+test("smart HTTP synchronizes a named ref and restores its old commit after the branch advances", async t => {
+  const { createServer } = await import("node:http")
+  const { updateGitSource } = await import("../packages/cli/src/source-operations.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-remote-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const repo = join(root, "remote.git"), project = join(root, "project")
+  await mkdir(repo)
+  await mkdir(project)
+  const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=Docs", "-c", "user.email=docs@example.test",
+    "-c", "commit.gpgsign=false", ...args], { stdio: "pipe" })
+  git("init", "-qb", "main")
+  await writeFile(join(repo, "help.md"), "Original")
+  git("add", ".")
+  git("commit", "-qm", "initial")
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url!, "http://localhost")
+      const chunks: Buffer[] = []
+      for await (const chunk of req) chunks.push(chunk)
+      const body = Buffer.concat(chunks)
+      const output = execFileSync("git", ["http-backend"], { input: body, env: { ...process.env, GIT_HTTP_EXPORT_ALL: "1",
+        GIT_PROJECT_ROOT: root, PATH_INFO: url.pathname, QUERY_STRING: url.search.slice(1), REQUEST_METHOD: req.method,
+        CONTENT_TYPE: req.headers["content-type"] ?? "", CONTENT_LENGTH: String(body.length) } })
+      const end = output.indexOf("\r\n\r\n")
+      for (const line of output.subarray(0, end).toString().split("\r\n")) {
+        const colon = line.indexOf(":")
+        const key = line.slice(0, colon), value = line.slice(colon + 1).trim()
+        if (key === "Status") res.statusCode = parseInt(value)
+        else res.setHeader(key, value)
+      }
+      res.end(output.subarray(end + 4))
+    } catch { res.writeHead(500).end() }
+  })
+  await new Promise<void>(done => server.listen(0, "127.0.0.1", done))
+  t.after(() => { server.closeAllConnections(); server.close() })
+  const address = server.address()
+  assert.ok(address && typeof address === "object")
+  const repository = `http://127.0.0.1:${address.port}/remote.git/.git`
+  const spec = { repository, ref: "refs/heads/main" }
+  const config = join(project, "docs.sources.json")
+  await writeFile(config, JSON.stringify({ schemaVersion: 1, sources: { museum: spec } }))
+  const first = await updateGitSource(project, "museum", "sync")
+  const path = join(project, "museum.git-lock.json"), lock = await readFile(path, "utf8")
+  assert.equal(JSON.parse(lock).remote, repository)
+  await writeFile(join(repo, "help.md"), "Updated")
+  git("commit", "-qam", "second")
+  const cache = join(project, ".docs-sdk/git")
+  await rm(cache, { recursive: true })
+  assert.equal((await updateGitSource(project, "museum", "restore")).commit, first.commit)
+  assert.equal((await openGitSource(cache, JSON.parse(lock)).read("help.md")).text, "Original")
+  assert.equal(await readFile(path, "utf8"), lock)
+  assert.notEqual((await updateGitSource(project, "museum", "sync")).commit, first.commit)
+})

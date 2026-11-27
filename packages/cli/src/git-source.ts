@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { promisify } from "node:util"
 import { DocsError } from "@docs-sdk-dev/core"
@@ -17,11 +17,32 @@ export interface GitSourceLock {
   schemaVersion: 1
   source: string
   commit: string
+  remote?: string
   directory: string
   files: Record<string, { blob: string; sha256: string }>
 }
 function git(repository: string, args: string[]) {
   return execute("git", ["--no-replace-objects", "-C", repository, ...args], { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 })
+}
+/** Fetch one ref or locked commit into a temporary bare repository. No upstream files are checked out. */
+export async function withFetchedGitSource<T>(url: URL, ref: string, commit: string | undefined, state: string, read: (repo: string) => Promise<T>) {
+  if ((url.protocol !== "https:" && !(url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)))
+    || url.username || url.password || url.search || url.hash)
+    throw invalid("Use an HTTPS repository URL without credentials, query or fragment, or loopback HTTP.", "repository")
+  if (!ref || ref.startsWith("-") || /[\s:*?\[\]\\]/.test(ref)) throw invalid("Expected a single Git ref or commit.", "ref")
+  const repo = await mkdtemp(join(state, "git-fetch-"))
+  try {
+    await git(repo, ["init", "--bare", "--quiet"])
+    const fetch = (revision: string, shallow: boolean) => execute("git", ["-C", repo, "-c", "http.followRedirects=false", "fetch", "--quiet", "--no-tags", ...(shallow ? ["--depth=1"] : []), "--", url.href, revision],
+      { env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ALLOW_PROTOCOL: url.protocol.slice(0, -1) }, timeout: 120_000 })
+    try { await fetch(commit ?? ref, true) }
+    catch (error) {
+      // Some servers advertise only branch tips. Fetch that branch's history, then read the lock's commit.
+      if (!commit || !/unadvertised object|not our ref|couldn.t find remote ref/i.test(String(error))) throw error
+      await fetch(ref, false)
+    }
+    return await read(repo)
+  } finally { await rm(repo, { recursive: true, force: true }) }
 }
 async function tree(repository: string, commit: string, directory: string) {
   const object = directory ? commit + ":" + directory : commit
