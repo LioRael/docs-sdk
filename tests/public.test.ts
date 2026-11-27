@@ -4,6 +4,8 @@ import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/pr
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { checkSite, publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
+import { publicationHistory, rollbackPublication, withPublicationLock } from "../packages/cli/src/publications.ts"
+import { impact } from "../packages/cli/src/impact.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 
 test("public/ is copied byte for byte, checked against generated output, and attributed as projection", async () => {
@@ -42,6 +44,20 @@ test("public/ is copied byte for byte, checked against generated output, and att
     assert.deepEqual(await readFile(resolve(root, "dist/site/images/logo.png")), image, "binary bytes survive")
     const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
     assert.equal(manifest.snapshot.roles["public/images/logo.png"], "projection")
+    const second = await publish(root, snapshot, documents, { ...options, site: { ...options.site, title: "Second release" } })
+    assert.deepEqual(await publicationHistory(root), { active: second.buildRevision, revisions: [release.buildRevision, second.buildRevision].sort() })
+    const rollback = { revision: release.buildRevision, expectedCurrent: second.buildRevision }
+    await withPublicationLock(root, () => assert.rejects(rollbackPublication(root, rollback), { code: "DOCS_WRITE_CONFLICT" }))
+    await assert.rejects(rollbackPublication(root, { ...rollback, expectedCurrent: "0".repeat(64) }), { code: "DOCS_WRITE_CONFLICT" })
+    assert.equal((await rollbackPublication(root, rollback)).alreadyCurrent, false)
+    assert.equal((await rollbackPublication(root, rollback)).alreadyCurrent, true)
+    // Impact pins its input record to the directory it opened, even after a crash interrupts the compatibility copy.
+    await rm(resolve(root, ".docs-sdk/snapshot.json"))
+    assert.equal((await impact(root)).baseline.buildRevision, release.buildRevision)
+    const damaged = resolve(root, "dist/revisions", second.buildRevision, "images/logo.png")
+    await writeFile(damaged, Buffer.alloc(image.length))
+    await assert.rejects(rollbackPublication(root, { revision: second.buildRevision, expectedCurrent: release.buildRevision }), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    assert.equal((await publicationHistory(root)).active, release.buildRevision)
     await assert.rejects(publish(root, snapshot, documents, { site: { labels: { fr: { onThisPag: "x" } } } }),
       { code: "DOCS_SITE_INVALID", message: /site\.labels\.fr\.onThisPag is not a label/ }, "label mistakes are site configuration errors")
 

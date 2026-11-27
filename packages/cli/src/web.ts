@@ -1,9 +1,10 @@
-import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect, defaultEditionRedirects, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
-import { inventoryPath, sealArtifacts, verifyArtifacts } from "./artifacts.js"
+import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
+import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -344,30 +345,21 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     inventoryRevision = sealed.revision
     for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
       throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
-    if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
-    const dist = resolve(root, "dist")
-    const versions = join(dist, "revisions")
-    await mkdir(versions, { recursive: true })
-    const target = join(versions, revision)
-    try {
-      await rename(web.output, target)
-    } catch (error) {
-      if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
-      await verifyArtifacts(target, inventoryRevision)
-    }
-    const next = join(dist, `.site-${process.pid}-${Date.now()}`)
-    await symlink(`revisions/${revision}`, next, "dir")
-    try {
-      await rename(next, join(dist, "site"))
-    } finally {
-      await rm(next, { force: true })
-    }
-    // The complete file map stays in host state: impact analysis needs it, published sites should not list every file.
-    const state = resolve(root, ".docs-sdk/snapshot.json")
-    const temporary = `${state}-${process.pid}-${Date.now()}`
-    await writeFile(temporary, JSON.stringify({ schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
-      files: Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision])) }) + "\n")
-    await rename(temporary, state)
+    await withPublicationLock(root, async () => {
+      if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
+      const dist = resolve(root, "dist")
+      const versions = join(dist, "revisions")
+      await mkdir(versions, { recursive: true })
+      const target = join(versions, revision)
+      try {
+        await rename(web.output, target)
+      } catch (error) {
+        if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
+        await verifyLocalPublication(target, inventoryRevision)
+      }
+      await activatePublication(root, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
+        inventoryRevision, files: Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision])) })
+    })
   })
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   return { buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }

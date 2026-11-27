@@ -5,6 +5,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { check, translations } from "./check.js"
+import { publicationHistory, rollbackPublication } from "./publications.js"
 import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
@@ -61,6 +62,19 @@ export const operations = [
     effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,
     output: { type: "object", required: ["buildRevision", "documents", "directory"] },
     run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
+  }),
+  defineOperation({
+    id: "docs.history", version: 1, summary: "List locally recorded static publications and the active revision.",
+    effect: "read", changes: [], idempotent: true, input: none, output: { type: "object", required: ["active", "revisions"] },
+    run: (_input: Record<string, never>, { root }: Host) => publicationHistory(root),
+  }),
+  defineOperation({
+    id: "docs.rollback", version: 1, summary: "Verify and activate a stored static publication with an expected-current revision.",
+    effect: "write", changes: ["output", "host-state"], idempotent: true,
+    input: { type: "object", required: ["revision", "expectedCurrent"], additionalProperties: false, properties: {
+      revision: { type: "string", pattern: "^[0-9a-f]{64}$" }, expectedCurrent: { type: "string", pattern: "^[0-9a-f]{64}$" },
+    } }, output: { type: "object", required: ["buildRevision", "inventoryRevision", "alreadyCurrent"] },
+    run: (input: Parameters<typeof rollbackPublication>[1], { root }: Host) => rollbackPublication(root, input),
   }),
   defineOperation({
     id: "docs.verify", version: 1, effect: "read", changes: [], idempotent: true,
