@@ -189,7 +189,26 @@ try {
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, OpenAPI, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide, the shipped guides and skill, and the missing Web adapter error.")
+  // create-docs-sdk, as a user runs it once the packages are published: its own binary makes a project, which then
+  // installs the packed Docs SDK packages and builds.
+  const [creator] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"], checkout)) as
+    Record<string, { filename: string; files: { path: string }[] }>)
+  assert.ok(creator!.files.some(file => file.path === "template/gitignore") && creator!.files.some(file => file.path === "dist/cli.js"))
+  const creating = join(scratch, "creating")
+  await createProject(creating)
+  run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
+  const created = join(scratch, "created-docs")
+  assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs dev/)
+  const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as { dependencies: Record<string, string> }
+  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/cli", "@docs-sdk-dev/solid"])
+  install(created, packages)
+  assert.deepEqual(docs(created, "validate"), { valid: true, documents: 2 })
+  assert.equal(docs(created, "check").status, "pass")
+  assert.equal(docs(created, "build").documents, 2)
+  assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
+  assert.match(await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/, "AGENTS.md's paths exist")
+
+  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

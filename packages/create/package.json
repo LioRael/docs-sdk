@@ -1,0 +1,27 @@
+{
+  "name": "create-docs-sdk",
+  "version": "0.0.1",
+  "description": "Create a Docs SDK documentation site",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "template"
+  ],
+  "bin": {
+    "create-docs-sdk": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

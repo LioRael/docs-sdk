@@ -4,7 +4,18 @@ Docs SDK turns shared document structure into a static Solid 2 site, Markdown, a
 
 ## Start a project
 
-From an installed Docs SDK checkout, generate a project in an empty or new directory.
+Once the packages are on npm, create a project with:
+
+```sh
+bunx create-docs-sdk my-docs   # or: npm create docs-sdk my-docs
+cd my-docs
+npm install
+npx docs dev
+```
+
+`create-docs-sdk` writes `content/project.ts`, two guide pages under `content/pages`, an `AGENTS.md` that points agents at the installed version's docs and skill, and a `package.json` depending on `@docs-sdk-dev/cli` and `@docs-sdk-dev/solid` of the same release. It writes only into a new or empty folder. `bun run test:pack` runs its packed binary, installs the packed packages into the project it makes, and checks that it validates, checks clean and builds.
+
+Until then, generate a project from a Docs SDK checkout, in an empty or new directory.
 
 ```sh
 bun install --frozen-lockfile
@@ -18,7 +29,7 @@ The generated workspace includes the SDK source and its lockfile so it can build
 
 ## npm release candidate
 
-The five packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
+The six packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
 
 | Package | Public surface |
 | --- | --- |
@@ -27,6 +38,7 @@ The five packages ship ESM JavaScript and TypeScript declarations. They use the 
 | `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON or YAML) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and `registerCollection` for project configuration. Reads and validation of a plain project work without Solid. |
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
+| `create-docs-sdk` | The project creator: `bunx create-docs-sdk my-docs` or `npm create docs-sdk my-docs`. |
 
 An installed site uses an ESM `package.json`, keeps its pages as Markdown files under `content/pages`, and exports `collections` (and optionally `site`, `redirects`, `contracts` and hand-declared `pages`) from `content/project.ts`. The [starter project definition](starter/content/project.ts) shows the package imports. Keep the project's `package-lock.json` or `bun.lock` for planning. Use `npm exec -- docs build` and `npm exec -- docs read …` from the project root.
 
@@ -38,7 +50,8 @@ npm pack --pack-destination /path/to/output \
   --workspace @docs-sdk-dev/typescript \
   --workspace @docs-sdk-dev/openapi \
   --workspace @docs-sdk-dev/cli \
-  --workspace @docs-sdk-dev/solid
+  --workspace @docs-sdk-dev/solid \
+  --workspace create-docs-sdk
 ```
 
 ## Set up with an agent

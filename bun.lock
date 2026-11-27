@@ -64,6 +64,13 @@
         "yaml": "2.9.1",
       },
     },
+    "packages/create": {
+      "name": "create-docs-sdk",
+      "version": "0.0.1",
+      "bin": {
+        "create-docs-sdk": "./dist/cli.js",
+      },
+    },
     "packages/openapi": {
       "name": "@docs-sdk-dev/openapi",
       "version": "0.0.1",
@@ -288,6 +295,8 @@
     "character-reference-invalid": ["character-reference-invalid@2.0.1", "", {}, "sha512-iBZ4F4wRbyORVsu0jPV7gXkOsGYjGHPmAyv+HiHG8gi5PtC9KI2j1+v8/tlibRvjoWX027ypmG/n0HtO5t7unw=="],
 
     "comma-separated-tokens": ["comma-separated-tokens@2.0.3", "", {}, "sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg=="],
+
+    "create-docs-sdk": ["create-docs-sdk@workspace:packages/create"],
 
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 

@@ -1,0 +1,15 @@
+{
+  "name": "{{name}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "docs dev",
+    "build": "docs build",
+    "check": "docs check",
+    "validate": "docs validate"
+  },
+  "dependencies": {
+    "@docs-sdk-dev/cli": "{{version}}",
+    "@docs-sdk-dev/solid": "{{version}}"
+  }
+}
