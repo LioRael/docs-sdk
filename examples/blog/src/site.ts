@@ -1,0 +1,47 @@
+import { pathToFileURL } from "node:url"
+import { blogArchive } from "./archive.js"
+import { createFetchServer } from "../../react/src/node-server.js"
+
+const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+
+/** Build the article, archive and feed responses from a single selection of published records. */
+export async function blogSite(base: URL, root?: URL) {
+  const { articles } = await blogArchive(root)
+  const pages = new Map<string, string>()
+  const url = (path: string) => new URL(path, base)
+  const articlePath = (id: string) => "posts/" + encodeURIComponent(id) + "/"
+  function page(path: string, title: string, body: string) {
+    pages.set(url(path).pathname, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(title)}</title><link rel="canonical" href="${escape(url(path).href)}"><link rel="alternate" type="application/rss+xml" href="${escape(url("feed.xml").href)}"></head><body><main><h1>${escape(title)}</h1>${body}</main></body></html>`)
+  }
+  function listing(path: string, title: string, posts: typeof articles) {
+    page(path, title, "<ul>" + posts.map(post => `<li><a href="${escape(url(articlePath(post.id)).pathname)}">${escape(post.title)}</a></li>`).join("") + "</ul>")
+  }
+  listing("", "Field notebook", articles)
+  for (const category of new Set(articles.map(post => post.category)))
+    listing("categories/" + encodeURIComponent(category) + "/", category, articles.filter(post => post.category === category))
+  const archivePath = (kind: string, label: string) => kind + "/" + encodeURIComponent(label) + "/"
+  const link = (kind: string, label: string) => `<a href="${escape(url(archivePath(kind, label)).pathname)}">${escape(label)}</a>`
+  for (const author of new Set(articles.map(post => post.author)))
+    listing(archivePath("authors", author), author, articles.filter(post => post.author === author))
+  for (const tag of new Set(articles.flatMap(post => post.tags)))
+    listing(archivePath("tags", tag), tag, articles.filter(post => post.tags.includes(tag)))
+  for (const post of articles) page(articlePath(post.id), post.title,
+    `<p>${link("authors", post.author)} · <time datetime="${post.published}">${post.published}</time> · ${[link("categories", post.category), ...post.tags.map(tag => link("tags", tag))].join(" · ")}</p>${post.html}`)
+  const items = articles.map(post => {
+    const link = escape(url(articlePath(post.id)).href)
+    return `<item><guid isPermaLink="true">${link}</guid><link>${link}</link><title>${escape(post.title)}</title><pubDate>${new Date(post.published).toUTCString()}</pubDate><category>${escape(post.category)}</category><description>${escape(post.html)}</description></item>`
+  }).join("")
+  const rss = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Field notebook</title><link>${escape(base.href)}</link><description>Notes from the garden.</description>${items}</channel></rss>`
+  return async (request: Request) => {
+    const path = new URL(request.url).pathname
+    const feed = path === url("feed.xml").pathname
+    const body = feed ? rss : pages.get(path)
+    return body === undefined ? new Response(null, { status: 404 }) : new Response(request.method === "HEAD" ? null : body,
+      { headers: { "Content-Type": (feed ? "application/rss+xml" : "text/html") + "; charset=utf-8" } })
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const base = new URL("http://127.0.0.1:4182/")
+  createFetchServer(base.origin, await blogSite(base)).listen(4182, "127.0.0.1", () => console.log(base.href))
+}

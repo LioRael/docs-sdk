@@ -22,7 +22,7 @@ test("a query resolves before filtering, sorts ties by identity and groups the r
 
 test("Markdown posts produce article HTML and a chronological grouped archive from the same records", async () => {
   const { articles, archive } = await blogArchive()
-  assert.deepEqual(archive, [{ category: "Garden", posts: ["First harvest"] }, { category: "Notes", posts: ["Opening the field notebook"] }])
+  assert.deepEqual(archive, [{ category: "Garden", posts: ["First harvest", "Seedlings & shade"] }, { category: "Notes", posts: ["Opening the field notebook"] }])
   assert.match(articles[0]!.html, /three pounds/)
   assert.equal(articles[0]!.provenance[0]?.source, "posts/harvest.md")
   assert.equal(articles.some(item => item.id === "winter"), false)
