@@ -1,9 +1,9 @@
 import { DocsError } from "@docs-sdk-dev/core"
-import { parseContentJson, replaceContentJsonBlock } from "@docs-sdk-dev/core/content-json"
+import { reviewContentJsonEdit, type ContentJsonEdit } from "@docs-sdk-dev/core/content-json"
 import { capture, digest, projectPath } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 
-export interface BlockEdit { file: string; blockId: string; replacement: string }
+export interface BlockEdit extends ContentJsonEdit { file: string }
 
 async function review(root: string, request: BlockEdit) {
   const { file, blockId, replacement } = request
@@ -16,12 +16,9 @@ async function review(root: string, request: BlockEdit) {
   if (digest(source.text) !== source.revision)
     throw new DocsError("DOCS_EDIT_INVALID", "Native content must be UTF-8.", { source: file })
   const path = await projectPath(root, file)
-  const parsed = parseContentJson(source.text, file)
-  const range = parsed.ranges[parsed.content.blocks.findIndex(block => block.blockId === blockId)]
-  if (!range) throw new DocsError("DOCS_EDIT_INVALID", "Unknown content block ID.", { source: file })
-  const before = source.text.slice(range.start, range.end)
-  const candidate = replaceContentJsonBlock(source.text, { blockId, expected: before, replacement }, file).source
-  const report = { file, blockId, before, replacement, snapshot: snapshot.revision, sourceRevision: source.revision, candidateRevision: digest(candidate) }
+  const reviewed = reviewContentJsonEdit(source.text, request, file)
+  const before = reviewed.before, candidate = reviewed.candidate.source
+  const report = { file, blockId, ...(request.path && { path: request.path }), before, replacement, snapshot: snapshot.revision, sourceRevision: source.revision, candidateRevision: digest(candidate) }
   return { path, report, candidate }
 }
 

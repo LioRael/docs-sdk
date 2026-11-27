@@ -2,8 +2,7 @@ import { findNodeAtLocation, parseTree, printParseErrorCode, type Node, type Par
 import { isContentTree } from "./content-schema.js"
 import { DocsError } from "./model.js"
 
-/** Decode native content with exact UTF-16 source ranges for the top-level blocks. */
-export function parseContentJson(source: string, file?: string) {
+function decode(source: string, file?: string) {
   function invalid(message: string, offset: number): never {
     throw new DocsError("DOCS_CONTENT_JSON", message, { source: file, line: source.slice(0, offset).split(/\r\n?|\n/).length })
   }
@@ -31,20 +30,43 @@ export function parseContentJson(source: string, file?: string) {
   const blocks = findNodeAtLocation(root, ["blocks"])
   if (!isContentTree(content) || blocks?.type !== "array") return invalid("Expected a version 1 content tree with valid blocks.", blocks?.offset ?? root.offset)
   const ranges = (blocks.children ?? []).map(node => ({ start: node.offset, end: node.offset + node.length }))
-  return { source, content, ranges }
+  return { parsed: { source, content, ranges }, blocks }
 }
 
-/** Replace only the reviewed block's original slice. The replacement is one complete JSON block with the same address. */
-export function replaceContentJsonBlock(source: string, edit: { blockId: string; expected: string; replacement: string }, file?: string) {
-  const { content, ranges } = parseContentJson(source, file)
-  const index = content.blocks.findIndex(block => block.blockId === edit.blockId)
-  const range = ranges[index]
-  if (!range || source.slice(range.start, range.end) !== edit.expected)
-    throw new DocsError("DOCS_EDIT_INVALID", "The addressed JSON block is missing or differs from the reviewed source.", { source: file })
-  let block: unknown
-  try { block = JSON.parse(edit.replacement) } catch { throw new DocsError("DOCS_EDIT_INVALID", "Expected one JSON block.", { source: file }) }
-  if (!block || typeof block !== "object" || !("blockId" in block) || block.blockId !== edit.blockId)
+/** Decode native content with exact UTF-16 source ranges for the top-level blocks. */
+export function parseContentJson(source: string, file?: string) {
+  return decode(source, file).parsed
+}
+
+export interface ContentJsonEdit {
+  blockId: string
+  /** Object keys and array indices relative to the addressed block. Omit for a whole-block edit. */
+  path?: readonly (string | number)[]
+  replacement: string
+}
+
+/** Preview the exact current slice and validate the candidate while preserving the block's identity. */
+export function reviewContentJsonEdit(source: string, edit: ContentJsonEdit & { expected?: string }, file?: string) {
+  const { parsed, blocks } = decode(source, file)
+  const index = parsed.content.blocks.findIndex(block => block.blockId === edit.blockId)
+  const block = blocks.children?.[index]
+  const target = block && findNodeAtLocation(block, [...edit.path ?? []])
+  if (!target) throw new DocsError("DOCS_EDIT_INVALID", "The addressed JSON value is missing.", { source: file })
+  const end = target.offset + target.length
+  const before = source.slice(target.offset, end)
+  if (edit.expected !== undefined && before !== edit.expected)
+    throw new DocsError("DOCS_EDIT_INVALID", "The addressed JSON value differs from the reviewed source.", { source: file })
+  let value: unknown
+  try { value = JSON.parse(edit.replacement) } catch { throw new DocsError("DOCS_EDIT_INVALID", "Expected one JSON value.", { source: file }) }
+  if (!edit.path?.length && (!value || typeof value !== "object" || !("blockId" in value) || value.blockId !== edit.blockId))
     throw new DocsError("DOCS_EDIT_INVALID", "The replacement must retain the block ID.", { source: file })
-  const next = source.slice(0, range.start) + edit.replacement + source.slice(range.end)
-  return parseContentJson(next, file)
+  const next = parseContentJson(source.slice(0, target.offset) + edit.replacement + source.slice(end), file)
+  if (next.content.blocks[index]?.blockId !== edit.blockId)
+    throw new DocsError("DOCS_EDIT_INVALID", "The replacement must retain the block ID.", { source: file })
+  return { before, candidate: next }
+}
+
+/** Apply a replacement only when the addressed source slice still matches the reviewed text. */
+export function replaceContentJsonBlock(source: string, edit: ContentJsonEdit & { expected: string }, file?: string) {
+  return reviewContentJsonEdit(source, edit, file).candidate
 }

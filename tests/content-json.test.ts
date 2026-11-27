@@ -25,3 +25,12 @@ test("native content requires strict JSON and reports duplicate decoded property
   assert.throws(() => parseContentJson('{"schemaVersion":1,"blocks":[{"type":"markdown","value":"a",\r\n"v\\u0061lue":"b"}]}', "help.json"),
     { code: "DOCS_CONTENT_JSON", location: { source: "help.json", line: 2 } })
 })
+
+test("nested JSON edits retain adjacent bytes, including escaped keys, numeric notation and siblings", () => {
+  const source = '{"schemaVersion":1,"blocks":[{"type":"custom","blockId":"card","name":"demo","attrs":{"n":1.0,"items":[{"ti\\u0074le":"A","extra":true}]}}]}'
+  const edit = { blockId: "card", path: ["attrs", "items", 0, "title"], expected: '"A"', replacement: '"新"' }
+  assert.equal(replaceContentJsonBlock(source, edit).source, source.replace('"A"', '"新"'))
+  for (const path of [["attrs", "items", 12], ["attrs", "items", "0"], ["missing"]])
+    assert.throws(() => replaceContentJsonBlock(source, { ...edit, path }), { code: "DOCS_EDIT_INVALID" })
+  assert.throws(() => replaceContentJsonBlock(source, { ...edit, path: ["blockId"], expected: '"card"' }), { code: "DOCS_EDIT_INVALID" })
+})

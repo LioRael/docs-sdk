@@ -23,6 +23,7 @@ export interface Host { root: string }
 
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
+const blockPath: JsonSchema = { type: "array", items: { type: ["string", "integer"], minimum: 0 }, description: "Object keys and array indices relative to the block." }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
@@ -75,7 +76,7 @@ export const operations = [
     id: "block.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Preview exact source bytes for a stable block in locally owned native JSON.",
     input: { type: "object", required: ["file", "blockId", "replacement"], additionalProperties: false,
-      properties: { file: text, blockId: text, replacement: text } },
+      properties: { file: text, blockId: text, path: blockPath, replacement: text } },
     output: { type: "object", required: ["file", "blockId", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"] },
     run: (input: Parameters<typeof previewBlock>[1], { root }: Host) => previewBlock(root, input),
   }),
@@ -83,7 +84,7 @@ export const operations = [
     id: "block.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
     summary: "Apply a reviewed native JSON block replacement under the project source lock.",
     input: { type: "object", required: ["file", "blockId", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
-      properties: { file: text, blockId: text, replacement: text, expectedSnapshot: text, candidateRevision: text } },
+      properties: { file: text, blockId: text, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
     output: { type: "object", required: ["status", "sourceApplied"] },
     run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
   }),

@@ -79,3 +79,13 @@ docs fragment preview '{"id":"fragment:authentication","context":{"locale":"en"}
 Review the exact `variant` and `changedRoutes` returned. The routes describe compiled pages in this project. An embedded help surface outside the project can check its own recorded dependencies with `affectedViews`. If the change belongs in just one placement, use `detachFragment` on that placement and save the local copy in the host.
 
 For a shared change, pass the same JSON to `docs fragment apply`, adding `expectedSnapshot` from the preview’s `snapshot` and its `candidateRevision`. If the snapshot is stale, preview again and review the new routes. An identical repeat reports `already_current`. Run `docs build` to publish the change. Over MCP, both operations need permission to load the project's code, and apply also requires write permission.
+
+## Edit a value in a native content block
+
+For a local native JSON document, `docs block preview` takes the file, stable block ID and replacement JSON text. An optional `path` selects a value inside the block. Strings name object properties and numbers index arrays. For example, a custom card whose `attrs.items` contains an array can update its first title with this request:
+
+```json
+{"file":"content/cards.json","blockId":"contact","path":["attrs","items",0,"title"],"replacement":"\"Contact support\""}
+```
+
+Read the exact `before` slice and the candidate revision. Send the same input to `docs block apply` with the preview’s `snapshot` as `expectedSnapshot` and its `candidateRevision`. The candidate is validated as a complete content tree. Adjacent values and their original formatting stay intact.
