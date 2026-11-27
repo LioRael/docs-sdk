@@ -13,11 +13,11 @@ const fragment = (id: string, blocks: unknown[], context = {}): EntityInput => (
 const view = { id: "guide", document: "fragment:a", context: { locale: "zh", version: "v1" } }
 const reader = (...entities: EntityInput[]) => createSemanticReader(buildSemanticIndex([], { entities, digest }).index)
 
-test("source ranges address original bytes decoded as UTF-16; opaque GFM and typed inline content survive projection", () => {
+test("source ranges address original bytes decoded as UTF-16; GFM task lists and typed inline content survive projection", () => {
   const source = "📚\r\n===\r\n\r\nUse **a** and `b`.\r\n\r\n- [x] done\r\n\r\n<div>hidden</div>\r\n"
   const parsed = parseContentMarkdown(source)
   assert.equal(parsed.source, source)
-  assert.deepEqual(parsed.content.blocks.map(block => block.type), ["heading", "paragraph", "markdown", "markdown"])
+  assert.deepEqual(parsed.content.blocks.map(block => block.type), ["heading", "paragraph", "list", "markdown"])
   assert.equal(source.slice(parsed.ranges[2]!.start, parsed.ranges[2]!.end), "- [x] done")
   assert.ok(isContentTree(JSON.parse(JSON.stringify(parsed.content))))
   assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ type: "heading", depth: 9, children: [] }] }), false)
@@ -204,4 +204,23 @@ test("structured tables round-trip alignment, empty cells, escaped pipes and mar
     assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ ...table, ...change }] }), false)
   const unsupported = "| Name |\n| --- |\n| [Docs](/docs) |"
   assert.deepEqual(parseContentMarkdown(unsupported).content.blocks, [{ type: "markdown", value: unsupported }])
+})
+
+test("structured lists retain nested tasks, start numbers, loose paragraphs and opaque source fallback", () => {
+  const original = "3. Collect **credentials**\n   - [x] Find token\n   - [ ] Copy token\n\n4. Publish\n\n   Keep the receipt."
+  const parsed = parseContentMarkdown(original)
+  const list = parsed.content.blocks[0]!
+  assert.ok(list.type === "list" && list.start === 3 && list.spread)
+  const nested = list.items[0]!.blocks[1]!
+  assert.ok(nested.type === "list")
+  assert.deepEqual(nested.items.map(item => item.checked), [true, false])
+  assert.ok(isContentTree(parsed.content))
+  const output = projectContent(parsed.content)
+  assert.match(output.html, /<ol start="3">/)
+  assert.match(output.html, /type="checkbox"/)
+  assert.deepEqual(parseContentMarkdown(output.markdown).content, parsed.content)
+  const unsupported = "- Read this\n  - [reference](/manual)"
+  assert.deepEqual(parseContentMarkdown(unsupported).content.blocks, [{ type: "markdown", value: unsupported }])
+  for (const invalid of [{ ordered: false, start: 3 }, { items: [] }, { items: [{ blocks: [{ type: "slot" }] }] }])
+    assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ ...list, ...invalid }] }), false)
 })

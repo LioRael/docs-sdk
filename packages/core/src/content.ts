@@ -6,8 +6,17 @@ import type { Context, EntityVariant } from "./semantic.js"
 export { parseContentMarkdown }
 export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis"; children: Inline[] }
 export type TableAlignment = "left" | "center" | "right" | null
+export interface ParagraphBlock { type: "paragraph"; children: Inline[] }
+export interface ListBlock {
+  type: "list"
+  ordered: boolean
+  start?: number
+  spread?: boolean
+  items: { checked?: boolean; spread?: boolean; blocks: (ParagraphBlock | ListBlock)[] }[]
+}
 export type LiteralBlock =
-  | { type: "paragraph"; children: Inline[] }
+  | ParagraphBlock
+  | ListBlock
   | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "markdown"; value: string }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
@@ -52,6 +61,15 @@ export function isContentTree(value: unknown): value is ContentTree {
   return validBlocks(value.blocks, true)
 }
 
+function validList(block: Record<string, unknown>): boolean {
+  return typeof block.ordered === "boolean" && (block.spread === undefined || typeof block.spread === "boolean")
+    && (block.start === undefined || block.ordered && typeof block.start === "number" && Number.isInteger(block.start) && block.start >= 0 && block.start <= 999999999)
+    && Array.isArray(block.items) && block.items.length > 0 && block.items.every(item => record(item)
+      && (item.checked === undefined || typeof item.checked === "boolean") && (item.spread === undefined || typeof item.spread === "boolean")
+      && Array.isArray(item.blocks) && item.blocks.every(child => record(child) && (child.type === "list" ? validList(child)
+        : child.type === "paragraph" && Array.isArray(child.children) && child.children.every(inline))))
+}
+
 function validBlocks(value: unknown, allowSlots: boolean): boolean {
   return Array.isArray(value) && value.every((block: unknown) => {
     if (!record(block)) return false
@@ -61,6 +79,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
       case "custom": return typeof block.name === "string" && json(block.attrs)
+      case "list": return validList(block)
       case "table": {
         const { align, rows } = block
         return Array.isArray(align) && align.length > 0 && align.every(value => [null, "left", "center", "right"].includes(value))
