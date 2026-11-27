@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parameters": { "endpointLabel": { "type": "string", "default": "" } },
   "blocks": [
-    { "type": "include", "target": "fragment:authentication" },
-    { "type": "custom", "name": "example.endpoint", "attrs": "api:sessions/signIn" }
+    { "blockId": "authentication", "type": "include", "target": "fragment:authentication" },
+    { "blockId": "endpoint", "type": "custom", "name": "example.endpoint", "attrs": "api:sessions/signIn" }
   ]
 }

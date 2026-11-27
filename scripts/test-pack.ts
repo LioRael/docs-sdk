@@ -114,6 +114,8 @@ try {
     const fixture = () => createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
     await verifyContentStore(fixture)
     await verifyPublicationStore(fixture)
+    import { parseContentJson } from "@docs-sdk-dev/core/content-json"
+    assert.deepEqual(parseContentJson('{"schemaVersion":1,"blocks":[]}').ranges, [])
     import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
     assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
     import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
