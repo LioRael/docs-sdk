@@ -1,5 +1,5 @@
 import { lockfiles, ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
-import { mountGitPages } from "./source-operations.js"
+import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
@@ -33,7 +33,7 @@ export async function capture(root: string) {
     }
   }
   await walk("")
-  await mountGitPages(root, files)
+  await mountGitSources(root, files)
   const revision = digest(JSON.stringify([...files].map(([path, file]) => [path, file.revision])))
   return { files, publicAssets, revision }
 }
@@ -264,7 +264,7 @@ export function createPageAssemblyCache() {
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
   candidate?: { file: string; text: string }, fragments?: Parameters<typeof createCompiler>[1], assemblies?: ReturnType<typeof createPageAssemblyCache>) {
   const restrictions = new AsyncLocalStorage<ReadonlySet<string>>()
-  const read = async (source: string) => {
+  const read: ReadSource = async source => {
     const allowed = restrictions.getStore()
     if (allowed && !allowed.has(source))
       throw new DocsError("DOCS_SOURCE_MISSING", "Declare this collection input before using it.", { source })
@@ -330,7 +330,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const allowed = new Set(inputs)
       if (!revision || allowed.size !== inputs.length || inputs.some(input => !input))
         throw new DocsError("DOCS_PROJECT_INVALID", "A cached collection needs a revision and distinct input paths.", { source: collection.id })
-      const captured = await Promise.all(inputs.map(async source => [source, (await read(source)).revision]))
+      const captured = await Promise.all(inputs.map(async source => {
+        const file = await read(source)
+        return [source, file.revision, file.git]
+      }))
       const checked = () => restrictions.run(allowed, compile)
       const host = collectionHostRevision.get(definition)
       if (!assemblies || !host) return checked()

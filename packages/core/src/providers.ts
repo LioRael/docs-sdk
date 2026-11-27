@@ -1,4 +1,4 @@
-import { DocsError, type ReadSource } from "./model.js"
+import { DocsError, type ReadSource, type Provenance } from "./model.js"
 import type { EntityInput, RelationContribution } from "./semantic.js"
 
 export interface ProviderDiagnostic {
@@ -34,7 +34,7 @@ export interface ProviderCacheStore {
 export interface ProviderReceipt {
   id: string
   revision: string
-  inputs: { source: string; revision: string }[]
+  inputs: { source: string; revision: string; git?: Provenance["git"] }[]
   diagnostics: readonly ProviderDiagnostic[]
   assets?: { path: string; bytes: number; revision?: string }[]
 }
@@ -51,7 +51,8 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     if (!provider.id || !provider.revision || ids.has(provider.id))
       throw new DocsError("DOCS_PROVIDER_INVALID", "Providers need a distinct ID and a revision.", { source: provider.id })
     ids.add(provider.id)
-    const inputs = new Map<string, string>()
+    const inputs = new Map<string, ProviderReceipt["inputs"][number]>()
+    const orderedInputs = () => [...inputs.keys()].sort().map(path => inputs.get(path)!)
     const declared = provider.inputs && new Set(provider.inputs)
     if (declared && (declared.size !== provider.inputs!.length || [...declared].some(path => !path)))
       throw new DocsError("DOCS_PROVIDER_INPUT", "Expected distinct nonempty input paths.", { source: provider.id })
@@ -60,11 +61,11 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       let captured = sources.get(source)
       if (!captured) sources.set(source, captured = read(source))
       const file = await captured
-      inputs.set(source, file.revision)
-      return { get text() { return file.text }, revision: file.revision, ...(file.bytes && { bytes: () => new Uint8Array(file.bytes!()) }) }
+      inputs.set(source, { source, revision: file.revision, ...(file.git && { git: { ...file.git } }) })
+      return { get text() { return file.text }, revision: file.revision, ...(file.git && { git: { ...file.git } }), ...(file.bytes && { bytes: () => new Uint8Array(file.bytes!()) }) }
     }
     if (declared) await Promise.all([...declared].map(readInput))
-    const ordered = [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! }))
+    const ordered = orderedInputs()
     const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered]) : undefined
     const existing = key ? await reuse!.cache.get(provider.id, key) : undefined
     const reused = existing && existing.key === key
@@ -79,7 +80,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
     if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
-    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
+    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
       diagnostics: result.diagnostics ?? [] })
   }
   return { entities, relations, receipts, assets }

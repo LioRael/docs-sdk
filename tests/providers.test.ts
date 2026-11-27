@@ -171,3 +171,18 @@ test("an asynchronous cache completes its write before the next independent read
   await run()
   assert.equal(calls, 1)
 })
+
+test("a new upstream commit invalidates a provider that derives evidence from unchanged input bytes", async () => {
+  const cache = new Map()
+  const source = "content/sources/sessions/api.json"
+  const provider: import("@docs-sdk-dev/core").ContentProvider = { id: "upstream", revision: "1", inputs: [source], async collect(read) {
+    const input = await read(source)
+    return { entities: [{ id: "api:session", type: "api", data: null, provenance: [{ source, revision: input.revision, git: input.git }] }] }
+  } }
+  for (const commit of ["a".repeat(40), "b".repeat(40)]) {
+    const git = { source: "sessions", path: "api.json", commit, ownership: "upstream" as const }
+    const result = await runProviders([provider], async () => ({ text: "{}", revision: "same", git }), undefined, { cache })
+    assert.deepEqual(result.entities[0]!.provenance[0]!.git, git)
+    assert.deepEqual(result.receipts[0]!.inputs[0]!.git, git)
+  }
+})

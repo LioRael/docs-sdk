@@ -59,17 +59,19 @@ export async function updateGitSource(root: string, name: string, action: "sync"
   } finally { try { await lock.close() } finally { await rm(writer) } }
 }
 
-/** Mount only documentation inputs into the project snapshot. The cache and upstream working tree stay read-only. */
-export async function mountGitPages(root: string, files: Map<string, { text: string; revision: string; git?: Provenance["git"] }>) {
+/** Mount verified upstream pages and provider inputs into the project snapshot. The cache and upstream working tree stay read-only. */
+export async function mountGitSources(root: string, files: Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>) {
   const configuration = files.get("docs.sources.json")
   if (!configuration) return
   const settings = JSON.parse(configuration.text)
   if (settings?.schemaVersion !== 1 || !settings.sources || typeof settings.sources !== "object" || Array.isArray(settings.sources))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a version 1 sources object.", { source: "docs.sources.json" })
-  for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; mount?: { scope: string; dimensions?: Record<string, string> }; directory?: string }][]) {
-    if (!spec?.mount) continue
-    const { scope, dimensions = {} } = spec.mount
-    if (!sourceName.test(name) || typeof scope !== "string" || !scope.split("/").every(part => sourceName.test(part))
+  for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; providerInputs?: boolean; mount?: { scope: string; dimensions?: Record<string, string> }; directory?: string }][]) {
+    if (spec?.providerInputs !== undefined && typeof spec.providerInputs !== "boolean")
+      throw new DocsError("DOCS_GIT_SOURCE", "Expected a boolean providerInputs setting.", { source: name })
+    if (!spec?.mount && !spec?.providerInputs) continue
+    const { scope, dimensions = {} } = spec.mount ?? {}
+    if (!sourceName.test(name) || (spec.mount && (typeof scope !== "string" || !scope.split("/").every(part => sourceName.test(part))))
       || !dimensions || typeof dimensions !== "object" || Array.isArray(dimensions) || Object.entries(dimensions).some(([key, value]) =>
         !sourceName.test(key) || typeof value !== "string" || !/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/.test(value)))
       throw new DocsError("DOCS_GIT_SOURCE", "Invalid source name, mount scope or dimension.", { source: name })
@@ -81,11 +83,18 @@ export async function mountGitPages(root: string, files: Map<string, { text: str
     if (lock.source !== name || lock.directory !== (spec.directory ?? "") || lock.remote !== remoteRepository(spec.repository)?.href) throw new DocsError("DOCS_GIT_SOURCE", "The source mount differs from its lock.", { source: file })
     const prefix = ["content/pages", scope, ...Object.keys(dimensions).sort().map(key => "@" + key + "=" + dimensions[key])].join("/")
     for (const path of Object.keys(lock.files).sort()) {
-      if (!/\.mdx?$/.test(path) && path.split("/").at(-1) !== "_meta.json") continue
-      const target = prefix + "/" + path
-      if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted page would replace another project input.", { source: target })
-      const captured = await mount.read(path)
-      files.set(target, { ...captured, git: mount.provenance(path).git })
+      const git = mount.provenance(path).git
+      if (spec.providerInputs) {
+        const target = `content/sources/${name}/${path}`
+        if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted input would replace another project input.", { source: target })
+        const bytes = await mount.readBytes(path)
+        files.set(target, { get text() { return bytes.toString("utf8") }, bytes: () => new Uint8Array(bytes), revision: lock.files[path]!.sha256, git })
+      }
+      if (spec.mount && (/\.mdx?$/.test(path) || path.split("/").at(-1) === "_meta.json")) {
+        const target = prefix + "/" + path
+        if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted page would replace another project input.", { source: target })
+        files.set(target, { ...await mount.read(path), git })
+      }
     }
   }
 }
