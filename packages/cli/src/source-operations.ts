@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { DocsError, type Provenance } from "@docs-sdk-dev/core"
-import { openGitSource, pinGitSource, restoreGitSource, type GitSourceLock } from "./git-source.js"
+import { openGitSource, pinGitSource, restoreGitSource, withFetchedGitSource, type GitSourceLock } from "./git-source.js"
 
 async function readLock(path: string) {
   return readFile(path, "utf8").catch(error => { if (error.code === "ENOENT") return null; throw error })
 }
 
+const remoteRepository = (repository: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(repository) ? new URL(repository) : undefined
 const sourceName = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 export async function updateGitSource(root: string, name: string, action: "sync" | "restore") {
   const config = join(root, "docs.sources.json")
@@ -19,7 +20,7 @@ export async function updateGitSource(root: string, name: string, action: "sync"
   if (!spec || typeof spec.repository !== "string" || !spec.repository || typeof spec.ref !== "string" || !spec.ref
     || (spec.directory !== undefined && typeof spec.directory !== "string"))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a repository path, ref and optional directory.", { source: name })
-  const repo = resolve(root, spec.repository)
+  const remote = remoteRepository(spec.repository)
   const file = name + ".git-lock.json"
   const path = join(root, file)
   const state = join(root, ".docs-sdk")
@@ -32,9 +33,18 @@ export async function updateGitSource(root: string, name: string, action: "sync"
   try {
     const previous = await readLock(path)
     if (action === "restore" && !previous) throw new DocsError("DOCS_GIT_SOURCE", "Missing tracked source lock. Sync this source first.", { source: file })
-    const pin: GitSourceLock = action === "restore" ? JSON.parse(previous!) : await pinGitSource(repo, name, spec.ref, spec.directory)
-    if (pin.source !== name || pin.directory !== (spec.directory ?? "")) throw new DocsError("DOCS_GIT_SOURCE", "Lock source or directory differs from its declaration.", { source: file })
-    await restoreGitSource(repo, join(state, "git"), pin)
+    const tracked: GitSourceLock | undefined = action === "restore" ? JSON.parse(previous!) : undefined
+    if (action === "restore" && (!tracked || tracked.source !== name || tracked.directory !== (spec.directory ?? "") || tracked.remote !== remote?.href))
+      throw new DocsError("DOCS_GIT_SOURCE", "Lock source, remote or directory differs from its declaration.", { source: file })
+    if (tracked) openGitSource(join(state, "git"), tracked)
+    async function restore(repo: string) {
+      const pin = tracked ?? await pinGitSource(repo, name, remote ? "FETCH_HEAD" : spec.ref, spec.directory)
+      if (remote) pin.remote = remote.href
+      await restoreGitSource(repo, join(state, "git"), pin)
+      return pin
+    }
+    const pin = remote ? await withFetchedGitSource(remote, spec.ref, tracked?.commit, state, restore)
+      : await restore(resolve(root, spec.repository))
     const bytes = JSON.stringify(pin, null, 2) + "\n"
     if (await readFile(config, "utf8") !== original) throw new DocsError("DOCS_WRITE_CONFLICT", "Git source configuration changed during restoration.", { source: name })
     if (await readLock(path) !== previous) throw new DocsError("DOCS_WRITE_CONFLICT", "Tracked Git source lock changed during restoration.", { source: file })
@@ -56,7 +66,7 @@ export async function mountGitPages(root: string, files: Map<string, { text: str
   const settings = JSON.parse(configuration.text)
   if (settings?.schemaVersion !== 1 || !settings.sources || typeof settings.sources !== "object" || Array.isArray(settings.sources))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a version 1 sources object.", { source: "docs.sources.json" })
-  for (const [name, spec] of Object.entries(settings.sources) as [string, { mount?: { scope: string; dimensions?: Record<string, string> }; directory?: string }][]) {
+  for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; mount?: { scope: string; dimensions?: Record<string, string> }; directory?: string }][]) {
     if (!spec?.mount) continue
     const { scope, dimensions = {} } = spec.mount
     if (!sourceName.test(name) || typeof scope !== "string" || !scope.split("/").every(part => sourceName.test(part))
@@ -68,7 +78,7 @@ export async function mountGitPages(root: string, files: Map<string, { text: str
     if (!tracked) throw new DocsError("DOCS_GIT_SOURCE", "Sync the mounted source before building.", { source: file })
     const lock: GitSourceLock = JSON.parse(tracked.text)
     const mount = openGitSource(join(root, ".docs-sdk/git"), lock)
-    if (lock.source !== name || lock.directory !== (spec.directory ?? "")) throw new DocsError("DOCS_GIT_SOURCE", "The source mount differs from its lock.", { source: file })
+    if (lock.source !== name || lock.directory !== (spec.directory ?? "") || lock.remote !== remoteRepository(spec.repository)?.href) throw new DocsError("DOCS_GIT_SOURCE", "The source mount differs from its lock.", { source: file })
     const prefix = ["content/pages", scope, ...Object.keys(dimensions).sort().map(key => "@" + key + "=" + dimensions[key])].join("/")
     for (const path of Object.keys(lock.files).sort()) {
       if (!/\.mdx?$/.test(path) && path.split("/").at(-1) !== "_meta.json") continue
