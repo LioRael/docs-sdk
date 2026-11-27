@@ -116,7 +116,19 @@ export function createMcpServer(options: McpOptions) {
       case "resources/list": {
         // Before the first build there is nothing published to offer; that is an empty list, not an error.
         const site = await published(options.root).catch(() => undefined)
-        return reply(id, { resources: site ? site.manifest.documents.map(resource) : [] })
+        const documents = site?.manifest.documents ?? []
+        const version = site && digest(site.manifest.buildRevision)
+        const size = 100
+        let start = 0
+        if (params.cursor !== undefined) {
+          const match = typeof params.cursor === "string" && /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(params.cursor)
+          if (!match || match[1] !== version || Number(match[2]) >= documents.length)
+            return fail(id, -32602, "Invalid or stale resource cursor. Restart the listing.")
+          start = Number(match[2])
+        }
+        const end = start + size
+        return reply(id, { resources: documents.slice(start, end).map(resource),
+          ...(end < documents.length && { nextCursor: version + ":" + end }) })
       }
       case "resources/read": {
         const uri = String(params.uri ?? "")

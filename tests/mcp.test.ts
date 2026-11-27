@@ -113,3 +113,26 @@ test("a host can allow published reads while excluding execution of project modu
     assert.equal(allowed.diagnostics[0]?.code, "DOCS_BUILD_MISSING")
   } finally { await rm(root, { recursive: true, force: true }) }
 })
+
+test("MCP resource pages have bounded size and cursors cannot mix published revisions", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-mcp-pages-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const site = join(root, "dist/site")
+  await mkdir(site, { recursive: true })
+  const documents = Array.from({ length: 213 }, (_, i) => ({
+    identity: { scope: "guide", id: String(i), dimensions: {} }, title: String(i), markdown: "pages/" + i + ".md",
+  }))
+  const publish = (buildRevision: string) => writeFile(join(site, "manifest.json"), JSON.stringify({ buildRevision, documents }))
+  await publish("first")
+  const server = createMcpServer({ root, allow: ["read"] })
+  const list = async (cursor?: string) => await server.handle(request(1, "resources/list", cursor === undefined ? {} : { cursor })) as Result
+  const first = (await list()).result
+  const second = (await list(first.nextCursor)).result
+  const third = (await list(second.nextCursor)).result
+  assert.deepEqual([first, second, third].map(page => page.resources.length), [100, 100, 13])
+  assert.deepEqual([first, second, third].flatMap(page => page.resources.map((item: { title: string }) => item.title)), documents.map(doc => doc.title))
+  assert.equal(third.nextCursor, undefined)
+  assert.equal((await list("not-a-cursor")).error?.code, -32602)
+  await publish("second")
+  assert.equal((await list(first.nextCursor)).error?.code, -32602)
+})
