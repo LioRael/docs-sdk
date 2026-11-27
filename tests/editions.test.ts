@@ -1,0 +1,57 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { dirname, resolve } from "node:path"
+import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { publish } from "../packages/cli/src/web.ts"
+
+test("edition folders publish editions of one document at named URLs, in the project's dimension order", async () => {
+  const checkout = process.cwd()
+  await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(checkout, ".docs-sdk/editions-"))
+  try {
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    const files: Record<string, string> = {
+      "content/pages/tool/@version=v2/@locale=en/install.md": "# Install\n\nRun the installer, then [configure](./configure.md).\n",
+      "content/pages/tool/@version=v2/@locale=en/configure.md": "# Configure\n\nSet the options.\n",
+      "content/pages/tool/@version=v2/@locale=fr/installer.md": "---\nid: install\n---\n\n# Installer\n\nLancez l'installateur, puis [configurez](./configurer.md).\n",
+      "content/pages/tool/@version=v2/@locale=fr/configurer.md": "---\nid: configure\n---\n\n# Configurer\n\nRéglez les options.\n",
+      "content/pages/tool/@version=v1/@locale=en/install.md": "# Install\n\nThe v1 installer.\n",
+    }
+    for (const [path, text] of Object.entries(files)) {
+      await mkdir(dirname(resolve(root, path)), { recursive: true })
+      await writeFile(resolve(root, path), text)
+    }
+    const snapshot = await capture(root)
+    const loaded = await loadProject(root, snapshot)
+    const documents = await project(snapshot, loaded).compile()
+    const cli = documents.filter(document => document.identity.scope === "tool")
+    assert.deepEqual(cli.map(document => document.route).sort(), [
+      "/tool/version/v1/locale/en/install/", "/tool/version/v2/locale/en/configure/", "/tool/version/v2/locale/en/install/",
+      "/tool/version/v2/locale/fr/configure/", "/tool/version/v2/locale/fr/install/",
+    ])
+    const installer = cli.find(document => document.route === "/tool/version/v2/locale/fr/install/")!
+    assert.deepEqual([installer.identity.id, installer.title, installer.provenance[0]!.source],
+      ["install", "Installer", "content/pages/tool/@version=v2/@locale=fr/installer.md"], "installer.md (id: install) is the French edition of install")
+    await publish(root, snapshot, documents, { site: loaded.site, redirects: loaded.redirects })
+    const french = await readFile(resolve(root, "dist/site/tool/version/v2/locale/fr/install/index.html"), "utf8")
+    assert.match(french, /<html lang="fr">/)
+    assert.match(french, /href="\/tool\/version\/v2\/locale\/fr\/configure\/">configurez<\/a>/, "a relative link stays in its edition")
+    assert.match(french, /<link rel="alternate" hreflang="en" href="https:\/\/docs-sdk\.dev\/tool\/version\/v2\/locale\/en\/install\/">/)
+    assert.match(french, /href="\/tool\/version\/v1\/locale\/en\/install\/"/, "the other editions are linked")
+
+    // A project can put the language first.
+    const definition = resolve(root, "content/project.ts")
+    await writeFile(definition, `${await readFile(definition, "utf8")}\nexport const dimensions = ["locale", "version"]\n`)
+    const reordered = await capture(root)
+    const routes = (await project(reordered, await loadProject(root, reordered)).compile()).filter(document => document.identity.scope === "tool")
+      .map(document => document.route)
+    assert.ok(routes.includes("/tool/locale/fr/version/v2/install/"))
+    await writeFile(definition, `${await readFile(definition, "utf8")}\nexport const dimensions = ["locale", "locale"]\n`.replace('export const dimensions = ["locale", "version"]\n', ""))
+    const invalid = await capture(root)
+    await assert.rejects(async () => project(invalid, await loadProject(root, invalid)).compile(), { code: "DOCS_PROJECT_INVALID" })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

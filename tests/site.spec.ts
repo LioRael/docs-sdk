@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
-const route = "/components/edition/locale=en/version=v1/disclosure/"
+const route = "/components/version/v1/locale/en/disclosure/"
 async function openSite(page: Page, query = "", path = route) {
   await page.route("http://localhost/**", async request => {
     const url = new URL(request.request().url())
@@ -57,7 +57,7 @@ test("navigation lists one entry per document and switches editions in place", a
   const editions = page.getByRole("navigation", { name: "Editions" })
   await expect(editions.getByRole("link", { name: "en · v1" })).toHaveAttribute("aria-current", "page")
   await editions.getByRole("link", { name: "fr · v1" }).click()
-  await expect(page).toHaveURL(/locale=fr\/version=v1\/disclosure\/$/)
+  await expect(page).toHaveURL(/version\/v1\/locale\/fr\/disclosure\/$/)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Disclosure (français)")
   await expect(page.getByRole("navigation", { name: "Documentation" }).getByRole("link", { name: "Disclosure (français)" }))
     .toHaveAttribute("aria-current", "page")
@@ -129,7 +129,7 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
 })
 
 test("search on a French page speaks French and returns only French editions", async ({ page }) => {
-  await openSite(page, "", "/components/edition/locale=fr/version=v1/disclosure/")
+  await openSite(page, "", "/components/version/v1/locale/fr/disclosure/")
   await expect(page.getByRole("link", { name: "Aller au contenu" })).toBeAttached()
   await expect(page.getByRole("navigation", { name: "Sur cette page" })).toBeVisible()
   await page.getByRole("button", { name: /^Rechercher/ }).click()

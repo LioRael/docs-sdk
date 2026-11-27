@@ -86,8 +86,8 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.deepEqual(report.changes.map(change => [change.path, change.attribution]), [["site/disclosure.tsx", "dependants"]])
     assert.ok(report.mode === "semantic")
     assert.deepEqual(report.documents.map(document => [document.route, document.sections.map(section => section.id)]), [
-      ["/components/edition/locale=en/version=v1/disclosure/", ["props"]],
-      ["/components/edition/locale=fr/version=v1/disclosure/", ["props"]]], "only the props sections show the new prop")
+      ["/components/version/v1/locale/en/disclosure/", ["props"]],
+      ["/components/version/v1/locale/fr/disclosure/", ["props"]]], "only the props sections show the new prop")
     assert.deepEqual(report.mode === "semantic" && report.entities.prop!.map(entity => [entity.variant, entity.change]),
       [["prop:components/disclosure#onToggle@version=v1", "added"]])
     // A CI job compares a branch with the base branch's published build; no local file map is needed.
