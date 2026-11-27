@@ -32,3 +32,21 @@ test("scoped project snapshots prune unrelated files and check local config impo
   await select("../shared")
   await assert.rejects(capture(root), { code: "DOCS_SNAPSHOT_INPUT" })
 })
+
+for (const scoped of [false, true]) test(`a restored project revision cannot reuse module exports from a rejected load (scoped=${scoped})`, async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/restored-module-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "content/project.ts"), 'import { title } from "./settings.ts"; export const site = { title }; export const collections = () => ({})')
+  if (scoped) await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
+  const helper = join(root, "content/settings.ts")
+  const original = 'export const title = "Captured"'
+  await writeFile(helper, original)
+  const snapshot = await capture(root)
+  await writeFile(helper, 'export const title = "Transient"')
+  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE" })
+  await writeFile(helper, original)
+  assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+})
