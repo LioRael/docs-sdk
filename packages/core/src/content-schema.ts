@@ -13,12 +13,13 @@ export interface ListBlock {
   spread?: boolean
   items: { checked?: boolean; spread?: boolean; blocks: (ParagraphBlock | ListBlock)[] }[]
 }
-export type LiteralBlock =
+export type LiteralBlock = { type: "markdown"; value: string } | StructuredBlock
+type StructuredBlock =
   | ParagraphBlock
   | ListBlock
   | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "codeBlock"; value: string; language?: string; meta?: string }
-  | { type: "markdown"; value: string }
+  | { type: "blockquote"; blocks: StructuredBlock[] }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export type ParameterValue = string | number | boolean | null
@@ -163,6 +164,8 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
       case "custom": return typeof block.name === "string" && json(block.attrs)
         && (block.fallbackText === undefined || typeof block.fallbackText === "string" && !!block.fallbackText.trim()) && (block.version === undefined || validVersion(block.version))
+      case "blockquote": return Array.isArray(block.blocks) && block.blocks.every(child => record(child)
+        && typeof child.type === "string" && ["paragraph", "heading", "codeBlock", "list", "table", "blockquote"].includes(child.type)) && validBlocks(block.blocks, false)
       case "list": return validList(block)
       case "table": {
         const { align, rows } = block

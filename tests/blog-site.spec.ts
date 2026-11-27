@@ -21,6 +21,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
       const origin = "http://127.0.0.1:" + address.port
       await page.goto(origin + "/notebook/")
       await page.getByRole("link", { name: "Seedlings & shade" }).click()
+      await expect(page.locator("blockquote")).toContainText("Keep this bed in afternoon shade.")
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical.href + "posts/seedlings/")
       await expect(page.getByText("field note", { exact: true })).toBeVisible()
       await page.getByRole("link", { name: "Mira" }).click()
