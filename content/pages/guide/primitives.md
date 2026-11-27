@@ -96,6 +96,19 @@ Pass the publications your host trusts to `createReferenceReader` from `@docs-sd
 
 Unknown projects and unknown publication pins have distinct results. Known publications use the same edition resolution as local semantic readers. The reader verifies the inventory, manifest and requested shards on demand. An older reference keeps selecting its original publication while that pin is available.
 
+A provider can set `externalReferences` on an entity variant to publish its dependencies in other projects. Each reference names a project, inventory SHA-256, entity ID and target context. The registry only opens hosts the application has registered. Use the same pinned references to trace sources or review who consumes a particular published variant.
+
+```ts
+const steps = await reader.trace(portalPage, 64)
+const report = await reader.consumers(publishedApi, [portalPage, releaseGuide], 64)
+if (report.status === "exact") {
+  for (const match of report.consumers) console.log(match.root, match.path)
+  for (const miss of report.unchecked) console.log(miss.reference, miss.reason)
+}
+```
+
+The traversal bound applies to each root. Independently published releases of a project remain distinct even when their local entity IDs match.
+
 ### Use content owned by another Git project
 
 The Node adapter in `@docs-sdk-dev/cli/git-source` reads a trusted local Git clone. Resolve a ref when updating the lock, commit the returned JSON in your project, and restore from that lock on a fresh host. The clone must contain the pinned commit. The cache contains files named by their SHA-256 digests.

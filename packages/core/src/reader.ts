@@ -160,7 +160,7 @@ export function createReferenceReader(publications: readonly { project: string; 
     const opened = await lookup(reference)
     return opened.status === "opened" ? opened.reader.resolve(reference.entity, reference.context) : opened
   }
-  return { resolve, async trace(start: ExternalReference, maxSteps = 64) {
+  async function trace(start: ExternalReference, maxSteps = 64) {
     if (!Number.isSafeInteger(maxSteps) || maxSteps < 1) throw new DocsError("DOCS_TRACE_LIMIT", "Expected a positive traversal bound.")
     const pending: { reference: ExternalReference; from?: number }[] = []
     const seen = new Set<string>()
@@ -186,8 +186,32 @@ export function createReferenceReader(publications: readonly { project: string; 
       for (const ref of result.value.externalReferences ?? []) add(ref, position)
     }
     return steps
-  } }
+  }
 
+  /** Check only the supplied consumer roots. A missing registration or edition stays visible in the report. */
+  async function consumers(target: ExternalReference, roots: readonly ExternalReference[], maxSteps = 64) {
+    const resolved = await resolve(target)
+    if (resolved.status !== "exact") return resolved
+    const matches: { root: ExternalReference; path: ExternalReference[] }[] = []
+    const unchecked: { root: ExternalReference; reference: ExternalReference; reason: string }[] = []
+    for (const root of roots) {
+      const steps = await trace(root, maxSteps)
+      let match: number | undefined
+      for (const [index, step] of steps.entries()) {
+        if (step.result.status !== "exact") unchecked.push({ root, reference: step.reference, reason: step.result.status })
+        else if (match === undefined && step.reference.project === target.project && step.reference.inventoryRevision === target.inventoryRevision
+          && step.result.value.variantId === resolved.value.variantId) match = index
+      }
+      if (match !== undefined) {
+        const path: ExternalReference[] = []
+        for (let index: number | undefined = match; index !== undefined; index = steps[index]!.from)
+          path.push(steps[index]!.reference)
+        matches.push({ root, path: path.reverse() })
+      }
+    }
+    return { status: "exact" as const, target, consumers: matches, unchecked }
+  }
+  return { resolve, trace, consumers }
 }
 
 export interface TraceStep {
