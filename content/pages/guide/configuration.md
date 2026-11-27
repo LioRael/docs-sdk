@@ -63,7 +63,7 @@ The site's own text, such as the skip link, "On this page" and the search dialog
 
 ## Static files
 
-Files under `public/` are copied to the site root byte for byte: `public/images/logo.png` is served at `/images/logo.png`. Image links must name such a file, or the build fails. A file that would replace a generated output, or sit inside a page's path, fails the build with `DOCS_PUBLIC_CONFLICT`.
+Files under `public/` are copied to the site root byte for byte: `public/images/logo.png` is served at `/images/logo.png`. Image links must name such a file, or the build fails. A file that would replace a generated output, or sit inside a page's path, fails the build with `DOCS_PUBLIC_CONFLICT`. When an image points into the adapter’s generated `/assets/` directory, the build checks the emitted file before switching the published revision.
 
 ## Redirects
 
