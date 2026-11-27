@@ -1,4 +1,5 @@
 import { DocsError, type Provenance } from "./model.js"
+import { resolveContext } from "./semantic.js"
 import type { Context, EntityType, EntityVariant, Relation, RelationType, SemanticEntity, SemanticIndex } from "./semantic.js"
 
 export type ContractSeverity = "error" | "warning"
@@ -126,10 +127,10 @@ export const builtInContracts: readonly Contract[] = [
       const problems = (references ?? []).flatMap(reference => {
         const target = view.entity(reference.object)
         if (!target) return [`${reference.object} does not exist; fix or remove the reference.`]
-        if (!reference.revision) return []
-        // The target's edition for this page: one whose dimensions all agree with the page's.
-        const edition = target.variants.find(item => Object.entries(item.context).every(([key, value]) => !(key in variant.context) || variant.context[key] === value))
-        if (!edition || edition.revision === reference.revision) return []
+        const resolution = resolveContext(target.variants, variant.context)
+        if (resolution.status !== "exact") return [`${reference.object} cannot resolve for this page (${resolution.status}).`]
+        const edition = resolution.value
+        if (!reference.revision || edition.revision === reference.revision) return []
         return [`${reference.object} changed since this page was written against it. Review the page, then pin revision ${edition.revision}.`]
       })
       return problems.length ? problems.join(" ") : null

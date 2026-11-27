@@ -21,6 +21,8 @@ These match the installed version; the website may describe a newer one. Run com
 - `docs trace <entity-id>` explains where a fact comes from: file, revision and lines.
 - A context that matches no edition is reported as such. Never answer from another version or language without saying so.
 
+For in-memory fragments and embedded help, see “Read shared content without a site” in the installed agents guide. Resolve the requested context and inspect view dependencies before changing a shared source.
+
 ## Change content
 
 - A page is a file: `content/pages/<section>/<id>.md` or `.mdx`, titled by its first `# heading`. Frontmatter is YAML: `description`, `order`, `title`, `id`, `slug`, `dimensions`, `translatedFrom`, `references`; any other field is kept as `meta`. `_meta.json` orders a folder and names it.

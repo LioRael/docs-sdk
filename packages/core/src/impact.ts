@@ -120,7 +120,7 @@ export async function analyzeImpact(options: {
     sections.set(owner, [...sections.get(owner) ?? [], section])
   }
   const documents: ImpactReport["documents"] = []
-  const grouped: Record<string, string[]> = {}
+  const grouped: Record<string, string[]> = Object.create(null)
   for (const [id, entry] of affected) {
     if (entry.entity.type === "document") {
       const variant = entry.entity.variants.find(item => item.variantId === id)!
@@ -146,6 +146,8 @@ export interface SemanticDiff {
   documents: { entity: string; variant: string; context: Context; title?: string; route?: string; change: VariantChange
     sections: { id: string; change: VariantChange }[]; causes: string[] }[]
   entities: Record<string, { variant: string; change: VariantChange; causes: string[] }[]>
+  relations: { id: string; source: string; target: string; change: VariantChange; causes: string[] }[]
+  evidence: { kind: "entity" | "relation"; id: string; causes: string[] }[]
   /** A document was added, removed, renamed or moved, so every page's navigation changes. */
   navigation: boolean
 }
@@ -175,6 +177,28 @@ export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex,
     changes.set(id, { change, entry: (right ?? left)!, causes })
   }
 
+  const relationTable = (index: SemanticIndex) => new Map(index.relations.map(edge => [edge.id, edge]))
+  const previousEdges = relationTable(before)
+  const currentEdges = relationTable(after)
+  const relations: SemanticDiff["relations"] = []
+  const evidence: SemanticDiff["evidence"] = []
+  const causesOf = (...groups: { source: string }[][]) => [...new Set(groups.flat().map(item => item.source).filter(source => files.has(source)))].sort()
+  const evidenceKey = (items: readonly unknown[]) => canonicalJson(items.map(canonicalJson).sort())
+  for (const [id, entry] of next) {
+    const previous = old.get(id)
+    if (previous && evidenceKey(previous.variant.provenance) !== evidenceKey(entry.variant.provenance)) evidence.push({ kind: "entity", id, causes: causesOf(previous.variant.provenance, entry.variant.provenance) })
+  }
+  for (const id of new Set([...previousEdges.keys(), ...currentEdges.keys()])) {
+    const previous = previousEdges.get(id)
+    const current = currentEdges.get(id)
+    const edge = current ?? previous!
+    if (previous && current) {
+      if (evidenceKey(previous.provenance) !== evidenceKey(current.provenance)) evidence.push({ kind: "relation", id, causes: causesOf(previous.provenance, current.provenance) })
+      if (previous.order === current.order && previous.evidence === current.evidence) continue
+    }
+    relations.push({ id, source: edge.source, target: edge.target, causes: causesOf(previous?.provenance ?? [], current?.provenance ?? []), change: !previous ? "added" : !current ? "removed" : "modified" })
+  }
+
   const documents = new Map<string, SemanticDiff["documents"][number]>()
   const documentOf = (entry: Entry) => {
     const id = variantId(entry.entity.id, entry.variant.context)
@@ -186,7 +210,7 @@ export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex,
     }
     return document
   }
-  const entities: SemanticDiff["entities"] = {}
+  const entities: SemanticDiff["entities"] = Object.create(null)
   let navigation = false
   for (const [id, { change, entry, causes }] of changes) {
     if (entry.entity.type === "document") {
@@ -211,6 +235,6 @@ export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex,
       sections: document.sections.sort((left, right) => sort(left.id, right.id)), causes: [...new Set(document.causes)].sort() })),
     entities: Object.fromEntries(Object.entries(entities).sort(([left], [right]) => sort(left, right))
       .map(([type, list]) => [type, list.sort((left, right) => sort(left.variant, right.variant))])),
-    navigation,
+    relations: relations.sort((a, b) => sort(a.id, b.id)), evidence: evidence.sort((a, b) => sort(a.id, b.id) || sort(a.kind, b.kind)), navigation,
   }
 }

@@ -1,7 +1,7 @@
 import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect, defaultEditionRedirects, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
 
@@ -114,7 +114,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   }
 }
 
-export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
+export interface OutputOptions { entities?: readonly EntityInput[]; root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
@@ -204,8 +204,24 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
     titles: siteNavigationTitles(site) }
 }
 
+export function validateSemantics(documents: readonly Document[], entities?: readonly EntityInput[], contracts?: ContractConfig) {
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities })
+  if (diagnostics.length) {
+    const [first] = diagnostics
+    throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
+  }
+  const report = checkContracts(index, createSemanticReader(index), { config: contracts })
+  const failed = report.findings.find(finding => finding.severity === "error" && finding.waived === undefined)
+  if (failed) {
+    const [evidence] = failed.evidence
+    throw new DocsError("DOCS_CONTRACT_FAILED", `${failed.contract}: ${failed.message}`,
+      { document: failed.entity, source: evidence?.source, line: evidence?.range?.start })
+  }
+  return { index, report }
+}
+
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { root: projectRoot, snapshot, contracts, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
+  { root: projectRoot, snapshot, contracts, entities, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
   // Static files are copied from disk, not the snapshot's text, so binary files stay intact; publish refuses the build
   // if any input changed meanwhile.
@@ -232,18 +248,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     }
   }
   if (redirects.length) manifest.redirects = redirects
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
-  if (diagnostics.length) {
-    const [first] = diagnostics
-    throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
-  }
-  const report = checkContracts(index, createSemanticReader(index), { config: contracts })
-  const failed = report.findings.find(finding => finding.severity === "error" && finding.waived === undefined)
-  if (failed) {
-    const [evidence] = failed.evidence
-    throw new DocsError("DOCS_CONTRACT_FAILED", `${failed.contract}: ${failed.message}`,
-      { document: failed.entity, source: evidence?.source, line: evidence?.range?.start })
-  }
+  const { index, report } = validateSemantics(documents, entities, contracts)
   const semantic = encodeSemanticShards(index, { digest })
   manifest.semantic = semantic.pointer
   const dependencies = canonicalJson(buildSourceIndex(index))
@@ -306,7 +311,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
   await write("404.html", render(notFound, {}))
   await write("content/404/index.md", documentMarkdown(notFound))
-  for (const file of semantic.files) await write(file.path, file.text + "\n")
+  for (const file of semantic.files) await write(file.path, file.text)
   await write("dependencies.json", dependencies + "\n")
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
@@ -334,7 +339,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
-    revision = digest(JSON.stringify([snapshot.revision, documents, web.identity]))
+    revision = digest(JSON.stringify([snapshot.revision, documents, web.identity, canonicalJson(options.entities ?? [])]))
     await writeOutputs(web.output, documents, revision, web, { ...options, root, snapshot })
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")

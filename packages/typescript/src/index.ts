@@ -16,9 +16,11 @@ export interface ExtractedComponent {
   name: string
   source: string
   revision: string
+  /** Declaration name when the public entry re-exports the component under an alias. */
+  declarationName?: string
   propsType: string
   range: LineRange
-  props: (PropFact & { range: LineRange })[]
+  props: (PropFact & { range: LineRange; declaration?: { source: string; revision: string; symbol: string } })[]
 }
 
 /**
@@ -106,6 +108,52 @@ export async function extractComponent(read: ReadSource, input: { source: string
 type Member = ts.PropertySignature | ts.MethodSignature
 const isMember = (node: ts.Node): node is Member => ts.isPropertySignature(node) || ts.isMethodSignature(node)
 
+/**
+ * Extract from a host-owned, type-checked Program. The host maps each contributing source file to
+ * a stable source identity and the revision of those exact bytes, including imported declarations.
+ */
+export function extractProgramComponent(program: ts.Program, input: { source: string; export: string },
+  locate: (file: ts.SourceFile) => { source: string; revision: string }): ExtractedComponent {
+  const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source }) }
+  const checker = program.getTypeChecker()
+  const entry = program.getSourceFile(input.source) ?? fail(`Missing program source ${input.source}.`)
+  const module = checker.getSymbolAtLocation(entry) ?? fail("Expected an exported module.")
+  const exported = checker.getExportsOfModule(module).find(item => item.name === input.export) ?? fail(`Missing export ${input.export}.`)
+  const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
+  const declaration = symbol.valueDeclaration ?? fail("Expected a component value declaration.")
+  const signatures = checker.getTypeOfSymbolAtLocation(symbol, declaration).getCallSignatures()
+  if (signatures.length !== 1) fail("Expected one callable component signature.")
+  const params = signatures[0]!.getParameters()
+  if (params.length > 1) fail("Expected one props parameter.")
+  const range = (node: ts.Node) => {
+    const file = node.getSourceFile()
+    return { start: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
+      end: file.getLineAndCharacterOfPosition(node.getEnd() - 1).line + 1 }
+  }
+  const result: ExtractedComponent = { name: input.export, ...(symbol.name !== input.export && { declarationName: symbol.name }), ...locate(declaration.getSourceFile()),
+    propsType: "{}", range: range(declaration), props: [] }
+  if (!params.length) return result
+  const parameter = params[0]!
+  const type = checker.getTypeOfSymbolAtLocation(parameter, parameter.valueDeclaration ?? declaration)
+  if (type.isUnion() || !(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) fail("Expected concrete object props.")
+  if (checker.getIndexInfosOfType(type).length) fail("Props with index signatures require a handwritten reference.")
+  const flags = ts.TypeFormatFlags.NoTruncation
+  result.propsType = checker.typeToString(type, declaration, flags)
+  for (const prop of checker.getPropertiesOfType(type)) {
+    const node = prop.valueDeclaration ?? prop.declarations?.[0] ?? fail(`Missing declaration for ${prop.name}.`)
+    const tags = prop.getJsDocTags(checker)
+    const fallback = tags.find(tag => tag.name === "default" || tag.name === "defaultValue")
+    const deprecated = tags.find(tag => tag.name === "deprecated")
+    result.props.push({ name: prop.name, required: !(prop.flags & ts.SymbolFlags.Optional),
+      type: checker.typeToString(checker.getTypeOfSymbolAtLocation(prop, node), node, flags),
+      description: ts.displayPartsToString(prop.getDocumentationComment(checker)),
+      ...fallback && { default: ts.displayPartsToString(fallback.text) },
+      ...deprecated && { deprecated: ts.displayPartsToString(deprecated.text) },
+      range: range(node), declaration: { ...locate(node.getSourceFile()), symbol: prop.name } })
+  }
+  return result
+}
+
 export interface ComponentEntityIds { component: string; symbol: string; props: Record<string, string> }
 
 /**
@@ -116,20 +164,21 @@ export function componentEntities(component: ExtractedComponent, options: { id: 
   if (!options.id.startsWith("component:"))
     throw new DocsError("DOCS_ENTITY_INVALID_ID", `Component entity ID ${options.id} must start with component:.`, { source: component.source })
   const path = options.id.slice("component:".length)
-  const ids: ComponentEntityIds = { component: options.id, symbol: `symbol:${component.source}#${component.name}`,
+  const declared = component.declarationName ?? component.name
+  const ids: ComponentEntityIds = { component: options.id, symbol: `symbol:${component.source}#${declared}`,
     props: Object.fromEntries(component.props.map(prop => [prop.name, `prop:${path}#${prop.name}`])) }
   const at = (range: LineRange, symbol: string): Provenance =>
     ({ source: component.source, revision: component.revision, symbol, range, extractor, evidence: "extracted" })
   const context = options.context ?? {}
   const entities: EntityInput[] = [
-    { id: ids.symbol, type: "symbol", context, provenance: [at(component.range, component.name)],
-      data: { name: component.name, kind: "function", file: component.source, propsType: component.propsType } },
-    { id: ids.component, type: "component", context, provenance: [at(component.range, component.name)],
+    { id: ids.symbol, type: "symbol", context, provenance: [at(component.range, declared)],
+      data: { name: declared, kind: "function", file: component.source, propsType: component.propsType } },
+    { id: ids.component, type: "component", context, provenance: [at(component.range, declared)],
       data: { name: component.name, source: component.source },
       relations: [{ type: "derivedFrom", target: ids.symbol, evidence: "extracted" },
         ...component.props.map((prop, order) => ({ type: "contains" as const, target: ids.props[prop.name]!, evidence: "extracted" as const, order }))] },
-    ...component.props.map(({ range, ...prop }): EntityInput => ({ id: ids.props[prop.name]!, type: "prop", context, data: prop,
-      provenance: [at(range, `${component.propsType}.${prop.name}`)],
+    ...component.props.map(({ range, declaration, ...prop }): EntityInput => ({ id: ids.props[prop.name]!, type: "prop", context, data: prop,
+      provenance: [{ ...at(range, `${component.propsType}.${prop.name}`), ...declaration }],
       relations: [{ type: "derivedFrom", target: ids.symbol, evidence: "extracted" }] })),
   ]
   return { ids, entities }

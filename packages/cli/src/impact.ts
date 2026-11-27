@@ -59,7 +59,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     for (const path of Object.keys(local.files)) if (!current.files.has(path)) changes.push({ path, change: "removed" })
     baseline = { revision: local.revision, buildRevision: manifest.buildRevision }
   }
-  const semantic = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"))
+  const semantic = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
   const roles = manifest.snapshot.roles
   const base = { baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
     ...(baseline.directory ? { directory: baseline.directory } : {}) }, current: current.revision,
@@ -68,14 +68,14 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...await analyzeImpact({ changes, sources, roles, semantic }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
   if (!changes.length && !options.against) return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-    changes: [], documents: [], entities: {}, navigation: false, removedRoutes: [], shardsRead: 0 }
+    changes: [], documents: [], entities: {}, relations: [], evidence: [], navigation: false, removedRoutes: [], shardsRead: 0 }
 
   let after
   let removed: string[]
   try {
     const definition = await loadProject(root, current)
     const documents = await project(current, definition).compile()
-    const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+    const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
     after = index
     const routes = documents.map(document => document.route)
@@ -90,9 +90,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   // Facts are compared exactly; only output the semantic model does not describe (styles, renderer) is attributed by role.
   const rendering = changes.some(change => ["toolchain", "projection"].includes(role(change.path) ?? ""))
   const touched = new Set([...diff.documents.flatMap(document => document.causes),
-    ...Object.values(diff.entities).flat().flatMap(entity => entity.causes)])
+    ...Object.values(diff.entities).flat().flatMap(entity => entity.causes),
+    ...diff.relations.flatMap(edge => edge.causes), ...diff.evidence.flatMap(item => item.causes)])
   return { ...base, mode: "semantic" as const, coverage: "complete" as const,
-    recommendation: rendering || diff.navigation ? "rebuild-all" as const : diff.documents.length ? "rebuild-affected" as const : "none" as const,
+    recommendation: rendering || diff.navigation ? "rebuild-all" as const : (diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
     ...diff, removedRoutes: removed, shardsRead: semantic.loaded().length }
@@ -122,6 +123,8 @@ export function impactMarkdown(report: Report) {
   }
   const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
     .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))
+  if (report.mode === "semantic" && report.relations?.length) lines.push("Changed relations:", "", ...report.relations.map(edge => `- \`${edge.id}\` ${edge.change}`), "")
+  if (report.mode === "semantic" && report.evidence?.length) lines.push(`Changed evidence for ${report.evidence.length} entities or relations.`, "")
   if (facts.length) lines.push("Changed facts:", "", ...facts, "")
   if ("unchecked" in report && report.unchecked?.length) lines.push(`Not checked: ${report.unchecked.map(item => item.includes(" ") ? item : `\`${item}\``).join(", ")}.`, "")
   if ("fallback" in report && report.fallback) lines.push(`Fell back to file attribution: ${(report.fallback as { reason: string }).reason}`, "")

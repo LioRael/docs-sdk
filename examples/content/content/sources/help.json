@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "blocks": [
+    { "type": "include", "target": "fragment:authentication" },
+    { "type": "custom", "name": "example.endpoint", "attrs": "api:sessions/signIn" }
+  ]
+}

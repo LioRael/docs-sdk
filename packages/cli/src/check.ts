@@ -13,7 +13,7 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   const reader = createSemanticReader(index)
 
@@ -28,6 +28,10 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
       // The semantic diff already compares the current sources with the build, including facts that are new.
       only = new Set([...previous.documents.map(document => document.variant),
         ...Object.values(previous.entities).flat().map(entity => entity.variant)])
+      for (const edge of previous.relations) {
+        for (const id of [edge.source, edge.target]) for (const variant of reader.entity(id)?.variants ?? []) only.add(variant.variantId)
+      }
+      for (const item of previous.evidence) if (item.kind === "entity") only.add(item.id)
       scope = { mode: "changed", changes: previous.changes.length, entities: only.size }
     }
   }
@@ -48,7 +52,7 @@ export async function translations(root: string, filter: { scope?: string; local
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   return translationReport(index, editionPolicy(definition.editions), filter)
 }

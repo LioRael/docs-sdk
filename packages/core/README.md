@@ -14,3 +14,18 @@ const section = await reader.read({ scope: "components", id: "button", dimension
 A read loads the selected artifact. A missing edition or section returns `null`. `reader.resolve(identity)` explains a miss as `not-found` or `unsupported-context` with the editions that exist.
 
 The same entry provides `createSemanticLoader(manifest.semantic, readText)` for the build's sharded semantic index (entities, context variants, relations and trace, loading only the shards a query reaches), `createSemanticReader(index)` for a complete in-memory index, and `buildNavigation(documents, current)`, which groups documents by scope, lists each document once in the reader's closest edition, and returns the current document's editions. `analyzeImpact({ changes, sources, roles, semantic })` explains which documents, sections and entities a set of file changes affects, using the build's `dependencies.json`. `checkContracts(index, reader, options)` evaluates documentation contracts (built-ins or your own) and returns findings with source evidence.
+
+## Compose content without a site
+
+```ts
+import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+
+const { source, ranges, content } = parseContentMarkdown("Use **a token**.")
+const { html, markdown, losses } = projectContent(content)
+```
+
+`ranges[i]` locates block `i` in the original source string using half-open UTF-16 offsets. Persist the source revision alongside ranges if you store them. Structured paragraphs and headings support text, inline code, strong and emphasis. Other Markdown blocks retain their syntax. Check `isContentTree` when accepting parsed JSON. HTML projection uses the default site's sanitizer and returns projection losses.
+
+For reusable content, supply independent entities to `buildSemanticIndex([], { digest, entities })` and check its diagnostics. Store a content tree on an entity and include shared entities with `{ type: "include", target: "fragment:auth" }`. A view supplies a placement ID, the root entity ID and a context. `composeView(view, reader, extensions)` resolves includes, checks optional fact revision pins, and tracks the exact variants and evidence used by custom blocks. The resolved content is serializable. Project it to Markdown or HTML, or render its blocks in your own host. `affectedViews(previousViews, nextReader)` rechecks those reads for unchanged placement definitions and extensions. Recompose if the host changes either.
+
+The [standalone help example](../../examples/content/src/help.ts) consumes OpenAPI facts from four placements. Its [Docs Site integration](../../examples/content/content/project.ts) publishes the same facts and retains their source trace.

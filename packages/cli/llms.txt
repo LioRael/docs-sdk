@@ -60,7 +60,7 @@ Input:
 
 Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.
 
-Effect `read`; changes `host-state`; safe to repeat; version 1.
+Effect `write`; changes `host-state`; safe to repeat; version 1.
 
 Input:
 

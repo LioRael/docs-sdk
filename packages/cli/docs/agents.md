@@ -55,3 +55,9 @@ The build's manifest and semantic index are plain files, so a service reads them
 ## The agent guide
 
 `docs guide` prints a guide for agents generated from the operations the installed version offers: entity ID shapes, edition rules, workflows and every operation's tool name and inputs. `@docs-sdk-dev/cli` ships the same text as `llms.txt`.
+
+## Read shared content without a site
+
+Use `@docs-sdk-dev/core/content` in a Markdown host or application. For a single source string, `projectContent(parseContentMarkdown(source).content)` returns Markdown, sanitized HTML and projection losses. Keep the original string and block ranges for source inspection.
+
+For shared content, pass provider facts to `buildSemanticIndex([], { entities, digest })`. Check diagnostics before creating a semantic reader. Call `composeView({ id, document, context }, reader, extensions)` for each placement. Its dependencies identify the exact variants, revisions and source evidence used, including facts read by custom blocks. `affectedViews(previousViews, nextReader)` checks those reads against an updated index. A Site project may export the same entity inputs from `content/project.ts` and use the projected Markdown and dependency IDs in a template.
