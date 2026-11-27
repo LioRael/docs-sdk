@@ -21,11 +21,20 @@ export interface NavigationGroup { scope: string; label: string; items: Navigati
  */
 export interface NavigationNode { scope: string; label: string; items: NavigationItem[]; children: NavigationNode[]; active: boolean }
 export interface EditionLink { label: string; dimensions: Record<string, string>; route: string; title: string; current: boolean }
+/** One value of a dimension: the edition that changes only this dimension, or no route when that edition does not exist. */
+export interface EditionChoice { value: string; route?: string; current: boolean }
+/**
+ * A switcher for one dimension of the current document, as in Lenso Docs: each value links to the edition that
+ * keeps the other dimensions, and a value without one is listed without a link.
+ */
+export interface EditionSwitcher { dimension: string; choices: EditionChoice[] }
 export interface Navigation {
   groups: NavigationGroup[]
   /** The same pages as `groups`, nested by scope path. Top-level nodes are the site's sections. */
   sections: NavigationNode[]
   editions: EditionLink[]
+  /** One switcher per dimension the current document's editions differ in, in the project's dimension order. */
+  switchers: EditionSwitcher[]
   /** The pages before and after this one in navigation order, across groups. Absent at either end or off the navigation. */
   previous?: NavigationItem
   next?: NavigationItem
@@ -46,7 +55,7 @@ export const editionLabel = (dimensions: Record<string, string>) =>
  * resolve exact contexts. `editions` lists every edition of the current document when there is more than one.
  */
 export function buildNavigation(documents: readonly NavigableDocument[], current: NavigableDocument,
-  options: { labels?: Record<string, string> } = {}): Navigation {
+  options: NavigationOptions = {}): Navigation {
   return createNavigation(documents, options).for(current)
 }
 
@@ -56,7 +65,35 @@ const entityKey = (document: NavigableDocument) => `document:${document.identity
  * Group the documents once, then compute each page's navigation from the groups. A site renders navigation for every
  * page, so regrouping per page made a build quadratic in the number of documents.
  */
-export function createNavigation(documents: readonly NavigableDocument[], options: { labels?: Record<string, string> } = {}) {
+export interface NavigationOptions {
+  /** Names for scopes, by scope path. */
+  labels?: Record<string, string>
+  /** Dimension order for edition switchers; defaults to version, then locale, others alphabetically. */
+  dimensions?: readonly string[]
+}
+
+/** Values sort as people read them: v2 before v10. */
+const natural = (left: string, right: string) => left.localeCompare(right, "en", { numeric: true })
+
+function switchers(editions: readonly NavigableDocument[], current: NavigableDocument, order: readonly string[]): EditionSwitcher[] {
+  if (editions.length < 2) return []
+  const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
+  const dimensions = [...new Set(editions.flatMap(document => Object.keys(document.identity.dimensions)))]
+    .sort((left, right) => rank(left) - rank(right) || sort(left, right))
+  const same = (left: Record<string, string>, right: Record<string, string>, except: string) =>
+    [...new Set([...Object.keys(left), ...Object.keys(right)])].every(key => key === except || left[key] === right[key])
+  return dimensions.flatMap(dimension => {
+    const values = [...new Set(editions.flatMap(document => document.identity.dimensions[dimension] ?? []))].sort(natural)
+    if (values.length < 2) return []
+    const mine = current.identity.dimensions
+    return [{ dimension, choices: values.map(value => {
+      const target = editions.find(document => document.identity.dimensions[dimension] === value && same(document.identity.dimensions, mine, dimension))
+      return { value, ...target ? { route: target.route } : {}, current: mine[dimension] === value }
+    }) }]
+  })
+}
+
+export function createNavigation(documents: readonly NavigableDocument[], options: NavigationOptions = {}) {
   const entities = new Map<string, NavigableDocument[]>()
   for (const document of documents) {
     const key = entityKey(document)
@@ -105,6 +142,7 @@ export function createNavigation(documents: readonly NavigableDocument[], option
         sections,
         ...(position > 0 ? { previous: items[position - 1] } : {}),
         ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
+        switchers: switchers(editions, current, options.dimensions ?? ["version", "locale"]),
         editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
           dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
       }
