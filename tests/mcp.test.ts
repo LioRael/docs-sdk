@@ -21,6 +21,19 @@ test("initialize negotiates the protocol and declares tools and resources", asyn
   assert.equal(await server.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined, "notifications get no reply")
 })
 
+test("empty and write-only grants omit published resources and read guidance", async () => {
+  for (const allow of [[], ["write"]] as const) {
+    const server = createMcpServer({ root: ".", allow })
+    const init = (await server.handle(request(1, "initialize")) as Result).result
+    assert.equal(init.capabilities.resources, undefined)
+    assert.doesNotMatch(init.instructions, /docs_search|docs:\/\//)
+    for (const method of ["resources/list", "resources/read"])
+      assert.equal((await server.handle(request(2, method)) as Result).error?.code, -32601)
+    const result = (await server.handle(request(3, "tools/call", { name: "docs_read" })) as Result).result
+    assert.match(JSON.parse(result.content[0].text).diagnostics[0].message, /requires read permission/)
+  }
+})
+
 test("read-only servers list only tools that change nothing, with annotations from the contract", async () => {
   const readOnly = createMcpServer({ root: ".", allow: ["read"] })
   await readOnly.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
