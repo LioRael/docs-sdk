@@ -404,3 +404,18 @@ test("display formulas publish a static fraction and preserve TeX for Markdown r
     expect(markdown).toContain("```math\n\\frac{a}{b}")
   } finally { await page.close() }
 })
+
+test("Mermaid diagrams load on their own page and preserve readable source", async ({ page, browser }) => {
+  await openSite(page, "", "/guide/authoring/")
+  const diagram = page.getByRole("img", { name: "From source to publication" })
+  await expect(diagram).toBeVisible()
+  await page.getByText("Diagram source", { exact: true }).click()
+  await expect(page.locator("code.language-mermaid")).toContainText("Source --> Draft --> Publication")
+  await page.goto("http://localhost/guide/deploy/")
+  await expect(page.locator("script[data-docs-mermaid]")).toHaveCount(0)
+  const plain = await browser.newPage({ javaScriptEnabled: false })
+  try {
+    await openSite(plain, "", "/guide/authoring/")
+    await expect(plain.locator("code.language-mermaid")).toBeVisible()
+  } finally { await plain.close() }
+})
