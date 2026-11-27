@@ -1,0 +1,23 @@
+.changeset/reference-image-migration.md
+  s_34df4e8eda88a6::t_965478cc8be874 1-6
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_9edbea8d4a02fe 444-445,448-450,452-457,465-468
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_cbe82e0472061c 182,185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "94cc56070ac7187221e766aff6942be7719a4346",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
