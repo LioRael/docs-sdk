@@ -11,3 +11,5 @@ Hosts can assign a unique `blockId` to any authored top-level block. The example
 The initial draft contains a version-1 note. The host calls `upgradeContentBlocks` with its note schema and commits the migrated tree against the old revision before opening ProseMirror. This also handles registered blocks inside slot defaults and include overrides. Each referenced fragment has its own revision and can be upgraded independently.
 
 Open `/collaboration.html` in the same Vite server to edit two copies of an article. Each editor keeps unconfirmed ProseMirror steps and its own Docs SDK edit session. Sync exchanges versioned steps through an in-page authority and rebases pending changes with `prosemirror-collab`. Publish commits the synchronized draft and pins its revision. The example runs in one browser tab. A networked host owns authentication, transport and durable storage for the step log.
+
+The editor creates its initial article and shared hours fragment with one `commitBatch`. Both revisions become visible together. An adapter with single-document writes can still be used by a single-document edit session.

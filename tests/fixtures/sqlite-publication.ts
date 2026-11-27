@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { DatabaseSync } from "node:sqlite"
-import { verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
+import { verifyAtomicContentStore, verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
 import { createAudienceFeed } from "../../examples/content/src/audience-feed.ts"
 import { sqlitePublicationStore } from "../../examples/content/src/sqlite-store.ts"
 import { createFetchServer } from "../../examples/react/src/node-server.ts"
@@ -10,7 +10,7 @@ const db = new DatabaseSync(file!)
 const store = sqlitePublicationStore(db)
 try {
   if (action === "prepare") {
-    for (const verify of [verifyContentStore, verifyPublicationStore]) {
+    for (const verify of [verifyContentStore, verifyPublicationStore, verifyAtomicContentStore]) {
       const fresh = new DatabaseSync(":memory:")
       try { await verify(() => sqlitePublicationStore(fresh)) } finally { fresh.close() }
     }
@@ -20,7 +20,10 @@ try {
     console.log(first.revision)
   } else if (action === "edit") {
     try {
-      await store.commit("guide", expected!, { format: "markdown", source: text! })
+      await store.commitBatch([
+        { id: "fragment:" + text, expected: null, value: { format: "markdown", source: text! } },
+        { id: "guide", expected: expected!, value: { format: "markdown", source: text! } },
+      ])
       console.log("committed")
     } catch (error) {
       if (!(error instanceof Error && "code" in error && error.code === "DOCS_REVISION_CONFLICT")) throw error
@@ -30,6 +33,9 @@ try {
     const release = store.release()!
     const draft = (await store.read("guide"))!
     assert.notEqual(draft.revision, expected)
+    assert.ok(draft.value.format === "markdown")
+    assert.ok(await store.read("fragment:" + draft.value.source))
+    assert.equal(await store.read("fragment:" + (draft.value.source === "left" ? "right" : "left")), null)
     assert.equal(store.readPublished("guide")?.revision, expected)
     const feed = createAudienceFeed(store, async () => ["guide"])
     const server = createFetchServer("http://localhost", feed)

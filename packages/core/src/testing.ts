@@ -1,4 +1,4 @@
-import type { AuthoredContent, ContentStore, PublicationStore } from "./edit.js"
+import type { AtomicContentStore, AuthoredContent, ContentStore, PublicationStore } from "./edit.js"
 
 type Fixture<T> = () => T | Promise<T>
 const id = "article:store-contract"
@@ -54,4 +54,23 @@ export async function verifyPublicationStore(create: Fixture<PublicationStore>) 
   await store.rollback(latest.revision, initial.revision)
   expect((await store.readPublished(id))?.revision === first.revision && (await store.read(id))?.revision === next.revision,
     "rollback restores published content while retaining the draft")
+}
+
+/** Verify all-or-none draft CAS on a fresh adapter that explicitly offers commitBatch. */
+export async function verifyAtomicContentStore(create: Fixture<AtomicContentStore>) {
+  const store = await create()
+  const secondId = "fragment:store-contract"
+  const [first, second] = await store.commitBatch([id, secondId].map(id => ({ id, expected: null, value: markdown("base") })))
+  expect(first?.id === id && second?.id === secondId, "a batch returns both revisions in input order")
+  const candidates = [id, secondId].map((id, index) => ({ id, expected: index ? second.revision : first.revision, value: markdown("changed") }))
+  await rejects(() => store.commitBatch([candidates[0]!, { ...candidates[1]!, expected: null }]), "one stale draft rejects the entire batch")
+  expect((await store.read(id))?.revision === first.revision, "a later conflict preserves the first draft")
+  await rejects(() => store.commitBatch([candidates[0]!, candidates[0]!]), "a repeated document rejects the batch")
+  expect((await store.read(id))?.revision === first.revision, "duplicate IDs preserve existing drafts")
+  const attempts = await Promise.allSettled(["left", "right"].map(text =>
+    store.commitBatch(candidates.map(item => ({ ...item, value: markdown(text) })))))
+  expect(attempts.filter(attempt => attempt.status === "fulfilled").length === 1, "exactly one overlapping batch commits")
+  const left = await store.read(id), right = await store.read(secondId)
+  expect(left?.value.format === "markdown" && right?.value.format === "markdown" && left.value.source === right.value.source
+    && ["left", "right"].includes(left.value.source), "both drafts came from the same winning batch")
 }

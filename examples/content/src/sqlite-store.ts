@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import type { DatabaseSync } from "node:sqlite"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
-import { isAuthoredContent, type AuthoredContent, type ContentRelease, type PublicationStore } from "@docs-sdk-dev/core/edit"
+import { isAuthoredContent, type AtomicContentStore, type DraftWrite, type ContentRelease, type PublicationStore } from "@docs-sdk-dev/core/edit"
 
 const digest = (json: string) => createHash("sha256").update(json).digest("hex")
 const conflict = (id: string): never => { throw new DocsError("DOCS_REVISION_CONFLICT", `Revision changed for ${id}.`) }
@@ -48,19 +48,26 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     return row ? { revision, documents: verified(row.json, revision) } : null
   }
   const select = db.prepare("INSERT OR REPLACE INTO content_live VALUES (1, ?)")
-  return {
-    async read(id: string, revision?: string) { return content(id, revision ?? head(id)) },
-    async commit(id: string, expected: string | null, value: AuthoredContent) {
-      if (!isAuthoredContent(value)) throw new DocsError("DOCS_EDIT_INVALID", "Invalid authored content.")
-      const json = canonicalJson(value)
-      const revision = digest(json)
-      return write(() => {
+  async function commitBatch(writes: readonly DraftWrite[]) {
+    return write(() => {
+      const ids = new Set<string>()
+      return writes.map(({ id, expected, value }) => {
+        if (ids.has(id)) throw new DocsError("DOCS_EDIT_INVALID", "A draft batch must contain distinct document IDs.")
+        ids.add(id)
         if ((head(id) ?? null) !== expected) return conflict(id)
+        if (!isAuthoredContent(value)) throw new DocsError("DOCS_EDIT_INVALID", "Invalid authored content.")
+        const json = canonicalJson(value)
+        const revision = digest(json)
         db.prepare("INSERT OR IGNORE INTO content_history VALUES (?, ?, ?)").run(id, revision, json)
         db.prepare("INSERT OR REPLACE INTO content_heads VALUES (?, ?)").run(id, revision)
         return content(id, revision)!
       })
-    },
+    })
+  }
+  return {
+    async read(id: string, revision?: string) { return content(id, revision ?? head(id)) },
+    async commit(id, expected, value) { return (await commitBatch([{ id, expected, value }]))[0]! },
+    commitBatch,
     release,
     publish(expectedLive, documents) {
       return write(() => {
@@ -91,5 +98,5 @@ export function sqlitePublicationStore(db: DatabaseSync) {
       const selected = release(pinned)
       return selected && Object.hasOwn(selected.documents, id) ? content(id, selected.documents[id]) : null
     },
-  } satisfies PublicationStore
+  } satisfies PublicationStore & AtomicContentStore
 }
