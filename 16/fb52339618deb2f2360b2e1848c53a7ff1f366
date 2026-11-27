@@ -1,0 +1,47 @@
+bun.lock
+  s_cdd3ab8c936c47::t_d6cef9c4be81b2 38,43,47,55,70,77,79,86,88-89,102,104
+packages/cli/CHANGELOG.md
+  s_cdd3ab8c936c47::t_2174d2993f3bab 1-10
+packages/cli/docs/index.md
+  s_cdd3ab8c936c47::t_269cedc458e2fe 1
+packages/cli/llms.txt
+  s_cdd3ab8c936c47::t_a3dec1cc447fb1 1
+packages/cli/package.json
+  s_cdd3ab8c936c47::t_861f864e51e2b6 3,35,39
+packages/core/CHANGELOG.md
+  s_cdd3ab8c936c47::t_22d85df8b77589 1-7
+packages/core/package.json
+  s_cdd3ab8c936c47::t_938c87529ce6a4 3
+packages/create/CHANGELOG.md
+  s_cdd3ab8c936c47::t_0d3f7b4e5a7657 1-7
+packages/create/package.json
+  s_cdd3ab8c936c47::t_9d0957091b1076 3
+packages/openapi/CHANGELOG.md
+  s_cdd3ab8c936c47::t_15e16ec4443871 1-9
+packages/openapi/package.json
+  s_cdd3ab8c936c47::t_6123f2b01ac1e5 3,29
+packages/solid/CHANGELOG.md
+  s_cdd3ab8c936c47::t_aab0c9fafc5b9c 1-10
+packages/solid/package.json
+  s_cdd3ab8c936c47::t_4b089de8819a79 3,34-35
+packages/typescript/CHANGELOG.md
+  s_cdd3ab8c936c47::t_d520c6bfaed4e3 1-9
+packages/typescript/package.json
+  s_cdd3ab8c936c47::t_7770413800def4 3,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16fb52339618deb2f2360b2e1848c53a7ff1f366",
+  "prompts": {},
+  "sessions": {
+    "s_cdd3ab8c936c47": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21da4-331f-7903-8e22-991f9a36a849",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
