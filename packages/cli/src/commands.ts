@@ -15,6 +15,7 @@ export const commands: readonly Command[] = [
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
   { name: "validate", arguments: "", operation: "docs.validate" },
+  { name: "content-replace", arguments: "<request-json>", operation: "content.replace" },
   { name: "block", arguments: "preview <request-json>", operation: "block.preview" },
   { name: "block", arguments: "apply <request-json>", operation: "block.apply" },
   { name: "fragment", arguments: "preview <request-json>", operation: "fragment.preview" },
@@ -74,6 +75,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(against < 0 ? {} : { against: args[against + 1] ?? "" }) } }
     }
     case "validate": return { operation: "docs.validate" }
+    case "content-replace": return { operation: "content.replace", input: json(args[0], null) }
     case "block":
     case "fragment":
     case "nav": {

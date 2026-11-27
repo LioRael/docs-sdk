@@ -31,3 +31,36 @@ test("native help block review preserves other bytes and rejects stale or unrevi
   assert.equal(await readFile(path, "utf8"), original.replace(preview.before, edit.replacement.replace(nested.before, leaf.replacement)))
   await assert.rejects(previewBlock(root, { ...edit, replacement: " " + edit.replacement }), { code: "DOCS_EDIT_INVALID" })
 })
+
+test("the help host commits reviewed migration bytes through the write operation and detects competing drafts", async t => {
+  const { reviewHelpUpgrade } = await import("../examples/content/src/help.ts")
+  const { execute } = await import("../packages/cli/src/operations.ts")
+  const { digest } = await import("../packages/cli/src/project.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-native-commit-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const file = "content/help.json"
+  const path = join(root, file)
+  await mkdir(join(root, "content"))
+  const original = await readFile("examples/content/content/sources/help.json", "utf8")
+  await writeFile(path, original)
+  const candidate = reviewHelpUpgrade(original).source
+  const input = { file, candidate, expectedSourceRevision: digest(original), candidateRevision: digest(candidate) }
+  const run = (values = input) => execute(root, { operation: "content.replace", input: values }, ["write"], false)
+  assert.equal((await execute(root, { operation: "content.replace", input }, ["read"], false)).status, "denied")
+  assert.equal((await run({ ...input, candidate: candidate + " " })).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
+  const invalid = '{"schemaVersion":1,"blocks":false}'
+  assert.equal((await run({ ...input, candidate: invalid, candidateRevision: digest(invalid) })).diagnostics[0]?.code, "DOCS_CONTENT_JSON")
+  const alternative = original + "\n"
+  const competing = { ...input, candidate: alternative, candidateRevision: digest(alternative) }
+  const results = await Promise.all([run(), run(competing)])
+  assert.equal(results.filter(result => result.status === "ok").length, 1)
+  const winner = results[0]!.status === "ok" ? input : competing
+  const loser = winner === input ? competing : input
+  assert.equal((await run(loser)).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
+  assert.deepEqual((await run(winner)).result, { status: "already_current", sourceApplied: false })
+  assert.equal(await readFile(path, "utf8"), winner.candidate)
+  if (winner === competing) {
+    assert.deepEqual((await run({ ...input, expectedSourceRevision: winner.candidateRevision })).result, { status: "applied", sourceApplied: true })
+  }
+  assert.equal(await readFile(path, "utf8"), candidate)
+})

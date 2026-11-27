@@ -7,7 +7,7 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
-  "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
+  "content.replace": ["{}"], "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],
   "navigation.preview": ["preview", "{}"], "navigation.apply": ["apply", "{}"],
   "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
