@@ -40,7 +40,16 @@ Style them by their attributes: `[data-slot="edition-dimension"]`, `[aria-curren
 
 A relation inherits the dimensions of the source edition that declares it. A provider can narrow the relation further. For example, a `version=v1` source with a `requires` edge limited to `locale=en` contributes an edge for English v1. Redeclaring the source version as v2 on that edge raises `DOCS_RELATION_CONTEXT`.
 
-For same-edition relationships, the compiler also checks that some target edition agrees on the dimensions both declare. A target can require additional dimensions, which callers supply when resolving it. The cross-edition relations `localizedFrom`, `variantOf` and `supersedes` may intentionally point to another edition.
+For same-edition relationships, the compiler also checks that some target edition agrees on the dimensions both declare. A target can require additional dimensions, which callers supply when resolving it. The cross-edition relations `localizedFrom`, `variantOf` and `supersedes` may intentionally point to another edition. Give them a `targetContext` to identify the exact published target variant, including all its dimensions. Outgoing queries match the source edition. Incoming queries match the target edition. Translation declarations generate a `localizedFrom` edge when their source edition exists.
+
+```ts
+const [origin] = reader.relations("document:components/disclosure", {
+  type: "localizedFrom", context: { version: "v1", locale: "fr" },
+})
+if (origin?.targetContext) {
+  const english = reader.resolve(origin.target, origin.targetContext)
+}
+```
 
 ### Run a provider against captured inputs
 
