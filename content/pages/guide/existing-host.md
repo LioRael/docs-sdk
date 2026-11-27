@@ -39,6 +39,22 @@ A resolved subject with no citing page is missing from the documentation. A docu
 
 Read the draft and keep its revision. For structured content, pass its tree and your map of block schemas to `upgradeContentBlocks` from `@docs-sdk-dev/core/content`. Review the returned candidate, then call `store.commit(id, revision, { format: "blocks", content: candidate })`. The upgrade visits slot defaults and nested include overrides. To upgrade the authority behind an include, read and commit that fragment separately using its own revision.
 
+## Attach a support article to an existing API fact
+
+A catalog can supply relations while another provider owns the endpoint and an author owns the article. Return an empty entity list and a relation with its own source evidence.
+
+```ts
+return {
+  entities: [],
+  relations: [{
+    source: "api:sessions/signIn", type: "references", target: "document:guide/help",
+    context: { locale: "en" }, provenance: [{ source: catalogPath, revision: catalogRevision }],
+  }],
+}
+```
+
+The source defaults to the dimensionless entity variant. Supply `sourceContext` to name a specific source variant. The optional `context` further narrows the relationship. Both endpoints must exist when the graph is compiled. A standalone host passes both `entities` and `relations` from `runProviders` into `buildSemanticIndex`; the CLI does this when building the Site. The sharded Reader exposes the catalog's evidence in outgoing and incoming queries.
+
 ## Render a custom block without its extension
 
 A native custom block can carry a nonempty `fallbackText` alongside its name, version and attributes. A host that registers the projection sees the semantic result. A text-only host can call `composeView` with its own selection of extensions and pass the resulting content directly to `projectContent`. When the projection is missing, readers see the author's literal text and both targets report a source-attributed warning. A missing extension with no text alternative still raises a diagnostic. If a registered projection fails validation, the host receives that error.

@@ -91,7 +91,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     const previous = assets(manifest.providers), nextAssets = assets(definition.providerReceipts)
     changedAssets = [...new Set([...previous.keys(), ...nextAssets.keys()])].filter(path => previous.get(path) !== nextAssets.get(path)).sort()
     const documents = await project(current, definition).compile()
-    const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
+    const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
     after = index
     const routes = documents.map(document => document.route)

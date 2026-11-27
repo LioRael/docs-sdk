@@ -7,7 +7,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ProviderCache, ContentProvider, ProviderReceipt, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ProviderCache, ContentProvider, ProviderReceipt, RelationContribution, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
@@ -80,6 +80,7 @@ export function registerCollection<Data>(collection: Collection<Data>, cache?: {
 }
 type ProjectDefinition = {
   entities?: readonly EntityInput[]
+  relations?: readonly RelationContribution[]
   providers?: readonly ContentProvider[]
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
@@ -194,7 +195,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   if (hostRevision) collectionHostRevision.set(definition, hostRevision)
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
-  const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
+  const { entities, relations, receipts, assets } = await runProviders(definition.providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
@@ -204,7 +205,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
-  const resolved = { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts, providerAssets: assets }
+  const resolved = { ...definition, entities: [...definition.entities ?? [], ...entities], relations: [...definition.relations ?? [], ...relations], providerReceipts: receipts, providerAssets: assets }
   if (hostRevision) collectionHostRevision.set(resolved, hostRevision)
   return resolved
 }
