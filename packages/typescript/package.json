@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/typescript",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Framework-independent TypeScript code provider for Docs SDK: component, prop and symbol entities",
   "license": "MIT",
   "type": "module",
@@ -21,7 +21,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.0.1",
+    "@docs-sdk-dev/core": "0.0.2",
     "typescript": "6.0.3"
   }
 }
