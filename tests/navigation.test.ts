@@ -36,8 +36,11 @@ test("one switcher per dimension keeps the other dimensions, and lists a value w
   ])
   assert.deepEqual(choices(dialogFr, { dimensions: ["locale", "version"] }).map(([dimension]) => dimension), ["locale", "version"],
     "the project's dimension order")
-  assert.deepEqual(choices(buttonFr), [["locale", [["en", buttonEn.route, false], ["fr", buttonFr.route, true]]]],
-    "a dimension with one value needs no switcher")
+  assert.deepEqual(choices(buttonFr), [
+    ["version", [["v1", null, false], ["v2", buttonFr.route, true]]],
+    ["locale", [["en", buttonEn.route, false], ["fr", buttonFr.route, true]]],
+  ], "versions are the section's: Button has no v1, so v1 is listed unlinked")
+  assert.deepEqual(choices(guide), [], "a page without editions has no switcher")
   assert.deepEqual(buildNavigation(all, guide).switchers, [])
 })
 
@@ -89,4 +92,24 @@ test("sections nest scopes by path, in first-appearance order, and mark the curr
       ["reference/cli", "Cli", false, ["build"], []]]]])
   assert.deepEqual(navigation.groups.map(group => group.scope), ["guide", "reference/api/pets", "reference/cli", "reference/api/store"],
     "groups are unchanged")
+})
+
+test("the edition policy offers its locales, falls back to the original, and sends a missing version to its entry page", () => {
+  const homeV1Fr = doc("components", "index", { locale: "fr", version: "v1" }, "Accueil v1")
+  const docs = [...all, homeV1Fr]
+  const choices = (current: NavigableDocument, editions = {}) => buildNavigation(docs, current, { editions }).switchers
+    .map(switcher => [switcher.dimension, switcher.choices.map(choice => [choice.value, choice.route ?? null, choice.via ?? null])])
+  const policy = { defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true }
+  assert.deepEqual(choices(buttonFr, policy), [
+    ["version", [["v1", homeV1Fr.route, "entry"], ["v2", buttonFr.route, null]]],
+    ["locale", [["de", buttonEn.route, "fallback"], ["en", buttonEn.route, null], ["fr", buttonFr.route, null]]],
+  ], "German is offered and opens the English original; v1 has no Button, so it opens the French v1 home")
+  assert.deepEqual(choices(buttonFr, { locales: ["en", "fr", "de"] })[1], ["locale", [["de", null, null], ["en", buttonEn.route, null], ["fr", buttonFr.route, null]]],
+    "without fallback, a missing translation is listed unlinked")
+  assert.deepEqual(choices(dialogFr, policy)[0], ["version", [["v1", dialogFrV1.route, null], ["v2", dialogFr.route, null]]])
+  assert.deepEqual(choices(buttonFr, { locales: ["en", "fr"] })[1], ["locale", [["en", buttonEn.route, null], ["fr", buttonFr.route, null]]])
+  // Button has no v1: the version switcher links v1 to that version's entry page in the reader's language.
+  const entry = buildNavigation([...docs, doc("components", "button", { locale: "en", version: "v1" }, "Button v1")], buttonFr).switchers
+    .find(switcher => switcher.dimension === "version")!.choices.find(choice => choice.value === "v1")!
+  assert.deepEqual([entry.route, entry.via], [homeV1Fr.route, "entry"], "no French v1 Button, so v1 opens the French v1 home")
 })

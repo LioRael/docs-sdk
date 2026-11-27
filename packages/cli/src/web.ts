@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:f
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
-  type Redirect } from "@docs-sdk-dev/core"
+  type Redirect, defaultEditionRedirects, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -114,7 +114,9 @@ export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?:
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, string> } };
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
-  dimensions?: readonly string[] }
+  dimensions?: readonly string[];
+  /** The project's edition policy: default editions answer at shorter URLs; switchers offer locales and fall back. */
+  editions?: EditionPolicy }
 
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
 export function siteEditUrl(site?: { editUrl?: unknown }) {
@@ -197,12 +199,15 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { root: projectRoot, snapshot, contracts, site, redirects: declared = [], dimensions }: OutputOptions = {}) {
+  { root: projectRoot, snapshot, contracts, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
   // Static files are copied from disk, not the snapshot's text, so binary files stay intact; publish refuses the build
   // if any input changed meanwhile.
   const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
-  const redirects = checkSite(documents, declared, publicFiles)
+  const policy = editionPolicy(editions)
+  // Default editions also answer at shorter URLs, unless a page or a declared redirect already uses them.
+  const declaredFrom = declared.map(redirect => typeof redirect?.from === "string" && !redirect.from.endsWith("/") ? `${redirect.from}/` : redirect?.from)
+  const redirects = checkSite(documents, [...declared, ...defaultEditionRedirects(documents, policy, projectDimensions(dimensions), declaredFrom)], publicFiles)
   const settings = siteSettings(site, publicFiles)
   const { root, title, editUrl, image, sidebar } = settings
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
@@ -213,7 +218,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), ...preview && image ? { image } : {} })
+      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })

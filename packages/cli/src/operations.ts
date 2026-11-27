@@ -55,7 +55,7 @@ export const operations = [
       const snapshot = await capture(root)
       const definition = await loadProject(root, snapshot)
       return publish(root, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts, site: definition.site,
-        redirects: definition.redirects, dimensions: definition.dimensions })
+        redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
     },
   }),
   defineOperation({
