@@ -103,6 +103,12 @@ try {
 
   await createProject(headless)
   install(headless, ["core"])
+  await writeFile(join(headless, "native.mjs"), 'export { parseContentJson } from "@docs-sdk-dev/core/content-json"')
+  run("bun", ["build", "--target=browser", "--minify", "native.mjs", "--outfile=native-bundle.js", "--metafile=native-build.json"], headless)
+  const graph = JSON.parse(await readFile(join(headless, "native-build.json"), "utf8"))
+  assert.ok(Object.keys(graph.inputs).some(path => path.includes("jsonc-parser")))
+  assert.ok(!Object.keys(graph.inputs).some(path => /(?:^|\/)markdown\.js$|node_modules\/(?:unified|remark[^/]*)\//.test(path)),
+    "native JSON decoding must not load the Markdown compiler")
   const artifactRoot = join(headless, "dist/site")
   await cp(await realpath(output), artifactRoot, { recursive: true })
   run(process.execPath, ["--input-type=module", "-e", `

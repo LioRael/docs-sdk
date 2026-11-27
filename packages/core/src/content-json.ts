@@ -1,5 +1,5 @@
 import { findNodeAtLocation, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser"
-import { isContentTree } from "./content.js"
+import { isContentTree } from "./content-schema.js"
 import { DocsError } from "./model.js"
 
 /** Decode native content with exact UTF-16 source ranges for the top-level blocks. */

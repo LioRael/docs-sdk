@@ -52,6 +52,10 @@ A local file-store writer can leave its lock behind if the process dies during p
 
 The TypeChecker proof exercises a re-exported component and imported props without a reference page. The package coverage proof resolves conditional declaration files from an installed fixture and reports missing, stale and unchecked public names. The Fumadocs FAQ recipe reads an existing Markdown source unchanged, customizes a footer and captures a detached release note. The private Fumadocs consumer exercises the real static source loader, virtual route and navigation tree. Its FAQ remains owned by the host. Generated MDX collections and a deployed framework router are outside this proof. The editor and file-store checks exercise shared edits, detached copies, pinned reads and rollback. The site benchmark below measures warm builds and single-page changes. Dependency size, source fidelity across a broader corpus and production host costs still need measurements.
 
+### Native content consumer size
+
+With Bun 1.4.4, a browser entry exporting only `parseContentJson` bundled to 16,589 bytes minified (5,498 gzip) after separating native schema validation from Markdown projection. The same entry and bundler previously produced 523,771 bytes (152,923 gzip). The installed-package check builds that entry and inspects its module graph for Markdown compiler dependencies. These are bundle bytes for that consumer, not total npm installation size.
+
 ### Local build measurement
 
 One run of `bun run bench:site 100 1000` on Apple Silicon macOS with Node 26.13.1 and Bun 1.4.4 used the sample site at `10b1baf` plus generated English configuration guides. Both warm and edited rebuilds used the regular capture, compiler, renderer and publisher. Each edit appended one sentence to the first generated guide.
