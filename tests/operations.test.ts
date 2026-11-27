@@ -96,3 +96,11 @@ test("read operations on an unbuilt project say to build it, and an out-of-range
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("hosts can exclude operations with undeclared project-code requirements", async () => {
+  const request = { operation: echo.id, input: { name: "Ada" } }
+  const options = { host: {}, allow: ["read"] as const, digest, allowProjectCode: false }
+  assert.equal((await executeOperation([echo], request, options)).diagnostics[0]?.code, "DOCS_PROJECT_CODE_DENIED")
+  assert.equal((await executeOperation([{ ...echo, projectCode: "none" }], request, options)).status, "ok")
+  assert.ok(operations.every(operation => ["required", "none"].includes(operation.projectCode!)))
+})

@@ -21,7 +21,7 @@ function reference(operation: Operation) {
     `### ${operation.id} (MCP \`${toolName(operation.id)}\`)`, "",
     operation.summary, "",
     `Effect \`${operation.effect}\`; changes ${operation.changes.length ? operation.changes.map(state => `\`${state}\``).join(", ") : "nothing"}; `
-      + `${operation.idempotent ? "safe to repeat" : "not safe to repeat"}; version ${operation.version}.`, "",
+      + `${operation.idempotent ? "safe to repeat" : "not safe to repeat"}; version ${operation.version}. Project code: ${operation.projectCode ?? "required"}.`, "",
     ...(input.length ? ["Input:", "", ...input, ""] : ["Input: none.", ""]),
   ]
 }

@@ -30,6 +30,8 @@ export interface Operation<Input = any, Output = any, Host = unknown> {
   summary: string
   effect: OperationEffect
   changes: readonly OperationState[]
+  /** Whether the operation can evaluate user-owned project modules. Unspecified operations require trust. */
+  projectCode?: "none" | "required"
   /** Repeating the same request cannot change state twice. */
   idempotent: boolean
   input: JsonSchema
@@ -112,6 +114,7 @@ export function describeOperations(registry: readonly Operation[]) {
 export async function executeOperation<Host>(registry: readonly Operation<any, any, Host>[], request: OperationRequest, options: {
   host: Host
   allow: readonly OperationEffect[]
+  allowProjectCode?: boolean
   digest: (text: string) => string
   now?: () => number
   onAudit?: (record: AuditRecord) => void | Promise<void>
@@ -140,6 +143,8 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
     return finish(respond("invalid", [error("DOCS_OPERATION_VERSION", `${operation.id} is version ${operation.version}, not ${request.version}.`)]))
   if (!options.allow.includes(operation.effect))
     return finish(respond("denied", [error("DOCS_OPERATION_DENIED", `${operation.id} has effect ${operation.effect}, which this caller does not allow.`)]))
+  if (options.allowProjectCode === false && operation.projectCode !== "none")
+    return finish(respond("denied", [error("DOCS_PROJECT_CODE_DENIED", `${operation.id} requires permission to execute project code.`)]))
   const issues = validateSchema(operation.input, request.input ?? {})
   if (issues.length) return finish(respond("invalid", issues.map(issue => error("DOCS_OPERATION_INPUT", issue.message, { field: issue.path }))))
 

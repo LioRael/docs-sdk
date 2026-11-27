@@ -46,16 +46,19 @@ function tool(operation: Operation, structured: boolean) {
       // A write here replaces published output or one reviewed source file; neither deletes user data.
       destructiveHint: false,
       idempotentHint: operation.idempotent,
-      openWorldHint: false,
+      openWorldHint: operation.projectCode !== "none",
     },
   }
 }
 
-export function createMcpServer(options: { root: string; allow: readonly OperationEffect[] }) {
+interface McpOptions { root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
+
+export function createMcpServer(options: McpOptions) {
   // Read-only servers expose only operations that change nothing. Plans are reads by effect, but they save files and
   // run a full candidate build, so they need the same opt-in as writes.
   const writes = options.allow.includes("write")
-  const available = operations.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length))
+  const available = operations.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length)
+    && (options.allowProjectCode !== false || operation.projectCode === "none"))
   let negotiated: string = protocolVersions[0]
   const reply = (id: Id | null, result: unknown): Response => ({ jsonrpc: "2.0", id, result })
   const fail = (id: Id | null, code: number, message: string, data?: unknown): Response =>
@@ -82,8 +85,9 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
             + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. Start with docs_search when you do not know an ID: "
             + "it ranks sections for a question and returns their section and document IDs. semantic_trace returns the facts (data) and sources of everything "
             + "an entity is built from in one call; semantic_entity resolves one entity and lists its relations; docs_read returns "
-            + "Markdown for document:<scope>/<id> as {scope, id}. docs_impact explains what a change affects; contracts_check runs "
-            + "documentation contracts. Each published page is also a resource (docs://site/content/...): attach it to read the whole page. "
+            + "Markdown for document:<scope>/<id> as {scope, id}. "
+            + (options.allowProjectCode === false ? "Project-code execution is disabled. " : "docs_impact explains what a change affects; contracts_check runs documentation contracts. ")
+            + "Each published page is also a resource (docs://site/content/...): attach it to read the whole page. "
             + "Results quote their sources; prefer them over guessing."
             + (options.allow.includes("write") ? " Write tools change project files or published output; plan before apply." : ""),
         })
@@ -95,13 +99,14 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
         const operation = operations.find(item => toolName(item.id) === name)
         if (!operation) return fail(id, -32602, `Unknown tool ${name}.`)
         if (!available.includes(operation)) {
-          const diagnostics = [{ code: "DOCS_OPERATION_DENIED", severity: "error",
-            message: `${name} changes ${operation.changes.join(", ")}. Start the server with --allow read,write to use it.` }]
+          const restricted = options.allowProjectCode === false && operation.projectCode !== "none"
+          const diagnostics = [{ code: restricted ? "DOCS_PROJECT_CODE_DENIED" : "DOCS_OPERATION_DENIED", severity: "error",
+            message: restricted ? `${name} requires permission to execute project code.` : `${name} changes ${operation.changes.join(", ")}. Start the server with --allow read,write to use it.` }]
           if (operation.changes.length) await audit(options.root, { operation: operation.id, version: operation.version, effect: operation.effect,
             changes: operation.changes, request: digest(canonicalJson({ operation: operation.id, input: params.arguments ?? {} })), status: "denied", diagnostics: diagnostics.map(item => item.code) })
           return reply(id, { content: [{ type: "text", text: JSON.stringify({ status: "denied", diagnostics }, null, 2) }], isError: true })
         }
-        const response = await execute(options.root, { operation: operation.id, input: params.arguments ?? {} }, options.allow)
+        const response = await execute(options.root, { operation: operation.id, input: params.arguments ?? {} }, options.allow, options.allowProjectCode)
         const ok = response.status === "ok"
         const body = ok ? response.result : { status: response.status, diagnostics: response.diagnostics }
         const structured = ok && negotiated >= structuredSince && operation.output.type === "object"
@@ -128,7 +133,7 @@ export function createMcpServer(options: { root: string; allow: readonly Operati
 }
 
 /** Serve on stdio until the client closes stdin. Only protocol messages go to stdout. */
-export async function serveMcp(options: { root: string; allow: readonly OperationEffect[] }) {
+export async function serveMcp(options: McpOptions) {
   const server = createMcpServer(options)
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
   const pending = new Set<Promise<void>>()

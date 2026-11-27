@@ -29,13 +29,13 @@ try {
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
     const allowFlag = args.indexOf("--allow")
-    await serveMcp({ root, allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+    await serveMcp({ root, allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
   } else if (command === "operations") console.log(JSON.stringify(describeOperations(operations), null, 2))
   else if (command === "op") {
     const allowFlag = args.indexOf("--allow")
     const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
-    const positional = args.filter((_, index) => allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1))
-    const response = await execute(root, { operation: positional[0] ?? "", input: json(positional[1], {}) }, allow)
+    const positional = args.filter((arg, index) => arg !== "--no-project-code" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
+    const response = await execute(root, { operation: positional[0] ?? "", input: json(positional[1], {}) }, allow, !args.includes("--no-project-code"))
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {
