@@ -44,7 +44,7 @@ const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
-export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
+export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[]; diagramScript?: string },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
@@ -123,6 +123,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
+      {assets.diagramScript && document.sections.some(section => section.artifacts.some(
+        artifact => artifact.html.includes('<pre><code class="language-mermaid">'))) &&
+        <script defer data-docs-mermaid src={assets.diagramScript}></script>}
       {assets.script && <script type="module" src={assets.script}></script>}
     </head>
     <body data-docs-labels={clientLabels}>

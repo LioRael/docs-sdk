@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
 import { isAbsolute, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
@@ -15,7 +16,7 @@ export interface ThemeRegionProps {
 }
 export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
 
-type Assets = { script: string; styles: string[] }
+type Assets = { script: string; styles: string[]; diagramScript?: string }
 /**
  * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
  * slash; with it, pages name absolute canonical and hreflang links.
@@ -110,7 +111,7 @@ async function lookup(directory: string) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean; diagrams?: boolean } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -168,11 +169,23 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const hash = createHash("sha256").update(styles).digest("hex").slice(0, 12)
   const style = `/assets/docs-${hash}.css`
   await writeFile(join(output, style), styles)
+  let diagramScript: string | undefined
+  if (options.diagrams) {
+    const host = createRequire(join(root, "package.json"))
+    let vendor: string | undefined
+    try { vendor = host.resolve("mermaid/dist/mermaid.min.js") }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error }
+    if (vendor) {
+      const bytes = await readFile(vendor)
+      diagramScript = `/assets/mermaid-${digest(bytes)}.js`
+      await writeFile(join(output, diagramScript), bytes)
+    }
+  }
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
-  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.js"))), manifest, hash]))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style] }, examples: built, cache: status, identity,
+  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.js"))), manifest, hash, diagramScript]))
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style], diagramScript }, examples: built, cache: status, identity,
     search: searchFiles }
 }
 

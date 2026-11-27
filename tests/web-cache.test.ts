@@ -37,6 +37,11 @@ test("the web build cache reuses identical builds and misses on any bundled sour
 
     const authoring = resolve(fixture, "content/pages/guide/authoring.mdx")
     const formulas = await readFile(authoring, "utf8")
+    assert.ok(Object.keys(first.files).some(file => file.includes("/assets/mermaid-")))
+    await writeFile(authoring, formulas.replace("```mermaid", "```text"))
+    const plain = await build()
+    assert.equal(plain.cache, "hit", "diagram assets are staged separately from the reusable Vite bundle")
+    assert.ok(!Object.keys(plain.files).some(file => file.includes("/assets/mermaid-")))
     await writeFile(authoring, formulas.replace("```math", "```text"))
     assert.equal((await build()).cache, "miss", "removing the last math fence selects the renderer without KaTeX")
     await writeFile(authoring, formulas)

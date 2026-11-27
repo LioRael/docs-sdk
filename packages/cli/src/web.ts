@@ -30,9 +30,11 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
+    const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
+      section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
       { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
-        math: documents.some(doc => doc.sections.some(section => section.artifacts.some(artifact => artifact.html.includes('<pre><code class="language-math">')))) })
+        math: hasFence("math"), diagrams: hasFence("mermaid") })
     await callback({ ...web, output })
   } finally {
     await rm(stage, { recursive: true, force: true })

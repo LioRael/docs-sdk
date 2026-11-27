@@ -2,6 +2,10 @@
 
 Use Markdown for prose, code and links. Write a collection when several pages share the same sections.
 
+## Write a callout in MDX
+
+Wrap the message in a `<Callout>` element in an MDX page. Its optional `title` names the note above the message.
+
 > Keep section IDs stable when editing titles or translating an edition.
 
 ## Add a page
@@ -149,3 +153,13 @@ Use a `math` fence for a display equation. The static site renders MathML at bui
 ```
 
 An expression KaTeX cannot parse is displayed as its original code block.
+
+## Draw a diagram
+
+Install `mermaid@12.4.0` in the site project to render Mermaid fences. Only pages with a diagram load its local renderer. Readers can expand the original source below the diagram. Markdown readers and browsers with JavaScript disabled see the source directly.
+
+```mermaid
+flowchart LR
+  accTitle: From source to publication
+  Source --> Draft --> Publication
+```

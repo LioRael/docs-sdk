@@ -37,6 +37,8 @@ function keepEarlyKeys(loading: Promise<void>) {
 }
 
 async function start() {
+  const diagrams = document.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
+  if (diagrams) void import("./diagrams.ts").then(module => module.mount(diagrams))
   if (agentMode) (await import("./agent.ts")).connect()
   if (document.querySelector("ul[data-docs-tabs]")) (await import("./tabs.tsx")).mount()
   if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
