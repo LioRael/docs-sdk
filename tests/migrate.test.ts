@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { inspectMdx } from "@docs-sdk-dev/core"
-import { migrateFumadocs } from "../packages/cli/src/migrate.ts"
+import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
 
 const source = "tests/fixtures/fumadocs/content/docs"
 
@@ -214,4 +214,24 @@ test("meta.json problems are located diagnostics, and pages still migrate", asyn
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+})
+
+test("migrated links preserve exact query and fragment suffixes for another page and the current page", async t => {
+  const { mkdtemp, mkdir, writeFile, readFile, rm } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const root = await mkdtemp(join(tmpdir(), "migrate-url-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "docs"))
+  await writeFile(join(root, "docs/a.md"), [
+    "---", "title: A", "---", "", "[Details](/docs/b?tab=api%2Fv1#heading)", "",
+    "[Here](?edition=one#section)", "", "[External](//example.org/docs/b)", "", "## Section",
+  ].join("\n"))
+  await writeFile(join(root, "docs/b.md"), "---\ntitle: B\n---\n\n## Heading")
+  const result = await applyFumadocs(root, { source: "docs", scope: "docs" })
+  assert.deepEqual(result.skipped, [])
+  const output = await readFile(join(root, "content/pages/docs/a.md"), "utf8")
+  assert.ok(output.includes("[Details](b.md?tab=api%2Fv1#heading)"))
+  assert.ok(output.includes("[Here](a.md?edition=one#section)"))
+  assert.ok(output.includes("[External](//example.org/docs/b)"))
 })
