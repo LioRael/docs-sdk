@@ -140,7 +140,7 @@ export function buildSearchIndex(documents: readonly Document[], code: CodeSearc
 export function indexSearchRecords(records: readonly SearchRecord[]): SearchIndex {
   const entries: SearchEntry[] = []
   for (const { text, description, ...base } of records) {
-    const terms: Record<string, number> = {}
+    const terms: Record<string, number> = Object.create(null)
     const add = (value: string, weight: number) => { for (const token of tokenize(value, base.context.locale)) terms[token] = (terms[token] ?? 0) + weight }
     add(text, 1)
     add(`${base.title} ${base.heading ?? ""}`, headingWeight)
@@ -311,8 +311,8 @@ export function createSearch(index: SearchIndex) {
         for (const group of groups) {
           let best = 0
           for (const term of group) {
-            const tf = entry.terms[term]
-            if (!tf) continue
+            if (!Object.hasOwn(entry.terms, term)) continue
+            const tf = entry.terms[term]!
             const df = frequency.get(term)!
             const idf = Math.log(1 + (count - df + 0.5) / (df + 0.5))
             best = Math.max(best, expanded.get(term)! * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average)))
