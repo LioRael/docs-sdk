@@ -80,26 +80,14 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       const headings = target.headings ?? []
       const index = headings.findIndex(heading => heading.id === headingId)
       if (index === -1) return null
-      const lines = markdownHeadingLines(markdown).slice(target.title ? 1 : 0)
-      // Headings are located by position; a section whose Markdown uses setext headings cannot be split this way.
+      const { headingLines } = await import("./markdown-parser.js")
+      const lines = headingLines(markdown).slice(target.title ? 1 : 0)
       if (lines.length !== headings.length) return null
       const end = headings.findIndex((heading, position) => position > index && heading.depth <= headings[index]!.depth)
       const text = markdown.split("\n").slice(lines[index], end === -1 ? undefined : lines[end]).join("\n").trim() + "\n"
       return { ...target, heading: headings[index]!, markdown: text }
     },
   }
-}
-
-/** Zero-based line numbers of ATX headings outside fenced code. */
-function markdownHeadingLines(markdown: string) {
-  const lines: number[] = []
-  let fence: string | undefined
-  for (const [number, line] of markdown.split("\n").entries()) {
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]
-    if (marker && (!fence || marker[0] === fence[0] && marker.length >= fence.length)) { fence = fence ? undefined : marker; continue }
-    if (!fence && /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)) lines.push(number)
-  }
-  return lines
 }
 
 export interface TraceStep {

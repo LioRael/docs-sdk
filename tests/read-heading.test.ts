@@ -44,3 +44,16 @@ test("a custom heading id ([#id] after the text) names the anchor and is read li
   const read = await createReader(cliManifest, async path => cliFiles.get(path)!).read({ scope: "guide", id: "cli" }, "body", "install")
   assert.equal(read?.markdown, "## Install the CLI\n\nRun it.\n")
 })
+
+test("reads preserve multiline setext headings, nested ATX content and quoted heading markers", async () => {
+  const first = "Install the\nCLI\n---\n\nRun it.\n\n### Options\n\n\u0060\u0060\u0060md\nFake\n---\n\u0060\u0060\u0060"
+  const next = "> Configure\n> ---\n>\n> Set colors."
+  const text = first + "\n\n" + next
+  const page = await createCompiler(async () => ({ text, revision: "r" })).page({ ...identity, title: "Setup", file: "setup.md" })
+  const section = page.sections[0]!
+  const manifest = createManifest([page], "b")
+  const reader = createReader(manifest, async () => sectionMarkdown(section))
+  const [heading] = manifest.documents[0]!.sections[0]!.headings!
+  assert.equal((await reader.read(identity, section.id, heading!.id))?.markdown, first + "\n")
+  assert.equal((await reader.read(identity, section.id, "configure"))?.markdown, next + "\n")
+})
