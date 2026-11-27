@@ -128,7 +128,9 @@ function createStore() {
       .sort((left, right) => (left.order ?? Infinity) - (right.order ?? Infinity))
   }
   /** Breadth-first walk over derivedFrom and contains. Targets that do not resolve exactly are listed but not expanded. */
-  function trace(id: string, context: Context = {}): Resolution<TraceStep[]> {
+  function trace(id: string, context: Context = {}, { maxSteps }: { maxSteps?: number } = {}): Resolution<TraceStep[]> {
+    if (maxSteps !== undefined && (!Number.isSafeInteger(maxSteps) || maxSteps < 1))
+      throw new DocsError("DOCS_TRACE_LIMIT", "maxSteps must be a positive safe integer.", { field: "maxSteps" })
     const start = resolve(id, context)
     if (start.status !== "exact") return start
     const steps: (TraceStep & { expand: boolean })[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId,
@@ -139,6 +141,8 @@ function createStore() {
       if (!step.expand) continue
       for (const relation of relationsOf(step.entity, { context })) {
         if (!["derivedFrom", "contains"].includes(relation.type) || seen.has(relation.target)) continue
+        if (steps.length === maxSteps)
+          throw new DocsError("DOCS_TRACE_LIMIT", `Trace exceeds the requested limit of ${maxSteps} entities.`, { field: "maxSteps" })
         seen.add(relation.target)
         const target = resolve(relation.target, context)
         steps.push({ entity: relation.target, type: entities.get(relation.target)?.type ?? "unknown",
@@ -225,10 +229,10 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     async entity(id: string) { await load(id); return store.entities.get(id) ?? null },
     async resolve(id: string, context: Context = {}) { await load(id); return store.resolve(id, context) },
     async relations(id: string, options: RelationQuery = {}) { await load(id); return store.relations(id, options) },
-    async trace(id: string, context: Context = {}) {
+    async trace(id: string, context: Context = {}, options: { maxSteps?: number } = {}) {
       await load(id)
       for (;;) {
-        const result = store.trace(id, context)
+        const result = store.trace(id, context, options)
         if (result.status !== "exact") return result
         const missing = result.value.filter(step => !store.entities.has(step.entity) && !loads.has(shardKey(step.entity))
           && Object.hasOwn(pointer.shards, shardKey(step.entity)))
