@@ -30,6 +30,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./git-source": {
+      "types": "./dist/git-source.d.ts",
+      "default": "./dist/git-source.js"
+    },
     "./store": {
       "types": "./dist/content-store.d.ts",
       "default": "./dist/content-store.js"

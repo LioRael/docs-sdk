@@ -61,3 +61,19 @@ The help example includes a header reference table in each locale. `parseContent
 ### Read steps and tasks as a list
 
 The authentication example nests a checklist inside numbered steps. Read `items` on a list block to inspect its paragraphs and nested lists. Each task exposes `checked`, including an explicit `false` for unfinished work. The Markdown reader preserves ordered starts and loose paragraphs. If any nested item uses unsupported syntax, it retains the source of the entire list.
+
+### Use content owned by another Git project
+
+The Node adapter in `@docs-sdk-dev/cli/git-source` reads a trusted local Git clone. Resolve a ref when updating the lock, commit the returned JSON in your project, and restore from that lock on a fresh host. The clone must contain the pinned commit. The cache contains files named by their SHA-256 digests.
+
+```ts
+import { pinGitSource, restoreGitSource, openGitSource } from "@docs-sdk-dev/cli/git-source"
+
+const lock = await pinGitSource(repository, "museum", "refs/tags/v1", "manual")
+await restoreGitSource(repository, cache, lock)
+const mount = openGitSource(cache, lock)
+const help = await mount.read("help.md")
+const origin = mount.provenance("help.md")
+```
+
+The Git help provider reads its lock through the project snapshot. It publishes the upstream commit, file path and content digest as evidence for an independently composable fragment. Reads work offline after restoration. The adapter accepts regular files, supports binary reads and limits each Git subprocess result to 64 MiB.

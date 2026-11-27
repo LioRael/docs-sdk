@@ -7,6 +7,7 @@ export interface Identity {
 import type { EntityInput, Evidence } from "./semantic.js"
 
 export interface Provenance {
+  git?: { source: string; commit: string; path: string; ownership: "upstream" }
   source: string
   revision?: string
   symbol?: string
