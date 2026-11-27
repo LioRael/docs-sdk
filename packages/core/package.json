@@ -36,6 +36,10 @@
       "types": "./dist/collection-view.d.ts",
       "default": "./dist/collection-view.js"
     },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
     "./edit": {
       "types": "./dist/edit.d.ts",
       "default": "./dist/edit.js"

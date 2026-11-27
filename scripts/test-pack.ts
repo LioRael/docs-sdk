@@ -108,6 +108,12 @@ try {
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
+    import { verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
+    import { createMemoryContentStore } from "@docs-sdk-dev/core/edit"
+    import { createHash } from "node:crypto"
+    const fixture = () => createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
+    await verifyContentStore(fixture)
+    await verifyPublicationStore(fixture)
     import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
     assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
     import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
