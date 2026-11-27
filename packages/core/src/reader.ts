@@ -1,3 +1,4 @@
+import { resolveDocumentContext } from "./edition-model.js"
 import type { Document, Identity, ProjectionLoss, Provenance } from "./model.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole } from "./impact.js"
@@ -70,6 +71,9 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       if (document) return pathname === path ? { status: "document" as const, document } : { status: "redirect" as const, to: path }
       const to = redirects.get(path)
       return to === undefined ? { status: "not-found" as const } : { status: "redirect" as const, to }
+    },
+    resolveCompatible(identity: Identity) {
+      return resolveDocumentContext(editions.get(JSON.stringify([identity.scope, identity.id])) ?? [], identity.dimensions ?? {})
     },
     /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
     resolve(identity: Identity): Resolution<Manifest["documents"][number]> {

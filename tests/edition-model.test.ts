@@ -65,3 +65,28 @@ test("edition parts are elements, attributes and text that any framework renders
   assert.deepEqual(parts.list!.items.map(item => item.text), ["Version: v2 · Language: English", "Version: v2 · Language: Français", "Version: v1 · Language: English"])
   assert.deepEqual([languageName("fr"), languageName("zz-invalid-tag!"), englishEditionText.dimension("framework")], ["Français", "zz-invalid-tag!", "Framework"])
 })
+
+test("strict resolution and navigation explain specificity, ambiguous preferences and explicit fallback", async () => {
+  const { createReader } = await import("@docs-sdk-dev/core/reader")
+  const generic = doc("cli", "install", {})
+  const french = doc("cli", "install", { locale: "fr" })
+  const versioned = doc("cli", "install", { version: "v1" })
+  const pages = [generic, french, versioned].map(page => ({ ...page, mode: "markdown" as const, markdown: "page.md", provenance: [], sections: [] }))
+  const reader = createReader({ schemaVersion: 1, buildRevision: "sample", documents: pages }, async () => "")
+  const editions = createEditions(pages)
+  const key = { scope: "cli", id: "install" }
+  const dimensions = { version: "v1", locale: "fr", audience: "visitor" }
+  assert.equal(reader.resolve({ ...key, dimensions }).status, "unsupported-context")
+  const strict = reader.resolveCompatible({ ...key, dimensions })
+  assert.equal(strict.status, "ambiguous")
+  const explained = editions.explain(key, dimensions)
+  assert.deepEqual(explained.strict, strict)
+  assert.equal(explained.attempts[0]?.selectedByOrder, true)
+  assert.ok(explained.resolution.status === "exact" && explained.resolution.document.key === french.key)
+  const onlyLocale = reader.resolveCompatible({ ...key, dimensions: { locale: "fr", audience: "visitor" } })
+  assert.ok(onlyLocale.status === "exact" && onlyLocale.value.key === french.key)
+  const missing = createEditions(documents, { editions: policy }).explain(key, { version: "v2", locale: "de" })
+  assert.equal(missing.strict.status, "unsupported-context")
+  assert.deepEqual(missing.attempts.map(attempt => attempt.policy), ["requested", "default-locale"])
+  assert.equal(missing.resolution.status, "fallback")
+})
