@@ -1,6 +1,7 @@
 import test from "node:test"
+import { readFile } from "node:fs/promises"
 import assert from "node:assert/strict"
-import { discoverPages, readPage } from "@docs-sdk-dev/core"
+import { discoverPages, pageFields, readPage } from "@docs-sdk-dev/core"
 
 const file = (path: string, text: string) => ({ path: `content/pages/${path}`, text })
 
@@ -30,6 +31,26 @@ test("@name=value folders give a page an edition; the other folders are its scop
     { code: "DOCS_PAGE_INVALID", message: /are both cli\/@locale=fr\/a/ }, "duplicates are per edition")
 })
 
+test("frontmatter is YAML: lists, nesting and multi-line values; unknown fields are kept as meta", () => {
+  const page = readPage("guide/deploy.md", [
+    "---", "description: >", "  Publish the built site", "  to a static host.", "slug: shipping", "tags: [deploy, hosting]", "icon: rocket",
+    "sidebar:", "  badge: new", "dimensions:", "  version: v2", "references:", "  - api:reference/getComponent",
+    "  - object: field:reference/Component#id", "    revision: abc123", "order: 3", "---", "", "# Deploy", "", "Serve the files.", "",
+  ].join("\n"), "content/pages/guide/deploy.md")
+  assert.deepEqual([page.id, page.slug, page.description, page.order, page.dimensions], ["deploy", "shipping", "Publish the built site to a static host.", 3, { version: "v2" }])
+  assert.deepEqual(page.references, [{ object: "api:reference/getComponent" }, { object: "field:reference/Component#id", revision: "abc123" }])
+  assert.deepEqual(page.meta, { tags: ["deploy", "hosting"], icon: "rocket", sidebar: { badge: "new" } })
+  assert.equal(page.text.split("\n").length, 22, "frontmatter and title are blanked line for line")
+  assert.equal(page.text.split("\n")[20], "Serve the files.")
+  assert.throws(() => readPage("guide/a.md", "---\ntitle: A\norder: soon\n---\n", "x"), { code: "DOCS_PAGE_INVALID", location: { source: "x", field: "order", line: 3 } },
+    "errors name the line of the field")
+})
+
+test("the contract's list of page fields matches the fields pages read", async () => {
+  const contracts = await readFile("packages/core/src/contracts.ts", "utf8")
+  assert.match(contracts, new RegExp(`const pageFieldNames = ${JSON.stringify([...pageFields]).replaceAll(",", ", ").replace(/[[\]]/g, "\\$&")}`))
+})
+
 test("page files that cannot be a page are errors that name the file and field", () => {
   for (const [path, text, message] of [
     ["deploy.md", "# Deploy\n", /Put the page in a folder/],
@@ -38,7 +59,10 @@ test("page files that cannot be a page are errors that name the file and field",
     ["@locale=fr/deploy.md", "# Deploy\n", /Put the page in a folder/],
     ["Guide/deploy.md", "# Deploy\n", /Guide is not a valid folder or file name/],
     ["guide/deploy.md", "No heading.\n", /Start the page with a # heading/],
-    ["guide/deploy.md", "---\ntags: a\n---\n# Deploy\n", /Unknown frontmatter field tags/],
+    ["guide/deploy.md", "---\ntitle: [unclosed\n---\n# Deploy\n", /not valid YAML/],
+    ["guide/deploy.md", "---\nslug: Deploy Now\n---\n# Deploy\n", /slug must use lowercase/],
+    ["guide/@locale=fr/deploy.md", "---\ndimensions:\n  locale: en\n---\n# Deploy\n", /dimensions\.locale is en, but the page's folder says fr/],
+    ["guide/deploy.md", "---\nreferences:\n  - object: not an id\n---\n# Deploy\n", /references\[0\] names an entity ID/],
     ["guide/deploy.md", "---\ntitle: A\n# Deploy\n", /not closed/],
     ["guide/deploy.md", "---\norder: soon\n---\n# Deploy\n", /order must be a number/],
   ] as const) assert.throws(() => readPage(path, text, `content/pages/${path}`), { code: "DOCS_PAGE_INVALID", message }, path)

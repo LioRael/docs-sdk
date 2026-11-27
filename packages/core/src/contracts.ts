@@ -3,6 +3,20 @@ import type { Context, EntityType, EntityVariant, Relation, RelationType, Semant
 
 export type ContractSeverity = "error" | "warning"
 
+/** Frontmatter fields Docs SDK reads on pages (kept in step with `pageFields`). */
+const pageFieldNames = ["title", "description", "order", "id", "slug", "dimensions", "translatedFrom", "references"]
+/** Edit distance between two short words. */
+function distance(left: string, right: string) {
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index)
+  for (let row = 1; row <= left.length; row++) {
+    const current = [row]
+    for (let column = 1; column <= right.length; column++)
+      current[column] = Math.min(previous[column]! + 1, current[column - 1]! + 1, previous[column - 1]! + (left[row - 1] === right[column - 1] ? 0 : 1))
+    previous = current
+  }
+  return previous[right.length]!
+}
+
 /** What a contract check may read: the in-memory semantic reader satisfies it. */
 export interface ContractView {
   entity(id: string): SemanticEntity | null
@@ -102,6 +116,38 @@ export const builtInContracts: readonly Contract[] = [
       const current = (source.data as { authored?: string }).authored
       return current === translation.revision ? null
         : `${variant.variantId} was translated from an older ${source.variantId}. Review what changed there, update the translation, then record ${current} as its revision: translatedFrom in the page's frontmatter, or translation.revision on a collection entry.`
+    },
+  },
+  {
+    id: "reference-current", appliesTo: "document", severity: "warning",
+    description: "Every entity a page references exists, and a pinned revision is the entity's current one.",
+    check: ({ variant }, view) => {
+      const { references } = variant.data as { references?: { object: string; revision?: string }[] }
+      const problems = (references ?? []).flatMap(reference => {
+        const target = view.entity(reference.object)
+        if (!target) return [`${reference.object} does not exist; fix or remove the reference.`]
+        if (!reference.revision) return []
+        // The target's edition for this page: one whose dimensions all agree with the page's.
+        const edition = target.variants.find(item => Object.entries(item.context).every(([key, value]) => !(key in variant.context) || variant.context[key] === value))
+        if (!edition || edition.revision === reference.revision) return []
+        return [`${reference.object} changed since this page was written against it. Review the page, then pin revision ${edition.revision}.`]
+      })
+      return problems.length ? problems.join(" ") : null
+    },
+  },
+  {
+    id: "page-fields-known", appliesTo: "document", severity: "warning",
+    description: "A page's own frontmatter fields are not misspellings of the fields Docs SDK reads.",
+    check: ({ variant }) => {
+      const { meta } = variant.data as { meta?: Record<string, unknown> }
+      const typos = Object.keys(meta ?? {}).flatMap(key => {
+        // One letter off for short fields such as id and slug, two for longer ones: kind is not a typo of id.
+        const match = pageFieldNames.find(field => key.toLowerCase() !== field.toLowerCase()
+          && distance(key.toLowerCase(), field.toLowerCase()) <= (field.length <= 4 ? 1 : 2))
+          ?? pageFieldNames.find(field => key !== field && key.toLowerCase() === field.toLowerCase())
+        return match ? [`${key} looks like ${match}`] : []
+      })
+      return typos.length ? `${typos.join("; ")}. Rename the field, or waive this finding if it is a field of your own.` : null
     },
   },
   {

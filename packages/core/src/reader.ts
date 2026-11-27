@@ -12,6 +12,8 @@ export interface Manifest {
     route: string
     title: string
     description?: string
+    /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
+    meta?: Record<string, unknown>
     mode: Document["mode"]
     template?: Document["template"]
     provenance: Provenance[]

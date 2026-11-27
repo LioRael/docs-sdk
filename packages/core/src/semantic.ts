@@ -197,9 +197,12 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     add({ id: documentId, type: "document", context, provenance: document.provenance,
       data: { title: document.title, route: document.route, mode: document.mode, template: document.template?.id,
         ...(document.description ? { description: document.description } : {}), authored: authored(document),
-        ...(document.translation ? { translation: document.translation } : {}) },
-      relations: document.sections.map((section, order) =>
+        ...(document.translation ? { translation: document.translation } : {}),
+        ...(document.meta ? { meta: document.meta } : {}), ...(document.references ? { references: document.references } : {}) },
+      relations: [...document.sections.map((section, order) =>
         ({ type: "contains" as const, target: sectionEntityId(document.identity, section.id), order })),
+        // A page that pins an entity references it, so impact and trace reach the page from the entity.
+        ...(document.references ?? []).map(reference => ({ type: "references" as const, target: reference.object, evidence: "declared" as const }))],
     }, document.key)
     for (const section of document.sections) {
       const provenance = section.artifacts.flatMap(artifact => artifact.provenance)

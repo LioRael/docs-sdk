@@ -37,8 +37,9 @@ test("built-in contracts pass for components documented in locale editions", asy
   const { index, view } = await build()
   const report = checkContracts(index, view)
   const editions = (type: string) => index.entities.filter(entity => entity.type === type).flatMap(entity => entity.variants).length
-  // Two component rules, three props, projection-complete on every section edition, translation-current on documents.
-  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5 + editions("section") + editions("document"), []],
+  // Two component rules, three props, projection-complete on every section edition, and three document rules
+  // (translation-current, reference-current, page-fields-known) on every document edition.
+  assert.deepEqual([report.status, report.checked, report.findings], ["pass", 5 + editions("section") + 3 * editions("document"), []],
     "a locale-independent component is documented by the sections of any locale")
 })
 
