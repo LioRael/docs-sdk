@@ -245,19 +245,19 @@ test("migration rewrites destination tokens and preserves surrounding source", a
   await mkdir(join(root, "docs"))
   const body = [
     "範例 `[sample](/docs/b)` [first](/docs/b) [second](</docs/b> 'title')",
-    "", "[next](", '  </docs/b> "second line")', "",
+    "", "[escaped](/docs/&#98;&#63;q=one\\)two&amp;x)", "", "[next](", '  </docs/b> "second line")', "",
     '[id]: </docs/b> "reference title"', "", "[Use][id]", "",
 
   ].join("\n")
   await writeFile(join(root, "docs/a.md"), "---\ntitle: A\n---\n\n" + body)
   await writeFile(join(root, "docs/b.md"), "# B")
-  const card = "<Cards>\n  <Card title='Demo' href = '/docs/b' />\n</Cards>"
+  const card = "<Cards>\n  <Card title='Demo' href = '/docs/b?q=&apos;x&apos;' />\n</Cards>"
   await writeFile(join(root, "docs/card.mdx"), card)
   const plan = await migrateFumadocs(root, { source: "docs", includeContent: true })
   const result = await applyFumadocs(root, { source: "docs", expectedPlan: plan.planRevision })
   assert.deepEqual(result.skipped, [])
   assert.ok((await readFile(join(root, "content/pages/docs/card.mdx"), "utf8")).endsWith(card.replace("/docs/b", "b.md")))
   const output = await readFile(join(root, "content/pages/docs/a.md"), "utf8")
-  const expected = body.replaceAll("/docs/b", "b.md").replace("[sample](b.md)", "[sample](/docs/b)")
+  const expected = body.replace("/docs/&#98;", "b.md").replaceAll("/docs/b", "b.md").replace("[sample](b.md)", "[sample](/docs/b)")
   assert.ok(output.endsWith(expected), output)
 })
