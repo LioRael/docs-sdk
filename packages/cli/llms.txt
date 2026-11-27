@@ -50,6 +50,32 @@ Input:
 
 - `name` (string, required)
 
+### block.preview (MCP `block_preview`)
+
+Preview exact source bytes for a stable block in locally owned native JSON.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `blockId` (string, required)
+- `replacement` (string, required)
+
+### block.apply (MCP `block_apply`)
+
+Apply a reviewed native JSON block replacement under the project source lock.
+
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `blockId` (string, required)
+- `replacement` (string, required)
+- `expectedSnapshot` (string, required)
+- `candidateRevision` (string, required)
+
 ### fragment.preview (MCP `fragment_preview`)
 
 Preview replacement Markdown for a single-source local fragment and compare compiled project pages.
