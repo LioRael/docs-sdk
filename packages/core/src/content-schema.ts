@@ -86,6 +86,26 @@ export function upgradeCustomBlock(block: CustomBlock & { blockId?: string }, sc
   return { ...block, version: schema.version, attrs }
 }
 
+/** Upgrade registered custom blocks owned by this tree, including slot defaults and nested instance overrides. */
+export function upgradeContentBlocks(content: ContentTree, schemas: ReadonlyMap<string, CustomBlockSchema>): ContentTree {
+  const candidate = structuredClone(content)
+  function upgrade(block: InstanceBlock): InstanceBlock {
+    if (block.type === "custom") {
+      const schema = schemas.get(block.name)
+      if (schema) return upgradeCustomBlock(block, schema)
+    }
+    if (block.type === "include" && block.overrides)
+      for (const [slot, blocks] of Object.entries(block.overrides)) block.overrides[slot] = blocks.map(upgrade)
+    return block
+  }
+  candidate.blocks = candidate.blocks.map(block => {
+    if (block.type !== "slot") return upgrade(block)
+    block.fallback = block.fallback.map(upgrade)
+    return block
+  })
+  return candidate
+}
+
 function matchesParameter(type: FragmentParameter["type"], nullable: boolean, value: unknown) {
   return value === null ? nullable : typeof value === type && (type !== "number" || Number.isFinite(value))
 }

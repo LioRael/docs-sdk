@@ -307,6 +307,33 @@ test("custom block migrations run on copies and can be committed against a stabl
   assert.deepEqual((await db.read("page", start.revision))?.value, start.value)
 })
 
+test("whole-document block upgrades retain ownership across slot defaults and nested overrides", async () => {
+  const { upgradeContentBlocks } = await import("@docs-sdk-dev/core/content")
+  const { createMemoryContentStore } = await import("@docs-sdk-dev/core/edit")
+  const note = { type: "custom" as const, name: "note", attrs: { text: "Open" } }
+  const other = { ...note, name: "host.private" }
+  const tree: import("@docs-sdk-dev/core/content").ContentTree = { schemaVersion: 1, blocks: [
+    { ...note, blockId: "intro" }, { type: "slot", name: "sidebar", fallback: [
+      { type: "include", target: "fragment:hours", factRevision: "pinned", overrides: { footer: [note, other] } },
+    ] },
+  ] }
+  const schemas = new Map<string, import("@docs-sdk-dev/core/content").CustomBlockSchema>([["note", { version: 2,
+    validate: attrs => typeof attrs === "string", migrations: new Map([[1, attrs => (attrs as { text: string }).text]]) }]])
+  const store = createMemoryContentStore(digest)
+  const old = await store.commit("article", null, { format: "blocks", content: tree })
+  const next = upgradeContentBlocks(tree, schemas)
+  const updated = { ...note, version: 2, attrs: "Open" }
+  assert.deepEqual(next.blocks, [{ ...updated, blockId: "intro" }, { type: "slot", name: "sidebar", fallback: [
+    { type: "include", target: "fragment:hours", factRevision: "pinned", overrides: { footer: [updated, other] } },
+  ] }])
+  assert.deepEqual(upgradeContentBlocks(next, schemas), next)
+  await store.commit("article", old.revision, { format: "blocks", content: next })
+  assert.deepEqual((await store.read("article", old.revision))?.value, { format: "blocks", content: tree })
+  schemas.set("host.private", { version: 9, validate: () => false })
+  assert.throws(() => upgradeContentBlocks(tree, schemas), /Missing host.private migration/)
+  assert.equal(note.attrs.text, "Open")
+})
+
 test("portable code retains its text, fence metadata and the original source range", () => {
   const source = '~~~~ts title="example.ts"\n  <tag>\n```\n\n~~~~'
   const parsed = parseContentMarkdown(source)

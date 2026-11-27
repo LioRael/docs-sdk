@@ -1,5 +1,5 @@
 import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
-import { composeView, detachFragment, parseContentMarkdown, projectContent, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
+import { composeView, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import { mountEditor } from "./adapter.js"
 
@@ -8,17 +8,25 @@ const store = createMemoryContentStore(value => value)
 const id = "article:welcome"
 const shared = { id: "fragment:hours", type: "fragment",
   provenance: [{ source: "hours.md" }] }
+const noteSchema: CustomBlockSchema = { version: 2, validate: attrs => typeof attrs === "string",
+  migrations: new Map([[1, attrs => {
+    if (!attrs || typeof attrs !== "object" || !("text" in attrs) || typeof attrs.text !== "string") throw new Error("Expected legacy note text.")
+    return attrs.text
+  }]]) }
 const extensions = new Map<string, BlockProjection>([["editor.note", {
+  schema: noteSchema,
   project(attrs) {
     if (typeof attrs !== "string") throw new Error("A note requires text.")
     return [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: attrs }] }] }]
   },
 }]])
 let sharedRevision = await store.commit(shared.id, null, { format: "markdown", source: "Open Monday through Friday." })
-const initial: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the [**garden** map](/map 'Visitor map'). ![Map legend](/legend.svg)").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
+const legacy: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the [**garden** map](/map 'Visitor map'). ![Map legend](/legend.svg)").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
   { type: "codeBlock", blockId: "directions", language: "text", value: "North gate" },
-  { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: "Bring a water bottle." }] }
-const base = await store.commit(id, null, { format: "blocks", content: initial })
+  { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: "Bring a water bottle." } }] }
+const previous = await store.commit(id, null, { format: "blocks", content: legacy })
+const initial = upgradeContentBlocks(legacy, new Map([["editor.note", noteSchema]]))
+const base = await store.commit(id, previous.revision, { format: "blocks", content: initial })
 const session = createEditSession(base, store)
 const element = (name: string) => document.getElementById(name)!
 const revisionSelect = element("revision") as HTMLSelectElement
