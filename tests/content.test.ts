@@ -404,3 +404,19 @@ test("deleted wording remains a portable mark through Markdown, native JSON and 
   assert.match(projected.html, /<del>the <strong>old<\/strong> name<\/del>/)
   assert.deepEqual(parseContentMarkdown(projected.markdown).content, parsed.content)
 })
+
+test("nested quotes keep typed blocks and preserve a whole unsupported quotation as source", () => {
+  const source = "> An **observation**\n>\n> > A second observer\n>\n> - first\n> - second"
+  const parsed = parseContentMarkdown(source).content
+  const quote = parsed.blocks[0]!
+  assert.ok(quote.type === "blockquote")
+  assert.deepEqual(quote.blocks.map(block => block.type), ["paragraph", "blockquote", "list"])
+  assert.ok(isContentTree(JSON.parse(JSON.stringify(parsed))))
+  const output = projectContent(parsed)
+  assert.match(output.html, /<blockquote>/)
+  assert.deepEqual(parseContentMarkdown(output.markdown).content, parsed)
+  assert.deepEqual(parseContentMarkdown(">").content.blocks, [{ type: "blockquote", blocks: [] }])
+  const raw = "> Original\r\n>\r\n> <span>Keep markup</span>"
+  assert.deepEqual(parseContentMarkdown(raw).content.blocks, [{ type: "markdown", value: raw }])
+  assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ type: "blockquote", blocks: [{ type: "include", target: "fragment:a" }] }] }))
+})

@@ -609,6 +609,15 @@ export function parseContentMdx(source: string, options: { file?: string; aliase
 }
 
 function portableBlock(node: Node, fallback: () => string): LiteralBlock {
+  return structuredBlock(node) ?? { type: "markdown", value: fallback() }
+}
+
+function structuredBlock(node: Node): Exclude<LiteralBlock, { type: "markdown" }> | undefined {
+  if (node.type === "blockquote") {
+    const blocks = node.children.map(structuredBlock)
+    if (blocks.every(block => block !== undefined)) return { type: "blockquote", blocks }
+    return
+  }
   if (node.type === "paragraph" || node.type === "heading") {
     const children = portableInlines(node.children)
     if (children) return node.type === "heading" ? { type: "heading", depth: node.depth, children } : { type: "paragraph", children }
@@ -628,7 +637,6 @@ function portableBlock(node: Node, fallback: () => string): LiteralBlock {
     }
     if (rows.length === node.children.length) return { type: "table", align: node.align, rows }
   }
-  return { type: "markdown", value: fallback() }
 }
 
 type MarkdownInline = Extract<Node, { type: "paragraph" }>["children"][number]
@@ -669,7 +677,11 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
     ...(node.spread && { spread: true }), items }
 }
 
-export function stringifyContentBlock(block: LiteralBlock) {
+export function stringifyContentBlock(block: LiteralBlock): string {
+  if (block.type === "blockquote") {
+    const body = block.blocks.map(stringifyContentBlock).join("\n\n")
+    return body.split("\n").map(line => line ? "> " + line : ">").join("\n")
+  }
   if (block.type === "markdown") return block.value
   if (block.type === "codeBlock") return codePrinter.stringify({ type: "root", children: [{
     type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null,
