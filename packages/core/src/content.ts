@@ -5,10 +5,12 @@ import type { Context, EntityVariant } from "./semantic.js"
 
 export { parseContentMarkdown }
 export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis"; children: Inline[] }
+export type TableAlignment = "left" | "center" | "right" | null
 export type LiteralBlock =
   | { type: "paragraph"; children: Inline[] }
   | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "markdown"; value: string }
+  | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export interface FragmentInclude {
   type: "include"
@@ -59,6 +61,12 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
       case "custom": return typeof block.name === "string" && json(block.attrs)
+      case "table": {
+        const { align, rows } = block
+        return Array.isArray(align) && align.length > 0 && align.every(value => [null, "left", "center", "right"].includes(value))
+          && Array.isArray(rows) && rows.length > 0 && rows.every(row => Array.isArray(row) && row.length === align.length
+            && row.every(cell => Array.isArray(cell) && cell.every(inline)))
+      }
       case "markdown": return typeof block.value === "string"
       case "heading":
       case "paragraph":

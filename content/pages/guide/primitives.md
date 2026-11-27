@@ -57,3 +57,7 @@ A CLI project exports a `providers` array from `content/project.ts`. The host re
 Return an `assets` array alongside `entities` from `collect(read)`. Each asset has a relative output `path` and a `Uint8Array` of bytes. The help example publishes the OpenAPI document it read at `downloads/sessions.openapi.json`. Standalone consumers can use the returned `runProviders(...).assets` map. Pass a byte digest function as the third argument to record an asset revision in each receipt.
 
 The CLI records SHA-256 digests, rejects collisions with public files and generated routes, and verifies staged assets against their receipts. Run `docs impact` to see which provider files changed and `docs verify` to check the published inventory.
+
+### Read a table as data
+
+The help example includes a header reference table in each locale. `parseContentMarkdown` returns its columns in `align` and its cells in `rows`. The first row contains the column headings. Each cell contains inline nodes, including code and emphasis. Edit these values and pass the tree to `projectContent` to render Markdown and sanitized HTML. A table with unsupported cell syntax or uneven rows retains its exact Markdown source as one block.

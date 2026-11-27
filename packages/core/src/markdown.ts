@@ -493,6 +493,15 @@ export function parseContentMarkdown(source: string) {
       const children = portableInlines(node.children)
       if (children) return node.type === "heading" ? { type: "heading", depth: node.depth, children } : { type: "paragraph", children }
     }
+    if (node.type === "table" && node.align?.length) {
+      const rows: Inline[][][] = []
+      for (const row of node.children) {
+        const cells = row.children.map(cell => portableInlines(cell.children))
+        if (cells.length !== node.align.length || !cells.every(cell => cell !== undefined)) break
+        rows.push(cells)
+      }
+      if (rows.length === node.children.length) return { type: "table", align: node.align, rows }
+    }
     return { type: "markdown", value: source.slice(start, end) }
   })
   return { source, ranges, content: { schemaVersion: 1 as const, blocks } }
@@ -518,5 +527,8 @@ export function stringifyContentBlock(block: LiteralBlock) {
     if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
     return { type: node.type, children: node.children.map(toInline) }
   }
-  return parser.stringify({ type: "root", children: [{ ...block, children: block.children.map(toInline) }] }).trimEnd()
+  const node: Node = block.type === "table" ? { type: "table", align: block.align, children: block.rows.map(row => ({
+    type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: cell.map(toInline) })),
+  })) } : { ...block, children: block.children.map(toInline) }
+  return parser.stringify({ type: "root", children: [node] }).trimEnd()
 }
