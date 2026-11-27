@@ -254,6 +254,7 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
 }
 
 export * from "./navigation.js"
+export * from "./edition-model.js"
 export * from "./impact.js"
 export * from "./contracts.js"
 export * from "./search.js"

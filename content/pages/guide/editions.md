@@ -17,6 +17,8 @@ Both are editions of `cli/install`, published at `/cli/version/v2/locale/en/inst
 
 A page with editions shows one switcher per dimension it varies in, such as Version and Language. Each value links to the edition that keeps the others: switching to French stays on v2. A value with no such edition is listed without a link, and All editions lists every combination. Languages are named in their own language, such as Français. The switchers are plain links and work without JavaScript.
 
+The switchers come from the Editions [primitive](/guide/primitives/), which apps and agents can use without a browser.
+
 ## Defaults and fallbacks
 
 An `editions` export in `content/project.ts` says how editions are published:

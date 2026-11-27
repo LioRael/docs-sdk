@@ -5,6 +5,19 @@ import { dirname, resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 
+/** The edition choices of a page, read from its parts' attributes in any order. */
+function choices(html: string) {
+  return [...html.matchAll(/<nav ([^>]*data-slot="edition-dimension"[^>]*)>([^]*?)<\/nav>/g)].flatMap(([, navAttrs, body]) => {
+    const dimension = /data-dimension="([^"]+)"/.exec(navAttrs!)![1]
+    return [...body!.matchAll(/<(a|span) ([^>]*data-slot="edition-choice"[^>]*)>([^<]*)<\/\1>/g)].map(([, element, attrs, text]) => {
+      // A bare attribute, as Solid writes empty ones, counts as present.
+      const value = (name: string) => new RegExp(`(?:^| )${name}="([^"]*)"`).exec(attrs!)?.[1]
+        ?? (new RegExp(`(?:^| )${name}(?= |$)`).test(attrs!) ? "" : undefined)
+      return [dimension, element, text, value("href"), value("aria-current"), value("data-via"), value("data-unavailable")]
+    })
+  })
+}
+
 test("edition folders publish editions of one document at named URLs, in the project's dimension order", async () => {
   const checkout = process.cwd()
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
@@ -44,11 +57,13 @@ test("edition folders publish editions of one document at named URLs, in the pro
     assert.match(french, /href="\/tool\/version\/v2\/locale\/fr\/configure\/">configurez<\/a>/, "a relative link stays in its edition")
     assert.match(french, /<link rel="alternate" hreflang="en" href="https:\/\/docs-sdk\.dev\/tool\/version\/v2\/locale\/en\/install\/">/)
     assert.match(french, /href="\/tool\/version\/v1\/locale\/en\/install\/"/, "the other editions are linked")
-    const switchers = /<div class="editions">([^]*?)<details class="edition-list">/.exec(french)![1]!
-    assert.match(switchers, /<nav class="edition-dimension" aria-label="Version"><span>Version<\/span><ul><li><span class="edition-unavailable">v1 \(indisponible\)<\/span><\/li><li><a aria-current="page" href="\/tool\/version\/v2\/locale\/fr\/install\/">v2<\/a>/,
-      "no French v1, so v1 is listed without a link")
-    assert.match(switchers, /aria-label="Langue"><span>Langue<\/span><ul><li><a href="\/tool\/version\/v2\/locale\/en\/install\/" hreflang="en">English<\/a><\/li><li><a aria-current="page"[^>]*>Français<\/a>/,
-      "the language switcher keeps v2 and names languages in their own language")
+    // Parts in any attribute order: each choice as [dimension, element, text, href, current, via, unavailable].
+    assert.deepEqual(choices(french), [
+      ["version", "span", "v1 (indisponible)", undefined, undefined, undefined, ""],
+      ["version", "a", "v2", "/tool/version/v2/locale/fr/install/", "page", undefined, undefined],
+      ["locale", "a", "English", "/tool/version/v2/locale/en/install/", undefined, undefined, undefined],
+      ["locale", "a", "Français", "/tool/version/v2/locale/fr/install/", "page", undefined, undefined],
+    ], "no French v1, so v1 is listed without a link; the language switcher keeps v2 and names languages in their own language")
     assert.match(french, /<summary>Toutes les éditions<\/summary>[^]*Version: v1 · Langue: English/)
 
     // With a policy, default editions answer at shorter URLs, German falls back to English, and a page missing from
@@ -69,9 +84,10 @@ test("edition folders publish editions of one document at named URLs, in the pro
     assert.ok(sitemap.includes("/tool/version/v2/locale/en/install/") && !sitemap.includes("<loc>https://docs-sdk.dev/tool/install/</loc>"),
       "short URLs stay out of the sitemap")
     const configure = await readFile(resolve(root, "dist/site/tool/version/v2/locale/fr/configure/index.html"), "utf8")
-    assert.match(configure, /<a href="\/tool\/version\/v2\/locale\/en\/configure\/" class="edition-fallback" hreflang="en">Deutsch \(en English\)<\/a>/,
-      "German is offered and opens the English original")
-    assert.match(configure, /<a href="\/tool\/version\/v1\/locale\/fr\/index\/" class="edition-entry">v1<\/a>/, "no French v1 configure page: v1 opens v1's home")
+    assert.deepEqual(choices(configure).filter(choice => choice[5]), [
+      ["version", "a", "v1", "/tool/version/v1/locale/fr/index/", undefined, "entry", undefined],
+      ["locale", "a", "Deutsch (en English)", "/tool/version/v2/locale/en/configure/", undefined, "fallback", undefined],
+    ], "no French v1 configure page: v1 opens v1's home; German is offered and opens the English original")
     await writeFile(definition, original)
 
     // A project can put the language first.

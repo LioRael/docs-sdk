@@ -1,0 +1,41 @@
+---
+description: "Use documentation behaviors from an app or script without a browser, such as picking a page's version and language with the Editions primitive, and render their parts in any framework."
+---
+
+# Primitives
+
+A primitive puts one documentation behavior in one place: its state, the actions that change or query it, and the parts a page renders. Core holds the primitive and needs no browser or framework; the default site, a React app and a script all use the same one, so they agree on the answer.
+
+## Editions
+
+The Editions primitive handles versions, languages and any other dimension of a document, under the project's `editions` policy.
+
+```ts
+import { createEditions } from "@docs-sdk-dev/core/reader"
+
+const editions = createEditions(manifest.documents, { editions: { defaultVersion: "v2", defaultLocale: "en", fallbackToDefaultLocale: true } })
+
+editions.resolve({ scope: "cli", id: "install" }, { locale: "fr" })
+// { status: "exact", document: … }  the v2 French edition: an unset version takes the default
+editions.resolve({ scope: "cli", id: "install" }, { version: "v2", locale: "de" })
+// { status: "fallback", document: … }  no German translation, so the English original
+```
+
+- `state(page)` gives the page's dimensions, one switcher per dimension with a choice for each value, and every edition.
+- `switch(page, dimension, value)` changes one dimension and keeps the others.
+- `resolve(document, context)` finds the edition for a reader's context: `exact`, `fallback` to the original of a missing translation, `entry` for the home page of a version the page is missing from, or `unavailable` with the editions that exist. It never quietly returns another language or version.
+
+A switcher's link and `resolve` with the same context always reach the same page.
+
+## Parts
+
+`editionParts(state, text)` turns the state into parts, as UI SDK primitives do: each part names its element, its attributes and its text. A framework renders them as they are:
+
+```ts
+const parts = editionParts(editions.state(page))
+// parts.dimensions[0].choices[0]
+// { element: "a", text: "Deutsch (in English)",
+//   attrs: { "data-slot": "edition-choice", href: "/cli/version/v2/locale/en/install/", hreflang: "en", "data-via": "fallback" } }
+```
+
+Style them by their attributes: `[data-slot="edition-dimension"]`, `[aria-current="page"]`, `[data-unavailable]` and `[data-via]`. The words come from `text`, which the site fills with its labels for the page's language. The site's switchers and the React example render the same parts.

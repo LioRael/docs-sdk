@@ -1,4 +1,5 @@
 import type { EditionPolicy } from "./editions.js"
+import { createEditions, type EditionSwitcher } from "./edition-model.js"
 /** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
 export type LocalizedText = string | Readonly<Record<string, string>>
 
@@ -40,23 +41,7 @@ export interface NavigationGroup { scope: string; label: string; items: Navigati
  */
 export interface NavigationNode { scope: string; label: string; items: NavigationItem[]; children: NavigationNode[]; active: boolean }
 export interface EditionLink { label: string; dimensions: Record<string, string>; route: string; title: string; current: boolean }
-/** One value of a dimension: the edition that changes only this dimension, or no route when that edition does not exist. */
-export interface EditionChoice {
-  value: string
-  route?: string
-  current: boolean
-  /**
-   * How the route was found when no edition changes only this dimension: `fallback` is the original in the default
-   * locale (named by `fallback`), `entry` is the other version's entry page.
-   */
-  via?: "fallback" | "entry"
-  fallback?: string
-}
-/**
- * A switcher for one dimension of the current document, as in Lenso Docs: each value links to the edition that
- * keeps the other dimensions, and a value without one is listed without a link.
- */
-export interface EditionSwitcher { dimension: string; choices: EditionChoice[] }
+
 export interface Navigation {
   groups: NavigationGroup[]
   /** The same pages as `groups`, nested by scope path. Top-level nodes are the site's sections. */
@@ -103,59 +88,9 @@ export interface NavigationOptions {
   editions?: EditionPolicy
 }
 
-/** Values sort as people read them: v2 before v10. */
-const natural = (left: string, right: string) => left.localeCompare(right, "en", { numeric: true })
-
-const editionKey = (scope: string, id: string, dimensions: Record<string, string>) =>
-  `${scope}/${id}@${Object.entries(dimensions).sort(([left], [right]) => sort(left, right)).map(([key, value]) => `${key}=${value}`).join(",")}`
-
-function switchers(editions: readonly NavigableDocument[], current: NavigableDocument, order: readonly string[],
-  policy: EditionPolicy, find: (scope: string, id: string, dimensions: Record<string, string>) => NavigableDocument | undefined,
-  scopeVersions: readonly string[]): EditionSwitcher[] {
-  // Offered locales, or other versions of the section, make a switcher even for a page with one edition.
-  const versioned = current.identity.dimensions.version !== undefined && scopeVersions.length > 1
-  if (editions.length < 2 && !(policy.locales && current.identity.dimensions.locale) && !versioned) return []
-  const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
-  const dimensions = [...new Set([...editions.flatMap(document => Object.keys(document.identity.dimensions)), ...versioned ? ["version"] : []])]
-    .sort((left, right) => rank(left) - rank(right) || sort(left, right))
-  const same = (left: Record<string, string>, right: Record<string, string>, except: string) =>
-    [...new Set([...Object.keys(left), ...Object.keys(right)])].every(key => key === except || left[key] === right[key])
-  const mine = current.identity.dimensions
-  const { scope, id } = current.identity
-  return dimensions.flatMap(dimension => {
-    // Versions are those the section publishes, so a page missing from one can still lead to that version's home;
-    // languages are the page's own, plus the ones the project offers.
-    const values = [...new Set([...editions.flatMap(document => document.identity.dimensions[dimension] ?? []),
-      ...dimension === "locale" && policy.locales ? policy.locales : [], ...dimension === "version" ? scopeVersions : []])].sort(natural)
-    if (values.length < 2) return []
-    return [{ dimension, choices: values.map((value): EditionChoice => {
-      const choice = { value, current: mine[dimension] === value }
-      const target = editions.find(document => document.identity.dimensions[dimension] === value && same(document.identity.dimensions, mine, dimension))
-      if (target) return { ...choice, route: target.route }
-      // A missing translation: the same version's original, when the project falls back to its default locale.
-      if (dimension === "locale" && policy.fallbackToDefaultLocale && policy.defaultLocale && value !== policy.defaultLocale) {
-        const original = editions.find(document => document.identity.dimensions.locale === policy.defaultLocale && same(document.identity.dimensions, mine, "locale"))
-        if (original) return { ...choice, route: original.route, via: "fallback", fallback: policy.defaultLocale }
-      }
-      // A page missing from another version: that version's entry page, in the reader's other dimensions.
-      if (dimension === "version") {
-        const home = find(scope, policy.entry ?? "index", { ...mine, version: value })
-        if (home && home.identity.id !== id) return { ...choice, route: home.route, via: "entry" }
-      }
-      return choice
-    }) }]
-  })
-}
-
 export function createNavigation(documents: readonly NavigableDocument[], options: NavigationOptions = {}) {
-  const byEdition = new Map(documents.map(document => [editionKey(document.identity.scope, document.identity.id, document.identity.dimensions), document]))
-  const find = (scope: string, id: string, dimensions: Record<string, string>) => byEdition.get(editionKey(scope, id, dimensions))
-  const versionsOf = new Map<string, Set<string>>()
-  for (const document of documents) if (document.identity.dimensions.version !== undefined) {
-    const versions = versionsOf.get(document.identity.scope) ?? new Set<string>()
-    versions.add(document.identity.dimensions.version)
-    versionsOf.set(document.identity.scope, versions)
-  }
+  // Switchers come from the Editions primitive, so the site, agents and embedded apps resolve editions alike.
+  const editionModel = createEditions(documents, { dimensions: options.dimensions, editions: options.editions })
   const entities = new Map<string, NavigableDocument[]>()
   for (const document of documents) {
     const key = entityKey(document)
@@ -204,8 +139,7 @@ export function createNavigation(documents: readonly NavigableDocument[], option
         sections,
         ...(position > 0 ? { previous: items[position - 1] } : {}),
         ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
-        switchers: switchers(editions, current, options.dimensions ?? ["version", "locale"], options.editions ?? {}, find,
-          [...versionsOf.get(current.identity.scope) ?? []]),
+        switchers: editionModel.state(current).dimensions,
         editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
           dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
       }

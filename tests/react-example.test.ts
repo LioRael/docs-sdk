@@ -16,7 +16,8 @@ const key = (scope: string, id: string, dimensions: Record<string, string> = {})
 test("React renders a component page from the manifest and semantic facts alone", () => {
   const html = renderPage({ manifest, semantic: index, documentKey: key("components", "disclosure", { locale: "fr", version: "v1" }) })
   assert.match(html, /<h1>Disclosure \(français\)<\/h1>/)
-  assert.match(html, /<a href="\/components\/version\/v1\/locale\/fr\/disclosure\/" aria-current="page">fr · v1<\/a>/)
+  assert.match(html, /<nav data-slot="edition-dimension" data-dimension="locale" aria-label="Language"><span>Language<\/span><ul><li><a data-slot="edition-choice" href="\/components\/version\/v1\/locale\/en\/disclosure\/" hrefLang="en">English<\/a>/i,
+    "React renders Core's edition parts")
   assert.match(html, /<td><code>title<\/code><\/td><td><code>string<\/code><\/td><td>Yes<\/td><td>Text of the disclosure summary\.<\/td>/)
   assert.match(html, /<td><code>defaultOpen<\/code><\/td><td><code>boolean<\/code><\/td><td>No<\/td>/)
   assert.match(html, /<a href="#props">Propriétés<\/a>/, "the French section title comes from the manifest")

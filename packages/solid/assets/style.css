@@ -281,25 +281,26 @@ h1 {
   letter-spacing: -.055em;
   margin: .55rem 0 1.5rem;
 }
-/* One row per dimension, each value a pill; a value without that edition is plain, muted text. Works without scripts. */
-.editions {
+/* Edition parts from Core: one row per dimension, each value a pill; a value without that edition is plain, muted text.
+   Styled by the parts' attributes, as UI SDK parts are. Works without scripts. */
+[data-slot="editions"] {
   display: grid;
   gap: .45rem;
   margin: -.75rem 0 1.5rem;
   font-size: 13px;
 }
-.edition-dimension {
+[data-slot="edition-dimension"] {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: .4rem .6rem;
 }
-.edition-dimension > span {
+[data-slot="edition-dimension"] > span {
   min-width: 4.5rem;
   color: var(--muted);
 }
-.edition-dimension ul,
-.edition-list ul {
+[data-slot="edition-dimension"] ul,
+[data-slot="edition-list"] ul {
   display: flex;
   flex-wrap: wrap;
   gap: .4rem;
@@ -307,29 +308,29 @@ h1 {
   padding: 0;
   list-style: none;
 }
-.edition-dimension a,
-.edition-list a,
-.edition-unavailable {
+[data-slot="edition-dimension"] a,
+[data-slot="edition-list"] a,
+[data-unavailable] {
   display: inline-block;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: .1rem .65rem;
   color: var(--muted);
 }
-.edition-unavailable {
+[data-unavailable] {
   border-style: dashed;
   opacity: .75;
 }
-.editions [aria-current] {
+[data-slot="editions"] [aria-current] {
   background: var(--subtle);
   color: var(--fg);
   font-weight: 600;
 }
-.edition-list summary {
+[data-slot="edition-list"] summary {
   color: var(--muted);
   cursor: pointer;
 }
-.edition-list nav {
+[data-slot="edition-list"] nav {
   margin-top: .45rem;
 }
 .bar nav [aria-current] {
