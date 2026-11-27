@@ -68,7 +68,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...await analyzeImpact({ changes, sources, roles, semantic }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
   if (!changes.length && !options.against) return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-    changes: [], documents: [], entities: {}, relations: [], evidence: [], navigation: false, removedRoutes: [], shardsRead: 0 }
+    changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], navigation: false, removedRoutes: [], shardsRead: 0 }
 
   let after
   let removed: string[]
@@ -120,6 +120,9 @@ export function impactMarkdown(report: Report) {
       lines.push(`| ${cell(document.title ?? document.entity)} \`${document.route ?? ""}\` | ${edition} | ${sections.join(", ") || "—"} | ${document.causes.map(cause => `\`${cause}\``).join(", ") || "project code"} |`)
     }
     lines.push("")
+  }
+  if (report.mode === "semantic" && report.dependants?.length) {
+    lines.push("Document dependency changes:", "", ...report.dependants.map(item => `- \`${item.document}\` depends on ${item.causes.map(id => `\`${id}\``).join(", ")}`), "")
   }
   const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
     .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))

@@ -1,3 +1,4 @@
+import { collectDependants } from "./dependency-impact.js"
 import type { Context, Relation, SemanticEntity, SemanticIndex } from "./semantic.js"
 import { canonicalJson, variantId } from "./semantic.js"
 
@@ -143,6 +144,8 @@ export async function analyzeImpact(options: {
 
 export type VariantChange = "added" | "removed" | "modified"
 export interface SemanticDiff {
+  /** Dependency consumers before or after the change, including pages whose rendered section text is unchanged. */
+  dependants: { document: string; causes: string[] }[]
   documents: { entity: string; variant: string; context: Context; title?: string; route?: string; change: VariantChange
     sections: { id: string; change: VariantChange }[]; causes: string[] }[]
   entities: Record<string, { variant: string; change: VariantChange; causes: string[] }[]>
@@ -230,7 +233,13 @@ export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex,
     } else (entities[entry.entity.type] ??= []).push({ variant: id, change, causes })
   }
   const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
+  const affected = new Map<string, Set<string>>()
+  const changedVariants = new Set(changes.keys())
+  const changedEdges = new Set(relations.map(edge => edge.id))
+  collectDependants(before, changedVariants, changedEdges, affected)
+  collectDependants(after, changedVariants, changedEdges, affected)
   return {
+    dependants: [...affected].sort(([a], [b]) => sort(a, b)).map(([document, causes]) => ({ document, causes: [...causes].sort() })),
     documents: [...documents.values()].sort((left, right) => sort(left.variant, right.variant)).map(document => ({ ...document,
       sections: document.sections.sort((left, right) => sort(left.id, right.id)), causes: [...new Set(document.causes)].sort() })),
     entities: Object.fromEntries(Object.entries(entities).sort(([left], [right]) => sort(left, right))
