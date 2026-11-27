@@ -170,7 +170,11 @@ test("shards round-trip the index and load only the subjects a query touches", a
   const props = await loader.relations("component:components/disclosure", { type: "contains" })
   assert.deepEqual(props.map(relation => relation.target.split("#")[1]), ["title", "children", "defaultOpen"])
   assert.deepEqual(loader.loaded(), ["components/disclosure"])
-  const trace = await loader.trace("section:components/disclosure#source", { version: "v1" })
+  const start = "section:components/disclosure#source"
+  assert.throws(() => createSemanticReader(index).trace(start, { version: "v1" }, { maxSteps: 0 }), { code: "DOCS_TRACE_LIMIT" })
+  await assert.rejects(loader.trace(start, { version: "v1" }, { maxSteps: 1 }), { code: "DOCS_TRACE_LIMIT" })
+  assert.deepEqual(loader.loaded(), ["components/disclosure"], "the limit stops traversal before fetching the target shard")
+  const trace = await loader.trace(start, { version: "v1" }, { maxSteps: 2 })
   assert.equal(trace.status, "exact")
   if (trace.status === "exact") assert.deepEqual(trace.value.map(step => [step.entity, step.provenance[0]?.range?.start]),
     [["section:components/disclosure#source", undefined], ["symbol:site/disclosure.tsx#Disclosure", 12]])
