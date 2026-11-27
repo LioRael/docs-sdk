@@ -80,3 +80,15 @@ const result = await execute(root, {
 ```
 
 A content-store host can apply the same patch to an edit session and commit against its base revision. The edit preserves the surrounding source and existing quote style. Use a null value to remove a literal property.
+
+## Read a built page
+
+* **Markdown**
+
+  Open the generated Markdown file in a text editor.
+
+* **HTML**
+
+  ### Browser preview
+
+  Open the published route in a browser.

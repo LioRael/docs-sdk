@@ -38,6 +38,7 @@ function keepEarlyKeys(loading: Promise<void>) {
 
 async function start() {
   if (agentMode) (await import("./agent.ts")).connect()
+  if (document.querySelector("ul[data-docs-tabs]")) (await import("./tabs.tsx")).mount()
   if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
   if (document.querySelector(".prose pre")) (await import("./copy.ts")).mount()
   if (!container) return
