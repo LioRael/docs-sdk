@@ -1,6 +1,6 @@
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
-import { searchRecords, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
+import { defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type ProviderCache, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
@@ -17,7 +17,7 @@ import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
 import { apply, inspect, plan, preview } from "./templates.js"
-import { assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
+import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
 export interface Host { root: string }
 
@@ -56,11 +56,11 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and Agent tool adapters share this list. */
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
-export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCache, assemblies?: ReturnType<typeof createPageAssemblyCache>, collectRecords = searchRecords) {
+export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCache, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot, undefined, providers)
   return publish(root, snapshot, await project(snapshot, definition, undefined, projections, assemblies).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions }, collectRecords)
+    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions }, builders)
 }
 
 export const operations = [

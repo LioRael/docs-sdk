@@ -340,52 +340,88 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
   return { index, diagnostics }
 }
 
-/**
- * Split an index into subject shards. Paths derive from the subject digest so they are safe for any ID. The pointer's
- * revision covers every shard, so it changes whenever any fact does.
- */
-export function encodeSemanticShards(index: SemanticIndex, options: { digest: (text: string) => string; directory?: string }) {
-  const directory = options.directory ?? "semantic"
-  const shards = new Map<string, SemanticShard>()
-  const intern = new Map<SemanticShard, Map<string, number>>()
-  const shard = (subject: string) => {
-    let value = shards.get(subject)
-    if (!value) {
-      shards.set(subject, value = { schemaVersion: 1, subject, sources: [], entities: [], relations: [] })
-      intern.set(value, new Map())
-    }
-    return value
-  }
-  const refs = (target: SemanticShard, provenance: readonly Provenance[]) => provenance.map(item => {
+interface ShardInputs { entities: SemanticEntity[]; relations: Relation[] }
+interface EncodedShard { text: string; revision: string }
+interface ShardOptions { digest(text: string): string; directory?: string }
+
+function encodeSubject(subject: string, inputs: ShardInputs, digest: ShardOptions["digest"]): EncodedShard {
+  const shard: SemanticShard = { schemaVersion: 1, subject, sources: [], entities: [], relations: [] }
+  const sources = new Map<string, number>()
+  const refs = (provenance: readonly Provenance[]) => provenance.map(item => {
     const key = canonicalJson(item)
-    const table = intern.get(target)!
-    let ref = table.get(key)
-    if (ref === undefined) table.set(key, ref = target.sources.push(item) - 1)
+    let ref = sources.get(key)
+    if (ref === undefined) sources.set(key, ref = shard.sources.push(item) - 1)
     return ref
   })
-  for (const entity of index.entities) {
-    const target = shard(shardKey(entity.id))
-    target.entities.push({ id: entity.id, type: entity.type, variants: entity.variants.map(({ variantId: _id, provenance, ...variant }) => ({
-      ...variant, provenance: refs(target, provenance) })) })
+  for (const entity of inputs.entities)
+    shard.entities.push({ id: entity.id, type: entity.type, variants: entity.variants.map(({ variantId: _id, provenance, ...variant }) => ({
+      ...variant, provenance: refs(provenance) })) })
+  for (const { id: _id, provenance, ...relation } of inputs.relations)
+    shard.relations.push({ ...relation, provenance: refs(provenance) })
+  const text = canonicalJson(shard)
+  return { text, revision: digest(text) }
+}
+
+function writeShards(index: SemanticIndex, options: ShardOptions, encode: (subject: string, inputs: ShardInputs) => EncodedShard) {
+  const directory = options.directory ?? "semantic"
+  const groups = new Map<string, ShardInputs>()
+  function group(subject: string) {
+    let inputs = groups.get(subject)
+    if (!inputs) groups.set(subject, inputs = { entities: [], relations: [] })
+    return inputs
   }
-  for (const { id: _id, provenance, ...relation } of index.relations) {
-    for (const subject of new Set([shardKey(relation.source), shardKey(relation.target)])) {
-      const target = shard(subject)
-      target.relations.push({ ...relation, provenance: refs(target, provenance) })
-    }
+  for (const entity of index.entities) group(shardKey(entity.id)).entities.push(entity)
+  for (const relation of index.relations) {
+    const source = shardKey(relation.source), target = shardKey(relation.target)
+    group(source).relations.push(relation)
+    if (source !== target) group(target).relations.push(relation)
   }
   const paths = new Set<string>()
   const files: { path: string; text: string }[] = []
   const pointer: SemanticPointer = { schemaVersion: 2, revision: "", entities: index.entities.length,
     relations: index.relations.length, shards: Object.create(null) }
-  for (const [subject, value] of [...shards].sort(([left], [right]) => sort(left, right))) {
-    const text = canonicalJson(value)
+  for (const [subject, inputs] of [...groups].sort(([left], [right]) => sort(left, right))) {
     const path = `${directory}/${options.digest(subject).slice(0, 20)}.json`
     if (paths.has(path)) throw new Error(`Semantic shard path collision for ${subject}.`)
     paths.add(path)
+    const { text, revision } = encode(subject, inputs)
     files.push({ path, text })
-    pointer.shards[subject] = { path, revision: options.digest(text) }
+    pointer.shards[subject] = { path, revision }
   }
   pointer.revision = options.digest(canonicalJson(pointer.shards))
   return { pointer, files }
+}
+
+/** Split an index into subject shards with digest-verified paths and contents. */
+export function encodeSemanticShards(index: SemanticIndex, options: ShardOptions) {
+  return writeShards(index, options, (subject, inputs) => encodeSubject(subject, inputs, options.digest))
+}
+
+/** Keep one generation of encoded shards. Compare complete inputs, including incoming relations and evidence order. */
+export function createSemanticShardEncoder({ digest, directory }: ShardOptions) {
+  const options = { digest, directory }
+  type Entry = EncodedShard & { key: string }
+  let previous = new Map<string, Entry>()
+  let reused = 0, encoded = 0
+  return {
+    stats: () => ({ reused, encoded }),
+    encode(index: SemanticIndex) {
+      const next = new Map<string, Entry>()
+      const result = writeShards(index, options, (subject, inputs) => {
+        const key = canonicalJson(inputs)
+        const cached = previous.get(subject)
+        if (cached?.key === key) {
+          reused++
+          next.set(subject, cached)
+          return cached
+        }
+        const entry = { key, ...encodeSubject(subject, inputs, options.digest) }
+        encoded++
+        next.set(subject, entry)
+        return entry
+      })
+      previous = next
+      return result
+    },
+  }
 }

@@ -259,3 +259,29 @@ test("external reference changes retain local facts and report distinct owner an
     { source: component({}).id, target: ref, change: "removed" }, { source: component({}).id, target: next, change: "added" }])
   assert.equal(build([{ ...ref, inventoryRevision: "latest" }]).diagnostics[0]?.code, "DOCS_RELATION_UNKNOWN")
 })
+
+test("cached shards match cold output when data, evidence, cross-subject edges and membership change", async () => {
+  const { createSemanticShardEncoder } = await import("@docs-sdk-dev/core")
+  const encoder = createSemanticShardEncoder({ digest })
+  const entities: EntityInput[] = ["a", "b", "c"].map(id => ({ id: "fragment:" + id, type: "fragment", data: id, provenance: [] }))
+  entities[0]!.relations = [{ type: "references", target: "fragment:b" }]
+  const { index } = buildSemanticIndex([], { digest, entities })
+  const compare = () => assert.deepEqual(encoder.encode(index), encodeSemanticShards(index, { digest }))
+  compare()
+  compare()
+  assert.deepEqual(encoder.stats(), { reused: 3, encoded: 3 })
+  // Foreign indexes may have outdated revisions. The encoder checks the actual data and evidence.
+  index.entities[0]!.variants[0]!.data = "changed"
+  compare()
+  assert.deepEqual(encoder.stats(), { reused: 5, encoded: 4 })
+  index.relations[0]!.provenance = [{ source: "one" }, { source: "two" }]
+  compare()
+  assert.deepEqual(encoder.stats(), { reused: 6, encoded: 6 })
+  index.relations[0]!.provenance.reverse()
+  compare()
+  assert.deepEqual(encoder.stats(), { reused: 7, encoded: 8 })
+  index.relations.length = 0
+  index.entities.pop()
+  compare()
+  assert.deepEqual(Object.keys(encoder.encode(index).pointer.shards), ["a", "b"])
+})

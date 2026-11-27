@@ -1,9 +1,9 @@
-import { createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
+import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { performance } from "node:perf_hooks"
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
+import { digest, capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
 
 /**
@@ -45,6 +45,7 @@ for (const size of sizes) {
     const snapshot = await time("capture", () => capture(root))
     const loaded = await time("load project", () => loadProject(root, snapshot))
     const assemblies = createPageAssemblyCache()
+    const semantic = createSemanticShardEncoder({ digest })
     const search = createSearchRecordBuilder()
     const projections = createProjectionCache()
     const documents = await time("compile", () => project(snapshot, loaded, undefined, projections, assemblies).compile())
@@ -56,12 +57,13 @@ for (const size of sizes) {
     await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts, site: loaded.site }))
     const providers: ProviderCache = new Map()
     async function rebuild(label: string) {
+      const beforeShards = semantic.stats()
       const previousSearch = search.stats()
       const previousPages = assemblies.stats()
       const before = projections.stats()
-      const result = await time(label, () => buildSite(root, projections, providers, assemblies, search.records))
+      const result = await time(label, () => buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode }))
       const after = projections.stats()
-      return { search: { reused: search.stats().reused - previousSearch.reused, parsed: search.stats().parsed - previousSearch.parsed }, pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled }, reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
+      return { shards: { encoded: semantic.stats().encoded - beforeShards.encoded, reused: semantic.stats().reused - beforeShards.reused }, search: { reused: search.stats().reused - previousSearch.reused, parsed: search.stats().parsed - previousSearch.parsed }, pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled }, reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
     }
     const warm = await rebuild("warm rebuild")
     let changed
