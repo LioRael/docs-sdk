@@ -183,3 +183,24 @@ test("shards round-trip the index and load only the subjects a query touches", a
   assert.equal(reads.length, 2, "unknown subjects and repeat queries read nothing")
   assert.equal(canonicalJson(await loader.loadAll()), canonicalJson(index), "all shards decode to the original index")
 })
+
+test("relation constraints refine the declaring edition and detect disjoint local targets", () => {
+  const source: EntityInput = { ...component({ version: "v1" }), relations: [
+    { type: "requires", target: "api:value", context: { locale: "en" } },
+    { type: "references", target: "api:value", context: { version: "v2" } },
+    { type: "contains", target: "api:old" },
+    { type: "supersedes", target: "api:old" },
+  ] }
+  const { index, diagnostics } = buildSemanticIndex([], { digest, entities: [source,
+    { id: "api:value", type: "api", context: { framework: "solid" }, data: {}, provenance: [] },
+    { id: "api:old", type: "api", context: { version: "v0" }, data: {}, provenance: [] },
+  ] })
+  assert.deepEqual(diagnostics.map(item => item.code), ["DOCS_RELATION_CONTEXT", "DOCS_RELATION_CONTEXT"])
+  assert.match(diagnostics[0]!.message, /contradicts the source edition/)
+  assert.match(diagnostics[1]!.message, /No edition of api:old/)
+  const reader = createSemanticReader(index)
+  assert.equal(reader.relations(source.id, { type: "requires", context: { version: "v2", locale: "en" } }).length, 0)
+  const [edge] = reader.relations(source.id, { type: "requires", context: { version: "v1", locale: "en", framework: "solid" } })
+  assert.deepEqual(edge?.context, { version: "v1", locale: "en" })
+  assert.equal(reader.relations(source.id, { type: "references" }).length, 0)
+})

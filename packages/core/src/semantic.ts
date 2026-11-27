@@ -85,7 +85,7 @@ export interface SemanticShard {
 }
 
 export interface SemanticDiagnostic {
-  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_UNKNOWN"
+  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
   severity: "error"
   message: string
   entity?: string
@@ -210,8 +210,17 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     for (const relation of input.relations ?? []) relate(input.id, relation, provenance, input.context)
   }
 
+  function compatible(left: Context, right: Context) {
+    return Object.entries(left).every(([dimension, value]) => !Object.hasOwn(right, dimension) || right[dimension] === value)
+  }
   function relate(source: string, input: RelationInput, provenance: readonly Provenance[], sourceContext?: Context) {
-    const context = input.context ?? (sourceContext && Object.keys(sourceContext).length ? sourceContext : undefined)
+    if (input.context && sourceContext && !compatible(sourceContext, input.context)) {
+      diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", entity: source, source: provenance[0]?.source,
+        message: `The ${input.type} relation to ${input.target} contradicts the source edition ${variantId(source, sourceContext)}.` })
+      return
+    }
+    const dimensions = { ...sourceContext, ...input.context }
+    const context = Object.keys(dimensions).length ? dimensions : undefined
     const id = relationId(input.type, source, input.target, context)
     const existing = relations.get(id)
     if (existing) {
@@ -268,9 +277,15 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     const { provenance, ...fact } = relation
     relation.factRevision = options.digest(canonicalJson(fact))
     relation.provenanceRevision = evidenceRevision(provenance)
-    if (!entities.has(relation.target)) diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error",
+    const target = entities.get(relation.target)
+    if (!target) diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error",
       relation: relation.id, entity: relation.source, source: relation.provenance[0]?.source,
       message: `${relation.source} ${relation.type} ${relation.target}, which no source defines.` })
+    else if (relation.context && !["localizedFrom", "variantOf", "supersedes"].includes(relation.type)
+      && !target.variants.some(variant => compatible(variant.context, relation.context!))) {
+      diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", relation: relation.id, entity: relation.source,
+        source: relation.provenance[0]?.source, message: `No edition of ${relation.target} is compatible with ${relation.id}.` })
+    }
   }
 
   const index: SemanticIndex = {
