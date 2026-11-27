@@ -1,0 +1,78 @@
+# Deploy
+
+A build is plain static files: no server or runtime is needed to serve them.
+
+```sh
+npx docs build
+```
+
+`dist/site` then holds the site: HTML for every page and edition, each page's Markdown under `content/`, `manifest.json`, `llms.txt`, the search index, `404.html`, `sitemap.xml`, and a page for every redirect. `dist/site` is a link to the newest revision in `dist/revisions`, so a build replaces the site in one step and a failed build leaves the last one in place.
+
+## Before the first deploy
+
+- Set `site.url` in `content/project.ts` to the address readers will use, such as `https://docs.example.com`. It gives every page its canonical URL, writes `sitemap.xml` and makes link previews absolute.
+- Serve the site at the root of a domain or subdomain. Pages link to each other by site path, such as `/guide/deploy/`, so a sub-path like a GitHub Pages project site would break them; a build with such a `site.url` fails and says so. Give a project site a custom domain instead.
+
+## Hosts
+
+| Host | Publish | Not-found page | Moved pages |
+| --- | --- | --- | --- |
+| GitHub Pages | The workflow below | `404.html` | Redirect pages |
+| Netlify | The copy below, publish `public` | `404.html` | `_redirects`, real 301s |
+| Cloudflare Pages | The copy below, output `public` | `404.html` | `_redirects`, real 301s |
+| Vercel | The copy below, output `public` | `404.html` | Redirect pages |
+| Any static server | The copy below | Configure it to serve `404.html` | Redirect pages |
+
+Redirect pages send readers on at once and work on any host; Netlify and Cloudflare Pages also answer the old URLs with a 301 from `_redirects`, which search engines prefer.
+
+For hosts that take a build command and an output folder, copy the site with its link resolved, since not every uploader follows links:
+
+```sh
+npx docs build && rm -rf public && cp -RL dist/site public
+```
+
+## GitHub Pages
+
+This workflow builds on every push to `main` and publishes the site. In the repository's Pages settings, choose GitHub Actions as the source and set a custom domain.
+
+```yaml title=".github/workflows/docs.yml"
+name: docs
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx docs check
+      - run: npx docs build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+```
+
+## Check changes before they go live
+
+Run the same checks on every pull request, so a broken link or an undocumented component fails before it is published:
+
+```sh
+npx docs check
+npx docs build
+npx docs eval
+```
+
+`docs build` fails on broken links and contract errors. `docs eval` runs the project's retrieval questions, if it has them. To see what a pull request changes, build the base branch too and compare: `npx docs impact --against ../base/dist/site --format markdown` lists the pages, editions and sections it reaches, and the URLs it would leave without a page or redirect.
