@@ -13,8 +13,8 @@ Docs SDK keeps pages, sections and the facts they are built from, each with a st
 
 | Layer | What it is | Status |
 | --- | --- | --- |
-| Docs SDK | The foundation: document model, templates, compiler, outputs, search and agent operations. No UI, no DOM, no router. | Release candidate |
-| Docs Site | A complete documentation website built on the SDK, with Solid 2 and UI SDK. This site is built with it. | Release candidate |
+| Docs SDK | The foundation: document model, templates, compiler, outputs, search and agent operations. No UI, no DOM, no router. | Available on npm |
+| Docs Site | A complete documentation website built on the SDK, with Solid 2 and UI SDK. This site is built with it. | Available on npm |
 | Docs Framework | Adapters that bring the SDK into your own application, with your routing and layout. | Planned; a React consumer is verified in `examples/react` |
 
 Using only the foundation never installs the site: a service can read and search a build with `@docs-sdk-dev/core/reader` alone.
@@ -30,7 +30,7 @@ Using only the foundation never installs the site: a service can read and search
 | `@docs-sdk-dev/typescript` | Facts extracted from TypeScript source |
 | `create-docs-sdk` | A new documentation project, with pages, site and agent setup |
 
-The packages are a release candidate and not yet on npm. Once they are, `bunx create-docs-sdk my-docs` (or `npm create docs-sdk my-docs`) makes a new project; until then, start from a checkout with `bun run starter ../my-docs`, as Getting started shows.
+Run `npm create docs-sdk@0.0.3 my-docs` to create a project with the published packages. To try Content Foundation changes on this branch, use `bun run starter ../my-docs` from the checkout. See [Getting started](./getting-started.md) for the setup steps.
 
 ## Samples on this site
 
