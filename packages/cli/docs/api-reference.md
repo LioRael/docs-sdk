@@ -10,7 +10,7 @@ Page IDs are each operation's `operationId` in kebab case, and titles are its su
 
 ## Pages
 
-Each page has Overview, Parameters, Request body and Responses sections, without the empty ones. Body schemas get a field table with type, required and description; fields of inline objects follow their parent, as `address.street`. Composition reads as types: `oneOf` as `A | B`, `allOf` as `A & B`, enums as literals. Deprecated operations, parameters and fields say so. Media type examples print as code blocks, and the Overview states each operation's security schemes.
+Each page has Overview, Parameters, Request body and Responses sections, without the empty ones. Body schemas get a field table with type, required and description; fields of inline objects follow their parent, as `address.street`. Composition reads as types: `oneOf` as `A | B`, `allOf` as `A & B`, enums as literals. If an operation redeclares a path-level parameter with the same name and location, its Parameters table shows the operation’s definition. The same name in a different location remains a separate parameter. Deprecated operations, parameters and fields say so. Media type examples print as code blocks, and the Overview states each operation's security schemes.
 
 ## Large APIs
 
