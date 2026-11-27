@@ -5,7 +5,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
-import { applyBlock, previewBlock } from "./block-edit.js"
+import { applyBlock, previewBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
@@ -88,6 +88,14 @@ export const operations = [
       properties: { file: text, blockId: text, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
     output: { type: "object", required: ["status", "sourceApplied"] },
     run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
+  }),
+  defineOperation({
+    id: "content.replace", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    summary: "Replace a locally owned native JSON document with reviewed UTF-8 text. Supply SHA-256 digests of the original and candidate bytes.",
+    input: { type: "object", required: ["file", "candidate", "expectedSourceRevision", "candidateRevision"], additionalProperties: false,
+      properties: { file: text, candidate: text, expectedSourceRevision: text, candidateRevision: text } },
+    output: { type: "object", required: ["status", "sourceApplied"] },
+    run: (input: Parameters<typeof replaceContentJson>[1], { root }: Host) => replaceContentJson(root, input),
   }),
   defineOperation({
     id: "fragment.preview", version: 1, projectCode: "required", effect: "read", changes: [], idempotent: true,

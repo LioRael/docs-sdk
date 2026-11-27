@@ -78,6 +78,19 @@ Input:
 - `expectedSnapshot` (string, required)
 - `candidateRevision` (string, required)
 
+### content.replace (MCP `content_replace`)
+
+Replace a locally owned native JSON document with reviewed UTF-8 text. Supply SHA-256 digests of the original and candidate bytes.
+
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `candidate` (string, required)
+- `expectedSourceRevision` (string, required)
+- `candidateRevision` (string, required)
+
 ### fragment.preview (MCP `fragment_preview`)
 
 Preview replacement Markdown for a single-source local fragment and compare compiled project pages.
