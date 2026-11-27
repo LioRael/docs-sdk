@@ -1,0 +1,48 @@
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 8,65-70
+  s_34df4e8eda88a6::t_93b1ae6bbf69c7 71
+packages/cli/src/artifacts.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 1-62,64-68,73-82
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 63,69-72
+packages/core/src/artifacts.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 1-17
+.changeset/artifact-integrity.md
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 1-6
+content/pages/guide/deploy.md
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 83-88
+tests/artifacts.test.ts
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 1-28
+tests/public.test.ts
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 25-33,73-74
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 265
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 10
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_a1584c3dbab21a 41-51
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 11,47-51
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 21
+packages/cli/docs/deploy.md
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 79-84
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_a1584c3dbab21a 6,100,112,277-278,284-289,340,347,349-352,362,379
+  s_34df4e8eda88a6::t_f9cbad05ece3f8 338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b9dc2239d28b197415e8861f690cc77e0c059fdf",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
