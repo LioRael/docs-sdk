@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { buildSemanticIndex, createSemanticReader, readPage, type EntityInput } from "@docs-sdk-dev/core"
-import { composeView, detachFragment, parseContentMarkdown, projectContent, type ContentTree, type FragmentInclude } from "@docs-sdk-dev/core/content"
+import { composeView, detachFragment, parseContentMarkdown, projectContent, type ContentReference, type ContentTree, type FragmentInclude } from "@docs-sdk-dev/core/content"
 
 /** Reuse an existing Fumadocs Markdown page in product help and freeze a copy for a release note. */
 export function faqFragment(source: string, markdown: string) {
@@ -11,17 +11,21 @@ export function faqFragment(source: string, markdown: string) {
   const include: FragmentInclude = { type: "include", target: "fragment:faq",
     overrides: { footer: parseContentMarkdown("Contact the support team for licensing questions.").content.blocks } }
   const help: ContentTree = { schemaVersion: 1, blocks: [include] }
+  const reference: ContentReference = { type: "reference", target: include.target, label: page.title }
   const entities: EntityInput[] = [{
     id: include.target, type: "fragment", provenance: [{ source, revision: digest(markdown) }],
     data: { schemaVersion: 1, blocks: [...parseContentMarkdown(page.text).content.blocks,
       { type: "slot", name: "footer", fallback: [] }] } satisfies ContentTree,
-  }, { id: "article:product-help", type: "article", provenance: [], data: help }]
+  }, { id: "article:product-help", type: "article", provenance: [], data: help },
+    { id: "article:faq-shortcut", type: "article", provenance: [], data: { schemaVersion: 1, blocks: [reference] } }]
   const { index, diagnostics } = buildSemanticIndex([], { entities, digest })
   if (diagnostics.length) throw new Error(JSON.stringify(diagnostics))
   const reader = createSemanticReader(index)
   const live = composeView({ id: "help", document: "article:product-help", context: {} }, reader)
   const release = detachFragment(include, {}, reader)
-  return { help: projectContent(live.content).markdown, release }
+  const shortcut = composeView({ id: "support-menu", document: "article:faq-shortcut", context: {},
+    links: { [include.target]: "/docs/faq" } }, reader)
+  return { help: projectContent(live.content).markdown, shortcut: projectContent(shortcut.content).markdown, release }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

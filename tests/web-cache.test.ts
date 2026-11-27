@@ -70,3 +70,38 @@ test("a build's identity covers what it ships, so a changed adapter style or scr
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("effective Vite environment and installed dependency bytes invalidate cached example chunks", async t => {
+  const { buildSite } = await import("@docs-sdk-dev/solid")
+  const base = resolve(".docs-sdk")
+  await mkdir(base, { recursive: true })
+  const root = await mkdtemp(join(base, "cache-inputs-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const dep = join(root, "node_modules/docs-cache-fixture")
+  await mkdir(dep, { recursive: true })
+  await writeFile(join(dep, "package.json"), JSON.stringify({ name: "docs-cache-fixture", type: "module", exports: "./index.js" }))
+  await writeFile(join(dep, "index.js"), 'export default "FIRST_PACKAGE_VALUE"')
+  await writeFile(join(root, "example.ts"), 'import label from "docs-cache-fixture"; export default () => label + import.meta.env.VITE_DOCS_CACHE_FIXTURE')
+  const env = join(root, ".env.production")
+  await writeFile(env, "VITE_DOCS_CACHE_FIXTURE=FIRST_ENV_VALUE")
+  const run = async () => {
+    const stage = await mkdtemp(join(root, "stage-"))
+    const built = await buildSite(root, stage, undefined, ["example.ts"], { directory: join(root, "cache"), toolchain: "same-lock" })
+    const assets = join(stage, "public/assets")
+    const chunk = (await readdir(assets)).find(name => name.startsWith("example-") && name.endsWith(".js"))
+    assert.ok(chunk)
+    return { status: built.cache, text: await readFile(join(assets, chunk), "utf8") }
+  }
+  const first = await run()
+  assert.match(first.text, /FIRST_PACKAGE_VALUE/)
+  assert.match(first.text, /FIRST_ENV_VALUE/)
+  assert.equal((await run()).status, "hit")
+  await writeFile(env, "VITE_DOCS_CACHE_FIXTURE=NEW_ENV_VALUE")
+  const environment = await run()
+  assert.equal(environment.status, "miss")
+  assert.match(environment.text, /NEW_ENV_VALUE/)
+  await writeFile(join(dep, "index.js"), 'export default "NEW_PACKAGE_VALUE"')
+  const installed = await run()
+  assert.equal(installed.status, "miss")
+  assert.match(installed.text, /NEW_PACKAGE_VALUE/)
+})

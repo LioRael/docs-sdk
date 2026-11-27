@@ -46,8 +46,8 @@ function modulesPlugin(modules: Set<string>): Plugin {
         if (output.type !== "chunk") continue
         for (const id of output.moduleIds) {
           const file = id.split("?")[0]!
-          // node_modules is covered by the lockfile revision in the cache key; virtual modules by the example list.
-          if (isAbsolute(file) && !file.includes("/node_modules/")) modules.add(file)
+          // Linked workspaces and locally patched installed packages may change without a lockfile edit.
+          if (isAbsolute(file)) modules.add(file)
         }
       }
     },
@@ -92,8 +92,11 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
   const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
   const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
-  const key = cache && digest(JSON.stringify({ format: 1, adapter: adapterRevision, toolchain: cache.toolchain, root,
-    examples: [...new Set(examples)].sort() }))
+  const vite = await import("vite")
+  const environment = cache && vite.loadEnv("production", root)
+  const key = cache && digest(JSON.stringify({ format: 2, adapter: adapterRevision, toolchain: cache.toolchain, root,
+    runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
+    environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
   const found = slot ? await lookup(slot) : null
@@ -102,8 +105,8 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     await cp(join(found, "public"), output, { recursive: true })
     status = "hit"
   } else {
-    // Vite and the Solid plugin load only on a miss; importing them costs about as much as a small build.
-    const [{ build }, { default: solid }] = await Promise.all([import("vite"), import("@solidjs/vite-plugin")])
+    const { build } = vite
+    const { default: solid } = await import("@solidjs/vite-plugin")
     const modules = new Set<string>()
     await build({ ...common, plugins: [solid(), modulesPlugin(modules)], build: {
       outDir: server, ssr: renderer, minify: false,
