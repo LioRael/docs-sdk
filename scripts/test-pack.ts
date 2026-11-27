@@ -155,6 +155,10 @@ try {
   const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
   assert.match(guide.markdown, /Serve the generated static files/)
   const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
+  // The installed package carries the guides and the skill for its own version.
+  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/)
+  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/primitives.md"), "utf8"), /^# Primitives/)
+  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"), "utf8"), /^---\nname: docs-sdk/)
   assert.equal(run(join(headless, "node_modules/.bin/docs"), ["guide"], headless), shipped, "docs guide prints the shipped llms.txt")
   assert.match(shipped, /docs\.search/)
   // Without the Web adapter, building says what to install instead of failing on a missing module.
@@ -185,7 +189,7 @@ try {
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  console.log("Packed Core, TypeScript, OpenAPI, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide and the missing Web adapter error.")
+  console.log("Packed Core, TypeScript, OpenAPI, CLI and Solid. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide, the shipped guides and skill, and the missing Web adapter error.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

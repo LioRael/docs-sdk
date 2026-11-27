@@ -1,0 +1,52 @@
+# Authoring
+
+Use Markdown for prose, code and links. Write a collection when several pages share the same sections.
+
+> Keep section IDs stable when editing titles or translating an edition.
+
+## Add a page
+
+Every Markdown or MDX file under `content/pages` is a page; nothing is registered by hand. The folder is the page's section and the file name its ID, so `content/pages/guide/deploy.md` is published at `/guide/deploy/`. The first `#` heading is the title.
+
+```md title="content/pages/guide/deploy.md"
+---
+description: Publish the built site to a static host.
+order: 2
+---
+
+# Deploy
+
+Serve the files in `dist/site`.
+```
+
+Frontmatter is optional YAML. Docs SDK reads `description`, `order`, `title` (instead of the heading), `id` (instead of the file name), `slug` (instead of the file name in the URL), `dimensions`, `translatedFrom` and `references`. Any other field, such as `tags: [deploy, hosting]`, is kept as it is in the page's `meta` for themes, plugins and agents; `docs check` warns when one looks like a misspelling, such as `descripton`.
+
+`references` pins the entities a page explains to the revision it was written against, which `docs entity` shows. When one of them changes, `docs check` names the page and the revision to pin after review:
+
+```yaml
+references:
+  - object: api:reference/getComponent
+    revision: 3f9a…
+```
+
+A folder is ordered by its `_meta.json`, which can also name it in the navigation; pages it does not list follow by `order`, then title:
+
+```json title="content/pages/guide/_meta.json"
+{ "title": "Guides", "pages": ["overview", "deploy"] }
+```
+
+## Shared structure
+
+Define a template with section IDs and a function that supplies the content of each section. A collection owns the entries and their editions. Each entry can supply local section overrides.
+
+See [Getting started](./getting-started.md) for the local build and command examples.
+
+## Moved pages
+
+When a page moves, keep its old URL working with a redirect in the project definition:
+
+```ts title="content/project.ts"
+export const redirects = [
+  { from: "/guide/start/", to: "/guide/getting-started/" },
+]
+```

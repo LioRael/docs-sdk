@@ -1,0 +1,59 @@
+# Configuration
+
+A project configures its site with one `site` export in `content/project.ts`, next to its collections; pages are the files under `content/pages`. Every field is optional.
+
+```ts title="content/project.ts"
+export const site = {
+  title: "Acme Docs",
+  url: "https://docs.example.com",
+  editUrl: "https://github.com/acme/docs/edit/main/{path}",
+  image: "/images/social.png",
+  navigation: { sidebar: "section" },
+  labels: { de: { onThisPage: "Auf dieser Seite", search: "Suchen" } },
+}
+```
+
+`docs validate` checks these settings before a build does, and reports a mistake as `DOCS_SITE_INVALID` with the field it found it in.
+
+## Title and URL
+
+`title` names the site in page titles, the header and `llms.txt`. Without one the site is called "Documentation".
+
+With a `url`, every build writes `sitemap.xml` and each page names its absolute canonical URL. Editions that differ only in `locale` list each other as language alternates, so search engines send readers to their own language. Without a `url` there is no sitemap, since a sitemap needs absolute URLs.
+
+## Navigation
+
+Scopes nest by path: a page in `reference/api/pets` sits in the Reference section, inside an Api folder. Sections are the header's tabs; folders open only on the current page's path, and work without JavaScript.
+
+`navigation.sidebar` sets how much each page lists:
+
+- `"all"`, the default, lists every section.
+- `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
+
+`navigation.titles` names sections and folders by scope, such as `{ reference: "API", "reference/api": "Endpoints" }`, in the navigation and `llms.txt`. A title can also give one text per language, such as `{ reference: { en: "API", fr: "Référence" } }`. Without one, a scope is named from its last path segment.
+
+On phones the navigation starts closed behind a Menu toggle, with or without JavaScript.
+
+## Edit links and link previews
+
+`editUrl` is a URL pattern with `{path}`. Every page then links to the project file that defines it, as "Edit this page".
+
+`image` is the picture link previews show in chat apps and social networks: a site path to a file in `public/`, made absolute with `url`, or an absolute http(s) URL. Every page already carries its title and description for previews.
+
+## Interface language
+
+The site's own text, such as the skip link, "On this page" and the search dialog, follows each page's `locale`. English and French are built in. For other languages, `labels` supplies the text by locale or language; a regional locale such as `fr-CA` uses its language's labels.
+
+## Static files
+
+Files under `public/` are copied to the site root byte for byte: `public/images/logo.png` is served at `/images/logo.png`. Image links must name such a file, or the build fails. A file that would replace a generated output, or sit inside a page's path, fails the build with `DOCS_PUBLIC_CONFLICT`.
+
+## Redirects
+
+When a page moves, keep its old URL working with a `redirects` export:
+
+```ts title="content/project.ts"
+export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/" }]
+```
+
+Each build writes a redirect page at every `from` that works on any static host, and a `_redirects` file that Netlify and Cloudflare Pages answer with a real 301. A redirect that would hide a page, or point at a route the site does not publish, fails the build. `docs impact` lists the URLs a change would leave without a page or a redirect.

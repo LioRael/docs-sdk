@@ -1,0 +1,17 @@
+# Docs SDK guides (@docs-sdk-dev/cli 0.0.1)
+
+The guides for this installed version. Read the one a task needs; `../llms.txt` lists every operation, and `docs guide` prints it.
+
+- [Overview](./overview.md): Docs SDK keeps documentation as structure and builds a site, Markdown and a manifest from it. Its layers, packages and status.
+- [Getting started](./getting-started.md): Build the sample site, read sections without a browser, and maintain a shared template.
+- [Authoring](./authoring.md): Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.
+- [Versions and languages](./editions.md): Publish a page in several versions or languages as editions of one document, each at its own URL.
+- [Primitives](./primitives.md): Use documentation behaviors from an app or script without a browser, such as picking a page's version and language with the Editions primitive, and render their parts in any framework.
+- [Configuration](./configuration.md): Set the site's title, URL, navigation, edit links, preview image, interface language, static files and redirects.
+- [Agents](./agents.md): Answer agents from the documentation's structure: search, sections, traced facts, an MCP server that is read-only until you allow edits, and the agent guide.
+- [Search](./search.md): Site search and agent search rank sections; a retrieval evaluation checks them on every build.
+- [Impact](./impact.md): See which pages, editions, sections and facts an edit affects before publishing, locally or in a pull request.
+- [Contracts](./contracts.md): Checkable promises about the documentation: complete reference pages, written descriptions and current translations.
+- [Solid reference pages](./component-reference.md): Generate reference pages from Solid source files: input tables, live previews, examples, editions and a shared section order.
+- [API reference](./api-reference.md): Generate one page per OpenAPI operation, with field tables, tag groups and schemas shared across files.
+- [Migrate from Fumadocs](./migrate-from-fumadocs.md): Plan a Fumadocs site's move, see what needs attention, then write the pages and redirects.
