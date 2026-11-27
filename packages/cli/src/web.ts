@@ -50,10 +50,8 @@ export function siteRoot(url: string) {
   try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
   if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
     throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
-  // Pages link to each other by site path (/guide/…), so a site served under a sub-path would break every link.
-  if (base.pathname !== "/")
-    throw new DocsError("DOCS_SITE_INVALID", `site.url must be the root of a domain or subdomain, such as ${base.origin}; pages link by site path, `
-      + `so serving them under ${base.pathname} would break their links.`, { field: "site.url" })
+  if (!/^\/(?:[a-z0-9._~%/-]*)$/i.test(base.pathname) || base.pathname.includes("//") || /%(?:2f|5c)|%(?![0-9a-f]{2})/i.test(base.pathname))
+    throw new DocsError("DOCS_SITE_INVALID", "Use URL path segments with percent-encoded special characters in site.url.", { field: "site.url" })
   return base.href.replace(/\/$/, "")
 }
 
@@ -259,12 +257,17 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
   const folderTitles = snapshot ? pageTitles(snapshot) : {}
   const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
+  const prefix = root ? new URL(root).pathname.replace(/\/$/, "") : ""
+  const mount = prefix ? await import("./site-mount.js") : undefined
+  if (prefix) manifest.basePath = prefix
+  const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      const html = web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })
@@ -286,9 +289,10 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
   const locales = [...splitSearchIndex(search).keys()]
+  const siteRecords = prefix ? records.map(record => ({ ...record, route: prefix + record.route })) : records
   const searchSets: [string, typeof records][] = locales.length
-    ? locales.map(locale => [locale, records.filter(record => record.context.locale === undefined || record.context.locale === locale)])
-    : [["all", records]]
+    ? locales.map(locale => [locale, siteRecords.filter(record => record.context.locale === undefined || record.context.locale === locale)])
+    : [["all", siteRecords]]
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     roles: { ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
@@ -325,9 +329,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     const rendered = render(document, { root, preview: true })
     home ??= rendered
     await write(`${document.route}index.html`, rendered)
-    await write(listed.markdown, documentMarkdown(document))
+    await write(listed.markdown, markdown(documentMarkdown(document)))
     for (const [position, section] of document.sections.entries())
-      await write(listed.sections[position]!.markdown, sectionMarkdown(section))
+      await write(listed.sections[position]!.markdown, markdown(sectionMarkdown(section)))
   }
   await write("index.html", home!)
   // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
@@ -337,7 +341,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
       html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
   await write("404.html", render(notFound, {}))
-  await write("content/404/index.md", documentMarkdown(notFound))
+  await write("content/404/index.md", markdown(documentMarkdown(notFound)))
   for (const file of semantic.files) await write(file.path, file.text)
   await write("dependencies.json", dependencies + "\n")
   const contractText = canonicalJson(report)
@@ -345,12 +349,12 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("search.json", searchText + "\n")
   for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set)) await write(`search/${key}/${path}`, bytes)
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
-  for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
-  if (redirects.length) await write("_redirects", hostRedirects(redirects))
+  for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(prefix + redirect.to))
+  if (redirects.length) await write("_redirects", hostRedirects(redirects.map(({ from, to }) => ({ from: prefix + from, to: prefix + to }))))
   for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
   for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale)))
+  await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale))))
   await flush()
 }
 
@@ -397,5 +401,6 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     })
   })
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
-  return { buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
+  const basePath = options.site?.url && new URL(options.site.url).pathname.replace(/\/$/, "")
+  return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
 }

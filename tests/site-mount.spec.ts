@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/test"
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { serveDev } from "../packages/cli/src/dev.ts"
+
+test("the published site navigates, searches and renders examples beneath its deployment path", async ({ page, request }) => {
+  test.setTimeout(60_000)
+  const checkout = process.cwd()
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/mounted-site-"))
+  try {
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file =>
+      cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    await mkdir(resolve(root, "public/images"), { recursive: true })
+    await writeFile(resolve(root, "public/images/icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" />')
+    const guide = resolve(root, "content/pages/guide/getting-started.md")
+    await writeFile(guide, (await readFile(guide, "utf8")) + "\n![Mounted icon](/images/icon.svg)\n")
+    const config = resolve(root, "content/project.ts")
+    await writeFile(config, (await readFile(config, "utf8")).replace("https://docs-sdk.dev", "https://docs.example.com/products/sdk/"))
+    const dev = await serveDev(root, { port: 0, host: "127.0.0.1" })
+    try {
+      const site = new URL("products/sdk/", dev.url).href
+      await page.goto(dev.url)
+      await expect(page).toHaveURL(site)
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
+      await page.getByRole("link", { name: "Get started", exact: true }).first().click()
+      await expect(page).toHaveURL(site + "guide/getting-started/")
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs.example.com/products/sdk/guide/getting-started/")
+      await expect(page.getByRole("img", { name: "Mounted icon" })).toHaveAttribute("src", "/products/sdk/images/icon.svg")
+      expect(await (await request.get(site + "content/guide/getting-started/index.md")).text()).toContain("](/products/sdk/images/icon.svg)")
+      expect(await (await request.get(site + "_redirects")).text()).toContain("/products/sdk/guide/start/ /products/sdk/guide/getting-started/ 301")
+      const md = await request.get(site + "llms.txt")
+      expect(await md.text()).toContain("](/products/sdk/content/")
+      expect((await (await request.get(site + "manifest.json")).json()).basePath).toBe("/products/sdk")
+      expect((await request.get(dev.url + "manifest.json")).status()).toBe(404)
+      await page.goto(site + "guide/start/")
+      await expect(page).toHaveURL(site + "guide/getting-started/")
+      await page.goto(site + "components/version/v1/locale/en/disclosure/")
+      await page.getByRole("button", { name: "Run Disclosure example" }).click()
+      await expect(page.locator(".example-body summary")).toHaveText("Advanced options")
+      await page.getByRole("button", { name: /^Search/ }).click()
+      await page.getByRole("combobox", { name: "Search query" }).fill("filter components by framework")
+      await page.getByRole("dialog").getByRole("option", { name: /List components/ }).first().click()
+      await expect(page).toHaveURL(/\/products\/sdk\/[^#]+#.+/)
+    } finally {
+      await page.goto("about:blank")
+      await dev.close()
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

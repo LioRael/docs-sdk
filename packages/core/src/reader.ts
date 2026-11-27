@@ -8,6 +8,8 @@ import { resolveContext, type Resolution, canonicalJson, relationId, shardKey, v
   type SemanticIndex, type SemanticPointer, type SemanticShard } from "./semantic.js"
 
 export interface Manifest {
+  /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
+  basePath?: string
   schemaVersion: 1
   buildRevision: string
   documents: {
