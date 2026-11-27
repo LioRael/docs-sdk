@@ -158,3 +158,28 @@ test("Chromium IME composition commits Chinese text once, cancels a candidate an
     await expect(preview).not.toContainText("候選")
   } finally { await ime.detach() }
 })
+
+test("two editors rebase concurrent changes, preserve block identity and publish the confirmed draft", async ({ page }) => {
+  await page.goto(new URL("/collaboration.html", url).href)
+  const left = page.getByRole("region", { name: "First editor" }).getByRole("textbox")
+  const right = page.getByRole("region", { name: "Second editor" }).getByRole("textbox")
+  await left.click()
+  await page.keyboard.press("End")
+  await page.keyboard.type(" Come early.")
+  await right.click()
+  await page.keyboard.press("End")
+  await page.keyboard.type(" Bring water.")
+  await expect(left).not.toContainText("Bring water.")
+  await expect(right).not.toContainText("Come early.")
+  await page.getByRole("button", { name: "Sync drafts" }).click()
+  const merged = "The garden is open. Come early. Bring water."
+  for (const editor of [left, right]) await expect(editor.locator('[data-block-id="notice"]')).toHaveText(merged)
+  await page.getByRole("button", { name: "Publish synced draft" }).click()
+  await expect(page.locator("#published")).toHaveText(merged)
+  await right.click()
+  await page.keyboard.press("ControlOrMeta+z")
+  await page.getByRole("button", { name: "Sync drafts" }).click()
+  await expect(left).toHaveText("The garden is open. Come early.")
+  await expect(right).toHaveText("The garden is open. Come early.")
+  await expect(page.locator("#published")).toHaveText(merged)
+})
