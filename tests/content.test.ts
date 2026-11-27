@@ -416,6 +416,8 @@ test("nested quotes keep typed blocks and preserve a whole unsupported quotation
   assert.match(output.html, /<blockquote>/)
   assert.deepEqual(parseContentMarkdown(output.markdown).content, parsed)
   assert.deepEqual(parseContentMarkdown(">").content.blocks, [{ type: "blockquote", blocks: [] }])
+  const adjacent = parseContentMarkdown("> - first list\n>\n> * second list").content
+  assert.deepEqual(parseContentMarkdown(projectContent(adjacent).markdown).content, adjacent)
   const raw = "> Original\r\n>\r\n> <span>Keep markup</span>"
   assert.deepEqual(parseContentMarkdown(raw).content.blocks, [{ type: "markdown", value: raw }])
   assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ type: "blockquote", blocks: [{ type: "include", target: "fragment:a" }] }] }))

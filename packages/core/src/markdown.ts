@@ -11,8 +11,7 @@ import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
 
 const parser = markdownParser().use(remarkStringify)
-const codePrinter = markdownParser().use(remarkStringify, { fences: true })
-const listPrinter = markdownParser().use(remarkStringify, { bullet: "-" })
+const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
 const mdx = markdownParser().use(remarkMdx)
 /** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
 export function codeTitle(meta: string | null | undefined) {
@@ -678,14 +677,7 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 }
 
 export function stringifyContentBlock(block: LiteralBlock): string {
-  if (block.type === "blockquote") {
-    const body = block.blocks.map(stringifyContentBlock).join("\n\n")
-    return body.split("\n").map(line => line ? "> " + line : ">").join("\n")
-  }
   if (block.type === "markdown") return block.value
-  if (block.type === "codeBlock") return codePrinter.stringify({ type: "root", children: [{
-    type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null,
-  }] }).trimEnd()
   const toInline = (node: Inline): MarkdownInline => {
     if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
     if (node.type === "image") return { ...node }
@@ -697,10 +689,16 @@ export function stringifyContentBlock(block: LiteralBlock): string {
     children: list.items.map(item => ({ type: "listItem", checked: item.checked ?? null, spread: item.spread ?? false,
       children: item.blocks.map(child => child.type === "list" ? toList(child) : { type: "paragraph", children: child.children.map(toInline) }) })),
   })
-  const node: Node = block.type === "list" ? toList(block) : block.type === "table" ? { type: "table", align: block.align, children: block.rows.map(row => ({
-    type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: cell.map(toInline) })),
-  })) } : { ...block, children: block.children.map(toInline) }
-  return (block.type === "list" ? listPrinter : parser).stringify({ type: "root", children: [node] }).trimEnd()
+  function toNode(block: Exclude<LiteralBlock, { type: "markdown" }>): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
+    if (block.type === "blockquote") return { type: "blockquote", children: block.blocks.map(toNode) }
+    if (block.type === "codeBlock") return { type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null }
+    if (block.type === "list") return toList(block)
+    if (block.type === "table") return { type: "table", align: block.align, children: block.rows.map(row => ({
+      type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: cell.map(toInline) })),
+    })) }
+    return { ...block, children: block.children.map(toInline) }
+  }
+  return blockPrinter.stringify({ type: "root", children: [toNode(block)] }).trimEnd()
 }
 
 export interface MdxAttributeEdit {
