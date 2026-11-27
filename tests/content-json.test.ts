@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
-import { parseContentJson, replaceContentJsonBlock } from "@docs-sdk-dev/core/content-json"
+import { parseContentJson, replaceContentJsonBlock, upgradeContentJson } from "@docs-sdk-dev/core/content-json"
 
 test("native JSON edits preserve surrounding source including CRLF, escapes, Unicode and formatting", async () => {
   const source = (await readFile("examples/content/content/sources/help.json", "utf8")).replaceAll("\n", "\r\n")
@@ -50,4 +50,30 @@ test("native content reports the version or offending block at its own source li
   check(doc({ schemaVersion: 1, blocks: [good, { type: "unsupported" }] }), "{\n      \"type\": \"unsupported", /blocks\[1\]/)
   check(doc({ schemaVersion: 1, blocks: [good, good] }), '"first"', /Duplicate block ID "first"/)
   check(doc({ schemaVersion: 1, blocks: [good], parameters: { greeting: 42 } }), '"parameters"', /parameters/)
+})
+
+test("the help host reviews a complete native migration while preserving unrelated source bytes", async () => {
+  const { reviewHelpUpgrade } = await import("../examples/content/src/help.ts")
+  const old = (await readFile("examples/content/content/sources/help.json", "utf8")).replaceAll("\n", "\r\n")
+  const upgraded = reviewHelpUpgrade(old)
+  assert.equal(upgraded.source, old.replace('"attrs": "api:sessions/signIn"', '"attrs": {"entity":"api:sessions/signIn"}')
+    .replace('a session." }', 'a session.", "version": 2 }'))
+  assert.equal(reviewHelpUpgrade(upgraded.source).source, upgraded.source)
+  const range = upgraded.ranges[1]!
+  assert.deepEqual(JSON.parse(upgraded.source.slice(range.start, range.end)), upgraded.content.blocks[1])
+})
+
+test("nested upgrades visit only owned defaults and overrides and locate a failed migration", () => {
+  const legacy = { type: "custom", name: "example", attrs: 6, version: 1 }
+  const other = { type: "custom", name: "private", attrs: { nested: legacy } }
+  const source = JSON.stringify({ schemaVersion: 1, blocks: [{ type: "slot", name: "intro", fallback: [legacy,
+    { type: "include", target: "fragment:welcome", overrides: { nested: [other, legacy] } }] }], metadata: legacy }, null, 2)
+    .replaceAll('"attrs": 6', '"attrs": 6.0')
+  const schemas = new Map([["example", { version: 2, validate: () => true, migrations: new Map([[1, (value: unknown) => Number(value)]]) }]])
+  const next = upgradeContentJson(source, schemas)
+  assert.equal(next.source.match(/"version": 2/g)?.length, 2)
+  assert.equal(next.source.replaceAll('"version": 2', '"version": 1'), source)
+  const broken = next.source.replace('"version": 2', '"version": 3')
+  assert.throws(() => upgradeContentJson(broken, schemas, "nested.json"), { code: "DOCS_BLOCK_SCHEMA",
+    location: { source: "nested.json", line: broken.slice(0, broken.indexOf('"type": "custom"')).split("\n").length - 1 } })
 })
