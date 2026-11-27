@@ -31,6 +31,10 @@
     "./content": {
       "types": "./dist/content.d.ts",
       "default": "./dist/content.js"
+    },
+    "./collection": {
+      "types": "./dist/collection-view.d.ts",
+      "default": "./dist/collection-view.js"
     }
   },
   "dependencies": {
