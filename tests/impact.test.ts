@@ -139,3 +139,26 @@ test("the Markdown impact report names pages, editions, sections, causes, facts 
   assert.match(markdown, /- prop: `prop:components\/disclosure#open` added/)
   assert.match(markdown, /Not checked: `site\/style\.css`, files the baseline build did not record as sources\./)
 })
+
+test("semantic dependency impact reaches consumers of removed and added edges, with edition selection and cycles", () => {
+  const document = (locale: string) => ({ id: "document:guide", type: "document", context: { locale },
+    data: { title: "Guide" }, provenance: [], relations: [{ type: "requires" as const, target: "fragment:help" }] })
+  const graph = (value: string, linked: boolean) => buildSemanticIndex([], { digest, entities: [
+    document("en"), document("fr"),
+    { id: "fragment:help", type: "fragment", data: {}, provenance: [], relations: [
+      { type: "references", target: "fragment:help" }, ...(linked ? [{ type: "derivedFrom" as const, target: "api:x" }] : []),
+    ] },
+    { id: "api:x", type: "api", context: { locale: "en" }, data: value, provenance: [] },
+    { id: "api:x", type: "api", context: { locale: "fr" }, data: "unchanged", provenance: [] },
+  ] }).index
+  const before = graph("a", true), changed = graph("b", true), removed = graph("b", false)
+  const diff = diffSemanticIndexes(before, changed)
+  assert.deepEqual(diff.documents, [])
+  assert.deepEqual(diff.dependants, [{ document: "document:guide@locale=en", causes: ["api:x@locale=en"] }])
+  for (const [a, b] of [[changed, removed], [removed, changed]] as const) {
+    const relations = diffSemanticIndexes(a, b)
+    assert.deepEqual(relations.dependants, ["en", "fr"].map(locale => ({
+      document: "document:guide@locale=" + locale, causes: [relations.relations[0]!.id],
+    })))
+  }
+})

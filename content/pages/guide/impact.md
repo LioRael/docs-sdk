@@ -37,3 +37,7 @@ bun run docs impact --against ../base/dist/site --format markdown
 ## Builds are reproducible
 
 Building unchanged inputs reproduces the same revision and manifest bytes. The revision covers the site's renderer, scripts and stylesheet too, so upgrading the site package publishes a new revision even when the content is the same.
+
+### Find consumers of a changed fact
+
+The semantic report's `documents` list describes direct changes to published document and section data. Its `dependants` list follows `contains`, `derivedFrom`, `references` and `requires` through intermediate entities to published document editions. Each dependant names the changed fact variant or relation that reached it. The walk resolves variants in each document's context and examines both revisions so removing an edge still reports its previous consumers. Evidence-only changes remain in `evidence`.
