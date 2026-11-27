@@ -5,6 +5,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { check, translations } from "./check.js"
+import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
@@ -60,6 +61,13 @@ export const operations = [
     effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,
     output: { type: "object", required: ["buildRevision", "documents", "directory"] },
     run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
+  }),
+  defineOperation({
+    id: "docs.verify", version: 1, effect: "read", changes: [], idempotent: true,
+    summary: "Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.",
+    input: { type: "object", additionalProperties: false, properties: { expectedRevision: { type: "string", pattern: "^[0-9a-f]{64}$" }, against: text } },
+    output: { type: "object", required: ["buildRevision", "inventoryRevision", "files"] },
+    run: (input: Parameters<typeof verifySite>[1], { root }: Host) => verifySite(root, input),
   }),
   defineOperation({
     id: "docs.validate", version: 1, summary: "Compile the project without writing output.",

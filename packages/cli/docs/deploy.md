@@ -76,3 +76,9 @@ npx docs eval
 ```
 
 `docs build` fails on broken links and contract errors. `docs eval` runs the project's retrieval questions, if it has them. To see what a pull request changes, build the base branch too and compare: `npx docs impact --against ../base/dist/site --format markdown` lists the pages, editions and sections it reaches, and the URLs it would leave without a page or redirect.
+
+## Verify a deployment
+
+The build returns an `inventoryRevision`. Save it with the release record. Each entry in `dist/site/artifacts.json` records the byte length and SHA-256 of a published file, including public assets and adapter bundles. The inventory revision is the SHA-256 of the inventory itself.
+
+Run `bun run docs verify --revision <inventoryRevision>` before deployment or after restoring the site to `dist/site`. Added, missing or changed files fail verification. To compare two verified directories, run `bun run docs verify --against <previous-site-directory>`. The result lists added, modified and removed paths. Older builds need a fresh build to create their inventory.

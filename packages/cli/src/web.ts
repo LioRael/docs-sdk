@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect, defaultEditionRedirects, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
+import { inventoryPath, sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -96,7 +97,7 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
 }
 
 /** Top-level outputs the build writes; a public file may not replace them or sit inside a generated directory. */
-const generated = new Set(["index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
+const generated = new Set([inventoryPath, "index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
   "llms.txt", "_redirects"])
 const generatedDirectories = ["assets/", "content/", "semantic/", "search/"]
 
@@ -108,7 +109,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
     // A file inside a generated directory, or named like one (public/guide while /guide/... pages exist), cannot coexist.
     const directories = [...generatedDirectories, ...pages.filter(Boolean)]
     const inside = directories.find(directory => path.startsWith(directory) || directory.startsWith(`${path}/`))
-    const conflict = generated.has(path) ? "a file the build writes"
+    const conflict = [...generated].some(name => path === name || path.startsWith(name + "/")) ? "a file the build writes"
       : inside ? generatedDirectories.includes(inside) ? "a directory the build writes" : `the page or redirect at /${inside}` : undefined
     if (conflict) throw new DocsError("DOCS_PUBLIC_CONFLICT", `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`, { source: file })
   }
@@ -273,17 +274,20 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
   // would make memory grow with the site.
   const directories = new Map<string, Promise<unknown>>()
-  const inFlight = new Set<Promise<void>>()
+  const inFlight: Promise<void>[] = []
+  let writeError: unknown
   async function write(file: string, contents: string | Uint8Array) {
     const target = join(output, file)
     const directory = dirname(target)
     let ready = directories.get(directory)
     if (!ready) directories.set(directory, ready = mkdir(directory, { recursive: true }))
-    const task: Promise<void> = ready.then(() => writeFile(target, contents)).finally(() => { inFlight.delete(task) })
-    inFlight.add(task)
-    if (inFlight.size >= 32) await Promise.race(inFlight)
+    inFlight.push(ready.then(() => writeFile(target, contents)).catch(error => { writeError ??= error }))
+    if (inFlight.length >= 32) await flush()
   }
-  async function flush() { await Promise.all(inFlight) }
+  async function flush() {
+    await Promise.all(inFlight.splice(0))
+    if (writeError !== undefined) throw writeError
+  }
   let home: string | undefined
   for (const [index, document] of documents.entries()) {
     for (const section of document.sections) {
@@ -331,16 +335,21 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot"> = {}) {
+  options: Omit<OutputOptions, "root" | "snapshot"> = {}) {
   let revision = ""
+  let inventoryRevision = ""
   let webCache: "hit" | "miss" | "off" = "off"
   await withWeb(root, snapshot, documents, async web => {
     webCache = web.cache
     // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
-    revision = digest(JSON.stringify([snapshot.revision, documents, web.identity, canonicalJson(options.entities ?? [])]))
+    revision = digest(canonicalJson(["artifact-inventory-v1", snapshot.revision, documents, web.identity, options]))
     await writeOutputs(web.output, documents, revision, web, { ...options, root, snapshot })
+    const sealed = await sealArtifacts(web.output, revision)
+    inventoryRevision = sealed.revision
+    for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
+      throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
     if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
     const dist = resolve(root, "dist")
     const versions = join(dist, "revisions")
@@ -350,6 +359,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
       await rename(web.output, target)
     } catch (error) {
       if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
+      await verifyArtifacts(target, inventoryRevision)
     }
     const next = join(dist, `.site-${process.pid}-${Date.now()}`)
     await symlink(`revisions/${revision}`, next, "dir")
@@ -366,5 +376,5 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     await rename(temporary, state)
   })
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
-  return { buildRevision: revision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
+  return { buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
 }

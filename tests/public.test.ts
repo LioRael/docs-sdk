@@ -22,7 +22,15 @@ test("public/ is copied byte for byte, checked against generated output, and att
     const snapshot = await capture(root)
     const definition = await loadProject(root, snapshot)
     const documents = await project(snapshot, definition).compile()
-    await publish(root, snapshot, documents, { contracts: definition.contracts, site: definition.site, redirects: definition.redirects })
+    const options = { contracts: definition.contracts, site: definition.site, redirects: definition.redirects }
+    const release = await publish(root, snapshot, documents, options)
+    const verify = await execute(root, { operation: "docs.verify", input: { expectedRevision: release.inventoryRevision } }, ["read"])
+    assert.equal(verify.status, "ok")
+    const inventory = JSON.parse(await readFile(resolve(root, "dist/site/artifacts.json"), "utf8"))
+    assert.equal(inventory.files["images/logo.png"].bytes, image.length)
+    for (const path of ["manifest.json", "index.html", "search.json", "guide/getting-started/index.html"])
+      assert.ok(inventory.files[path], path)
+    assert.equal((await publish(root, snapshot, documents, options)).inventoryRevision, release.inventoryRevision)
     assert.deepEqual(await readFile(resolve(root, "dist/site/images/logo.png")), image, "binary bytes survive")
     const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
     assert.equal(manifest.snapshot.roles["public/images/logo.png"], "projection")
@@ -62,6 +70,8 @@ test("public/ is copied byte for byte, checked against generated output, and att
       assert.match(diagnostic!.message, message)
     }
     await writeFile(authoring, authored)
+    await writeFile(resolve(root, "dist/site/images/logo.png"), Buffer.alloc(image.length))
+    await assert.rejects(publish(root, snapshot, documents, options), { code: "DOCS_ARTIFACT_INTEGRITY", message: /logo.png/ })
   } finally {
     await rm(root, { recursive: true, force: true })
   }
