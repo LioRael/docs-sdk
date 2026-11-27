@@ -10,7 +10,7 @@ Entity inputs can enter the index without any pages. A project can export `entit
 
 A view supplies its placement ID, authoritative content entity and context. Fragments and extension fact reads use the Reader's most-specific matching variant. An include with a fact pin validates the resolved fact. Hosts supply trusted custom block projections in a local map. The resolver records successful reads for a completed view. Re-resolving those reads against another index detects deleted targets, changed evidence, newly preferred variants and ambiguity. This contract assumes unchanged view definitions and projection code. Changing the projection itself requires recomposition. The example uses an independent OpenAPI provider and two host placements in two locales. The Site recipe sends projected Markdown and dependency IDs through existing template sections.
 
-Run `bun run build:packages && node --import tsx examples/content/src/help.ts` for the standalone example. The Site and compatibility proofs run in `tests/content.test.ts`.
+Run `bun run build:packages && node --import tsx examples/content/src/help.ts` for the standalone example. Run `bun run docs build --root examples/content` to build the same on-disk Markdown, JSON document and OpenAPI sources with the default Site. The Site and compatibility proofs run in `tests/content.test.ts`.
 
 ## Unified register
 

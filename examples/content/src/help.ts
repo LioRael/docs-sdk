@@ -1,13 +1,16 @@
 import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { buildSemanticIndex, type EntityInput } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, type ContentTree } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, isContentTree } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
-const spec = JSON.stringify({ openapi: "3.1.0", info: { title: "Sessions", version: "1" },
-  paths: { "/session": { post: { operationId: "signIn", responses: { "204": { description: "Signed in" } } } } } }, null, 2)
+const readSource = async (path: string) => {
+  const text = await readFile(new URL(`../${path}`, import.meta.url), "utf8")
+  return { text, revision: digest(text) }
+}
 
 const endpoint: BlockProjection = {
   project(attrs, read) {
@@ -20,18 +23,19 @@ const endpoint: BlockProjection = {
 }
 export const extensions = new Map([["example.endpoint", endpoint]])
 export const document = "article:sign-in"
-export async function helpContributions(chinese: string) {
-  const api = await extractOpenApi(async () => ({ text: spec, revision: digest(spec) }), "sessions.openapi.json")
+export async function helpContributions(chinesePreview?: string) {
+  const api = await extractOpenApi(readSource, "content/sources/sessions.openapi.json")
   const entities: EntityInput[] = api.operations.flatMap(operation => apiEntities(api, operation, { scope: "sessions" }).entities)
-  for (const [locale, text] of [["en", "Use your **account token**."], ["zh", chinese]] as const) {
+  for (const locale of ["en", "zh"]) {
+    const source = `content/sources/auth/${locale}.md`
+    const text = locale === "zh" && chinesePreview !== undefined ? chinesePreview : (await readSource(source)).text
     entities.push({ id: "fragment:authentication", type: "fragment", context: { locale },
-      data: parseContentMarkdown(text).content, provenance: [{ source: `auth/${locale}.md`, revision: digest(text) }] })
+      data: parseContentMarkdown(text).content, provenance: [{ source, revision: digest(text) }] })
   }
-  const content: ContentTree = { schemaVersion: 1, blocks: [
-    { type: "include", target: "fragment:authentication" },
-    { type: "custom", name: "example.endpoint", attrs: "api:sessions/signIn" },
-  ] }
-  entities.push({ id: document, type: "article", data: content, provenance: [{ source: "help.json" }] })
+  const { text, revision } = await readSource("content/sources/help.json")
+  const content: unknown = JSON.parse(text)
+  if (!isContentTree(content)) throw new Error("Invalid content in help.json.")
+  entities.push({ id: document, type: "article", data: content, provenance: [{ source: "content/sources/help.json", revision }] })
   return entities
 }
 
@@ -42,7 +46,7 @@ export function helpReader(entities: EntityInput[]) {
 }
 
 export async function helpExample() {
-  const reader = helpReader(await helpContributions("使用**帐户令牌**登录。"))
+  const reader = helpReader(await helpContributions())
   const views = ["guide", "help-panel"].flatMap(placement => ["en", "zh"].map(locale =>
     composeView({ id: `${placement}/${locale}`, document, context: { locale } }, reader, extensions)))
   const next = helpReader(await helpContributions("使用**新的帐户令牌**登录。"))

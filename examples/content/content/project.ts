@@ -1,10 +1,10 @@
 import { registerCollection } from "@docs-sdk-dev/cli"
 import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
-import { document, extensions, helpContributions, helpReader } from "./help.js"
+import { document, extensions, helpContributions, helpReader } from "../src/help.js"
 
-// This module can serve as the host's content/project.ts with help.ts alongside it.
-export const entities = await helpContributions("使用**帐户令牌**登录。")
+// Run the default Site against this example with docs build --root examples/content.
+export const entities = await helpContributions()
 const reader = helpReader(entities)
 const template = defineTemplate({
   id: "help", source: "content/project.ts", sections: [{
