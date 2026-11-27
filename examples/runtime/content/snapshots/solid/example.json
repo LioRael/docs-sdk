@@ -1,0 +1,49 @@
+{
+  "dependencies": {
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  },
+  "entry": "src/main.tsx",
+  "environment": {
+    "network": "off"
+  },
+  "files": {
+    "src/label.ts": "export const label = \"Total\";\n",
+    "src/main.tsx": "import { render } from \"@solidjs/web\";\nimport { createSignal } from \"solid-js\";\nimport { label } from \"./label\";\nimport \"./style.css\";\nfunction Counter() {\n  const [count, setCount] = createSignal(0);\n  return <main><h1>Solid 2 Counter</h1><button onClick={() => setCount(count() + 1)}>{label}: {count()}</button></main>;\n}\nrender(() => <Counter />, document.getElementById(\"app\")!);\nconsole.info(\"Solid mounted\");\n",
+    "src/style.css": "body { margin: 48px; font: 18px system-ui; color: #17243b; background: #e9efff; }\nbutton { padding: 12px 18px; font: inherit; }\n"
+  },
+  "id": "solid/counter",
+  "kind": "project",
+  "target": {
+    "environment": "browser",
+    "framework": "solid",
+    "version": "2.0.4"
+  },
+  "title": "Solid 2 Counter",
+  "verification": [
+    {
+      "kind": "build"
+    },
+    {
+      "kind": "smoke",
+      "steps": [
+        {
+          "action": "click",
+          "button": "Total: 0"
+        },
+        {
+          "action": "text",
+          "equals": "Total: 1",
+          "selector": "button"
+        }
+      ]
+    },
+    {
+      "kind": "accessibility"
+    },
+    {
+      "kind": "screenshot"
+    }
+  ],
+  "revision": "0ba0f86fe12e9063f7cb20afaffdf6449cba10dabca454ca5c916498ee886d04"
+}

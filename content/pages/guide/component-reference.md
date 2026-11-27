@@ -58,3 +58,9 @@ const coverage = packageExportCoverage(program, entries, [{ specifier: "widgets"
 ```
 
 Here `manifest` is the target package's parsed package.json and `consumerFile` is an absolute path inside the consuming project. Pass an array of published file paths (such as `["./feature/modal.d.ts"]`) as the final argument to expand wildcard targets. TypeScript checks every candidate under the active export conditions and exclusions. Without a file inventory, wildcard entries appear in `diagnostics`. Coverage reports missing documentation, stale names within checked entries, and unchecked entries separately. For a CommonJS consumer, use its compiler options and `ts.ModuleKind.CommonJS`.
+
+## Publish recorded verification from Example Runtime
+
+`exampleRuntimeProvider(manifestPath, expectedSha256)` from `@docs-sdk-dev/cli/example-runtime` reads a pinned v1 snapshot manifest, its multi-file definition and the verification report. It checks the exact bytes it consumes and correlates the report with the example revision. Each example entity exposes the framework target, source files, runtime adapter and individual check outcomes. Rendering a reference page does not start a framework build or browser session.
+
+Build the two recorded counter examples with `docs build --root examples/runtime`. The React and Solid fixtures come from Example Runtime's v0.2.0 browser-vite demonstration. Run the upstream runtime to produce a new snapshot, then update the input files and reviewed manifest digest together.

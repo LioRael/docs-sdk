@@ -1,0 +1,74 @@
+{
+  "observation": {
+    "exampleId": "react/counter",
+    "revision": "539ac475f764867d757ecab0f1affcc63cc48e6f6e922729c3a428770088169c",
+    "status": "ready",
+    "diagnostics": [
+      {
+        "category": "build",
+        "level": "info",
+        "message": "Restored the pinned framework packages"
+      },
+      {
+        "category": "build",
+        "level": "info",
+        "message": "vite v8.4.0 building client environment for production...\ntransforming...\n✓ 15 modules transformed.\nrendering chunks...\noutput/index.html                   0.32 kB\noutput/assets/index-EdcxpuKt.css    0.10 kB\noutput/assets/index-DteW0hrF.js   218.49 kB\n\n✓ built in 67ms"
+      },
+      {
+        "category": "console",
+        "level": "info",
+        "message": "React mounted",
+        "file": "https://preview.example.invalid/assets/index-DteW0hrF.js"
+      },
+      {
+        "category": "console",
+        "level": "info",
+        "message": "React mounted",
+        "file": "https://preview.example.invalid/assets/index-DteW0hrF.js"
+      }
+    ],
+    "elapsedMs": 956,
+    "phases": [
+      {
+        "status": "preparing",
+        "elapsedMs": 0
+      },
+      {
+        "status": "restoring",
+        "elapsedMs": 1
+      },
+      {
+        "status": "building",
+        "elapsedMs": 2
+      },
+      {
+        "status": "starting",
+        "elapsedMs": 190
+      },
+      {
+        "status": "ready",
+        "elapsedMs": 649
+      }
+    ]
+  },
+  "checks": [
+    {
+      "kind": "build",
+      "status": "passed"
+    },
+    {
+      "kind": "smoke",
+      "status": "passed"
+    },
+    {
+      "kind": "accessibility",
+      "status": "passed",
+      "findings": []
+    },
+    {
+      "kind": "screenshot",
+      "status": "passed"
+    }
+  ],
+  "status": "passed"
+}

@@ -1,0 +1,49 @@
+{
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "entry": "src/main.tsx",
+  "environment": {
+    "network": "off"
+  },
+  "files": {
+    "src/label.ts": "export const label = \"Total\";\n",
+    "src/main.tsx": "import { useState } from \"react\";\nimport { createRoot } from \"react-dom/client\";\nimport { label } from \"./label\";\nimport \"./style.css\";\nfunction Counter() {\n  const [count, setCount] = useState(0);\n  return <main><h1>React Counter</h1><button onClick={() => setCount(count + 1)}>{label}: {count}</button></main>;\n}\ncreateRoot(document.getElementById(\"app\")!).render(<Counter />);\nconsole.info(\"React mounted\");\n",
+    "src/style.css": "body { margin: 48px; font: 18px system-ui; color: #17243b; background: #e9efff; }\nbutton { padding: 12px 18px; font: inherit; }\n"
+  },
+  "id": "react/counter",
+  "kind": "project",
+  "target": {
+    "environment": "browser",
+    "framework": "react",
+    "version": "19.3.1"
+  },
+  "title": "React Counter",
+  "verification": [
+    {
+      "kind": "build"
+    },
+    {
+      "kind": "smoke",
+      "steps": [
+        {
+          "action": "click",
+          "button": "Total: 0"
+        },
+        {
+          "action": "text",
+          "equals": "Total: 1",
+          "selector": "button"
+        }
+      ]
+    },
+    {
+      "kind": "accessibility"
+    },
+    {
+      "kind": "screenshot"
+    }
+  ],
+  "revision": "539ac475f764867d757ecab0f1affcc63cc48e6f6e922729c3a428770088169c"
+}

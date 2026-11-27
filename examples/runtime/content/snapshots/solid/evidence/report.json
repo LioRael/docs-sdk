@@ -1,0 +1,74 @@
+{
+  "observation": {
+    "exampleId": "solid/counter",
+    "revision": "0ba0f86fe12e9063f7cb20afaffdf6449cba10dabca454ca5c916498ee886d04",
+    "status": "ready",
+    "diagnostics": [
+      {
+        "category": "build",
+        "level": "info",
+        "message": "Restored the pinned framework packages"
+      },
+      {
+        "category": "build",
+        "level": "info",
+        "message": "vite v8.4.0 building client environment for production...\ntransforming...\n✓ 52 modules transformed.\nrendering chunks...\noutput/index.html                  0.32 kB\noutput/assets/index-EdcxpuKt.css   0.10 kB\noutput/assets/index-CaN0RcvJ.js   28.46 kB\n\n✓ built in 53ms"
+      },
+      {
+        "category": "console",
+        "level": "info",
+        "message": "Solid mounted",
+        "file": "https://preview.example.invalid/assets/index-CaN0RcvJ.js"
+      },
+      {
+        "category": "console",
+        "level": "info",
+        "message": "Solid mounted",
+        "file": "https://preview.example.invalid/assets/index-CaN0RcvJ.js"
+      }
+    ],
+    "elapsedMs": 910,
+    "phases": [
+      {
+        "status": "preparing",
+        "elapsedMs": 0
+      },
+      {
+        "status": "restoring",
+        "elapsedMs": 1
+      },
+      {
+        "status": "building",
+        "elapsedMs": 1
+      },
+      {
+        "status": "starting",
+        "elapsedMs": 179
+      },
+      {
+        "status": "ready",
+        "elapsedMs": 621
+      }
+    ]
+  },
+  "checks": [
+    {
+      "kind": "build",
+      "status": "passed"
+    },
+    {
+      "kind": "smoke",
+      "status": "passed"
+    },
+    {
+      "kind": "accessibility",
+      "status": "passed",
+      "findings": []
+    },
+    {
+      "kind": "screenshot",
+      "status": "passed"
+    }
+  ],
+  "status": "passed"
+}

@@ -34,6 +34,10 @@
       "types": "./dist/git-source.d.ts",
       "default": "./dist/git-source.js"
     },
+    "./example-runtime": {
+      "types": "./dist/example-runtime.d.ts",
+      "default": "./dist/example-runtime.js"
+    },
     "./store": {
       "types": "./dist/content-store.d.ts",
       "default": "./dist/content-store.js"
