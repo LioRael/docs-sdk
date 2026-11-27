@@ -139,3 +139,13 @@ return { api: registerCollection(api, { revision: "1", inputs: [spec] }) }
 Use this option for a deterministic collection. Load its source files through the supplied reader during compilation and list every path it reads, including external schema files and Markdown fragments. An undeclared read fails with the source path. Include any other configuration that influences the result in the revision. Collections that depend on live application state can keep the single-argument registration and compile on every build.
 
 The development server checks the input revisions, project code, shared template configuration, provider entities and link routes before reuse. It still checks the assembled site for duplicate routes and broken links. The build event reports how many opted-in collections were reused and compiled.
+
+## Display a formula
+
+Use a `math` fence for a display equation. The static site renders MathML at build time. A Markdown reader receives the TeX source.
+
+```math
+\frac{a}{b} = a \times b^{-1}
+```
+
+An expression KaTeX cannot parse is displayed as its original code block.

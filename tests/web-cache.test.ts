@@ -35,6 +35,13 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     assert.equal(second.cache, "hit")
     assert.deepEqual(second.files, first.files, "a cached build publishes the same bytes")
 
+    const authoring = resolve(fixture, "content/pages/guide/authoring.mdx")
+    const formulas = await readFile(authoring, "utf8")
+    await writeFile(authoring, formulas.replace("```math", "```text"))
+    assert.equal((await build()).cache, "miss", "removing the last math fence selects the renderer without KaTeX")
+    await writeFile(authoring, formulas)
+    assert.equal((await build()).cache, "hit", "restoring the math fence reuses its renderer")
+
     const card = resolve(fixture, "site/card.tsx")
     const original = await readFile(card, "utf8")
     await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
