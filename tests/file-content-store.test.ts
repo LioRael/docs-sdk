@@ -1,3 +1,4 @@
+import { once } from "node:events"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
@@ -67,4 +68,37 @@ test("a saved block address survives moves, reopen and edits while a missing tar
     assert.ok(updated.value.format === "blocks")
     assert.deepEqual(updated.value.content.blocks[1], { ...edit.block, blockId: "hours" })
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+test("recover a pinned release after a writer dies before advancing the live pointer", { timeout: 15_000 }, async t => {
+  const { fork } = await import("node:child_process")
+  const { readdir } = await import("node:fs/promises")
+  const { recoverFileContentRelease } = await import("@docs-sdk-dev/cli/store")
+  const parent = await mkdtemp(join(tmpdir(), "docs-interrupted-"))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  const directory = join(parent, "original")
+  const store = createFileContentStore(directory)
+  const first = await store.commit("guide", null, { format: "markdown", source: "Published guide" })
+  const old = await store.publish(null, { guide: first.revision })
+  const next = await store.commit("guide", first.revision, { format: "markdown", source: "Unpublished edit" })
+  const child = fork(new URL("./fixtures/interrupt-store-publication.mjs", import.meta.url), [directory, old.revision, next.revision],
+    { execArgv: [], stdio: ["ignore", "ignore", "inherit", "ipc"] })
+  t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL") })
+  const exit = once(child, "exit")
+  assert.deepEqual(await Promise.race([once(child, "message"), exit]), ["before-pointer", undefined])
+  child.kill("SIGKILL")
+  await exit
+  assert.deepEqual(await store.release(), old)
+  await assert.rejects(store.publish(old.revision, { guide: next.revision }), { code: "DOCS_WRITE_CONFLICT" })
+  const restored = await recoverFileContentRelease(directory, old.revision, parent)
+  const writable = createFileContentStore(restored.directory)
+  assert.deepEqual(await writable.readPublished("guide"), first)
+  assert.deepEqual(await writable.read("guide"), first)
+  await writable.commit("guide", first.revision, { format: "markdown", source: "Recovered edit" })
+  assert.deepEqual(await store.read("guide"), next)
+  const entries = await readdir(parent)
+  const history = join(directory, "history", createHash("sha256").update("guide").digest("hex"), first.revision)
+  await writeFile(history, "corrupt")
+  await assert.rejects(recoverFileContentRelease(directory, old.revision, parent), { code: "DOCS_STORE_INTEGRITY" })
+  assert.deepEqual(await readdir(parent), entries)
 })

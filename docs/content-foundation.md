@@ -24,6 +24,10 @@ bun run docs op fragment.preview '{"id":"fragment:authentication","context":{"lo
 
 Run `bun run eval:authoring prepare` from the checkout. Give the returned `root` and `instructions` to the agent being evaluated. The fixture contains a published build from before the API change. After the agent edits the page, run `bun run eval:authoring grade <run>`. An unchanged page fails both checks. Refreshing only the pin still fails the published-content check. Grading runs against a temporary copy and leaves the agent's baseline available for another attempt. Runs are local trusted fixtures under `.docs-sdk/authoring-evals/`.
 
+### Restore a content release
+
+A local file-store writer can leave its lock behind if the process dies during publication. Readers can still open the previous release. Call `recoverFileContentRelease(sourceDirectory, pinnedReleaseRevision, destinationParent)` from `@docs-sdk-dev/cli/store` to copy its selected documents into a fresh writable directory. The parent must exist. The function verifies each document, republishes the selected set and checks the release digest before returning `{ directory, release }`. Point the application at the returned directory after it succeeds. Unpublished drafts and other releases stay in the original store. The process-interruption test kills a real writer immediately before its live pointer rename.
+
 ## Unified register
 
 | Order | Area and current evidence | Remaining acceptance |

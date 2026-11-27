@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto"
-import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { isAuthoredContent, type AuthoredContent, type ContentRelease, type ContentRevision, type ContentStore } from "@docs-sdk-dev/core/edit"
@@ -107,5 +107,27 @@ export function createFileContentStore(directory: string) {
       if (!selected || !Object.hasOwn(selected.documents, id)) return null
       return await read(id, selected.documents[id]) ?? corrupt(id)
     },
+  }
+}
+
+/** Recover the selected immutable release into a fresh writable store under an existing parent directory. */
+export async function recoverFileContentRelease(sourceDirectory: string, revision: string, destinationParent: string) {
+  const source = createFileContentStore(sourceDirectory)
+  const release = await source.release(revision)
+  if (!release) throw new DocsError("DOCS_RELEASE_MISSING", `Unknown release ${revision}.`)
+  const directory = await mkdtemp(join(destinationParent, "docs-recovered-"))
+  try {
+    const recovered = createFileContentStore(directory)
+    for (const [id, pinned] of Object.entries(release.documents)) {
+      const record = await source.read(id, pinned)
+      if (!record || (await recovered.commit(id, null, record.value)).revision !== pinned)
+        throw new DocsError("DOCS_STORE_INTEGRITY", `Cannot restore revision ${pinned} for ${id}.`)
+    }
+    const restored = await recovered.publish(null, release.documents)
+    if (restored.revision !== revision) throw new DocsError("DOCS_STORE_INTEGRITY", "Restored publication differs from the selected release.")
+    return { directory, release: restored }
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true })
+    throw error
   }
 }
