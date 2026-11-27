@@ -441,13 +441,20 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
     const token = events.findLast(([event, token]) => event === "enter" && token.type === type)?.[1]
     if (token) return { start: start + token.start.offset, end: start + token.end.offset }
   }
+  const definitions = new Map<string, (typeof links)[number]>()
+  const imageReferences = new Set<string>()
   function record(url: string, kind: string, position?: Position) {
     const range = options.sourceRanges && position ? destination(position, kind) : undefined
-    links.push({ url, line: lineOf(position), ...(kind === "image" && { image: true }), ...(range && { range }) })
+    const link = { url, line: lineOf(position), ...(kind === "image" && { image: true as const }), ...(range && { range }) }
+    links.push(link)
+    return link
   }
-  function visit(node: { type: string; url?: string; name?: string; attributes?: (NonNullable<Jsx["attributes"]>[number] & { position?: Position })[]; children?: unknown; position?: Position }) {
-    if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined)
-      record(node.url, node.type, node.position)
+  function visit(node: { type: string; identifier?: string; url?: string; name?: string; attributes?: (NonNullable<Jsx["attributes"]>[number] & { position?: Position })[]; children?: unknown; position?: Position }) {
+    if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined) {
+      const link = record(node.url, node.type, node.position)
+      if (node.type === "definition" && node.identifier && !definitions.has(node.identifier)) definitions.set(node.identifier, link)
+    }
+    if (node.type === "imageReference" && node.identifier) imageReferences.add(node.identifier)
     if ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === "Card") {
       const href = node.attributes?.find(attribute => attribute.type === "mdxJsxAttribute" && attribute.name === "href")
       if (typeof href?.value === "string") record(href.value, "href", href.position)
@@ -455,6 +462,10 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
   visit((options.mdx ? mdx : parser).parse(text) as never)
+  for (const id of imageReferences) {
+    const link = definitions.get(id)
+    if (link) link.image = true
+  }
   return links
 }
 
