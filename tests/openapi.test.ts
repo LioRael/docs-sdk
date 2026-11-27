@@ -361,3 +361,30 @@ test("one collection per tag gives each tag its own navigation group, sharing en
   const other = apiReference({ id: "other", scope: "reference/other", spec: "tagged.json", tags: [], untagged: true, entityScope: "reference" }, read)
   assert.deepEqual((await other.load()).map(entry => entry.id), ["health"], "untagged operations can have a group of their own")
 })
+
+test("path parameters are overridden by name and location after resolving references", async () => {
+  const parameter = (location: string, description: string) => ({ name: "region", in: location, description, schema: { type: "string" } })
+  const global = parameter("query", "Old default")
+  const inherited = { $ref: "#/components/parameters/DefaultRegion" }
+  const local = parameter("query", "Current region")
+  const declaration = { openapi: "3.1.0", info: { title: "Regions", version: "1" },
+    components: { parameters: { DefaultRegion: global } },
+    paths: { "/regions": { parameters: [inherited, parameter("header", "Header region")],
+      get: { operationId: "listRegions", parameters: [local], responses: { "200": { description: "OK" } } } } } }
+  const name = "regions.json"
+  files.set(name, JSON.stringify(declaration, null, 2))
+  const api = await extractOpenApi(read, name)
+  assert.deepEqual(api.operations[0]!.parameters.map(param => [param.in, param.description]),
+    [["query", "Current region"], ["header", "Header region"]])
+  const collection = apiReference({ id: "regions", scope: "regions", spec: name }, read)
+  const [doc] = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const markdown = documentMarkdown(doc!)
+  assert.match(markdown, /Current region/)
+  assert.match(markdown, /Header region/)
+  assert.doesNotMatch(markdown, /Old default/)
+  declaration.paths["/regions"].get.parameters.push(local)
+  files.set(name, JSON.stringify(declaration, null, 2))
+  // The duplicate object starts one line before its name field.
+  const duplicateLine = files.get(name)!.split("\n").findLastIndex(line => line.trim() === '"name": "region",')
+  await assert.rejects(extractOpenApi(read, name), { code: "DOCS_OPENAPI_INVALID", location: { source: name, line: duplicateLine } })
+})

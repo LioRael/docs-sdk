@@ -314,10 +314,25 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       if (typeof operation.operationId !== "string" || !operation.operationId)
         throw new DocsError("DOCS_OPENAPI_INVALID", `${method.toUpperCase()} ${path} needs an operationId for a stable identity.`, { source, line: at(pointer).start })
       reached = []
-      const parameters = [
-        ...(item.parameters ?? []).map((value: Json, index: number) => component(value, `/paths/${escapeKey(path)}/parameters/${index}`, root, "parameters")),
-        ...(operation.parameters ?? []).map((value: Json, index: number) => component(value, `${pointer}/parameters/${index}`, root, "parameters")),
-      ]
+      const parameters = new Map<string, Located>()
+      for (const [owner, base] of [[item, `/paths/${escapeKey(path)}`], [operation, pointer]] as const) {
+        if (owner.parameters === undefined) continue
+        if (!Array.isArray(owner.parameters))
+          throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a parameter list.", { source, line: at(base + "/parameters").start })
+        const declared = new Set<string>()
+        for (const [index, value] of owner.parameters.entries()) {
+          const entry = `${base}/parameters/${index}`
+          const located = component(value, entry, root, "parameters")
+          const { name, in: location } = located.value ?? {}
+          if (typeof name !== "string" || !name || typeof location !== "string" || !location)
+            throw new DocsError("DOCS_OPENAPI_INVALID", "A parameter needs a name and location.", { source, line: at(entry).start })
+          const key = JSON.stringify([name, location])
+          if (declared.has(key))
+            throw new DocsError("DOCS_OPENAPI_INVALID", `Duplicate ${location} parameter ${name}.`, { source, line: at(entry).start })
+          declared.add(key)
+          parameters.set(key, located)
+        }
+      }
       const body = operation.requestBody ? component(operation.requestBody, `${pointer}/requestBody`, root, "requestBodies") : undefined
       const [contentType, media] = Object.entries<Json>(body?.value.content ?? {})[0] ?? []
       operations.push({
@@ -326,7 +341,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         ...Array.isArray(operation.tags) && operation.tags.length ? { tags: operation.tags.map(String) } : {},
         ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`) }
           : "security" in spec ? { security: securityOf(spec.security, "/security") } : {}),
-        parameters: parameters.map(({ value, pointer, file }) => ({
+        parameters: [...parameters.values()].map(({ value, pointer, file }) => ({
           name: value.name, in: value.in, type: typeOf(value.schema, `${pointer}/schema`, file),
           required: value.required === true, description: value.description ?? "", ...deprecated(value) })),
         ...(body && contentType ? { requestBody: { required: body.value.required === true, contentType,
