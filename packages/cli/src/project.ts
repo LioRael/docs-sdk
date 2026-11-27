@@ -187,8 +187,36 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   return { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts, providerAssets: assets }
 }
 
+/** One previous generation of standalone pages. Each compile still checks global routes and links. */
+export function createPageAssemblyCache() {
+  type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
+  let previous = new Map<string, Document>()
+  let reused = 0, compiled = 0
+  return {
+    stats: () => ({ reused, compiled }),
+    async assemble(pages: readonly Page[], compile: (page: Page) => Promise<Document>, key: (page: Page) => string) {
+      const next = new Map<string, Document>()
+      const documents = await Promise.all(pages.map(async page => {
+        const identity = key(page)
+        const cached = previous.get(identity)
+        if (cached) {
+          reused++
+          next.set(identity, cached)
+          return structuredClone(cached)
+        }
+        const document = await compile(page)
+        compiled++
+        next.set(identity, structuredClone(document))
+        return document
+      }))
+      previous = next
+      return documents
+    },
+  }
+}
+
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
-  candidate?: { file: string; text: string }, fragments?: Parameters<typeof createCompiler>[1]) {
+  candidate?: { file: string; text: string }, fragments?: Parameters<typeof createCompiler>[1], assemblies?: ReturnType<typeof createPageAssemblyCache>) {
   const read = async (source: string) => {
     if (candidate?.file === source) return { text: candidate.text, revision: digest(candidate.text) }
     const file = snapshot.files.get(source)
@@ -210,6 +238,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const dimensions = projectDimensions(definition.dimensions)
   const authorRoutes = new Map(pages.map(page => [page.file,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
+  const linkRevision = digest(JSON.stringify([...authorRoutes]))
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
@@ -218,7 +247,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions, linkRevision: digest(JSON.stringify([...authorRoutes])) })
+  }, { dimensions, linkRevision })
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
@@ -248,8 +277,14 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         config: current.config, definitionRevision: await templateRevision(collection.template),
       })
     }
+    const standalone = assemblies
+      ? await assemblies.assemble(pages, compiler.page, page => {
+        const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
+        return JSON.stringify([dimensions, linkRevision, page, sourceRevision])
+      })
+      : await Promise.all(pages.map(page => compiler.page(page)))
     const documents: Document[] = [
-      ...await Promise.all(pages.map(page => compiler.page(page))),
+      ...standalone,
       ...(await Promise.all(Object.values(registry).map(compileCollection))).flat(),
     ]
     const identities = new Set<string>()

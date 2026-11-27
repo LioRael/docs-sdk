@@ -1,3 +1,4 @@
+import { createPageAssemblyCache } from "./project.js"
 import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
@@ -20,7 +21,7 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; projections?: { reused: number; compiled: number } }
+export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
@@ -69,6 +70,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   // Builds never overlap: a change during a build queues exactly one more.
   let running: Promise<void> | undefined
   let queued = false
+  const assemblies = createPageAssemblyCache()
   const projections = createProjectionCache()
   const providers: ProviderCache = new Map()
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
@@ -80,12 +82,14 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     try {
       selection = await snapshotSelection(root)
       if (watchers.size && !closed) refreshWatchers()
+      const previousPages = assemblies.stats()
       const before = projections.stats()
-      const result = await buildSite(root, projections, providers)
+      const result = await buildSite(root, projections, providers, assemblies)
       const after = projections.stats()
       const ms = Math.round(performance.now() - start)
       log(`Built ${result.documents} pages in ${ms} ms${result.webCache === "hit" ? " (cached Web build)" : ""}.`)
       send({ type: "built", documents: result.documents, ms, webCache: result.webCache,
+        pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
         projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } })
     } catch (error) {
       const located = error instanceof DocsError ? error.location : {}

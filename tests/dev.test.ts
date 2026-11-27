@@ -62,6 +62,8 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await writeFile(file, `${original}\nLive edit.\n`)
     const edited = await next
     assert.ok(edited.type === "built" && edited.projections)
+    assert.ok(edited.pages && edited.pages.reused > 1)
+    assert.equal(edited.pages.compiled, 1)
     assert.equal(edited.projections.compiled, 1)
     assert.ok(edited.projections.reused > 1)
     await server.settled()

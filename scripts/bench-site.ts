@@ -3,12 +3,12 @@ import { buildSite } from "../packages/cli/src/operations.ts"
 import { performance } from "node:perf_hooks"
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
 
 /**
  * Site build benchmark: copies the sample project, adds N generated Markdown guides, and times each phase of a real
- * build. It answers where build time goes before any incremental work is attempted.
+ * build. It reports build phases and the work reused after one source edit.
  */
 const sizes = process.argv.slice(2).map(Number)
 if (!sizes.length || sizes.some(size => !Number.isSafeInteger(size) || size < 0 || size > 5000)) throw new Error("Use page counts from 0 to 5000.")
@@ -44,8 +44,9 @@ for (const size of sizes) {
     }
     const snapshot = await time("capture", () => capture(root))
     const loaded = await time("load project", () => loadProject(root, snapshot))
+    const assemblies = createPageAssemblyCache()
     const projections = createProjectionCache()
-    const documents = await time("compile", () => project(snapshot, loaded, undefined, projections).compile())
+    const documents = await time("compile", () => project(snapshot, loaded, undefined, projections, assemblies).compile())
     await time("vite builds + outputs (no publish)", () => withWeb(root, snapshot, documents, async web => {
       await time("render, index and write outputs", () => writeOutputs(web.output, documents, "bench", web, { snapshot, contracts: loaded.contracts, site: loaded.site }))
     }))
@@ -54,10 +55,11 @@ for (const size of sizes) {
     await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts, site: loaded.site }))
     const providers: ProviderCache = new Map()
     async function rebuild(label: string) {
+      const previousPages = assemblies.stats()
       const before = projections.stats()
-      const result = await time(label, () => buildSite(root, projections, providers))
+      const result = await time(label, () => buildSite(root, projections, providers, assemblies))
       const after = projections.stats()
-      return { reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
+      return { pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled }, reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
     }
     const warm = await rebuild("warm rebuild")
     let changed
