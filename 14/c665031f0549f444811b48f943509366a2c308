@@ -1,0 +1,21 @@
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_58e0b37a9185b9 14,692-701
+tests/content.test.ts
+  s_34df4e8eda88a6::t_d1c3d8a38a926f 419-420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "14c665031f0549f444811b48f943509366a2c308",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
