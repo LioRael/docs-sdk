@@ -13,12 +13,12 @@ const readSource = async (path: string) => {
 }
 
 const endpoint: BlockProjection = {
-  project(attrs, read) {
+  project(attrs, read, parameters = {}) {
     if (typeof attrs !== "string") throw new Error("An endpoint block requires an API entity ID.")
     const fact = read(attrs).data
     if (!fact || typeof fact !== "object" || !("method" in fact) || !("path" in fact)
       || typeof fact.method !== "string" || typeof fact.path !== "string") throw new Error(`Invalid endpoint ${attrs}`)
-    return [{ type: "paragraph", children: [{ type: "code", value: `${fact.method} ${fact.path}` }] }]
+    return [{ type: "paragraph", children: [...(parameters.endpointLabel ? [{ type: "text" as const, value: String(parameters.endpointLabel) + " " }] : []), { type: "code", value: `${fact.method} ${fact.path}` }] }]
   },
 }
 export const extensions = new Map([["example.endpoint", endpoint]])
@@ -48,7 +48,7 @@ export function helpReader(entities: readonly EntityInput[]) {
 export async function helpExample() {
   const reader = helpReader(await helpContributions())
   const views = ["guide", "help-panel"].flatMap(placement => ["en", "zh"].map(locale =>
-    composeView({ id: `${placement}/${locale}`, document, context: { locale } }, reader, extensions)))
+    composeView({ id: `${placement}/${locale}`, document, context: { locale }, arguments: { endpointLabel: placement === "help-panel" ? "API" : "" } }, reader, extensions)))
   const next = helpReader(await helpContributions("使用**新的帐户令牌**登录。"))
   return { views, outputs: views.map(result => projectContent(result.content)), affected: affectedViews(views, next) }
 }

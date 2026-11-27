@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createHash } from "node:crypto"
 import { buildSemanticIndex, canonicalJson, contextKey, encodeSemanticShards, type EntityInput } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, isContentTree, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, detachFragment, isContentTree, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
 import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/core/reader"
 import { helpExample } from "../examples/content/src/help.ts"
 
@@ -240,4 +240,25 @@ test("direct links and images retain titles and nested marks across Markdown, JS
   assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ ...block, children: [{ ...link, children: [{ type: "strong", children: [link] }] }] }] }))
   const unsafe = projectContent(parseContentMarkdown("[open](javascript:example) ![image](javascript:example)").content)
   assert.doesNotMatch(unsafe.html, /(?:href|src)="javascript:/)
+})
+
+test("fragment parameters are typed per instance, preserve false and null, and freeze when detached", () => {
+  const part = { ...fragment("fragment:part", []), data: { schemaVersion: 1,
+    parameters: { caption: { type: "string" }, visible: { type: "boolean", default: true }, count: { type: "number", nullable: true, default: 3 } },
+    blocks: [{ type: "custom", name: "display", attrs: null }] } }
+  const extensions = new Map<string, import("@docs-sdk-dev/core/content").BlockProjection>([["display", { project(_attrs, _read, args = {}) {
+    return [{ type: "paragraph", children: [{ type: "text", value: JSON.stringify([args.caption, args.visible, args.count]) }] }]
+  } }]])
+  const instance = (args: Record<string, string | number | boolean | null>) => ({ type: "include" as const, target: part.id, arguments: args })
+  const one = instance({ caption: "one", visible: false, count: null }), two = instance({ caption: "two" })
+  const index = reader(fragment(view.document, [one, two]), part)
+  const result = composeView(view, index, extensions)
+  assert.deepEqual(result.content.blocks.map(block => block.type === "paragraph" && block.children[0]), [
+    { type: "text", value: '["one",false,null]' }, { type: "text", value: '["two",true,3]' }])
+  const detached = detachFragment(one, view.context, index, extensions)
+  assert.deepEqual(detached.content.blocks, result.content.blocks.slice(0, 1))
+  const invalid: Parameters<typeof instance>[0][] = [{}, { caption: null }, { caption: "ok", unknown: true }, { caption: "ok", count: "3" }]
+  for (const args of invalid)
+    assert.throws(() => detachFragment(instance(args), {}, index, extensions), { code: "DOCS_CONTENT_ARGUMENT" })
+  assert.equal(isContentTree({ ...part.data, parameters: { count: { type: "number", default: false } } }), false)
 })
