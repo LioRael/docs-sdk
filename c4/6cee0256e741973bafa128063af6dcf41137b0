@@ -1,0 +1,39 @@
+packages/core/src/collection-view.ts
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 1-53
+  s_34df4e8eda88a6::t_e6e43f6eeb3833 54-72
+examples/blog/posts/opening.md
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 1-7
+examples/blog/src/archive.ts
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 1-31
+tests/collection-view.test.ts
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 1-29
+  s_34df4e8eda88a6::t_5fee04ba475e3c 30-38
+examples/blog/posts/winter.md
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 1-7
+examples/blog/posts/harvest.md
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 1-7
+packages/core/package.json
+  s_34df4e8eda88a6::t_0fb1cf2952b50c 34-37
+.changeset/collection-views.md
+  s_34df4e8eda88a6::t_38e01592d501e3 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_0801f6c8cc5919 28
+packages/core/README.md
+  s_34df4e8eda88a6::t_2df9862179afae 36-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c46cee0256e741973bafa128063af6dcf41137b0",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
