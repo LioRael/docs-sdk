@@ -25,6 +25,9 @@ These match the installed version; the website may describe a newer one. Run com
 
 - For a blog archive, use `queryCollection` from `@docs-sdk-dev/core/collection` to select and order entries. Keep the host’s URLs and templates.
 - For an embedded help view, parse host Markdown with `parseContentMarkdown` and project it with `projectContent` from `@docs-sdk-dev/core/content`. Inspect projection losses alongside the result.
+- For a host-owned MDX page, use `parseContentMdx` from the same content entry. Map project component names to supported static projections through `aliases`. Check `losses` and keep the original source and ranges for edits. Read `node_modules/@docs-sdk-dev/cli/docs/existing-host.md` for the host recipes.
+- To find undocumented provider facts and outdated citations, pass the expected entity IDs, the host’s visible pages and the requested edition to `auditReferenceCoverage` from `@docs-sdk-dev/core/reader`. An unpinned citation records coverage without proving the page was reviewed against a particular revision.
+- When a custom block schema changes, prepare a candidate with `upgradeContentBlocks` and commit against the revision read. Referenced fragments have separate owners and revisions.
 - When a view includes a fact or shared fragment, resolve the requested edition and record the dependencies returned by `composeView`. See `node_modules/@docs-sdk-dev/cli/docs/agents.md` for the composition and review workflow and `node_modules/@docs-sdk-dev/cli/docs/primitives.md` for provider input receipts.
 
 ## Change content

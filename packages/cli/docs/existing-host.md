@@ -1,0 +1,36 @@
+# Add Docs SDK to an existing content host
+
+Your application can keep its loader, routes and editing interface. These recipes use the content and reader package entries directly.
+
+## Read an existing MDX page
+
+`parseContentMdx` accepts the source string and an optional map from host component names to built-in static projections. The returned ranges identify top-level blocks in that exact string. Use the returned `losses` when explaining how interactive content appears in a text view.
+
+```ts
+import { parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"
+
+const source = '<SupportNote title="Renewal">\n\nKeep the **receipt**.\n\n</SupportNote>'
+const parsed = parseContentMdx(source, {
+  file: "support/licensing.mdx",
+  aliases: new Map([["SupportNote", "Callout"]]),
+})
+const help = projectContent(parsed.content)
+```
+
+## Audit a host’s documentation coverage
+
+Pass the provider’s expected entity IDs and the pages your host serves for this audience and edition. Each page supplies its own route and references. The same audit works with an in-memory semantic reader or a published shard loader.
+
+```ts
+import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
+
+const report = await auditReferenceCoverage(reader, ["api:catalog/listComponents"], [
+  { route: "/handbook/catalogue", references: [{ object: "api:catalog/listComponents" }] },
+], { locale: "en" })
+```
+
+A resolved subject with no citing page is missing from the documentation. A documented subject lists each citing route. A pin identifies the reviewed revision and becomes stale when the entity revision changes. An unpinned citation can point readers to a page but supplies no review revision. Missing source entities and ambiguous or unsupported editions keep their own resolution status.
+
+## Migrate custom blocks in a draft
+
+Read the draft and keep its revision. For structured content, pass its tree and your map of block schemas to `upgradeContentBlocks` from `@docs-sdk-dev/core/content`. Review the returned candidate, then call `store.commit(id, revision, { format: "blocks", content: candidate })`. The upgrade visits slot defaults and nested include overrides. To upgrade the authority behind an include, read and commit that fragment separately using its own revision.

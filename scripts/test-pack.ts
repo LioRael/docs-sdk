@@ -122,9 +122,12 @@ try {
     await verifyPublicationStore(fixture)
     import { parseContentJson } from "@docs-sdk-dev/core/content-json"
     assert.deepEqual(parseContentJson('{"schemaVersion":1,"blocks":[]}').ranges, [])
-    import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+    import { parseContentMarkdown, parseContentMdx, projectContent, upgradeContentBlocks } from "@docs-sdk-dev/core/content"
+    const note = parseContentMdx('<Notice title="Hours">\\n\\nOpen daily.\\n\\n</Notice>', { aliases: new Map([["Notice", "Callout"]]) })
+    assert.match(projectContent(note.content).markdown, /Hours[\\s\\S]*Open daily/)
+    assert.deepEqual(upgradeContentBlocks(note.content, new Map()), note.content)
     assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
-    import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
+    import { auditReferenceCoverage, createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const root = new URL("./dist/site/", import.meta.url)
     const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"))
@@ -139,6 +142,11 @@ try {
     assert.equal(await reader.read(${JSON.stringify(disclosure)}, "missing"), null)
     assert.equal(reads.length, 1)
     const semantic = createSemanticLoader(manifest.semantic, url => readFile(new URL(url, root), "utf8"))
+    const [coverage] = await auditReferenceCoverage(semantic, ["component:components/disclosure"], [{
+      route: "/host/help", references: [{ object: "component:components/disclosure" }],
+    }])
+    assert.equal(coverage.status, "documented")
+    assert.deepEqual(coverage.citations, [{ route: "/host/help", status: "unpinned" }])
     const props = await semantic.relations("component:components/disclosure", { type: "contains" })
     assert.ok(props.length > 0)
     const prop = await semantic.resolve(props[0].target, ${JSON.stringify(disclosure)}.dimensions ?? {})
