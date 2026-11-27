@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
 import { lstat, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { decodeArtifactInventory, diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
 
 export const inventoryPath = "artifacts.json"
@@ -66,7 +66,7 @@ export async function verifyArtifacts(directory: string, expectedRevision?: stri
   let manifest
   try { manifest = JSON.parse(manifestText) } catch { throw invalid("Invalid manifest JSON.", "manifest.json") }
   if (manifest?.buildRevision !== inventory.buildRevision) throw invalid("Manifest and inventory name different builds.")
-  return { revision, inventory }
+  return { revision, inventory, snapshot: (manifest as Manifest).snapshot }
 }
 
 export async function verifySite(root: string, options: { expectedRevision?: string; against?: string }) {

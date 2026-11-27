@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { lstat, mkdir, open, readFile, readdir, readlink, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { verifyArtifacts } from "./artifacts.js"
 
 export interface PublicationRecord {
@@ -34,6 +34,13 @@ async function active(root: string) {
   const revision = /^revisions\/([0-9a-f]{64})$/.exec(link)?.[1]
   if (!revision) throw new DocsError("DOCS_PUBLICATION_INVALID", "Expected a local revision pointer at dist/site.")
   return revision
+}
+
+/** A local file map names private sources. The public manifest pins their digest. */
+export function verifyPublicationInputs(record: Pick<PublicationRecord, "revision" | "files">, snapshot: Manifest["snapshot"]) {
+  if (!snapshot || snapshot.revision !== record.revision || (snapshot.sourceMapRevision !== undefined
+    && createHash("sha256").update(canonicalJson(record.files)).digest("hex") !== snapshot.sourceMapRevision))
+    throw new DocsError("DOCS_PUBLICATION_INVALID", "Local source records differ from the published snapshot.")
 }
 
 export async function publicationHistory(root: string) {
@@ -85,6 +92,7 @@ export async function rollbackPublication(root: string, input: { revision: strin
     if (!record) throw new DocsError("DOCS_PUBLICATION_MISSING", "No local publication record for the requested revision.")
     const checked = await verifyLocalPublication(join(root, "dist/revisions", record.buildRevision), record.inventoryRevision)
     if (checked.inventory.buildRevision !== record.buildRevision) throw new DocsError("DOCS_PUBLICATION_INVALID", "The verified inventory names another revision.")
+    verifyPublicationInputs(record, checked.snapshot)
     await activatePublication(root, record)
     return { buildRevision: record.buildRevision, inventoryRevision: record.inventoryRevision, alreadyCurrent: current === input.revision }
   })
