@@ -116,7 +116,9 @@ test("a host Program resolves a public alias and inherited props into independen
   host.getSourceFile = (name, language) => files.has(name) ? ts.createSourceFile(name, files.get(name)!, language) : originalSource(name, language)
   const program = ts.createProgram([...files.keys()], options, host)
   const digest = (value: string) => createHash("sha256").update(value).digest("hex")
-  const locate = (file: import("typescript").SourceFile) => ({ source: file.fileName.slice(1), revision: digest(file.text) })
+  const git = { source: "ui", commit: "a".repeat(40), path: "src/button.ts", ownership: "upstream" as const }
+  const locate = (file: import("typescript").SourceFile) => ({ source: file.fileName.slice(1), revision: digest(file.text),
+    ...(file.fileName === "/button.ts" && { git }) })
   const component = extractProgramComponent(program, { source: "/public.ts", export: "Action" }, locate)
   const { entities } = componentEntities(component, { id: "component:ui/action" })
   const { index, diagnostics } = buildSemanticIndex([], { entities, digest })
@@ -124,8 +126,20 @@ test("a host Program resolves a public alias and inherited props into independen
   const prop = createSemanticReader(index).entity("prop:ui/action#label")!.variants[0]!
   assert.deepEqual(prop.data, { name: "label", required: true, type: "string", description: "User-facing label." })
   assert.deepEqual([prop.provenance[0]!.source, prop.provenance[0]!.range], ["types.ts", { start: 3, end: 3 }])
+  assert.equal(prop.provenance[0]!.git, undefined)
+  assert.deepEqual(createSemanticReader(index).entity("prop:ui/action#count")!.variants[0]!.provenance[0]!.git, git)
   assert.equal(component.source, "button.ts")
   assert.ok(index.entities.some(entity => entity.id === "symbol:button.ts#Button"))
   for (const [name, message] of [["Union", /concrete object/], ["Keys", /index signatures/], ["Many", /one callable/]] as const)
     assert.throws(() => extractProgramComponent(program, { source: "/invalid.ts", export: name }, locate), message)
+})
+
+test("single-file component extraction retains Git evidence for the symbol, component and local props", async () => {
+  const git = { source: "kit", path: "src/card.ts", commit: "b".repeat(40), ownership: "upstream" as const }
+  const component = await extractComponent(async () => ({ git, revision: "v1",
+    text: "interface Props { title: string }\nexport function Card(props: Props) { return props.title }" }),
+    { source: "content/sources/kit/card.ts", export: "Card" })
+  const { entities } = componentEntities(component, { id: "component:ui/card" })
+  assert.deepEqual(entities.map(entity => entity.type), ["symbol", "component", "prop"])
+  for (const entity of entities) assert.deepEqual(entity.provenance[0]!.git, git)
 })

@@ -11,16 +11,15 @@ export const extractor = { name: "@docs-sdk-dev/typescript", version }
  */
 export interface PropFact { name: string; type: string; required: boolean; description: string; default?: string; deprecated?: string }
 export interface LineRange { start: number; end: number }
-export interface ExtractedComponent {
+interface SourceLocation { source: string; revision: string; git?: Provenance["git"] }
+export interface ExtractedComponent extends SourceLocation {
   /** The exported function name. */
   name: string
-  source: string
-  revision: string
   /** Declaration name when the public entry re-exports the component under an alias. */
   declarationName?: string
   propsType: string
   range: LineRange
-  props: (PropFact & { range: LineRange; declaration?: { source: string; revision: string; symbol: string } })[]
+  props: (PropFact & { range: LineRange; declaration?: SourceLocation & { symbol: string } })[]
 }
 
 /**
@@ -32,7 +31,7 @@ export interface ExtractedComponent {
  * declaration order and their 1-based line ranges. Other shapes are reported as DOCS_COMPONENT_PROPS rather than guessed.
  */
 export async function extractComponent(read: ReadSource, input: { source: string; export: string }): Promise<ExtractedComponent> {
-  const { text, revision } = await read(input.source)
+  const { text, revision, git } = await read(input.source)
   const file = ts.createSourceFile(input.source, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source }) }
   const exported = (node: ts.Node) => ts.canHaveModifiers(node) && !!ts.getModifiers(node)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
@@ -90,7 +89,7 @@ export async function extractComponent(read: ReadSource, input: { source: string
   const properties = new Map<string, Member>()
   for (const property of members(propsType, new Set())) properties.set(nameOf(property), property)
   return {
-    name: input.export, source: input.source, revision, propsType, range: lines(declaration!),
+    name: input.export, source: input.source, revision, ...(git && { git }), propsType, range: lines(declaration!),
     props: [...properties.values()].map(property => {
       const doc = ts.getJSDocCommentsAndTags(property).find(ts.isJSDoc)
       const tag = (...names: string[]) => doc?.tags?.find(item => names.includes(item.tagName.text))
@@ -113,7 +112,7 @@ const isMember = (node: ts.Node): node is Member => ts.isPropertySignature(node)
  * a stable source identity and the revision of those exact bytes, including imported declarations.
  */
 export function extractProgramComponent(program: ts.Program, input: { source: string; export: string },
-  locate: (file: ts.SourceFile) => { source: string; revision: string }): ExtractedComponent {
+  locate: (file: ts.SourceFile) => SourceLocation): ExtractedComponent {
   const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source }) }
   const checker = program.getTypeChecker()
   const entry = program.getSourceFile(input.source) ?? fail(`Missing program source ${input.source}.`)
@@ -167,8 +166,8 @@ export function componentEntities(component: ExtractedComponent, options: { id: 
   const declared = component.declarationName ?? component.name
   const ids: ComponentEntityIds = { component: options.id, symbol: `symbol:${component.source}#${declared}`,
     props: Object.fromEntries(component.props.map(prop => [prop.name, `prop:${path}#${prop.name}`])) }
-  const at = (range: LineRange, symbol: string): Provenance =>
-    ({ source: component.source, revision: component.revision, symbol, range, extractor, evidence: "extracted" })
+  const at = (range: LineRange, symbol: string, file: SourceLocation = component): Provenance =>
+    ({ source: file.source, revision: file.revision, ...(file.git && { git: file.git }), symbol, range, extractor, evidence: "extracted" })
   const context = options.context ?? {}
   const entities: EntityInput[] = [
     { id: ids.symbol, type: "symbol", context, provenance: [at(component.range, declared)],
@@ -178,7 +177,7 @@ export function componentEntities(component: ExtractedComponent, options: { id: 
       relations: [{ type: "derivedFrom", target: ids.symbol, evidence: "extracted" },
         ...component.props.map((prop, order) => ({ type: "contains" as const, target: ids.props[prop.name]!, evidence: "extracted" as const, order }))] },
     ...component.props.map(({ range, declaration, ...prop }): EntityInput => ({ id: ids.props[prop.name]!, type: "prop", context, data: prop,
-      provenance: [{ ...at(range, `${component.propsType}.${prop.name}`), ...declaration }],
+      provenance: [at(range, declaration?.symbol ?? `${component.propsType}.${prop.name}`, declaration)],
       relations: [{ type: "derivedFrom", target: ids.symbol, evidence: "extracted" }] })),
   ]
   return { ids, entities }
