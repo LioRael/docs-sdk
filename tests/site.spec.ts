@@ -392,3 +392,15 @@ test("reader appearance follows the OS, persists overrides and returns to system
   await page.emulateMedia({ colorScheme: "light" })
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
 })
+
+test("display formulas publish a static fraction and preserve TeX for Markdown readers", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false })
+  try {
+    await openSite(page, "", "/guide/authoring/")
+    const formula = page.locator("math").filter({ has: page.locator("mfrac") })
+    await expect(formula).toHaveCount(1)
+    await expect(formula.locator("annotation")).toContainText("\\frac{a}{b}")
+    const markdown = await readFile(resolve("dist/site/content/guide/authoring/index.md"), "utf8")
+    expect(markdown).toContain("```math\n\\frac{a}{b}")
+  } finally { await page.close() }
+})

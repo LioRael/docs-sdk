@@ -39,6 +39,7 @@
     "@ui-sdk/core": "0.1.0-beta.16",
     "@ui-sdk/solid": "0.1.0-beta.16",
     "@zbsearch/static": "4.0.4",
+    "katex": "0.19.1",
     "solid-js": "2.0.3",
     "vite": "8.3.8"
   }

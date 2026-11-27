@@ -31,7 +31,8 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
-      { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined })
+      { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+        math: documents.some(doc => doc.sections.some(section => section.artifacts.some(artifact => artifact.html.includes('<pre><code class="language-math">')))) })
     await callback({ ...web, output })
   } finally {
     await rm(stage, { recursive: true, force: true })

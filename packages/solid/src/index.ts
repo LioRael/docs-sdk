@@ -43,6 +43,13 @@ function examplesPlugin(examples: readonly string[]): Plugin {
   }
 }
 
+function mathPlugin(enabled: boolean): Plugin {
+  const id = "virtual:docs-math"
+  const renderer = fileURLToPath(new URL("../assets/math.ts", import.meta.url))
+  return { name: "docs-sdk-math", resolveId: key => key === id ? (enabled ? renderer : "\0" + id) : undefined,
+    load: key => key === "\0" + id ? "export default undefined" : undefined }
+}
+
 function themePlugin(file?: string): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
@@ -103,7 +110,7 @@ async function lookup(directory: string) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { theme?: string } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -111,7 +118,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv("production", root)
-  const key = cache && digest(JSON.stringify({ format: 2, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, root,
+  const key = cache && digest(JSON.stringify({ format: 2, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
   const slot = cache && key ? join(cache.directory, key) : undefined
@@ -125,7 +132,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const { build } = vite
     const { default: solid } = await import("@solidjs/vite-plugin")
     const modules = new Set<string>()
-    await build({ ...common, plugins: [solid(), themePlugin(options.theme), modulesPlugin(modules)], build: {
+    await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules)], build: {
       outDir: server, ssr: renderer, minify: false,
     } })
     await build({ ...common, base: "./", plugins: [solid(), examplesPlugin(examples), modulesPlugin(modules)], build: {

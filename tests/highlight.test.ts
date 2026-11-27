@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import renderMath from "../packages/solid/assets/math.ts"
 import { highlightHtml } from "../packages/solid/assets/highlight.ts"
 
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
@@ -24,4 +25,12 @@ test("unknown languages and unlabelled blocks are left as they are", () => {
 test("the same block is tokenized once and gives the same output", () => {
   const html = '<pre><code class="language-sh">bun install\n</code></pre>'
   assert.equal(highlightHtml(html), highlightHtml(html))
+})
+
+test("invalid display TeX stays readable in its original escaped fence", () => {
+  const invalid = '<pre><code class="language-math">\\frac{a &amp; b\n</code></pre>'
+  assert.equal(highlightHtml(invalid, renderMath), invalid)
+  const fraction = '<pre><code class="language-math">\\frac{a}{b}\n</code></pre>'
+  assert.match(highlightHtml(fraction, renderMath), /<mfrac>/)
+  assert.equal(highlightHtml(fraction), fraction)
 })
