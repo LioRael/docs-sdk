@@ -1,0 +1,27 @@
+.changeset/versioned-custom-block-schema.md
+  s_34df4e8eda88a6::t_17b996c579a0d5 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2df49debf17979 26
+examples/content/src/help.ts
+  s_34df4e8eda88a6::t_6d2239b45645e1 5,15,17-18,20-22,24
+packages/core/src/content.ts
+  s_34df4e8eda88a6::t_317f3d5a344f8d 37-38,44-49,51,81-98,154,240-243
+tests/content.test.ts
+  s_34df4e8eda88a6::t_9ec8f65cfcb6e0 283-308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97a89959a438a949f4b56a4bb7a7a40370cd4a83",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
