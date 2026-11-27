@@ -1,3 +1,6 @@
+import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+import { patchContent } from "@docs-sdk-dev/core/edit"
+import { applyFragment, previewFragment } from "../packages/cli/src/fragment-edit.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile, readlink, rm, writeFile } from "node:fs/promises"
@@ -31,7 +34,21 @@ test("shared authoring eval checks the published and embedded views, source owne
   const original = await readFile(path, "utf8")
   await writeFile(path, "X-Account-Token")
   assert.equal((await gradeAuthoringEval(run)).failures.length, 1)
-  await writeFile(path, original.replace("| Authorization |", "| X-Account-Token |"))
+  await writeFile(path, original)
+  const parsed = parseContentMarkdown(original)
+  const index = parsed.content.blocks.findIndex(block => block.type === "table")
+  const table = parsed.content.blocks[index]!
+  assert.equal(table.type, "table")
+  table.rows[1]![0] = [{ type: "text", value: "X-Account-Token" }]
+  const range = parsed.ranges[index]!
+  const draft = patchContent({ format: "markdown", source: original }, {
+    type: "markdown.block", expected: original.slice(range.start, range.end), start: range.start,
+    replacement: projectContent({ schemaVersion: 1, blocks: [table] }).markdown.trimEnd(),
+  })
+  assert.equal(draft.format, "markdown")
+  const request = { id: "fragment:authentication", context: { locale: "en" }, file: "content/sources/auth/en.md", markdown: draft.source }
+  const preview = await previewFragment(root, request)
+  await applyFragment(root, { ...request, expectedSnapshot: preview.snapshot, candidateRevision: preview.candidateRevision })
   assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
   await writeFile(resolve(root, "content/sources/auth/zh.md"), "X-Account-Token")
   assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned fragment/)
