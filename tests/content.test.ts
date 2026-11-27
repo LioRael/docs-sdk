@@ -362,3 +362,17 @@ test("portable MDX keeps all tab panels and Markdown source ranges through a nes
   assert.match(output.html, /First choice/)
   assert.equal(result.losses.length, 1)
 })
+
+test("deleted wording remains a portable mark through Markdown, native JSON and HTML", () => {
+  const parsed = parseContentMarkdown("Use ~~the **old** name~~ here.")
+  const content = JSON.parse(JSON.stringify(parsed.content))
+  assert.ok(isContentTree(content))
+  assert.deepEqual(content.blocks[0], { type: "paragraph", children: [
+    { type: "text", value: "Use " }, { type: "strikethrough", children: [{ type: "text", value: "the " },
+      { type: "strong", children: [{ type: "text", value: "old" }] }, { type: "text", value: " name" }] },
+    { type: "text", value: " here." },
+  ] })
+  const projected = projectContent(composeView(view, reader(fragment("fragment:a", content.blocks))).content)
+  assert.match(projected.html, /<del>the <strong>old<\/strong> name<\/del>/)
+  assert.deepEqual(parseContentMarkdown(projected.markdown).content, parsed.content)
+})
