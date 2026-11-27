@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect } from "@docs-sdk-dev/core"
-import { capture, digest, pageTitles, type Snapshot } from "./project.js"
+import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -112,7 +112,9 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
 export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, string> } };
-  redirects?: readonly Redirect[] }
+  redirects?: readonly Redirect[];
+  /** The project's dimension order, for edition switchers. */
+  dimensions?: readonly string[] }
 
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
 export function siteEditUrl(site?: { editUrl?: unknown }) {
@@ -195,7 +197,7 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { root: projectRoot, snapshot, contracts, site, redirects: declared = [] }: OutputOptions = {}) {
+  { root: projectRoot, snapshot, contracts, site, redirects: declared = [], dimensions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
   // Static files are copied from disk, not the snapshot's text, so binary files stay intact; publish refuses the build
   // if any input changed meanwhile.
@@ -211,7 +213,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, ...preview && image ? { image } : {} })
+      return web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), ...preview && image ? { image } : {} })
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
         throw new DocsError("DOCS_SITE_INVALID", error.message, { field: "site.labels" })

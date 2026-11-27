@@ -281,23 +281,56 @@ h1 {
   letter-spacing: -.055em;
   margin: .55rem 0 1.5rem;
 }
+/* One row per dimension, each value a pill; a value without that edition is plain, muted text. Works without scripts. */
 .editions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem;
+  display: grid;
+  gap: .45rem;
   margin: -.75rem 0 1.5rem;
   font-size: 13px;
 }
-.editions a {
+.edition-dimension {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem .6rem;
+}
+.edition-dimension > span {
+  min-width: 4.5rem;
+  color: var(--muted);
+}
+.edition-dimension ul,
+.edition-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.edition-dimension a,
+.edition-list a,
+.edition-unavailable {
+  display: inline-block;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: .1rem .65rem;
   color: var(--muted);
 }
+.edition-unavailable {
+  border-style: dashed;
+  opacity: .75;
+}
 .editions [aria-current] {
   background: var(--subtle);
   color: var(--fg);
   font-weight: 600;
+}
+.edition-list summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.edition-list nav {
+  margin-top: .45rem;
 }
 .bar nav [aria-current] {
   color: var(--fg);

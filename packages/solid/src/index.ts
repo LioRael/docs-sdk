@@ -12,7 +12,7 @@ type Assets = { script: string; styles: string[] }
  * slash; with it, pages name absolute canonical and hreflang links.
  */
 type Render = (document: Document, documents: Document[], revision: string, assets: Assets,
-  site: { root?: string; title: string; labels?: Record<string, Record<string, string>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string> }) => string
+  site: { root?: string; title: string; labels?: Record<string, Record<string, string>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string>; dimensions?: readonly string[] }) => string
 
 const virtualExamples = "virtual:docs-examples"
 

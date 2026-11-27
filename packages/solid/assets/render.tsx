@@ -2,7 +2,7 @@ import { renderToString, type JSX } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
 import { createNavigation, editSource, localeAlternates, pageOutline, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import { highlightHtml } from "./highlight.ts"
-import { clientLabelKeys, labelsFor } from "./labels.ts"
+import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
 const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
@@ -25,16 +25,35 @@ export const scrollableTables = (html: string, label: string) => html.includes("
   : html
 
 /** A scope's first page: its own, or the first one nested in it. */
+/** A dimension's name in the interface: version and locale are translated; others read as their name, capitalized. */
+const dimensionName = (dimension: string, labels: Labels) => dimension === "version" ? labels.editionVersion
+  : dimension === "locale" ? labels.editionLocale : dimension.charAt(0).toUpperCase() + dimension.slice(1).replace(/[-_.]+/g, " ")
+/** A value as readers know it: a language by its own name ("Français" for fr), anything else as written. */
+const valueName = (dimension: string, value: string) => {
+  if (dimension !== "locale") return value
+  try {
+    const name = new Intl.DisplayNames([value], { type: "language" }).of(value)
+    return name && name !== value ? name.charAt(0).toLocaleUpperCase(value) + name.slice(1) : value
+  } catch {
+    return value
+  }
+}
+/** An edition's dimensions in the project's order, version then locale by default. */
+const editionDimensions = (dimensions: Record<string, string>, order: readonly string[] = ["version", "locale"]) => {
+  const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
+  return Object.entries(dimensions).sort(([left], [right]) => rank(left) - rank(right) || (left < right ? -1 : 1))
+}
+
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string> }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string>; dimensions?: readonly string[] }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(Object.fromEntries(clientLabelKeys.map(key => [key, labels[key]])))
   let navigator = navigations.get(documents)
-  if (!navigator) navigations.set(documents, navigator = createNavigation(documents, { labels: site.titles }))
+  if (!navigator) navigations.set(documents, navigator = createNavigation(documents, { labels: site.titles, dimensions: site.dimensions }))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
@@ -113,10 +132,28 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         <main id="main">
           {scope && <p class="scope">{scope}</p>}
           <h1>{document.title}</h1>
-          {navigation.editions.length > 0 && <nav class="editions" aria-label={labels.editions}>
-            {navigation.editions.map(edition => <a aria-current={edition.current ? "page" : undefined} href={edition.route}
-              hreflang={edition.dimensions.locale}>{edition.label}</a>)}
-          </nav>}
+          {navigation.editions.length > 0 && <div class="editions">
+            {navigation.switchers.map(switcher => {
+              const name = dimensionName(switcher.dimension, labels)
+              return <nav class="edition-dimension" aria-label={name}>
+                <span>{name}</span>
+                <ul>{switcher.choices.map(choice => {
+                  const text = valueName(switcher.dimension, choice.value)
+                  return <li>{choice.route
+                    ? <a aria-current={choice.current ? "page" : undefined} href={choice.route}
+                      hreflang={switcher.dimension === "locale" ? choice.value : undefined}>{text}</a>
+                    : <span class="edition-unavailable">{fill(labels.editionUnavailable, { value: text })}</span>}</li>
+                })}</ul>
+              </nav>
+            })}
+            <details class="edition-list">
+              <summary>{labels.allEditions}</summary>
+              <nav aria-label={labels.allEditions}><ul>{navigation.editions.map(edition =>
+                <li><a aria-current={edition.current ? "page" : undefined} href={edition.route} hreflang={edition.dimensions.locale}>
+                  {editionDimensions(edition.dimensions, site.dimensions).map(([key, value]) => `${dimensionName(key, labels)}: ${valueName(key, value)}`).join(" · ")}
+                </a></li>)}</ul></nav>
+            </details>
+          </div>}
           {document.sections.map(section =>
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}

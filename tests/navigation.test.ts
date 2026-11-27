@@ -23,6 +23,24 @@ test("lists each document entity once and keeps the reader's edition", () => {
   assert.deepEqual(navigation.editions.map(edition => [edition.label, edition.current]), [["en · v2", false], ["fr · v2", true]])
 })
 
+test("one switcher per dimension keeps the other dimensions, and lists a value without that edition unlinked", () => {
+  const choices = (current: NavigableDocument, options = {}) => buildNavigation(all, current, options).switchers
+    .map(switcher => [switcher.dimension, switcher.choices.map(choice => [choice.value, choice.route ?? null, choice.current])])
+  assert.deepEqual(choices(dialogEn), [
+    ["version", [["v1", null, false], ["v2", dialogEn.route, true]]],
+    ["locale", [["en", dialogEn.route, true], ["fr", dialogFr.route, false]]],
+  ], "English has no v1, so v1 is listed without a link; switching to French keeps v2")
+  assert.deepEqual(choices(dialogFrV1), [
+    ["version", [["v1", dialogFrV1.route, true], ["v2", dialogFr.route, false]]],
+    ["locale", [["en", null, false], ["fr", dialogFrV1.route, true]]],
+  ])
+  assert.deepEqual(choices(dialogFr, { dimensions: ["locale", "version"] }).map(([dimension]) => dimension), ["locale", "version"],
+    "the project's dimension order")
+  assert.deepEqual(choices(buttonFr), [["locale", [["en", buttonEn.route, false], ["fr", buttonFr.route, true]]]],
+    "a dimension with one value needs no switcher")
+  assert.deepEqual(buildNavigation(all, guide).switchers, [])
+})
+
 test("pages without editions get no switcher; unmatched dimensions fall back to the first edition", () => {
   const navigation = buildNavigation(all, guide, { labels: { guide: "Docs" } })
   assert.deepEqual(navigation.editions, [])

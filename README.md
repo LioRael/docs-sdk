@@ -63,6 +63,8 @@ Every Markdown or MDX file under `content/pages` is a page, as in Lenso Docs: it
 
 `@name=value` folders give a page an edition, as in Lenso Docs: `content/pages/cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`, and a translation with another file name sets `id: install`. An edition's URL names each dimension and value as path segments, `/cli/version/v2/locale/fr/install/`, in the order of the project's `dimensions` export (default `["version", "locale"]`; others follow alphabetically). Relative links resolve within the same edition. Collection entries with `dimensions` use the same URLs.
 
+A page with editions shows one switcher per dimension its editions differ in, in that order (`createNavigation(...).for(page).switchers`): each value links to the edition that changes only that dimension, a value without one is listed unlinked as "v1 (unavailable)", and an "All editions" list names every combination. Languages are named in their own language through `Intl.DisplayNames` ("Français"), and the labels follow the page's locale. Everything is plain links, without JavaScript.
+
 ## Page descriptions
 
 Pages and collection entries accept an optional `description`: one or two sentences for search results, link previews and the HTML `<meta name="description">`. It appears in the manifest entry and the document entity's data, and must be non-empty text when given. Migration carries Fumadocs `description` frontmatter into the generated pages.

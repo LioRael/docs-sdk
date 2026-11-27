@@ -40,6 +40,12 @@ test("edition folders publish editions of one document at named URLs, in the pro
     assert.match(french, /href="\/tool\/version\/v2\/locale\/fr\/configure\/">configurez<\/a>/, "a relative link stays in its edition")
     assert.match(french, /<link rel="alternate" hreflang="en" href="https:\/\/docs-sdk\.dev\/tool\/version\/v2\/locale\/en\/install\/">/)
     assert.match(french, /href="\/tool\/version\/v1\/locale\/en\/install\/"/, "the other editions are linked")
+    const switchers = /<div class="editions">([^]*?)<details class="edition-list">/.exec(french)![1]!
+    assert.match(switchers, /<nav class="edition-dimension" aria-label="Version"><span>Version<\/span><ul><li><span class="edition-unavailable">v1 \(indisponible\)<\/span><\/li><li><a aria-current="page" href="\/tool\/version\/v2\/locale\/fr\/install\/">v2<\/a>/,
+      "no French v1, so v1 is listed without a link")
+    assert.match(switchers, /aria-label="Langue"><span>Langue<\/span><ul><li><a href="\/tool\/version\/v2\/locale\/en\/install\/" hreflang="en">English<\/a><\/li><li><a aria-current="page"[^>]*>Français<\/a>/,
+      "the language switcher keeps v2 and names languages in their own language")
+    assert.match(french, /<summary>Toutes les éditions<\/summary>[^]*Version: v1 · Langue: English/)
 
     // A project can put the language first.
     const definition = resolve(root, "content/project.ts")
