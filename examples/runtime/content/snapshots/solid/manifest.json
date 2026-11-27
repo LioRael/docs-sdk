@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "id": "solid/counter",
+  "revision": "0ba0f86fe12e9063f7cb20afaffdf6449cba10dabca454ca5c916498ee886d04",
+  "target": {
+    "environment": "browser",
+    "framework": "solid",
+    "version": "2.0.4"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  },
+  "adapter": {
+    "id": "browser-vite",
+    "version": "0.2.0"
+  },
+  "toolchain": {
+    "engine": "bun@1.4.4",
+    "solid-js": "2.0.4",
+    "@solidjs/web": "2.0.4",
+    "vite": "8.4.0",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/compiler": "2.0.3",
+    "chromium": "157.0.8103.79",
+    "playwright": "1.65.1",
+    "axe-core": "4.14.1"
+  },
+  "lockfile": {
+    "path": "bun.lock",
+    "sha256": "d0feb73c1c9ed1d542965da3ce3baee95313653c9007fa45e6c90c092452800d"
+  },
+  "preview": {
+    "entry": "preview/index.html"
+  },
+  "files": [
+    {
+      "path": "example.json",
+      "bytes": 1494,
+      "sha256": "f0f11fef9c12783b42c9ce69bb67934e881606bb99cd30a38348012e9e315f97"
+    },
+    {
+      "path": "preview/assets/index-CaN0RcvJ.js",
+      "bytes": 28464,
+      "sha256": "72ad64b1329cf95b545da5584f91a1e2600dd0168b1c7d2c5128f9b31ddbca14"
+    },
+    {
+      "path": "preview/assets/index-EdcxpuKt.css",
+      "bytes": 109,
+      "sha256": "3f752d971d0015b7ba053aa2c8fce7b95193438bceb139ac6b37da1a52258de3"
+    },
+    {
+      "path": "preview/index.html",
+      "bytes": 327,
+      "sha256": "976429ce859c5f4fabd6349727f87379d2fcb788fd7bd193f8e6d404c95a3e05"
+    },
+    {
+      "path": "evidence/preview.png",
+      "bytes": 9115,
+      "sha256": "82fcf7c6144a9ecefcc14a753eb2ab76039021afc21cb32f99927f87d51e316c"
+    },
+    {
+      "path": "evidence/report.json",
+      "bytes": 1779,
+      "sha256": "e8a4a7f5cbc812c22b8817a9356fbaf94047de2839e7ba8c6815cbc569a7515c"
+    },
+    {
+      "path": "bun.lock",
+      "bytes": 21591,
+      "sha256": "d0feb73c1c9ed1d542965da3ce3baee95313653c9007fa45e6c90c092452800d"
+    }
+  ]
+}

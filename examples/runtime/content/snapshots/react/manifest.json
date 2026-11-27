@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "id": "react/counter",
+  "revision": "539ac475f764867d757ecab0f1affcc63cc48e6f6e922729c3a428770088169c",
+  "target": {
+    "environment": "browser",
+    "framework": "react",
+    "version": "19.3.1"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "adapter": {
+    "id": "browser-vite",
+    "version": "0.2.0"
+  },
+  "toolchain": {
+    "engine": "bun@1.4.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "chromium": "157.0.8103.79",
+    "playwright": "1.65.1",
+    "axe-core": "4.14.1"
+  },
+  "lockfile": {
+    "path": "bun.lock",
+    "sha256": "d0feb73c1c9ed1d542965da3ce3baee95313653c9007fa45e6c90c092452800d"
+  },
+  "preview": {
+    "entry": "preview/index.html"
+  },
+  "files": [
+    {
+      "path": "example.json",
+      "bytes": 1485,
+      "sha256": "bc0d969493c80b740836acad6ffdd1783157cbdd42921f2e1afbd28fa092e460"
+    },
+    {
+      "path": "preview/assets/index-DteW0hrF.js",
+      "bytes": 218491,
+      "sha256": "85183fc0af85bf8bb887a6588498861f030391e5b84432d94942e68a6fdb9b4a"
+    },
+    {
+      "path": "preview/assets/index-EdcxpuKt.css",
+      "bytes": 109,
+      "sha256": "3f752d971d0015b7ba053aa2c8fce7b95193438bceb139ac6b37da1a52258de3"
+    },
+    {
+      "path": "preview/index.html",
+      "bytes": 327,
+      "sha256": "7b43b3dd2f9bfbbb42f7329cc35e650ea4ddd320869873552922bdec468220ad"
+    },
+    {
+      "path": "evidence/preview.png",
+      "bytes": 9088,
+      "sha256": "b01c5390d630c8393a9b92866de002eac4030b8207de680e55f58477bc0996da"
+    },
+    {
+      "path": "evidence/report.json",
+      "bytes": 1782,
+      "sha256": "56eb6d3cc9560db17437c4d4f3487a9f099e997e0660e939c3f9f1edca11cef6"
+    },
+    {
+      "path": "bun.lock",
+      "bytes": 21591,
+      "sha256": "d0feb73c1c9ed1d542965da3ce3baee95313653c9007fa45e6c90c092452800d"
+    }
+  ]
+}
