@@ -494,12 +494,12 @@ const template = defineTemplate<Page>({
       ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
         data.operation.security ? authentication(data.operation.security, data.text) : ""]
         .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
-    { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, text } }) => operation.parameters.length ? {
+    { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, scope, text } }) => operation.parameters.length ? {
       ...markdown([table([text.name, text.in, text.type, text.required, text.description], operation.parameters.map(parameter =>
         [inlineCode(parameter.name), parameter.in, [parameter.type, parameter.contentType].filter((item): item is string => !!item).map(inlineCode).join(" · "),
           parameter.required ? text.yes : text.no, describe(parameter, text)])),
         ...operation.parameters.flatMap(parameter => exampleBlocks(parameter.examples, text, parameter.in + " " + parameter.name))].join("\n\n"), spec.source),
-      derivedFrom: [api] } : null },
+      derivedFrom: [api, ...new Set(operation.parameters.flatMap(parameter => (parameter.schemaReferences ?? []).map(name => `schema:${scope}/${name}`)))] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
       if (!body) return null
@@ -525,7 +525,10 @@ const template = defineTemplate<Page>({
           [inlineCode(row.status), row.description, [row.schema, row.contentType].filter((value): value is string => !!value).map(inlineCode).join(" · ")])),
           ...bodies.flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema, data.text)]),
           ...rows.flatMap(row => exampleBlocks(row.examples, data.text, row.multiple ? row.status + " " + row.contentType : row.status))].join("\n\n"), data.spec.source),
-        derivedFrom: [data.api, ...data.schemas] }
+        derivedFrom: [data.api, ...new Set(rows.flatMap(row => {
+          const schema = row.schema && schemaNamed(data.spec, row.schema)
+          return schema ? [`schema:${data.scope}/${schema.name}`] : []
+        }))] }
     } },
   ],
 })

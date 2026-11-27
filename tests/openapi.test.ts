@@ -433,6 +433,8 @@ test("content parameters retain the negotiated encoding, examples and referenced
   const collection = apiReference({ id: "jobs", scope: "jobs", spec: source }, read)
   const [page] = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "v" })
   assert.match(documentMarkdown(page!), /application\/json[\s\S]*query filter[\s\S]*"ready"/)
+  assert.deepEqual(page!.sections.find(item => item.id === "parameters")!.artifacts[0]!.derivedFrom, ["api:jobs/listJobs", "schema:jobs/Filter"])
+  assert.deepEqual(page!.sections.find(item => item.id === "responses")!.artifacts[0]!.derivedFrom, ["api:jobs/listJobs"])
   for (const invalid of [{ content: {} }, { content: { ...filter, "text/plain": {} } }, { schema: {}, content: filter }]) {
     write(invalid)
     const line = files.get(source)!.split("\n").findIndex(text => text.trim().startsWith('"content":')) + 1
