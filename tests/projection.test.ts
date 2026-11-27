@@ -6,7 +6,7 @@ import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const files: Record<string, string> = {
-  "notes/raw.md": "Intro.\n\n<details><summary>More</summary>Hidden text</details>\n\nLine one<br>line two.\n",
+  "notes/raw.md": "Intro.\n\n<details><summary>More</summary>Hidden text</details>\n\nLine one<br>line two<br class=legacy>line three.\n",
   "notes/plain.md": "Only **Markdown** here.\n",
 }
 const read = async (path: string) => ({ text: files[path]!, revision: digest(files[path]!) })
@@ -21,11 +21,12 @@ test("raw HTML is reported as a web loss with its line, and inline HTML counts t
   const [document] = await compile("notes/raw.md")
   const artifact = document!.sections[0]!.artifacts[0]!
   assert.doesNotMatch(artifact.html, /Hidden text/, "the sanitizer still removes it from web output")
+  assert.match(artifact.html, /Line one<br>line twoline three/)
   assert.match(artifact.markdown, /Hidden text/, "Markdown keeps it")
   assert.deepEqual(artifact.losses!.map(loss => [loss.target, loss.kind, loss.severity, loss.source, loss.line]), [
     ["web", "raw-html", "warning", "notes/raw.md", 3],
     ["web", "raw-html", "warning", "notes/raw.md", 5],
-  ], "the details block and the inline <br>")
+  ], "the details block and the attributed break each report one loss")
 })
 
 test("interactive examples are an info loss for Markdown, and the manifest lists losses per section", async () => {
