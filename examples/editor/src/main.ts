@@ -6,7 +6,7 @@ import { mountEditor } from "./adapter.js"
 // A synchronous content key for this ephemeral example. Persistent hosts supply a cryptographic digest.
 const store = createMemoryContentStore(value => value)
 const id = "article:welcome"
-const shared = { id: "fragment:hours", type: "fragment", data: parseContentMarkdown("Open Monday through Friday.").content,
+const shared = { id: "fragment:hours", type: "fragment",
   provenance: [{ source: "hours.md" }] }
 const extensions = new Map<string, BlockProjection>([["editor.note", {
   project(attrs) {
@@ -14,7 +14,7 @@ const extensions = new Map<string, BlockProjection>([["editor.note", {
     return [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: attrs }] }] }]
   },
 }]])
-const sharedRevision = await store.commit(shared.id, null, { format: "blocks", content: shared.data })
+let sharedRevision = await store.commit(shared.id, null, { format: "markdown", source: "Open Monday through Friday." })
 const initial: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the [**garden** map](/map 'Visitor map'). ![Map legend](/legend.svg)").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
   { type: "codeBlock", blockId: "directions", language: "text", value: "North gate" },
   { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: "Bring a water bottle." }] }
@@ -26,19 +26,30 @@ function resolveContent(published = false) {
   const value = published ? store.readPublished(id)?.value : session.preview()
   if (!value) return null
   const sharedValue = published ? store.readPublished(shared.id)?.value : sharedRevision.value
-  if (sharedValue?.format !== "blocks") throw new Error("Missing shared hours.")
+  if (sharedValue?.format !== "markdown") throw new Error("Missing shared hours.")
   if (value.format !== "blocks") throw new Error("Expected structured content.")
   const { index, diagnostics } = buildSemanticIndex([], { digest: value => value, entities: [
-    { ...shared, data: sharedValue.content }, { id, type: "article", data: value.content, provenance: [] }] })
+    { ...shared, data: parseContentMarkdown(sharedValue.source).content }, { id, type: "article", data: value.content, provenance: [] }] })
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
   return createSemanticReader(index)
 }
 function preview() {
   const reader = resolveContent(revisionSelect.value === "Published")
   element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {} }, reader, extensions).content).html : "No published revision."
-
+  element("kiosk").innerHTML = reader ? projectContent(composeView({ id: "kiosk", document: shared.id, context: {} }, reader).content).html : "No published revision."
 }
 revisionSelect.onchange = preview
+const hours = element("hours-source") as HTMLTextAreaElement
+hours.value = sharedRevision.value.format === "markdown" ? sharedRevision.value.source : ""
+element("hours-save").onclick = async () => {
+  try {
+    sharedRevision = await store.commit(shared.id, sharedRevision.revision, { format: "markdown", source: hours.value })
+    preview()
+    element("status").textContent = "Shared draft saved"
+  } catch (error) {
+    element("status").textContent = error instanceof Error ? error.message : String(error)
+  }
+}
 const noteText = element("note-text") as HTMLInputElement
 const editor = mountEditor(element("editor"), initial, patch => {
   session.apply([patch])
