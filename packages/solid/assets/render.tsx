@@ -68,6 +68,12 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const compact = site.sidebar === "section"
   const outline = pageOutline(document)
+  // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
+  // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
+  const home = document.meta?.layout === "home"
+  const actions = home && Array.isArray(document.meta?.actions) ? (document.meta.actions as unknown[]).flatMap(item =>
+    typeof item === "object" && item !== null && typeof (item as { text?: unknown }).text === "string" && typeof (item as { href?: unknown }).href === "string"
+      ? [item as { text: string; href: string }] : []) : []
   const source = site.editUrl && editSource(document)
   const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
@@ -124,9 +130,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? "/search/all/"} hidden>
           <button type="button">{labels.search}</button>
         </div>
-        <a class="manifest" href="/manifest.json">{labels.manifest}</a>
       </header>
-      <div class="layout">
+      <div class="layout" data-layout={home ? "home" : undefined}>
         <nav class="sidebar" aria-label={labels.documentationNavigation}>
           {/* As in Lenso Docs, the groups are written twice: open for wider screens, and inside a closed Menu for
               phones. CSS shows one of them, so phones start at the content with or without JavaScript. */}
@@ -137,8 +142,16 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           </details>
         </nav>
         <main id="main">
-          {scope && <p class="scope">{scope}</p>}
-          <h1>{document.title}</h1>
+          {home ? <header class="hero">
+            <h1>{site.title}</h1>
+            {document.description && <p class="lead">{document.description}</p>}
+            {actions.length > 0 && <div class="actions">
+              {actions.map((action, index) => <a class="action" data-primary={index === 0 ? "" : undefined} href={action.href}>{action.text}</a>)}
+            </div>}
+          </header> : <>
+            {scope && <p class="scope">{scope}</p>}
+            <h1>{document.title}</h1>
+          </>}
           {editions.dimensions.length > 0 || editions.list ? <div {...editions.root}>
             {editions.dimensions.map(dimension => <nav {...dimension.attrs}>
               <span>{dimension.label}</span>
@@ -162,15 +175,22 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             {navigation.next && <a rel="next" href={navigation.next.route}><span>{labels.nextPage}</span>{navigation.next.title}</a>}
           </nav>}
         </main>
-        <aside class="outline">
+        {!home && <aside class="outline">
           <nav aria-label={labels.onThisPage}>
             {outline.length > 0 && <p>{labels.onThisPage}</p>}
             {outline.map(item => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>)}
           </nav>
           <a class="download" href={`/content${document.route}index.md`}>{labels.readAsMarkdown}</a>
           {edit && <a class="edit" href={edit}>{labels.editPage}</a>}
-        </aside>
+        </aside>}
       </div>
+      {/* What agents read: the site's guide, its manifest, and this page as Markdown. */}
+      <footer class="site-footer">
+        <span>{labels.forAgents}</span>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/manifest.json">manifest.json</a>
+        <a href={`/content${document.route}index.md`}>{labels.pageAsMarkdown}</a>
+      </footer>
     </body>
   </html>)
   return "<!doctype html>\n" + page

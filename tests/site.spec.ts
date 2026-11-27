@@ -14,6 +14,24 @@ async function openSite(page: Page, query = "", path = route) {
   await page.goto("http://localhost" + path + query)
 }
 
+test("the home page opens with the site's name, the page's description and its actions; every page links agent outputs", async ({ page }) => {
+  await openSite(page, "", "/")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
+  await expect(page.locator(".hero .lead")).toHaveText(/^Documentation as structure/)
+  const actions = page.locator(".actions a")
+  await expect(actions).toHaveText(["Get started", "Set up with an agent"])
+  await expect(actions.first()).toHaveAttribute("href", "/guide/getting-started/")
+  await expect(page.getByRole("navigation", { name: "On this page" }), "the home layout has no outline").toHaveCount(0)
+  await expect(page.locator("main section:first-of-type .prose > ul:first-of-type > li")).toHaveCount(4)
+  const footer = page.locator("footer.site-footer")
+  await expect(footer.getByRole("link")).toHaveText(["llms.txt", "manifest.json", "This page in Markdown"])
+  await expect(footer.getByRole("link", { name: "This page in Markdown" })).toHaveAttribute("href", "/content/guide/overview/index.md")
+  await openSite(page, "", "/guide/configuration/")
+  await expect(page.getByRole("heading", { level: 1 }), "other pages keep their own title").toHaveText("Configuration")
+  await expect(page.getByRole("navigation", { name: "On this page" })).toHaveCount(1)
+  await expect(page.locator(".bar .manifest"), "the header is for readers; agent outputs are in the footer").toHaveCount(0)
+})
+
 test("keyboard opens the UI SDK preview, loads only the selected demo and exposes expand state", async ({ page }) => {
   const requests: string[] = []
   page.on("request", request => { requests.push(request.url()) })

@@ -2,7 +2,7 @@
 
 The guides for this installed version. Read the one a task needs; `../llms.txt` lists every operation, and `docs guide` prints it.
 
-- [Overview](./overview.md): Docs SDK keeps documentation as structure and builds a site, Markdown and a manifest from it. Its layers, packages and status.
+- [Overview](./overview.md): Documentation as structure: one build makes a website, Markdown and a manifest that readers, applications and agents all read alike.
 - [Getting started](./getting-started.md): Build the sample site, read sections without a browser, and maintain a shared template.
 - [Authoring](./authoring.md): Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.
 - [Versions and languages](./editions.md): Publish a page in several versions or languages as editions of one document, each at its own URL.

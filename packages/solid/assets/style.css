@@ -7,6 +7,7 @@
   --subtle: #f3f3f3;
   --control: #8a8a8a;
   --accent: #204fd6;
+  --on-accent: #ffffff;
   font: 15px/1.65 system-ui,sans-serif;
 }
 @media(prefers-color-scheme:dark) {
@@ -18,6 +19,7 @@
     --subtle: #212121;
     --control: #707070;
     --accent: #a8bbff;
+    --on-accent: #111a33;
   }
 }
 * {
@@ -58,7 +60,7 @@ button {
   border-bottom: 1px solid var(--line);
   height: 64px;
 }
-.brand,.manifest {
+.brand {
   white-space: nowrap;
 }
 .brand {
@@ -70,19 +72,13 @@ button {
   display: flex;
   gap: 1.3rem;
 }
-.bar nav,.manifest {
+.bar nav {
   font-size: 14px;
   color: var(--muted);
-}
-.manifest {
-  margin-left: auto;
 }
 
 .search {
   margin-left: auto;
-}
-.search + .manifest {
-  margin-left: 0;
 }
 .search > button,
 .search [data-slot="dialog-trigger"] {
@@ -260,10 +256,12 @@ button {
 .nav-mobile {
   display: none;
 }
+/* The current page carries the accent, so it is found at a glance in a long sidebar. */
 .sidebar [aria-current] {
   background: var(--subtle);
-  color: var(--fg);
+  color: var(--accent);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 main {
   padding: 3rem 0 5rem;
@@ -334,6 +332,8 @@ h1 {
   margin-top: .45rem;
 }
 .bar nav [aria-current] {
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 8px;
   color: var(--fg);
 }
 h2 {
@@ -563,4 +563,102 @@ tr:last-child td {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The home layout: the site's name, the page's description as the lead, its actions, then its content. The page's
+   first list shows as cards; it stays a plain list in the Markdown agents read. */
+.layout[data-layout="home"] {
+  grid-template-columns: 220px minmax(0,1fr);
+  max-width: 1180px;
+}
+.hero {
+  padding: 1.5rem 0 2.5rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2rem;
+}
+.hero h1 {
+  font-size: clamp(2.6rem, 6vw, 4rem);
+  margin: 0 0 .75rem;
+}
+.hero .lead {
+  max-width: 38rem;
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.75rem;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.action[data-primary] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.action:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+}
+.action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-layout="home"] main section:first-of-type .prose > ul:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+[data-layout="home"] main section:first-of-type .prose > ul:first-of-type > li {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+}
+[data-layout="home"] main section:first-of-type .prose > ul:first-of-type > li > strong:first-child {
+  display: block;
+  margin-bottom: .3rem;
+}
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 2.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.site-footer span {
+  font-weight: 600;
+}
+@media(max-width:900px) {
+  .layout[data-layout="home"] {
+    grid-template-columns: 175px minmax(0,1fr);
+  }
+}
+@media(max-width:560px) {
+  .hero h1 {
+    font-size: 2.4rem;
+  }
+  .site-footer {
+    padding: 1.25rem 1rem 2rem;
+  }
 }
