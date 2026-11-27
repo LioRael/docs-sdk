@@ -50,6 +50,34 @@ Input:
 
 - `name` (string, required)
 
+### fragment.preview (MCP `fragment_preview`)
+
+Preview replacement Markdown for a single-source local fragment and compare compiled project pages.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
+
+Input:
+
+- `id` (string, required)
+- `context` (object)
+- `file` (string, required)
+- `markdown` (string, required)
+
+### fragment.apply (MCP `fragment_apply`)
+
+Commit reviewed shared Markdown against its project snapshot and candidate digest.
+
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: required.
+
+Input:
+
+- `id` (string, required)
+- `context` (object)
+- `file` (string, required)
+- `markdown` (string, required)
+- `expectedSnapshot` (string, required)
+- `candidateRevision` (string, required)
+
 ### navigation.preview (MCP `navigation_preview`)
 
 Review the discovered page order for a local folder navigation edit.
