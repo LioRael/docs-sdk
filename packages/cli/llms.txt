@@ -129,6 +129,7 @@ Input:
 
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
+- `maxSteps` (integer): Maximum number of distinct entities, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT.
 
 ### docs.search (MCP `docs_search`)
 

@@ -45,3 +45,13 @@ test("the site's CLI reference is generated from the table and the registry", as
   const declared = (await readFile("packages/cli/src/operations.ts", "utf8")).split("\n")
   assert.match(declared[entity!.provenance[0]!.range!.start]!, /id: "docs\.search"/, "the entity cites the lines that declare it")
 })
+
+test("trace accepts a step limit with or without an edition", () => {
+  const id = "component:components/button"
+  assert.deepEqual(parseCommand("trace", [id, "--max-steps", "10"]), {
+    operation: "semantic.trace", input: { id, context: {}, maxSteps: 10 },
+  })
+  assert.deepEqual(parseCommand("trace", [id, '{"locale":"en"}', "--max-steps", "2"]), {
+    operation: "semantic.trace", input: { id, context: { locale: "en" }, maxSteps: 2 },
+  })
+})
