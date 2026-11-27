@@ -23,22 +23,26 @@ export type LiteralBlock =
   | { type: "markdown"; value: string }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+export type ParameterValue = string | number | boolean | null
+export interface FragmentParameter { type: "string" | "number" | "boolean"; nullable?: boolean; default?: ParameterValue }
+type Arguments = Readonly<Record<string, ParameterValue>>
 export interface FragmentInclude {
   type: "include"
   target: string
   factRevision?: string
+  arguments?: Arguments
   overrides?: Record<string, InstanceBlock[]>
 }
 export type InstanceBlock = LiteralBlock | FragmentInclude
   | { type: "custom"; name: string; attrs: JsonValue }
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
-export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[] }
-export interface DocumentView { id: string; document: string; context: Context }
+export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[]; parameters?: Record<string, FragmentParameter> }
+export interface DocumentView { id: string; document: string; context: Context; arguments?: Arguments }
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
 type ReadFact = (id: string) => EntityVariant
 export interface BlockProjection {
   /** Trusted host code validates attributes, then projects them to portable blocks. Reads are tracked. */
-  project(attrs: JsonValue, read: ReadFact): readonly LiteralBlock[]
+  project(attrs: JsonValue, read: ReadFact, parameters?: Arguments): readonly LiteralBlock[]
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -66,9 +70,31 @@ function json(value: unknown): boolean {
     && Object.values(value).every(json)
 }
 
+function matchesParameter(type: FragmentParameter["type"], nullable: boolean, value: unknown) {
+  return value === null ? nullable : typeof value === type && (type !== "number" || Number.isFinite(value))
+}
+function parameterSpec(value: unknown): value is FragmentParameter {
+  return record(value) && (value.type === "string" || value.type === "number" || value.type === "boolean")
+    && (value.nullable === undefined || typeof value.nullable === "boolean")
+    && (!Object.hasOwn(value, "default") || matchesParameter(value.type, value.nullable === true, value.default))
+}
+function bindArguments(id: string, specs: Record<string, FragmentParameter> = {}, args: Arguments = {}): Arguments {
+  const result: Record<string, ParameterValue> = Object.create(null)
+  for (const name of Object.keys(args)) if (!Object.hasOwn(specs, name))
+    throw new DocsError("DOCS_CONTENT_ARGUMENT", `Unknown parameter ${name} in ${id}.`)
+  for (const [name, spec] of Object.entries(specs)) {
+    const value = Object.hasOwn(args, name) ? args[name] : spec.default
+    if (value === undefined || !matchesParameter(spec.type, spec.nullable === true, value))
+      throw new DocsError("DOCS_CONTENT_ARGUMENT", `Expected ${spec.type} for parameter ${name} in ${id}.`)
+    result[name] = value
+  }
+  return Object.freeze(result)
+}
+
 /** Validate data decoded from JSON before using it as document or fragment content. */
 export function isContentTree(value: unknown): value is ContentTree {
   if (!record(value) || value.schemaVersion !== 1 || !Array.isArray(value.blocks)) return false
+  if (value.parameters !== undefined && (!record(value.parameters) || !Object.values(value.parameters).every(parameterSpec))) return false
   const ids = new Set<string>()
   return validBlocks(value.blocks, true) && value.blocks.every(block => {
     if (block.blockId === undefined) return true
@@ -93,6 +119,8 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
     switch (block.type) {
       case "include": return typeof block.target === "string" && block.target.startsWith("fragment:")
         && (block.factRevision === undefined || typeof block.factRevision === "string")
+        && (block.arguments === undefined || record(block.arguments) && Object.values(block.arguments).every(value => value === null
+          || typeof value === "string" || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)))
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
       case "custom": return typeof block.name === "string" && json(block.attrs)
@@ -123,7 +151,7 @@ export interface ViewDependency {
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
 export function composeView(view: DocumentView, reader: Reader, extensions: ReadonlyMap<string, BlockProjection> = new Map()) {
-  return { view, ...materialize(view, { type: "include", target: view.document }, reader, extensions) }
+  return { view, ...materialize(view, { type: "include", target: view.document, arguments: view.arguments }, reader, extensions) }
 }
 
 /** Copy the resolved instance into locally owned literal blocks, retaining a receipt for the original reads. */
@@ -145,11 +173,12 @@ function materialize(view: Pick<DocumentView, "id" | "context">, root: FragmentI
     dependencies.set(entity, { entity, variant: fact.variantId, revision: fact.revision, provenanceRevision: fact.provenanceRevision, provenance: fact.provenance })
     return fact
   }
-  function include({ target: id, factRevision: pin, overrides }: FragmentInclude) {
+  function include({ target: id, factRevision: pin, overrides, arguments: args }: FragmentInclude) {
     const fact = read(id)
     if (pin !== undefined && fact.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", `Stale fact pin for ${fact.variantId}.`)
     if (path.has(id)) throw new DocsError("DOCS_CONTENT_CYCLE", [...path, id].join(" -> "))
     if (!isContentTree(fact.data)) throw new DocsError("DOCS_CONTENT_INVALID", `Invalid content tree in ${id}.`)
+    const parameters = bindArguments(id, fact.data.parameters, args)
     path.add(id)
     const declared = new Set<string>()
     for (const { blockId: _address, ...block } of fact.data.blocks) {
@@ -157,20 +186,20 @@ function materialize(view: Pick<DocumentView, "id" | "context">, root: FragmentI
         if (declared.has(block.name)) throw new DocsError("DOCS_CONTENT_SLOT", `Duplicate slot ${block.name} in ${id}.`)
         declared.add(block.name)
         const children = overrides && Object.hasOwn(overrides, block.name) ? overrides[block.name]! : block.fallback
-        for (const child of children) emit(child)
-      } else emit(block)
+        for (const child of children) emit(child, parameters)
+      } else emit(block, parameters)
     }
     for (const name of Object.keys(overrides ?? {})) {
       if (!declared.has(name)) throw new DocsError("DOCS_CONTENT_SLOT", `Unknown slot ${name} in ${id}.`)
     }
     path.delete(id)
   }
-  function emit(block: InstanceBlock) {
+  function emit(block: InstanceBlock, parameters: Arguments) {
     if (block.type === "include") include(block)
     else if (block.type === "custom") {
       const extension = extensions.get(block.name)
       if (!extension) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
-      blocks.push(...extension.project(block.attrs, read))
+      blocks.push(...extension.project(block.attrs, read, parameters))
     } else blocks.push(block)
   }
   include(root)

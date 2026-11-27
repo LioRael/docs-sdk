@@ -59,7 +59,7 @@ export function patchContent(value: AuthoredContent, patch: ContentPatch): Autho
     const moved = blocks.splice(patch.index, patch.count)
     blocks.splice(patch.destination, 0, ...moved)
   }
-  return { format: "blocks", content: { schemaVersion: 1, blocks } }
+  return { format: "blocks", content: { ...value.content, blocks } }
 }
 
 /** An editor owns its working copy. A failed batch or durable commit leaves the last working copy intact. */
