@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { Collection, EntityInput, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
@@ -110,6 +110,13 @@ export function projectDimensions(dimensions: unknown) {
       { source: "content/project.ts", field: "dimensions" })
   return dimensions as string[]
 }
+/** All routes the publisher redirects, including generated edition aliases. */
+export function projectRedirects(documents: readonly Document[], declared: readonly Redirect[] = [], editions?: EditionPolicy, dimensions?: readonly string[]) {
+  const from = declared.map(redirect => typeof redirect?.from === "string" && !redirect.from.endsWith("/") ? redirect.from + "/" : redirect?.from)
+  return resolveRedirects([...declared, ...defaultEditionRedirects(documents, editionPolicy(editions), projectDimensions(dimensions), from)],
+    documents.map(document => document.route))
+}
+
 /**
  * One module namespace per project revision. Within a namespace, files the project definition imports stay cached
  * under their URLs, so a long-running host (docs dev, docs mcp) would keep running an edited helper's old code. A few
@@ -160,7 +167,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions })
+  }, { dimensions, linkRevision: digest(JSON.stringify([...authorRoutes])) })
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
@@ -202,21 +209,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       identities.add(document.key)
       routes.set(document.route.toLowerCase(), document)
     }
-    for (const document of documents) {
-      for (const section of document.sections) {
-        for (const artifact of section.artifacts) {
-          for (const match of artifact.html.matchAll(/<a\b[^>]* href="(\/(?!\/)[^"]*|#[^"]*)"/g)) {
-            const url = new URL(match[1]!, "https://docs.invalid" + document.route)
-            const target = url.pathname === "/" ? documents[0] : routes.get(url.pathname.toLowerCase())
-            if (!target || (url.hash && !target.sections.some(item => `#${item.id}` === url.hash)))
-              throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${match[1]}.`,
-                { source: artifact.provenance[0]?.source, section: section.id, document: document.key,
-                  // The href is HTML-escaped; the recorded link keeps its source line.
-                  line: artifact.links?.find(link => link.url === match[1]!.replaceAll("&amp;", "&"))?.line })
-          }
-        }
-      }
-    }
+    const [broken] = brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions))
+    if (broken) throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${broken.url}.`,
+      { source: broken.source, section: broken.section, document: broken.document, line: broken.line })
     return documents
   }
 

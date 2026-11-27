@@ -98,18 +98,21 @@ function array(contents: Contents | null | undefined): readonly Content[] {
 }
 
 export function createCompiler(read: ReadSource, cache = new Map<string, ReturnType<typeof compileMarkdown>>(), resolveLink?: ResolveLink,
-  options: { /** Dimension order in edition URLs; defaults to version, then locale. */ dimensions?: readonly string[] } = {}) {
+  options: { /** Dimension order in edition URLs; defaults to version, then locale. */ dimensions?: readonly string[];
+    /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
+    linkRevision?: string } = {}) {
+  const reusable = !resolveLink || options.linkRevision !== undefined
   const order = options.dimensions ?? defaultDimensions
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     const file = "file" in content ? await read(source) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
-    const key = JSON.stringify([source, loaded.text, section, headingLevel])
-    let rendered = cache.get(key)
+    const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null])
+    let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
       rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink)
-      cache.set(key, rendered)
+      if (reusable) cache.set(key, rendered)
     }
     const losses = [
       ...rendered.losses.map(loss => ({ ...loss, source })),

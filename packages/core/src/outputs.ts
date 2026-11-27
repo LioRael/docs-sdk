@@ -100,7 +100,7 @@ export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">,
     .filter(route => !served.has(route)).sort()
 }
 
-export interface BrokenLink { url: string; document: string; source: string; line?: number; reason: "page" | "file" | "fragment" }
+export interface BrokenLink { url: string; document: string; section?: string; source: string; line?: number; reason: "page" | "file" | "fragment" }
 
 /** Decode a URL part, or undefined when its percent-escapes are malformed (such a link cannot resolve to anything). */
 const decode = (text: string, whole: (text: string) => string) => { try { return whole(text) } catch { return undefined } }
@@ -132,12 +132,20 @@ export function duplicateAnchors(documents: readonly Document[]) {
  */
 export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>): BrokenLink[] {
   const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
+  if (documents[0]) anchors.set("/", anchors.get(documents[0].route)!)
   const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
   const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
     ...document.sections.map(section => `/content${document.route}sections/${section.id}.md`)]))
   const broken: BrokenLink[] = []
   for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts) {
-    for (const link of artifact.links ?? []) {
+    const links = [...artifact.links ?? []]
+    // Generated HTML can contribute an anchor without a Markdown source token.
+    const known = new Set(links.map(link => link.url))
+    for (const match of artifact.html.matchAll(/<a\b[^>]* href="(\/(?!\/)[^"]*|#[^"]*)"/g)) {
+      const url = match[1]!.replaceAll("&amp;", "&")
+      if (!known.has(url)) { links.push({ url }); known.add(url) }
+    }
+    for (const link of links) {
       const hash = link.url.indexOf("#")
       const fragment = hash === -1 ? "" : decode(link.url.slice(hash + 1), decodeURIComponent)
       const decoded = decode(link.url.split(/[?#]/, 1)[0]!, decodeURI)
@@ -152,7 +160,7 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
         else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment)) reason = "fragment"
       } else if (path.startsWith("/content/") ? !markdown.has(path)
         : link.image && files && !files.has(path) && !path.startsWith("/assets/")) reason = "file"
-      if (reason) broken.push({ url: link.url, document: document.key, source: artifact.provenance[0]?.source ?? document.key,
+      if (reason) broken.push({ url: link.url, document: document.key, section: section.id, source: artifact.provenance[0]?.source ?? document.key,
         ...(link.line === undefined ? {} : { line: link.line }), reason })
     }
   }
