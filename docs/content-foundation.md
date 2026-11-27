@@ -20,9 +20,12 @@ To review a shared source in the help project, run the following from the reposi
 bun run docs op fragment.preview '{"id":"fragment:authentication","context":{"locale":"en"},"file":"content/sources/auth/en.md","markdown":"Use your **account key**."}' --root examples/content
 ```
 
-### Run the authoring task
+### Run the authoring tasks
 
 Run `bun run eval:authoring prepare` from the checkout. Give the returned `root` and `instructions` to the agent being evaluated. The fixture contains a published build from before the API change. After the agent edits the page, run `bun run eval:authoring grade <run>`. An unchanged page fails both checks. Refreshing only the pin still fails the published-content check. Grading runs against a temporary copy and leaves the agent's baseline available for another attempt. Runs are local trusted fixtures under `.docs-sdk/authoring-evals/`.
+
+Use `bun run eval:authoring prepare shared-header` for a second task. The agent updates a request header in an English shared fragment. The grader checks the retained instructions and table, the published guide, both embedded locales and changes outside the fragment. Each run records its expected content when prepared. A response that mentions the new header but removes the other instructions fails.
+
 
 ### Restore a content release
 

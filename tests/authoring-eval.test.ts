@@ -22,3 +22,17 @@ test("authoring task grades the published explanation, reference and source scop
   await writeFile(resolve(root, "content/project.ts"), 'throw new Error("Changed project code executed")')
   assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned page/)
 })
+
+test("shared authoring eval checks the published and embedded views, source ownership and retained content", async t => {
+  const { root, run } = await prepareAuthoringEval("shared-header")
+  t.after(async () => { await rm(root, { recursive: true, force: true }); await rm(root + ".json", { force: true }) })
+  assert.equal((await gradeAuthoringEval(run)).failures.length, 3)
+  const path = resolve(root, "content/sources/auth/en.md")
+  const original = await readFile(path, "utf8")
+  await writeFile(path, "X-Account-Token")
+  assert.equal((await gradeAuthoringEval(run)).failures.length, 1)
+  await writeFile(path, original.replace("| Authorization |", "| X-Account-Token |"))
+  assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
+  await writeFile(resolve(root, "content/sources/auth/zh.md"), "X-Account-Token")
+  assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned fragment/)
+})
