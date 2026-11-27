@@ -32,6 +32,8 @@ export const englishLabels = {
   copyCode: "Copy",
   copied: "Copied",
   copyFailed: "Copy failed",
+  props: "Props",
+  resetProps: "Reset props",
   table: "Table",
   menu: "Menu",
 }
@@ -72,6 +74,8 @@ const builtIn: Record<string, Labels> = {
     copyCode: "Copier",
     copied: "Copié",
     copyFailed: "Échec de la copie",
+    props: "Propriétés",
+    resetProps: "Rétablir les propriétés",
     table: "Tableau",
     menu: "Menu",
   },
@@ -94,7 +98,7 @@ export const fill = (text: string, values: Record<string, string>) => text.repla
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
 export const clientLabelKeys = ["search", "searchTitle", "searchQuery", "searchPlaceholder", "searchHint", "searchNoResults",
-  "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed", "copyCode", "copied", "copyFailed"] as const
+  "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
 export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
 export function readClientLabels(): ClientLabels {
   try {

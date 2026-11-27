@@ -18,10 +18,27 @@ export interface Provenance {
   evidence?: Evidence
 }
 
+/** One prop a reader can change in an example's playground, and the value it starts with. */
+export interface ExampleControl {
+  name: string
+  kind: "boolean" | "string" | "number" | "select" | "text"
+  /** The values a `select` offers. */
+  options?: readonly string[]
+  value?: string | number | boolean
+  description?: string
+}
+/** A playground for an example: the component module it renders, and the props readers can change. */
+export interface ExampleControls {
+  source: string
+  export: string
+  props: readonly ExampleControl[]
+  /** Props the example passes that no control edits; the playground passes them as they are. */
+  fixed?: Readonly<Record<string, string | number | boolean>>
+}
 export interface Fragment {
   markdown: string
   source?: string
-  example?: { id: string; source: string }
+  example?: { id: string; source: string; controls?: ExampleControls }
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
   derivedFrom?: readonly string[]
 }

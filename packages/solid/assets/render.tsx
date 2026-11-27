@@ -167,7 +167,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
               {section.artifacts.map(artifact => <>
                 <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html), labels.table)}></div>
-                {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}></div>}
+                {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}
+                  data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}></div>}
               </>)}
             </section>)}
           {(navigation.previous || navigation.next) && <nav class="pager" aria-label={labels.pagination}>

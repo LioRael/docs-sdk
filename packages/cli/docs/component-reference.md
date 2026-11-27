@@ -25,6 +25,12 @@ The preset writes eight sections, from Overview to Source; the template config l
 
 One entry can still differ: `order` and `sections` on the entry rename, omit or restore a section, or add a Markdown file before or after it. `replace` swaps the whole page for a Markdown file while keeping its place in the collection.
 
+## Playground
+
+When the example is one element of the component with literal props, such as `<Tabs label="Settings" vertical>`, its preview gets controls for the props a reader can change: a switch for `boolean`, a field for `string` and `number`, a select for a union of string literals, and a field for text children. They start from the example's own values, then each prop's `@default`, so the playground opens exactly as the example does. Changing one renders the component again with the new props, and Reset props goes back. Props of other types, such as callbacks, keep the example's values.
+
+The controls come from the same facts as the props table, so they always match the code. An example that wraps the component or passes expressions stays a plain example.
+
 ## Editions
 
 Entries with the same `id` and different `dimensions`, such as `{ version: "v1", locale: "fr" }`, are editions of one page. Each edition can rename sections in its language, and generated text, such as table headings, follows its locale: English and French are built in, and `text` supplies other languages. A translated edition records the revision it was made from, so contracts flag it when the original's prose moves on.

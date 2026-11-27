@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
-import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Entry,
+import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Entry, type ExampleControl, type ExampleControls,
   type ReadSource } from "@docs-sdk-dev/core"
-import { componentEntities, extractComponent, type PropFact } from "@docs-sdk-dev/typescript"
+import { componentEntities, exampleProps, extractComponent, type PropFact } from "@docs-sdk-dev/typescript"
 
 export type { PropFact } from "@docs-sdk-dev/typescript"
 type ComponentInput = {
   source: string; export: string; example: string; summary: string; accessibility: string
 }
 type Ids = { component: string; symbol: string; example: string }
-type ComponentData = ComponentInput & { code: string; props: PropFact[]; revision: string; ids: Ids; text: PresetText }
+type ComponentData = ComponentInput & { code: string; props: PropFact[]; revision: string; ids: Ids; text: PresetText; controls?: ExampleControls }
 
 /**
  * The text this preset writes inside sections, per locale. `{source}`, `{name}`, `{web}` and `{revision}` are filled in
@@ -62,6 +62,41 @@ export const propsTable = (props: readonly PropFact[], text: PresetText = englis
     quote(describe(prop))].join(" | ")} |`)].join("\n")
 }
 
+/**
+ * The props a reader can change in the preview: those whose type a control can edit, each starting from the example's
+ * value, then the documented default. Only an example that is one element of the component with literal props gets a
+ * playground, so the playground opens exactly as the example does.
+ */
+function playground(props: readonly PropFact[], example: Record<string, string | number | boolean> | undefined,
+  input: { source: string; export: string }): ExampleControls | undefined {
+  if (!example) return undefined
+  const literal = (value: string | undefined) => {
+    if (value === undefined) return undefined
+    if (value === "true" || value === "false") return value === "true"
+    if (/^-?\d+(\.\d+)?$/.test(value)) return Number(value)
+    const quoted = /^(["'`])(.*)\1$/.exec(value)
+    return quoted ? quoted[2] : undefined
+  }
+  const controls = props.flatMap((prop): ExampleControl[] => {
+    const type = prop.type.replace(/\s*\|\s*undefined$/, "").trim()
+    const value = example[prop.name] ?? literal(prop.default)
+    const base = { name: prop.name, ...prop.description ? { description: prop.description } : {} }
+    if (type === "boolean") return [{ ...base, kind: "boolean", value: typeof value === "boolean" ? value : false }]
+    if (type === "number") return typeof value === "number" || value === undefined ? [{ ...base, kind: "number", ...value !== undefined ? { value } : {} }] : []
+    if (type === "string") return [{ ...base, kind: "string", value: typeof value === "string" ? value : "" }]
+    const options = type.split("|").map(item => /^\s*"([^"]*)"\s*$/.exec(item)?.[1])
+    if (options.length > 1 && options.every(option => option !== undefined))
+      return [{ ...base, kind: "select", options: options as string[], ...typeof value === "string" && options.includes(value) ? { value } : {} }]
+    // Children that the example gives as text can be edited as text.
+    if (prop.name === "children" && typeof value === "string") return [{ ...base, kind: "text", value }]
+    return []
+  })
+  // Without a control for a required prop, changing the others could not render the component.
+  if (props.some(prop => prop.required && !controls.some(control => control.name === prop.name) && example[prop.name] === undefined)) return undefined
+  const fixed = Object.fromEntries(Object.entries(example).filter(([name]) => !controls.some(control => control.name === name)))
+  return controls.length ? { source: input.source, export: input.export, props: controls, ...Object.keys(fixed).length ? { fixed } : {} } : undefined
+}
+
 async function extract(scope: string, entry: { id: string; dimensions?: Record<string, string> }, input: ComponentInput,
   read: ReadSource, text: PresetText): Promise<{ data: ComponentData; entities: EntityInput[] }> {
   const [component, example] = await Promise.all([extractComponent(read, input), read(input.example)])
@@ -74,7 +109,8 @@ async function extract(scope: string, entry: { id: string; dimensions?: Record<s
       provenance: [{ source: input.example, revision: example.revision, evidence: "declared" }],
       relations: [{ type: "demonstrates", target: ids.component }] }]
   const props = component.props.map(({ range: _range, ...prop }) => prop)
-  return { data: { ...input, code: example.text, revision: component.revision, props, ids, text }, entities }
+  const controls = playground(props, exampleProps(example.text, input.example, input.export), input)
+  return { data: { ...input, code: example.text, revision: component.revision, props, ids, text, ...controls ? { controls } : {} }, entities }
 }
 
 const component = defineTemplate<ComponentData>({
@@ -86,7 +122,8 @@ const component = defineTemplate<ComponentData>({
       markdown(fill(data.text.installation, { source: data.source, web: "@solidjs/web" })) },
     { id: "preview", title: "Preview", build: ({ data }) => ({
       markdown: data.text.preview.replace("{name}", data.export),
-      source: data.example, example: { id: data.export, source: data.example }, derivedFrom: [data.ids.example],
+      source: data.example, example: { id: data.export, source: data.example, ...data.controls ? { controls: data.controls } : {} },
+      derivedFrom: [data.ids.example],
     }) },
     { id: "usage", title: "Usage", build: ({ data }) => ({
       ...markdown(codeFence(`import { ${data.export} } from "./${data.source.split("/").at(-1)}"`), data.source),
