@@ -117,8 +117,7 @@ export interface PublicationHost {
   readBytes(path: string): Promise<Uint8Array>
   sha256(bytes: Uint8Array): string | Promise<string>
 }
-/** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
-export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
+async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
   const invalid = (source: string, message: string) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
   const bytes = await host.readBytes("artifacts.json")
   if (await host.sha256(bytes) !== inventoryRevision) throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
@@ -131,10 +130,34 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
       throw invalid(path, "Artifact bytes differ from the pinned publication.")
     return content
   }
+  return { files: inventory.files, inventoryBytes: bytes, buildRevision: inventory.buildRevision, readBytes }
+}
+
+/** Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy. */
+export async function* readPublicationArtifacts(inventoryRevision: string, host: PublicationHost) {
+  const artifacts = await pinnedArtifacts(inventoryRevision, host)
+  const manifest = await artifacts.readBytes("manifest.json")
+  pinnedManifest(manifest, artifacts.buildRevision)
+  yield { path: "manifest.json", bytes: manifest }
+  for (const path of Object.keys(artifacts.files)) {
+    if (path !== "manifest.json") yield { path, bytes: await artifacts.readBytes(path) }
+  }
+  yield { path: "artifacts.json", bytes: artifacts.inventoryBytes }
+}
+
+function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
+  const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+  if (manifest?.buildRevision !== buildRevision)
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Manifest and inventory name different builds.", { source: "manifest.json" })
+  return manifest
+}
+
+/** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
+export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
+  const { readBytes, buildRevision } = await pinnedArtifacts(inventoryRevision, host)
   const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
-  const manifest: Manifest = JSON.parse(await readText("manifest.json"))
-  if (manifest?.buildRevision !== inventory.buildRevision) throw invalid("manifest.json", "Manifest and inventory name different builds.")
-  return { buildRevision: inventory.buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
+  const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
+  return { buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
 }
 
 export type { ExternalReference } from "./semantic.js"
