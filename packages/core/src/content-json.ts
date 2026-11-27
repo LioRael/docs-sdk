@@ -1,5 +1,5 @@
 import { findNodeAtLocation, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser"
-import { isContentTree } from "./content-schema.js"
+import { isContentTree, upgradeCustomBlock, type CustomBlockSchema, type InstanceBlock } from "./content-schema.js"
 import { DocsError } from "./model.js"
 
 function decode(source: string, file?: string) {
@@ -88,4 +88,53 @@ export function reviewContentJsonEdit(source: string, edit: ContentJsonEdit & { 
 /** Apply a replacement only when the addressed source slice still matches the reviewed text. */
 export function replaceContentJsonBlock(source: string, edit: ContentJsonEdit & { expected: string }, file?: string) {
   return reviewContentJsonEdit(source, edit, file).candidate
+}
+
+/** Preview every registered block upgrade in an authored tree. Only migrated attributes and version fields change. */
+export function upgradeContentJson(source: string, schemas: ReadonlyMap<string, CustomBlockSchema>, file?: string) {
+  const { parsed, blocks } = decode(source, file)
+  const edits: { start: number; end: number; text: string }[] = []
+  function visit(block: InstanceBlock, node: Node) {
+    if (block.type === "include") {
+      for (const [slot, children] of Object.entries(block.overrides ?? {})) {
+        const array = findNodeAtLocation(node, ["overrides", slot])!
+        children.forEach((child, i) => visit(child, array.children![i]!))
+      }
+      return
+    }
+    if (block.type !== "custom") return
+    const schema = schemas.get(block.name)
+    if (!schema) return
+    let upgraded: ReturnType<typeof upgradeCustomBlock>
+    try { upgraded = upgradeCustomBlock(block, schema) } catch (error) {
+      throw new DocsError("DOCS_BLOCK_SCHEMA", error instanceof Error ? error.message : String(error),
+        { source: file, line: source.slice(0, node.offset).split(/\r\n?|\n/).length })
+    }
+    if ((block.version ?? 1) === upgraded.version) return
+    const attrs = findNodeAtLocation(node, ["attrs"])!
+    if (JSON.stringify(block.attrs) !== JSON.stringify(upgraded.attrs))
+      edits.push({ start: attrs.offset, end: attrs.offset + attrs.length, text: JSON.stringify(upgraded.attrs) })
+    const version = findNodeAtLocation(node, ["version"])
+    if (version) edits.push({ start: version.offset, end: version.offset + version.length, text: String(upgraded.version) })
+    else {
+      const last = node.children!.at(-1)!
+      const end = last.offset + last.length
+      edits.push({ start: end, end, text: `, "version": ${upgraded.version}` })
+    }
+  }
+  parsed.content.blocks.forEach((block, i) => {
+    const node = blocks.children![i]!
+    if (block.type === "slot") {
+      const fallback = findNodeAtLocation(node, ["fallback"])!
+      block.fallback.forEach((child, j) => visit(child, fallback.children![j]!))
+    } else visit(block, node)
+  })
+  if (!edits.length) return parsed
+  let cursor = 0
+  const parts: string[] = []
+  for (const edit of edits.sort((a, b) => a.start - b.start)) {
+    parts.push(source.slice(cursor, edit.start), edit.text)
+    cursor = edit.end
+  }
+  return parseContentJson(parts.join("") + source.slice(cursor), file)
 }

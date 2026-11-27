@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { DocsError, buildSemanticIndex, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
-import { parseContentJson } from "@docs-sdk-dev/core/content-json"
+import { parseContentJson, upgradeContentJson } from "@docs-sdk-dev/core/content-json"
 import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, type JsonValue } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
@@ -49,6 +49,11 @@ export function helpReader(entities: readonly EntityInput[]) {
   return createSemanticReader(index)
 }
 
+/** Review the source-preserving upgrade separately from rendering or saving the help document. */
+export function reviewHelpUpgrade(source: string) {
+  return upgradeContentJson(source, new Map([["example.endpoint", endpoint.schema!]]), "content/sources/help.json")
+}
+
 export async function helpExample() {
   const reader = helpReader(await helpContributions())
   const views = ["guide", "help-panel"].flatMap(placement => ["en", "zh"].map(locale =>
@@ -59,6 +64,10 @@ export async function helpExample() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { views, textOnly, outputs, affected } = await helpExample()
-  console.log(JSON.stringify({ guide: outputs[0]?.markdown, textOnly: { markdown: textOnly.markdown, losses: textOnly.losses }, helpPanel: outputs[3]?.html, reads: views[3]?.dependencies, affected }, null, 2))
+  if (process.argv.includes("--review-upgrade")) {
+    process.stdout.write(reviewHelpUpgrade((await readSource("content/sources/help.json")).text).source)
+  } else {
+    const { views, textOnly, outputs, affected } = await helpExample()
+    console.log(JSON.stringify({ guide: outputs[0]?.markdown, textOnly: { markdown: textOnly.markdown, losses: textOnly.losses }, helpPanel: outputs[3]?.html, reads: views[3]?.dependencies, affected }, null, 2))
+  }
 }
