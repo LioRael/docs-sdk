@@ -1,0 +1,27 @@
+tests/snapshot-inputs.test.ts
+  s_34df4e8eda88a6::t_d0a35eb8c4e95c 35-52
+.changeset/restore-module-cache.md
+  s_34df4e8eda88a6::t_85410eed7bfbeb 1-5
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_764d1df92078ae 101
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_634289227ae351 97
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_d1950f18ec3c80 3,152,163-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "54ea7e650239ea897e30d62d41d19e2cbbf15dc0",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
