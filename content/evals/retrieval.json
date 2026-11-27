@@ -288,6 +288,14 @@
           "section:cli/docs-translations#overview"
         ]
       }
+    },
+    {
+      "id": "primitive-resolve",
+      "question": "How can an app pick the right version and language of a page without a browser?",
+      "expect": {
+        "section": "section:guide/primitives#body",
+        "source": "content/pages/guide/primitives.md"
+      }
     }
   ]
 }
