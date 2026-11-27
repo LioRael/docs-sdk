@@ -26,7 +26,7 @@ test("results are ranked, edition-filtered and carry IDs, routes and sources", (
   const english = search.query("widget props", { context: { locale: "en" } })
   assert.equal(english.results[0]!.section, "section:components/widget#props@locale=en")
   assert.equal(english.results[0]!.document, "document:components/widget@locale=en")
-  assert.equal(english.results[0]!.route, "/components/edition/locale=en/widget/#props")
+  assert.equal(english.results[0]!.route, "/components/locale/en/widget/#props")
   assert.deepEqual(english.results[0]!.sources, ["src/widget.tsx", "t.ts"], "content source and the template that assembled it")
   assert.ok(english.results.every(result => result.context.locale !== "fr"), "a French edition never answers an English question")
   const french = search.query("gadget", { context: { locale: "fr" } })

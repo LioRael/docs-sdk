@@ -5,7 +5,8 @@ import { DocsError } from "./model.js"
  * folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
  * is the page's first `# heading`, or `title` in frontmatter; frontmatter may also set `description`, `order` and
  * `id`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
- * the rest follow by `order`, then title. Nothing is registered by hand.
+ * the rest follow by `order`, then title. `@name=value` folders give a page an edition, as in Lenso Docs:
+ * `cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`. Nothing is registered by hand.
  *
  * Frontmatter and the title heading are blanked rather than removed from the text the page compiles, so source
  * lines in diagnostics and provenance still point into the file.
@@ -13,6 +14,8 @@ import { DocsError } from "./model.js"
 export interface DiscoveredPage {
   scope: string
   id: string
+  /** From `@name=value` folders, such as `@version=v2/@locale=fr`. */
+  dimensions?: Record<string, string>
   title: string
   description?: string
   /** Project path of the file. */
@@ -59,9 +62,17 @@ function frontmatter(lines: string[], source: string) {
 export function readPage(path: string, text: string, source: string): DiscoveredPage & { order: number } {
   const parts = path.replace(/\.mdx?$/, "").split("/")
   const name = parts.pop()!
-  if (!parts.length) fail("Put the page in a folder: the folder is its scope, such as guide/.", source)
-  if (parts.some(part => part.startsWith("@"))) fail("Edition folders such as @locale=fr are not supported yet.", source)
-  for (const part of [...parts, name]) if (!identifier.test(part))
+  // `@name=value` folders give the page an edition; the other folders are its scope.
+  const dimensions: Record<string, string> = {}
+  for (const part of parts.filter(item => item.startsWith("@"))) {
+    const match = /^@([a-z0-9]+(?:[.-][a-z0-9]+)*)=([a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*)$/.exec(part)
+    if (!match) fail(`${part} is not an edition folder; write @name=value, such as @locale=fr.`, source)
+    if (Object.hasOwn(dimensions, match![1]!)) fail(`The path names ${match![1]} twice.`, source)
+    dimensions[match![1]!] = match![2]!
+  }
+  const scopeParts = parts.filter(item => !item.startsWith("@"))
+  if (!scopeParts.length) fail("Put the page in a folder: the folder is its scope, such as guide/.", source)
+  for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
   const lines = text.split("\n")
   const { values, end } = frontmatter(lines, source)
@@ -83,7 +94,7 @@ export function readPage(path: string, text: string, source: string): Discovered
   }
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   if (values.description !== undefined && !values.description.trim()) fail("description must be non-empty text.", source, { field: "description" })
-  return { scope: parts.join("/"), id, title: title.trim(), ...(values.description ? { description: values.description } : {}),
+  return { scope: scopeParts.join("/"), id, ...Object.keys(dimensions).length ? { dimensions } : {}, title: title.trim(), ...(values.description ? { description: values.description } : {}),
     file: source, text: lines.map((line, index) => blank.has(index) ? "" : line).join("\n"), order }
 }
 
@@ -120,8 +131,9 @@ export function discoverPages(files: Iterable<{ path: string; text: string }>, d
     else if (/\.mdx?$/.test(local)) pages.push({ ...readPage(local, text, path), folder })
   }
   const seen = new Map<string, string>()
+  const edition = (page: DiscoveredPage) => Object.entries(page.dimensions ?? {}).sort().map(([key, value]) => `@${key}=${value}`).join("/")
   for (const page of pages) {
-    const key = `${page.scope}/${page.id}`
+    const key = [page.scope, edition(page), page.id].filter(Boolean).join("/")
     if (seen.has(key)) fail(`${seen.get(key)} and ${page.file} are both ${key}; set a different id in one of them.`, page.file, { field: "id" })
     seen.set(key, page.file)
   }
@@ -154,6 +166,11 @@ export function discoverPages(files: Iterable<{ path: string; text: string }>, d
   visit("")
   for (const folder of metas.keys()) if (folder && !folders.has(folder))
     fail("_meta.json is in a folder without pages.", metas.get(folder)!.source)
-  const titles = Object.fromEntries([...metas].flatMap(([folder, meta]) => folder && meta.title ? [[folder, meta.title.trim()]] : []))
+  // A folder inside edition folders names the same scope as its other editions.
+  const scopeOf = (folder: string) => folder.split("/").filter(part => !part.startsWith("@")).join("/")
+  // A folder outside edition folders names its scope for every edition; one inside them only when there is none.
+  const ranked = [...metas].sort(([left], [right]) => Number(left !== scopeOf(left)) - Number(right !== scopeOf(right)) || (left < right ? -1 : 1))
+  const titles: Record<string, string> = {}
+  for (const [folder, meta] of ranked) if (scopeOf(folder) && meta.title && !Object.hasOwn(titles, scopeOf(folder))) titles[scopeOf(folder)] = meta.title.trim()
   return { pages: ordered, titles }
 }

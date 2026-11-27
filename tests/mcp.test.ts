@@ -71,15 +71,15 @@ test("published pages are resources: listed with their editions, read by URI onl
     const server = createMcpServer({ root, allow: ["read"] })
     assert.deepEqual((await server.handle(request(1, "resources/list")) as Result).result, { resources: [] })
     const site = join(root, "dist/site")
-    await mkdir(join(site, "content/components/edition/locale=fr/disclosure"), { recursive: true })
-    await writeFile(join(site, "content/components/edition/locale=fr/disclosure/index.md"), "# Divulgation\n")
+    await mkdir(join(site, "content/components/locale/fr/disclosure"), { recursive: true })
+    await writeFile(join(site, "content/components/locale/fr/disclosure/index.md"), "# Divulgation\n")
     await writeFile(join(site, "secret.txt"), "not a resource")
     await writeFile(join(site, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: "b", documents: [{ key: "k",
-      identity: { scope: "components", id: "disclosure", dimensions: { locale: "fr" } }, route: "/components/edition/locale=fr/disclosure/",
+      identity: { scope: "components", id: "disclosure", dimensions: { locale: "fr" } }, route: "/components/locale/fr/disclosure/",
       title: "Divulgation", description: "Afficher du contenu.", mode: "template", provenance: [], sections: [],
-      markdown: "content/components/edition/locale=fr/disclosure/index.md" }] }))
+      markdown: "content/components/locale/fr/disclosure/index.md" }] }))
     const listed = (await server.handle(request(2, "resources/list")) as Result).result.resources
-    assert.deepEqual(listed, [{ uri: "docs://site/content/components/edition/locale=fr/disclosure/index.md",
+    assert.deepEqual(listed, [{ uri: "docs://site/content/components/locale/fr/disclosure/index.md",
       name: "document:components/disclosure@locale=fr", title: "Divulgation (fr)", mimeType: "text/markdown", description: "Afficher du contenu." }])
     const read = (await server.handle(request(3, "resources/read", { uri: listed[0].uri })) as Result).result
     assert.deepEqual(read.contents, [{ uri: listed[0].uri, mimeType: "text/markdown", text: "# Divulgation\n" }])

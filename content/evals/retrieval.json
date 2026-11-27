@@ -270,6 +270,14 @@
           "section:cli/commands#body"
         ]
       }
+    },
+    {
+      "id": "guide-translation-folder",
+      "question": "Where do I put the French translation of a page?",
+      "expect": {
+        "section": "section:guide/editions#body",
+        "source": "content/pages/guide/editions.md"
+      }
     }
   ]
 }

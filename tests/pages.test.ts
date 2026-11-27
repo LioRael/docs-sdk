@@ -14,10 +14,28 @@ test("a file is a page: its folder is the scope, its name the ID, its first head
   assert.equal(readPage("guide/a.md", "---\ndescription: \"Quote \\\" and colon: kept\"\n---\n# A\n", "x").description, "Quote \" and colon: kept")
 })
 
+test("@name=value folders give a page an edition; the other folders are its scope", () => {
+  const french = readPage("cli/@version=v2/@locale=fr/install.md", "---\nid: install\n---\n# Installer\n", "x")
+  assert.deepEqual([french.scope, french.id, french.dimensions, french.title], ["cli", "install", { version: "v2", locale: "fr" }, "Installer"])
+  const { pages, titles } = discoverPages([
+    file("cli/@version=v2/@locale=en/install.md", "# Install\n"), file("cli/@version=v2/@locale=fr/installer.md", "---\nid: install\n---\n# Installer\n"),
+    file("cli/_meta.json", JSON.stringify({ title: "CLI" })), file("cli/@version=v2/@locale=fr/_meta.json", JSON.stringify({ title: "Ligne de commande" })),
+  ], "content/pages")
+  assert.deepEqual(pages.map(page => [page.scope, page.id, page.dimensions]),
+    [["cli", "install", { version: "v2", locale: "en" }], ["cli", "install", { version: "v2", locale: "fr" }]], "one document, two editions")
+  assert.equal(titles.cli, "CLI", "the shared folder's title names the scope for every edition")
+  assert.equal(discoverPages([file("cli/@locale=fr/a.md", "# A\n"), file("cli/@locale=fr/_meta.json", '{"title":"Ligne de commande"}')], "content/pages").titles.cli,
+    "Ligne de commande", "a folder inside edition folders names the scope when no shared one does")
+  assert.throws(() => discoverPages([file("cli/@locale=fr/a.md", "# A\n"), file("cli/@locale=fr/b.md", "---\nid: a\n---\n# B\n")], "content/pages"),
+    { code: "DOCS_PAGE_INVALID", message: /are both cli\/@locale=fr\/a/ }, "duplicates are per edition")
+})
+
 test("page files that cannot be a page are errors that name the file and field", () => {
   for (const [path, text, message] of [
     ["deploy.md", "# Deploy\n", /Put the page in a folder/],
-    ["guide/@locale=fr/deploy.md", "# Deploy\n", /Edition folders/],
+    ["guide/@locale/deploy.md", "# Deploy\n", /@locale is not an edition folder/],
+    ["guide/@locale=fr/@locale=de/deploy.md", "# Deploy\n", /names locale twice/],
+    ["@locale=fr/deploy.md", "# Deploy\n", /Put the page in a folder/],
     ["Guide/deploy.md", "# Deploy\n", /Guide is not a valid folder or file name/],
     ["guide/deploy.md", "No heading.\n", /Start the page with a # heading/],
     ["guide/deploy.md", "---\ntags: a\n---\n# Deploy\n", /Unknown frontmatter field tags/],

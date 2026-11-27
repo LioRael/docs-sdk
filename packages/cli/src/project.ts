@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { createCompiler, discoverPages, DocsError, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { createCompiler, discoverPages, DocsError, editionRoute, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { Collection, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
@@ -86,6 +86,21 @@ type ProjectDefinition = {
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, string> } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
+  /**
+   * The order edition URLs name dimensions in, such as `["version", "locale"]` (the default) for
+   * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.
+   */
+  dimensions?: readonly string[];
+}
+
+/** Check the `dimensions` export: distinct lowercase names. */
+export function projectDimensions(dimensions: unknown) {
+  if (dimensions === undefined) return undefined
+  if (!Array.isArray(dimensions) || dimensions.some(name => typeof name !== "string" || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(name))
+    || new Set(dimensions).size !== dimensions.length)
+    throw new DocsError("DOCS_PROJECT_INVALID", "dimensions lists distinct dimension names, such as [\"version\", \"locale\"].",
+      { source: "content/project.ts", field: "dimensions" })
+  return dimensions as string[]
 }
 let loader: NamespacedUnregister | undefined
 export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {
@@ -106,7 +121,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   }
   const registry = definition.collections(read)
   const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages, ...definition.pages ?? []]
-  const authorRoutes = new Map(pages.map(page => [page.file, `/${page.scope}/${page.id}/`]))
+  const dimensions = projectDimensions(definition.dimensions)
+  const authorRoutes = new Map(pages.map(page => [page.file,
+    editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, page.id, dimensions)]))
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
@@ -115,7 +132,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  })
+  }, { dimensions })
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)

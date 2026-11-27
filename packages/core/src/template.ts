@@ -71,13 +71,25 @@ export function validateConfig(ids: readonly string[], value: unknown, source: s
   return value as TemplateConfig
 }
 
-function routeFor(identity: Identity, slug: string, source: string) {
+/** The dimensions an edition's URL names first, in this order, as Lenso Docs does; others follow alphabetically. */
+export const defaultDimensions = ["version", "locale"] as const
+
+/**
+ * An edition's URL names each dimension and its value as path segments, in the project's dimension order:
+ * `/cli/version/v2/locale/fr/install/`. A page without editions is `/<scope>/<slug>/`.
+ */
+export function editionRoute(identity: Identity, slug: string, order: readonly string[] = defaultDimensions) {
+  return routeFor(identity, slug, "", order)
+}
+function routeFor(identity: Identity, slug: string, source: string, order: readonly string[]) {
   if (!identity.scope.split("/").every(part => identifier.test(part)) || !identifier.test(identity.id) || !identifier.test(slug))
     invalid("Invalid scope, ID or slug.", source)
-  const edition = Object.entries(identity.dimensions ?? {}).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+  const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
+  const edition = Object.entries(identity.dimensions ?? {})
+    .sort(([left], [right]) => rank(left) - rank(right) || (left < right ? -1 : left > right ? 1 : 0))
   if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
     invalid("Invalid dimension name or value.", source)
-  const path = edition.length ? `/edition/${edition.map(([key, value]) => `${key}=${value}`).join("/")}` : ""
+  const path = edition.map(([key, value]) => `/${key}/${value}`).join("")
   return `/${identity.scope}${path}/${slug}/`
 }
 
@@ -85,7 +97,9 @@ function array(contents: Contents | null | undefined): readonly Content[] {
   return contents == null ? [] : Array.isArray(contents) ? contents : [contents as Content]
 }
 
-export function createCompiler(read: ReadSource, cache = new Map<string, ReturnType<typeof compileMarkdown>>(), resolveLink?: ResolveLink) {
+export function createCompiler(read: ReadSource, cache = new Map<string, ReturnType<typeof compileMarkdown>>(), resolveLink?: ResolveLink,
+  options: { /** Dimension order in edition URLs; defaults to version, then locale. */ dimensions?: readonly string[] } = {}) {
+  const order = options.dimensions ?? defaultDimensions
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
@@ -123,7 +137,7 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
       || Object.values(translation.from).some(value => typeof value !== "string") || typeof translation.revision !== "string" || !translation.revision))
       invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
-    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source),
+    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, order),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
       ...(translation ? { translation } : {}),
       provenance: [{ source, layer: "entry" as const }],
