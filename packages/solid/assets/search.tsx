@@ -13,8 +13,8 @@ type SearchResult = { title: string; heading?: string; subheading?: string; rout
 
 // As in Lenso Docs, the search box reads a static, sharded index: the dictionary first, then only the shards a query
 // needs. Titles count most, then headings; body text least.
-const fields = ["title", "heading", "subheadingText", "description", "text"]
-const boost = { title: 4, heading: 3, subheadingText: 2, description: 2 }
+const fields = ["title", "heading", "segmentedLabels", "subheadingText", "description", "text"]
+const boost = { title: 4, heading: 3, segmentedLabels: 3, subheadingText: 2, description: 2 }
 let baseUrl = "/search/all/"
 let client: Promise<StaticSearchClient> | undefined
 const load = () => client ??= (async () => {
