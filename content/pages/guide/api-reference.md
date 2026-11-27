@@ -29,7 +29,7 @@ const store = apiReference({ id: "store", scope: "reference/store", spec, tags: 
 
 ## Schemas across files
 
-References resolve within the file, to a pointer in another project file such as `shared.yaml#/components/schemas/Pet`, or to a file holding one schema. Each schema and field cites the file and line it is declared in, so editing a shared schema reports exactly the operations that use it. A URL, a path outside the project or two schemas with one name fail with `DOCS_OPENAPI_REF` instead of being guessed.
+References resolve within the file, to a pointer in another project file such as `shared.yaml#/components/schemas/Pet`, or to a file holding one schema. Each schema and field cites the file and line it is declared in, so editing a shared schema reports exactly the operations that use it. When a source reader supplies Git evidence, the operation, referenced component, schema or field also cites its upstream commit and path. An inherited field cites the file that declares it, including across an `allOf` reference. A URL, a path outside the project or two schemas with one name fail with `DOCS_OPENAPI_REF` instead of being guessed.
 
 ## Facts
 
