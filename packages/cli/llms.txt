@@ -34,7 +34,7 @@ Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and 
 
 Compile the project and publish HTML, Markdown, manifest and indexes atomically.
 
-Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
+Effect `write`; changes `output`, `host-state`; safe to repeat; version 1. Project code: required.
 
 Input: none.
 
@@ -42,7 +42,7 @@ Input: none.
 
 Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -54,7 +54,7 @@ Input:
 
 List locally recorded static publications and the active revision.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input: none.
 
@@ -62,7 +62,7 @@ Input: none.
 
 Verify and activate a stored static publication with an expected-current revision.
 
-Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
+Effect `write`; changes `output`, `host-state`; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -73,7 +73,7 @@ Input:
 
 Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -84,7 +84,7 @@ Input:
 
 Compile the project without writing output.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
 Input: none.
 
@@ -92,7 +92,7 @@ Input: none.
 
 Describe a template binding: sections, effective order, editable schema and consumers.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
 Input:
 
@@ -102,7 +102,7 @@ Input:
 
 Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.
 
-Effect `write`; changes `host-state`; safe to repeat; version 1.
+Effect `write`; changes `host-state`; safe to repeat; version 1. Project code: required.
 
 Input:
 
@@ -118,7 +118,7 @@ Input:
 
 Read a page of the saved document impact for a reviewed plan, including shared bindings.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -130,7 +130,7 @@ Input:
 
 Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.
 
-Effect `write`; changes `sources`; safe to repeat; version 1.
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: required.
 
 Input:
 
@@ -140,7 +140,7 @@ Input:
 
 Read the Markdown of an exact document edition, or one section of it. Null when absent.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -155,7 +155,7 @@ Input:
 
 Resolve an entity variant for a context and list its relations.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -166,7 +166,7 @@ Input:
 
 Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -178,7 +178,7 @@ Input:
 
 Find the sections that answer a question, ranked by BM25, in the editions the context allows. Use it when you do not know an entity ID; results include section and document IDs for docs_read and semantic_trace.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -190,7 +190,7 @@ Input:
 
 Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -200,7 +200,7 @@ Input:
 
 Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -213,7 +213,7 @@ Input:
 
 Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.
 
-Effect `write`; changes `sources`; safe to repeat; version 1.
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
 
 Input:
 
@@ -227,7 +227,7 @@ Input:
 
 Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
 Input:
 
@@ -238,7 +238,7 @@ Input:
 
 Check documentation contracts, optionally only for what changed since the last build.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
 Input:
 
@@ -248,7 +248,7 @@ Input:
 
 Report every translation the project should have: each original in the default locale against each other offered locale, as missing, untracked, stale or current, with the revision to record as translatedFrom.
 
-Effect `read`; changes nothing; safe to repeat; version 1.
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
 Input:
 

@@ -91,3 +91,25 @@ test("published pages are resources: listed with their editions, read by URI onl
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("a host can allow published reads while excluding execution of project modules", async () => {
+  const root = await mkdtemp(join(tmpdir(), "docs-mcp-trust-"))
+  try {
+    const { execute } = await import("../packages/cli/src/operations.ts")
+    await mkdir(join(root, "content"))
+    await writeFile(join(root, "content/project.ts"), 'throw new Error("project module ran")')
+    const restricted = createMcpServer({ root, allow: ["read", "write"], allowProjectCode: false })
+    const list = restricted.tools().map(tool => tool.name)
+    assert.ok(list.includes("docs_read") && list.includes("template_preview") && list.includes("docs_verify"))
+    for (const name of ["docs_build", "docs_validate", "docs_impact", "template_inspect", "contracts_check", "docs_translations"]) {
+      assert.ok(!list.includes(name))
+      const denied = await restricted.handle(request(1, "tools/call", { name })) as Result
+      assert.equal(JSON.parse(denied.result.content[0].text).diagnostics[0].code, "DOCS_PROJECT_CODE_DENIED")
+    }
+    const denied = await execute(root, { operation: "docs.validate" }, ["read"], false)
+    assert.equal(denied.status, "denied")
+    assert.equal(denied.diagnostics[0]?.code, "DOCS_PROJECT_CODE_DENIED")
+    const allowed = await execute(root, { operation: "docs.read", input: { identity: { scope: "guide", id: "a" } } }, ["read"], false)
+    assert.equal(allowed.diagnostics[0]?.code, "DOCS_BUILD_MISSING")
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
