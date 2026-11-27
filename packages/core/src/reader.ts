@@ -53,6 +53,8 @@ export function documentKey(identity: Identity) {
 
 export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>) {
   const documents = new Map(manifest.documents.map(document => [document.key, document]))
+  const routes = new Map(manifest.documents.map(document => [document.route, document]))
+  const redirects = new Map(manifest.redirects?.map(redirect => [redirect.from, redirect.to]))
   const editions = new Map<string, Manifest["documents"]>()
   for (const document of manifest.documents) {
     const key = JSON.stringify([document.identity.scope, document.identity.id])
@@ -61,6 +63,14 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   return {
     lookup,
+    /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
+    route(pathname: string) {
+      const path = pathname.endsWith("/") ? pathname : pathname + "/"
+      const document = routes.get(path)
+      if (document) return pathname === path ? { status: "document" as const, document } : { status: "redirect" as const, to: path }
+      const to = redirects.get(path)
+      return to === undefined ? { status: "not-found" as const } : { status: "redirect" as const, to }
+    },
     /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
     resolve(identity: Identity): Resolution<Manifest["documents"][number]> {
       const exact = lookup(identity)
