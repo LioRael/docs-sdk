@@ -36,11 +36,29 @@ async function active(root: string) {
   return revision
 }
 
-/** A local file map names private sources. The public manifest pins their digest. */
+/** Earlier manifests pinned the ordered capture entries. JSON object keys lose the positions of numeric root filenames. */
+function legacyInputDigest(files: Record<string, string>) {
+  const entries = Object.entries(files)
+  const numeric = entries.filter(([path]) => /^\d+$/.test(path)).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+  const ordered: [string, string][] = []
+  let next = 0
+  for (const entry of entries) {
+    if (/^\d+$/.test(entry[0])) continue
+    // Capture walks sorted directory entries first, then appends mounted pages under content/pages.
+    while (next < numeric.length && numeric[next]![0] < entry[0]) ordered.push(numeric[next++]!)
+    ordered.push(entry)
+  }
+  return createHash("sha256").update(JSON.stringify(ordered.concat(numeric.slice(next)))).digest("hex")
+}
+
+/** Verify private source attribution against the digest recorded by that version of the publisher. */
 export function verifyPublicationInputs(record: Pick<PublicationRecord, "revision" | "files">, snapshot: Manifest["snapshot"]) {
-  if (!snapshot || snapshot.revision !== record.revision || (snapshot.sourceMapRevision !== undefined
-    && createHash("sha256").update(canonicalJson(record.files)).digest("hex") !== snapshot.sourceMapRevision))
-    throw new DocsError("DOCS_PUBLICATION_INVALID", "Local source records differ from the published snapshot.")
+  const invalid = () => new DocsError("DOCS_PUBLICATION_INVALID", "Local source records differ from the published snapshot.")
+  if (!snapshot || snapshot.revision !== record.revision || !record.files || typeof record.files !== "object" || Array.isArray(record.files)) throw invalid()
+  const valid = snapshot.sourceMapRevision === undefined
+    ? legacyInputDigest(record.files) === snapshot.revision
+    : createHash("sha256").update(canonicalJson(record.files)).digest("hex") === snapshot.sourceMapRevision
+  if (!valid) throw invalid()
 }
 
 export async function publicationHistory(root: string) {
