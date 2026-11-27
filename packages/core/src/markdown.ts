@@ -486,7 +486,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   const references: { id: string; image: boolean; line?: number }[] = []
   function recordLink(url: string, image: boolean, line?: number) {
     const localImage = image && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)
-    if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && url.startsWith("#"))
+    if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && /^[?#]/.test(url))
       links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
   }
   function visit(node: { type: string; identifier?: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {

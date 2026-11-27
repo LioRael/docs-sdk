@@ -255,7 +255,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
   const linkRevision = digest(JSON.stringify([...authorRoutes]))
   const compiler = createCompiler(read, fragments, (source, url) => {
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url
+    if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const absolute = posix.normalize(posix.join(posix.dirname(source), path))
     const route = authorRoutes.get(absolute)
