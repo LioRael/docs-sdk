@@ -1,0 +1,27 @@
+.changeset/operation-json-semantics.md
+  s_34df4e8eda88a6::t_9e6cb382184bec 1-6
+packages/cli/src/mcp.ts
+  s_34df4e8eda88a6::t_906d1ff1774bf5 98-99
+packages/core/src/operations.ts
+  s_34df4e8eda88a6::t_540e586f5a4d70 61,68,70,124-125,149,154
+tests/mcp.test.ts
+  s_34df4e8eda88a6::t_fcbb2384b7e832 55-56
+tests/operations.test.ts
+  s_34df4e8eda88a6::t_04957948627f8c 107-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7103a739d73e050cf9984911cd86b0b5554524f4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
