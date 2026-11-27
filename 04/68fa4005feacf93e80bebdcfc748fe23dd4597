@@ -1,0 +1,23 @@
+tests/interrupted-publication.test.ts
+  s_34df4e8eda88a6::t_9680cb05acd5e8 1-43
+tests/fixtures/interrupt-store-publication.mjs
+  s_34df4e8eda88a6::t_9680cb05acd5e8 4-7,10,17-23
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_8a56b832291e74 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0468fa4005feacf93e80bebdcfc748fe23dd4597",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
