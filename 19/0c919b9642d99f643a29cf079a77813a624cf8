@@ -1,0 +1,26 @@
+scripts/eval-authoring.ts
+  s_34df4e8eda88a6::t_445628a1a78dab 2-83
+  s_34df4e8eda88a6::t_bbfef8cbc76e7f 1
+package.json
+  s_34df4e8eda88a6::t_445628a1a78dab 24
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_4cb1102fa766f6 23-26,41
+tests/authoring-eval.test.ts
+  s_34df4e8eda88a6::t_1517187e9752d7 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "190c919b9642d99f643a29cf079a77813a624cf8",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
