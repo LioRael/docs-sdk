@@ -67,6 +67,21 @@ Return an `assets` array alongside `entities` from `collect(read)`. Each asset h
 
 The CLI records SHA-256 digests, rejects collisions with public files and generated routes, and verifies staged assets against their receipts. Run `docs impact` to see which provider files changed and `docs verify` to check the published inventory.
 
+### Project a binary source
+
+The CLI captures the original bytes of regular project files. A provider can publish a binary artifact from that snapshot and get input and output digests in its receipt. Standalone text-only hosts can omit the byte accessor.
+
+```ts
+const logoProvider = {
+  id: "brand.logo", revision: "1",
+  async collect(read) {
+    const image = await read("content/brand.png")
+    if (!image.bytes) throw new Error("This provider needs a binary source reader.")
+    return { entities: [], assets: [{ path: "media/brand.png", bytes: image.bytes() }] }
+  },
+}
+```
+
 ### Read a table as data
 
 The help example includes a header reference table in each locale. `parseContentMarkdown` returns its columns in `align` and its cells in `rows`. The first row contains the column headings. Each cell contains inline nodes, including code and emphasis. Edit these values and pass the tree to `projectContent` to render Markdown and sanitized HTML. A table with unsupported cell syntax or uneven rows retains its exact Markdown source as one block.

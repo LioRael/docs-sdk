@@ -154,7 +154,8 @@ export interface Document {
   entities?: readonly EntityInput[]
 }
 export interface ReadSource {
-  (path: string): Promise<{ text: string; revision: string }>
+  /** Byte-capable hosts can also expose an independent copy of the original input on demand. */
+  (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array }>
 }
 
 const docsErrorBrand = Symbol.for("@docs-sdk-dev/core/DocsError")
