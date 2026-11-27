@@ -1,6 +1,6 @@
 import { lockfiles, ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
 import { mountGitPages } from "./source-operations.js"
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
@@ -149,7 +149,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   let scope = loaders.get(key)
   if (!scope) {
     const imports = new Set<string>()
-    const loader = register({ namespace: `docs-sdk-${key}`, onImport(url: string) {
+    const loader = register({ namespace: `docs-sdk-${randomUUID()}`, onImport(url: string) {
       if (!url.startsWith("file:")) return
       const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
       if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
@@ -160,12 +160,23 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       old.loader.unregister()
     }
   }
-  const definition: ProjectDefinition = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
-  if (snapshot.files.has(inputConfig)) for (const source of scope.imports) {
-    const captured = snapshot.files.get(source)
-    if (!captured) throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
-    if (digest(await readFile(resolve(root, source))) !== captured.revision)
-      throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
+  let definition: ProjectDefinition
+  try {
+    definition = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+    for (const source of scope.imports) {
+      const captured = snapshot.files.get(source)
+      if (!captured && snapshot.files.has(inputConfig))
+        throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
+      if (!captured || digest(await readFile(resolve(root, source))) !== captured.revision)
+        throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
+    }
+  } catch (error) {
+    // ESM caches module exports and import failures by URL, even after the source bytes are restored.
+    if (loaders.get(key) === scope) {
+      loaders.delete(key)
+      await scope.loader.unregister()
+    }
+    throw error
   }
   if (!definition.providers?.length) return definition
   // Project modules may change during docs dev without a manual provider version bump.
