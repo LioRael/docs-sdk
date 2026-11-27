@@ -2,7 +2,8 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { DocsError, buildSemanticIndex, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, type JsonValue, isContentTree } from "@docs-sdk-dev/core/content"
+import { parseContentJson } from "@docs-sdk-dev/core/content-json"
+import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, type JsonValue } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 
@@ -37,8 +38,7 @@ export async function helpContributions(chinesePreview?: string, read: ReadSourc
       data: parseContentMarkdown(text).content, provenance: [{ source, revision: digest(text) }] })
   }
   const { text, revision } = await read("content/sources/help.json")
-  const content: unknown = JSON.parse(text)
-  if (!isContentTree(content)) throw new Error("Invalid content in help.json.")
+  const { content } = parseContentJson(text, "content/sources/help.json")
   entities.push({ id: document, type: "article", data: content, provenance: [{ source: "content/sources/help.json", revision }] })
   return entities
 }

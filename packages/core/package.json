@@ -28,6 +28,10 @@
       "types": "./dist/reader.d.ts",
       "default": "./dist/reader.js"
     },
+    "./content-json": {
+      "types": "./dist/content-json.d.ts",
+      "default": "./dist/content-json.js"
+    },
     "./content": {
       "types": "./dist/content.d.ts",
       "default": "./dist/content.js"
@@ -46,14 +50,15 @@
     }
   },
   "dependencies": {
+    "jsonc-parser": "3.3.1",
     "rehype-sanitize": "6.0.0",
     "rehype-stringify": "10.0.1",
     "remark-gfm": "4.0.1",
+    "remark-mdx": "3.1.1",
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
     "remark-stringify": "11.0.0",
     "unified": "11.0.5",
-    "remark-mdx": "3.1.1",
     "yaml": "2.9.1"
   }
 }

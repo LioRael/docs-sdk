@@ -75,6 +75,7 @@
       "name": "@docs-sdk-dev/core",
       "version": "0.0.3",
       "dependencies": {
+        "jsonc-parser": "3.3.1",
         "rehype-sanitize": "6.0.0",
         "rehype-stringify": "10.0.1",
         "remark-gfm": "4.0.1",
