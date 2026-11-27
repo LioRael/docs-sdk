@@ -5,6 +5,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
+import { applyBlock, previewBlock } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
@@ -70,6 +71,22 @@ export const operations = [
     output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"] },
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
+  defineOperation({
+    id: "block.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Preview exact source bytes for a stable block in locally owned native JSON.",
+    input: { type: "object", required: ["file", "blockId", "replacement"], additionalProperties: false,
+      properties: { file: text, blockId: text, replacement: text } },
+    output: { type: "object", required: ["file", "blockId", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"] },
+    run: (input: Parameters<typeof previewBlock>[1], { root }: Host) => previewBlock(root, input),
+  }),
+  defineOperation({
+    id: "block.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    summary: "Apply a reviewed native JSON block replacement under the project source lock.",
+    input: { type: "object", required: ["file", "blockId", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
+      properties: { file: text, blockId: text, replacement: text, expectedSnapshot: text, candidateRevision: text } },
+    output: { type: "object", required: ["status", "sourceApplied"] },
+    run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
+  }),
   defineOperation({
     id: "fragment.preview", version: 1, projectCode: "required", effect: "read", changes: [], idempotent: true,
     summary: "Preview replacement Markdown for a single-source local fragment and compare compiled project pages.",
