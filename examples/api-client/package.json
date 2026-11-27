@@ -1,0 +1,9 @@
+{
+  "name": "@docs-sdk-dev/example-api-client",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@docs-sdk-dev/core": "workspace:*",
+    "swagger-ui-dist": "5.36.0"
+  }
+}
