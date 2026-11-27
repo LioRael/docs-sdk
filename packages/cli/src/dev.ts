@@ -21,7 +21,7 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
+export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
@@ -86,6 +86,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       selection = await snapshotSelection(root)
       if (watchers.size && !closed) refreshWatchers()
       const previousPages = assemblies.stats()
+      const previousCollections = assemblies.collectionStats()
       const before = projections.stats()
       const result = await buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode })
       basePath = result.basePath ?? ""
@@ -93,6 +94,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       const ms = Math.round(performance.now() - start)
       log(`Built ${result.documents} pages in ${ms} ms${result.webCache === "hit" ? " (cached Web build)" : ""}.`)
       send({ type: "built", documents: result.documents, ms, webCache: result.webCache,
+        collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },
         pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
         projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } })
     } catch (error) {

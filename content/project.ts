@@ -48,7 +48,7 @@ export function collections(read: ReadSource) {
   })
   const api = apiReference({ id: "api", scope: "reference", spec: "content/api/components.openapi.json" }, read)
   return { "cli-commands": registerCollection(cliCommands), cli: registerCollection(cliReference(read)), components: registerCollection(components),
-    releases: registerCollection(releases), api: registerCollection(api) }
+    releases: registerCollection(releases), api: registerCollection(api, { revision: "1", inputs: ["content/api/components.openapi.json"] }) }
 }
 
 

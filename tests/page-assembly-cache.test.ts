@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { capture, createPageAssemblyCache, project } from "../packages/cli/src/project.ts"
+import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
 
 test("warm page assemblies match clean output through body, metadata, route changes and removal", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-pages-"))
@@ -33,4 +33,44 @@ test("warm page assemblies match clean output through body, metadata, route chan
   assert.deepEqual(cache.stats(), { reused: 3, compiled: 5 })
   await rm(second)
   await assert.rejects(compare, { code: "DOCS_REFERENCE_UNKNOWN" })
+})
+
+test("declared collection inputs reuse documents and invalidate against current input and project bytes", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/collection-cache-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/help"), { recursive: true })
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  const source = "content/message.txt"
+  const code = (title: string, inputs: string[]) => `
+    import { registerCollection } from "@docs-sdk-dev/cli"
+    export const collections = read => ({ notices: registerCollection({
+      id: "notices", scope: "notices", template: { id: "notice", source: "content/project.ts",
+        sections: [{ id: "body", build: ({ data }) => ({ markdown: data }) }] },
+      load: async () => [{ id: "welcome", title: ${JSON.stringify(title)}, data: (await read("${source}")).text }]
+    }, { revision: "1", inputs: ${JSON.stringify(inputs)} }) })`
+  await writeFile(join(root, source), "First")
+  const module = join(root, "content/project.ts")
+  await writeFile(module, code("Notice", [source]))
+  await writeFile(join(root, "content/pages/help/page.md"), "# Intro")
+  const cache = createPageAssemblyCache()
+  async function compare() {
+    const snapshot = await capture(root)
+    const definition = await loadProject(root, snapshot)
+    const warm = await project(snapshot, definition, undefined, undefined, cache).compile()
+    assert.deepEqual(warm, await project(snapshot, definition).compile())
+    return warm
+  }
+  const first = await compare()
+  first.at(-1)!.title = "Caller mutation"
+  await writeFile(join(root, "content/pages/help/page.md"), "# Intro\n\nNew paragraph")
+  await compare()
+  assert.deepEqual(cache.collectionStats(), { reused: 1, compiled: 1 })
+  await writeFile(join(root, source), "Updated")
+  await compare()
+  await writeFile(module, code("Changed heading", [source]))
+  await compare()
+  assert.deepEqual(cache.collectionStats(), { reused: 1, compiled: 3 })
+  await writeFile(module, code("Broken declaration", []))
+  await assert.rejects(compare, { code: "DOCS_SOURCE_MISSING", location: { source } })
 })
