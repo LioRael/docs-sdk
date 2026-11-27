@@ -36,12 +36,14 @@ const schema = new Schema({
       const label = block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
       return ["div", { ...domAddress(node), class: "embedded", contenteditable: "false", "data-docs-block": JSON.stringify(block) }, label]
     } },
-    link: { inline: true, group: "inline", content: "(text | image)*", attrs: { url: {}, title: { default: null } },
+    link: { inline: true, group: "inline", content: "(text | image | hardBreak)*", attrs: { url: {}, title: { default: null } },
       toDOM: node => ["span", { "data-docs-link": node.attrs.url, title: node.attrs.title }, 0],
       parseDOM: [{ tag: "span[data-docs-link]", getAttrs: el => ({ url: el.getAttribute("data-docs-link"), title: el.getAttribute("title") }) }] },
     image: { inline: true, atom: true, group: "inline", attrs: { url: {}, alt: {}, title: { default: null } },
       toDOM: node => ["span", { "data-docs-image": node.attrs.url, "data-alt": node.attrs.alt, title: node.attrs.title }, node.attrs.alt || "Image"],
       parseDOM: [{ tag: "span[data-docs-image]", getAttrs: el => ({ url: el.getAttribute("data-docs-image"), alt: el.getAttribute("data-alt") ?? "", title: el.getAttribute("title") }) }] },
+    hardBreak: { inline: true, group: "inline", selectable: false, leafText: () => "\n",
+      parseDOM: [{ tag: "br" }], toDOM: () => ["br"] },
     text: { group: "inline" },
   },
   marks: {
@@ -63,6 +65,7 @@ function toEditor(block: ContentBlock) {
 
 function editorInlines(children: Inline[], marks: readonly Mark[] = []): EditorNode[] {
   return children.flatMap((node): EditorNode[] => {
+    if (node.type === "hardBreak") return [schema.node("hardBreak", null, undefined, marks)]
     if (node.type === "image") return [schema.node("image", node, undefined, marks)]
     if (node.type === "link") return [schema.node("link", node, editorInlines(node.children), marks)]
     if ("children" in node) return editorInlines(node.children, schema.mark(node.type).addToSet(marks))
@@ -75,7 +78,8 @@ function contentInlines(parent: EditorNode): Inline[] {
   parent.forEach(child => {
     const { url, alt, title } = child.attrs
     let value: Inline
-    if (child.type.name === "image") value = { type: "image", url, alt, ...(title != null && { title }) }
+    if (child.type.name === "hardBreak") value = { type: "hardBreak" }
+    else if (child.type.name === "image") value = { type: "image", url, alt, ...(title != null && { title }) }
     else if (child.type.name === "link") value = { type: "link", url, children: contentInlines(child), ...(title != null && { title }) }
     else value = { type: child.marks.some(mark => mark.type.name === "code") ? "code" : "text", value: child.text! }
     for (const mark of [...child.marks].reverse()) {
@@ -114,6 +118,15 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
       return tr.docChanged ? tr : null
     },
   }), keymap({
+    "Shift-Enter": (state, dispatch) => {
+      const parent = state.selection.$from.parent
+      if (!parent.inlineContent) return false
+      const tr = state.tr
+      if (parent.type.spec.code) tr.insertText("\n")
+      else tr.replaceSelectionWith(schema.nodes.hardBreak!.create())
+      dispatch?.(tr.scrollIntoView())
+      return true
+    },
     "Mod-z": undo, "Mod-y": redo, "Mod-Shift-z": redo, "Mod-b": toggleMark(schema.marks.strong!),
     "Mod-i": toggleMark(schema.marks.emphasis!), "Mod-Shift-x": toggleMark(schema.marks.strikethrough!),
   }), keymap(baseKeymap)] })

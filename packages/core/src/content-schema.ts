@@ -2,6 +2,7 @@ import { DocsError } from "./model.js"
 import { isEntityId } from "./semantic.js"
 
 export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis" | "strikethrough"; children: Inline[] }
+  | { type: "hardBreak" }
   | { type: "link"; url: string; title?: string; children: Inline[] }
   | { type: "image"; url: string; alt: string; title?: string }
 export type TableAlignment = "left" | "center" | "right" | null
@@ -49,6 +50,7 @@ export function record(value: unknown): value is Record<string, unknown> {
 }
 function validInline(value: unknown, insideLink: boolean): boolean {
   if (!record(value)) return false
+  if (value.type === "hardBreak") return true
   if (value.type === "text" || value.type === "code") return typeof value.value === "string"
   if (value.type === "image" || value.type === "link") {
     if (typeof value.url !== "string" || (value.title !== undefined && typeof value.title !== "string")) return false

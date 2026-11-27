@@ -18,10 +18,17 @@ export function codeTitle(meta: string | null | undefined) {
   const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
   return match ? (match[1] ?? match[2] ?? match[3])!.trim() || undefined : undefined
 }
+const isBreakTag = (value: string | undefined) => value !== undefined && /^<br\s*\/?>$/i.test(value.trim())
+
 // A titled code block becomes a figure captioned with its title. The sanitizer allows figure and figcaption, which
 // carry no attributes, on top of its default schema.
 const html = unified()
-  .use(remarkRehype, { handlers: { code(state, node) {
+  .use(remarkRehype, { handlers: { html(state, node, parent) {
+    if (!isBreakTag(node.value)) return defaultHandlers.html(state, node)
+    const lineBreak = { type: "element" as const, tagName: "br", properties: {}, children: [] }
+    return parent?.type === "root" || parent?.type === "blockquote" || parent?.type === "listItem"
+      ? { type: "element", tagName: "p", properties: {}, children: [lineBreak] } : lineBreak
+  }, code(state, node) {
     const block = defaultHandlers.code(state, node)
     const title = codeTitle(node.meta)
     return title ? { type: "element", tagName: "figure", properties: {}, children: [
@@ -510,7 +517,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
   }
   function visit(node: { type: string; identifier?: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
-    if (node.type === "html" && node.value?.trim()) losses.push({ target: "web", kind: "raw-html", severity: "warning",
+    if (node.type === "html" && node.value?.trim() && !isBreakTag(node.value)) losses.push({ target: "web", kind: "raw-html", severity: "warning",
       line: node.position?.start.line,
       message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
     if (resolveLink && node.url !== undefined) {
@@ -612,6 +619,7 @@ function portableBlock(node: Node, fallback: () => string): LiteralBlock {
 }
 
 function structuredBlock(node: Node): Exclude<LiteralBlock, { type: "markdown" }> | undefined {
+  if (node.type === "html" && isBreakTag(node.value)) return { type: "paragraph", children: [{ type: "hardBreak" }] }
   if (node.type === "blockquote") {
     const blocks = node.children.map(structuredBlock)
     if (blocks.every(block => block !== undefined)) return { type: "blockquote", blocks }
@@ -642,7 +650,8 @@ type MarkdownInline = Extract<Node, { type: "paragraph" }>["children"][number]
 function portableInlines(nodes: MarkdownInline[]): Inline[] | undefined {
   const result: Inline[] = []
   for (const node of nodes) {
-    if (node.type === "text" || node.type === "inlineCode") result.push({ type: node.type === "text" ? "text" : "code", value: node.value })
+    if (node.type === "break" || node.type === "html" && isBreakTag(node.value)) result.push({ type: "hardBreak" })
+    else if (node.type === "text" || node.type === "inlineCode") result.push({ type: node.type === "text" ? "text" : "code", value: node.value })
     else if (node.type === "image") result.push({ type: "image", url: node.url, alt: node.alt ?? "",
       ...(node.title != null && { title: node.title }) })
     else if (node.type === "strong" || node.type === "emphasis" || node.type === "delete" || node.type === "link") {
@@ -678,6 +687,7 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 
 export function stringifyContentBlocks(blocks: readonly LiteralBlock[]): string {
   const toInline = (node: Inline): MarkdownInline => {
+    if (node.type === "hardBreak") return { type: "html", value: "<br>" }
     if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
     if (node.type === "image") return { ...node }
     if (node.type === "link") return { ...node, children: node.children.map(toInline) }
