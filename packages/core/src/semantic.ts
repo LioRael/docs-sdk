@@ -374,13 +374,15 @@ export function encodeSemanticShards(index: SemanticIndex, options: { digest: (t
       target.relations.push({ ...relation, provenance: refs(target, provenance) })
     }
   }
+  const paths = new Set<string>()
   const files: { path: string; text: string }[] = []
   const pointer: SemanticPointer = { schemaVersion: 2, revision: "", entities: index.entities.length,
     relations: index.relations.length, shards: Object.create(null) }
   for (const [subject, value] of [...shards].sort(([left], [right]) => sort(left, right))) {
     const text = canonicalJson(value)
     const path = `${directory}/${options.digest(subject).slice(0, 20)}.json`
-    if (files.some(file => file.path === path)) throw new Error(`Semantic shard path collision for ${subject}.`)
+    if (paths.has(path)) throw new Error(`Semantic shard path collision for ${subject}.`)
+    paths.add(path)
     files.push({ path, text })
     pointer.shards[subject] = { path, revision: options.digest(text) }
   }
