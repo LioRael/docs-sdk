@@ -76,7 +76,7 @@ test("the host registry is a complete, discoverable contract", () => {
     if (operation.effect === "read")
       assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
   }
-  assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id), ["docs.build", "template.apply", "docs.migrate.apply"])
+  assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id), ["docs.build", "template.plan", "template.apply", "docs.migrate.apply"])
 })
 
 test("read operations on an unbuilt project say to build it, and an out-of-range search limit is refused first", async () => {

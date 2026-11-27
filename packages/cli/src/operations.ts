@@ -9,7 +9,7 @@ import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
-import { checkSite, publish, siteSettings } from "./web.js"
+import { checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
 export interface Host { root: string }
 
@@ -29,7 +29,7 @@ async function semantic(root: string) {
   const { directory, manifest } = await published(root)
   if (manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
-  return createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"))
+  return createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
 }
 
 async function searchIndex(root: string) {
@@ -50,7 +50,7 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 export async function buildSite(root: string) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
-  return publish(root, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts, site: definition.site,
+  return publish(root, snapshot, await project(snapshot, definition).compile(), { entities: definition.entities, contracts: definition.contracts, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
 }
 
@@ -72,6 +72,7 @@ export const operations = [
       const publicFiles = [...snapshot.files.keys()].filter(path => path.startsWith("public/"))
       checkSite(documents, definition.redirects, publicFiles)
       siteSettings(definition.site, publicFiles)
+      validateSemantics(documents, definition.entities, definition.contracts)
       return { valid: true, documents: documents.length }
     },
   }),
@@ -85,7 +86,7 @@ export const operations = [
   defineOperation({
     id: "template.plan", version: 1,
     summary: "Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.",
-    effect: "read", changes: ["host-state"], idempotent: true,
+    effect: "write", changes: ["host-state"], idempotent: true,
     input: { type: "object", required: ["schemaVersion", "binding", "expectedSnapshot", "operation"], additionalProperties: false,
       properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, operation: {
         type: "object", required: ["type", "section", "before"], additionalProperties: false,

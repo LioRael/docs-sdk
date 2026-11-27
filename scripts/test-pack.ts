@@ -108,6 +108,8 @@ try {
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
+    import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+    assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
     import { createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const root = new URL("./dist/site/", import.meta.url)

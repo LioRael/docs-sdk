@@ -331,7 +331,7 @@ The site's CLI section is generated from the same registry and from the command 
 | --- | --- | --- |
 | `docs.build` | write | output, host state |
 | `template.apply` | write | sources |
-| `template.plan` | read | host state (saved plan) |
+| `template.plan` | write | host state (saved plan) |
 | `docs.validate`, `template.inspect`, `docs.read`, `semantic.entity`, `semantic.trace`, `docs.impact`, `contracts.check` | read | nothing |
 
 ```sh

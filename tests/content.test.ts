@@ -1,0 +1,135 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { createHash } from "node:crypto"
+import { buildSemanticIndex, canonicalJson, contextKey, encodeSemanticShards, type EntityInput } from "@docs-sdk-dev/core"
+import { affectedViews, composeView, isContentTree, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/core/reader"
+import { helpExample } from "../examples/content/src/help.ts"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const fragment = (id: string, blocks: unknown[], context = {}): EntityInput => ({
+  id, type: "fragment", data: { schemaVersion: 1, blocks }, context, provenance: [{ source: "shared.json" }],
+})
+const view = { id: "guide", document: "fragment:a", context: { locale: "zh", version: "v1" } }
+const reader = (...entities: EntityInput[]) => createSemanticReader(buildSemanticIndex([], { entities, digest }).index)
+
+test("source ranges address original bytes decoded as UTF-16; opaque GFM and typed inline content survive projection", () => {
+  const source = "📚\r\n===\r\n\r\nUse **a** and `b`.\r\n\r\n- [x] done\r\n\r\n<div>hidden</div>\r\n"
+  const parsed = parseContentMarkdown(source)
+  assert.equal(parsed.source, source)
+  assert.deepEqual(parsed.content.blocks.map(block => block.type), ["heading", "paragraph", "markdown", "markdown"])
+  assert.equal(source.slice(parsed.ranges[2]!.start, parsed.ranges[2]!.end), "- [x] done")
+  assert.ok(isContentTree(JSON.parse(JSON.stringify(parsed.content))))
+  assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ type: "heading", depth: 9, children: [] }] }), false)
+  const output = projectContent(parsed.content)
+  assert.match(output.html, /<strong>a<\/strong>/)
+  assert.match(output.markdown, /- \[x\] done/)
+  assert.equal(output.losses[0]?.kind, "raw-html")
+})
+
+test("two placements read one document, independent OpenAPI facts and only their own locale fragment", async () => {
+  const { views, outputs, affected } = await helpExample()
+  assert.deepEqual(affected, ["guide/zh", "help-panel/zh"])
+  assert.match(outputs[0]!.markdown, /POST \/session/)
+  assert.match(outputs[3]!.html, /令牌/)
+  assert.equal(views[0]!.view.document, views[3]!.view.document)
+  const api = views[0]!.dependencies.find(dep => dep.entity === "api:sessions/signIn")
+  assert.ok(api?.provenance[0]?.range?.start)
+})
+
+test("composition reports broken, cyclic, ambiguous, unregistered and stale pinned reads", () => {
+  const link = (target: string) => ({ type: "include", target })
+  const a = fragment("fragment:a", [link("fragment:b")])
+  const b = fragment("fragment:b", [])
+  assert.throws(() => composeView(view, reader(a)), /not-found/)
+  assert.throws(() => composeView(view, reader(a, { ...b, context: { locale: "fr" } })), /unsupported-context/)
+  assert.throws(() => composeView(view, reader(a, fragment(b.id, [link(a.id)]))), /fragment:a -> fragment:b -> fragment:a/)
+  assert.throws(() => composeView(view, reader(a, { ...b, context: { locale: "zh" } }, { ...b, context: { version: "v1" } })), /ambiguous/)
+  const pin = reader(b).entity(b.id)!.variants[0]!.factRevision
+  const pinned = fragment(a.id, [{ ...link(b.id), factRevision: pin }])
+  const initial = composeView(view, reader(pinned, b))
+  assert.deepEqual(affectedViews([initial], reader(pinned, b, { ...b, context: { locale: "zh" } })), ["guide"])
+  assert.throws(() => composeView(view, reader(pinned, fragment(b.id, [{ type: "markdown", value: "changed" }]))), /Stale fact pin/)
+  assert.throws(() => composeView(view, reader(fragment(a.id, [{ type: "custom", name: "missing", attrs: null }]))), /Missing projection/)
+})
+
+test("independent facts merge evidence deterministically, survive shards and reject conflicting relations", () => {
+  const a = fragment("fragment:a", [])
+  const b = { ...a, provenance: [{ source: "other.json" }] }
+  const build = (...entities: EntityInput[]) => buildSemanticIndex([], { digest, entities })
+  const one = build(a).index.entities[0]!.variants[0]!
+  const { index, diagnostics } = build(a, b)
+  assert.deepEqual(diagnostics, [])
+  assert.equal(canonicalJson(index), canonicalJson(build(b, a).index))
+  const merged = index.entities[0]!.variants[0]!
+  assert.equal(merged.factRevision, one.factRevision)
+  assert.notEqual(merged.provenanceRevision, one.provenanceRevision)
+  assert.deepEqual(decodeSemanticShard(JSON.parse(encodeSemanticShards(index, { digest }).files[0]!.text)).entities, index.entities)
+  const relation = { type: "references" as const, target: a.id }
+  assert.equal(build({ ...a, relations: [{ ...relation, order: 0 }, { ...relation, order: 1 }] }).diagnostics[0]?.code, "DOCS_RELATION_CONFLICT")
+  assert.notEqual(contextKey({ a: "v,b=x" }), contextKey({ a: "v", b: "x" }))
+})
+
+test("the Site compiles a composed view and publishes its provider fact without a reference page", async () => {
+  const { mkdir, mkdtemp, readFile, writeFile, copyFile, rm } = await import("node:fs/promises")
+  const { resolve } = await import("node:path")
+  const { buildSite, execute } = await import("../packages/cli/src/operations.ts")
+  const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "content-host-"))
+  try {
+    await mkdir(resolve(root, "content"))
+    await writeFile(resolve(root, "package.json"), JSON.stringify({ type: "module" }))
+    const config = resolve(root, "content/project.ts")
+    await copyFile("examples/content/src/help.ts", resolve(root, "content/help.ts"))
+    const source = await readFile("examples/content/src/site-project.ts", "utf8")
+    await writeFile(config, source)
+    await buildSite(root)
+    const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
+    const manifest = JSON.parse(await file("manifest.json"))
+    assert.equal(manifest.documents.length, 1)
+    assert.match(await file(manifest.documents[0].route.slice(1) + "index.html"), /<strong>account token<\/strong>/)
+    const trace = await createSemanticLoader(manifest.semantic, file).trace("document:guide/help", { locale: "en" })
+    assert.ok(trace.status === "exact" && trace.value.some(step => step.entity === "api:sessions/signIn" && step.provenance[0]?.source === "sessions.openapi.json"))
+    await writeFile(config, source + '\nentities.push({...entities[0], data: "conflict"})')
+    const result = await execute(root, { operation: "docs.validate", input: {} }, ["read"])
+    assert.equal(result.diagnostics[0]?.code, "DOCS_ENTITY_CONFLICT")
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("verified shard reads reject mixed revisions, retry transient errors, and read earlier shard payloads", async () => {
+  const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
+  const { index } = buildSemanticIndex([], { digest, entities: [fragment("fragment:a", [])] })
+  const { pointer, files } = encodeSemanticShards(index, { digest })
+  let bytes = files[0]!.text + " "
+  const loader = createSemanticLoader(pointer, async () => bytes, { digest })
+  await assert.rejects(loader.entity("fragment:a"), { code: "DOCS_SHARD_INVALID" })
+  bytes = files[0]!.text
+  assert.ok(await loader.entity("fragment:a"))
+  const old = JSON.parse(bytes)
+  delete old.entities[0].variants[0].factRevision
+  delete old.entities[0].variants[0].provenanceRevision
+  const oldBytes = canonicalJson(old)
+  const shards = { a: { path: files[0]!.path, revision: digest(oldBytes) } }
+  const legacy = createSemanticLoader({ ...pointer, shards, revision: digest(canonicalJson(shards)) }, async () => oldBytes + "\n", { digest })
+  assert.equal((await legacy.entity("fragment:a"))?.variants[0]?.factRevision, undefined)
+})
+
+test("relation order and moved evidence appear in separate semantic diff fields", async () => {
+  const { diffSemanticIndexes } = await import("@docs-sdk-dev/core/reader")
+  const snapshot = (order: number, line: number) => buildSemanticIndex([], { digest, entities: [{
+    ...fragment("fragment:a", []), provenance: [{ source: "a.md", range: { start: line, end: line } }],
+    relations: [{ type: "references", target: "fragment:a", order }],
+  }] }).index
+  const before = snapshot(0, 1)
+  const after = snapshot(1, 2)
+  const diff = diffSemanticIndexes(before, after)
+  assert.deepEqual(diff.entities, {})
+  assert.equal(diff.relations[0]?.change, "modified")
+  assert.deepEqual(diff.evidence.map(item => item.id), ["fragment:a", before.relations[0]!.id].sort())
+  assert.notEqual(before.relations[0]?.factRevision, after.relations[0]?.factRevision)
+  assert.equal(diffSemanticIndexes(before, snapshot(0, 2)).relations.length, 0)
+})

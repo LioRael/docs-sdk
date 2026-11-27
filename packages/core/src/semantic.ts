@@ -31,6 +31,9 @@ export interface EntityVariant<Data = unknown> {
   variantId: string
   context: Context
   revision: string
+  /** Available on indexes compiled with the content foundation. */
+  factRevision?: string
+  provenanceRevision?: string
   data: Data
   provenance: Provenance[]
 }
@@ -42,6 +45,8 @@ export interface SemanticEntity<Data = unknown> {
 }
 
 export interface Relation {
+  factRevision?: string
+  provenanceRevision?: string
   id: string
   type: RelationType
   source: string
@@ -75,12 +80,12 @@ export interface SemanticShard {
   schemaVersion: 1
   subject: string
   sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; revision: string; data: unknown; provenance: number[] }[] }[]
-  relations: { type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; order?: number; provenance: number[] }[]
+  entities: { id: string; type: EntityType; variants: { context: Context; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
+  relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; order?: number; provenance: number[] }[]
 }
 
 export interface SemanticDiagnostic {
-  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_UNKNOWN"
+  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_UNKNOWN"
   severity: "error"
   message: string
   entity?: string
@@ -91,13 +96,39 @@ export interface SemanticDiagnostic {
 const entityPattern = /^[a-z][a-z0-9-]*:[^\s@]+$/
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 
+const escapeDimension = (value: string) => value.replace(/[%=,]/g, char => "%" + char.charCodeAt(0).toString(16))
+
 export function contextKey(context: Context | undefined) {
   return Object.entries(context ?? {}).sort(([left], [right]) => sort(left, right))
-    .map(([key, value]) => `${key}=${value}`).join(",")
+    .map(([key, value]) => `${escapeDimension(key)}=${escapeDimension(value)}`).join(",")
 }
+/**
+ * Exact means every dimension the variant declares equals the request. Extra requested dimensions are ignored, so a
+ * locale-independent entity resolves under any locale. No partial match is ever returned as a fallback.
+ */
+export type Resolution<Value> =
+  | { status: "exact"; value: Value }
+  | { status: "not-found" }
+  | { status: "unsupported-context"; available: Context[] }
+  | { status: "ambiguous"; candidates: Context[] }
+
+export function resolveContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
+  if (!variants.length) return { status: "not-found" }
+  const matches = variants.filter(variant => Object.entries(variant.context).every(([key, value]) => request[key] === value))
+  if (!matches.length) return { status: "unsupported-context", available: variants.map(variant => variant.context) }
+  const size = Math.max(...matches.map(variant => Object.keys(variant.context).length))
+  const best = matches.filter(variant => Object.keys(variant.context).length === size)
+  return best.length === 1 ? { status: "exact", value: best[0]! } : { status: "ambiguous", candidates: best.map(item => item.context) }
+}
+
 export const variantId = (entity: string, context?: Context) => {
   const key = contextKey(context)
   return key ? `${entity}@${key}` : entity
+}
+/** Escape delimiters within endpoint IDs while retaining the common human-readable form. */
+export function relationId(type: RelationType, source: string, target: string, context?: Context) {
+  const escape = (id: string) => id.replaceAll("%", "%25").replaceAll("->", "%2D%3E")
+  return variantId(`${type}:${escape(source)}->${escape(target)}`, context)
 }
 export const isEntityId = (id: string) => entityPattern.test(id)
 /**
@@ -139,12 +170,15 @@ function dedupe(provenance: readonly Provenance[]) {
  * edition. Entities that documents contribute (components, symbols, examples) merge by variant ID. The host supplies
  * the digest so Core stays free of platform crypto.
  */
-export function buildSemanticIndex(documents: readonly Document[], options: { digest: (text: string) => string }) {
+export function buildSemanticIndex(documents: readonly Document[], options: { digest: (text: string) => string; entities?: readonly EntityInput[] }) {
   const diagnostics: SemanticDiagnostic[] = []
   const entities = new Map<string, SemanticEntity>()
   const relations = new Map<string, Relation>()
   const revision = (type: string, data: unknown, provenance: readonly Provenance[]) =>
     options.digest(canonicalJson({ type, data, sources: provenance.map(item => [item.source, item.revision ?? null]) }))
+
+  const orderedEvidence = (items: readonly Provenance[]) => dedupe(items).sort((a, b) => sort(canonicalJson(a), canonicalJson(b)))
+  const evidenceRevision = (items: readonly Provenance[]) => options.digest(canonicalJson(orderedEvidence(items)))
 
   function add(input: EntityInput, origin: string) {
     if (!isEntityId(input.id) || !input.id.startsWith(`${input.type}:`)) {
@@ -156,33 +190,44 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     const id = variantId(input.id, context)
     const provenance = dedupe(input.provenance)
     const next: EntityVariant = { variantId: id, context, revision: revision(input.type, input.data, provenance),
-      data: input.data, provenance }
+      factRevision: options.digest(canonicalJson({ type: input.type, data: input.data })),
+      provenanceRevision: evidenceRevision(provenance), data: input.data, provenance }
     let entity = entities.get(input.id)
     if (!entity) entities.set(input.id, entity = { id: input.id, type: input.type, variants: [] })
     const existing = entity.variants.find(variant => variant.variantId === id)
-    if (entity.type !== input.type || (existing && existing.revision !== next.revision)) {
+    if (entity.type !== input.type || (existing && existing.factRevision !== next.factRevision)) {
       diagnostics.push({ code: "DOCS_ENTITY_CONFLICT", severity: "error", entity: id, source: origin,
         message: `Two sources describe ${id} differently. Give them distinct contexts or the same data.` })
       return
     }
-    if (existing) existing.provenance = dedupe([...existing.provenance, ...provenance])
-    else entity.variants.push(next)
+    if (existing) {
+      if (canonicalJson(existing.provenance) !== canonicalJson(provenance)) {
+        existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
+        existing.provenanceRevision = evidenceRevision(existing.provenance)
+        existing.revision = revision(input.type, input.data, existing.provenance)
+      }
+    } else entity.variants.push(next)
     for (const relation of input.relations ?? []) relate(input.id, relation, provenance, input.context)
   }
 
   function relate(source: string, input: RelationInput, provenance: readonly Provenance[], sourceContext?: Context) {
     const context = input.context ?? (sourceContext && Object.keys(sourceContext).length ? sourceContext : undefined)
-    const id = variantId(`${input.type}:${source}->${input.target}`, context)
+    const id = relationId(input.type, source, input.target, context)
     const existing = relations.get(id)
-    if (existing) existing.provenance = dedupe([...existing.provenance, ...provenance])
+    if (existing) {
+      if (existing.order !== input.order || existing.evidence !== (input.evidence ?? "declared")) {
+        diagnostics.push({ code: "DOCS_RELATION_CONFLICT", severity: "error", relation: id, entity: source,
+          message: `Contributions disagree about the order or evidence of ${id}.` })
+      } else existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
+    }
     else relations.set(id, { id, type: input.type, source, target: input.target, evidence: input.evidence ?? "declared",
       ...(context ? { context } : {}), ...(input.order === undefined ? {} : { order: input.order }), provenance: dedupe(provenance) })
   }
 
   // Files that extracted facts and examples come from: content generated from them is not translated by people.
-  const generated = new Set(documents.flatMap(document => (document.entities ?? [])
+  const generated = new Set([...documents.flatMap(document => document.entities ?? []), ...options.entities ?? []]
     .filter(entity => entity.type === "example" || entity.provenance.some(item => item.evidence === "extracted"))
-    .flatMap(entity => entity.provenance.map(item => item.source))))
+    .flatMap(entity => entity.provenance.map(item => item.source)))
   /**
    * Revision of what people wrote in an edition: title, description and every artifact not generated from code. Keyed
    * by section, so moving a section (which translated editions inherit from the shared template) is not a change.
@@ -217,7 +262,12 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     for (const entity of document.entities ?? []) add(entity, document.key)
   }
 
+  for (const entity of options.entities ?? []) add(entity, entity.provenance[0]?.source ?? entity.id)
+
   for (const relation of relations.values()) {
+    const { provenance, ...fact } = relation
+    relation.factRevision = options.digest(canonicalJson(fact))
+    relation.provenanceRevision = evidenceRevision(provenance)
     if (!entities.has(relation.target)) diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error",
       relation: relation.id, entity: relation.source, source: relation.provenance[0]?.source,
       message: `${relation.source} ${relation.type} ${relation.target}, which no source defines.` })
@@ -258,8 +308,8 @@ export function encodeSemanticShards(index: SemanticIndex, options: { digest: (t
   })
   for (const entity of index.entities) {
     const target = shard(shardKey(entity.id))
-    target.entities.push({ id: entity.id, type: entity.type, variants: entity.variants.map(variant => ({
-      context: variant.context, revision: variant.revision, data: variant.data, provenance: refs(target, variant.provenance) })) })
+    target.entities.push({ id: entity.id, type: entity.type, variants: entity.variants.map(({ variantId: _id, provenance, ...variant }) => ({
+      ...variant, provenance: refs(target, provenance) })) })
   }
   for (const { id: _id, provenance, ...relation } of index.relations) {
     for (const subject of new Set([shardKey(relation.source), shardKey(relation.target)])) {
@@ -269,7 +319,7 @@ export function encodeSemanticShards(index: SemanticIndex, options: { digest: (t
   }
   const files: { path: string; text: string }[] = []
   const pointer: SemanticPointer = { schemaVersion: 2, revision: "", entities: index.entities.length,
-    relations: index.relations.length, shards: {} }
+    relations: index.relations.length, shards: Object.create(null) }
   for (const [subject, value] of [...shards].sort(([left], [right]) => sort(left, right))) {
     const text = canonicalJson(value)
     const path = `${directory}/${options.digest(subject).slice(0, 20)}.json`

@@ -4,7 +4,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { Collection, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { Collection, EntityInput, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
@@ -56,6 +56,7 @@ export function registerCollection<Data>(collection: Collection<Data>) {
   }
 }
 type ProjectDefinition = {
+  entities?: readonly EntityInput[]
   collections: (read: ReadSource) => Record<string, {
     id: string; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]

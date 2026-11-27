@@ -104,9 +104,9 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.ok(byFile.documents[0]!.sections.length > 1, "file attribution marks every section built from the file")
 
     const changed = await check(fixture, { changed: true })
-    // The new prop, then three document rules on each of the two Disclosure editions it reaches.
-    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 7],
-      "only the new prop and the two Disclosure editions it reaches; the component, other props and Callout are skipped")
+    // The added prop changes the component relation and the file revision of the other Disclosure facts.
+    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 12],
+      "checks include changed facts, relation endpoints, updated evidence and both Disclosure editions")
     await writeFile(component, (await readFile(component, "utf8")).replace("  /** Called when the disclosure opens or closes. */\n", ""))
     const failing = await check(fixture, { changed: true })
     assert.equal(failing.status, "fail")

@@ -1,3 +1,4 @@
+import type { Inline, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import remarkParse from "remark-parse"
 import remarkGfm from "remark-gfm"
@@ -479,4 +480,44 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     losses,
     ...(links.length ? { links } : {}),
   }
+}
+
+/** Markdown is authoritative. Offsets refer to UTF-16 positions in this exact source string. */
+export function parseContentMarkdown(source: string) {
+  const tree = parser.parse(source)
+  const ranges: { start: number; end: number }[] = []
+  const blocks = tree.children.map((node): LiteralBlock => {
+    const start = node.position!.start.offset!
+    const end = node.position!.end.offset!
+    ranges.push({ start, end })
+    if (node.type === "paragraph" || node.type === "heading") {
+      const children = portableInlines(node.children)
+      if (children) return node.type === "heading" ? { type: "heading", depth: node.depth, children } : { type: "paragraph", children }
+    }
+    return { type: "markdown", value: source.slice(start, end) }
+  })
+  return { source, ranges, content: { schemaVersion: 1 as const, blocks } }
+}
+
+type MarkdownInline = Extract<Node, { type: "paragraph" }>["children"][number]
+function portableInlines(nodes: MarkdownInline[]): Inline[] | undefined {
+  const result: Inline[] = []
+  for (const node of nodes) {
+    if (node.type === "text" || node.type === "inlineCode") result.push({ type: node.type === "text" ? "text" : "code", value: node.value })
+    else if (node.type === "strong" || node.type === "emphasis") {
+      const children = portableInlines(node.children)
+      if (!children) return
+      result.push({ type: node.type, children })
+    } else return
+  }
+  return result
+}
+
+export function stringifyContentBlock(block: LiteralBlock) {
+  if (block.type === "markdown") return block.value
+  const toInline = (node: Inline): MarkdownInline => {
+    if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
+    return { type: node.type, children: node.children.map(toInline) }
+  }
+  return parser.stringify({ type: "root", children: [{ ...block, children: block.children.map(toInline) }] }).trimEnd()
 }

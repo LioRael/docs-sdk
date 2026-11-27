@@ -1,6 +1,8 @@
 import type { Document, Identity, ProjectionLoss, Provenance } from "./model.js"
 import type { SourceRole } from "./impact.js"
-import { shardKey, variantId, type Context, type EntityVariant, type Relation, type RelationType, type SemanticEntity,
+import { DocsError } from "./model.js"
+export type { Resolution } from "./semantic.js"
+import { resolveContext, type Resolution, canonicalJson, relationId, shardKey, variantId, type Context, type EntityVariant, type Relation, type RelationType, type SemanticEntity,
   type SemanticIndex, type SemanticPointer, type SemanticShard } from "./semantic.js"
 
 export interface Manifest {
@@ -44,25 +46,6 @@ export interface Manifest {
 export function documentKey(identity: Identity) {
   return JSON.stringify([identity.scope, identity.id, Object.entries(identity.dimensions ?? {})
     .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)])
-}
-
-/**
- * Exact means every dimension the variant declares equals the request. Extra requested dimensions are ignored, so a
- * locale-independent entity resolves under any locale. No partial match is ever returned as a fallback.
- */
-export type Resolution<Value> =
-  | { status: "exact"; value: Value }
-  | { status: "not-found" }
-  | { status: "unsupported-context"; available: Context[] }
-  | { status: "ambiguous"; candidates: Context[] }
-
-function matchContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
-  if (!variants.length) return { status: "not-found" }
-  const matches = variants.filter(variant => Object.entries(variant.context).every(([key, value]) => request[key] === value))
-  if (!matches.length) return { status: "unsupported-context", available: variants.map(variant => variant.context) }
-  const size = Math.max(...matches.map(variant => Object.keys(variant.context).length))
-  const best = matches.filter(variant => Object.keys(variant.context).length === size)
-  return best.length === 1 ? { status: "exact", value: best[0]! } : { status: "ambiguous", candidates: best.map(item => item.context) }
 }
 
 export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>) {
@@ -150,7 +133,7 @@ function createStore() {
     }
   }
   const resolve = (id: string, context: Context = {}): Resolution<EntityVariant> =>
-    matchContext(entities.get(id)?.variants ?? [], context)
+    resolveContext(entities.get(id)?.variants ?? [], context)
   function relationsOf(id: string, options: RelationQuery = {}) {
     const list = options.direction === "in" ? incoming.get(id) ?? [] : outgoing.get(id) ?? []
     return list.filter(relation => (!options.type || relation.type === options.type) && applies(relation, options.context))
@@ -201,13 +184,15 @@ export function createSemanticReader(index: SemanticIndex) {
 
 /** Expand a serialized shard into entities and relations, restoring the IDs and provenance it stores compactly. */
 export function decodeSemanticShard(shard: SemanticShard): Pick<SemanticIndex, "entities" | "relations"> {
-  const sources = (refs: readonly number[]) => refs.map(ref => shard.sources[ref]!)
+  const sources = (refs: readonly number[]) => refs.map(ref => {
+    if (!Number.isInteger(ref) || !shard.sources[ref]) throw new DocsError("DOCS_SHARD_INVALID", "Invalid provenance reference.")
+    return shard.sources[ref]!
+  })
   return {
     entities: shard.entities.map(entity => ({ id: entity.id, type: entity.type, variants: entity.variants.map(variant => ({
-      variantId: variantId(entity.id, variant.context), context: variant.context, revision: variant.revision,
-      data: variant.data, provenance: sources(variant.provenance) })) })),
+      variantId: variantId(entity.id, variant.context), ...variant, provenance: sources(variant.provenance) })) })),
     relations: shard.relations.map(({ provenance, ...relation }) => ({
-      id: variantId(`${relation.type}:${relation.source}->${relation.target}`, relation.context), ...relation,
+      id: relationId(relation.type, relation.source, relation.target, relation.context), ...relation,
       provenance: sources(provenance) })),
   }
 }
@@ -216,7 +201,10 @@ export function decodeSemanticShard(shard: SemanticShard): Pick<SemanticIndex, "
  * Read Runtime over a sharded build. It loads only the shards that hold the requested entities and, for trace, the
  * shards of the entities it reaches. Each shard holds a subject's entities and every relation touching them.
  */
-export function createSemanticLoader(pointer: SemanticPointer, readText: (path: string) => Promise<string>) {
+export function createSemanticLoader(pointer: SemanticPointer, readText: (path: string) => Promise<string>,
+  options: { digest?: (text: string) => string } = {}) {
+  if (pointer.schemaVersion !== 2 || options.digest && options.digest(canonicalJson(pointer.shards)) !== pointer.revision)
+    throw new DocsError("DOCS_SHARD_INVALID", "Invalid semantic pointer schema or revision.")
   const store = createStore()
   const loads = new Map<string, Promise<void>>()
   const load = (id: string) => loadSubject(shardKey(id))
@@ -224,7 +212,23 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     const shard = Object.hasOwn(pointer.shards, subject) ? pointer.shards[subject] : undefined
     if (!shard) return Promise.resolve()
     let pending = loads.get(subject)
-    if (!pending) loads.set(subject, pending = readText(shard.path).then(text => store.add(decodeSemanticShard(JSON.parse(text)))))
+    if (!pending) {
+      pending = (async () => {
+        if (/[:\\?#%]/.test(shard.path) || shard.path.split("/").some(part => !part || part === "." || part === ".."))
+          throw new DocsError("DOCS_SHARD_INVALID", `Invalid shard path for ${subject}.`)
+        const text = await readText(shard.path)
+        // Earlier CLI releases appended one LF after hashing the canonical JSON payload.
+        if (options.digest && options.digest(text) !== shard.revision
+          && !(text.endsWith("\n") && options.digest(text.slice(0, -1)) === shard.revision))
+          throw new DocsError("DOCS_SHARD_INVALID", `Shard revision differs for ${subject}.`)
+        const data: SemanticShard = JSON.parse(text)
+        if (data.schemaVersion !== 1 || data.subject !== subject || !data.entities.every(entity => shardKey(entity.id) === subject)
+          || !data.relations.every(edge => shardKey(edge.source) === subject || shardKey(edge.target) === subject))
+          throw new DocsError("DOCS_SHARD_INVALID", `Invalid semantic shard for ${subject}.`)
+        store.add(decodeSemanticShard(data))
+      })().catch(error => { loads.delete(subject); throw error })
+      loads.set(subject, pending)
+    }
     return pending
   }
   return {
