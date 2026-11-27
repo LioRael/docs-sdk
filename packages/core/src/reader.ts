@@ -68,11 +68,15 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     lookup,
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {
-      const path = pathname.endsWith("/") ? pathname : pathname + "/"
+      const prefix = manifest.basePath ?? ""
+      if (prefix && pathname === prefix) return { status: "redirect" as const, to: prefix + "/" }
+      if (!pathname.startsWith(prefix + "/")) return { status: "not-found" as const }
+      const local = pathname.slice(prefix.length)
+      const path = local.endsWith("/") ? local : local + "/"
       const document = routes.get(path)
-      if (document) return pathname === path ? { status: "document" as const, document } : { status: "redirect" as const, to: path }
+      if (document) return local === path ? { status: "document" as const, document } : { status: "redirect" as const, to: prefix + path }
       const to = redirects.get(path)
-      return to === undefined ? { status: "not-found" as const } : { status: "redirect" as const, to }
+      return to === undefined ? { status: "not-found" as const } : { status: "redirect" as const, to: prefix + to }
     },
     resolveCompatible(identity: Identity) {
       return resolveDocumentContext(editions.get(JSON.stringify([identity.scope, identity.id])) ?? [], identity.dimensions ?? {})
