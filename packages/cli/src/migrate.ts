@@ -179,7 +179,7 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
     const body = texts.get(page.file)!.split("\n").slice(page.bodyLine - 1).join("\n")
     for (const { url, line, image } of markdownLinks(body, { mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
-      if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(url)) continue
+      if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue
       if (image) {
         // Fumadocs serves images from the Next.js app's public/ folder; Docs SDK serves them from this project's public/.
         const [path] = url.split(/[?#]/) as [string]
@@ -190,10 +190,11 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
             message: `Image ${url} is relative to the page. Move it into public/ and link it by its site path, such as /images/${posix.basename(path)}.` })
         continue
       }
-      const [path] = url.split(/[?#]/) as [string]
-      const target = path.startsWith("/") ? path.replace(/\/$/, "") : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
+      const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
+      const target = !path ? page.oldUrl : path.startsWith("/") ? path.replace(/\/$/, "")
+        : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
       const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))
-      const to = found && posix.relative(posix.dirname(page.file), found.file)
+      const to = found && posix.relative(posix.dirname(page.file), found.file) + suffix
       diagnostics.push(found && to
         ? { code: "MIGRATE_LINK", severity: "warning", source: page.file, line: index + 1,
           message: `Link ${url} should point to the source file: ${to}.`, fix: { line: index + 1, from: url, to } }
