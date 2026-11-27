@@ -25,7 +25,8 @@ const html = unified()
     return title ? { type: "element", tagName: "figure", properties: {}, children: [
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
-  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption"] })
+  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary"],
+    attributes: { ...defaultSchema.attributes, details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -274,18 +275,20 @@ function projectMdx(node: Node, source: string, section?: string): Node {
   }
   const list = supportedList(element)
   if (list) {
-    // Cards become a list of links with their descriptions; Accordions a list of labelled panels with all content.
+    const disclosure = list.item === "Accordion"
+    const group = disclosure && attributes(element)?.type === "single" ? "docs-disclosure-" + node.position!.start.offset : undefined
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, list.item)!).map(item => {
       const values = attributes(item)!
       const title = { type: "text", value: values.title! }
       const head = list.item === "Card" && values.href ? { type: "link", url: values.href, children: [title] } : { type: "strong", children: [title] }
-      const label = { type: "paragraph", children: [head, ...values.description ? [{ type: "text", value: ` — ${values.description}` }] : []] } as unknown as Node
+      const label = { type: "paragraph", ...(disclosure && { data: { hName: "summary" } }), children: [head, ...values.description ? [{ type: "text", value: ` — ${values.description}` }] : []] } as unknown as Node
       const content = item.type === "mdxJsxTextElement"
         ? (item.children as Node[] ?? []).length ? [{ type: "paragraph", children: item.children } as unknown as Node] : []
         : (item.children as Node[]).map(inner => projectMdx(inner, source, section))
-      return { type: "listItem", spread: content.length > 0, children: [label, ...content] }
+      return { type: "listItem", spread: content.length > 0, children: [label, ...content],
+        ...(disclosure && { data: { hName: "details", ...(group && { hProperties: { name: group } }) } }) }
     })
-    const projected = { type: "list", ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
+    const projected = { type: "list", ...(disclosure && { data: { hName: "div" } }), ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
     assertProjectedTree(projected, source, section)
     return projected
   }

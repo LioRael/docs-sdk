@@ -54,3 +54,13 @@ export const redirects = [
 Link checks use the published route table. A link may point at a same-page heading, a section, an edition alias, a declared redirect, the home page or a generated Markdown file. Encoded fragments such as `#d%C3%A9ployer` resolve to the corresponding Unicode heading.
 
 When sharing a Core compiler cache with a custom link resolver, pass `linkRevision` in the compiler options. Change it when any input to the resolver changes. If the resolver reads mutable state without a revision, Core recomputes its links.
+
+## Collapsible answers
+
+* **How do I keep only one answer open?**
+
+  Set the group type to `single`. Opening a second answer closes the first.
+
+* **What will a Markdown reader see?**
+
+  The Markdown edition contains every question and answer in reading order.

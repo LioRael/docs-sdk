@@ -777,3 +777,11 @@ tr:last-child td {
   background: none;
   cursor: pointer;
 }
+
+.prose details > summary {
+  cursor: pointer;
+  padding-block: .65rem;
+}
+.prose details + details {
+  border-block-start: 1px solid var(--line);
+}
