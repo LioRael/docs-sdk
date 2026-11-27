@@ -98,3 +98,20 @@ For a project-managed lock, declare a named source in `docs.sources.json`.
 Run `docs sources sync museum` to populate the cache and write `museum.git-lock.json` in the project root. Commit that file alongside the declaration. Run `docs sources restore museum` in CI to rebuild the cache at `.docs-sdk/git` from the recorded commit. Restore works when the configured ref points to a newer commit.
 
 To publish the restored Markdown as pages, add `"mount": { "scope": "handbook", "dimensions": { "locale": "en" } }` to the named source. The Site captures Markdown, MDX and folder metadata from the verified cache. Relative page links resolve inside the mounted tree. The manifest retains each page's upstream commit and path. Mounted pages omit the local edit link and a mount that collides with a local page fails before publication.
+
+## Serve a published subset
+
+Give a portal or export job a pinned release and the document IDs its host has authorized. The view lists and reads only those documents. Publishing a newer draft or rolling back the live pointer leaves the captured view stable.
+
+```ts
+import { createPublishedView } from "@docs-sdk-dev/core/edit"
+
+const release = await store.release()
+if (release) {
+  const manual = createPublishedView(store, release, authorizedDocumentIds)
+  const contents = await manual.exportDocuments()
+  const contentRevision = manual.revision(digest)
+}
+```
+
+The content revision changes with visible document identities and revisions. A host serving personalized HTML must also account for its authorization policy, renderer and response headers in its cache.
