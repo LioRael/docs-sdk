@@ -38,6 +38,25 @@ Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
 
 Input: none.
 
+### docs.history (MCP `docs_history`)
+
+List locally recorded static publications and the active revision.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input: none.
+
+### docs.rollback (MCP `docs_rollback`)
+
+Verify and activate a stored static publication with an expected-current revision.
+
+Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
+
+Input:
+
+- `revision` (string, required)
+- `expectedCurrent` (string, required)
+
 ### docs.verify (MCP `docs_verify`)
 
 Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.

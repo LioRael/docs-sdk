@@ -2,6 +2,7 @@ import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSemanticIndex, DocsError, removedRoutes, resolveRedirects, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { publicationRecord } from "./publications.js"
 import { capture, digest, loadProject, project } from "./project.js"
 
 /**
@@ -47,9 +48,9 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     unchecked = Object.entries(manifest.snapshot.roles).filter(([, role]) => role === "projection").map(([path]) => path)
     baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
   } else {
-    const local = await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")
+    const local = await publicationRecord(root, manifest.buildRevision) ?? await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")
       .then(text => JSON.parse(text) as { revision: string; buildRevision: string; files: Record<string, string> }, () => null)
-    if (!local || local.revision !== manifest.snapshot.revision)
+    if (!local || local.buildRevision !== manifest.buildRevision || local.revision !== manifest.snapshot.revision)
       throw new DocsError("DOCS_SNAPSHOT_MISSING", "No local record of the published build's inputs. Run docs build here, or pass against.")
     for (const [path, file] of current.files) {
       const before = local.files[path]

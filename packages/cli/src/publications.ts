@@ -1,0 +1,91 @@
+import { randomUUID } from "node:crypto"
+import { lstat, mkdir, open, readFile, readdir, readlink, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { DocsError } from "@docs-sdk-dev/core"
+import { verifyArtifacts } from "./artifacts.js"
+
+export interface PublicationRecord {
+  schemaVersion: 1
+  revision: string
+  buildRevision: string
+  inventoryRevision: string
+  files: Record<string, string>
+}
+const hash = /^[0-9a-f]{64}$/
+const records = (root: string) => join(root, ".docs-sdk/publications")
+const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT"
+
+export async function publicationRecord(root: string, revision: string): Promise<PublicationRecord | undefined> {
+  if (!hash.test(revision)) return undefined
+  const raw = await readFile(join(records(root), revision + ".json"), "utf8").catch(error => {
+    if (!missing(error)) throw error
+  })
+  if (raw === undefined) return undefined
+  const record = JSON.parse(raw)
+  if (record?.schemaVersion !== 1 || record.buildRevision !== revision || !hash.test(record.inventoryRevision) || !hash.test(record.revision)
+    || !record.files || typeof record.files !== "object" || Array.isArray(record.files))
+    throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid local publication record.", { source: revision })
+  return record
+}
+
+async function active(root: string) {
+  const link = await readlink(join(root, "dist/site")).catch(error => { if (!missing(error)) throw error })
+  if (link === undefined) return null
+  const revision = /^revisions\/([0-9a-f]{64})$/.exec(link)?.[1]
+  if (!revision) throw new DocsError("DOCS_PUBLICATION_INVALID", "Expected a local revision pointer at dist/site.")
+  return revision
+}
+
+export async function publicationHistory(root: string) {
+  const names = await readdir(records(root)).catch(error => { if (!missing(error)) throw error; return [] })
+  const revisions = names.filter(name => /^[0-9a-f]{64}\.json$/.test(name)).map(name => name.slice(0, -5)).sort()
+  return { active: await active(root), revisions }
+}
+
+export async function withPublicationLock<T>(root: string, run: () => Promise<T>) {
+  await mkdir(records(root), { recursive: true })
+  const path = join(root, ".docs-sdk/publication.lock")
+  const handle = await open(path, "wx").catch(error => {
+    if (error.code === "EEXIST") throw new DocsError("DOCS_WRITE_CONFLICT", "Another writer holds the publication lock.")
+    throw error
+  })
+  try { return await run() } finally { await handle.close(); await rm(path, { force: true }) }
+}
+
+async function replaceFile(path: string, contents: string) {
+  const temporary = path + "-" + randomUUID()
+  try { await writeFile(temporary, contents, { flag: "wx" }); await rename(temporary, path) }
+  finally { await rm(temporary, { force: true }) }
+}
+
+/** Called under the publication lock. The revision-specific baseline exists before the pointer becomes visible. */
+export async function activatePublication(root: string, record: PublicationRecord) {
+  const text = JSON.stringify(record) + "\n"
+  await replaceFile(join(records(root), record.buildRevision + ".json"), text)
+  const next = join(root, "dist", ".site-" + randomUUID())
+  try {
+    await symlink("revisions/" + record.buildRevision, next, "dir")
+    await rename(next, join(root, "dist/site"))
+  } finally { await rm(next, { force: true }) }
+  await replaceFile(join(root, ".docs-sdk/snapshot.json"), text)
+}
+
+export async function verifyLocalPublication(directory: string, expectedInventory: string) {
+  if (!(await lstat(directory)).isDirectory())
+    throw new DocsError("DOCS_PUBLICATION_INVALID", "Expected a regular revision directory.")
+  return verifyArtifacts(directory, expectedInventory)
+}
+
+export async function rollbackPublication(root: string, input: { revision: string; expectedCurrent: string }) {
+  return withPublicationLock(root, async () => {
+    const current = await active(root)
+    if (current !== input.expectedCurrent && current !== input.revision)
+      throw new DocsError("DOCS_WRITE_CONFLICT", "The active publication changed. Read the publication history before retrying.")
+    const record = await publicationRecord(root, input.revision)
+    if (!record) throw new DocsError("DOCS_PUBLICATION_MISSING", "No local publication record for the requested revision.")
+    const checked = await verifyLocalPublication(join(root, "dist/revisions", record.buildRevision), record.inventoryRevision)
+    if (checked.inventory.buildRevision !== record.buildRevision) throw new DocsError("DOCS_PUBLICATION_INVALID", "The verified inventory names another revision.")
+    await activatePublication(root, record)
+    return { buildRevision: record.buildRevision, inventoryRevision: record.inventoryRevision, alreadyCurrent: current === input.revision }
+  })
+}
