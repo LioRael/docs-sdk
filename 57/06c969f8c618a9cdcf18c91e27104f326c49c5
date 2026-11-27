@@ -1,0 +1,23 @@
+packages/core/src/search.ts
+  s_34df4e8eda88a6::t_d2ea5534ec99d4 143,314-315
+.changeset/index-constructor-term.md
+  s_34df4e8eda88a6::t_e5dcc71052f850 1-5
+tests/search.test.ts
+  s_34df4e8eda88a6::t_241771263c3864 4,202-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5706c969f8c618a9cdcf18c91e27104f326c49c5",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
