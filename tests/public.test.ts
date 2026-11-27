@@ -113,9 +113,9 @@ test("public/ is copied byte for byte, checked against generated output, and att
     await writeFile(settings, original)
     const authoring = resolve(root, "content/pages/guide/authoring.mdx")
     const authored = await readFile(authoring, "utf8")
-    await writeFile(authoring, authored + "\n### Déployer\n\n[Heading](#d%C3%A9ployer) · [Redirect](/guide/start/) · [Home](/) · [Source](/content/guide/authoring/index.md)\n")
+    await writeFile(authoring, authored + "\n### Déployer\n\n[Heading](#d%C3%A9ployer) · [Edition](?edition=v2#d%C3%A9ployer) · [Redirect](/guide/start/) · [Home](/) · [Source](/content/guide/authoring/index.md)\n")
     assert.equal((await validate()).status, "ok", "compilation accepts the same anchors, redirects, home and Markdown files as publication")
-    for (const [link, message] of [["/guide/nope/", /Unresolved documentation link \/guide\/nope\//], ["./missing.md", /No published route for \.\/missing\.md/]] as const) {
+    for (const [link, message] of [["?edition=v2#no-such-anchor", /Unresolved documentation link/], ["/guide/nope/", /Unresolved documentation link \/guide\/nope\//], ["./missing.md", /No published route for \.\/missing\.md/]] as const) {
       await writeFile(authoring, `${authored}\nSee [it](${link}).\n`)
       const [diagnostic] = (await validate()).diagnostics
       assert.deepEqual([diagnostic?.code, diagnostic?.source, diagnostic?.line], ["DOCS_REFERENCE_UNKNOWN", "content/pages/guide/authoring.mdx",
