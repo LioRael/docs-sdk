@@ -1,0 +1,21 @@
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_26992f8654158c 497,502,528-531
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_3f3e5e48745c27 436-437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f2eda927007141d1a9bcb0141337a81ec7da4c4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
