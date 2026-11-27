@@ -5,7 +5,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ProviderCache, ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
@@ -127,7 +127,7 @@ export function projectRedirects(documents: readonly Document[], declared: reado
  * recent namespaces stay registered so a load still in flight keeps its loader.
  */
 const loaders = new Map<string, NamespacedUnregister>()
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCache): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
   if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
@@ -141,12 +141,16 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   const definition: ProjectDefinition = await loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
   if (!definition.providers?.length) return definition
+  // Project modules may change during docs dev without a manual provider version bump.
+  const reuse = providerCache && { cache: providerCache, hostRevision: digest(JSON.stringify([root, ...[...snapshot.files]
+    .filter(([path]) => /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(?:-lock)?\.json|bun\.lock|tsconfig[^/]*\.json)$/.test(path))
+    .map(([path, file]) => [path, file.revision])])) }
   const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
     return input
-  }, digest)
+  }, digest, reuse)
   for (const receipt of receipts) {
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })

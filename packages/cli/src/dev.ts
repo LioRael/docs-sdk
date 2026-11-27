@@ -2,7 +2,7 @@ import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
-import { createProjectionCache, DocsError } from "@docs-sdk-dev/core"
+import { createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "./operations.js"
 
 /**
@@ -69,11 +69,12 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   let running: Promise<void> | undefined
   let queued = false
   const projections = createProjectionCache()
+  const providers: ProviderCache = new Map()
   async function build() {
     const start = performance.now()
     try {
       const before = projections.stats()
-      const result = await buildSite(root, projections)
+      const result = await buildSite(root, projections, providers)
       const after = projections.stats()
       const ms = Math.round(performance.now() - start)
       log(`Built ${result.documents} pages in ${ms} ms${result.webCache === "hit" ? " (cached Web build)" : ""}.`)

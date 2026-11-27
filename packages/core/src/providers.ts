@@ -18,8 +18,12 @@ export interface ContentProvider {
   id: string
   /** Identifies the provider implementation and its configuration. */
   revision: string
+  /** Complete required source set. Output must depend only on these bytes and the implementation/configuration revision. */
+  inputs?: readonly string[]
   collect(read: ReadSource): ProviderOutput | Promise<ProviderOutput>
 }
+/** Host-owned, in-memory cache. Holds at most one output per provider ID. */
+export type ProviderCache = Map<string, { key: string; output: ProviderOutput }>
 export interface ProviderReceipt {
   id: string
   revision: string
@@ -29,7 +33,7 @@ export interface ProviderReceipt {
 }
 
 /** Run page-independent providers against one host source reader. Each source is captured once in this run. */
-export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string) {
+export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string, reuse?: { cache: ProviderCache; hostRevision?: string }) {
   const sources = new Map<string, ReturnType<ReadSource>>()
   const ids = new Set<string>()
   const entities: EntityInput[] = []
@@ -40,13 +44,23 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       throw new DocsError("DOCS_PROVIDER_INVALID", "Providers need a distinct ID and a revision.", { source: provider.id })
     ids.add(provider.id)
     const inputs = new Map<string, string>()
-    const result = await provider.collect(async source => {
+    const declared = provider.inputs && new Set(provider.inputs)
+    if (declared && (declared.size !== provider.inputs!.length || [...declared].some(path => !path)))
+      throw new DocsError("DOCS_PROVIDER_INPUT", "Expected distinct nonempty input paths.", { source: provider.id })
+    const readInput: ReadSource = async source => {
+      if (declared && !declared.has(source)) throw new DocsError("DOCS_PROVIDER_INPUT", `Undeclared input for ${provider.id}.`, { source })
       let captured = sources.get(source)
       if (!captured) sources.set(source, captured = read(source))
       const file = await captured
       inputs.set(source, file.revision)
       return { get text() { return file.text }, revision: file.revision, ...(file.bytes && { bytes: () => new Uint8Array(file.bytes!()) }) }
-    })
+    }
+    if (declared) await Promise.all([...declared].map(readInput))
+    const ordered = [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! }))
+    const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered]) : undefined
+    const existing = key ? reuse?.cache.get(provider.id) : undefined
+    const reused = existing && existing.key === key
+    const result = reused ? structuredClone(existing.output) : await provider.collect(readInput)
     for (const entity of result.entities) entities.push(entity)
     const emitted = (result.assets ?? []).map(asset => {
       if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative asset path and bytes.", { source: provider.id })
@@ -55,7 +69,8 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       assets.set(asset.path, bytes)
       return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
-    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
+    if (key && !reused) reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
+    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
       diagnostics: result.diagnostics ?? [] })
   }
   return { entities, receipts, assets }

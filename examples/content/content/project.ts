@@ -4,7 +4,9 @@ import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 import { document, extensions, helpContributions, helpReader } from "../src/help.js"
 
 // Run the default Site against this example with docs build --root examples/content.
-export const providers: ContentProvider[] = [{ id: "help", revision: "1", async collect(read) {
+export const providers: ContentProvider[] = [{ id: "help", revision: "2",
+  inputs: ["content/sources/sessions.openapi.json", "content/sources/auth/en.md", "content/sources/auth/zh.md", "content/sources/help.json"],
+  async collect(read) {
   const spec = await read("content/sources/sessions.openapi.json")
   return { entities: await helpContributions(undefined, read),
     assets: [{ path: "downloads/sessions.openapi.json", bytes: new TextEncoder().encode(spec.text) }] }
