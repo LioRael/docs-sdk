@@ -117,3 +117,18 @@ test("audience views pin the reviewed release and scope exports, reads and cache
   const corrupt = createPublishedView({ readPublished: () => revised }, { revision: first.revision, documents: { guide: guide.revision } }, ["guide"])
   await assert.rejects(corrupt.exportDocuments(), { code: "DOCS_STORE_INTEGRITY" })
 })
+
+test("reviewed Markdown block replacement preserves other source and rejects parser boundary changes", async () => {
+  const db = store()
+  const source = "# Guide 🔑\r\n\r\nUse **the key**.\r\n\r\nKeep  the surrounding text.\r\n"
+  const expected = "Use **the key**."
+  const editor = createEditSession(await db.commit("guide", null, { format: "markdown", source }), db)
+  const edit = { type: "markdown.block" as const, start: source.indexOf(expected), expected, replacement: "Read the *token*." }
+  for (const replacement of ["First.\n\nSecond.", "\x60\x60\x60ts", ""]) {
+    assert.throws(() => editor.apply([{ ...edit, replacement }]), { code: "DOCS_EDIT_INVALID" })
+    assert.deepEqual(editor.preview(), { format: "markdown", source })
+  }
+  editor.apply([edit])
+  assert.throws(() => editor.apply([edit]), { code: "DOCS_EDIT_INVALID" })
+  assert.deepEqual((await editor.commit()).value, { format: "markdown", source: source.replace(expected, edit.replacement) })
+})
