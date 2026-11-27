@@ -1,7 +1,6 @@
 import type { Inline, LiteralBlock } from "./content.js"
 import { unified } from "unified"
-import remarkParse from "remark-parse"
-import remarkGfm from "remark-gfm"
+import { markdownParser } from "./markdown-parser.js"
 import remarkMdx from "remark-mdx"
 import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
@@ -9,8 +8,8 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError } from "./model.js"
 
-const parser = unified().use(remarkParse).use(remarkGfm).use(remarkStringify)
-const mdx = unified().use(remarkParse).use(remarkGfm).use(remarkMdx)
+const parser = markdownParser().use(remarkStringify)
+const mdx = markdownParser().use(remarkMdx)
 /** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
 export function codeTitle(meta: string | null | undefined) {
   const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
