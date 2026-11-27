@@ -10,7 +10,7 @@ export interface MigrationDiagnostic {
   line?: number
   message: string
   /** A mechanical fix the apply step makes: replace a link target on this line. */
-  fix?: { line: number; from: string; to: string }
+  fix?: { line: number; from: string; to: string; range?: { start: number; end: number } }
 }
 export interface MigratedPage {
   scope: string
@@ -176,8 +176,10 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
   // Fumadocs links omit extensions and may be relative to the page URL; Docs SDK links name the source file.
   const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
   for (const page of pages) {
-    const body = texts.get(page.file)!.split("\n").slice(page.bodyLine - 1).join("\n")
-    for (const { url, line, image } of markdownLinks(body, { mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
+    const original = texts.get(page.file)!
+    const body = original.split("\n").slice(page.bodyLine - 1).join("\n")
+    const offset = original.length - body.length
+    for (const { url, line, image, range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue
       if (image) {
@@ -195,9 +197,13 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
         : posix.normalize(posix.join(page.oldUrl, page.oldUrl.endsWith("/") ? "" : "..", path)).replace(/\/$/, "")
       const found = byUrl.get(target) ?? byUrl.get(target.replace(/\/index$/, ""))
       const to = found && posix.relative(posix.dirname(page.file), found.file) + suffix
-      diagnostics.push(found && to
+      if (found && !range) {
+        diagnostics.push({ code: "MIGRATE_LINK_RANGE", severity: "error", source: page.file, line: index + 1, message: `Cannot locate the destination of link ${url} in its source.` })
+        continue
+      }
+      diagnostics.push(found && to && range
         ? { code: "MIGRATE_LINK", severity: "warning", source: page.file, line: index + 1,
-          message: `Link ${url} should point to the source file: ${to}.`, fix: { line: index + 1, from: url, to } }
+          message: `Link ${url} should point to the source file: ${to}.`, fix: { line: index + 1, from: url, to, range: { start: offset + range.start, end: offset + range.end } } }
         : { code: "MIGRATE_LINK_UNKNOWN", severity: "error", source: page.file, line: index + 1, message: `Link ${url} matches no migrated page.` })
     }
   }
@@ -275,17 +281,14 @@ async function prepareMigration(root: string, options: MigrationOptions) {
     order.set(folder, names)
   }
   for (const page of ready) {
-    const lines = texts.get(page.file)!.split("\n")
-    // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target:
-    // an inline link, a link definition, or a Card's href.
-    for (const fix of fixes(page.file)) {
-      const line = lines[fix.line - 1]!
-      const to = retarget(page, fix.to)
-      const forms = [[`](${fix.from}`, `](${to}`], [`]: ${fix.from}`, `]: ${to}`],
-        [`href="${fix.from}"`, `href="${to}"`], [`href='${fix.from}'`, `href='${to}'`]] as const
-      const form = forms.find(([from]) => line.includes(from))
-      lines[fix.line - 1] = line === fix.from ? fix.to : form ? line.replace(form[0], form[1]) : line
+    let source = texts.get(page.file)!
+    const edits = fixes(page.file)
+    for (const fix of edits.filter(fix => fix.range).sort((a, b) => b.range!.start - a.range!.start)) {
+      const { start, end } = fix.range!
+      source = source.slice(0, start) + retarget(page, fix.to) + source.slice(end)
     }
+    const lines = source.split("\n")
+    for (const fix of edits.filter(fix => !fix.range)) lines[fix.line - 1] = fix.to
     const head = ["---", `title: ${JSON.stringify(page.title)}`, ...page.description ? [`description: ${JSON.stringify(page.description)}`] : [], "---", ""]
     outputs.set(local(page), head.join("\n") + lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
     // Keep the Fumadocs order: each folder lists its pages and subfolders as they first appear.

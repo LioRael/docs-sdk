@@ -51,6 +51,7 @@
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",
+    "micromark": "4.0.3",
     "rehype-sanitize": "6.0.0",
     "rehype-stringify": "10.0.1",
     "remark-gfm": "4.0.1",
