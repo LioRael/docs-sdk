@@ -128,7 +128,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     await build({ ...common, plugins: [solid(), themePlugin(options.theme), modulesPlugin(modules)], build: {
       outDir: server, ssr: renderer, minify: false,
     } })
-    await build({ ...common, plugins: [solid(), examplesPlugin(examples), modulesPlugin(modules)], build: {
+    await build({ ...common, base: "./", plugins: [solid(), examplesPlugin(examples), modulesPlugin(modules)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (slot && cache) {

@@ -68,6 +68,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   }
 
   // Builds never overlap: a change during a build queues exactly one more.
+  let basePath = ""
   let running: Promise<void> | undefined
   let queued = false
   const search = createSearchRecordBuilder()
@@ -86,6 +87,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       const previousPages = assemblies.stats()
       const before = projections.stats()
       const result = await buildSite(root, projections, providers, assemblies, search.records)
+      basePath = result.basePath ?? ""
       const after = projections.stats()
       const ms = Math.round(performance.now() - start)
       log(`Built ${result.documents} pages in ${ms} ms${result.webCache === "hit" ? " (cached Web build)" : ""}.`)
@@ -164,13 +166,18 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     }
     // Serve the published revision; dist/site points at the newest one.
     const base = await realpath(site)
-    let path = decodeURIComponent(url.pathname)
+    if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
+      response.writeHead(302, { location: basePath + "/" + url.search })
+      return response.end()
+    }
+    if (basePath && !url.pathname.startsWith(basePath + "/")) return send404()
+    const path = decodeURIComponent(url.pathname.slice(basePath.length))
     let file = resolve(base, `.${path}`)
     if (file !== base && !file.startsWith(base + sep)) return send404()
     const info = await stat(file).catch(() => null)
     if (info?.isDirectory()) {
       if (!path.endsWith("/")) {
-        response.writeHead(308, { location: `${path}/${url.search}` })
+        response.writeHead(308, { location: `${url.pathname}/${url.search}` })
         return response.end()
       }
       file = join(file, "index.html")
