@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { createCompiler, discoverPages, DocsError, editionRoute, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { Collection, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
@@ -91,6 +91,8 @@ type ProjectDefinition = {
    * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.
    */
   dimensions?: readonly string[];
+  /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
+  editions?: EditionPolicy;
 }
 
 /** Check the `dimensions` export: distinct lowercase names. */
@@ -122,6 +124,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const registry = definition.collections(read)
   const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages, ...definition.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions)
+  editionPolicy(definition.editions)
   const authorRoutes = new Map(pages.map(page => [page.file,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, page.id, dimensions)]))
   const compiler = createCompiler(read, fragments, (source, url) => {

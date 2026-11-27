@@ -65,6 +65,8 @@ Every Markdown or MDX file under `content/pages` is a page, as in Lenso Docs: it
 
 A page with editions shows one switcher per dimension its editions differ in, in that order (`createNavigation(...).for(page).switchers`): each value links to the edition that changes only that dimension, a value without one is listed unlinked as "v1 (unavailable)", and an "All editions" list names every combination. Languages are named in their own language through `Intl.DisplayNames` ("Français"), and the labels follow the page's locale. Everything is plain links, without JavaScript.
 
+An `editions` export sets the publication policy, as Lenso Docs' `editions` does: `defaultVersion` and `defaultLocale` (editions with these values also answer at URLs without them, as redirects that never take a page's or a declared redirect's URL and stay out of the sitemap; `defaultEditionRedirects` in Core), `locales` (the language switcher offers each), `fallbackToDefaultLocale` (a missing translation links to the original in `defaultLocale`, labelled "Deutsch (in English)") and `entry` (default `index`: when a page is missing from a version the section publishes, the version switcher opens that version's entry page). Version switchers list the versions the page's section publishes. Mistakes fail with `DOCS_PROJECT_INVALID` and the field (`editionPolicy`).
+
 ## Page descriptions
 
 Pages and collection entries accept an optional `description`: one or two sentences for search results, link previews and the HTML `<meta name="description">`. It appears in the manifest entry and the document entity's data, and must be non-empty text when given. Migration carries Fumadocs `description` frontmatter into the generated pages.

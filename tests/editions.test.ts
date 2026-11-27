@@ -47,8 +47,30 @@ test("edition folders publish editions of one document at named URLs, in the pro
       "the language switcher keeps v2 and names languages in their own language")
     assert.match(french, /<summary>Toutes les éditions<\/summary>[^]*Version: v1 · Langue: English/)
 
-    // A project can put the language first.
+    // With a policy, default editions answer at shorter URLs, German falls back to English, and a page missing from
+    // v1 sends the version switcher to v1's home.
     const definition = resolve(root, "content/project.ts")
+    const original = await readFile(definition, "utf8")
+    await writeFile(definition, `${original}\nexport const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true }\n`)
+    await mkdir(resolve(root, "content/pages/tool/@version=v1/@locale=fr"), { recursive: true })
+    await writeFile(resolve(root, "content/pages/tool/@version=v1/@locale=fr/index.md"), "# Accueil v1\n\nLa version 1.\n")
+    const policy = await capture(root)
+    const policyProject = await loadProject(root, policy)
+    await publish(root, policy, await project(policy, policyProject).compile(),
+      { site: policyProject.site, redirects: policyProject.redirects, editions: policyProject.editions })
+    assert.match(await readFile(resolve(root, "dist/site/tool/install/index.html"), "utf8"), /url=\/tool\/version\/v2\/locale\/en\/install\//,
+      "the default edition answers at the short URL")
+    assert.match(await readFile(resolve(root, "dist/site/tool/locale/fr/install/index.html"), "utf8"), /url=\/tool\/version\/v2\/locale\/fr\/install\//)
+    const sitemap = await readFile(resolve(root, "dist/site/sitemap.xml"), "utf8")
+    assert.ok(sitemap.includes("/tool/version/v2/locale/en/install/") && !sitemap.includes("<loc>https://docs-sdk.dev/tool/install/</loc>"),
+      "short URLs stay out of the sitemap")
+    const configure = await readFile(resolve(root, "dist/site/tool/version/v2/locale/fr/configure/index.html"), "utf8")
+    assert.match(configure, /<a href="\/tool\/version\/v2\/locale\/en\/configure\/" class="edition-fallback" hreflang="en">Deutsch \(en English\)<\/a>/,
+      "German is offered and opens the English original")
+    assert.match(configure, /<a href="\/tool\/version\/v1\/locale\/fr\/index\/" class="edition-entry">v1<\/a>/, "no French v1 configure page: v1 opens v1's home")
+    await writeFile(definition, original)
+
+    // A project can put the language first.
     await writeFile(definition, `${await readFile(definition, "utf8")}\nexport const dimensions = ["locale", "version"]\n`)
     const reordered = await capture(root)
     const routes = (await project(reordered, await loadProject(root, reordered)).compile()).filter(document => document.identity.scope === "tool")

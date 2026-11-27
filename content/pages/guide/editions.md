@@ -17,4 +17,17 @@ Both are editions of `cli/install`, published at `/cli/version/v2/locale/en/inst
 
 A page with editions shows one switcher per dimension it varies in, such as Version and Language. Each value links to the edition that keeps the others: switching to French stays on v2. A value with no such edition is listed without a link, and All editions lists every combination. Languages are named in their own language, such as Français. The switchers are plain links and work without JavaScript.
 
+## Defaults and fallbacks
+
+An `editions` export in `content/project.ts` says how editions are published:
+
+```ts title="content/project.ts"
+export const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true }
+```
+
+- A default gets a shorter URL: `/cli/install/` opens the v2 English edition and `/cli/locale/fr/install/` the v2 French one. The full URL stays the canonical one, and short URLs stay out of the sitemap.
+- `locales` lists the languages the site offers, so the language switcher shows each of them on every page.
+- With `fallbackToDefaultLocale`, a language a page has not been translated into links to its original, and says so: "Deutsch (in English)".
+- The version switcher lists every version the section publishes. When a page is missing from one, that version's `index` page opens instead; `entry` names a different page.
+
 Each edition is a page of its own for readers, search and agents, and they share one document identity, so tools such as `docs trace` and the language alternates search engines read know they are the same page.

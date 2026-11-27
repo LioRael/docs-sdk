@@ -1,5 +1,5 @@
 import { renderToString, type JSX } from "@solidjs/web"
-import type { Document } from "@docs-sdk-dev/core"
+import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createNavigation, editSource, localeAlternates, pageOutline, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import { highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
@@ -47,13 +47,13 @@ const editionDimensions = (dimensions: Record<string, string>, order: readonly s
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string>; dimensions?: readonly string[] }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(Object.fromEntries(clientLabelKeys.map(key => [key, labels[key]])))
   let navigator = navigations.get(documents)
-  if (!navigator) navigations.set(documents, navigator = createNavigation(documents, { labels: site.titles, dimensions: site.dimensions }))
+  if (!navigator) navigations.set(documents, navigator = createNavigation(documents, { labels: site.titles, dimensions: site.dimensions, editions: site.editions }))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)
@@ -132,27 +132,29 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         <main id="main">
           {scope && <p class="scope">{scope}</p>}
           <h1>{document.title}</h1>
-          {navigation.editions.length > 0 && <div class="editions">
+          {(navigation.switchers.length > 0 || navigation.editions.length > 0) && <div class="editions">
             {navigation.switchers.map(switcher => {
               const name = dimensionName(switcher.dimension, labels)
               return <nav class="edition-dimension" aria-label={name}>
                 <span>{name}</span>
                 <ul>{switcher.choices.map(choice => {
                   const text = valueName(switcher.dimension, choice.value)
+                  // A missing translation that falls back says which language the link opens.
                   return <li>{choice.route
-                    ? <a aria-current={choice.current ? "page" : undefined} href={choice.route}
-                      hreflang={switcher.dimension === "locale" ? choice.value : undefined}>{text}</a>
+                    ? <a aria-current={choice.current ? "page" : undefined} href={choice.route} class={choice.via ? `edition-${choice.via}` : undefined}
+                      hreflang={switcher.dimension === "locale" ? choice.fallback ?? choice.value : undefined}>
+                      {choice.via === "fallback" ? fill(labels.editionFallback, { value: text, target: valueName("locale", choice.fallback!) }) : text}</a>
                     : <span class="edition-unavailable">{fill(labels.editionUnavailable, { value: text })}</span>}</li>
                 })}</ul>
               </nav>
             })}
-            <details class="edition-list">
+            {navigation.editions.length > 1 && <details class="edition-list">
               <summary>{labels.allEditions}</summary>
               <nav aria-label={labels.allEditions}><ul>{navigation.editions.map(edition =>
                 <li><a aria-current={edition.current ? "page" : undefined} href={edition.route} hreflang={edition.dimensions.locale}>
                   {editionDimensions(edition.dimensions, site.dimensions).map(([key, value]) => `${dimensionName(key, labels)}: ${valueName(key, value)}`).join(" · ")}
                 </a></li>)}</ul></nav>
-            </details>
+            </details>}
           </div>}
           {document.sections.map(section =>
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
