@@ -104,7 +104,7 @@ test("parameters, responses and request bodies follow references, here or in ano
   assert.deepEqual(operation!.parameters.map(parameter => [parameter.name, parameter.in, parameter.type, parameter.required, parameter.description]),
     [["region", "header", "string", true, ""], ["limit", "query", "integer", false, "At most this many."]])
   assert.deepEqual(operation!.requestBody, { required: true, contentType: "application/json", schema: "Part" })
-  assert.deepEqual(operation!.responses, [{ status: "404", description: "No such part.", schema: "Problem" }])
+  assert.deepEqual(operation!.responses, [{ status: "404", description: "No such part.", contentType: "application/json", schema: "Problem" }])
   assert.deepEqual(operation!.components.map(item => `${item.source}#${item.pointer}@${item.range.start}`), [
     "parts/api.yaml#/components/parameters/Region@20", "parts/common.yaml#/components/parameters/Limit@3",
     "parts/api.yaml#/components/requestBodies/NewPart@27", "parts/common.yaml#/components/responses/NotFound@10"])
@@ -387,4 +387,33 @@ test("path parameters are overridden by name and location after resolving refere
   // The duplicate object starts one line before its name field.
   const duplicateLine = files.get(name)!.split("\n").findLastIndex(line => line.trim() === '"name": "region",')
   await assert.rejects(extractOpenApi(read, name), { code: "DOCS_OPENAPI_INVALID", location: { source: name, line: duplicateLine } })
+})
+
+test("negotiated representations keep their schemas, examples and semantic dependencies", async () => {
+  const source = "negotiated/api.json"
+  const payload = (name: string, value: unknown) => ({ schema: { $ref: "#/components/schemas/" + name }, example: value })
+  files.set(source, JSON.stringify({ openapi: "3.1.1", info: { title: "Reports", version: "1" }, paths: { "/reports": { post: {
+    operationId: "createReport", requestBody: { required: true, content: {
+      "application/json": payload("Report", { name: "garden" }), "text/csv": payload("Csv", "name,garden"),
+    } }, responses: { "200": { description: "Available", content: {
+      "text/plain": payload("Summary", "Ready for download"), "application/json": payload("Report", { name: "ready" }),
+    } } },
+  } } }, components: { schemas: { Report: { type: "object", properties: { name: { type: "string" } } },
+    Csv: { type: "string" }, Summary: { type: "string" } } } }))
+  const spec = await extractOpenApi(read, source)
+  const operation = spec.operations[0]!
+  assert.equal(operation.requestBody!.schema, "Report")
+  assert.deepEqual(operation.requestBody!.alternatives, [{ contentType: "text/csv", schema: "Csv", examples: [{ name: "example", value: "name,garden" }] }])
+  assert.deepEqual(operation.responses[0]!.alternatives, [{ contentType: "application/json", schema: "Report", examples: [{ name: "example", value: { name: "ready" } }] }])
+  const facts = apiEntities(spec, operation, { scope: "reports" })
+  assert.deepEqual(facts.schemas, ["schema:reports/Report", "schema:reports/Csv", "schema:reports/Summary"])
+  assert.ok(facts.entities[0]!.relations?.every(edge => edge.type === "references"))
+  const collection = apiReference({ id: "api", scope: "reports", spec: source }, read)
+  const [page] = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "v" })
+  const request = page!.sections.find(section => section.id === "request")!.artifacts[0]!
+  assert.deepEqual(request.derivedFrom, ["api:reports/createReport", "schema:reports/Report", "schema:reports/Csv"])
+  assert.match(request.markdown, /`text\/csv`[\s\S]+name,garden/)
+  const response = page!.sections.find(section => section.id === "responses")!.artifacts[0]!
+  assert.match(response.markdown, /Example `200 text\/plain`:[\s\S]*Ready for download/)
+  assert.match(response.markdown, /Example `200 application\/json`:[\s\S]*"ready"/)
 })
