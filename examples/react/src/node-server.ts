@@ -4,7 +4,10 @@ import { createPortalHandler } from "./delivery.js"
 
 /** Bind mixed delivery to Node HTTP. Use the configured public origin when constructing redirects. */
 export function createPortalServer(origin: string, ...options: Parameters<typeof createPortalHandler>) {
-  const handle = createPortalHandler(...options)
+  return createFetchServer(origin, createPortalHandler(...options))
+}
+
+export function createFetchServer(origin: string, handle: (request: Request) => Promise<Response>) {
   return createServer(async (incoming, outgoing) => {
     try {
       const path = incoming.url ?? "/"
