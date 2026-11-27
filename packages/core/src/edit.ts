@@ -1,0 +1,121 @@
+import { isContentTree, type ContentBlock, type ContentTree } from "./content.js"
+import { DocsError } from "./model.js"
+import { canonicalJson } from "./semantic.js"
+
+export type AuthoredContent = { format: "markdown"; source: string } | { format: "blocks"; content: ContentTree }
+export interface ContentRevision { id: string; revision: string; value: AuthoredContent }
+export interface ContentStore {
+  read(id: string, revision?: string): Promise<ContentRevision | null>
+  /** null requires the document to be absent. Compare and replace as one operation. */
+  commit(id: string, expected: string | null, value: AuthoredContent): Promise<ContentRevision>
+}
+export type ContentPatch =
+  | { type: "source.replace"; start: number; end: number; expected: string; text: string }
+  | { type: "blocks.splice"; index: number; remove: number; insert: ContentBlock[] }
+  | { type: "blocks.move"; index: number; count: number; destination: number }
+
+function invalid(message: string): never { throw new DocsError("DOCS_EDIT_INVALID", message) }
+function offset(value: number, max: number) { return Number.isSafeInteger(value) && value >= 0 && value <= max }
+
+/** Pure patch against the current working value. Move destinations index the sequence after removal. */
+export function patchContent(value: AuthoredContent, patch: ContentPatch): AuthoredContent {
+  if (patch.type === "source.replace") {
+    if (value.format !== "markdown") return invalid("A source replacement requires Markdown.")
+    const { source } = value
+    if (!offset(patch.start, source.length) || !offset(patch.end, source.length) || patch.start > patch.end
+      || source.slice(patch.start, patch.end) !== patch.expected) return invalid("Source range or expected text differs.")
+    return { format: "markdown", source: source.slice(0, patch.start) + patch.text + source.slice(patch.end) }
+  }
+  if (value.format !== "blocks") return invalid("A block patch requires structured content.")
+  const blocks = structuredClone(value.content.blocks)
+  if (!offset(patch.index, blocks.length)) return invalid("Block index is outside the document.")
+  if (patch.type === "blocks.splice") {
+    if (!offset(patch.remove, blocks.length - patch.index)) return invalid("Removal exceeds document length.")
+    if (!isContentTree({ schemaVersion: 1, blocks: patch.insert })) return invalid("Invalid inserted blocks.")
+    blocks.splice(patch.index, patch.remove, ...structuredClone(patch.insert))
+  } else {
+    if (patch.type !== "blocks.move" || !offset(patch.count, blocks.length - patch.index)
+      || !offset(patch.destination, blocks.length - patch.count)) return invalid("Invalid block move.")
+    const moved = blocks.splice(patch.index, patch.count)
+    blocks.splice(patch.destination, 0, ...moved)
+  }
+  return { format: "blocks", content: { schemaVersion: 1, blocks } }
+}
+
+/** An editor owns its working copy. A failed batch or durable commit leaves the last working copy intact. */
+export function createEditSession(base: ContentRevision, store: ContentStore) {
+  const id = base.id
+  let revision = base.revision
+  let working = structuredClone(base.value)
+  let committing = false
+  return {
+    preview: () => structuredClone(working),
+    apply(patches: readonly ContentPatch[]) {
+      if (committing) throw new DocsError("DOCS_EDIT_BUSY", "Commit in progress.")
+      working = patches.reduce(patchContent, working)
+    },
+    async commit() {
+      if (committing) throw new DocsError("DOCS_EDIT_BUSY", "Commit in progress.")
+      committing = true
+      try {
+        const saved = await store.commit(id, revision, structuredClone(working))
+        revision = saved.revision
+        return saved
+      } finally { committing = false }
+    },
+  }
+}
+
+export interface ContentRelease { revision: string; documents: Record<string, string> }
+
+/** In-memory revision history with atomic draft writes and one publication pointer. Select the public read set explicitly. */
+export function createMemoryContentStore(digest: (text: string) => string) {
+  const drafts = new Map<string, string>()
+  const history = new Map<string, Map<string, AuthoredContent>>()
+  const releases = new Map<string, ContentRelease>()
+  let live: string | null = null
+  const conflict = (id: string): never => { throw new DocsError("DOCS_REVISION_CONFLICT", `Revision changed for ${id}.`) }
+  const lookup = (id: string, revision?: string): ContentRevision | null => {
+    if (revision === undefined) return null
+    const value = history.get(id)?.get(revision)
+    return value ? { id, revision, value: structuredClone(value) } : null
+  }
+  const store: ContentStore = {
+    async read(id, revision) { return lookup(id, revision ?? drafts.get(id)) },
+    async commit(id, expected, value) {
+      if ((drafts.get(id) ?? null) !== expected) return conflict(id)
+      if (value.format === "markdown" ? typeof value.source !== "string" : value.format !== "blocks" || !isContentTree(value.content))
+        return invalid("Invalid authored content.")
+      const revision = digest(canonicalJson(value))
+      let versions = history.get(id)
+      if (!versions) history.set(id, versions = new Map())
+      versions.set(revision, structuredClone(value))
+      drafts.set(id, revision)
+      return lookup(id, revision)!
+    },
+  }
+  return {
+    ...store,
+    release: () => live === null ? null : structuredClone(releases.get(live)!),
+    publish(expectedLive: string | null, documents: Readonly<Record<string, string>>) {
+      if (live !== expectedLive) return conflict("publication")
+      for (const [id, revision] of Object.entries(documents)) if (drafts.get(id) !== revision) return conflict(id)
+      const revision = digest(canonicalJson(documents))
+      const release = { revision, documents: structuredClone(documents) }
+      releases.set(revision, release)
+      live = revision
+      return structuredClone(release)
+    },
+    rollback(expectedLive: string, revision: string) {
+      if (expectedLive !== live) return conflict("publication")
+      const release = releases.get(revision)
+      if (!release) throw new DocsError("DOCS_RELEASE_MISSING", `Unknown release ${revision}.`)
+      live = revision
+      return structuredClone(release)
+    },
+    readPublished(id: string, release = live) {
+      const documents = release === null ? undefined : releases.get(release)?.documents
+      return documents && Object.hasOwn(documents, id) ? lookup(id, documents[id]) : null
+    },
+  }
+}
