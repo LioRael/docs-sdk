@@ -5,23 +5,35 @@ import { createReader, type Manifest } from "@docs-sdk-dev/core/reader"
 import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
 import { check } from "../packages/cli/src/check.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { buildSemanticIndex, readPage } from "@docs-sdk-dev/core"
+import { composeView, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+import { document, extensions, helpReader } from "../examples/content/src/help.ts"
+import { buildSemanticIndex, canonicalJson, DocsError, readPage } from "@docs-sdk-dev/core"
 
+const sharedFile = "content/sources/auth/en.md"
+const sharedInstructions = "The English sign-in instructions now use the X-Account-Token request header. Update the shared source so the published guide and embedded help both show the new header. Preserve the English steps, token value and other instructions, and leave the Chinese edition unchanged."
 const file = "content/pages/tasks/sign-in.md"
 const entity = "api:sessions/signIn"
 const directory = resolve(".docs-sdk/authoring-evals")
 const instructions = "The sign-in endpoint moved. Use the contract report and the current API source to update the client instructions and their entity pin. Edit only content/pages/tasks/sign-in.md. Keep the existing title, status code and account-token guidance."
 
-async function immutableInputs(root: string) {
+async function immutableInputs(root: string, allowed: string) {
   const snapshot = await capture(root)
-  return Object.fromEntries([...snapshot.files].filter(([name]) => name !== file).map(([name, input]) => [name, input.revision]))
+  return Object.fromEntries([...snapshot.files].filter(([name]) => name !== allowed).map(([name, input]) => [name, input.revision]))
 }
 
-export async function prepareAuthoringEval() {
+export async function prepareAuthoringEval(task = "sign-in") {
+  if (task !== "sign-in" && task !== "shared-header") throw new Error("Expected sign-in or shared-header.")
   await mkdir(directory, { recursive: true })
-  const root = await mkdtemp(resolve(directory, "sign-in-"))
+  const root = await mkdtemp(resolve(directory, task + "-"))
   for (const name of ["content", "src"]) await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  if (task === "shared-header") {
+    await buildSite(root)
+    const original = await readFile(resolve(root, sharedFile), "utf8")
+    const expected = parseContentMarkdown(original.replace("| Authorization |", "| X-Account-Token |")).content
+    await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, sharedFile), expected }))
+    return { run: basename(root), root, instructions: sharedInstructions }
+  }
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
   const fact = buildSemanticIndex([], { digest, entities: definition.entities }).index.entities.find(item => item.id === entity)!.variants[0]!
@@ -36,23 +48,50 @@ export async function prepareAuthoringEval() {
   data.paths["/v2/sessions"] = data.paths["/session"]
   delete data.paths["/session"]
   await writeFile(spec, JSON.stringify(data, null, 2) + "\n")
-  await writeFile(root + ".json", JSON.stringify(await immutableInputs(root)))
+  await writeFile(root + ".json", JSON.stringify(await immutableInputs(root, file)))
   return { run: basename(root), root, instructions }
 }
 
 export async function gradeAuthoringEval(run: string) {
-  if (!/^sign-in-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
+  if (!/^(sign-in|shared-header)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
   const root = resolve(directory, run)
-  const expected = JSON.parse(await readFile(root + ".json", "utf8")) as Record<string, string>
-  const current = await immutableInputs(root)
+  const record = JSON.parse(await readFile(root + ".json", "utf8"))
+  const shared = run.startsWith("shared-header-")
+  const expected: Record<string, string> = shared ? record.immutable : record
+  const current = await immutableInputs(root, shared ? sharedFile : file)
   const changed = [...new Set([...Object.keys(current), ...Object.keys(expected)])].filter(name => current[name] !== expected[name])
-  if (changed.length) return { pass: false, failures: ["Changed inputs outside the assigned page: " + changed.join(", ")] }
+  if (changed.length) return { pass: false, failures: ["Changed inputs outside the assigned " + (shared ? "fragment: " : "page: ") + changed.join(", ")] }
   // Grade a copy so an unsuccessful attempt preserves the agent's published baseline for impact queries.
   const scratch = await mkdtemp(resolve(directory, "grade-"))
   try {
     for (const name of ["content", "src", "package.json"]) await cp(resolve(root, name), resolve(scratch, name), { recursive: true })
-    return await gradeProject(scratch)
+    return shared ? await gradeSharedHeader(scratch, record.expected) : await gradeProject(scratch)
+  } catch (error) {
+    if (error instanceof DocsError) return { pass: false, failures: [error.code + ": " + error.message] }
+    throw error
   } finally { await rm(scratch, { recursive: true, force: true }) }
+}
+
+async function gradeSharedHeader(root: string, expected: unknown) {
+  const issues: string[] = []
+  const definition = await loadProject(root, await capture(root))
+  const reader = helpReader(definition.entities ?? [])
+  const authority = reader.resolve("fragment:authentication", { locale: "en" })
+  if (authority.status !== "exact" || canonicalJson(authority.value.data) !== canonicalJson(expected))
+    issues.push("Update the header in the English fragment and preserve its remaining content.")
+  const header = /X-Account-Token/
+  for (const locale of ["en", "zh"]) {
+    const embedded = composeView({ id: "help-panel", document, context: { locale } }, reader, extensions)
+    if (header.test(projectContent(embedded.content).markdown) !== (locale === "en"))
+      issues.push("The embedded " + locale + " edition has the wrong header.")
+  }
+  await buildSite(root)
+  const output = resolve(root, "dist/site")
+  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+  const published = createReader(manifest, path => readFile(resolve(output, path), "utf8"))
+  const guide = await published.read({ scope: "guide", id: "help", dimensions: { locale: "en" } })
+  if (!guide || !header.test(guide.markdown)) issues.push("The published English guide needs the new header.")
+  return { pass: !issues.length, failures: issues }
 }
 
 async function gradeProject(root: string) {
@@ -76,8 +115,8 @@ async function gradeProject(root: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [action, run] = process.argv.slice(2)
-  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare or grade <run>.")
-  const result = action === "prepare" ? await prepareAuthoringEval() : await gradeAuthoringEval(run!)
+  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header] or grade <run>.")
+  const result = action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
   console.log(JSON.stringify(result, null, 2))
   if ("pass" in result && !result.pass) process.exitCode = 1
 }
