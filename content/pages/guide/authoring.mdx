@@ -41,6 +41,12 @@ A folder is ordered by its `_meta.json`, which can also name it in the navigatio
 { "title": "Guides", "pages": ["overview", "deploy"] }
 ```
 
+## Review a folder's navigation order
+
+Run `docs nav preview '{"file":"content/pages/guide/_meta.json","pages":["overview","getting-started"]}'` to review the ordered source paths, including nested folders. Unlisted pages follow in their usual order. The preview reads the folder metadata and pages directly.
+
+Pass the same file and page list to `docs nav apply` with the returned `snapshot` as `expectedSnapshot` and the returned `candidateRevision`. Apply checks both values under the source lock before writing the metadata. Rebuild to publish the new order.
+
 ## Shared structure
 
 Define a template with section IDs and a function that supplies the content of each section. A collection owns the entries and their editions. Each entry can supply local section overrides.

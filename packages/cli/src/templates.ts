@@ -1,8 +1,9 @@
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
-import { resolve, dirname } from "node:path"
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject, project, projectPath } from "./project.js"
+import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
 import { withWeb, writeOutputs } from "./web.js"
 
@@ -145,13 +146,7 @@ export async function preview(root: string, id: string, offset = 0, limit = 25) 
 
 export async function apply(root: string, id: string) {
   const saved = await readPlan(root, id)
-  const state = resolve(root, ".docs-sdk")
-  const lockPath = resolve(state, "template.lock")
-  const lock = await open(lockPath, "wx").catch(error => {
-    if (error.code === "EEXIST") throw new DocsError("DOCS_WRITE_CONFLICT", "Another template writer holds the project lock.")
-    throw error
-  })
-  try {
+  return withSourceLock(root, async () => {
     const snapshot = await capture(root)
     const current = snapshot.files.get(saved.file)
     const path = await projectPath(root, saved.file)
@@ -163,23 +158,7 @@ export async function apply(root: string, id: string) {
     const { file } = await project(snapshot, await loadProject(root, snapshot)).binding(saved.binding)
     if (file !== saved.file || digest(saved.candidate) !== saved.afterRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "Plan target or candidate revision does not match.")
-    const temporary = resolve(dirname(path), ".template-" + randomUUID())
-    try {
-      const fileHandle = await open(temporary, "wx", (await stat(path)).mode & 0o777)
-      try {
-        await fileHandle.writeFile(saved.candidate)
-        await fileHandle.sync()
-      } finally { await fileHandle.close() }
-      if (digest(await readFile(path)) !== saved.beforeRevision)
-        throw new DocsError("DOCS_WRITE_CONFLICT", "Target changed immediately before write.", { source: saved.file })
-      await rename(temporary, path)
-    } catch (error) {
-      if (error instanceof DocsError) throw error
-      throw new DocsError("DOCS_WRITE_FAILED", `Unable to confirm the source write: ${String(error)}`, { source: saved.file })
-    } finally { await rm(temporary, { force: true }) }
+    await replaceSource(path, saved.file, saved.beforeRevision, saved.candidate)
     return { status: "applied", sourceApplied: true, artifactsPublished: false }
-  } finally {
-    await lock.close()
-    await rm(lockPath, { force: true })
-  }
+  })
 }

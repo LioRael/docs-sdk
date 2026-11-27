@@ -1,0 +1,37 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { applyNavigation, previewNavigation } from "../packages/cli/src/navigation-edit.ts"
+import { execute } from "../packages/cli/src/operations.ts"
+
+test("review and apply nested navigation without project code, preserving titles, bytes and repeatability", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-navigation-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const dir = join(root, "content/pages/guide"), file = "content/pages/guide/_meta.json"
+  await mkdir(join(dir, "nested"), { recursive: true })
+  await writeFile(join(root, "content/project.ts"), 'throw new Error("Project code evaluated")')
+  const original = '{\r\n  "title": {"fr":"Guides"},\r\n  "pages": [ "a", "nested" ]\r\n}\r\n'
+  await writeFile(join(root, file), original)
+  for (const id of ["a", "b", "nested/c"]) await writeFile(join(dir, id + ".md"), "# " + id)
+  const request = { file, pages: ["b", "nested"] }
+  const preview = await previewNavigation(root, request)
+  const paths = (names: string[]) => names.map(id => "content/pages/guide/" + id + ".md")
+  assert.deepEqual(preview.before, paths(["a", "nested/c", "b"]))
+  assert.deepEqual(preview.after, paths(["b", "nested/c", "a"]))
+  assert.equal(await readFile(join(root, file), "utf8"), original)
+  const reviewed = { ...request, candidateRevision: preview.candidateRevision, expectedSnapshot: preview.snapshot }
+  assert.equal((await execute(root, { operation: "navigation.apply", input: reviewed }, ["read"], false)).status, "denied")
+  await writeFile(join(dir, "b.md"), "# Changed")
+  await assert.rejects(applyNavigation(root, reviewed), { code: "DOCS_PLAN_STALE" })
+  const fresh = await previewNavigation(root, request)
+  const next = { ...reviewed, expectedSnapshot: fresh.snapshot }
+  assert.equal((await execute(root, { operation: "navigation.apply", input: next }, ["write"], false)).status, "ok")
+  assert.equal((await applyNavigation(root, next)).status, "already_current")
+  const updated = await readFile(join(root, file), "utf8")
+  assert.match(updated, /"title": \{"fr":"Guides"\},\r\n/)
+  assert.deepEqual(JSON.parse(updated).pages, ["b", "nested"])
+  await assert.rejects(previewNavigation(root, { file, pages: ["missing"] }), { code: "DOCS_PAGE_INVALID" })
+  await assert.rejects(previewNavigation(root, { file: "package.json", pages: [] }), { code: "DOCS_PAGE_INVALID" })
+})
