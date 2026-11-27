@@ -36,7 +36,7 @@ Use `detachFragment(include, context, reader, extensions)` to capture an indepen
 
 ## Build an archive from typed records
 
-`@docs-sdk-dev/core/collection` accepts records with a stable ID, typed value, optional context, source revision and provenance. Run `queryCollection(records, { context, filter, compare, offset, limit, groupBy })`. Each identity contributes its most specific matching edition. Ambiguity produces a diagnostic. ID breaks sort ties. Groups contain members of the selected page, in result order; total counts every matching record before pagination.
+`@docs-sdk-dev/core/collection` accepts records with a stable ID, typed value, optional context, source revision and provenance. Run `queryCollection(records, { context, filter, compare, offset, limit, groupBy })`. Each identity contributes its most specific matching edition. Ambiguity produces a diagnostic. ID breaks sort ties. Groups contain members of the selected page, in result order; total counts every matching record before pagination. Return a label or an array of labels from `groupBy`. An empty array leaves the record ungrouped. Use `groupCollectionItems(items, item => item.tags)` to group an already selected page without resolving or sorting its records again.
 
 The host revision must cover the fields and evidence its view displays. Re-run against updated records, then call `diffCollectionViews(before, after)` for added, removed, updated and moved page members and the total count change. The [Markdown blog example](../../examples/blog/src/archive.ts) renders article HTML and a grouped public archive, excluding drafts, without a semantic index or Site build.
 

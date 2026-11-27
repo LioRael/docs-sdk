@@ -14,9 +14,23 @@ export interface CollectionQuery<Value> {
   context?: Context
   filter?: (value: Value) => boolean
   compare?: (left: Value, right: Value) => number
-  groupBy?: (value: Value) => string
+  groupBy?: (value: Value) => string | readonly string[]
   offset?: number
   limit?: number
+}
+
+/** Group an already selected page. Preserve first-seen group order and item order within each group. */
+export function groupCollectionItems<Item>(items: readonly Item[], keysFor: (item: Item) => string | readonly string[]) {
+  const groups = new Map<string, Item[]>()
+  for (const item of items) {
+    const keys = keysFor(item)
+    for (const key of typeof keys === "string" ? [keys] : new Set(keys)) {
+      let group = groups.get(key)
+      if (!group) groups.set(key, group = [])
+      group.push(item)
+    }
+  }
+  return Array.from(groups, ([key, items]) => ({ key, items }))
 }
 
 /** Resolve editions before filtering. Sort by record ID on ties so paging survives input reordering. */
@@ -42,21 +56,20 @@ export function queryCollection<Value>(records: Iterable<CollectionRecord<Value>
   const page = matches.slice(offset, limit === undefined ? undefined : offset + limit)
   const items = page.map(record => ({ id: record.id, variant: variantId(record.id, record.context), value: record.value,
     revision: record.revision, provenance: record.provenance ?? [] }))
-  const groups = new Map<string, typeof items>()
-  if (query.groupBy) for (const item of items) {
-    const key = query.groupBy(item.value)
-    let group = groups.get(key)
-    if (!group) groups.set(key, group = [])
-    group.push(item)
-  }
-  return { total: matches.length, items, groups: Array.from(groups, ([key, items]) => ({ key, items })) }
+  const { groupBy } = query
+  return { total: matches.length, items, groups: groupBy ? groupCollectionItems(items, item => groupBy(item.value)) : [] }
 }
 
 /** Compare two executions of the same query. Re-execution also discovers records outside the previous read set. */
 export function diffCollectionViews<Value>(before: ReturnType<typeof queryCollection<Value>>, after: ReturnType<typeof queryCollection<Value>>) {
   const positions = (view: typeof before) => {
-    const groups = new Map(view.groups.flatMap(group => group.items.map(item => [item.id, group.key] as const)))
-    return new Map(view.items.map((item, index) => [item.id, { item, index, group: groups.get(item.id) }]))
+    const memberships = new Map<string, Set<string>>()
+    for (const group of view.groups) for (const item of group.items) {
+      let keys = memberships.get(item.id)
+      if (!keys) memberships.set(item.id, keys = new Set())
+      keys.add(group.key)
+    }
+    return new Map(view.items.map((item, index) => [item.id, { item, index, groups: memberships.get(item.id) }]))
   }
   const old = positions(before)
   const next = positions(after)
@@ -65,7 +78,8 @@ export function diffCollectionViews<Value>(before: ReturnType<typeof queryCollec
     const previous = old.get(id)
     if (!previous) { added.push(id); continue }
     if (previous.item.variant !== current.item.variant || previous.item.revision !== current.item.revision) updated.push(id)
-    if (previous.index !== current.index || previous.group !== current.group) moved.push(id)
+    if (previous.index !== current.index || previous.groups?.size !== current.groups?.size
+      || current.groups && [...current.groups].some(key => !previous.groups?.has(key))) moved.push(id)
   }
   for (const id of old.keys()) if (!next.has(id)) removed.push(id)
   return { added, removed, updated, moved, totalChange: after.total - before.total }

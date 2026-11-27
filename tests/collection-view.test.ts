@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { queryCollection, type CollectionRecord } from "@docs-sdk-dev/core/collection"
+import { diffCollectionViews, queryCollection, type CollectionRecord } from "@docs-sdk-dev/core/collection"
 import { blogArchive } from "../examples/blog/src/archive.ts"
 
 const record = (id: string, value: number, context?: Record<string, string>): CollectionRecord<number> =>
@@ -35,4 +35,16 @@ test("a newly qualifying row can displace a page member that still exists in the
   const before = page(rows)
   const after = page([...rows, record("new", 0)])
   assert.deepEqual(diffCollectionViews(before, after), { added: ["new"], removed: ["b"], updated: [], moved: ["a"], totalChange: 1 })
+})
+
+test("multi-valued groups preserve page order and diff membership independently of label order", () => {
+  const rows = [record("a", 1), record("b", 2), record("c", 3)]
+  const page = (labels: string[]) => queryCollection(rows, { groupBy: value => value === 1 ? labels : value === 2 ? "shared" : [] })
+  const before = page(["first", "shared", "first"])
+  assert.deepEqual(before.groups.map(({ key, items }) => [key, items.map(item => item.id)]),
+    [["first", ["a"]], ["shared", ["a", "b"]]])
+  assert.equal(before.total, 3)
+  assert.deepEqual(diffCollectionViews(before, page(["shared", "first"])).moved, [])
+  assert.deepEqual(diffCollectionViews(before, page(["replacement", "shared"])).moved, ["a"])
+  assert.deepEqual(diffCollectionViews(before, page([])).moved, ["a"])
 })
