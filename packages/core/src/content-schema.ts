@@ -32,7 +32,7 @@ export interface FragmentInclude {
   overrides?: Record<string, InstanceBlock[]>
 }
 export interface ContentReference { type: "reference"; target: string; label: string; factRevision?: string }
-export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number }
+export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string }
 export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference | CustomBlock
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[]; parameters?: Record<string, FragmentParameter> }
@@ -161,7 +161,8 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
           || typeof value === "string" || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)))
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
-      case "custom": return typeof block.name === "string" && json(block.attrs) && (block.version === undefined || validVersion(block.version))
+      case "custom": return typeof block.name === "string" && json(block.attrs)
+        && (block.fallbackText === undefined || typeof block.fallbackText === "string" && !!block.fallbackText.trim()) && (block.version === undefined || validVersion(block.version))
       case "list": return validList(block)
       case "table": {
         const { align, rows } = block

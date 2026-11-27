@@ -38,3 +38,9 @@ A resolved subject with no citing page is missing from the documentation. A docu
 ## Migrate custom blocks in a draft
 
 Read the draft and keep its revision. For structured content, pass its tree and your map of block schemas to `upgradeContentBlocks` from `@docs-sdk-dev/core/content`. Review the returned candidate, then call `store.commit(id, revision, { format: "blocks", content: candidate })`. The upgrade visits slot defaults and nested include overrides. To upgrade the authority behind an include, read and commit that fragment separately using its own revision.
+
+## Render a custom block without its extension
+
+A native custom block can carry a nonempty `fallbackText` alongside its name, version and attributes. A host that registers the projection sees the semantic result. A text-only host can call `composeView` with its own selection of extensions and pass the resulting content directly to `projectContent`. When the projection is missing, readers see the author's literal text and both targets report a source-attributed warning. A missing extension with no text alternative still raises a diagnostic. If a registered projection fails validation, the host receives that error.
+
+Generated Site sections can forward `view.content.losses` alongside their Markdown so the published artifact and projection-completeness check retain the warning.
