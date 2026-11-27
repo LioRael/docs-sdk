@@ -437,3 +437,24 @@ test("document projection preserves sibling lists across fragment composition an
   const composed = projectContent(composeView(view, facts).content)
   assert.equal(parseContentMarkdown(composed.markdown).content.blocks.length, 2)
 })
+
+test("explicit line breaks survive editing and Markdown projection in paragraphs, headings and table cells", () => {
+  const parsed = parseContentMarkdown("North  \nGate").content
+  const paragraph = parsed.blocks[0]!
+  assert.ok(paragraph.type === "paragraph")
+  assert.deepEqual(paragraph.children, [{ type: "text", value: "North" }, { type: "hardBreak" }, { type: "text", value: "Gate" }])
+  const children = [...paragraph.children, { type: "hardBreak" as const }]
+  const content = { schemaVersion: 1 as const, blocks: [
+    { type: "paragraph" as const, children: [{ type: "hardBreak" as const }] },
+    { type: "heading" as const, depth: 2 as const, children },
+    { type: "table" as const, align: [null], rows: [[children]] },
+  ] }
+  assert.ok(isContentTree(content))
+  const out = projectContent(content)
+  assert.deepEqual(out.losses, [])
+  assert.match(out.html, /<p><br><\/p>/)
+  assert.equal(out.html.match(/<br>/g)?.length, 5)
+  assert.deepEqual(parseContentMarkdown(out.markdown).content, content)
+  assert.deepEqual(parseContentMarkdown("North\nGate").content.blocks[0], { type: "paragraph", children: [{ type: "text", value: "North\nGate" }] })
+  assert.ok(projectContent(parseContentMarkdown("North<br class=x>Gate").content).losses.some(loss => loss.kind === "raw-html"))
+})

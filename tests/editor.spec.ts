@@ -196,3 +196,18 @@ test("strike out wording in an addressed paragraph and publish it", async ({ pag
   await page.getByLabel("Revision").selectOption("Published")
   await expect(page.locator("#preview del")).toHaveText("Superseded")
 })
+
+test("Shift+Enter publishes a hard line break inside one addressed paragraph", async ({ page }) => {
+  await page.goto(url)
+  const paragraph = page.getByRole("textbox", { name: "Article content" }).locator("p").first()
+  await paragraph.click()
+  await page.keyboard.press("End")
+  await page.keyboard.press("Shift+Enter")
+  await page.keyboard.type("Use the side door.")
+  await expect(paragraph).toHaveAttribute("data-block-id", "welcome")
+  await expect(paragraph.locator("br")).toHaveCount(1)
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByLabel("Revision").selectOption("Published")
+  const published = page.locator("#preview p").filter({ hasText: "Use the side door." })
+  await expect(published.locator("br")).toHaveCount(1)
+})
