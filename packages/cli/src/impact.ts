@@ -1,9 +1,9 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { buildSemanticIndex, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
-import { capture, digest, loadProject, project, projectRedirects, toolchainState } from "./project.js"
+import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState } from "./project.js"
 
 /**
  * Compare the project with the snapshot of the published build and explain which documents the differences affect.
@@ -78,10 +78,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
     ...await analyzeImpact({ changes, sources, roles, semantic }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
-  if (!changes.length && !options.against) return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-    changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], navigation: false, removedRoutes: [], shardsRead: 0 }
-
   let after
+  let currentPresentation: string
   let changedAssets: string[] = []
   let removed: string[]
   try {
@@ -95,12 +93,22 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
     after = index
     const routes = documents.map(document => document.route)
-    removed = removedRoutes(manifest, { routes, redirects: projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions) })
+    const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions)
+    currentPresentation = presentationRevision(definition.site, redirects, definition.dimensions, definition.editions, pageTitles(current))
+    removed = removedRoutes(manifest, { routes, redirects })
   } catch (error) {
     if (options.against) throw error
-    return files({ reason: "The current project does not compile, so impact is attributed by file.",
+    const fallback = await files({ reason: "The current project does not compile, so impact is attributed by file.",
       diagnostic: error instanceof DocsError ? error.diagnostic() : { code: "DOCS_COMMAND_FAILED", message: String(error) } })
+    return { ...fallback, coverage: "conservative" as const, recommendation: "rebuild-all" as const }
   }
+  // Skip reading the previous shards only after comparing the freshly compiled facts and provenance.
+  if (!changes.length && !options.against && !changedAssets.length && !removed.length &&
+    currentPresentation === manifest.snapshot.presentationRevision &&
+    encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision)
+    return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
+      changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [],
+      navigation: false, removedRoutes: [], shardsRead: 0, presentationChanged: undefined }
   const diff = diffSemanticIndexes(await semantic.loadAll(), after, changes.map(change => change.path))
   const role = (path: string) => Object.hasOwn(roles, path) ? roles[path] : undefined
   // Facts are compared exactly; only output the semantic model does not describe (styles, renderer) is attributed by role.
@@ -108,8 +116,12 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   const touched = new Set([...diff.documents.flatMap(document => document.causes),
     ...Object.values(diff.entities).flat().flatMap(entity => entity.causes),
     ...diff.relations.flatMap(edge => edge.causes), ...diff.evidence.flatMap(item => item.causes)])
-  return { ...base, mode: "semantic" as const, coverage: "complete" as const,
-    recommendation: rendering || diff.navigation ? "rebuild-all" as const : (changedAssets.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+  const pinned = manifest.snapshot.presentationRevision
+  const presentationChanged = pinned !== undefined && currentPresentation !== pinned
+  return { ...base, mode: "semantic" as const, coverage: pinned === undefined ? "conservative" as const : "complete" as const,
+    ...(pinned === undefined ? { unchecked: [...base.unchecked ?? [], "site configuration in the older baseline"] } : {}),
+    ...(presentationChanged && { presentationChanged: true }),
+    recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (changedAssets.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
     ...diff, providerAssets: changedAssets, removedRoutes: removed, shardsRead: semantic.loaded().length }
@@ -123,6 +135,7 @@ export function impactMarkdown(report: Report) {
   const lines = ["## Documentation impact", ""]
   const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
   lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
+  if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
   if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")
   if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
     + "are now neither a page nor a redirect. Add a redirect for each in `content/project.ts`:", "",

@@ -34,6 +34,10 @@ bun run docs impact --against ../base/dist/site --format markdown
 
 `--format markdown` prints a table of pages, editions, sections and causes for a job summary. Inputs the other build did not record, such as the stylesheet, are listed under `unchecked` rather than assumed current.
 
+## Check a live provider or site setting
+
+Run `docs impact` to compare a provider's current facts and assets with the publication, even if no project file has changed. A changed site title, navigation setting or redirect can affect every page. The report identifies the configuration change and recommends a full rebuild. A baseline published before site configuration digests were introduced reports that comparison as unchecked. If the project fails to load, file attribution remains available and the recommendation is conservative.
+
 ## Reproduce a published build
 
 For a deterministic project, restore the captured source bytes, the same Node and package versions, and every external input used by project code. Rebuilding under those conditions reproduces the publication. The build revision includes rendered inputs such as the site title, renderer, scripts and stylesheet. The inventory revision identifies the actual output bytes.
