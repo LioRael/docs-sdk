@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/cli/git-source"
@@ -13,7 +13,7 @@ import { gitHelpProvider } from "../examples/content/src/git-help.ts"
 
 test("clones restore pinned upstream help and bytes offline after HEAD moves, and cache damage is detectable and repairable", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-git-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 4 }))
   const repo = join(root, "repo"), cache = join(root, "cache"), other = join(root, "other")
   await mkdir(join(repo, "manual"), { recursive: true })
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=Docs", "-c", "user.email=docs@example.test",
@@ -70,4 +70,43 @@ test("clones restore pinned upstream help and bytes offline after HEAD moves, an
   git("add", ".")
   git("commit", "-qm", "link")
   await assert.rejects(pinGitSource(repo, "museum", "HEAD", "manual"), { code: "DOCS_GIT_SOURCE" })
+})
+
+test("the Site builds mounted Markdown offline with edition routes, relative links, upstream evidence and collision checks", async t => {
+  const { execute, buildSite } = await import("../packages/cli/src/operations.ts")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/git-mount-"))
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 4 }))
+  const project = join(root, "project"), repo = join(root, "upstream")
+  await mkdir(join(project, "content"), { recursive: true })
+  await mkdir(join(repo, "manual"), { recursive: true })
+  await writeFile(join(project, "package.json"), '{"type":"module"}')
+  await writeFile(join(project, "content/project.ts"), 'export const collections = () => ({})\nexport const site = { editUrl: "https://example.test/edit/{path}" }')
+  await writeFile(join(project, "docs.sources.json"), JSON.stringify({ schemaVersion: 1, sources: { upstream: {
+    repository: "../upstream", ref: "HEAD", directory: "manual", mount: { scope: "handbook", dimensions: { locale: "en" } },
+  } } }))
+  await writeFile(join(repo, "manual/intro.md"), "# Welcome\n\n[Hours](./hours.md)")
+  await writeFile(join(repo, "manual/hours.md"), "# Hours\n\nWeekdays.")
+  await writeFile(join(repo, "manual/_meta.json"), JSON.stringify({ title: "Visitor handbook", pages: ["intro", "hours"] }))
+  const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=Docs", "-c", "user.email=docs@example.test", "-c", "commit.gpgsign=false", ...args], { stdio: "pipe" })
+  git("init", "-q")
+  git("add", ".")
+  git("commit", "-qm", "manual")
+  const synced = await execute(project, { operation: "sources.sync", input: { name: "upstream" } }, ["write"])
+  assert.equal(synced.status, "ok")
+  const commit = git("rev-parse", "HEAD").toString().trim()
+  await rename(repo, join(root, "offline"))
+  await buildSite(project)
+  const out = join(project, "dist/site")
+  const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
+  const intro = manifest.documents.find((item: { title: string }) => item.title === "Welcome")
+  assert.equal(intro.route, "/handbook/locale/en/intro/")
+  assert.deepEqual(intro.provenance[0].git, { source: "upstream", commit, path: "manual/intro.md", ownership: "upstream" })
+  const html = await readFile(join(out, intro.route, "index.html"), "utf8")
+  assert.match(html, /href="\/handbook\/locale\/en\/hours\/"/)
+  assert.doesNotMatch(html, /example\.test\/edit\//)
+  const target = join(project, "content/pages/handbook/@locale=en")
+  await mkdir(target, { recursive: true })
+  await writeFile(join(target, "intro.md"), "# My page")
+  await assert.rejects(buildSite(project), { code: "DOCS_GIT_SOURCE" })
 })

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { DocsError } from "@docs-sdk-dev/core"
-import { pinGitSource, restoreGitSource, type GitSourceLock } from "./git-source.js"
+import { DocsError, type Provenance } from "@docs-sdk-dev/core"
+import { openGitSource, pinGitSource, restoreGitSource, type GitSourceLock } from "./git-source.js"
 
 async function readLock(path: string) {
   return readFile(path, "utf8").catch(error => { if (error.code === "ENOENT") return null; throw error })
@@ -47,4 +47,35 @@ export async function updateGitSource(root: string, name: string, action: "sync"
     }
     return { source: name, lock: file, commit: pin.commit, files: Object.keys(pin.files).length, ownership: "upstream" }
   } finally { try { await lock.close() } finally { await rm(writer) } }
+}
+
+/** Mount only documentation inputs into the project snapshot. The cache and upstream working tree stay read-only. */
+export async function mountGitPages(root: string, files: Map<string, { text: string; revision: string; git?: Provenance["git"] }>) {
+  const configuration = files.get("docs.sources.json")
+  if (!configuration) return
+  const settings = JSON.parse(configuration.text)
+  if (settings?.schemaVersion !== 1 || !settings.sources || typeof settings.sources !== "object" || Array.isArray(settings.sources))
+    throw new DocsError("DOCS_GIT_SOURCE", "Expected a version 1 sources object.", { source: "docs.sources.json" })
+  for (const [name, spec] of Object.entries(settings.sources) as [string, { mount?: { scope: string; dimensions?: Record<string, string> }; directory?: string }][]) {
+    if (!spec?.mount) continue
+    const { scope, dimensions = {} } = spec.mount
+    if (!sourceName.test(name) || typeof scope !== "string" || !scope.split("/").every(part => sourceName.test(part))
+      || !dimensions || typeof dimensions !== "object" || Array.isArray(dimensions) || Object.entries(dimensions).some(([key, value]) =>
+        !sourceName.test(key) || typeof value !== "string" || !/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/.test(value)))
+      throw new DocsError("DOCS_GIT_SOURCE", "Invalid source name, mount scope or dimension.", { source: name })
+    const file = name + ".git-lock.json"
+    const tracked = files.get(file)
+    if (!tracked) throw new DocsError("DOCS_GIT_SOURCE", "Sync the mounted source before building.", { source: file })
+    const lock: GitSourceLock = JSON.parse(tracked.text)
+    const mount = openGitSource(join(root, ".docs-sdk/git"), lock)
+    if (lock.source !== name || lock.directory !== (spec.directory ?? "")) throw new DocsError("DOCS_GIT_SOURCE", "The source mount differs from its lock.", { source: file })
+    const prefix = ["content/pages", scope, ...Object.keys(dimensions).sort().map(key => "@" + key + "=" + dimensions[key])].join("/")
+    for (const path of Object.keys(lock.files).sort()) {
+      if (!/\.mdx?$/.test(path) && path.split("/").at(-1) !== "_meta.json") continue
+      const target = prefix + "/" + path
+      if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted page would replace another project input.", { source: target })
+      const captured = await mount.read(path)
+      files.set(target, { ...captured, git: mount.provenance(path).git })
+    }
+  }
 }

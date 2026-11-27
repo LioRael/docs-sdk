@@ -1,16 +1,17 @@
+import { mountGitPages } from "./source-operations.js"
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
 
 export async function capture(root: string) {
-  const files = new Map<string, { text: string; revision: string }>()
+  const files = new Map<string, { text: string; revision: string; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
   async function walk(directory: string) {
     const entries = await readdir(resolve(root, directory), { withFileTypes: true })
@@ -29,6 +30,7 @@ export async function capture(root: string) {
     }
   }
   await walk("")
+  await mountGitPages(root, files)
   const revision = digest(JSON.stringify([...files].map(([path, file]) => [path, file.revision])))
   return { files, publicAssets, revision }
 }
@@ -165,11 +167,13 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const policy = editionPolicy(definition.editions)
   // A discovered translation names the revision of its original, the same page in the default locale.
   const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages.map(({ translatedFrom, ...page }) => {
-    if (translatedFrom === undefined) return page
+    const git = snapshot.files.get(page.file)?.git
+    const input = git ? { ...page, git } : page
+    if (translatedFrom === undefined) return input
     if (!policy.defaultLocale || page.dimensions?.locale === policy.defaultLocale)
       throw new DocsError("DOCS_PAGE_INVALID", policy.defaultLocale ? "translatedFrom marks a translation; this page is in the default locale."
         : "translatedFrom needs editions.defaultLocale in content/project.ts: the language originals are written in.", { source: page.file, field: "translatedFrom" })
-    return { ...page, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
+    return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
   }), ...definition.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions)
   const authorRoutes = new Map(pages.map(page => [page.file,
