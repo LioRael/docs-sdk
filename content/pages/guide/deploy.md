@@ -22,17 +22,17 @@ npx docs build
 | Host | Publish | Not-found page | Moved pages |
 | --- | --- | --- | --- |
 | GitHub Pages | The workflow below | `404.html` | Redirect pages |
-| Netlify | The copy below, publish `public` | `404.html` | `_redirects`, real 301s |
-| Cloudflare Pages | The copy below, output `public` | `404.html` | `_redirects`, real 301s |
-| Vercel | The copy below, output `public` | `404.html` | Redirect pages |
+| Netlify | The copy below, publish `dist/deploy` | `404.html` | `_redirects`, real 301s |
+| Cloudflare Pages | The copy below, output `dist/deploy` | `404.html` | `_redirects`, real 301s |
+| Vercel | The copy below, output `dist/deploy` | `404.html` | Redirect pages |
 | Any static server | The copy below | Configure it to serve `404.html` | Redirect pages |
 
 Redirect pages send readers on at once and work on any host; Netlify and Cloudflare Pages also answer the old URLs with a 301 from `_redirects`, which search engines prefer.
 
-For hosts that take a build command and an output folder, copy the site with its link resolved, since not every uploader follows links:
+For uploaders that require a directory of regular files, use `dist/deploy` as the generated upload directory. The following command replaces that directory after a successful build. Keep original images and downloads under `public/` so future builds can read them.
 
 ```sh
-npx docs build && rm -rf public && cp -RL dist/site public
+npx docs build && rm -rf dist/deploy && cp -RL dist/site dist/deploy
 ```
 
 ## GitHub Pages
