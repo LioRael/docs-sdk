@@ -204,3 +204,42 @@ test("relation constraints refine the declaring edition and detect disjoint loca
   assert.deepEqual(edge?.context, { version: "v1", locale: "en" })
   assert.equal(reader.relations(source.id, { type: "references" }).length, 0)
 })
+
+test("pinned relation targets distinguish editions in both directions and survive shard transport", async () => {
+  const target = "api:manual"
+  const source: EntityInput = { ...component({ locale: "fr" }), relations: [
+    { type: "localizedFrom", target, targetContext: { locale: "en" } },
+    { type: "localizedFrom", target, targetContext: { locale: "de" } },
+  ] }
+  const entities = [source, ...["en", "de"].map(locale => ({ id: target, type: "api", context: { locale }, data: locale, provenance: [] }))]
+  const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
+  assert.deepEqual(diagnostics, [])
+  const { pointer, files } = encodeSemanticShards(index, { digest })
+  const loader = createSemanticLoader(pointer, async path => files.find(file => file.path === path)!.text)
+  for (const reader of [createSemanticReader(index), loader]) {
+    const outgoing = await reader.relations(source.id, { context: { locale: "fr" } })
+    assert.equal(new Set(outgoing.map(edge => edge.id)).size, 2)
+    const incoming = await reader.relations(target, { context: { locale: "de" }, direction: "in" })
+    assert.equal(incoming.length, 1)
+    assert.deepEqual(incoming[0]!.targetContext, { locale: "de" })
+    assert.equal((await reader.relations(target, { context: { locale: "fr" }, direction: "in" })).length, 0)
+  }
+  const invalid: NonNullable<EntityInput["relations"]> = [{ type: "requires", target, targetContext: { locale: "en" } },
+    { type: "variantOf", target, targetContext: {} }]
+  for (const relation of invalid)
+    assert.equal(buildSemanticIndex([], { digest, entities: [...entities, { ...source, relations: [relation] }] }).diagnostics[0]?.code, "DOCS_RELATION_CONTEXT")
+})
+
+test("translation declarations connect the two exact published editions of the same document", async () => {
+  const docs = (await editions(() => [component({})])).map(doc => doc.identity.dimensions?.locale === "fr"
+    ? { ...doc, translation: { from: { locale: "en" }, revision: "authored" } } : doc)
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const reader = createSemanticReader(index)
+  const id = "document:ui/widget"
+  const [edge] = reader.relations(id, { type: "localizedFrom", context: { locale: "fr", version: "v1" } })
+  assert.deepEqual(edge?.targetContext, { locale: "en", version: "v1" })
+  assert.equal(reader.relations(id, { direction: "in", type: "localizedFrom", context: { locale: "en", version: "v1" } })[0]?.id, edge?.id)
+  const missing = docs.filter(doc => doc.identity.dimensions?.locale !== "en")
+  assert.equal(buildSemanticIndex(missing, { digest }).index.relations.some(edge => edge.type === "localizedFrom"), false)
+})
