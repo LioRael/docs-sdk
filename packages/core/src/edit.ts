@@ -17,6 +17,7 @@ export interface ContentStore {
 }
 export type ContentPatch =
   | { type: "source.replace"; start: number; end: number; expected: string; text: string }
+  | { type: "block.replace"; blockId: string; block: ContentBlock }
   | { type: "blocks.splice"; index: number; remove: number; insert: ContentBlock[] }
   | { type: "blocks.move"; index: number; count: number; destination: number }
 
@@ -33,12 +34,18 @@ export function patchContent(value: AuthoredContent, patch: ContentPatch): Autho
     return { format: "markdown", source: source.slice(0, patch.start) + patch.text + source.slice(patch.end) }
   }
   if (value.format !== "blocks") return invalid("A block patch requires structured content.")
+  if (patch.type === "block.replace") {
+    const index = value.content.blocks.findIndex(block => block.blockId === patch.blockId)
+    if (typeof patch.blockId !== "string" || index < 0) return invalid("The addressed block is missing.")
+    if (patch.block.blockId !== undefined && patch.block.blockId !== patch.blockId) return invalid("A replacement must retain its block ID.")
+    return patchContent(value, { type: "blocks.splice", index, remove: 1, insert: [{ ...patch.block, blockId: patch.blockId }] })
+  }
   const blocks = structuredClone(value.content.blocks)
   if (!offset(patch.index, blocks.length)) return invalid("Block index is outside the document.")
   if (patch.type === "blocks.splice") {
     if (!offset(patch.remove, blocks.length - patch.index)) return invalid("Removal exceeds document length.")
-    if (!isContentTree({ schemaVersion: 1, blocks: patch.insert })) return invalid("Invalid inserted blocks.")
     blocks.splice(patch.index, patch.remove, ...structuredClone(patch.insert))
+    if (!isContentTree({ schemaVersion: 1, blocks })) return invalid("Invalid inserted blocks or duplicate block IDs.")
   } else {
     if (patch.type !== "blocks.move" || !offset(patch.count, blocks.length - patch.index)
       || !offset(patch.destination, blocks.length - patch.count)) return invalid("Invalid block move.")

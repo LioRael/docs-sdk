@@ -93,11 +93,12 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
   }
 }
 
-/** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
-export async function openPinnedReader(inventoryRevision: string, host: {
+export interface PublicationHost {
   readBytes(path: string): Promise<Uint8Array>
   sha256(bytes: Uint8Array): string | Promise<string>
-}) {
+}
+/** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
+export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
   const invalid = (source: string, message: string) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
   const bytes = await host.readBytes("artifacts.json")
   if (await host.sha256(bytes) !== inventoryRevision) throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
@@ -114,6 +115,41 @@ export async function openPinnedReader(inventoryRevision: string, host: {
   const manifest: Manifest = JSON.parse(await readText("manifest.json"))
   if (manifest?.buildRevision !== inventory.buildRevision) throw invalid("manifest.json", "Manifest and inventory name different builds.")
   return { buildRevision: inventory.buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
+}
+
+/** A portable reference retains the owning project and exact publication independently of local entity IDs. */
+export interface ExternalReference {
+  project: string
+  inventoryRevision: string
+  entity: string
+  context?: Context
+}
+
+export function createReferenceReader(publications: readonly { project: string; inventoryRevision: string; host: PublicationHost }[]) {
+  async function open(revision: string, host: PublicationHost) {
+    const publication = await openPinnedReader(revision, host)
+    if (!publication.manifest.semantic) throw new DocsError("DOCS_SEMANTIC_MISSING", "This publication has no semantic index.")
+    return createSemanticLoader(publication.manifest.semantic, publication.readText)
+  }
+  type Entry = { host: PublicationHost; reader?: ReturnType<typeof open> }
+  const projects = new Map<string, Map<string, Entry>>()
+  for (const { project, inventoryRevision, host } of publications) {
+    const versions = projects.get(project) ?? new Map<string, Entry>()
+    if (!project.trim() || !/^[a-f0-9]{64}$/.test(inventoryRevision) || versions.has(inventoryRevision))
+      throw new DocsError("DOCS_REFERENCE_INVALID", "Expected a distinct project and SHA-256 publication pair.", { source: project })
+    versions.set(inventoryRevision, { host })
+    projects.set(project, versions)
+  }
+  return {
+    async resolve({ project, inventoryRevision, entity, context }: ExternalReference) {
+      const versions = projects.get(project)
+      if (!versions) return { status: "unknown-project" as const, project }
+      const entry = versions.get(inventoryRevision)
+      if (!entry) return { status: "unknown-publication" as const, project, inventoryRevision }
+      entry.reader ??= open(inventoryRevision, entry.host).catch(error => { delete entry.reader; throw error })
+      return (await entry.reader).resolve(entity, context)
+    },
+  }
 }
 
 export interface TraceStep {

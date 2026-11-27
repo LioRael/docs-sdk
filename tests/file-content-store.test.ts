@@ -44,3 +44,27 @@ test("the same editorial workflow can preview, publish and restore through the p
     assert.deepEqual(await reopened.read(source), result.draft)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+test("a saved block address survives moves, reopen and edits while a missing target aborts its whole batch", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "docs-block-address-"))
+  try {
+    const store = createFileContentStore(dir)
+    const original = await store.commit("guide", null, { format: "blocks", content: { schemaVersion: 1, blocks: [
+      { type: "markdown", blockId: "hours", value: "Weekdays" }, { type: "markdown", value: "Contact us" },
+    ] } })
+    const session = createEditSession(original, store)
+    const move = { type: "blocks.move" as const, index: 0, count: 1, destination: 1 }
+    const edit = { type: "block.replace" as const, blockId: "hours", block: { type: "markdown" as const, value: "Daily" } }
+    assert.throws(() => session.apply([move, { ...edit, blockId: "deleted" }]), { code: "DOCS_EDIT_INVALID" })
+    assert.deepEqual(session.preview(), original.value)
+    assert.throws(() => session.apply([{ type: "blocks.splice", index: 0, remove: 0, insert: [{ ...edit.block, blockId: "hours" }] }]), { code: "DOCS_EDIT_INVALID" })
+    session.apply([move])
+    const saved = await session.commit()
+    const reopened = createFileContentStore(dir)
+    const resumed = createEditSession((await reopened.read("guide", saved.revision))!, reopened)
+    resumed.apply([edit])
+    const updated = await resumed.commit()
+    assert.ok(updated.value.format === "blocks")
+    assert.deepEqual(updated.value.content.blocks[1], { ...edit.block, blockId: "hours" })
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
