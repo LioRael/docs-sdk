@@ -12,7 +12,7 @@ import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
 import { apply, inspect, plan } from "./templates.js"
-import { checkSite, publish, siteSettings, validateSemantics } from "./web.js"
+import { assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
 export interface Host { root: string }
 
@@ -53,7 +53,7 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 export async function buildSite(root: string) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
-  return publish(root, snapshot, await project(snapshot, definition).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, contracts: definition.contracts, site: definition.site,
+  return publish(root, snapshot, await project(snapshot, definition).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
 }
 
@@ -100,7 +100,7 @@ export const operations = [
       const snapshot = await capture(root)
       const definition = await loadProject(root, snapshot)
       const documents = await project(snapshot, definition).compile()
-      const publicFiles = [...snapshot.files.keys()].filter(path => path.startsWith("public/"))
+      const publicFiles = assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles)
       validateSemantics(documents, definition.entities, definition.contracts)

@@ -69,12 +69,17 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...await analyzeImpact({ changes, sources, roles, semantic }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
   if (!changes.length && !options.against) return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-    changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], navigation: false, removedRoutes: [], shardsRead: 0 }
+    changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], navigation: false, removedRoutes: [], shardsRead: 0 }
 
   let after
+  let changedAssets: string[] = []
   let removed: string[]
   try {
     const definition = await loadProject(root, current)
+    const assets = (providers: Manifest["providers"]) => new Map((providers ?? []).flatMap(provider =>
+      (provider.assets ?? []).map(asset => [asset.path, asset.revision] as const)))
+    const previous = assets(manifest.providers), nextAssets = assets(definition.providerReceipts)
+    changedAssets = [...new Set([...previous.keys(), ...nextAssets.keys()])].filter(path => previous.get(path) !== nextAssets.get(path)).sort()
     const documents = await project(current, definition).compile()
     const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
@@ -94,10 +99,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...Object.values(diff.entities).flat().flatMap(entity => entity.causes),
     ...diff.relations.flatMap(edge => edge.causes), ...diff.evidence.flatMap(item => item.causes)])
   return { ...base, mode: "semantic" as const, coverage: "complete" as const,
-    recommendation: rendering || diff.navigation ? "rebuild-all" as const : (diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+    recommendation: rendering || diff.navigation ? "rebuild-all" as const : (changedAssets.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, removedRoutes: removed, shardsRead: semantic.loaded().length }
+    ...diff, providerAssets: changedAssets, removedRoutes: removed, shardsRead: semantic.loaded().length }
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
@@ -125,6 +130,7 @@ export function impactMarkdown(report: Report) {
   if (report.mode === "semantic" && report.dependants?.length) {
     lines.push("Document dependency changes:", "", ...report.dependants.map(item => `- \`${item.document}\` depends on ${item.causes.map(id => `\`${id}\``).join(", ")}`), "")
   }
+  if (report.mode === "semantic" && report.providerAssets?.length) lines.push("Changed provider assets:", "", ...report.providerAssets.map(path => `- \`${path}\``), "")
   const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
     .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))
   if (report.mode === "semantic" && report.relations?.length) lines.push("Changed relations:", "", ...report.relations.map(edge => `- \`${edge.id}\` ${edge.change}`), "")

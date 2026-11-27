@@ -88,12 +88,35 @@ test("the Site compiles a composed view and publishes its provider fact without 
     const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
     const manifest = JSON.parse(await file("manifest.json"))
     assert.equal(manifest.documents.length, 1)
+    const spec = await file("downloads/sessions.openapi.json")
+    assert.equal(spec, await readFile(resolve(root, "content/sources/sessions.openapi.json"), "utf8"))
+    assert.equal(manifest.providers[0].assets[0].revision, digest(spec))
+    const inventory = JSON.parse(await file("artifacts.json"))
+    assert.equal(inventory.files["downloads/sessions.openapi.json"].sha256, digest(spec))
     assert.deepEqual(manifest.providers[0].inputs.map((item: { source: string }) => item.source), [
       "content/sources/auth/en.md", "content/sources/auth/zh.md", "content/sources/help.json", "content/sources/sessions.openapi.json",
     ])
     assert.match(await file(manifest.documents[0].route.slice(1) + "index.html"), /<strong>account token<\/strong>/)
     const trace = await createSemanticLoader(manifest.semantic, file).trace("document:guide/help", { locale: "en" })
     assert.ok(trace.status === "exact" && trace.value.some(step => step.entity === "api:sessions/signIn" && step.provenance[0]?.source === "content/sources/sessions.openapi.json"))
+    const { impact } = await import("../packages/cli/src/impact.ts")
+    await writeFile(config, source.replace("encode(spec.text)", 'encode(spec.text + " ")'))
+    const report = await impact(root)
+    assert.ok(report.mode === "semantic")
+    assert.deepEqual(report.providerAssets, ["downloads/sessions.openapi.json"])
+    assert.deepEqual(report.entities, {})
+    assert.notEqual(report.recommendation, "none")
+    for (const path of ["downloads", "manifest.json"]) {
+      if (path === "downloads") {
+        await mkdir(resolve(root, "public"))
+        await writeFile(resolve(root, "public/downloads"), "")
+      } else {
+        await rm(resolve(root, "public/downloads"))
+        await writeFile(config, source.replace("downloads/sessions.openapi.json", path))
+      }
+      const validation = await execute(root, { operation: "docs.validate", input: {} }, ["read"])
+      assert.equal(validation.diagnostics[0]?.code, "DOCS_PUBLIC_CONFLICT")
+    }
     await writeFile(config, source + '\nexport const entities = [{ id: "article:sign-in", type: "article", data: "conflict", provenance: [] }]')
     const result = await execute(root, { operation: "docs.validate", input: {} }, ["read"])
     assert.equal(result.diagnostics[0]?.code, "DOCS_ENTITY_CONFLICT", JSON.stringify(result.diagnostics))

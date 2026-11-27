@@ -44,3 +44,18 @@ test("project providers read captured and candidate bytes, with located error di
   assert.equal((await loadProject(root, snapshot, { file, text: "candidate" })).entities?.[0]?.data, "candidate")
   await assert.rejects(loadProject(root, snapshot, { file, text: "bad" }), { code: "SPEC_INVALID", location: { source: file, line: 1 } })
 })
+
+test("provider assets own their bytes, report revisions and reject conflicting or unsafe output names", async () => {
+  const bytes = Uint8Array.of(255, 0, 128)
+  const provider = (id: string, path: string): ContentProvider => ({ id, revision: "1", collect() {
+    return { entities: [], assets: [{ path, bytes }] }
+  } })
+  const read = async () => ({ text: "", revision: "" })
+  const item = provider("first", "samples/file.bin")
+  const result = await runProviders([item], read, digest)
+  assert.deepEqual(result.receipts[0]?.assets, [{ path: "samples/file.bin", revision: digest(bytes), bytes: 3 }])
+  bytes.fill(0)
+  assert.deepEqual([...result.assets.get("samples/file.bin")!], [255, 0, 128])
+  await assert.rejects(runProviders([item, provider("other", "samples/file.bin")], read), { code: "DOCS_PROVIDER_ASSET" })
+  await assert.rejects(runProviders([provider("bad", "../outside")], read), { code: "DOCS_PROVIDER_ASSET" })
+})
