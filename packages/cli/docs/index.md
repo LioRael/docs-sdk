@@ -8,6 +8,7 @@ The guides for this installed version. Read the one a task needs; `../llms.txt` 
 - [Versions and languages](./editions.md): Publish a page in several versions or languages as editions of one document, each at its own URL.
 - [Primitives](./primitives.md): Use documentation behaviors from an app or script without a browser, such as picking a page's version and language with the Editions primitive, and render their parts in any framework.
 - [Configuration](./configuration.md): Set the site's title, URL, navigation, edit links, preview image, interface language, static files and redirects.
+- [Deploy](./deploy.md): Publish the built site to GitHub Pages, Netlify, Cloudflare Pages, Vercel or any static host, and check changes before they go live.
 - [Agents](./agents.md): Answer agents from the documentation's structure: search, sections, traced facts, an MCP server that is read-only until you allow edits, and the agent guide.
 - [Search](./search.md): Site search and agent search rank sections; a retrieval evaluation checks them on every build.
 - [Impact](./impact.md): See which pages, editions, sections and facts an edit affects before publishing, locally or in a pull request.

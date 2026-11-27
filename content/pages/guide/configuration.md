@@ -23,7 +23,7 @@ export const site = {
 
 `title` names the site in page titles, the header and `llms.txt`. Without one the site is called "Documentation".
 
-With a `url`, every build writes `sitemap.xml` and each page names its absolute canonical URL. Editions that differ only in `locale` list each other as language alternates, so search engines send readers to their own language. Without a `url` there is no sitemap, since a sitemap needs absolute URLs.
+With a `url`, every build writes `sitemap.xml` and each page names its absolute canonical URL. Editions that differ only in `locale` list each other as language alternates, so search engines send readers to their own language. Without a `url` there is no sitemap, since a sitemap needs absolute URLs. The `url` is the root of a domain or subdomain, such as `https://docs.example.com`: pages link by site path, so a `url` with a path fails the build. See [Deploy](/guide/deploy/) for publishing.
 
 ## Navigation
 

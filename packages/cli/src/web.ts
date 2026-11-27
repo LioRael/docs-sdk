@@ -46,6 +46,10 @@ export function siteRoot(url: string) {
   try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
   if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
     throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
+  // Pages link to each other by site path (/guide/…), so a site served under a sub-path would break every link.
+  if (base.pathname !== "/")
+    throw new DocsError("DOCS_SITE_INVALID", `site.url must be the root of a domain or subdomain, such as ${base.origin}; pages link by site path, `
+      + `so serving them under ${base.pathname} would break their links.`, { field: "site.url" })
   return base.href.replace(/\/$/, "")
 }
 

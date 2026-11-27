@@ -296,6 +296,14 @@
         "section": "section:guide/primitives#body",
         "source": "content/pages/guide/primitives.md"
       }
+    },
+    {
+      "id": "deploy-github-pages",
+      "question": "How do I publish the site on GitHub Pages?",
+      "expect": {
+        "section": "section:guide/deploy#body",
+        "source": "content/pages/guide/deploy.md"
+      }
     }
   ]
 }

@@ -19,6 +19,8 @@ test("the sitemap lists each route once under the site URL, with no timestamps",
 test("an invalid site URL fails clearly", () => {
   for (const url of ["docs.example.com", "ftp://docs.example.com", "https://docs.example.com/?a=1", "https://docs.example.com/#top"])
     assert.throws(() => sitemap(url, []), (error: unknown) => error instanceof DocsError && error.code === "DOCS_SITE_INVALID", url)
+  // Pages link by site path, so a site under a sub-path, such as a GitHub Pages project site, would break them.
+  assert.throws(() => sitemap("https://acme.github.io/docs/", []), { code: "DOCS_SITE_INVALID", message: /root of a domain or subdomain, such as https:\/\/acme\.github\.io; .*under \/docs\/ would break/ })
 })
 
 test("locale editions of a page list each other as hreflang alternates; other dimensions stay apart", () => {
