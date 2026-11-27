@@ -1,0 +1,41 @@
+# Getting started
+
+Docs SDK compiles shared document structure into a Solid website, Markdown and a manifest. A guide can use Markdown directly. Use a collection when several pages share a structure.
+
+## Set up with an agent
+
+Copy this into your agent. It creates the project and points the agent at the documentation and skill of the installed version, which ship inside the package:
+
+```text title="Prompt for your agent"
+Set up Docs SDK for this project's documentation. It needs Node 22.12+ and Bun.
+
+1. From a Docs SDK checkout, run `bun run starter <new-folder>`, then `bun install --frozen-lockfile` in the new folder.
+2. Read AGENTS.md in the new project and follow it. It points at the docs for the installed version in node_modules/@docs-sdk-dev/cli: llms.txt, docs/index.md and the docs-sdk skill in skills/docs-sdk/SKILL.md.
+3. If you support skills, install that skill from node_modules/@docs-sdk-dev/cli/skills/docs-sdk.
+4. Run `bun run docs validate` and `bun run build`, and tell me what they returned.
+```
+
+A project made from the starter has an `AGENTS.md` that tells agents the same, so the next session starts informed too. To give an agent the documentation over MCP instead, see [Agents](./agents.md).
+
+## Start locally
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+`bun run dev` builds the site and serves it at http://localhost:4173/. Save a page and open pages reload with the change; if the build fails, the error and the line it points at appear on the page until you save a fix.
+
+Read the [release notes](/releases/0.0.1/) or open a component reference in the sidebar.
+
+## Read without a browser
+
+Use `@docs-sdk-dev/core/reader` with the generated manifest and a function that reads artifacts. A document key includes its complete edition. The reader returns `null` for a missing edition or section.
+
+```sh
+bun run docs read '{"scope":"components","id":"disclosure","dimensions":{"locale":"en","version":"v1"}}' props
+```
+
+## Maintain a shared template
+
+Inspect a binding before planning an edit. A plan validates all editions and reports which pages change. Apply uses the plan ID and checks source revisions again before writing.

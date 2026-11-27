@@ -21,6 +21,8 @@ async function createStarter(target: string) {
     })
   }
   await cp(resolve(source, "starter/README.md"), resolve(target, "README.md"), { force: false, errorOnExist: true })
+  // Agents working in the new project find the documentation of the installed version from here.
+  await cp(resolve(source, "starter/AGENTS.md"), resolve(target, "AGENTS.md"), { force: false, errorOnExist: true })
   console.log(JSON.stringify({ directory: target }))
 }
 

@@ -1,0 +1,47 @@
+# Contracts
+
+Contracts are promises about the documentation that every build checks against the semantic model, such as complete reference pages and current translations. Each finding names the rule, the entity and the file, revision and line it comes from.
+
+| Contract | Requires | Default |
+| --- | --- | --- |
+| `component-documented` | A generated section per extracted UI element | error |
+| `component-has-example` | A demo for each of them | warning |
+| `prop-has-description` | JSDoc text on every input | warning |
+| `api-documented` | A generated section per OpenAPI operation | error |
+| `field-has-description` | Text on every schema field | warning |
+| `projection-complete` | Every output can express the section's content | warning |
+| `translation-current` | Translations made from the source's current text | warning |
+| `reference-current` | Pinned references at the entity's current revision | warning |
+| `page-fields-known` | No misspelled frontmatter fields | warning |
+
+## Severity and exceptions
+
+A `contracts` export changes a contract's severity to `error`, `warning` or `off`, or waives it for an entity. Every exception needs a reason, and one that no longer waives anything is reported so it can be removed:
+
+```ts title="content/project.ts"
+export const contracts = {
+  "prop-has-description": { severity: "error" },
+  "component-has-example": { exceptions: [{ entity: "component:ui/internal", reason: "Not public." }] },
+}
+```
+
+An unwaived error fails the build with `DOCS_CONTRACT_FAILED` and the source line. Every build publishes the findings as `contracts.json` for agents.
+
+## Check without building
+
+```sh
+bun run docs check
+```
+
+`check` runs every contract on the current project without building the site. `--changed` checks only facts edited since the last build, plus the translations of the pages it reaches. Both exit with status 1 on a failure. In code, `checkContracts(index, reader, { contracts, config, only })` runs the same checks, and custom ones.
+
+## Keep translations current
+
+A translated edition names the edition it translates and the revision it was made from:
+
+```ts
+{ id: "disclosure", title: "Disclosure (français)", dimensions: { version: "v1", locale: "fr" },
+  translation: { from: { locale: "en" }, revision: "71b13f94…" }, data: { … } }
+```
+
+`from` lists only the dimensions that differ. The revision is the source page's `authored` value, which `docs entity` shows. It covers the text people wrote and leaves out what is generated from code, so regenerated reference tables do not mark translations stale. When someone edits the English prose, `translation-current` warns on the French edition and gives the revision to set once the translation is reviewed.

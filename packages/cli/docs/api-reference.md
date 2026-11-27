@@ -1,0 +1,32 @@
+# API reference
+
+`apiReference` from `@docs-sdk-dev/openapi` builds one page per operation from an OpenAPI 3 document, in JSON or YAML:
+
+```ts title="content/project.ts"
+const api = apiReference({ id: "api", scope: "reference", spec: "content/api/openapi.yaml" }, read)
+```
+
+Page IDs are each operation's `operationId` in kebab case, and titles are its summary. Every operation needs an `operationId`, since it is the page's stable identity.
+
+## Pages
+
+Each page has Overview, Parameters, Request body and Responses sections, without the empty ones. Body schemas get a field table with type, required and description; fields of inline objects follow their parent, as `address.street`. Composition reads as types: `oneOf` as `A | B`, `allOf` as `A & B`, enums as literals. Deprecated operations, parameters and fields say so. Media type examples print as code blocks, and the Overview states each operation's security schemes.
+
+## Large APIs
+
+Give each tag its own navigation group with one `apiReference` per tag. The same `entityScope` keeps operations and schemas shared between groups instead of copied:
+
+```ts title="content/project.ts"
+const pets = apiReference({ id: "pets", scope: "reference/pets", spec, tags: ["pets"], entityScope: "reference" }, read)
+const store = apiReference({ id: "store", scope: "reference/store", spec, tags: ["store"], entityScope: "reference" }, read)
+```
+
+`tags: [], untagged: true` collects the operations without a tag.
+
+## Schemas across files
+
+References resolve within the file, to a pointer in another project file such as `shared.yaml#/components/schemas/Pet`, or to a file holding one schema. Each schema and field cites the file and line it is declared in, so editing a shared schema reports exactly the operations that use it. A URL, a path outside the project or two schemas with one name fail with `DOCS_OPENAPI_REF` instead of being guessed.
+
+## Facts
+
+Operations are `api:` entities, schemas `schema:` and fields `field:`, and every section is derived from them. `trace`, `impact` and the `api-documented` and `field-has-description` contracts work on them as they do on components.

@@ -16,6 +16,12 @@ test("starter creates a standalone layout and refuses to overwrite it", async ()
     assert.match(await readFile(join(target, "packages/solid/src/component-reference.ts"), "utf8"), /export function componentReference/)
     assert.match(await readFile(join(target, "content/templates/components.json"), "utf8"), /"order"/)
     assert.equal(await readFile(join(target, "bun.lock"), "utf8"), await readFile("bun.lock", "utf8"))
+    // A new project tells agents where the installed version's documentation and skill are.
+    const agents = await readFile(join(target, "AGENTS.md"), "utf8")
+    for (const path of ["llms.txt", "docs/index.md", "skills/docs-sdk/SKILL.md"]) {
+      assert.ok(agents.includes(`node_modules/@docs-sdk-dev/cli/${path}`), path)
+      await readFile(join(target, "packages/cli", path), "utf8")
+    }
     assert.throws(generate, /Starter destination must be empty/)
     assert.equal(await readFile(join(target, "content/project.ts"), "utf8"), project)
   } finally {

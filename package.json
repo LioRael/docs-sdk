@@ -22,7 +22,8 @@
     "test:browser": "playwright test",
     "bench": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts",
     "bench:site": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts",
-    "bench:search": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts"
+    "bench:search": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts",
+    "docs:package": "tsc -b tsconfig.packages.json && node --import tsx scripts/package-docs.ts"
   },
   "dependencies": {
     "@docs-sdk-dev/cli": "workspace:*",

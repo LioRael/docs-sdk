@@ -1,0 +1,53 @@
+# Search
+
+Readers and agents search the same sections, through two indexes built from the same text. A retrieval evaluation checks, on every build, that known questions still reach the sections that answer them.
+
+## The search box
+
+Every page has a search box in the header. It opens with a click or Cmd/Ctrl+K, moves to the chosen section, and closes with Escape, returning focus to where it was. It searches the page's own edition: a French page offers French pages and pages without editions. Without JavaScript the box is hidden rather than dead.
+
+The box reads a static index that is split into shards, under `search/<locale>/`, or `search/all/` for a site in one language. A query fetches the dictionary and only the shards it needs, so the first search stays a few kilobytes however many pages the site has, and none of it loads until a reader opens search. Titles count most, then headings, then descriptions and body text.
+
+## Search for agents
+
+Each build also writes `search.json`, a BM25 index over every section edition, which `docs search`, the `docs_search` MCP tool and the evaluation rank with. It stays whole, so agent results and the evaluation baseline do not depend on how the site's index is split.
+
+Both indexes rank whole sections. When a heading inside a section shares the most words with the query, the result links to that heading's anchor and names it, so a reader lands on the part that answers rather than the top of a long section. Some rules to write for:
+
+- Question words do not count: a query leaves out the function words of its language, such as "how", "do" and "the" in English or "comment" and "la" in French. Negations and "have" stay, since they change the meaning.
+- Words of four or more letters also match longer words at half weight, so "valid" finds "validation". Each query word counts once, at its best match in the section. There is no stemming beyond that, so a question is asked in its edition's language.
+- Words split at camelCase, so "defaultOpen" also matches "default" and "open".
+- A page's description counts toward its first section at twice the weight of body text. A description that says what the page answers helps page-level questions find it.
+
+## Evaluate retrieval
+
+`content/evals/retrieval.json` lists questions, each with the section that should answer it and, optionally, the source file that section must cite:
+
+```json title="content/evals/retrieval.json"
+{
+  "schemaVersion": 1,
+  "k": 3,
+  "minimumRecall": 1,
+  "questions": [
+    {
+      "id": "title-type",
+      "question": "What type is the disclosure title?",
+      "context": { "version": "v1", "locale": "en" },
+      "expect": { "section": "section:components/disclosure#props", "source": "site/disclosure.tsx" }
+    }
+  ]
+}
+```
+
+`docs eval` runs every question through the agent search and reports recall within the top `k`, mean reciprocal rank, and citation correctness, with each question's rank. It fails when recall drops below `minimumRecall` or a citation is wrong. The checks are deterministic: no model grades the answers, so the same content always scores the same. Run it after a build, as CI does:
+
+```sh
+bun run build
+bun run docs eval
+```
+
+## Reading a failure
+
+A question that misses usually means the answer is there but uses different words from the question. The sample set's first run missed a question about keyboard use because the component's accessibility notes never said "keyboard"; the fix was in the content, not the search.
+
+A question that slips from first to second place is worth reading too: a new page may quote the question's wording without answering it. Keep each question's wording out of pages other than the one that answers it, and add a question for each new page that only that page answers.
