@@ -1,0 +1,21 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_0920eb561606dc 45,51
+tests/projection.test.ts
+  s_34df4e8eda88a6::t_5264ae14241b07 9,24,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "527bb028885bdae6cc58b02abc363bad3b50de71",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
