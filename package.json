@@ -21,6 +21,7 @@
     "test:pack": "tsc -b tsconfig.packages.json && node --import tsx scripts/test-pack.ts",
     "test:browser": "playwright test",
     "bench": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts",
+    "eval:authoring": "tsc -b tsconfig.packages.json && node --import tsx scripts/eval-authoring.ts",
     "bench:site": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts",
     "bench:search": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts",
     "release:version": "changeset version && bun install --lockfile-only && bun run guide && bun run docs:package",
