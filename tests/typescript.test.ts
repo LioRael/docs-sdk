@@ -96,3 +96,36 @@ test("preset text follows the edition's locale, falls back by language then to E
   const french = propsTable([{ name: "small", type: "boolean", required: false, description: "", deprecated: "Use size." }], presetTextFor("fr"))
   assert.equal(french, "| Propriété | Type | Requise | Description |\n| --- | --- | --- | --- |\n| `small` | `boolean` | Non | **Obsolète.** Use size. |")
 })
+
+test("a host Program resolves a public alias and inherited props into independent facts with original locations", async () => {
+  const ts = (await import("typescript")).default
+  const { createHash } = await import("node:crypto")
+  const { extractProgramComponent, componentEntities } = await import("@docs-sdk-dev/typescript")
+  const { buildSemanticIndex, createSemanticReader } = await import("@docs-sdk-dev/core")
+  const files = new Map([
+    ["/types.ts", "export interface Base {\n  /** User-facing label. */\n  label: string\n}"],
+    ["/button.ts", 'import type { Base } from "./types"\ninterface Props extends Base { count?: number }\nexport function Button(props: Props) { return props.label }'],
+    ["/public.ts", 'export { Button as Action } from "./button"'],
+    ["/invalid.ts", "export function Union(p: { a: string } | { b: number }) {}\nexport function Keys(p: Record<string, string>) {}\nexport function Many(p: string): string\nexport function Many(p: number): number\nexport function Many(p: any) { return p }"],
+  ])
+  const options = { strict: true, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler }
+  const host = ts.createCompilerHost(options)
+  const originalSource = host.getSourceFile.bind(host)
+  const originalExists = host.fileExists.bind(host)
+  host.fileExists = name => files.has(name) || originalExists(name)
+  host.getSourceFile = (name, language) => files.has(name) ? ts.createSourceFile(name, files.get(name)!, language) : originalSource(name, language)
+  const program = ts.createProgram([...files.keys()], options, host)
+  const digest = (value: string) => createHash("sha256").update(value).digest("hex")
+  const locate = (file: import("typescript").SourceFile) => ({ source: file.fileName.slice(1), revision: digest(file.text) })
+  const component = extractProgramComponent(program, { source: "/public.ts", export: "Action" }, locate)
+  const { entities } = componentEntities(component, { id: "component:ui/action" })
+  const { index, diagnostics } = buildSemanticIndex([], { entities, digest })
+  assert.deepEqual(diagnostics, [])
+  const prop = createSemanticReader(index).entity("prop:ui/action#label")!.variants[0]!
+  assert.deepEqual(prop.data, { name: "label", required: true, type: "string", description: "User-facing label." })
+  assert.deepEqual([prop.provenance[0]!.source, prop.provenance[0]!.range], ["types.ts", { start: 3, end: 3 }])
+  assert.equal(component.source, "button.ts")
+  assert.ok(index.entities.some(entity => entity.id === "symbol:button.ts#Button"))
+  for (const [name, message] of [["Union", /concrete object/], ["Keys", /index signatures/], ["Many", /one callable/]] as const)
+    assert.throws(() => extractProgramComponent(program, { source: "/invalid.ts", export: name }, locate), message)
+})

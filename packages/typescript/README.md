@@ -12,3 +12,21 @@ const { entities, ids } = componentEntities(component, { id: "component:componen
 `extractComponent` supports an exported component written as `function X(props: P)`, `const X = (props: P) => …` (or a `function` expression), or `const X: Component<P> = …`, exported directly or with `export { X }`. `P` is an interface or an object type alias declared in the same file; props from local interfaces it extends come first, and bases from other modules are not read. Method signatures (`onPress(event: Event): void`) are props typed as the matching function type, and quoted names (`"aria-label"`) read as their text. It returns props in declaration order with type text, required flag, JSDoc description (inline tags such as `{@link X}` kept as written), `default` from a `@default` or `@defaultValue` tag, `deprecated` (the tag's message) from a `@deprecated` tag, and 1-based line ranges. `default` and `deprecated` are absent when the tags are. Any other shape fails with `DOCS_COMPONENT_PROPS`.
 
 `componentEntities` produces a `symbol`, a `component` derived from it, and one `prop` per prop, each with file revision, line range and extractor provenance. Attach them to a collection entry's `entities` and reference them with `derivedFrom` from template fragments.
+
+## Extract from a TypeScript project
+
+When a language service or build already owns a checked TypeScript Program, pass it to `extractProgramComponent`. This uses its module resolution, re-exports, imported properties and inherited declarations. The host maps each contributing SourceFile to a stable ID and revision for those bytes.
+
+```ts
+import { componentEntities, extractProgramComponent } from "@docs-sdk-dev/typescript"
+import { buildSemanticIndex } from "@docs-sdk-dev/core"
+
+const action = extractProgramComponent(program, { source: "src/public.ts", export: "Action" }, file => ({
+  source: projectRelativePath(file.fileName),
+  revision: digest(file.text),
+}))
+const { entities } = componentEntities(action, { id: "component:ui/action" })
+const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
+```
+
+The entry point reads one named export. Its callable signature accepts zero or one parameter. Each prop retains its own declaration file, revision and line range. Overloads, union props and index signatures produce `DOCS_COMPONENT_PROPS`. Package export discovery and project diagnostics belong to the host in this version.
