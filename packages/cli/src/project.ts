@@ -133,7 +133,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   }), ...definition.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions)
   const authorRoutes = new Map(pages.map(page => [page.file,
-    editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, page.id, dimensions)]))
+    editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]

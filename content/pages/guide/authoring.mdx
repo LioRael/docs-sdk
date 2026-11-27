@@ -25,7 +25,17 @@ order: 2
 Serve the files in `dist/site`.
 ```
 
-Frontmatter is optional and takes `description`, `order`, `title` (instead of the heading) and `id` (instead of the file name). A folder is ordered by its `_meta.json`, which can also name it in the navigation; pages it does not list follow by `order`, then title:
+Frontmatter is optional YAML. Docs SDK reads `description`, `order`, `title` (instead of the heading), `id` (instead of the file name), `slug` (instead of the file name in the URL), `dimensions`, `translatedFrom` and `references`. Any other field, such as `tags: [deploy, hosting]`, is kept as it is in the page's `meta` for themes, plugins and agents; `docs check` warns when one looks like a misspelling, such as `descripton`.
+
+`references` pins the entities a page explains to the revision it was written against, which `docs entity` shows. When one of them changes, `docs check` names the page and the revision to pin after review:
+
+```yaml
+references:
+  - object: api:reference/getComponent
+    revision: 3f9a…
+```
+
+A folder is ordered by its `_meta.json`, which can also name it in the navigation; pages it does not list follow by `order`, then title:
 
 ```json title="content/pages/guide/_meta.json"
 { "title": "Guides", "pages": ["overview", "deploy"] }

@@ -122,6 +122,10 @@ export interface Document {
   title: string
   description?: string
   translation?: Translation
+  /** Frontmatter fields Docs SDK does not define, as the author wrote them, for themes, plugins and agents. */
+  meta?: Record<string, unknown>
+  /** Entities the page describes, pinned to the entity revision it was written against. */
+  references?: readonly { object: string; revision?: string }[]
   mode: "template" | "replacement" | "markdown"
   binding?: string
   template?: { id: string; revision: string }

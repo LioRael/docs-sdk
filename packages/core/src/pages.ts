@@ -1,11 +1,12 @@
+import { LineCounter, parseDocument } from "yaml"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
 
 /**
  * Pages from files, as Lenso Docs finds them: every `.md` and `.mdx` file under the pages directory is a page. Its
  * folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
- * is the page's first `# heading`, or `title` in frontmatter; frontmatter may also set `description`, `order` and
- * `id`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
+ * is the page's first `# heading`, or `title` in YAML frontmatter, which may also set `description`, `order`, `id`,
+ * `slug`, `dimensions`, `translatedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
  * the rest follow by `order`, then title. `@name=value` folders give a page an edition, as in Lenso Docs:
  * `cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`. Nothing is registered by hand.
  *
@@ -15,7 +16,9 @@ import type { LocalizedText } from "./navigation.js"
 export interface DiscoveredPage {
   scope: string
   id: string
-  /** From `@name=value` folders, such as `@version=v2/@locale=fr`. */
+  /** The URL segment, when it differs from the ID. */
+  slug?: string
+  /** From `@name=value` folders, such as `@version=v2/@locale=fr`, and from `dimensions` in frontmatter. */
   dimensions?: Record<string, string>
   title: string
   description?: string
@@ -24,11 +27,17 @@ export interface DiscoveredPage {
    * The original is the same page in the project's default locale.
    */
   translatedFrom?: string
+  /** Entities the page describes, pinned to the revision it was written against (`docs check` reports drift). */
+  references?: PageReference[]
+  /** Frontmatter fields Docs SDK does not define, kept as they are for themes, plugins and agents. */
+  meta?: Record<string, unknown>
   /** Project path of the file. */
   file: string
   /** The file's text with frontmatter and the title heading blanked out, line for line. */
   text: string
 }
+/** A page's pin on an entity, such as `api:reference/getComponent`, and the entity revision it was written against. */
+export interface PageReference { object: string; revision?: string }
 export interface PageDiscovery {
   pages: DiscoveredPage[]
   /** Folder titles from `_meta.json`, by scope, for the navigation: plain text, or text per locale. */
@@ -36,36 +45,39 @@ export interface PageDiscovery {
 }
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
-const fields = new Set(["title", "description", "order", "id", "translatedFrom"])
+const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
+/** The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`. */
+export const pageFields = ["title", "description", "order", "id", "slug", "dimensions", "translatedFrom", "references"] as const
 const fail = (message: string, source: string, extra: { field?: string; line?: number } = {}): never => {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
 }
 
-/** Plain `key: value` frontmatter, values optionally quoted. Lists, nesting and multi-line values are refused. */
+/**
+ * YAML frontmatter between `---` lines, as Lenso Docs and Fumadocs read it: lists, nested objects and multi-line
+ * values all work. Errors name the line in the file.
+ */
 function frontmatter(lines: string[], source: string) {
-  if (lines[0]?.trim() !== "---") return { values: {} as Record<string, string>, end: 0 }
+  if (lines[0]?.trim() !== "---") return { values: {} as Record<string, unknown>, end: 0, line: () => undefined }
   const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
   if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
-  const values: Record<string, string> = {}
-  for (let index = 1; index < end; index++) {
-    const line = lines[index]!
-    if (!line.trim() || line.trimStart().startsWith("#")) continue
-    const match = /^([A-Za-z][\w-]*):\s*(.*?)\s*$/.exec(line)
-    if (!match) fail("Frontmatter takes plain key: value lines.", source, { line: index + 1 })
-    const [, key, raw] = match as unknown as [string, string, string]
-    if (!fields.has(key)) fail(`Unknown frontmatter field ${key}; pages take title, description, order, id and translatedFrom.`, source, { field: key, line: index + 1 })
-    // Double quotes take JSON escapes, so a value written with JSON.stringify reads back exactly.
-    let value = raw
-    if (/^".*"$/.test(raw)) {
-      try { value = JSON.parse(raw) as string } catch { fail(`${key} is not a valid quoted string.`, source, { field: key, line: index + 1 }) }
-    } else if (/^'.*'$/.test(raw)) value = raw.slice(1, -1)
-    values[key] = value
+  const counter = new LineCounter()
+  const document = parseDocument(lines.slice(1, end).join("\n"), { lineCounter: counter, uniqueKeys: true })
+  const [error] = document.errors
+  if (error) fail(`Frontmatter is not valid YAML: ${error.message.split("\n")[0]}`, source, { line: counter.linePos(error.pos[0]).line + 1 })
+  const value = document.toJS() as unknown
+  if (value !== null && (typeof value !== "object" || Array.isArray(value))) fail("Frontmatter holds key: value fields.", source, { line: 2 })
+  // The line a field starts on, for errors about its value.
+  const line = (key: string) => {
+    const node = document.getIn([key], true) as { range?: [number, number] } | undefined
+    return node?.range ? counter.linePos(node.range[0]).line + 1 : undefined
   }
-  return { values, end: end + 1 }
+  return { values: (value ?? {}) as Record<string, unknown>, end: end + 1, line }
 }
 
+const text = (value: unknown) => typeof value === "string" && !!value.trim()
+
 /** Read one page file. `path` is relative to the pages directory; `source` is its project path. */
-export function readPage(path: string, text: string, source: string): DiscoveredPage & { order: number } {
+export function readPage(path: string, content: string, source: string): DiscoveredPage & { order: number } {
   const parts = path.replace(/\.mdx?$/, "").split("/")
   const name = parts.pop()!
   // `@name=value` folders give the page an edition; the other folders are its scope.
@@ -80,31 +92,57 @@ export function readPage(path: string, text: string, source: string): Discovered
   if (!scopeParts.length) fail("Put the page in a folder: the folder is its scope, such as guide/.", source)
   for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
-  const lines = text.split("\n")
-  const { values, end } = frontmatter(lines, source)
-  const id = values.id ?? name
-  if (!identifier.test(id)) fail("id must use lowercase letters, digits, dots and dashes.", source, { field: "id" })
-  let order = 0
-  if (values.order !== undefined) {
-    order = Number(values.order)
-    if (!Number.isFinite(order) || !values.order.trim()) fail("order must be a number.", source, { field: "order" })
+  const lines = content.split("\n")
+  const { values, end, line } = frontmatter(lines, source)
+  const invalid = (field: string, message: string): never => fail(message, source, { field, line: line(field) })
+  for (const field of ["title", "description", "id", "slug", "translatedFrom"] as const)
+    if (values[field] !== undefined && !text(values[field])) invalid(field, `${field} must be non-empty text.`)
+  const id = (values.id as string | undefined)?.trim() ?? name
+  if (!identifier.test(id)) invalid("id", "id must use lowercase letters, digits, dots and dashes.")
+  const slug = (values.slug as string | undefined)?.trim()
+  if (slug !== undefined && !identifier.test(slug)) invalid("slug", "slug must use lowercase letters, digits, dots and dashes.")
+  const order = values.order ?? 0
+  if (typeof order !== "number" || !Number.isFinite(order)) invalid("order", "order must be a number.")
+  // Frontmatter dimensions add to the edition folders' and may not contradict them.
+  if (values.dimensions !== undefined) {
+    const given = values.dimensions
+    if (typeof given !== "object" || given === null || Array.isArray(given)) invalid("dimensions", "dimensions maps names to values, such as { locale: fr }.")
+    for (const [key, value] of Object.entries(given as Record<string, unknown>)) {
+      if (!identifier.test(key) || typeof value !== "string" || !dimensionValue.test(value)) invalid("dimensions", `dimensions.${key} must be a value such as v2 or fr.`)
+      if (Object.hasOwn(dimensions, key) && dimensions[key] !== value) invalid("dimensions", `dimensions.${key} is ${value}, but the page's folder says ${dimensions[key]}.`)
+      dimensions[key] = value as string
+    }
   }
+  const translatedFrom = (values.translatedFrom as string | undefined)?.trim()
+  if (translatedFrom !== undefined && !dimensions.locale)
+    invalid("translatedFrom", "translatedFrom records the revision a translation was made from, so it belongs on a page with a locale.")
+  let references: PageReference[] | undefined
+  if (values.references !== undefined) {
+    if (!Array.isArray(values.references)) invalid("references", "references lists entities, such as - object: api:reference/getComponent.")
+    references = (values.references as unknown[]).map((item, index) => {
+      const reference = typeof item === "string" ? { object: item } : item as Record<string, unknown>
+      if (typeof reference !== "object" || reference === null || !text(reference.object) || !/^[a-z]+:\S+$/.test(reference.object as string)
+        || (reference.revision !== undefined && !text(reference.revision)) || Object.keys(reference).some(key => key !== "object" && key !== "revision"))
+        invalid("references", `references[${index}] names an entity ID as object, such as api:reference/getComponent, and optionally the revision it was written against.`)
+      return { object: (reference.object as string).trim(), ...reference.revision ? { revision: (reference.revision as string).trim() } : {} }
+    })
+  }
+  const meta = Object.fromEntries(Object.entries(values).filter(([key]) => !(pageFields as readonly string[]).includes(key)))
   const blank = new Set<number>(Array.from({ length: end }, (_, index) => index))
-  let title = values.title
+  let title = (values.title as string | undefined)?.trim()
   // The first content line may be the title heading; it becomes the page title, not part of the body.
-  const first = lines.findIndex((line, index) => index >= end && line.trim() !== "")
+  const first = lines.findIndex((item, index) => index >= end && item.trim() !== "")
   const heading = first === -1 ? undefined : /^#\s+(.+?)\s*#*\s*$/.exec(lines[first]!)
   if (heading) {
     title ??= heading[1]!.replace(/`/g, "")
     blank.add(first)
   }
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
-  if (values.description !== undefined && !values.description.trim()) fail("description must be non-empty text.", source, { field: "description" })
-  if (values.translatedFrom !== undefined && (!values.translatedFrom.trim() || !dimensions.locale))
-    fail("translatedFrom records the revision a translation was made from, so it belongs on a page in a @locale= folder.", source, { field: "translatedFrom" })
-  return { scope: scopeParts.join("/"), id, ...Object.keys(dimensions).length ? { dimensions } : {}, title: title.trim(),
-    ...values.translatedFrom ? { translatedFrom: values.translatedFrom.trim() } : {}, ...(values.description ? { description: values.description } : {}),
-    file: source, text: lines.map((line, index) => blank.has(index) ? "" : line).join("\n"), order }
+  return { scope: scopeParts.join("/"), id, ...slug && slug !== id ? { slug } : {}, ...Object.keys(dimensions).length ? { dimensions } : {},
+    title: title!.trim(), ...translatedFrom ? { translatedFrom } : {},
+    ...values.description ? { description: (values.description as string).trim() } : {}, ...references ? { references } : {},
+    ...Object.keys(meta).length ? { meta } : {},
+    file: source, text: lines.map((item, index) => blank.has(index) ? "" : item).join("\n"), order: order as number }
 }
 
 /** Whether a value is text, or text per locale with locale tags as keys. */

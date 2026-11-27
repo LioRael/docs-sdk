@@ -146,12 +146,13 @@ export function createCompiler(read: ReadSource, cache = new Map<string, ReturnT
 
   return {
     async page(page: { id: string; scope: string; title: string; description?: string; translation?: Document["translation"];
-      dimensions?: Record<string, string>; file: string;
+      dimensions?: Record<string, string>; file: string; slug?: string; meta?: Document["meta"]; references?: Document["references"];
       /** The file's text prepared for compiling, such as a discovered page's with frontmatter and title blanked. */
       text?: string }): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
       const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
-      return { ...base, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+      return { ...base, ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
+        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
       options: { config?: unknown; definitionRevision: string }): Promise<Document[]> {

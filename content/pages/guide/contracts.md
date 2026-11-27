@@ -15,6 +15,8 @@ Contracts are promises about the documentation that every build checks against t
 | `field-has-description` | Text on every schema field | warning |
 | `projection-complete` | Every output can express the section's content | warning |
 | `translation-current` | Translations made from the source's current text | warning |
+| `reference-current` | Pinned references at the entity's current revision | warning |
+| `page-fields-known` | No misspelled frontmatter fields | warning |
 
 ## Severity and exceptions
 
