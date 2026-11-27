@@ -89,3 +89,13 @@ export default {
 ```
 
 The same contract applies to `Sidebar` and `Outline`. For CSS-only changes, target the default regions by their `data-slot` values: `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer`.
+
+## Limit project snapshot discovery
+
+In a larger repository, add `docs.inputs.json` to keep unrelated work out of the documentation revision.
+
+```json
+{ "schemaVersion": 1, "include": ["shared/site.ts", "specs"] }
+```
+
+The CLI captures the content, site and public directories, project and Git source configuration, root package manifests, lockfiles, TypeScript configs and production Vite environment files. The include list adds exact project-relative file or directory paths. A project without this file retains full discovery. In scoped mode, local modules observed while loading the project definition must be captured and match their revisions. Project code and plugins remain trusted host code, including any direct filesystem or environment access.

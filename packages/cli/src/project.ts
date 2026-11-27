@@ -1,26 +1,29 @@
+import { ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
 import { mountGitPages } from "./source-operations.js"
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
-const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
+
 
 export async function capture(root: string) {
   const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
+  const selection = await snapshotSelection(root)
   async function walk(directory: string) {
     const entries = await readdir(resolve(root, directory), { withFileTypes: true })
     for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
-      if (ignored.has(entry.name)) continue
+      if (ignoredInput(entry.name)) continue
       const path = directory ? `${directory}/${entry.name}` : entry.name
+      if (selection && !selection.includes(path)) continue
       if (entry.isDirectory()) await walk(path)
       else if (entry.isFile()) {
-        const bytes = await readFile(resolve(root, path))
+        const bytes = path === inputConfig && selection ? selection.bytes : await readFile(resolve(root, path))
         const revision = digest(bytes)
         if (path.startsWith("public/")) publicAssets.set(path, bytes)
         let text: string | undefined
@@ -126,20 +129,35 @@ export function projectRedirects(documents: readonly Document[], declared: reado
  * under their URLs, so a long-running host (docs dev, docs mcp) would keep running an edited helper's old code. A few
  * recent namespaces stay registered so a load still in flight keeps its loader.
  */
-const loaders = new Map<string, NamespacedUnregister>()
+const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<string> }>()
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
   if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
-  let loader = loaders.get(snapshot.revision)
-  if (!loader) {
-    loaders.set(snapshot.revision, loader = register({ namespace: `docs-sdk-${snapshot.revision.slice(0, 16)}` }))
+  const moduleRoot = await realpath(root)
+  const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
+  let scope = loaders.get(key)
+  if (!scope) {
+    const imports = new Set<string>()
+    const scoped = snapshot.files.has(inputConfig)
+    const loader = register({ namespace: `docs-sdk-${key}`, ...(scoped && { onImport(url: string) {
+      if (!url.startsWith("file:")) return
+      const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
+      if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
+    } }) })
+    loaders.set(key, scope = { loader, imports })
     for (const [revision, old] of [...loaders].slice(0, -4)) {
       loaders.delete(revision)
-      old.unregister()
+      old.loader.unregister()
     }
   }
-  const definition: ProjectDefinition = await loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+  const definition: ProjectDefinition = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+  for (const source of scope.imports) {
+    const captured = snapshot.files.get(source)
+    if (!captured) throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
+    if (digest(await readFile(resolve(root, source))) !== captured.revision)
+      throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
+  }
   if (!definition.providers?.length) return definition
   const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
