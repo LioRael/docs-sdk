@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
 import { defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
-  type Manifest, type ProjectionCache, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
+  type Manifest, type ProjectionCache, type ProviderCache, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
@@ -53,9 +53,9 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and Agent tool adapters share this list. */
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
-export async function buildSite(root: string, projections?: ProjectionCache) {
+export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCache) {
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot)
+  const definition = await loadProject(root, snapshot, undefined, providers)
   return publish(root, snapshot, await project(snapshot, definition, undefined, projections).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
 }
