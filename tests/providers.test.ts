@@ -129,3 +129,27 @@ test("editing a project module invalidates the dev provider cache under a stable
   await writeFile(join(root, "content/project.ts"), code("updated"))
   assert.equal(await load(), "updated")
 })
+
+test("cached providers see imported JSON changes even when they declare no source reads", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/provider-json-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "content/project.ts"), `
+    import settings from "./settings.json" with { type: "json" }
+    export const collections = () => ({})
+    export const providers = [{ id: "config", revision: "1", inputs: [], collect() {
+      return { entities: [{ id: "api:value", type: "api", data: settings.value, provenance: [] }] }
+    } }]
+  `)
+  const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  for (const scoped of [false, true]) {
+    if (scoped) await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
+    for (const value of ["before", "after"]) {
+      await writeFile(join(root, "content/settings.json"), JSON.stringify({ value }))
+      const { entities } = await loadProject(root, await capture(root), undefined, cache)
+      assert.equal(entities?.[0]?.data, value)
+    }
+  }
+})
