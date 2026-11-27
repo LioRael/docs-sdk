@@ -35,3 +35,9 @@ const parts = editionParts(editions.state(page))
 ```
 
 Style them by their attributes: `[data-slot="edition-dimension"]`, `[aria-current="page"]`, `[data-unavailable]` and `[data-via]`. The words come from `text`, which the site fills with its labels for the page's language. The site's switchers and the React example render the same parts.
+
+### Context on a provider relation
+
+A relation inherits the dimensions of the source edition that declares it. A provider can narrow the relation further. For example, a `version=v1` source with a `requires` edge limited to `locale=en` contributes an edge for English v1. Redeclaring the source version as v2 on that edge raises `DOCS_RELATION_CONTEXT`.
+
+For same-edition relationships, the compiler also checks that some target edition agrees on the dimensions both declare. A target can require additional dimensions, which callers supply when resolving it. The cross-edition relations `localizedFrom`, `variantOf` and `supersedes` may intentionally point to another edition.
