@@ -417,3 +417,27 @@ test("negotiated representations keep their schemas, examples and semantic depen
   assert.match(response.markdown, /Example `200 text\/plain`:[\s\S]*Ready for download/)
   assert.match(response.markdown, /Example `200 application\/json`:[\s\S]*"ready"/)
 })
+
+test("content parameters retain the negotiated encoding, examples and referenced schemas", async () => {
+  const source = "query/api.json"
+  const filter = { "application/json": { schema: { $ref: "#/components/schemas/Filter" }, example: { state: "ready" } } }
+  const write = (parameter: object) => files.set(source, JSON.stringify({ openapi: "3.1.1", paths: { "/jobs": { get: {
+    operationId: "listJobs", parameters: [{ name: "filter", in: "query", ...parameter }], responses: {} } } },
+    components: { schemas: { Filter: { type: "object" } } } }, null, 2))
+  write({ content: filter })
+  const spec = await extractOpenApi(read, source)
+  const operation = spec.operations[0]!
+  assert.deepEqual(operation.parameters[0], { name: "filter", in: "query", required: false, description: "", type: "Filter", schemaReferences: ["Filter"],
+    contentType: "application/json", examples: [{ name: "example", value: { state: "ready" } }] })
+  assert.deepEqual(apiEntities(spec, operation, { scope: "jobs" }).schemas, ["schema:jobs/Filter"])
+  const collection = apiReference({ id: "jobs", scope: "jobs", spec: source }, read)
+  const [page] = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "v" })
+  assert.match(documentMarkdown(page!), /application\/json[\s\S]*query filter[\s\S]*"ready"/)
+  assert.deepEqual(page!.sections.find(item => item.id === "parameters")!.artifacts[0]!.derivedFrom, ["api:jobs/listJobs", "schema:jobs/Filter"])
+  assert.deepEqual(page!.sections.find(item => item.id === "responses")!.artifacts[0]!.derivedFrom, ["api:jobs/listJobs"])
+  for (const invalid of [{ content: {} }, { content: { ...filter, "text/plain": {} } }, { schema: {}, content: filter }]) {
+    write(invalid)
+    const line = files.get(source)!.split("\n").findIndex(text => text.trim().startsWith('"content":')) + 1
+    await assert.rejects(extractOpenApi(read, source), { code: "DOCS_OPENAPI_INVALID", location: { source, line } })
+  }
+})

@@ -14,7 +14,7 @@ export interface Field { name: string; type: string; required: boolean; descript
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
 export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 /** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
-export interface Parameter { name: string; in: string; type: string; required: boolean; description: string; deprecated?: true }
+export interface Parameter { name: string; in: string; type: string; schemaReferences?: string[]; contentType?: string; examples?: Example[]; required: boolean; description: string; deprecated?: true }
 /** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
 export interface Example { name: string; summary?: string; value: unknown }
 export interface MediaType { contentType: string; schema: string; examples?: Example[] }
@@ -215,7 +215,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return { value, pointer, file }
   }
 
-  function typeOf(schema: Json | undefined, pointer: string, file = root): string {
+  function typeOf(schema: Json | undefined, pointer: string, file = root, references?: Set<string>): string {
     if (!schema) return "unknown"
     if (typeof schema.$ref === "string") {
       const ref = schema.$ref
@@ -226,17 +226,18 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const value = valueAt(target, fragment)
       if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
       const name = match ? unescapeKey(match[1]!) : posix.basename(target.source).replace(/\.(?:json|ya?ml)$/i, "")
+      references?.add(name)
       return register(name, target, fragment, location)
     }
     const wrap = (type: string) => /[ |&]/.test(type) ? `(${type})` : type
-    const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file)))
+    const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file, references)))
     let type: string
     if (Array.isArray(schema.allOf) && schema.allOf.length) type = members("allOf").join(" & ")
     else if (Array.isArray(schema.oneOf) && schema.oneOf.length) type = members("oneOf").join(" | ")
     else if (Array.isArray(schema.anyOf) && schema.anyOf.length) type = members("anyOf").join(" | ")
     else if (Array.isArray(schema.enum) && schema.enum.length) type = schema.enum.map(value => JSON.stringify(value)).join(" | ")
     else if ("const" in schema) type = JSON.stringify(schema.const)
-    else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
+    else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file, references))}[]`
     else type = typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
     // OpenAPI 3.0 marks optional null with `nullable`; 3.1 lists "null" in `type`, which the line above already shows.
     return schema.nullable === true && !/(^|\| )null($| \|)/.test(type) ? `${type} | null` : type
@@ -290,11 +291,28 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return examples.length ? { examples } : {}
   }
 
-  function mediaTypes(owner: Located) {
+  function mediaTypes(owner: Located, references?: Set<string>) {
     return Object.entries<Json>(owner.value.content ?? {}).map(([contentType, media]): MediaType => {
       const pointer = owner.pointer + "/content/" + escapeKey(contentType)
-      return { contentType, schema: typeOf(media.schema, pointer + "/schema", owner.file), ...examplesOf(media, pointer, owner.file) }
+      return { contentType, schema: typeOf(media.schema, pointer + "/schema", owner.file, references), ...examplesOf(media, pointer, owner.file) }
     })
+  }
+
+  function parameterOf(located: Located): Parameter {
+    const { value, pointer, file } = located
+    const base = { name: value.name, in: value.in, required: value.required === true, description: value.description ?? "", ...deprecated(value) }
+    const references = new Set<string>()
+    const schemaReferences = () => references.size ? { schemaReferences: [...references] } : {}
+    if (!("content" in value)) {
+      const type = typeOf(value.schema, pointer + "/schema", file, references)
+      return { ...base, type, ...schemaReferences(), ...examplesOf(value, pointer, file) }
+    }
+    const content = value.content
+    if ("schema" in value || !content || typeof content !== "object" || Array.isArray(content)
+      || Object.keys(content).length !== 1 || !Object.values(content).every(entry => entry && typeof entry === "object" && !Array.isArray(entry)))
+      throw new DocsError("DOCS_OPENAPI_INVALID", "A content parameter must declare one media type and omit schema.", { source: file.source, line: rangeIn(file, pointer + "/content").start })
+    const media = mediaTypes(located, references)[0]!
+    return { ...base, type: media.schema, ...schemaReferences(), contentType: media.contentType, ...(media.examples && { examples: media.examples }) }
   }
 
   /** Security requirements, with each scheme looked up in `components.securitySchemes` (references followed). */
@@ -349,9 +367,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         ...Array.isArray(operation.tags) && operation.tags.length ? { tags: operation.tags.map(String) } : {},
         ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`) }
           : "security" in spec ? { security: securityOf(spec.security, "/security") } : {}),
-        parameters: [...parameters.values()].map(({ value, pointer, file }) => ({
-          name: value.name, in: value.in, type: typeOf(value.schema, `${pointer}/schema`, file),
-          required: value.required === true, description: value.description ?? "", ...deprecated(value) })),
+        parameters: [...parameters.values()].map(parameterOf),
         ...(body && first ? { requestBody: { required: body.value.required === true, ...first, ...(alternatives.length && { alternatives }) } } : {}),
         responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
           const response = component(value, `${pointer}/responses/${escapeKey(status)}`, root, "responses")
@@ -378,7 +394,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
 
 /** Schema names an operation refers to, without array markers. */
 export const schemasOf = (operation: ApiOperation) => [...new Set([operation.requestBody?.schema, ...operation.requestBody?.alternatives?.map(media => media.schema) ?? [],
-  ...operation.responses.flatMap(response => [response.schema, ...response.alternatives?.map(media => media.schema) ?? []])]
+  ...operation.responses.flatMap(response => [response.schema, ...response.alternatives?.map(media => media.schema) ?? []]), ...operation.parameters.flatMap(parameter => parameter.schemaReferences ?? [])]
   .filter((name): name is string => !!name).map(name => name.replace(/(\[\])+$/, "")))]
 
 /** Entities for one operation and the schemas it uses. IDs: api:<scope>/<operationId>, schema:<scope>/<Name>, field:<scope>/<Name>#<field>. */
@@ -478,10 +494,12 @@ const template = defineTemplate<Page>({
       ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
         data.operation.security ? authentication(data.operation.security, data.text) : ""]
         .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
-    { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, text } }) => operation.parameters.length ? {
-      ...markdown(table([text.name, text.in, text.type, text.required, text.description], operation.parameters.map(parameter =>
-        [inlineCode(parameter.name), parameter.in, inlineCode(parameter.type), parameter.required ? text.yes : text.no, describe(parameter, text)])), spec.source),
-      derivedFrom: [api] } : null },
+    { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, scope, text } }) => operation.parameters.length ? {
+      ...markdown([table([text.name, text.in, text.type, text.required, text.description], operation.parameters.map(parameter =>
+        [inlineCode(parameter.name), parameter.in, [parameter.type, parameter.contentType].filter((item): item is string => !!item).map(inlineCode).join(" · "),
+          parameter.required ? text.yes : text.no, describe(parameter, text)])),
+        ...operation.parameters.flatMap(parameter => exampleBlocks(parameter.examples, text, parameter.in + " " + parameter.name))].join("\n\n"), spec.source),
+      derivedFrom: [api, ...new Set(operation.parameters.flatMap(parameter => (parameter.schemaReferences ?? []).map(name => `schema:${scope}/${name}`)))] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
       if (!body) return null
@@ -507,7 +525,10 @@ const template = defineTemplate<Page>({
           [inlineCode(row.status), row.description, [row.schema, row.contentType].filter((value): value is string => !!value).map(inlineCode).join(" · ")])),
           ...bodies.flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema, data.text)]),
           ...rows.flatMap(row => exampleBlocks(row.examples, data.text, row.multiple ? row.status + " " + row.contentType : row.status))].join("\n\n"), data.spec.source),
-        derivedFrom: [data.api, ...data.schemas] }
+        derivedFrom: [data.api, ...new Set(rows.flatMap(row => {
+          const schema = row.schema && schemaNamed(data.spec, row.schema)
+          return schema ? [`schema:${data.scope}/${schema.name}`] : []
+        }))] }
     } },
   ],
 })
