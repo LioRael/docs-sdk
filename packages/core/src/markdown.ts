@@ -676,8 +676,7 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
     ...(node.spread && { spread: true }), items }
 }
 
-export function stringifyContentBlock(block: LiteralBlock): string {
-  if (block.type === "markdown") return block.value
+export function stringifyContentBlocks(blocks: readonly LiteralBlock[]): string {
   const toInline = (node: Inline): MarkdownInline => {
     if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
     if (node.type === "image") return { ...node }
@@ -698,7 +697,21 @@ export function stringifyContentBlock(block: LiteralBlock): string {
     })) }
     return { ...block, children: block.children.map(toInline) }
   }
-  return blockPrinter.stringify({ type: "root", children: [toNode(block)] }).trimEnd()
+  const parts: string[] = []
+  let children: ReturnType<typeof toNode>[] = []
+  function flush() {
+    if (!children.length) return
+    parts.push(blockPrinter.stringify({ type: "root", children }).trimEnd())
+    children = []
+  }
+  for (const block of blocks) {
+    if (block.type === "markdown") {
+      flush()
+      parts.push(block.value)
+    } else children.push(toNode(block))
+  }
+  flush()
+  return parts.join("\n\n")
 }
 
 export interface MdxAttributeEdit {
