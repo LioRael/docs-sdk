@@ -7,6 +7,8 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
  */
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
+  { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
+  { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "build", arguments: "", operation: "docs.build" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "history", arguments: "", operation: "docs.history" },
@@ -47,6 +49,10 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
+    case "sources": {
+      if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")
+      return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }
+    }
     case "build": return { operation: "docs.build" }
     case "diff": {
       const baseline = args.indexOf("--baseline-pin"), current = args.indexOf("--current-pin")

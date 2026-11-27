@@ -4,6 +4,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
   type Manifest, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
+import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
 import { diffPublications } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
@@ -58,6 +59,14 @@ export async function buildSite(root: string) {
 }
 
 export const operations = [
+  ...(["sync", "restore"] as const).map(action => defineOperation({
+    id: "sources." + action, version: 1, projectCode: "required",
+    summary: action === "sync" ? "Resolve a registered Git source and save its selected commit and content lock." : "Restore a registered Git source cache from its tracked lock.",
+    effect: "write", changes: action === "sync" ? ["sources", "host-state"] : ["host-state"], idempotent: action === "restore",
+    input: { type: "object", required: ["name"], additionalProperties: false, properties: { name: text } },
+    output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"] },
+    run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
+  })),
   defineOperation({
     id: "docs.build", version: 1, projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
     effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,

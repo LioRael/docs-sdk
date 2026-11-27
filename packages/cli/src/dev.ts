@@ -1,4 +1,4 @@
-import { watch, type FSWatcher } from "node:fs"
+import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
@@ -23,7 +23,7 @@ export interface DevEvent { type: "built"; documents: number; ms: number; webCac
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
-const ignored = (path: string) => /(^|[/\\])(dist|node_modules|\.git|\.docs-sdk|test-results)([/\\]|$)/.test(path) || /(^|[/\\])\.DS_Store$/.test(path)
+const ignored = (path: string) => /(^|[/\\])(dist|node_modules|\.git|\.docs-sdk|test-results|playwright-report)([/\\]|$)/.test(path) || /(^|[/\\])\.DS_Store$/.test(path)
 
 const types: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -101,12 +101,39 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     throw new DocsError(last.code, `The first build failed, so there is nothing to serve: ${last.message}`, { source: last.source, line: last.line })
 
   let timer: NodeJS.Timeout | undefined
-  const watcher: FSWatcher = watch(root, { recursive: true }, (_event, file) => {
-    if (!file || ignored(file.toString())) return
-    clearTimeout(timer)
-    // Editors save in several steps; wait for them to settle.
-    timer = setTimeout(schedule, 80)
-  })
+  // Native recursive watching on Linux can race the publisher deleting private staging folders.
+  // Subscribe to each source directory individually, pruning generated output before entering it.
+  const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
+  let closed = false
+  function refreshWatchers() {
+    const seen = new Set<string>()
+    function visit(directory: string) {
+      const path = resolve(root, directory)
+      const stat = lstatSync(path, { throwIfNoEntry: false })
+      if (!stat?.isDirectory()) return
+      seen.add(directory)
+      if (watchers.get(directory)?.inode !== stat.ino) {
+        watchers.get(directory)?.watcher.close()
+        const watcher = watch(path, (_kind, name) => {
+          if (closed || (name && ignored(join(directory, name.toString())))) return
+          clearTimeout(timer)
+          timer = setTimeout(() => { refreshWatchers(); schedule() }, 80)
+        })
+        watchers.set(directory, { watcher, inode: stat.ino })
+      }
+      for (const entry of readdirSync(path, { withFileTypes: true })) {
+        const child = join(directory, entry.name)
+        if (entry.isDirectory() && !ignored(child)) visit(child)
+      }
+    }
+    try { visit("") } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+      // A concurrent rename removed an entry after enumeration. Its parent is already watched.
+      return
+    }
+    for (const [directory, { watcher }] of watchers) if (!seen.has(directory)) { watcher.close(); watchers.delete(directory) }
+  }
+  refreshWatchers()
 
   const site = resolve(root, "dist/site")
   async function respond(request: IncomingMessage, response: ServerResponse) {
@@ -171,7 +198,8 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     },
     async close() {
       clearTimeout(timer)
-      watcher.close()
+      closed = true
+      for (const { watcher } of watchers.values()) watcher.close()
       for (const response of clients) response.end()
       await new Promise<void>(done => server.close(() => done()))
     },

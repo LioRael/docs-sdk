@@ -83,3 +83,18 @@ const origin = mount.provenance("help.md")
 ```
 
 The Git help provider reads its lock through the project snapshot. It publishes the upstream commit, file path and content digest as evidence for an independently composable fragment. Reads work offline after restoration. The adapter accepts regular files, supports binary reads and limits each Git subprocess result to 64 MiB.
+
+For a project-managed lock, declare a named source in `docs.sources.json`.
+
+```json
+{
+  "schemaVersion": 1,
+  "sources": {
+    "museum": { "repository": "../museum", "ref": "refs/tags/v1", "directory": "manual" }
+  }
+}
+```
+
+Run `docs sources sync museum` to populate the cache and write `museum.git-lock.json` in the project root. Commit that file alongside the declaration. Run `docs sources restore museum` in CI to rebuild the cache at `.docs-sdk/git` from the recorded commit. Restore works when the configured ref points to a newer commit.
+
+To publish the restored Markdown as pages, add `"mount": { "scope": "handbook", "dimensions": { "locale": "en" } }` to the named source. The Site captures Markdown, MDX and folder metadata from the verified cache. Relative page links resolve inside the mounted tree. The manifest retains each page's upstream commit and path. Mounted pages omit the local edit link and a mount that collides with a local page fails before publication.

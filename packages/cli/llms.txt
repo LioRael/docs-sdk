@@ -30,6 +30,26 @@ Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and 
 
 ## Operations
 
+### sources.sync (MCP `sources_sync`)
+
+Resolve a registered Git source and save its selected commit and content lock.
+
+Effect `write`; changes `sources`, `host-state`; not safe to repeat; version 1. Project code: required.
+
+Input:
+
+- `name` (string, required)
+
+### sources.restore (MCP `sources_restore`)
+
+Restore a registered Git source cache from its tracked lock.
+
+Effect `write`; changes `host-state`; safe to repeat; version 1. Project code: required.
+
+Input:
+
+- `name` (string, required)
+
 ### docs.build (MCP `docs_build`)
 
 Compile the project and publish HTML, Markdown, manifest and indexes atomically.
