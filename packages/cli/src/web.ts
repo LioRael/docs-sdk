@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type EntityInput, type ProviderReceipt, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
   type Redirect, defaultEditionRedirects, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
@@ -116,7 +116,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   }
 }
 
-export interface OutputOptions { entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig;
+export interface OutputOptions { providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
@@ -223,8 +223,9 @@ export function validateSemantics(documents: readonly Document[], entities?: rea
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, entities, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
+  { snapshot, contracts, entities, providerReceipts, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
+  if (providerReceipts?.length) manifest.providers = providerReceipts
   const publicFiles = snapshot && [...snapshot.publicAssets.keys()]
   const policy = editionPolicy(editions)
   // Default editions also answer at shorter URLs, unless a page or a declared redirect already uses them.

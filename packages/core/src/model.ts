@@ -156,7 +156,15 @@ export interface ReadSource {
   (path: string): Promise<{ text: string; revision: string }>
 }
 
+const docsErrorBrand = Symbol.for("@docs-sdk-dev/core/DocsError")
+
+/** Project modules loaded in a separate module namespace can use another copy of this class. */
+export function isDocsError(value: unknown): value is DocsError {
+  return value instanceof DocsError || value instanceof Error && docsErrorBrand in value
+}
+
 export class DocsError extends Error {
+  readonly [docsErrorBrand] = true
   readonly severity = "error"
   constructor(readonly code: string, message: string, readonly location: {
     source?: string; section?: string; field?: string; document?: string; line?: number

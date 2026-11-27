@@ -88,12 +88,15 @@ test("the Site compiles a composed view and publishes its provider fact without 
     const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
     const manifest = JSON.parse(await file("manifest.json"))
     assert.equal(manifest.documents.length, 1)
+    assert.deepEqual(manifest.providers[0].inputs.map((item: { source: string }) => item.source), [
+      "content/sources/auth/en.md", "content/sources/auth/zh.md", "content/sources/help.json", "content/sources/sessions.openapi.json",
+    ])
     assert.match(await file(manifest.documents[0].route.slice(1) + "index.html"), /<strong>account token<\/strong>/)
     const trace = await createSemanticLoader(manifest.semantic, file).trace("document:guide/help", { locale: "en" })
     assert.ok(trace.status === "exact" && trace.value.some(step => step.entity === "api:sessions/signIn" && step.provenance[0]?.source === "content/sources/sessions.openapi.json"))
-    await writeFile(config, source + '\nentities.push({...entities[0], data: "conflict"})')
+    await writeFile(config, source + '\nexport const entities = [{ id: "article:sign-in", type: "article", data: "conflict", provenance: [] }]')
     const result = await execute(root, { operation: "docs.validate", input: {} }, ["read"])
-    assert.equal(result.diagnostics[0]?.code, "DOCS_ENTITY_CONFLICT")
+    assert.equal(result.diagnostics[0]?.code, "DOCS_ENTITY_CONFLICT", JSON.stringify(result.diagnostics))
   } finally {
     await rm(root, { recursive: true, force: true })
   }
