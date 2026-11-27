@@ -60,3 +60,9 @@ translatedFrom: "71b13f94…"
 When someone later edits the original, the translation shows as stale in the report, and `docs check` warns with the new revision to record.
 
 Each edition is a page of its own for readers, search and agents, and they share one document identity, so tools such as `docs trace` and the language alternates search engines read know they are the same page.
+
+## Explain an edition choice
+
+Use `reader.resolve(identity)` for an exact published identity. Use `reader.resolveCompatible(identity)` to select the most specific edition whose declared dimensions match the requested context. The latter uses the semantic reader's selection rule and reports ambiguity when equally specific editions match.
+
+A host that offers navigation fallbacks can use `createEditions(documents, options).explain(identity, context)`. The result includes the strict match, attempted contexts, whether publication order broke a tie, and the final route decision. The same navigation policy drives the dimension switchers. A reader can distinguish an unavailable translation from a link to the original language or a version entry page.
