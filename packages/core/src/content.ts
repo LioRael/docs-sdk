@@ -34,14 +34,21 @@ export interface FragmentInclude {
   overrides?: Record<string, InstanceBlock[]>
 }
 export interface ContentReference { type: "reference"; target: string; label: string; factRevision?: string }
-export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference
-  | { type: "custom"; name: string; attrs: JsonValue }
+export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number }
+export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference | CustomBlock
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[]; parameters?: Record<string, FragmentParameter> }
 export interface DocumentView { id: string; document: string; context: Context; arguments?: Arguments; links?: Readonly<Record<string, string>> }
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
 type ReadFact = (id: string) => EntityVariant
+export interface CustomBlockSchema {
+  version: number
+  validate(attrs: JsonValue): boolean
+  /** The migration at version n produces the attributes for version n + 1. */
+  migrations?: ReadonlyMap<number, (attrs: JsonValue) => JsonValue>
+}
 export interface BlockProjection {
+  schema?: CustomBlockSchema
   /** Trusted host code validates attributes, then projects them to portable blocks. Reads are tracked. */
   project(attrs: JsonValue, read: ReadFact, parameters?: Arguments): readonly LiteralBlock[]
 }
@@ -69,6 +76,24 @@ function json(value: unknown): boolean {
   if (Array.isArray(value)) return value.every(json)
   return record(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
     && Object.values(value).every(json)
+}
+
+const validVersion = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0
+
+/** Upgrade a copy. An authoring host can explicitly commit the result using a revision-checked block replacement. */
+export function upgradeCustomBlock(block: CustomBlock & { blockId?: string }, schema: CustomBlockSchema) {
+  const current = block.version ?? 1
+  if (!validVersion(current) || !validVersion(schema.version) || current > schema.version)
+    throw new DocsError("DOCS_BLOCK_SCHEMA", `Unsupported ${block.name} schema version ${current} for version ${schema.version}.`)
+  let attrs = structuredClone(block.attrs)
+  for (let version = current; version < schema.version; version++) {
+    const migrate = schema.migrations?.get(version)
+    if (!migrate) throw new DocsError("DOCS_BLOCK_SCHEMA", `Missing ${block.name} migration from version ${version}.`)
+    attrs = migrate(attrs)
+    if (!json(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`)
+  }
+  if (!schema.validate(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid ${block.name} attributes for version ${schema.version}.`)
+  return { ...block, version: schema.version, attrs }
 }
 
 function matchesParameter(type: FragmentParameter["type"], nullable: boolean, value: unknown) {
@@ -126,7 +151,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
           || typeof value === "string" || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)))
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
-      case "custom": return typeof block.name === "string" && json(block.attrs)
+      case "custom": return typeof block.name === "string" && json(block.attrs) && (block.version === undefined || validVersion(block.version))
       case "list": return validList(block)
       case "table": {
         const { align, rows } = block
@@ -212,7 +237,10 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     } else if (block.type === "custom") {
       const extension = extensions.get(block.name)
       if (!extension) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
-      blocks.push(...extension.project(block.attrs, read, parameters))
+      if (!extension.schema && (block.version ?? 1) !== 1)
+        throw new DocsError("DOCS_BLOCK_SCHEMA", `No versioned schema registered for ${block.name}.`)
+      const attrs = extension.schema ? upgradeCustomBlock(block, extension.schema).attrs : block.attrs
+      blocks.push(...extension.project(attrs, read, parameters))
     } else blocks.push(block)
   }
   include(root)
