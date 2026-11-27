@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
-import { buildSemanticIndex, type EntityInput } from "@docs-sdk-dev/core"
+import { DocsError, buildSemanticIndex, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
 import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, isContentTree } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
@@ -23,25 +23,25 @@ const endpoint: BlockProjection = {
 }
 export const extensions = new Map([["example.endpoint", endpoint]])
 export const document = "article:sign-in"
-export async function helpContributions(chinesePreview?: string) {
-  const api = await extractOpenApi(readSource, "content/sources/sessions.openapi.json")
+export async function helpContributions(chinesePreview?: string, read: ReadSource = readSource) {
+  const api = await extractOpenApi(read, "content/sources/sessions.openapi.json")
   const entities: EntityInput[] = api.operations.flatMap(operation => apiEntities(api, operation, { scope: "sessions" }).entities)
   for (const locale of ["en", "zh"]) {
     const source = `content/sources/auth/${locale}.md`
-    const text = locale === "zh" && chinesePreview !== undefined ? chinesePreview : (await readSource(source)).text
+    const text = locale === "zh" && chinesePreview !== undefined ? chinesePreview : (await read(source)).text
     entities.push({ id: "fragment:authentication", type: "fragment", context: { locale },
       data: parseContentMarkdown(text).content, provenance: [{ source, revision: digest(text) }] })
   }
-  const { text, revision } = await readSource("content/sources/help.json")
+  const { text, revision } = await read("content/sources/help.json")
   const content: unknown = JSON.parse(text)
   if (!isContentTree(content)) throw new Error("Invalid content in help.json.")
   entities.push({ id: document, type: "article", data: content, provenance: [{ source: "content/sources/help.json", revision }] })
   return entities
 }
 
-export function helpReader(entities: EntityInput[]) {
+export function helpReader(entities: readonly EntityInput[]) {
   const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
-  if (diagnostics.length) throw new Error(JSON.stringify(diagnostics))
+  if (diagnostics[0]) throw new DocsError(diagnostics[0].code, diagnostics[0].message, { source: diagnostics[0].source })
   return createSemanticReader(index)
 }
 

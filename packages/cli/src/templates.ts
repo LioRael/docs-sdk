@@ -66,7 +66,10 @@ export async function plan(root: string, request: Request) {
     if (JSON.stringify(order) === JSON.stringify(next)) return { status: "no_changes" as const }
     const candidate = writeOrder(original.text, next)
     const before = await input.compile()
-    const after = await project(snapshot, definition, { file, text: candidate }, fragments).compile()
+    const replacement = { file, text: candidate }
+    const changedProvider = definition.providerReceipts?.some(receipt => receipt.inputs.some(input => input.source === file))
+    const updatedDefinition = changedProvider ? await loadProject(root, snapshot, replacement) : definition
+    const after = await project(snapshot, updatedDefinition, replacement, fragments).compile()
     const afterByKey = new Map(after.map(document => [document.key, document]))
     const impact = before.filter(document => document.binding === request.binding).map(document => {
       const updated = afterByKey.get(document.key)!
@@ -79,7 +82,7 @@ export async function plan(root: string, request: Request) {
     })
     await withWeb(root, snapshot, after, async web => {
       await writeOutputs(web.output, after, digest(candidate), web,
-        { snapshot, entities: definition.entities, contracts: definition.contracts, site: definition.site, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
+        { snapshot, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, contracts: definition.contracts, site: definition.site, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
     })
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")

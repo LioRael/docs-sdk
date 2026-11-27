@@ -27,6 +27,8 @@ export interface Manifest {
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
   }[]
+  /** Inputs and diagnostics of explicitly registered, page-independent providers. */
+  providers?: readonly import("./providers.js").ProviderReceipt[]
   /** Added in M2. Absent in older builds; readers that ignore it keep working. */
   semantic?: SemanticPointer
   /**

@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { Collection, EntityInput, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
@@ -62,7 +62,9 @@ export function registerCollection<Data>(collection: Collection<Data>) {
 }
 type ProjectDefinition = {
   entities?: readonly EntityInput[]
-  collections: (read: ReadSource) => Record<string, {
+  providers?: readonly ContentProvider[]
+  providerReceipts?: readonly ProviderReceipt[]
+  collections: (read: ReadSource, entities: readonly EntityInput[]) => Record<string, {
     id: string; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
@@ -123,7 +125,7 @@ export function projectRedirects(documents: readonly Document[], declared: reado
  * recent namespaces stay registered so a load still in flight keeps its loader.
  */
 const loaders = new Map<string, NamespacedUnregister>()
-export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
   if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
@@ -135,7 +137,19 @@ export async function loadProject(root: string, snapshot: Snapshot): Promise<Pro
       old.unregister()
     }
   }
-  return loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+  const definition: ProjectDefinition = await loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+  if (!definition.providers?.length) return definition
+  const { entities, receipts } = await runProviders(definition.providers, async path => {
+    if (candidate?.file === path) return { text: candidate.text, revision: digest(candidate.text) }
+    const input = snapshot.files.get(path)
+    if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
+    return input
+  })
+  for (const receipt of receipts) {
+    const error = receipt.diagnostics.find(item => item.severity === "error")
+    if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
+  }
+  return { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts }
 }
 
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
@@ -146,7 +160,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Source was absent in the project snapshot.", { source })
     return file
   }
-  const registry = definition.collections(read)
+  const registry = definition.collections(read, definition.entities ?? [])
   const policy = editionPolicy(definition.editions)
   // A discovered translation names the revision of its original, the same page in the default locale.
   const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages.map(({ translatedFrom, ...page }) => {

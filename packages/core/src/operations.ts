@@ -1,4 +1,4 @@
-import { DocsError } from "./model.js"
+import { DocsError, isDocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
 
 /**
@@ -151,7 +151,7 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
       ? respond("error", problems.map(issue => error("DOCS_OPERATION_OUTPUT", `Result breaks the ${operation.id} contract: ${issue.message}`, { field: issue.path })))
       : respond("ok", [], result)
   } catch (cause) {
-    response = respond("error", [cause instanceof DocsError ? cause.diagnostic() as Diagnostic
+    response = respond("error", [isDocsError(cause) ? cause.diagnostic() as Diagnostic
       : error("DOCS_OPERATION_FAILED", cause instanceof Error ? cause.message : String(cause))])
   }
   return finish(response)

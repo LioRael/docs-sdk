@@ -41,3 +41,9 @@ Style them by their attributes: `[data-slot="edition-dimension"]`, `[aria-curren
 A relation inherits the dimensions of the source edition that declares it. A provider can narrow the relation further. For example, a `version=v1` source with a `requires` edge limited to `locale=en` contributes an edge for English v1. Redeclaring the source version as v2 on that edge raises `DOCS_RELATION_CONTEXT`.
 
 For same-edition relationships, the compiler also checks that some target edition agrees on the dimensions both declare. A target can require additional dimensions, which callers supply when resolving it. The cross-edition relations `localizedFrom`, `variantOf` and `supersedes` may intentionally point to another edition.
+
+### Run a provider against captured inputs
+
+A content provider declares its ID, implementation revision and a `collect(read)` function. Read source text through the supplied reader to record the exact source revisions. Return entities and any located diagnostics. `runProviders(providers, read)` works without pages or a Site and returns the facts and per-provider receipts.
+
+A CLI project exports a `providers` array from `content/project.ts`. The host reads from its project snapshot, combines contributions with any existing `entities` export, and supplies the combined facts as the second argument to `collections(read, entities)`. Builds record receipts in `manifest.providers`; validation reports warnings and refuses provider errors. A provider's own filesystem, network and environment reads are outside the recorded read set.
