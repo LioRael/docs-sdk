@@ -38,6 +38,17 @@ Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
 
 Input: none.
 
+### docs.verify (MCP `docs_verify`)
+
+Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `expectedRevision` (string)
+- `against` (string)
+
 ### docs.validate (MCP `docs_validate`)
 
 Compile the project without writing output.
