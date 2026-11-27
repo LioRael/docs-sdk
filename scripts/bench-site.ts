@@ -60,10 +60,11 @@ for (const size of sizes) {
       const beforeShards = semantic.stats()
       const previousSearch = search.stats()
       const previousPages = assemblies.stats()
+      const previousCollections = assemblies.collectionStats()
       const before = projections.stats()
       const result = await time(label, () => buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode }))
       const after = projections.stats()
-      return { shards: { encoded: semantic.stats().encoded - beforeShards.encoded, reused: semantic.stats().reused - beforeShards.reused }, search: { reused: search.stats().reused - previousSearch.reused, parsed: search.stats().parsed - previousSearch.parsed }, pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled }, reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
+      return { collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled }, shards: { encoded: semantic.stats().encoded - beforeShards.encoded, reused: semantic.stats().reused - beforeShards.reused }, search: { reused: search.stats().reused - previousSearch.reused, parsed: search.stats().parsed - previousSearch.parsed }, pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled }, reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
     }
     const warm = await rebuild("warm rebuild")
     let changed
