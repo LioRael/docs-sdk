@@ -60,3 +60,16 @@ The source defaults to the dimensionless entity variant. Supply `sourceContext` 
 A native custom block can carry a nonempty `fallbackText` alongside its name, version and attributes. A host that registers the projection sees the semantic result. A text-only host can call `composeView` with its own selection of extensions and pass the resulting content directly to `projectContent`. When the projection is missing, readers see the author's literal text and both targets report a source-attributed warning. A missing extension with no text alternative still raises a diagnostic. If a registered projection fails validation, the host receives that error.
 
 Generated Site sections can forward `view.content.losses` alongside their Markdown so the published artifact and projection-completeness check retain the warning.
+
+## Commit related drafts together
+
+An editor can require an `AtomicContentStore` when one change creates an article and the fragment it includes. It exposes `commitBatch` in addition to single-document revision checks.
+
+```ts
+await store.commitBatch([
+  { id: "fragment:hours", expected: null, value: { format: "markdown", source: "Open Friday." } },
+  { id: "article:notice", expected: article.revision, value: updatedArticle },
+])
+```
+
+Every draft revision must match. If either write fails, both drafts keep their previous values. A successful result contains the saved revisions in input order. Publishing them is a separate choice. A host that only offers single-document commits can omit this capability. Adapter authors can run `verifyAtomicContentStore` from `@docs-sdk-dev/core/testing` against a disposable store.

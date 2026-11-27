@@ -17,6 +17,12 @@ export interface ContentStore {
   /** null requires the document to be absent. Compare and replace as one operation. */
   commit(id: string, expected: string | null, value: AuthoredContent): Promise<ContentRevision>
 }
+export interface DraftWrite { id: string; expected: string | null; value: AuthoredContent }
+/** Adapters offering atomic multi-document writes expose this additional capability. */
+export interface AtomicContentStore extends ContentStore {
+  /** Check every expected draft revision and persist all writes or none. IDs must be distinct. Results follow input order. */
+  commitBatch(writes: readonly DraftWrite[]): Promise<ContentRevision[]>
+}
 export type ContentPatch =
   | MdxAttributeEdit
   | { type: "markdown.block"; start: number; expected: string; replacement: string }
@@ -150,19 +156,28 @@ export function createMemoryContentStore(digest: (text: string) => string) {
     const value = history.get(id)?.get(revision)
     return value ? { id, revision, value: structuredClone(value) } : null
   }
-  const store: ContentStore = {
-    async read(id, revision) { return lookup(id, revision ?? drafts.get(id)) },
-    async commit(id, expected, value) {
+  async function commitBatch(writes: readonly DraftWrite[]) {
+    const ids = new Set<string>()
+    const prepared = writes.map(({ id, expected, value }) => {
+      if (ids.has(id)) return invalid("A draft batch must contain distinct document IDs.")
+      ids.add(id)
       if ((drafts.get(id) ?? null) !== expected) return conflict(id)
-      if (!isAuthoredContent(value))
-        return invalid("Invalid authored content.")
-      const revision = digest(canonicalJson(value))
+      if (!isAuthoredContent(value)) return invalid("Invalid authored content.")
+      return { id, revision: digest(canonicalJson(value)), value: structuredClone(value) }
+    })
+    const result = structuredClone(prepared)
+    for (const { id, revision, value } of prepared) {
       let versions = history.get(id)
       if (!versions) history.set(id, versions = new Map())
-      versions.set(revision, structuredClone(value))
+      versions.set(revision, value)
       drafts.set(id, revision)
-      return lookup(id, revision)!
-    },
+    }
+    return result
+  }
+  const store: AtomicContentStore = {
+    async read(id, revision) { return lookup(id, revision ?? drafts.get(id)) },
+    async commit(id, expected, value) { return (await commitBatch([{ id, expected, value }]))[0]! },
+    commitBatch,
   }
   return {
     ...store,

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createHash } from "node:crypto"
 import { createMemoryContentStore } from "@docs-sdk-dev/core/edit"
-import { verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
+import { verifyAtomicContentStore, verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
 import { createFileContentStore } from "../packages/cli/src/content-store.ts"
 
 const memory = () => createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
@@ -24,3 +24,5 @@ test("a host that discards requested historical revisions fails with the specifi
   const store = memory()
   await assert.rejects(verifyContentStore(() => ({ ...store, read: id => store.read(id) })), /historical reads/)
 })
+
+test("the in-memory store supports all-or-none draft writes", () => verifyAtomicContentStore(memory))

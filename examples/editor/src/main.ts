@@ -20,11 +20,15 @@ const extensions = new Map<string, BlockProjection>([["editor.note", {
     return [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: attrs }] }] }]
   },
 }]])
-let sharedRevision = await store.commit(shared.id, null, { format: "markdown", source: "Open Monday through Friday." })
 const legacy: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the [**garden** map](/map 'Visitor map'). ![Map legend](/legend.svg)").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
   { type: "codeBlock", blockId: "directions", language: "text", value: "North gate" },
   { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: "Bring a water bottle." } }] }
-const previous = await store.commit(id, null, { format: "blocks", content: legacy })
+const created = await store.commitBatch([
+  { id: shared.id, expected: null, value: { format: "markdown", source: "Open Monday through Friday." } },
+  { id, expected: null, value: { format: "blocks", content: legacy } },
+])
+let sharedRevision = created[0]!
+const previous = created[1]!
 const initial = upgradeContentBlocks(legacy, new Map([["editor.note", noteSchema]]))
 const base = await store.commit(id, previous.revision, { format: "blocks", content: initial })
 const session = createEditSession(base, store)
