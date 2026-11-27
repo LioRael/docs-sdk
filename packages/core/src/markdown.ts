@@ -26,7 +26,7 @@ const html = unified()
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary"],
-    attributes: { ...defaultSchema.attributes, details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
+    attributes: { ...defaultSchema.attributes, ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -293,7 +293,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
     return projected
   }
   if (supportedTabs(element)) {
-    // Tabs keep all their content as a list of labelled panels; only switching between them is not projected.
+    // The static projection retains every panel. Site adapters can enhance this list in place.
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, "Tab")!).map(tab => {
       const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: tabLabel(tab)! }] }] } as unknown as Node
       const content = tab.type === "mdxJsxTextElement"
@@ -301,7 +301,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
         : (tab.children as Node[]).map(inner => projectMdx(inner, source, section))
       return { type: "listItem", spread: true, children: [label, ...content] }
     })
-    const list = { type: "list", ordered: false, spread: true, children: items, position: node.position } as unknown as Node
+    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels" } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list
   }

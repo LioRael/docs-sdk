@@ -330,3 +330,29 @@ test("authored single accordions support keyboard disclosure without JavaScript"
     await expect(first.locator("..")).not.toHaveAttribute("open", "")
   } finally { await context.close() }
 })
+
+test("authored tabs switch with the keyboard and keep both panels in the static site", async ({ page, browser }) => {
+  await openSite(page, "", "/guide/authoring/")
+  const list = page.getByRole("tablist", { name: "Markdown / HTML" })
+  const markdown = list.getByRole("tab", { name: "Markdown" })
+  await expect(markdown).toHaveAttribute("aria-selected", "true")
+  await markdown.focus()
+  await markdown.press("ArrowRight")
+  await expect(list.getByRole("tab", { name: "HTML" })).toBeFocused()
+  await expect(page.getByRole("tabpanel", { name: "HTML" })).toContainText("Open the published route")
+  await expect(markdown).toHaveAttribute("aria-selected", "false")
+
+  await markdown.click()
+  await page.evaluate(() => { location.hash = "browser-preview" })
+  await expect(page.getByRole("heading", { name: "Browser preview" })).toBeVisible()
+  await page.reload()
+  await expect(list.getByRole("tab", { name: "HTML" })).toHaveAttribute("aria-selected", "true")
+
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const reader = await context.newPage()
+    await openSite(reader, "", "/guide/authoring/")
+    await expect(reader.getByText("Open the generated Markdown file in a text editor.")).toBeVisible()
+    await expect(reader.getByText("Open the published route in a browser.")).toBeVisible()
+  } finally { await context.close() }
+})
