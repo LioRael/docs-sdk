@@ -1,3 +1,4 @@
+import { parse, postprocess, preprocess } from "micromark"
 import type { Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import { markdownParser } from "./markdown-parser.js"
@@ -421,24 +422,35 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
  * Links and link definitions in Markdown or MDX, from the syntax tree, so text inside code is never mistaken for a
  * link, and the `href` of a built-in `<Card>`. Lines account for `lineOffset`, such as removed frontmatter.
  */
-export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number } = {}) {
-  const links: { url: string; line?: number; image?: true }[] = []
-  const lineOf = (position?: { start: { line: number } }) => position ? position.start.line + (options.lineOffset ?? 0) : undefined
-  const definitions = new Map<string, string>()
-  const references: { id: string; image: boolean; line?: number }[] = []
-  function recordLink(url: string, image: boolean, line?: number) {
-    const localImage = image && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)
-    if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && url.startsWith("#"))
-      links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
+export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number; sourceRanges?: boolean } = {}) {
+  type Position = { start: { line: number; offset: number }; end: { offset: number } }
+  type Range = { start: number; end: number }
+  const links: { url: string; line?: number; image?: true; range?: Range }[] = []
+  const lineOf = (position?: Position) => position ? position.start.line + (options.lineOffset ?? 0) : undefined
+  function destination(position: Position, kind: string) {
+    const start = position.start.offset
+    const source = text.slice(start, position.end.offset)
+    if (kind === "href") {
+      const prefix = /^href\s*=\s*(["'])/.exec(source)
+      if (prefix && source.endsWith(prefix[1]!)) return { start: start + prefix[0].length, end: position.end.offset - 1 }
+      return
+    }
+    const events = postprocess(parse().document().write(preprocess()(source, undefined, true)))
+    const type = kind === "definition" ? "definitionDestinationString" : "resourceDestinationString"
+    // Nested images precede their enclosing link's destination in the token stream.
+    const token = events.findLast(([event, token]) => event === "enter" && token.type === type)?.[1]
+    if (token) return { start: start + token.start.offset, end: start + token.end.offset }
   }
-  function visit(node: { type: string; identifier?: string; url?: string; name?: string; attributes?: Jsx["attributes"]; children?: unknown; position?: { start: { line: number } } }) {
+  function record(url: string, kind: string, position?: Position) {
+    const range = options.sourceRanges && position ? destination(position, kind) : undefined
+    links.push({ url, line: lineOf(position), ...(kind === "image" && { image: true }), ...(range && { range }) })
+  }
+  function visit(node: { type: string; url?: string; name?: string; attributes?: (NonNullable<Jsx["attributes"]>[number] & { position?: Position })[]; children?: unknown; position?: Position }) {
     if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined)
-      links.push({ url: node.url, line: lineOf(node.position), ...(node.type === "image" ? { image: true as const } : {}) })
-    // A built-in Card projects to a link, so its href is one too.
+      record(node.url, node.type, node.position)
     if ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === "Card") {
       const href = node.attributes?.find(attribute => attribute.type === "mdxJsxAttribute" && attribute.name === "href")
-      if (typeof href?.value === "string")
-        links.push({ url: href.value, line: lineOf((href as { position?: { start: { line: number } } }).position ?? node.position) })
+      if (typeof href?.value === "string") record(href.value, "href", href.position)
     }
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }

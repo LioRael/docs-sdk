@@ -235,3 +235,29 @@ test("migrated links preserve exact query and fragment suffixes for another page
   assert.ok(output.includes("[Here](a.md?edition=one#section)"))
   assert.ok(output.includes("[External](//example.org/docs/b)"))
 })
+
+test("migration rewrites destination tokens and preserves surrounding source", async t => {
+  const { mkdtemp, mkdir, writeFile, readFile, rm } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const root = await mkdtemp(join(tmpdir(), "migrate-destination-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "docs"))
+  const body = [
+    "範例 `[sample](/docs/b)` [first](/docs/b) [second](</docs/b> 'title')",
+    "", "[next](", '  </docs/b> "second line")', "",
+    '[id]: </docs/b> "reference title"', "", "[Use][id]", "",
+
+  ].join("\n")
+  await writeFile(join(root, "docs/a.md"), "---\ntitle: A\n---\n\n" + body)
+  await writeFile(join(root, "docs/b.md"), "# B")
+  const card = "<Cards>\n  <Card title='Demo' href = '/docs/b' />\n</Cards>"
+  await writeFile(join(root, "docs/card.mdx"), card)
+  const plan = await migrateFumadocs(root, { source: "docs", includeContent: true })
+  const result = await applyFumadocs(root, { source: "docs", expectedPlan: plan.planRevision })
+  assert.deepEqual(result.skipped, [])
+  assert.ok((await readFile(join(root, "content/pages/docs/card.mdx"), "utf8")).endsWith(card.replace("/docs/b", "b.md")))
+  const output = await readFile(join(root, "content/pages/docs/a.md"), "utf8")
+  const expected = body.replaceAll("/docs/b", "b.md").replace("[sample](b.md)", "[sample](/docs/b)")
+  assert.ok(output.endsWith(expected), output)
+})

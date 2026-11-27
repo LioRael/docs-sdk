@@ -22,7 +22,7 @@ MDX is checked with the same rule the compiler uses, so a page the plan calls re
 bun run docs migrate fumadocs content/docs --write
 ```
 
-This writes the ready pages to `content/pages/docs`, the folder of the `--scope`, where they are found without registering anything. Each keeps its title and description as frontmatter. Rewritten links retain their query strings and section anchors, and a `_meta.json` per folder keeps the Fumadocs order. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
+This writes the ready pages to `content/pages/docs`, the folder of the `--scope`, where they are found without registering anything. Each keeps its title and description as frontmatter. The migration edits the destination inside each link, reference definition and Card href. Inline code samples and link titles keep their original text. Rewritten links retain their query strings and section anchors, and a `_meta.json` per folder keeps the Fumadocs order. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
 
 The redirects for moved URLs are in `redirects.ts` in the same folder: spread them into the project's `redirects`, then build. Old URLs keep working, and `docs impact` lists any that would not.
 
