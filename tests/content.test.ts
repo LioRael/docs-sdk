@@ -176,7 +176,9 @@ test("a Fumadocs page feeds a locally customized help view and a frozen release 
   const { readFile } = await import("node:fs/promises")
   const path = "tests/fixtures/fumadocs/content/docs/faq.md"
   const original = await readFile(path, "utf8")
-  const { help, release } = faqFragment(path, original)
+  const { help, release, shortcut } = faqFragment(path, original)
+  assert.match(shortcut, /\[FAQ: common questions\]\(\/docs\/faq\)/)
+  assert.doesNotMatch(shortcut, /MIT license/)
   assert.match(help, /MIT license/)
   assert.match(help, /Contact the support team/)
   assert.doesNotMatch(help, /title:/)
@@ -261,4 +263,20 @@ test("fragment parameters are typed per instance, preserve false and null, and f
   for (const args of invalid)
     assert.throws(() => detachFragment(instance(args), {}, index, extensions), { code: "DOCS_CONTENT_ARGUMENT" })
   assert.equal(isContentTree({ ...part.data, parameters: { count: { type: "number", default: false } } }), false)
+})
+
+test("linked facts resolve in context without expansion and use the placement's destination", () => {
+  const target = fragment("fragment:part", [{ type: "include", target: "fragment:missing" }], { locale: "zh" })
+  const ref = { type: "reference", label: "Details", target: target.id }
+  const index = reader(target, fragment(view.document, [ref]))
+  const links = { [target.id]: "/manual/details" }
+  const composed = composeView({ ...view, links }, index)
+  assert.match(projectContent(composed.content).html, /href="\/manual\/details">Details/)
+  assert.deepEqual(composed.dependencies.map(dep => dep.entity), [view.document, target.id])
+  assert.throws(() => composeView(view, index), { code: "DOCS_CONTENT_PLACEMENT" })
+  assert.throws(() => composeView({ ...view, context: { locale: "en" }, links }, index), { code: "DOCS_CONTENT_REFERENCE" })
+  assert.throws(() => composeView({ ...view, links }, reader(target, fragment(view.document, [{ ...ref, factRevision: "old" }]))), { code: "DOCS_CONTENT_PIN" })
+  const doc = { id: "document:help/page", type: "document", data: { route: "/help/page/" }, provenance: [] }
+  const canonical = composeView(view, reader(doc, fragment(view.document, [{ ...ref, target: doc.id }])))
+  assert.match(projectContent(canonical.content).html, /href="\/help\/page\/"/)
 })
