@@ -15,7 +15,7 @@ import { publicationHistory, rollbackPublication } from "./publications.js"
 import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
-import { capture, digest, loadProject, project } from "./project.js"
+import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
 import { apply, inspect, plan, preview } from "./templates.js"
 import { assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
@@ -55,10 +55,10 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and Agent tool adapters share this list. */
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
-export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCache) {
+export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCache, assemblies?: ReturnType<typeof createPageAssemblyCache>) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot, undefined, providers)
-  return publish(root, snapshot, await project(snapshot, definition, undefined, projections).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
+  return publish(root, snapshot, await project(snapshot, definition, undefined, projections, assemblies).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
 }
 

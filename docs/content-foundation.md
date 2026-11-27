@@ -61,6 +61,8 @@ One run of `bun run bench:site 100 1000` on Apple Silicon macOS with Node 26.13.
 | 150 | 200 ms | 378 ms | 232 / 1 | 614 MiB |
 | 1,050 | 905 ms | 1,134 ms | 1,132 / 1 | 903 MiB |
 
-Warm rebuilds compiled zero Markdown projections. Both edited rebuilds hit the Vite cache and still assembled and published the full site. Each timing is one local observation; rerun the benchmark on the target corpus and host to compare changes.
+In this baseline, warm rebuilds compiled zero Markdown projections. Both edited rebuilds hit the Vite cache and assembled and published the full site. Each timing is one local observation; rerun the benchmark on the target corpus and host to compare changes.
+
+The dev server now also keeps the previous generation of standalone page assemblies. On the 1,050-document fixture, one body edit reused 1,013 standalone pages and reassembled one. Generated collections, cross-page validation, semantic indexing and publication still run. A route change invalidates the standalone assemblies so relative links resolve against the current routes. Paired local runs showed variable wall-clock timings, so these counts establish the work skipped, not a latency improvement.
 
 [Content Foundation v0.3](https://chatgpt.com/space/page_610949600ab4819180bc41a38943ff2b) · [Consolidated audit](https://chatgpt.com/space/page_1e213ba332d08191b1a52b40ed7914b1) · [Runtime and semantic model](https://chatgpt.com/space/page_d3086a4afbf08191888b9a6e39633584)
