@@ -61,3 +61,9 @@ The help example includes a header reference table in each locale. `parseContent
 ### Read steps and tasks as a list
 
 The authentication example nests a checklist inside numbered steps. Read `items` on a list block to inspect its paragraphs and nested lists. Each task exposes `checked`, including an explicit `false` for unfinished work. The Markdown reader preserves ordered starts and loose paragraphs. If any nested item uses unsupported syntax, it retains the source of the entire list.
+
+### Resolve a reference to another project
+
+Pass the publications your host trusts to `createReferenceReader` from `@docs-sdk-dev/core/reader`. Each entry supplies a project name, the SHA-256 of its published inventory, and a host that reads bytes and computes SHA-256. A reference carries the same project name and inventory revision, plus the entity ID and requested context. Two teams can both publish `api:status` without coordinating their local IDs. The React portal recipe uses this contract to render the selected API operation.
+
+Unknown projects and unknown publication pins have distinct results. Known publications use the same edition resolution as local semantic readers. The reader verifies the inventory, manifest and requested shards on demand. An older reference keeps selecting its original publication while that pin is available.
