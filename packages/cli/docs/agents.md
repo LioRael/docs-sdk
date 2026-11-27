@@ -67,3 +67,15 @@ For a large dependency graph, use `docs trace <id> --max-steps 50` or pass `maxS
 ### Choose whether operations may load project code
 
 A host that serves published content can start `docs mcp --no-project-code`. Search, exact document reads, semantic queries, static verification and saved template previews can run in this mode. Project validation and template inspection load the project's own modules and require project-code permission even though their declared effect is read. Every built-in operation describes its requirement in `docs operations`. Use `docs op docs.validate --no-project-code` to see the structured denial before any project module loads. Write permission remains a separate host decision.
+
+## Edit a shared Markdown fragment
+
+Start with the fragment ID and the edition requested by the reader. For example, in the embedded help project, run `docs trace fragment:authentication '{"locale":"en"}'` and inspect the source evidence. The English fragment comes from the entire local file `content/sources/auth/en.md`.
+
+```sh
+docs fragment preview '{"id":"fragment:authentication","context":{"locale":"en"},"file":"content/sources/auth/en.md","markdown":"Use the **shared key**.\n"}'
+```
+
+Review the exact `variant` and `changedRoutes` returned. The routes describe compiled pages in this project. An embedded help surface outside the project can check its own recorded dependencies with `affectedViews`. If the change belongs in just one placement, use `detachFragment` on that placement and save the local copy in the host.
+
+For a shared change, pass the same JSON to `docs fragment apply`, adding `expectedSnapshot` from the preview’s `snapshot` and its `candidateRevision`. If the snapshot is stale, preview again and review the new routes. An identical repeat reports `already_current`. Run `docs build` to publish the change. Over MCP, both operations need permission to load the project's code, and apply also requires write permission.
