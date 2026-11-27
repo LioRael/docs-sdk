@@ -56,7 +56,10 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     const original = await readFile(file, "utf8")
     let next = server.next()
     await writeFile(file, `${original}\nLive edit.\n`)
-    assert.equal((await next).type, "built")
+    const edited = await next
+    assert.ok(edited.type === "built" && edited.projections)
+    assert.equal(edited.projections.compiled, 1)
+    assert.ok(edited.projections.reused > 1)
     await server.settled()
     assert.equal(events.messages.at(-1)?.type, "built", "open pages are told to reload")
     assert.match(await (await page("/guide/overview/")).text(), /Live edit\./, "the saved change is served")

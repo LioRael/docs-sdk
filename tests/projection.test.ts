@@ -128,3 +128,13 @@ test("TypeTable reads a literal object into a props table, without evaluating an
     assert.equal(inspectMdx(text)[0]!.supported, false, text)
   }
 })
+
+test("bounded projection reuse evicts the least recently read entry", async () => {
+  const { createProjectionCache } = await import("@docs-sdk-dev/core")
+  assert.throws(() => createProjectionCache(0), RangeError)
+  const cache = createProjectionCache(2)
+  const compiler = createCompiler(async file => ({ text: file, revision: file }), cache)
+  const page = (id: string) => compiler.page({ scope: "guide", id, title: id, file: id + ".md" })
+  for (const id of ["one", "two", "one", "three", "one", "two"]) await page(id)
+  assert.deepEqual(cache.stats(), { hits: 2, misses: 4, size: 2 })
+})

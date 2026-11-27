@@ -98,3 +98,16 @@ A content-store host can apply the same patch to an edit session and commit agai
   ### Browser preview
 
   Open the published route in a browser.
+
+## Reuse projections during authoring
+
+The development server keeps the most recently used Markdown projections in memory. Editing a paragraph recompiles its fragment. Changing the table of page routes also invalidates relative-link decisions. Each successful build event reports the numbers of reused and compiled projections.
+
+An embedded host can pass the same bounded cache to successive compilers.
+
+```ts
+import { createCompiler, createProjectionCache } from "@docs-sdk-dev/core"
+
+const projections = createProjectionCache(1024)
+const compiler = createCompiler(read, projections, resolveLink, { linkRevision })
+```
