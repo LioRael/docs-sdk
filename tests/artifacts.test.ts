@@ -82,3 +82,42 @@ test("publication diff ties byte and route changes to semantic consumer changes 
   assert.deepEqual(diff.semantic.dependants, [{ document: "document:help", causes: ["api:value"] }])
   await assert.rejects(diffPublications(root, { against: "old", currentPin: baselinePin }), { code: "DOCS_ARTIFACT_INTEGRITY" })
 })
+
+test("a portal resolves colliding external IDs only from the selected project, receipt and context", async t => {
+  const { readFile } = await import("node:fs/promises")
+  const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
+  const { createReferenceReader } = await import("@docs-sdk-dev/core/reader")
+  const { digest } = await import("../packages/cli/src/project.ts")
+  const { renderApiReference } = await import("../examples/react/src/references.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-portal-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  async function publish(project: string, endpoint: string) {
+    const dir = join(root, endpoint)
+    await mkdir(join(dir, "semantic"), { recursive: true })
+    const { index } = buildSemanticIndex([], { digest, entities: [{
+      id: "api:status", type: "api", context: { locale: "en" }, data: { method: "GET", path: "/" + endpoint }, provenance: [{ source: "spec.json" }],
+    }] })
+    const shards = encodeSemanticShards(index, { digest })
+    for (const file of shards.files) await writeFile(join(dir, file.path), file.text)
+    await writeFile(join(dir, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: endpoint, documents: [], semantic: shards.pointer }))
+    const reads: string[] = []
+    return { project, inventoryRevision: (await sealArtifacts(dir, endpoint)).revision, reads,
+      host: { sha256: digest, async readBytes(path: string) { reads.push(path); return readFile(join(dir, path)) } } }
+  }
+  const a = await publish("accounts", "accounts"), next = await publish("accounts", "accounts-v2"), b = await publish("billing", "billing")
+  const reader = createReferenceReader([a, next, b])
+  const ref = { project: a.project, inventoryRevision: a.inventoryRevision, entity: "api:status", context: { locale: "en" } }
+  assert.equal((await reader.resolve({ ...ref, project: b.project })).status, "unknown-publication")
+  assert.equal((await reader.resolve({ ...ref, project: "missing" })).status, "unknown-project")
+  assert.deepEqual([...a.reads, ...next.reads, ...b.reads], [])
+  const [one, two] = await Promise.all([renderApiReference(reader, ref), renderApiReference(reader, ref)])
+  assert.equal(one, two)
+  assert.match(one, /GET \/accounts</)
+  assert.equal(a.reads.length, 3)
+  assert.match(await renderApiReference(reader, { ...ref, inventoryRevision: next.inventoryRevision }), /GET \/accounts-v2</)
+  assert.match(await renderApiReference(reader, { ...ref, project: b.project, inventoryRevision: b.inventoryRevision }), /GET \/billing</)
+  assert.equal((await reader.resolve({ ...ref, context: { locale: "fr" } })).status, "unsupported-context")
+  assert.throws(() => createReferenceReader([a, a]), { code: "DOCS_REFERENCE_INVALID" })
+  await writeFile(join(root, "accounts", a.reads[2]!), "damaged")
+  await assert.rejects(createReferenceReader([a]).resolve(ref), { code: "DOCS_ARTIFACT_INTEGRITY" })
+})
