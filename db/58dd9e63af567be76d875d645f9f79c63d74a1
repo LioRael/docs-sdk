@@ -1,0 +1,29 @@
+.changeset/migration-escaped-url-suffix.md
+  s_34df4e8eda88a6::t_3375bf9f9f611a 1-6
+bun.lock
+  s_34df4e8eda88a6::t_b7baf6766dbf00 81
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_afa0b70987fd7f 182,270,272,274
+packages/core/package.json
+  s_34df4e8eda88a6::t_8aae99d4a6635a 55
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_09875369c9ec73 1,429,445-463,468-469
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_1300501e0a6918 248,254,261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db58dd9e63af567be76d875d645f9f79c63d74a1",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
