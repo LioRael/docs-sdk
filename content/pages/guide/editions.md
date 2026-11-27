@@ -30,4 +30,23 @@ export const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["
 - With `fallbackToDefaultLocale`, a language a page has not been translated into links to its original, and says so: "Deutsch (in English)".
 - The version switcher lists every version the section publishes. When a page is missing from one, that version's `index` page opens instead; `entry` names a different page.
 
+## Track translations
+
+`docs translations` compares each original in `defaultLocale` with every other language the site offers, and says whether each translation is missing, untracked, stale or current:
+
+```sh
+bun run docs translations --locale fr
+```
+
+Each row gives the original's current revision. Once a translation is reviewed, record that revision in the translation's frontmatter:
+
+```md title="content/pages/cli/@version=v2/@locale=fr/installer.md"
+---
+id: install
+translatedFrom: "71b13f94…"
+---
+```
+
+When someone later edits the original, the translation shows as stale in the report, and `docs check` warns with the new revision to record.
+
 Each edition is a page of its own for readers, search and agents, and they share one document identity, so tools such as `docs trace` and the language alternates search engines read know they are the same page.

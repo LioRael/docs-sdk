@@ -18,6 +18,11 @@ export interface DiscoveredPage {
   dimensions?: Record<string, string>
   title: string
   description?: string
+  /**
+   * For a translation: the authored revision of the original it was made from, as `docs translations` reports it.
+   * The original is the same page in the project's default locale.
+   */
+  translatedFrom?: string
   /** Project path of the file. */
   file: string
   /** The file's text with frontmatter and the title heading blanked out, line for line. */
@@ -30,7 +35,7 @@ export interface PageDiscovery {
 }
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
-const fields = new Set(["title", "description", "order", "id"])
+const fields = new Set(["title", "description", "order", "id", "translatedFrom"])
 const fail = (message: string, source: string, extra: { field?: string; line?: number } = {}): never => {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
 }
@@ -47,7 +52,7 @@ function frontmatter(lines: string[], source: string) {
     const match = /^([A-Za-z][\w-]*):\s*(.*?)\s*$/.exec(line)
     if (!match) fail("Frontmatter takes plain key: value lines.", source, { line: index + 1 })
     const [, key, raw] = match as unknown as [string, string, string]
-    if (!fields.has(key)) fail(`Unknown frontmatter field ${key}; pages take title, description, order and id.`, source, { field: key, line: index + 1 })
+    if (!fields.has(key)) fail(`Unknown frontmatter field ${key}; pages take title, description, order, id and translatedFrom.`, source, { field: key, line: index + 1 })
     // Double quotes take JSON escapes, so a value written with JSON.stringify reads back exactly.
     let value = raw
     if (/^".*"$/.test(raw)) {
@@ -94,7 +99,10 @@ export function readPage(path: string, text: string, source: string): Discovered
   }
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   if (values.description !== undefined && !values.description.trim()) fail("description must be non-empty text.", source, { field: "description" })
-  return { scope: scopeParts.join("/"), id, ...Object.keys(dimensions).length ? { dimensions } : {}, title: title.trim(), ...(values.description ? { description: values.description } : {}),
+  if (values.translatedFrom !== undefined && (!values.translatedFrom.trim() || !dimensions.locale))
+    fail("translatedFrom records the revision a translation was made from, so it belongs on a page in a @locale= folder.", source, { field: "translatedFrom" })
+  return { scope: scopeParts.join("/"), id, ...Object.keys(dimensions).length ? { dimensions } : {}, title: title.trim(),
+    ...values.translatedFrom ? { translatedFrom: values.translatedFrom.trim() } : {}, ...(values.description ? { description: values.description } : {}),
     file: source, text: lines.map((line, index) => blank.has(index) ? "" : line).join("\n"), order }
 }
 

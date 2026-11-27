@@ -4,7 +4,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
   type Manifest, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
-import { check } from "./check.js"
+import { check, translations } from "./check.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
@@ -211,6 +211,17 @@ export const operations = [
     input: { type: "object", additionalProperties: false, properties: { changed: { type: "boolean" } } },
     output: { type: "object", required: ["status", "checked", "summary", "findings"] },
     run: ({ changed }: { changed?: boolean }, { root }: Host) => check(root, { changed }),
+  }),
+  defineOperation({
+    id: "docs.translations", version: 1,
+    summary: "Report every translation the project should have: each original in the default locale against each other offered locale, as missing, untracked, stale or current, with the revision to record as translatedFrom.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, properties: {
+      scope: { ...text, description: "Only this scope and the scopes nested in it, such as guide." },
+      locale: { ...text, description: "Only translations into this locale, such as fr." },
+      version: { ...text, description: "Only this version, such as v2." } } },
+    output: { type: "object", required: ["defaultLocale", "locales", "rows", "summary"] },
+    run: (filter: { scope?: string; locale?: string; version?: string }, { root }: Host) => translations(root, filter),
   }),
 ]
 

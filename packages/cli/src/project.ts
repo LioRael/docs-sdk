@@ -122,9 +122,16 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return file
   }
   const registry = definition.collections(read)
-  const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages, ...definition.pages ?? []]
+  const policy = editionPolicy(definition.editions)
+  // A discovered translation names the revision of its original, the same page in the default locale.
+  const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages.map(({ translatedFrom, ...page }) => {
+    if (translatedFrom === undefined) return page
+    if (!policy.defaultLocale || page.dimensions?.locale === policy.defaultLocale)
+      throw new DocsError("DOCS_PAGE_INVALID", policy.defaultLocale ? "translatedFrom marks a translation; this page is in the default locale."
+        : "translatedFrom needs editions.defaultLocale in content/project.ts: the language originals are written in.", { source: page.file, field: "translatedFrom" })
+    return { ...page, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
+  }), ...definition.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions)
-  editionPolicy(definition.editions)
   const authorRoutes = new Map(pages.map(page => [page.file,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, page.id, dimensions)]))
   const compiler = createCompiler(read, fragments, (source, url) => {

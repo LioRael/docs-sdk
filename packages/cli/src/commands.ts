@@ -19,6 +19,7 @@ export const commands: readonly Command[] = [
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed]", operation: "contracts.check" },
+  { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>]", operation: "docs.translations" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>]", operation: "docs.migrate" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] --write", operation: "docs.migrate.apply" },
 ]
@@ -70,6 +71,11 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {} } }
     }
     case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
+    case "translations": {
+      const value = (flag: string) => { const index = args.indexOf(flag); return index === -1 ? undefined : args[index + 1] ?? "" }
+      const input = { scope: value("--scope"), locale: value("--locale"), version: value("--version") }
+      return { operation: "docs.translations", input: Object.fromEntries(Object.entries(input).filter(([, item]) => item !== undefined)) }
+    }
     default: return null
   }
 }

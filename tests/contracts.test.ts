@@ -106,7 +106,7 @@ test("a translation pinned to the current source revision passes; editing the so
   const [finding] = checkContracts(edited.index, edited.view).findings
   assert.deepEqual([finding?.contract, finding?.severity, finding?.entity],
     ["translation-current", "warning", "document:components/disclosure@locale=fr,version=v1"])
-  assert.match(finding!.message, new RegExp(`set translation.revision to ${current}`))
+  assert.match(finding!.message, new RegExp(`record ${current} as its revision: translatedFrom`))
 })
 
 test("facts extracted from code do not change the authored revision a translation tracks", async () => {

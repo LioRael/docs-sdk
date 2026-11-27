@@ -101,7 +101,7 @@ export const builtInContracts: readonly Contract[] = [
       if (!source) return `${variant.variantId} translates an edition (${JSON.stringify(translation.from)}) that does not exist.`
       const current = (source.data as { authored?: string }).authored
       return current === translation.revision ? null
-        : `${variant.variantId} was translated from an older ${source.variantId}. Review what changed there, update the translation, then set translation.revision to ${current}.`
+        : `${variant.variantId} was translated from an older ${source.variantId}. Review what changed there, update the translation, then record ${current} as its revision: translatedFrom in the page's frontmatter, or translation.revision on a collection entry.`
     },
   },
   {
