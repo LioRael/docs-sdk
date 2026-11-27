@@ -54,8 +54,7 @@ function tool(operation: Operation, structured: boolean) {
 interface McpOptions { root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
 
 export function createMcpServer(options: McpOptions) {
-  // Read-only servers expose only operations that change nothing. Plans are reads by effect, but they save files and
-  // run a full candidate build, so they need the same opt-in as writes.
+  const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
   const available = operations.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length)
     && (options.allowProjectCode !== false || operation.projectCode === "none"))
@@ -72,15 +71,17 @@ export function createMcpServer(options: McpOptions) {
     if (!isRequest) return undefined
     const id = message.id!
     const params = message.params ?? {}
+    if (!reads && (message.method === "resources/list" || message.method === "resources/read"))
+      return fail(id, -32601, `Method ${message.method} requires read permission.`)
     switch (message.method) {
       case "initialize": {
         const requested = String(params.protocolVersion ?? "")
         negotiated = (protocolVersions as readonly string[]).includes(requested) ? requested : protocolVersions[0]
         return reply(id, {
           protocolVersion: negotiated,
-          capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
+          capabilities: { tools: { listChanged: false }, ...(reads && { resources: { listChanged: false, subscribe: false } }) },
           serverInfo: { name: "docs-sdk", title: "Docs SDK", version },
-          instructions: "Docs SDK operations for this project. Entity IDs: document:<scope>/<id>, section:<scope>/<id>#<section>, "
+          instructions: "Docs SDK operations for this project. " + (reads ? "Entity IDs: document:<scope>/<id>, section:<scope>/<id>#<section>, "
             + "component:<scope>/<id>, prop:<scope>/<id>#<name>, symbol:<file>#<export>, example:<file>. Contexts such as "
             + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. Start with docs_search when you do not know an ID: "
             + "it ranks sections for a question and returns their section and document IDs. semantic_trace returns the facts (data) and sources of everything "
@@ -88,8 +89,8 @@ export function createMcpServer(options: McpOptions) {
             + "Markdown for document:<scope>/<id> as {scope, id}. "
             + (options.allowProjectCode === false ? "Project-code execution is disabled. " : "docs_impact explains what a change affects; contracts_check runs documentation contracts. ")
             + "Each published page is also a resource (docs://site/content/...): attach it to read the whole page. "
-            + "Results quote their sources; prefer them over guessing."
-            + (options.allow.includes("write") ? " Write tools change project files or published output; plan before apply." : ""),
+            + "Results quote their sources; prefer them over guessing." : "")
+            + (available.some(operation => operation.effect === "write") ? " Write tools change project files or published output; plan before apply." : ""),
         })
       }
       case "ping": return reply(id, {})
@@ -103,7 +104,7 @@ export function createMcpServer(options: McpOptions) {
         if (!available.includes(operation)) {
           const restricted = options.allowProjectCode === false && operation.projectCode !== "none"
           const diagnostics = [{ code: restricted ? "DOCS_PROJECT_CODE_DENIED" : "DOCS_OPERATION_DENIED", severity: "error",
-            message: restricted ? `${name} requires permission to execute project code.` : `${name} changes ${operation.changes.join(", ")}. Start the server with --allow read,write to use it.` }]
+            message: restricted ? `${name} requires permission to execute project code.` : `${name} requires ${options.allow.includes(operation.effect) ? "write" : operation.effect} permission.` }]
           if (operation.changes.length) await audit(options.root, { operation: operation.id, version: operation.version, effect: operation.effect,
             changes: operation.changes, request: digest(canonicalJson({ operation: operation.id, input: params.arguments ?? {} })), status: "denied", diagnostics: diagnostics.map(item => item.code) })
           return reply(id, { content: [{ type: "text", text: JSON.stringify({ status: "denied", diagnostics }, null, 2) }], isError: true })
