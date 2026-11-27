@@ -109,12 +109,12 @@ function searchText(markdown: string, code: CodeSearchPolicy) {
 }
 
 /** Each section edition with the text search reads from it; one traversal, so both kinds of index see the same text. */
-function* searchSections(documents: readonly Document[], code: CodeSearchPolicy) {
+function* searchSections(documents: readonly Document[], code: CodeSearchPolicy, extract: typeof searchText) {
   for (const document of documents) {
     const context = document.identity.dimensions
     for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map(artifact => artifact.markdown).join("\n\n")
-      const text = searchText(body, code)
+      const text = extract(body, code)
       const subheadings = section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
       yield {
         text,
@@ -160,7 +160,39 @@ export interface SearchRecord extends Omit<SearchEntry, "terms" | "length"> {
   text: string
 }
 export function searchRecords(documents: readonly Document[], code: CodeSearchPolicy = "exclude"): SearchRecord[] {
-  return [...searchSections(documents, code)].map(({ base, description, text, snippet }) => ({ ...base, ...(description ? { description } : {}), text, snippet }))
+  return collectRecords(documents, code, searchText)
+}
+
+function collectRecords(documents: readonly Document[], code: CodeSearchPolicy, extract: typeof searchText): SearchRecord[] {
+  return [...searchSections(documents, code, extract)].map(({ base, description, text, snippet }) => ({ ...base, ...(description ? { description } : {}), text, snippet }))
+}
+
+/** Reuse Markdown text extraction for one previous build. Record metadata always comes from the current documents. */
+export function createSearchRecordBuilder() {
+  let previous = new Map<string, string>()
+  let previousCode: CodeSearchPolicy | undefined
+  let reused = 0, parsed = 0
+  return {
+    stats: () => ({ reused, parsed }),
+    records(documents: readonly Document[], code: CodeSearchPolicy = "exclude") {
+      const next = new Map<string, string>()
+      const records = collectRecords(documents, code, body => {
+        const cached = next.get(body) ?? (code === previousCode ? previous.get(body) : undefined)
+        if (cached !== undefined) {
+          reused++
+          next.set(body, cached)
+          return cached
+        }
+        const text = searchText(body, code)
+        parsed++
+        next.set(body, text)
+        return text
+      })
+      previous = next
+      previousCode = code
+      return records
+    },
+  }
 }
 
 /**

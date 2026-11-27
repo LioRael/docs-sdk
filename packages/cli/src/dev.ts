@@ -3,7 +3,7 @@ import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
-import { createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
+import { createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
 import { snapshotSelection } from "./snapshot-inputs.js"
 import { buildSite } from "./operations.js"
 
@@ -71,6 +71,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   let basePath = ""
   let running: Promise<void> | undefined
   let queued = false
+  const search = createSearchRecordBuilder()
   const assemblies = createPageAssemblyCache()
   const projections = createProjectionCache()
   const providers: ProviderCache = new Map()
@@ -85,7 +86,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       if (watchers.size && !closed) refreshWatchers()
       const previousPages = assemblies.stats()
       const before = projections.stats()
-      const result = await buildSite(root, projections, providers, assemblies)
+      const result = await buildSite(root, projections, providers, assemblies, search.records)
       basePath = result.basePath ?? ""
       const after = projections.stats()
       const ms = Math.round(performance.now() - start)

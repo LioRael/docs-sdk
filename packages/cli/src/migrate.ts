@@ -179,7 +179,7 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
     const original = texts.get(page.file)!
     const body = original.split("\n").slice(page.bodyLine - 1).join("\n")
     const offset = original.length - body.length
-    for (const { url, line, image, range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
+    for (const { url, line, image, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue
       if (image) {
@@ -267,11 +267,11 @@ async function prepareMigration(root: string, options: MigrationOptions) {
   const byFile = new Map(ready.map(page => [page.file, page]))
   // A fixed link names the linked page's source file; aim it at where that page is written instead.
   const retarget = (page: MigratedPage, to: string) => {
-    const [path, suffix] = /^([^?#]*)(.*)$/.exec(to)!.slice(1) as [string, string]
+    const path = to.split(/[?#]/, 1)[0]!
     const linkedPage = byFile.get(posix.normalize(posix.join(posix.dirname(page.file), path)))
-    if (!linkedPage) return to
+    if (!linkedPage) return path
     const relativePath = posix.relative(posix.dirname(local(page)), local(linkedPage))
-    return relativePath + suffix
+    return relativePath
   }
   const outputs = new Map<string, string>()
   const order = new Map<string, string[]>()

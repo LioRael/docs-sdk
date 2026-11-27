@@ -177,3 +177,25 @@ test("site records and agent ranking share one block-code policy while inline na
     assert.ok(record.text.includes("Visitor legend") && !record.text.includes("internalAssetName"))
   }
 })
+
+test("warm search extraction reuses exact bodies while metadata, policy and membership stay current", async () => {
+  const { createSearchRecordBuilder, searchRecords } = await import("@docs-sdk-dev/core/reader")
+  const builder = createSearchRecordBuilder()
+  const edited = structuredClone(documents)
+  const record = edited[0]!
+  record.title = "Changed heading"
+  record.route = "/published/alternative/"
+  const artifact = record.sections[0]!.artifacts[0]!
+  artifact.markdown += "\n\n```ts\nneedle();\n```"
+  assert.deepEqual(builder.records(documents), searchRecords(documents))
+  const cold = builder.stats()
+  assert.deepEqual(builder.records(edited), searchRecords(edited))
+  assert.equal(builder.stats().parsed - cold.parsed, 1)
+  const included = builder.records(edited, "include")
+  assert.deepEqual(included, searchRecords(edited, "include"))
+  assert.ok(included.some(entry => entry.text.includes("needle()")))
+  assert.deepEqual(builder.records([]), [])
+  const empty = builder.stats()
+  builder.records(edited)
+  assert.equal(builder.stats().parsed - empty.parsed, cold.parsed)
+})

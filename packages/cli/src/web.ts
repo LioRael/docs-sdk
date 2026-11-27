@@ -243,7 +243,7 @@ export function validateSemantics(documents: readonly Document[], entities?: rea
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, contractRules, entities, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
+  { snapshot, contracts, contractRules, entities, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}, collectRecords = searchRecords) {
   const manifest = createManifest(documents, revision)
   if (providerReceipts?.length) manifest.providers = providerReceipts
   const publicFiles = assetFiles(snapshot, providerAssets)
@@ -281,7 +281,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const dependencies = canonicalJson(buildSourceIndex(index))
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", status: report.status, ...report.summary }
-  const records = searchRecords(documents, site?.searchCode)
+  const records = collectRecords(documents, site?.searchCode)
   const search = indexSearchRecords(records)
   const searchText = canonicalJson(search)
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
@@ -359,7 +359,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot"> = {}) {
+  options: Omit<OutputOptions, "snapshot"> = {}, collectRecords = searchRecords) {
   let revision = ""
   let inventoryRevision = ""
   let webCache: "hit" | "miss" | "off" = "off"
@@ -372,7 +372,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     revision = digest(canonicalJson(["artifact-inventory-v2", snapshot.revision, documents, web.identity,
       { ...settings, ...(providerAssets?.size && { assetDigests }) }]))
-    await writeOutputs(web.output, documents, revision, web, { ...options, snapshot })
+    await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, collectRecords)
     const sealed = await sealArtifacts(web.output, revision)
     inventoryRevision = sealed.revision
     for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
