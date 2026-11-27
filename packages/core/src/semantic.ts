@@ -21,6 +21,13 @@ export interface RelationInput {
   order?: number
 }
 
+/** A source-owned edge contributed separately from either endpoint. The source edition is exact. */
+export interface RelationContribution extends RelationInput {
+  source: string
+  sourceContext?: Context
+  provenance: readonly Provenance[]
+}
+
 /** An entity variant contributed by a provider or preset. Identical contributions merge; differing data conflicts. */
 export interface EntityInput<Data = unknown> {
   id: string
@@ -179,7 +186,7 @@ function dedupe(provenance: readonly Provenance[]) {
  * edition. Entities that documents contribute (components, symbols, examples) merge by variant ID. The host supplies
  * the digest so Core stays free of platform crypto.
  */
-export function buildSemanticIndex(documents: readonly Document[], options: { digest: (text: string) => string; entities?: readonly EntityInput[] }) {
+export function buildSemanticIndex(documents: readonly Document[], options: { digest: (text: string) => string; entities?: readonly EntityInput[]; relations?: readonly RelationContribution[] }) {
   const diagnostics: SemanticDiagnostic[] = []
   const entities = new Map<string, SemanticEntity>()
   const relations = new Map<string, Relation>()
@@ -302,6 +309,17 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
   }
 
   for (const entity of options.entities ?? []) add(entity, entity.provenance[0]?.source ?? entity.id)
+
+  for (const input of options.relations ?? []) {
+    const source = entities.get(input.source)
+    const edition = variantId(input.source, input.sourceContext ?? {})
+    if (!source?.variants.some(variant => variant.variantId === edition)) {
+      diagnostics.push({ code: source ? "DOCS_RELATION_CONTEXT" : "DOCS_RELATION_UNKNOWN", severity: "error",
+        entity: input.source, source: input.provenance[0]?.source, message: `No source edition ${edition} for the ${input.type} relation to ${input.target}.` })
+      continue
+    }
+    relate(input.source, input, input.provenance, input.sourceContext)
+  }
 
   // Missing translation sources remain findings of the configurable translation-current contract.
   for (const document of documents) {

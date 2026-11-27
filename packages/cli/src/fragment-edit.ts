@@ -16,7 +16,7 @@ async function review(root: string, { id, file, context, markdown }: FragmentEdi
   async function inspect(text: string, candidate?: { file: string; text: string }) {
     const definition = await loadProject(root, snapshot, candidate)
     const documents = await project(snapshot, definition, candidate).compile()
-    const { index } = validateSemantics(documents, definition.entities, definition.contracts, definition.contractRules)
+    const { index } = validateSemantics(documents, definition)
     const result = createSemanticReader(index).resolve(id, context)
     const evidence = result.status === "exact" ? result.value.provenance : []
     if (result.status !== "exact" || evidence.length !== 1 || evidence[0]!.source !== file || evidence[0]!.revision !== digest(text)

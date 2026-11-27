@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { buildSemanticIndex, canonicalJson, createCompiler, encodeSemanticShards, shardKey, createManifest, defineCollection, defineTemplate, markdown,
   type Document, type EntityInput } from "@docs-sdk-dev/core"
-import { createReader, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { buildSourceIndex, createReader, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { componentReference, propsTable } from "../packages/solid/src/component-reference.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -284,4 +284,24 @@ test("cached shards match cold output when data, evidence, cross-subject edges a
   index.entities.pop()
   compare()
   assert.deepEqual(Object.keys(encoder.encode(index).pointer.shards), ["a", "b"])
+})
+
+test("independent relation claims require a source edition and keep edge evidence separate from entity facts", () => {
+  const entities = [component({ locale: "en" }), component({ locale: "fr" }),
+    { id: "article:help", type: "article", data: {}, provenance: [] }]
+  const claim = { source: entities[0]!.id, sourceContext: { locale: "en" },
+    type: "references" as const, target: "article:help", provenance: [{ source: "support.json", revision: "1" }] }
+  const plain = buildSemanticIndex([], { entities, digest }).index
+  const build = (relations: typeof claim[]) => buildSemanticIndex([], { entities, relations, digest })
+  const result = build([claim, { ...claim, provenance: [{ source: "catalog.json", revision: "2" }] }])
+  assert.deepEqual(result.diagnostics, [])
+  assert.deepEqual(result.index.entities, plain.entities)
+  const edge = result.index.relations.find(edge => edge.source === claim.source && edge.type === "references")!
+  assert.deepEqual(edge.provenance.map(item => item.source).sort(), ["catalog.json", "support.json"])
+  assert.deepEqual(edge.context, { locale: "en" })
+  assert.deepEqual(buildSourceIndex(result.index).sources["support.json"], { revisions: ["1"], variants: ["component:ui/widget@locale=en"] })
+  assert.equal(build([{ ...claim, source: "api:absent" }]).diagnostics.at(-1)?.code, "DOCS_RELATION_UNKNOWN")
+  assert.equal(build([{ ...claim, sourceContext: { locale: "de" } }]).diagnostics.at(-1)?.code, "DOCS_RELATION_CONTEXT")
+  assert.equal(build([{ ...claim, target: "article:absent" }]).diagnostics.at(-1)?.code, "DOCS_RELATION_UNKNOWN")
+  assert.ok(buildSemanticIndex([], { digest, entities, relations: [claim, { ...claim, order: 1 }] }).diagnostics.some(issue => issue.code === "DOCS_RELATION_CONFLICT"))
 })

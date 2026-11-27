@@ -2,7 +2,7 @@ import { collectDependants } from "./dependency-impact.js"
 import type { Context, ExternalReference, Relation, SemanticEntity, SemanticIndex } from "./semantic.js"
 import { canonicalJson, variantId } from "./semantic.js"
 
-/** Source path → the entity variants whose provenance names it. Derived from the semantic index, never maintained by hand. */
+/** Source path → the entity variants whose own or outgoing relation evidence names it. Derived from the semantic index, never maintained by hand. */
 export interface SourceIndex {
   schemaVersion: 1
   sources: Record<string, { revisions: string[]; variants: string[] }>
@@ -41,14 +41,19 @@ const entityOf = (variant: string) => variant.split("@")[0]!
 
 export function buildSourceIndex(index: SemanticIndex): SourceIndex {
   const sources = new Map<string, { revisions: Set<string>; variants: Set<string> }>()
-  for (const entity of index.entities) {
-    for (const variant of entity.variants) {
-      for (const item of variant.provenance) {
-        let entry = sources.get(item.source)
-        if (!entry) sources.set(item.source, entry = { revisions: new Set(), variants: new Set() })
-        if (item.revision) entry.revisions.add(item.revision)
-        entry.variants.add(variant.variantId)
-      }
+  function record(variant: string, items: Relation["provenance"]) {
+    for (const item of items) {
+      let entry = sources.get(item.source)
+      if (!entry) sources.set(item.source, entry = { revisions: new Set(), variants: new Set() })
+      if (item.revision) entry.revisions.add(item.revision)
+      entry.variants.add(variant)
+    }
+  }
+  const entities = new Map(index.entities.map(entity => [entity.id, entity]))
+  for (const entity of index.entities) for (const variant of entity.variants) record(variant.variantId, variant.provenance)
+  for (const edge of index.relations) {
+    for (const variant of entities.get(edge.source)?.variants ?? []) {
+      if (compatible(variant.context, edge.context)) record(variant.variantId, edge.provenance)
     }
   }
   return { schemaVersion: 1, sources: Object.fromEntries([...sources].sort(([left], [right]) => sort(left, right))

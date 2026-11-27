@@ -10,7 +10,18 @@ export const providers: ContentProvider[] = [{ id: "help", revision: "2",
   const spec = await read("content/sources/sessions.openapi.json")
   return { entities: await helpContributions(undefined, read),
     assets: [{ path: "downloads/sessions.openapi.json", bytes: new TextEncoder().encode(spec.text) }] }
-} }]
+} }, {
+  id: "support-directory", revision: "1", inputs: ["content/sources/related-help.json"],
+  async collect(read) {
+    const source = "content/sources/related-help.json"
+    const file = await read(source)
+    const entries: { operation: string; article: string; locale: string }[] = JSON.parse(file.text)
+    return { entities: [], relations: entries.map(row => ({
+      source: row.operation, type: "references", target: row.article, context: { locale: row.locale },
+      provenance: [{ source, revision: file.revision }],
+    })) }
+  },
+}]
 // Each help instruction must cite the API it describes, in the section-to-API direction.
 export const contractRules: Contract[] = [{
   id: "help-cites-api", appliesTo: "section", severity: "error",
