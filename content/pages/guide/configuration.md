@@ -88,6 +88,8 @@ export default {
 } satisfies SiteTheme
 ```
 
+The default footer lets readers follow their system appearance or save a light or dark preference in browser storage. Without JavaScript, the default stylesheet follows the system. A custom stylesheet can style the explicit choices with `:root[data-docs-theme="light"]` and `:root[data-docs-theme="dark"]`.
+
 The same contract applies to `Sidebar` and `Outline`. For CSS-only changes, target the default regions by their `data-slot` values: `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer`.
 
 ## Limit project snapshot discovery
