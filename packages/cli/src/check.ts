@@ -13,7 +13,7 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   const reader = createSemanticReader(index)
 
@@ -53,7 +53,7 @@ export async function translations(root: string, filter: { scope?: string; local
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   return translationReport(index, editionPolicy(definition.editions), filter)
 }

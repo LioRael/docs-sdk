@@ -99,7 +99,11 @@ test("the Site compiles a composed view and publishes its provider fact without 
       "content/sources/auth/en.md", "content/sources/auth/zh.md", "content/sources/help.json", "content/sources/sessions.openapi.json",
     ])
     assert.match(await file(manifest.documents[0].route.slice(1) + "index.html"), /<strong>account token<\/strong>/)
-    const trace = await createSemanticLoader(manifest.semantic, file).trace("document:guide/help", { locale: "en" })
+    const loader = createSemanticLoader(manifest.semantic, file)
+    const relatedHelp = await loader.relations("api:sessions/signIn", { type: "references", context: { locale: "en" } })
+    assert.deepEqual(relatedHelp.map(edge => [edge.target, edge.provenance[0]?.source]), [["document:guide/help", "content/sources/related-help.json"]])
+    assert.deepEqual(await loader.relations("api:sessions/signIn", { type: "references", context: { locale: "zh" } }), [])
+    const trace = await loader.trace("document:guide/help", { locale: "en" })
     assert.ok(trace.status === "exact" && trace.value.some(step => step.entity === "api:sessions/signIn" && step.provenance[0]?.source === "content/sources/sessions.openapi.json"))
     const { impact } = await import("../packages/cli/src/impact.ts")
     await writeFile(config, source.replace("encode(spec.text)", 'encode(spec.text + " ")'))

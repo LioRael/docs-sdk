@@ -1,5 +1,5 @@
 import { DocsError, type ReadSource } from "./model.js"
-import type { EntityInput } from "./semantic.js"
+import type { EntityInput, RelationContribution } from "./semantic.js"
 
 export interface ProviderDiagnostic {
   code: string
@@ -13,7 +13,7 @@ export function isProviderAssetPath(path: string) {
 }
 
 export interface ProviderAsset { path: string; bytes: Uint8Array }
-export interface ProviderOutput { assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
+export interface ProviderOutput { relations?: readonly RelationContribution[]; assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
 export interface ContentProvider {
   id: string
   /** Identifies the provider implementation and its configuration. */
@@ -37,6 +37,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
   const sources = new Map<string, ReturnType<ReadSource>>()
   const ids = new Set<string>()
   const entities: EntityInput[] = []
+  const relations: RelationContribution[] = []
   const receipts: ProviderReceipt[] = []
   const assets = new Map<string, Uint8Array>()
   for (const provider of providers) {
@@ -61,6 +62,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     const existing = key ? reuse?.cache.get(provider.id) : undefined
     const reused = existing && existing.key === key
     const result = reused ? structuredClone(existing.output) : await provider.collect(readInput)
+    for (const relation of result.relations ?? []) relations.push(relation)
     for (const entity of result.entities) entities.push(entity)
     const emitted = (result.assets ?? []).map(asset => {
       if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative asset path and bytes.", { source: provider.id })
@@ -73,5 +75,5 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
       diagnostics: result.diagnostics ?? [] })
   }
-  return { entities, receipts, assets }
+  return { entities, relations, receipts, assets }
 }
