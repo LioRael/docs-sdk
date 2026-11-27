@@ -1,4 +1,22 @@
 import type { EditionPolicy } from "./editions.js"
+/** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
+export type LocalizedText = string | Readonly<Record<string, string>>
+
+/**
+ * The text for a locale: its exact locale, then its language (`fr-CA` reads `fr`), then `fallback` (the project's
+ * default locale), then the first one given. Plain text reads the same in every locale.
+ */
+export function localizedText(text: LocalizedText, locale: string | undefined, fallback?: string): string {
+  if (typeof text === "string") return text
+  const language = locale?.split("-")[0]
+  for (const key of [locale, language, fallback]) if (key && Object.hasOwn(text, key)) return text[key]!
+  return Object.values(text)[0]!
+}
+
+/** Section and folder titles resolved for one locale. */
+export const localizedTitles = (titles: Readonly<Record<string, LocalizedText>> | undefined, locale: string | undefined, fallback?: string) =>
+  titles && Object.fromEntries(Object.entries(titles).map(([scope, title]) => [scope, localizedText(title, locale, fallback)]))
+
 /** The document fields navigation needs. Both compiled documents and manifest entries satisfy it. */
 export interface NavigableDocument {
   key: string

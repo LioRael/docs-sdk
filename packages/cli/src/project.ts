@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { Collection, ContractConfig, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
@@ -83,7 +83,7 @@ type ProjectDefinition = {
      * current path as one link each, as large sites need; `"all"` (the default) lists every section. `titles` names
      * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
      */
-    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, string> } };
+    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
   /**

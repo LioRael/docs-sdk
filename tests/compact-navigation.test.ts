@@ -93,7 +93,8 @@ test("site.navigation.titles names scopes in the navigation and llms.txt", async
   const { siteNavigationTitles } = await import("../packages/cli/src/web.ts")
   assert.equal(siteNavigationTitles({}), undefined)
   assert.deepEqual(siteNavigationTitles({ navigation: { titles: { reference: " API " } } }), { reference: "API" })
-  for (const titles of [["API"], { reference: "" }, { reference: 3 }, "API", null])
+  assert.deepEqual(siteNavigationTitles({ navigation: { titles: { reference: { en: "API", fr: " Référence " } } } }), { reference: { en: "API", fr: "Référence" } })
+  for (const titles of [["API"], { reference: "" }, { reference: 3 }, "API", null, { reference: {} }, { reference: { fr: "" } }])
     assert.throws(() => siteNavigationTitles({ navigation: { titles } }), { code: "DOCS_SITE_INVALID" }, JSON.stringify(titles))
   const { llmsText } = await import("@docs-sdk-dev/core")
   const manifest = { documents: [{ identity: { scope: "reference", id: "a", dimensions: {} }, title: "A", markdown: "content/a.md" }] }

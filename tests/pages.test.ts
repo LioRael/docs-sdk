@@ -57,6 +57,14 @@ test("_meta.json orders a folder and names it; other pages follow by order, then
   assert.equal(pages[0]!.file, "content/pages/api/list.md")
 })
 
+test("a _meta.json title may give one text per locale", () => {
+  assert.deepEqual(discoverPages([file("guide/a.md", "# A\n"), file("guide/_meta.json", '{"title":{"en":" Guides ","fr":"Guides pratiques"}}')], "content/pages").titles,
+    { guide: { en: "Guides", fr: "Guides pratiques" } })
+  for (const title of ['{}', '{"en":""}', '{"en":3}', '["Guides"]', '{"e n":"Guides"}'])
+    assert.throws(() => discoverPages([file("guide/a.md", "# A\n"), file("guide/_meta.json", `{"title":${title}}`)], "content/pages"),
+      { code: "DOCS_PAGE_INVALID", message: /text per locale/ }, title)
+})
+
 test("discovery refuses duplicate IDs and _meta.json mistakes", () => {
   assert.throws(() => discoverPages([file("guide/a.md", "# A\n"), file("guide/b.md", "---\nid: a\n---\n# B\n")], "content/pages"),
     { code: "DOCS_PAGE_INVALID", message: /are both guide\/a/ })

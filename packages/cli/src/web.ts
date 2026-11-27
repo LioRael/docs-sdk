@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:f
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
-  type Redirect, defaultEditionRedirects, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
+  type Redirect, defaultEditionRedirects, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -111,7 +111,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
 
 export interface OutputOptions { root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
-    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, string> } };
+    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
   dimensions?: readonly string[];
@@ -148,7 +148,7 @@ export function siteImage(site: { image?: unknown } | undefined, root: string | 
   return image
 }
 
-const navigationError = 'site.navigation takes sidebar: "all" or "section", and titles: an object from scope to its name.'
+const navigationError = 'site.navigation takes sidebar: "all" or "section", and titles: an object from scope to its name, or to its name per locale.'
 function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
@@ -170,13 +170,14 @@ export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" 
  * Names for navigation sections and folders, from site.navigation.titles, by scope (`reference/api` for a nested
  * one). A scope without one is named from its last path segment.
  */
-export function siteNavigationTitles(site?: { navigation?: unknown }): Record<string, string> | undefined {
+export function siteNavigationTitles(site?: { navigation?: unknown }): Record<string, LocalizedText> | undefined {
   const { titles } = siteNavigation(site)
   if (titles === undefined) return undefined
   if (!titles || typeof titles !== "object" || Array.isArray(titles)
-    || Object.values(titles).some(title => typeof title !== "string" || !title.trim()))
+    || Object.values(titles).some(title => !localized(title)))
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.titles" })
-  return Object.fromEntries(Object.entries(titles as Record<string, string>).map(([scope, title]) => [scope, title.trim()]))
+  return Object.fromEntries(Object.entries(titles as Record<string, LocalizedText>).map(([scope, title]) =>
+    [scope, typeof title === "string" ? title.trim() : Object.fromEntries(Object.entries(title).map(([locale, text]) => [locale, text.trim()]))]))
 }
 
 /** The site's name, from site.title; projects that set none are called "Documentation". */
@@ -315,7 +316,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await copyFile(resolve(projectRoot!, file), target)
   }
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", llmsText(manifest, title, titles))
+  await write("llms.txt", llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale)))
   await flush()
 }
 
