@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { DocsError, buildSemanticIndex, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, isContentTree } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, type JsonValue, isContentTree } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 
@@ -12,12 +12,16 @@ const readSource = async (path: string) => {
   return { text, revision: digest(text) }
 }
 
+const endpointId = (attrs: JsonValue) => attrs && typeof attrs === "object" && !Array.isArray(attrs) && typeof attrs.entity === "string" ? attrs.entity : undefined
 const endpoint: BlockProjection = {
+  schema: { version: 2, validate: attrs => !!endpointId(attrs),
+    migrations: new Map([[1, (entity: JsonValue) => ({ entity })]]) },
   project(attrs, read, parameters = {}) {
-    if (typeof attrs !== "string") throw new Error("An endpoint block requires an API entity ID.")
-    const fact = read(attrs).data
+    const id = endpointId(attrs)
+    if (!id) throw new Error("An endpoint block requires an API entity ID.")
+    const fact = read(id).data
     if (!fact || typeof fact !== "object" || !("method" in fact) || !("path" in fact)
-      || typeof fact.method !== "string" || typeof fact.path !== "string") throw new Error(`Invalid endpoint ${attrs}`)
+      || typeof fact.method !== "string" || typeof fact.path !== "string") throw new Error(`Invalid endpoint ${id}`)
     return [{ type: "paragraph", children: [...(parameters.endpointLabel ? [{ type: "text" as const, value: String(parameters.endpointLabel) + " " }] : []), { type: "code", value: `${fact.method} ${fact.path}` }] }]
   },
 }

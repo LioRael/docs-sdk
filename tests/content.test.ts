@@ -280,3 +280,29 @@ test("linked facts resolve in context without expansion and use the placement's 
   const canonical = composeView(view, reader(doc, fragment(view.document, [{ ...ref, target: doc.id }])))
   assert.match(projectContent(canonical.content).html, /href="\/help\/page\/"/)
 })
+
+test("custom block migrations run on copies and can be committed against a stable editor address", async () => {
+  const { upgradeCustomBlock } = await import("@docs-sdk-dev/core/content")
+  const { createMemoryContentStore, createEditSession } = await import("@docs-sdk-dev/core/edit")
+  type Schema = import("@docs-sdk-dev/core/content").CustomBlockSchema
+  const old = { blockId: "location", type: "custom" as const, name: "venue", attrs: { label: "Garden" } }
+  type Value = import("@docs-sdk-dev/core/content").JsonValue
+  const schema: Schema = { version: 3, validate: attrs => typeof attrs === "string", migrations: new Map<number, (attrs: Value) => Value>([
+    [1, attrs => { const data = attrs as { label: string }; data.label += " gate"; return data }],
+    [2, attrs => (attrs as { label: string }).label],
+  ]) }
+  const upgraded = upgradeCustomBlock(old, schema)
+  assert.deepEqual(upgraded, { ...old, attrs: "Garden gate", version: 3 })
+  assert.deepEqual(old.attrs, { label: "Garden" })
+  assert.deepEqual(upgradeCustomBlock(upgraded, schema), upgraded)
+  assert.throws(() => upgradeCustomBlock({ ...old, version: 4 }, schema), { code: "DOCS_BLOCK_SCHEMA" })
+  assert.throws(() => upgradeCustomBlock(old, { ...schema, migrations: new Map() }), /Missing venue migration/)
+  assert.throws(() => upgradeCustomBlock({ ...old, version: 3 }, schema), /Invalid venue attributes/)
+  const db = createMemoryContentStore(digest)
+  const start = await db.commit("page", null, { format: "blocks", content: { schemaVersion: 1, blocks: [old] } })
+  const session = createEditSession(start, db)
+  session.apply([{ type: "block.replace", blockId: "location", block: upgraded }])
+  const saved = await session.commit()
+  assert.deepEqual(saved.value, { format: "blocks", content: { schemaVersion: 1, blocks: [upgraded] } })
+  assert.deepEqual((await db.read("page", start.revision))?.value, start.value)
+})
