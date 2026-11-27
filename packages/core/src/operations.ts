@@ -58,16 +58,16 @@ export function validateSchema(schema: JsonSchema, value: unknown, path = "input
   if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum)
     issues.push({ path, message: `Expected at least ${schema.minimum}.` })
   if (typeof value === "string") {
-    if (schema.minLength !== undefined && value.length < schema.minLength)
+    if (schema.minLength !== undefined && [...value].length < schema.minLength)
       issues.push({ path, message: `Expected at least ${schema.minLength} character${schema.minLength === 1 ? "" : "s"}.` })
     if (schema.pattern && !new RegExp(schema.pattern).test(value)) issues.push({ path, message: `Expected to match ${schema.pattern}.` })
   }
   if (Array.isArray(value) && schema.items) value.forEach((item, index) => issues.push(...validateSchema(schema.items!, item, `${path}.${index}`)))
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const record = value as Record<string, unknown>
-    for (const key of schema.required ?? []) if (!(key in record)) issues.push({ path: `${path}.${key}`, message: "Required." })
+    for (const key of schema.required ?? []) if (!Object.hasOwn(record, key)) issues.push({ path: `${path}.${key}`, message: "Required." })
     for (const [key, item] of Object.entries(record)) {
-      const property = schema.properties?.[key]
+      const property = schema.properties && Object.hasOwn(schema.properties, key) ? schema.properties[key] : undefined
       if (property) issues.push(...validateSchema(property, item, `${path}.${key}`))
       else if (schema.additionalProperties === false) issues.push({ path: `${path}.${key}`, message: "Unknown field." })
       else if (typeof schema.additionalProperties === "object") issues.push(...validateSchema(schema.additionalProperties, item, `${path}.${key}`))
@@ -121,7 +121,8 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
 }): Promise<OperationResponse> {
   const now = options.now ?? (() => performance.now())
   const started = now()
-  const requestDigest = options.digest(canonicalJson({ operation: request?.operation, version: request?.version, input: request?.input ?? {} }))
+  const input = request?.input === undefined ? {} : request.input
+  const requestDigest = options.digest(canonicalJson({ operation: request?.operation, version: request?.version, input }))
   const operation = registry.find(item => item.id === request?.operation)
   const respond = (status: OperationResponse["status"], diagnostics: Diagnostic[], result?: unknown): OperationResponse => ({
     schemaVersion: 1, operation: String(request?.operation), version: operation?.version ?? null, effect: operation?.effect ?? null,
@@ -145,12 +146,12 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
     return finish(respond("denied", [error("DOCS_OPERATION_DENIED", `${operation.id} has effect ${operation.effect}, which this caller does not allow.`)]))
   if (options.allowProjectCode === false && operation.projectCode !== "none")
     return finish(respond("denied", [error("DOCS_PROJECT_CODE_DENIED", `${operation.id} requires permission to execute project code.`)]))
-  const issues = validateSchema(operation.input, request.input ?? {})
+  const issues = validateSchema(operation.input, input)
   if (issues.length) return finish(respond("invalid", issues.map(issue => error("DOCS_OPERATION_INPUT", issue.message, { field: issue.path }))))
 
   let response: OperationResponse
   try {
-    const result = await operation.run(request.input ?? {}, options.host)
+    const result = await operation.run(input, options.host)
     const problems = validateSchema(operation.output, result, "result")
     response = problems.length
       ? respond("error", problems.map(issue => error("DOCS_OPERATION_OUTPUT", `Result breaks the ${operation.id} contract: ${issue.message}`, { field: issue.path })))

@@ -52,6 +52,8 @@ test("calls report failures as tool errors and hidden tools are refused and audi
     assert.equal(JSON.parse(missing.content[0].text).diagnostics[0].code, "DOCS_BUILD_MISSING")
     const invalid = (await server.handle(request(3, "tools/call", { name: "semantic_trace", arguments: { id: 7 } })) as Result).result
     assert.equal(JSON.parse(invalid.content[0].text).diagnostics[0].code, "DOCS_OPERATION_INPUT")
+    const malformed = await server.handle(request(8, "tools/call", { name: "semantic_trace", arguments: null })) as Result
+    assert.equal(malformed.error!.code, -32602)
     const hidden = (await server.handle(request(4, "tools/call", { name: "template_plan", arguments: {} })) as Result).result
     assert.deepEqual([hidden.isError, JSON.parse(hidden.content[0].text).status], [true, "denied"])
     const log = (await readFile(join(root, ".docs-sdk/audit.jsonl"), "utf8")).trim().split("\n").map(line => JSON.parse(line))
