@@ -1,5 +1,6 @@
 import { lockfiles, ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
 import { mountGitPages } from "./source-operations.js"
+import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
@@ -68,9 +69,10 @@ export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(
 export const pageTitles = (snapshot: Snapshot) => discoverPages(snapshotFiles(snapshot), pagesDirectory).titles
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
-export function registerCollection<Data>(collection: Collection<Data>) {
+/** Opt into dev reuse when the collection depends only on project code, the listed source reads and this revision. */
+export function registerCollection<Data>(collection: Collection<Data>, cache?: { revision: string; inputs: readonly string[] }) {
   return {
-    ...collection,
+    ...collection, ...(cache && { cache }),
     async compile(compiler: Compilation, options: Options) {
       return compiler.collection(collection, await collection.load(), options)
     },
@@ -82,7 +84,7 @@ type ProjectDefinition = {
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   collections: (read: ReadSource, entities: readonly EntityInput[]) => Record<string, {
-    id: string; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
+    id: string; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
@@ -144,6 +146,8 @@ export function projectRedirects(documents: readonly Document[], declared: reado
  * recent namespaces stay registered so a load still in flight keeps its loader.
  */
 const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<string> }>()
+const collectionHostRevision = new WeakMap<ProjectDefinition, string>()
+
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCache): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
@@ -182,13 +186,14 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     }
     throw error
   }
-  if (!definition.providers?.length) return definition
-  // Project modules may change during docs dev without a manual provider version bump.
+  // Local imports, project code, compiler settings and package locks affect source-backed generators.
   const imported = scope.imports
-  const reusable = providerCache && [...imported].every(path => snapshot.files.has(path))
-  const reuse = reusable ? { cache: providerCache, hostRevision: digest(JSON.stringify([moduleRoot, ...[...snapshot.files]
+  const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...[...snapshot.files]
     .filter(([path]) => imported.has(path) || /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(?:-lock)?\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock|tsconfig[^/]*\.json)$/.test(path))
-    .map(([path, file]) => [path, file.revision])])) } : undefined
+    .map(([path, file]) => [path, file.revision])])) : undefined
+  if (hostRevision) collectionHostRevision.set(definition, hostRevision)
+  if (!definition.providers?.length) return definition
+  const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
   const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
@@ -199,16 +204,35 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
-  return { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts, providerAssets: assets }
+  const resolved = { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts, providerAssets: assets }
+  if (hostRevision) collectionHostRevision.set(resolved, hostRevision)
+  return resolved
 }
 
 /** One previous generation of standalone pages. Each compile still checks global routes and links. */
 export function createPageAssemblyCache() {
   type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
   let previous = new Map<string, Document>()
+  const collections = new Map<string, { key: string; documents: Document[] }>()
+  let collectionsReused = 0, collectionsCompiled = 0
   let reused = 0, compiled = 0
   return {
     stats: () => ({ reused, compiled }),
+    collectionStats: () => ({ reused: collectionsReused, compiled: collectionsCompiled }),
+    retainCollections(ids: string[]) {
+      for (const id of collections.keys()) if (!ids.includes(id)) collections.delete(id)
+    },
+    async collection(id: string, key: string, compile: () => Promise<Document[]>) {
+      const previous = collections.get(id)
+      if (previous?.key === key) {
+        collectionsReused++
+        return structuredClone(previous.documents)
+      }
+      const documents = await compile()
+      collectionsCompiled++
+      collections.set(id, { key, documents: structuredClone(documents) })
+      return documents
+    },
     async assemble(pages: readonly Page[], compile: (page: Page) => Promise<Document>, key: (page: Page) => string) {
       const next = new Map<string, Document>()
       const documents = await Promise.all(pages.map(async page => {
@@ -232,7 +256,11 @@ export function createPageAssemblyCache() {
 
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
   candidate?: { file: string; text: string }, fragments?: Parameters<typeof createCompiler>[1], assemblies?: ReturnType<typeof createPageAssemblyCache>) {
+  const restrictions = new AsyncLocalStorage<ReadonlySet<string>>()
   const read = async (source: string) => {
+    const allowed = restrictions.getStore()
+    if (allowed && !allowed.has(source))
+      throw new DocsError("DOCS_SOURCE_MISSING", "Declare this collection input before using it.", { source })
     if (candidate?.file === source) return { text: candidate.text, revision: digest(candidate.text) }
     const file = snapshot.files.get(source)
     if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Source was absent in the project snapshot.", { source })
@@ -288,10 +316,22 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   async function compile() {
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
-      return collection.compile(compiler, {
-        config: current.config, definitionRevision: await templateRevision(collection.template),
-      })
+      const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
+      const compile = () => collection.compile(compiler, options)
+      if (!collection.cache) return compile()
+      const { revision, inputs } = collection.cache
+      const allowed = new Set(inputs)
+      if (!revision || allowed.size !== inputs.length || inputs.some(input => !input))
+        throw new DocsError("DOCS_PROJECT_INVALID", "A cached collection needs a revision and distinct input paths.", { source: collection.id })
+      const captured = await Promise.all(inputs.map(async source => [source, (await read(source)).revision]))
+      const checked = () => restrictions.run(allowed, compile)
+      const host = collectionHostRevision.get(definition)
+      if (!assemblies || !host) return checked()
+      const key = digest(JSON.stringify([host, revision, captured, dimensions, linkRevision, options, definition.entities]))
+      return assemblies.collection(collection.id, key, checked)
     }
+    assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
+
     const standalone = assemblies
       ? await assemblies.assemble(pages, compiler.page, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
