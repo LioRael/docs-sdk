@@ -1,0 +1,67 @@
+import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
+import { composeView, detachFragment, parseContentMarkdown, projectContent, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
+import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
+import { mountEditor } from "./adapter.js"
+
+// A synchronous content key for this ephemeral example. Persistent hosts supply a cryptographic digest.
+const store = createMemoryContentStore(value => value)
+const id = "article:welcome"
+const shared = { id: "fragment:hours", type: "fragment", data: parseContentMarkdown("Open Monday through Friday.").content,
+  provenance: [{ source: "hours.md" }] }
+const extensions = new Map<string, BlockProjection>([["editor.note", {
+  project(attrs) {
+    if (typeof attrs !== "string") throw new Error("A note requires text.")
+    return [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: attrs }] }] }]
+  },
+}]])
+const sharedRevision = await store.commit(shared.id, null, { format: "blocks", content: shared.data })
+const initial: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the garden.").content.blocks,
+  { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: "Bring a water bottle." }] }
+const base = await store.commit(id, null, { format: "blocks", content: initial })
+const session = createEditSession(base, store)
+const element = (name: string) => document.getElementById(name)!
+const revisionSelect = element("revision") as HTMLSelectElement
+function resolveContent(published = false) {
+  const value = published ? store.readPublished(id)?.value : session.preview()
+  if (!value) return null
+  const sharedValue = published ? store.readPublished(shared.id)?.value : sharedRevision.value
+  if (sharedValue?.format !== "blocks") throw new Error("Missing shared hours.")
+  if (value.format !== "blocks") throw new Error("Expected structured content.")
+  const { index, diagnostics } = buildSemanticIndex([], { digest: value => value, entities: [
+    { ...shared, data: sharedValue.content }, { id, type: "article", data: value.content, provenance: [] }] })
+  if (diagnostics.length) throw new Error(diagnostics[0]!.message)
+  return createSemanticReader(index)
+}
+function preview() {
+  const reader = resolveContent(revisionSelect.value === "Published")
+  element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {} }, reader, extensions).content).html : "No published revision."
+
+}
+revisionSelect.onchange = preview
+const noteText = element("note-text") as HTMLInputElement
+const editor = mountEditor(element("editor"), initial, patch => {
+  session.apply([patch])
+  preview()
+  element("status").textContent = "Unsaved changes"
+}, block => {
+  const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
+  element("note-panel").hidden = !note
+  if (note) noteText.value = String(block.attrs)
+})
+element("note-apply").onclick = () => {
+  const block = editor.selectedBlock()
+  if (block?.type === "custom" && block.name === "editor.note") editor.replaceSelected([{ ...block, attrs: noteText.value }])
+}
+element("detach").onclick = () => {
+  const block = editor.selectedBlock()
+  if (block?.type !== "include") { element("status").textContent = "Select a fragment in the draft."; return }
+  editor.replaceSelected(detachFragment(block, {}, resolveContent()!, extensions).content.blocks)
+}
+element("save").onclick = async () => { await session.commit(); element("status").textContent = "Draft saved" }
+element("publish").onclick = async () => {
+  const saved = await session.commit()
+  store.publish(store.release()?.revision ?? null, { [id]: saved.revision, [shared.id]: sharedRevision.revision })
+  preview()
+  element("status").textContent = "Published"
+}
+preview()
