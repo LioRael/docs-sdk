@@ -28,8 +28,9 @@ Using only the foundation never installs the site: a service can read and search
 | `@docs-sdk-dev/solid` | The site, and reference pages for Solid UI elements |
 | `@docs-sdk-dev/openapi` | Reference pages from an OpenAPI 3 document |
 | `@docs-sdk-dev/typescript` | Facts extracted from TypeScript source |
+| `create-docs-sdk` | A new documentation project, with pages, site and agent setup |
 
-The packages are a release candidate and not yet on npm. Start from a checkout with `bun run starter ../my-docs`, as Getting started shows.
+The packages are a release candidate and not yet on npm. Once they are, `bunx create-docs-sdk my-docs` (or `npm create docs-sdk my-docs`) makes a new project; until then, start from a checkout with `bun run starter ../my-docs`, as Getting started shows.
 
 ## Samples on this site
 
