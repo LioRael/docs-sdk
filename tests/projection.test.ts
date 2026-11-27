@@ -84,6 +84,7 @@ test("Cards project to a list of links and Accordions to labelled panels; expres
     "# C\n\n* [Install](/guide/install/) — Add the package.\n\n* [Theming](/guide/theming/)\n\n  Colors and fonts.\n\n* **Later**\n")
   assert.deepEqual(document.sections[0]!.artifacts[0]!.links?.map(link => link.url), ["/guide/install/", "/guide/theming/"])
   const accordions = await page("<Accordions type=\"single\">\n<Accordion title=\"Can I self-host?\">\nYes, it is **static**.\n</Accordion>\n<Accordion title=\"Is there a CLI?\" id=\"cli\">Yes.</Accordion>\n</Accordions>\n")
+  assert.match(accordions.sections[0]!.artifacts[0]!.html, /<details name="user-content-docs-disclosure-0">\s*<summary><strong>Can I self-host\?<\/strong><\/summary>/)
   assert.equal(documentMarkdown(accordions), "# C\n\n* **Can I self-host?**\n\n  Yes, it is **static**.\n\n* **Is there a CLI?**\n\n  Yes.\n")
   assert.deepEqual(inspectMdx(cards).map(item => [item.name, item.supported]), [["Cards", true], ["Card", true], ["Card", true], ["Card", true]])
   for (const text of ["<Cards>\n<Card title=\"A\" icon={<Icon />} />\n</Cards>\n", "<Cards>\n<Card href=\"/a/\" />\n</Cards>\n",

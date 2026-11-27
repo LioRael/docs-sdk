@@ -313,3 +313,20 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
   })
 })
+
+test("authored single accordions support keyboard disclosure without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const page = await context.newPage()
+    await openSite(page, "", "/guide/authoring/")
+    const first = page.locator("summary", { hasText: "How do I keep only one answer open?" })
+    const second = page.locator("summary", { hasText: "What will a Markdown reader see?" })
+    await first.focus()
+    await first.press("Enter")
+    await expect(page.getByText("Opening a second answer closes the first.", { exact: false })).toBeVisible()
+    await second.focus()
+    await second.press("Space")
+    await expect(page.getByText("The Markdown edition contains every question and answer in reading order.")).toBeVisible()
+    await expect(first.locator("..")).not.toHaveAttribute("open", "")
+  } finally { await context.close() }
+})

@@ -55,6 +55,16 @@ Link checks use the published route table. A link may point at a same-page headi
 
 When sharing a Core compiler cache with a custom link resolver, pass `linkRevision` in the compiler options. Change it when any input to the resolver changes. If the resolver reads mutable state without a revision, Core recomputes its links.
 
+## Collapsible answers
+
+* **How do I keep only one answer open?**
+
+  Set the group type to `single`. Opening a second answer closes the first.
+
+* **What will a Markdown reader see?**
+
+  The Markdown edition contains every question and answer in reading order.
+
 ## Preview a component property edit
 
 Run `docs mdx content/pages/guide/authoring.mdx` to read the current source revision and locate a Callout. Pass an edit with the returned element offset and revision to preview the candidate Markdown and HTML.

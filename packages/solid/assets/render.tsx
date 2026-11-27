@@ -165,8 +165,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           {document.sections.map(section =>
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
-              {section.artifacts.map(artifact => <>
-                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html), labels.table)}></div>
+              {section.artifacts.map((artifact, index) => <>
+                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`)), labels.table)}></div>
                 {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}
                   data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}></div>}
               </>)}
