@@ -1,4 +1,5 @@
 import type { Document, Identity, ProjectionLoss, Provenance } from "./model.js"
+import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole } from "./impact.js"
 import { DocsError } from "./model.js"
 export type { Resolution } from "./semantic.js"
@@ -88,6 +89,29 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       return { ...target, heading: headings[index]!, markdown: text }
     },
   }
+}
+
+/** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
+export async function openPinnedReader(inventoryRevision: string, host: {
+  readBytes(path: string): Promise<Uint8Array>
+  sha256(bytes: Uint8Array): string | Promise<string>
+}) {
+  const invalid = (source: string, message: string) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
+  const bytes = await host.readBytes("artifacts.json")
+  if (await host.sha256(bytes) !== inventoryRevision) throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
+  const inventory = decodeArtifactInventory(bytes)
+  async function readBytes(path: string) {
+    if (!Object.hasOwn(inventory.files, path)) throw invalid(path, "Artifact is absent from the pinned publication.")
+    const expected = inventory.files[path]!
+    const content = await host.readBytes(path)
+    if (content.byteLength !== expected.bytes || await host.sha256(content) !== expected.sha256)
+      throw invalid(path, "Artifact bytes differ from the pinned publication.")
+    return content
+  }
+  const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
+  const manifest: Manifest = JSON.parse(await readText("manifest.json"))
+  if (manifest?.buildRevision !== inventory.buildRevision) throw invalid("manifest.json", "Manifest and inventory name different builds.")
+  return { buildRevision: inventory.buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
 }
 
 export interface TraceStep {

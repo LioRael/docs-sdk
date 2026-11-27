@@ -1,3 +1,5 @@
+import { DocsError } from "./model.js"
+
 /** The SHA-256 of the exact published bytes of every file except the inventory itself. */
 export interface ArtifactInventory {
   schemaVersion: 1
@@ -14,4 +16,17 @@ export function diffArtifacts(before: ArtifactInventory, after: ArtifactInventor
     else if (before.files[path]!.sha256 !== after.files[path]!.sha256 || before.files[path]!.bytes !== after.files[path]!.bytes) modified.push(path)
   }
   return { added, modified, removed }
+}
+
+/** Decode the v1 inventory used by both complete-directory verification and on-demand reads. */
+export function decodeArtifactInventory(bytes: Uint8Array): ArtifactInventory {
+  let inventory: ArtifactInventory
+  try { inventory = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } catch {
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory JSON.", { source: "artifacts.json" })
+  }
+  if (inventory?.schemaVersion !== 1 || typeof inventory.buildRevision !== "string" || !inventory.files || typeof inventory.files !== "object"
+    || Array.isArray(inventory.files) || !Object.values(inventory.files).every(item => item && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256)
+      && Number.isSafeInteger(item.bytes) && item.bytes >= 0))
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory schema.", { source: "artifacts.json" })
+  return inventory
 }
