@@ -7,7 +7,7 @@ import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 import { check } from "../packages/cli/src/check.ts"
-import { execute } from "../packages/cli/src/operations.ts"
+import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
@@ -41,7 +41,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.equal((await apply(fixture, proposed.planId)).status, "already_current")
     assert.deepEqual((JSON.parse(await readFile(file, "utf8"))).sections, JSON.parse(original).sections)
     const snapshot = await capture(fixture)
-    await publish(fixture, snapshot, await project(snapshot, await loadProject(fixture, snapshot)).compile())
+    await buildSite(fixture)
     const output = resolve(fixture, "dist/site")
     const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as import("@docs-sdk-dev/core").Manifest
     for (const doc of manifest.documents) {
@@ -71,8 +71,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.equal(full.relations.length, manifest.semantic!.relations)
 
     const manifestBytes = await readFile(resolve(output, "manifest.json"), "utf8")
-    const again = await capture(fixture)
-    const rebuilt = await publish(fixture, again, await project(again, await loadProject(fixture, again)).compile())
+    const rebuilt = await buildSite(fixture)
     assert.equal(rebuilt.buildRevision, manifest.buildRevision, "unchanged inputs reproduce the build revision")
     assert.equal(await readFile(resolve(fixture, "dist/site/manifest.json"), "utf8"), manifestBytes)
     assert.equal(manifest.snapshot!.revision, snapshot.revision)
