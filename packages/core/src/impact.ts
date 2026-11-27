@@ -1,5 +1,5 @@
 import { collectDependants } from "./dependency-impact.js"
-import type { Context, Relation, SemanticEntity, SemanticIndex } from "./semantic.js"
+import type { Context, ExternalReference, Relation, SemanticEntity, SemanticIndex } from "./semantic.js"
 import { canonicalJson, variantId } from "./semantic.js"
 
 /** Source path → the entity variants whose provenance names it. Derived from the semantic index, never maintained by hand. */
@@ -150,6 +150,7 @@ export interface SemanticDiff {
     sections: { id: string; change: VariantChange }[]; causes: string[] }[]
   entities: Record<string, { variant: string; change: VariantChange; causes: string[] }[]>
   relations: { id: string; source: string; target: string; change: VariantChange; causes: string[] }[]
+  externalReferences?: { source: string; target: ExternalReference; change: "added" | "removed" }[]
   evidence: { kind: "entity" | "relation"; id: string; causes: string[] }[]
   /** A document was added, removed, renamed or moved, so every page's navigation changes. */
   navigation: boolean
@@ -165,16 +166,21 @@ export interface SemanticDiff {
 export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex, changedFiles: readonly string[] = []): SemanticDiff {
   type Entry = { entity: SemanticEntity; variant: SemanticEntity["variants"][number]; data: string }
   const table = (index: SemanticIndex) => new Map(index.entities.flatMap(entity => entity.variants.map(variant =>
-    [variant.variantId, { entity, variant, data: canonicalJson(variant.data) }] as [string, Entry])))
+    [variant.variantId, { entity, variant, data: canonicalJson([variant.data, variant.externalReferences ?? []]) }] as [string, Entry])))
   const old = table(before)
   const next = table(after)
   const files = new Set(changedFiles)
+  const external: NonNullable<SemanticDiff["externalReferences"]> = []
   const changes = new Map<string, { change: VariantChange; entry: Entry; causes: string[] }>()
   for (const id of new Set([...old.keys(), ...next.keys()])) {
     const left = old.get(id)
     const right = next.get(id)
     const change: VariantChange | null = !left ? "added" : !right ? "removed" : left.data === right.data ? null : "modified"
     if (!change) continue
+    const refs = (entry?: Entry) => new Map(entry?.variant.externalReferences?.map(ref => [canonicalJson(ref), ref]))
+    const previous = refs(left), current = refs(right)
+    for (const [key, target] of previous) if (!current.has(key)) external.push({ source: id, target, change: "removed" })
+    for (const [key, target] of current) if (!previous.has(key)) external.push({ source: id, target, change: "added" })
     const causes = [...new Set([...left?.variant.provenance ?? [], ...right?.variant.provenance ?? []]
       .map(item => item.source).filter(source => files.has(source)))].sort()
     changes.set(id, { change, entry: (right ?? left)!, causes })
@@ -239,6 +245,7 @@ export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex,
   collectDependants(before, changedVariants, changedEdges, affected)
   collectDependants(after, changedVariants, changedEdges, affected)
   return {
+    ...(external.length && { externalReferences: external.sort((a, b) => sort(a.source, b.source) || sort(canonicalJson(a.target), canonicalJson(b.target))) }),
     dependants: [...affected].sort(([a], [b]) => sort(a, b)).map(([document, causes]) => ({ document, causes: [...causes].sort() })),
     documents: [...documents.values()].sort((left, right) => sort(left.variant, right.variant)).map(document => ({ ...document,
       sections: document.sections.sort((left, right) => sort(left.id, right.id)), causes: [...new Set(document.causes)].sort() })),

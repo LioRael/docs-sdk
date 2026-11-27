@@ -5,6 +5,8 @@ export type EntityType = "document" | "section" | "component" | "prop" | "api" |
 export type RelationType = "contains" | "references" | "implements" | "demonstrates" | "requires"
   | "supersedes" | "derivedFrom" | "localizedFrom" | "variantOf"
 export type Context = Record<string, string>
+/** A reference to one independently verified publication, with an explicit target edition request. */
+export interface ExternalReference { project: string; inventoryRevision: string; entity: string; context?: Context }
 export type Evidence = "declared" | "extracted" | "inferred"
 
 export interface RelationInput {
@@ -26,11 +28,13 @@ export interface EntityInput<Data = unknown> {
   context?: Context
   data: Data
   provenance: readonly Provenance[]
+  externalReferences?: readonly ExternalReference[]
   relations?: readonly RelationInput[]
 }
 
 export interface EntityVariant<Data = unknown> {
   variantId: string
+  externalReferences?: ExternalReference[]
   context: Context
   revision: string
   /** Available on indexes compiled with the content foundation. */
@@ -83,7 +87,7 @@ export interface SemanticShard {
   schemaVersion: 1
   subject: string
   sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
+  entities: { id: string; type: EntityType; variants: { context: Context; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
   relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
 }
 
@@ -179,8 +183,8 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
   const diagnostics: SemanticDiagnostic[] = []
   const entities = new Map<string, SemanticEntity>()
   const relations = new Map<string, Relation>()
-  const revision = (type: string, data: unknown, provenance: readonly Provenance[]) =>
-    options.digest(canonicalJson({ type, data, sources: provenance.map(item => [item.source, item.revision ?? null]) }))
+  const revision = (type: string, data: unknown, provenance: readonly Provenance[], externalReferences?: readonly ExternalReference[]) =>
+    options.digest(canonicalJson({ type, data, ...(externalReferences?.length && { externalReferences }), sources: provenance.map(item => [item.source, item.revision ?? null]) }))
 
   const orderedEvidence = (items: readonly Provenance[]) => dedupe(items).sort((a, b) => sort(canonicalJson(a), canonicalJson(b)))
   const evidenceRevision = (items: readonly Provenance[]) => options.digest(canonicalJson(orderedEvidence(items)))
@@ -212,6 +216,22 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
         existing.revision = revision(input.type, input.data, existing.provenance)
       }
     } else entity.variants.push(next)
+    const variant = existing ?? next
+    if (input.externalReferences?.length) {
+      const refs = new Map((variant.externalReferences ?? []).map(ref => [canonicalJson(ref), ref]))
+      for (const ref of input.externalReferences) {
+        if (!ref || typeof ref.project !== "string" || !ref.project.trim() || !/^[a-f0-9]{64}$/.test(ref.inventoryRevision)
+          || typeof ref.entity !== "string" || !isEntityId(ref.entity) || (ref.context !== undefined && (!ref.context || typeof ref.context !== "object"
+            || Array.isArray(ref.context) || Object.values(ref.context).some(value => typeof value !== "string")))) {
+          diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error", entity: id, source: origin, message: `Invalid external reference from ${id}.` })
+          continue
+        }
+        const target = { project: ref.project, inventoryRevision: ref.inventoryRevision, entity: ref.entity, context: ref.context ?? {} }
+        refs.set(canonicalJson(target), target)
+      }
+      if (refs.size) variant.externalReferences = [...refs.keys()].sort().map(key => refs.get(key)!)
+    }
+    if (variant.externalReferences) variant.revision = revision(input.type, input.data, variant.provenance, variant.externalReferences)
     for (const relation of input.relations ?? []) relate(input.id, relation, provenance, input.context)
   }
 

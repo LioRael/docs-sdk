@@ -243,3 +243,18 @@ test("translation declarations connect the two exact published editions of the s
   const missing = docs.filter(doc => doc.identity.dimensions?.locale !== "en")
   assert.equal(buildSemanticIndex(missing, { digest }).index.relations.some(edge => edge.type === "localizedFrom"), false)
 })
+
+test("external reference changes retain local facts and report distinct owner and publication pins", async () => {
+  const { diffSemanticIndexes } = await import("@docs-sdk-dev/core/reader")
+  const ref = { project: "catalog", inventoryRevision: "a".repeat(64), entity: "api:status", context: {} }
+  const build = (externalReferences: typeof ref[]) => buildSemanticIndex([], { digest, entities: [{ ...component({}), externalReferences }] })
+  const before = build([ref, ref]), next = { ...ref, inventoryRevision: "b".repeat(64) }
+  const after = build([next])
+  assert.deepEqual(before.diagnostics, [])
+  assert.equal(before.index.entities[0]!.variants[0]!.externalReferences?.length, 1)
+  assert.equal(before.index.entities[0]!.variants[0]!.factRevision, after.index.entities[0]!.variants[0]!.factRevision)
+  assert.notEqual(before.index.entities[0]!.variants[0]!.revision, after.index.entities[0]!.variants[0]!.revision)
+  assert.deepEqual(diffSemanticIndexes(before.index, after.index).externalReferences, [
+    { source: component({}).id, target: ref, change: "removed" }, { source: component({}).id, target: next, change: "added" }])
+  assert.equal(build([{ ...ref, inventoryRevision: "latest" }]).diagnostics[0]?.code, "DOCS_RELATION_UNKNOWN")
+})

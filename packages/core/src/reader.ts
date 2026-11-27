@@ -4,7 +4,7 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole } from "./impact.js"
 import { DocsError } from "./model.js"
 export type { Resolution } from "./semantic.js"
-import { resolveContext, type Resolution, canonicalJson, relationId, shardKey, variantId, type Context, type EntityVariant, type Relation, type RelationType, type SemanticEntity,
+import { resolveContext, type Resolution, canonicalJson, relationId, shardKey, variantId, type Context, type EntityVariant, type ExternalReference, type Relation, type RelationType, type SemanticEntity,
   type SemanticIndex, type SemanticPointer, type SemanticShard } from "./semantic.js"
 
 export interface Manifest {
@@ -131,13 +131,7 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
   return { buildRevision: inventory.buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
 }
 
-/** A portable reference retains the owning project and exact publication independently of local entity IDs. */
-export interface ExternalReference {
-  project: string
-  inventoryRevision: string
-  entity: string
-  context?: Context
-}
+export type { ExternalReference } from "./semantic.js"
 
 export function createReferenceReader(publications: readonly { project: string; inventoryRevision: string; host: PublicationHost }[]) {
   async function open(revision: string, host: PublicationHost) {
@@ -154,16 +148,46 @@ export function createReferenceReader(publications: readonly { project: string; 
     versions.set(inventoryRevision, { host })
     projects.set(project, versions)
   }
-  return {
-    async resolve({ project, inventoryRevision, entity, context }: ExternalReference) {
-      const versions = projects.get(project)
-      if (!versions) return { status: "unknown-project" as const, project }
-      const entry = versions.get(inventoryRevision)
-      if (!entry) return { status: "unknown-publication" as const, project, inventoryRevision }
-      entry.reader ??= open(inventoryRevision, entry.host).catch(error => { delete entry.reader; throw error })
-      return (await entry.reader).resolve(entity, context)
-    },
+  async function lookup({ project, inventoryRevision }: ExternalReference) {
+    const versions = projects.get(project)
+    if (!versions) return { status: "unknown-project" as const, project }
+    const entry = versions.get(inventoryRevision)
+    if (!entry) return { status: "unknown-publication" as const, project, inventoryRevision }
+    entry.reader ??= open(inventoryRevision, entry.host).catch(error => { delete entry.reader; throw error })
+    return { status: "opened" as const, reader: await entry.reader }
   }
+  async function resolve(reference: ExternalReference) {
+    const opened = await lookup(reference)
+    return opened.status === "opened" ? opened.reader.resolve(reference.entity, reference.context) : opened
+  }
+  return { resolve, async trace(start: ExternalReference, maxSteps = 64) {
+    if (!Number.isSafeInteger(maxSteps) || maxSteps < 1) throw new DocsError("DOCS_TRACE_LIMIT", "Expected a positive traversal bound.")
+    const pending: { reference: ExternalReference; from?: number }[] = []
+    const seen = new Set<string>()
+    function add(reference: ExternalReference, from?: number) {
+      const key = canonicalJson([reference.project, reference.inventoryRevision, reference.entity, reference.context ?? {}])
+      if (seen.has(key)) return
+      if (pending.length >= maxSteps) throw new DocsError("DOCS_TRACE_LIMIT", `Trace exceeds ${maxSteps} references.`)
+      seen.add(key)
+      pending.push({ reference, ...(from !== undefined && { from }) })
+    }
+    add(start)
+    const steps: { reference: ExternalReference; from?: number; result: Awaited<ReturnType<typeof resolve>> }[] = []
+    for (const [position, step] of pending.entries()) {
+      const opened = await lookup(step.reference)
+      const context = step.reference.context ?? {}
+      const result = opened.status === "opened" ? await opened.reader.resolve(step.reference.entity, context) : opened
+      steps.push({ ...step, result })
+      if (opened.status !== "opened" || result.status !== "exact") continue
+      for (const edge of await opened.reader.relations(step.reference.entity, { context })) {
+        if (edge.type === "contains" || edge.type === "derivedFrom" || edge.type === "references")
+          add({ ...step.reference, entity: edge.target, context: edge.targetContext ?? context }, position)
+      }
+      for (const ref of result.value.externalReferences ?? []) add(ref, position)
+    }
+    return steps
+  } }
+
 }
 
 export interface TraceStep {

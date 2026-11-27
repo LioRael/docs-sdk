@@ -88,14 +88,14 @@ test("a portal resolves colliding external IDs only from the selected project, r
   const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
   const { createReferenceReader } = await import("@docs-sdk-dev/core/reader")
   const { digest } = await import("../packages/cli/src/project.ts")
-  const { renderApiReference } = await import("../examples/react/src/references.ts")
+  const { renderApiReference, renderReferenceSources } = await import("../examples/react/src/references.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-portal-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  async function publish(project: string, endpoint: string) {
+  async function publish(project: string, endpoint: string, externalReferences: import("@docs-sdk-dev/core/reader").ExternalReference[] = []) {
     const dir = join(root, endpoint)
     await mkdir(join(dir, "semantic"), { recursive: true })
     const { index } = buildSemanticIndex([], { digest, entities: [{
-      id: "api:status", type: "api", context: { locale: "en" }, data: { method: "GET", path: "/" + endpoint }, provenance: [{ source: "spec.json" }],
+      id: "api:status", type: "api", externalReferences, context: { locale: "en" }, data: { method: "GET", path: "/" + endpoint }, provenance: [{ source: "spec.json" }],
     }] })
     const shards = encodeSemanticShards(index, { digest })
     for (const file of shards.files) await writeFile(join(dir, file.path), file.text)
@@ -117,6 +117,18 @@ test("a portal resolves colliding external IDs only from the selected project, r
   assert.match(await renderApiReference(reader, { ...ref, inventoryRevision: next.inventoryRevision }), /GET \/accounts-v2</)
   assert.match(await renderApiReference(reader, { ...ref, project: b.project, inventoryRevision: b.inventoryRevision }), /GET \/billing</)
   assert.equal((await reader.resolve({ ...ref, context: { locale: "fr" } })).status, "unsupported-context")
+  const docs = await publish("manual", "manual", [ref, { ...ref, project: b.project, inventoryRevision: b.inventoryRevision }])
+  const portal = createReferenceReader([docs, a, b])
+  const rootRef = { ...ref, project: docs.project, inventoryRevision: docs.inventoryRevision }
+  const sources = await renderReferenceSources(portal, rootRef)
+  assert.match(sources, /accounts · api:status · spec.json/)
+  assert.match(sources, /billing · api:status · spec.json/)
+  const steps = await portal.trace(rootRef, 3)
+  assert.equal(steps[0]?.reference.project, "manual")
+  assert.deepEqual(steps.slice(1).map(step => step.reference.project).sort(), ["accounts", "billing"])
+  assert.ok(steps.slice(1).every(step => step.from === 0 && step.result.status === "exact"))
+  assert.equal((await createReferenceReader([docs]).trace(rootRef))[1]?.result.status, "unknown-project")
+  await assert.rejects(portal.trace(rootRef, 2), { code: "DOCS_TRACE_LIMIT" })
   assert.throws(() => createReferenceReader([a, a]), { code: "DOCS_REFERENCE_INVALID" })
   await writeFile(join(root, "accounts", a.reads[2]!), "damaged")
   await assert.rejects(createReferenceReader([a]).resolve(ref), { code: "DOCS_ARTIFACT_INTEGRITY" })
