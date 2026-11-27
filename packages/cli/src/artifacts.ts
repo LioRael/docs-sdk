@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs"
 import { lstat, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
-import { diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
+import { decodeArtifactInventory, diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
 
 export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -57,11 +57,7 @@ export async function verifyArtifacts(directory: string, expectedRevision?: stri
   const bytes = await readFile(path)
   const revision = sha256(bytes)
   if (expectedRevision !== undefined && revision !== expectedRevision) throw invalid("Inventory revision differs from the expected SHA-256.")
-  let inventory: ArtifactInventory
-  try { inventory = JSON.parse(bytes.toString("utf8")) } catch { throw invalid("Invalid artifact inventory JSON.") }
-  if (inventory?.schemaVersion !== 1 || typeof inventory.buildRevision !== "string" || !inventory.files || typeof inventory.files !== "object"
-    || Array.isArray(inventory.files) || !Object.values(inventory.files).every(item => item && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256)
-      && Number.isSafeInteger(item.bytes) && item.bytes >= 0)) throw invalid("Invalid artifact inventory schema.")
+  const inventory = decodeArtifactInventory(bytes)
   const changes = diffArtifacts(inventory, await scan(directory, inventory.buildRevision))
   const [changed] = [...changes.added, ...changes.modified, ...changes.removed]
   if (changed !== undefined) throw invalid(`Published bytes differ from the inventory: ${changed}.`, changed)

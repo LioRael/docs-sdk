@@ -84,3 +84,22 @@ Builds and plan previews read files under `public/` from the captured project sn
 The build returns an `inventoryRevision`. Save it with the release record. Each entry in `dist/site/artifacts.json` records the byte length and SHA-256 of a published file, including public assets and adapter bundles. The inventory revision is the SHA-256 of the inventory itself.
 
 Run `bun run docs verify --revision <inventoryRevision>` before deployment or after restoring the site to `dist/site`. Added, missing or changed files fail verification. To compare two verified directories, run `bun run docs verify --against <previous-site-directory>`. The result lists added, modified and removed paths. Older builds need a fresh build to create their inventory.
+
+## Read a pinned publication
+
+A content host can verify files as it reads them. Give Core the inventory digest saved at release time, a byte loader and a SHA-256 function. Opening the reader loads the inventory and manifest. Reading a document, section or asset then checks only the requested file.
+
+```ts
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { openPinnedReader } from "@docs-sdk-dev/core/reader"
+
+const publication = await openPinnedReader(inventoryRevision, {
+  readBytes: path => readFile(join(directory, path)),
+  sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+})
+const page = await publication.reader.read({ scope: "guide", id: "overview", dimensions: {} })
+```
+
+The same API accepts asynchronous fetch and digest implementations. Reading a path absent from the pinned inventory or receiving bytes from a different deployment raises `DOCS_ARTIFACT_INTEGRITY`.
