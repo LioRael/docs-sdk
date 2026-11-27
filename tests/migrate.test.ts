@@ -78,7 +78,19 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
     await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src", "tests/fixtures/fumadocs"].map(file =>
       cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
-    const result = await applyFumadocs(root, { source })
+    const reviewed = await migrateFumadocs(root, { source, includeContent: true })
+    const faq = resolve(root, source, "faq.md")
+    const original = await readFile(faq, "utf8")
+    await writeFile(faq, original + "\nChanged after review.")
+    await assert.rejects(applyFumadocs(root, { source, expectedPlan: reviewed.planRevision }), { code: "DOCS_PLAN_STALE" })
+    await writeFile(faq, original)
+    const result = await applyFumadocs(root, { source, expectedPlan: reviewed.planRevision })
+    for (const file of reviewed.files) assert.equal(await readFile(resolve(root, reviewed.target, file.path), "utf8"), file.text)
+    assert.equal((await applyFumadocs(root, { source, expectedPlan: reviewed.planRevision })).status, "already-current")
+    const extra = resolve(root, reviewed.target, "extra")
+    await writeFile(extra, "user-owned")
+    await assert.rejects(applyFumadocs(root, { source, expectedPlan: reviewed.planRevision }), { code: "DOCS_WRITE_CONFLICT" })
+    await rm(extra)
     assert.deepEqual(result.written, ["content/pages/docs/index.mdx", "content/pages/docs/guides/install.mdx", "content/pages/docs/guides/theming.mdx",
       "content/pages/docs/changelog.mdx", "content/pages/docs/faq.md", "content/pages/docs/_meta.json", "content/pages/docs/guides/_meta.json",
       "content/pages/docs/redirects.ts"])

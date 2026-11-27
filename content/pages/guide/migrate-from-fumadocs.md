@@ -29,3 +29,9 @@ bun run docs migrate fumadocs content/docs --write
 This writes the ready pages to `content/pages/docs`, the folder of the `--scope`, where they are found without registering anything. Each keeps its title and description as frontmatter, links are fixed, and a `_meta.json` per folder keeps the Fumadocs order. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
 
 The redirects for moved URLs are in `redirects.ts` in the same folder: spread them into the project's `redirects`, then build. Old URLs keep working, and `docs impact` lists any that would not.
+
+## Review and apply exact files
+
+Run `docs migrate fumadocs content/docs --preview`. The response includes each candidate file's relative path, SHA-256, byte length and text. It also includes a `planRevision` covering the migration inputs, decisions, target and candidate files. Omitting `--preview` returns the same revision and file digests with a smaller response.
+
+After review, run `docs migrate fumadocs content/docs --write --expected-plan <planRevision>`. Changes to the reviewed input or candidate return `DOCS_PLAN_STALE`. A retry against an identical target reports `already-current`. Extra files, different bytes and non-regular files in an existing target produce a conflict. Existing callers can continue using `--write` without a revision to create a new target.
