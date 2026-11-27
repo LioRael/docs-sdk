@@ -205,22 +205,23 @@ export const operations = [
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
       from: { enum: ["fumadocs"], description: "The system to migrate from." },
       source: { ...text, description: "Project-relative content folder. Default content/docs." },
+      includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." },
       scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs, which keeps /docs URLs." } } },
-    output: { type: "object", required: ["from", "summary", "pages", "redirects", "diagnostics"] },
-    run: ({ source, scope }: { from: "fumadocs"; source?: string; scope?: string }, { root }: Host) => migrateFumadocs(root, { source, scope }),
+    output: { type: "object", required: ["from", "summary", "pages", "redirects", "diagnostics", "planRevision", "files"] },
+    run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
   }),
   defineOperation({
     id: "docs.migrate.apply", version: 1,
-    summary: "Write the ready pages of a migration plan, without frontmatter and with links fixed, plus a generated pages.ts, into a new folder in one atomic rename. Pages with errors, and pages linking to them, are skipped and listed.",
+    summary: "Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.",
     effect: "write", changes: ["sources"], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
       from: { enum: ["fumadocs"], description: "The system to migrate from." },
       source: { ...text, description: "Project-relative content folder. Default content/docs." },
       scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
+      expectedPlan: { type: "string", pattern: "^[0-9a-f]{64}$", description: "Revision returned by the reviewed migration plan." },
       target: { ...text, description: "The folder to create, content/pages/<scope> (the default). It must not exist." } } },
     output: { type: "object", required: ["status", "target", "written", "skipped", "next"] },
-    run: ({ source, scope, target }: { from: "fumadocs"; source?: string; scope?: string; target?: string }, { root }: Host) =>
-      applyFumadocs(root, { source, scope, target }),
+    run: (input: Parameters<typeof applyFumadocs>[1], { root }: Host) => applyFumadocs(root, input),
   }),
   defineOperation({
     id: "docs.impact", version: 1,

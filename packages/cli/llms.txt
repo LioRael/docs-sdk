@@ -182,11 +182,12 @@ Input:
 
 - `from` ("fumadocs", required): The system to migrate from.
 - `source` (string): Project-relative content folder. Default content/docs.
+- `includeContent` (boolean): Include the exact candidate text of each output file.
 - `scope` (string): Docs SDK scope for the migrated pages. Default docs, which keeps /docs URLs.
 
 ### docs.migrate.apply (MCP `docs_migrate_apply`)
 
-Write the ready pages of a migration plan, without frontmatter and with links fixed, plus a generated pages.ts, into a new folder in one atomic rename. Pages with errors, and pages linking to them, are skipped and listed.
+Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.
 
 Effect `write`; changes `sources`; safe to repeat; version 1.
 
@@ -195,6 +196,7 @@ Input:
 - `from` ("fumadocs", required): The system to migrate from.
 - `source` (string): Project-relative content folder. Default content/docs.
 - `scope` (string): Docs SDK scope for the migrated pages. Default docs.
+- `expectedPlan` (string): Revision returned by the reviewed migration plan.
 - `target` (string): The folder to create, content/pages/<scope> (the default). It must not exist.
 
 ### docs.impact (MCP `docs_impact`)

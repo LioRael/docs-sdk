@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto"
 import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
-import { DocsError, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
 export interface MigrationDiagnostic {
   code: string
@@ -63,7 +64,10 @@ type Meta = { title?: string; pages?: string[] }
  * navigation order, a redirect for every URL that changes, and a located diagnostic for everything that does not
  * carry over as-is. It writes nothing.
  */
-export async function migrateFumadocs(root: string, options: { source?: string; scope?: string } = {}) {
+type MigrationOptions = { source?: string; scope?: string; target?: string }
+const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
+
+async function inspectMigration(root: string, options: MigrationOptions, texts: Map<string, string>) {
   const source = options.source ?? "content/docs"
   const base = options.scope ?? "docs"
   const directory = resolve(root, source)
@@ -81,13 +85,19 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
     const entries = await readdir(resolve(directory, path), { withFileTypes: true })
     const names = new Map<string, "page" | "folder">()
     for (const entry of entries) {
+      if (!entry.isFile() && !entry.isDirectory())
+        throw new DocsError("DOCS_MIGRATION_SOURCE", "Expected a regular migration source file or folder.", { source: project(posix.join(path, entry.name)) })
       if (entry.isDirectory()) names.set(entry.name, "folder")
       else if (/\.mdx?$/.test(entry.name)) names.set(entry.name.replace(/\.mdx?$/, ""), "page")
     }
     let meta: Meta = {}
     const metaFile = posix.join(path, "meta.json")
     if (entries.some(entry => entry.name === "meta.json")) {
-      try { meta = JSON.parse(await readFile(resolve(directory, metaFile), "utf8")) } catch (error) {
+      try {
+        const text = await readFile(resolve(directory, metaFile), "utf8")
+        texts.set(project(metaFile), text)
+        meta = JSON.parse(text)
+      } catch (error) {
         diagnostics.push({ code: "MIGRATE_META", severity: "error", source: project(metaFile), message: `meta.json is not valid JSON: ${(error as Error).message}` })
       }
     }
@@ -124,6 +134,7 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
       const relativeFile = posix.join(path, file)
       const text = await readFile(resolve(directory, relativeFile), "utf8")
       const sourceFile = project(relativeFile)
+      texts.set(sourceFile, text)
       const { fields, bodyLine } = frontmatter(text, sourceFile, diagnostics)
       for (const key of Object.keys(fields)) if (key !== "title" && key !== "description") diagnostics.push({ code: "MIGRATE_FIELD_DROPPED", severity: "info",
         source: sourceFile, message: `Frontmatter ${key} has no Docs SDK page field yet and is not carried over.` })
@@ -165,7 +176,7 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
   // Fumadocs links omit extensions and may be relative to the page URL; Docs SDK links name the source file.
   const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
   for (const page of pages) {
-    const body = (await readFile(resolve(root, page.file), "utf8")).split("\n").slice(page.bodyLine - 1).join("\n")
+    const body = texts.get(page.file)!.split("\n").slice(page.bodyLine - 1).join("\n")
     for (const { url, line, image } of markdownLinks(body, { mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(url)) continue
@@ -210,26 +221,16 @@ export async function migrateFumadocs(root: string, options: { source?: string; 
   }
 }
 
-/**
- * Write the ready pages of a migration plan as discovered pages: each at `content/pages/<scope>/<id>`, with its title
- * and description as frontmatter and link fixes applied, plus a `_meta.json` per folder keeping the Fumadocs order,
- * so nothing has to be registered. Pages with errors are skipped, and so are pages linking to them, since they would
- * not compile. Redirects for moved URLs go to `redirects.ts` in the same folder. Everything is staged under .docs-sdk
- * and moved into place with one directory rename into a target that must not exist, so a failure leaves nothing
- * behind and a repeat refuses instead of overwriting.
- */
-export async function applyFumadocs(root: string, options: { source?: string; scope?: string; target?: string }) {
-  const plan = await migrateFumadocs(root, options)
+/** Compute the reviewed output bytes from the same input strings that supplied diagnostics and link fixes. */
+async function prepareMigration(root: string, options: MigrationOptions) {
+  const texts = new Map<string, string>()
+  const plan = await inspectMigration(root, options, texts)
   const base = options.scope ?? "docs"
   const expected = `content/pages/${base}`
   const target = posix.normalize(options.target ?? expected).replace(/\/$/, "")
   if (target !== expected)
     throw new DocsError("DOCS_OPERATION_INPUT", `Migrated pages are found by their folder, so write them to ${expected} (the scope's folder under content/pages).`,
       { field: "input.target" })
-  const absolute = resolve(root, target)
-  if (await lstat(absolute).then(() => true, () => false))
-    throw new DocsError("DOCS_WRITE_CONFLICT", `${target} already exists; migration writes only into a new folder.`, { source: target })
-
   const failing = new Set(plan.diagnostics.filter(item => item.severity === "error").map(item => item.source))
   const fixes = (file: string) => plan.diagnostics.filter(item => item.source === file && item.fix).map(item => item.fix!)
   const linked = (file: string) => plan.diagnostics.filter(item => item.source === file && item.code === "MIGRATE_LINK" && item.fix)
@@ -265,54 +266,108 @@ export async function applyFumadocs(root: string, options: { source?: string; sc
     const relativePath = posix.relative(posix.dirname(local(page)), local(linkedPage))
     return relativePath + suffix
   }
-  await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
-  const stage = await mkdtemp(resolve(root, ".docs-sdk/migrate-"))
-  try {
-    const order = new Map<string, string[]>()
-    const note = (folder: string, name: string) => {
-      const names = order.get(folder) ?? []
-      if (!names.includes(name)) names.push(name)
-      order.set(folder, names)
-    }
-    for (const page of ready) {
-      const lines = (await readFile(resolve(root, page.file), "utf8")).split("\n")
-      // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target:
-      // an inline link, a link definition, or a Card's href.
-      for (const fix of fixes(page.file)) {
-        const line = lines[fix.line - 1]!
-        const to = retarget(page, fix.to)
-        const forms = [[`](${fix.from}`, `](${to}`], [`]: ${fix.from}`, `]: ${to}`],
-          [`href="${fix.from}"`, `href="${to}"`], [`href='${fix.from}'`, `href='${to}'`]] as const
-        const form = forms.find(([from]) => line.includes(from))
-        lines[fix.line - 1] = line === fix.from ? fix.to : form ? line.replace(form[0], form[1]) : line
-      }
-      const head = ["---", `title: ${JSON.stringify(page.title)}`, ...page.description ? [`description: ${JSON.stringify(page.description)}`] : [], "---", ""]
-      const output = resolve(stage, local(page))
-      await mkdir(dirname(output), { recursive: true })
-      await writeFile(output, head.join("\n") + lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
-      // Keep the Fumadocs order: each folder lists its pages and subfolders as they first appear.
-      const parts = local(page).split("/")
-      for (let depth = 0; depth < parts.length; depth++)
-        note(parts.slice(0, depth).join("/"), depth === parts.length - 1 ? page.id : parts[depth]!)
-    }
-    for (const [folder, names] of order)
-      await writeFile(resolve(stage, folder, "_meta.json"), JSON.stringify({ pages: names }, null, 2) + "\n")
-    await writeFile(resolve(stage, "redirects.ts"), [
-      `// Generated by docs migrate fumadocs from ${plan.source}. Spread migratedRedirects into the redirects export of`,
-      "// content/project.ts, so the old URLs keep working.",
-      "export const migratedRedirects = [", ...redirects.map(redirect => `  ${JSON.stringify(redirect).replace(/":/g, '": ')},`), "]", ""].join("\n"))
-    await mkdir(dirname(absolute), { recursive: true })
-    await rename(stage, absolute)
-  } finally {
-    await rm(stage, { recursive: true, force: true })
+  const outputs = new Map<string, string>()
+  const order = new Map<string, string[]>()
+  const note = (folder: string, name: string) => {
+    const names = order.get(folder) ?? []
+    if (!names.includes(name)) names.push(name)
+    order.set(folder, names)
   }
-  return {
-    status: "applied" as const, target,
-    written: [...ready.map(page => posix.join(target, local(page))), ...[...new Set(ready.map(page => posix.dirname(local(page))))]
-      .map(folder => posix.join(target, folder, "_meta.json")), posix.join(target, "redirects.ts")],
+  for (const page of ready) {
+    const lines = texts.get(page.file)!.split("\n")
+    // A fix whose from is the whole line replaces the line (a removed import); otherwise it rewrites a link target:
+    // an inline link, a link definition, or a Card's href.
+    for (const fix of fixes(page.file)) {
+      const line = lines[fix.line - 1]!
+      const to = retarget(page, fix.to)
+      const forms = [[`](${fix.from}`, `](${to}`], [`]: ${fix.from}`, `]: ${to}`],
+        [`href="${fix.from}"`, `href="${to}"`], [`href='${fix.from}'`, `href='${to}'`]] as const
+      const form = forms.find(([from]) => line.includes(from))
+      lines[fix.line - 1] = line === fix.from ? fix.to : form ? line.replace(form[0], form[1]) : line
+    }
+    const head = ["---", `title: ${JSON.stringify(page.title)}`, ...page.description ? [`description: ${JSON.stringify(page.description)}`] : [], "---", ""]
+    outputs.set(local(page), head.join("\n") + lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
+    // Keep the Fumadocs order: each folder lists its pages and subfolders as they first appear.
+    const parts = local(page).split("/")
+    for (let depth = 0; depth < parts.length; depth++)
+      note(parts.slice(0, depth).join("/"), depth === parts.length - 1 ? page.id : parts[depth]!)
+  }
+  for (const [folder, names] of order)
+    outputs.set(posix.join(folder, "_meta.json"), JSON.stringify({ pages: names }, null, 2) + "\n")
+  outputs.set("redirects.ts", [
+    `// Generated by docs migrate fumadocs from ${plan.source}. Spread migratedRedirects into the redirects export of`,
+    "// content/project.ts, so the old URLs keep working.",
+    "export const migratedRedirects = [", ...redirects.map(redirect => `  ${JSON.stringify(redirect).replace(/":/g, '": ')},`), "]", ""].join("\n"))
+  const files = [...outputs].map(([path, text]) => ({ path, bytes: Buffer.byteLength(text), sha256: digest(text) }))
+  const inputs = Object.fromEntries([...texts].map(([path, text]) => [path, digest(text)]))
+  const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs, files, plan }))
+  const result = {
+    target, planRevision, written: files.map(file => posix.join(target, file.path)),
     skipped,
     next: `The pages are found in ${target} without registration. Add import { migratedRedirects } from "./pages/${base}/redirects.ts" `
       + "to content/project.ts, spread ...migratedRedirects into redirects, then run docs build.",
     redirects,
   }
+  return { plan, outputs, files, result }
+}
+
+export async function migrateFumadocs(root: string, options: MigrationOptions & { includeContent?: boolean } = {}) {
+  const { plan, outputs, files, result } = await prepareMigration(root, options)
+  return { ...plan, target: result.target, planRevision: result.planRevision, skipped: result.skipped,
+    files: files.map(file => ({ ...file, ...(options.includeContent && { text: outputs.get(file.path)! }) })) }
+}
+
+async function matchesOutput(directory: string, outputs: Map<string, string>, prefix = ""): Promise<boolean> {
+  const entries = await readdir(directory, { withFileTypes: true })
+  const expected = new Set([...outputs.keys()].filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length).split("/")[0]))
+  if (entries.length !== expected.size) return false
+  for (const entry of entries) {
+    if (!expected.has(entry.name)) return false
+    const key = prefix + entry.name
+    const file = resolve(directory, entry.name)
+    if (entry.isDirectory() && !outputs.has(key)) {
+      if (!await matchesOutput(file, outputs, key + "/")) return false
+    } else if (!entry.isFile() || !outputs.has(key) || !(await readFile(file)).equals(Buffer.from(outputs.get(key)!))) return false
+  }
+  return true
+}
+
+export async function applyFumadocs(root: string, options: MigrationOptions & { expectedPlan?: string }) {
+  const { outputs, result } = await prepareMigration(root, options)
+  if (options.expectedPlan !== undefined && options.expectedPlan !== result.planRevision)
+    throw new DocsError("DOCS_PLAN_STALE", "Migration inputs or candidate output changed. Review a fresh migration plan.")
+  const base = await realpath(root)
+  const absolute = resolve(base, result.target)
+  // Check each existing ancestor before creating a missing descendant.
+  let directory = base
+  for (const part of posix.dirname(result.target).split("/")) {
+    directory = resolve(directory, part)
+    await mkdir(directory).catch(error => { if (error.code !== "EEXIST") throw error })
+    if (!(await lstat(directory)).isDirectory()) throw new DocsError("DOCS_WRITE_CONFLICT", "Migration needs a regular target directory.", { source: directory })
+  }
+  const state = resolve(base, ".docs-sdk")
+  await mkdir(state, { recursive: true })
+  const lock = resolve(state, "migrate-" + digest(result.target) + ".lock")
+  await mkdir(lock).catch(error => {
+    if (error.code === "EEXIST") throw new DocsError("DOCS_WRITE_CONFLICT", "Another writer holds the migration target lock.")
+    throw error
+  })
+  try {
+    const existing = await lstat(absolute).catch(error => { if (error.code !== "ENOENT") throw error })
+    if (existing) {
+      if (options.expectedPlan && existing.isDirectory() && await matchesOutput(absolute, outputs))
+        return { status: "already-current" as const, ...result }
+      throw new DocsError("DOCS_WRITE_CONFLICT", `${result.target} already exists; migration writes only into a new folder.`, { source: result.target })
+    }
+    const stage = await mkdtemp(resolve(state, "migrate-"))
+    try {
+      for (const [path, text] of outputs) {
+        const file = resolve(stage, path)
+        await mkdir(dirname(file), { recursive: true })
+        await writeFile(file, text)
+      }
+      await rename(stage, absolute)
+    } finally { await rm(stage, { recursive: true, force: true }) }
+  } finally { await rm(lock, { recursive: true, force: true }) }
+  return { status: "applied" as const, ...result }
 }
