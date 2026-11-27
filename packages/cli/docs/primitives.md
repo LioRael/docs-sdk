@@ -47,3 +47,9 @@ For same-edition relationships, the compiler also checks that some target editio
 A content provider declares its ID, implementation revision and a `collect(read)` function. Read source text through the supplied reader to record the exact source revisions. Return entities and any located diagnostics. `runProviders(providers, read)` works without pages or a Site and returns the facts and per-provider receipts.
 
 A CLI project exports a `providers` array from `content/project.ts`. The host reads from its project snapshot, combines contributions with any existing `entities` export, and supplies the combined facts as the second argument to `collections(read, entities)`. Builds record receipts in `manifest.providers`; validation reports warnings and refuses provider errors. A provider's own filesystem, network and environment reads are outside the recorded read set.
+
+### Publish a provider asset
+
+Return an `assets` array alongside `entities` from `collect(read)`. Each asset has a relative output `path` and a `Uint8Array` of bytes. The help example publishes the OpenAPI document it read at `downloads/sessions.openapi.json`. Standalone consumers can use the returned `runProviders(...).assets` map. Pass a byte digest function as the third argument to record an asset revision in each receipt.
+
+The CLI records SHA-256 digests, rejects collisions with public files and generated routes, and verifies staged assets against their receipts. Run `docs impact` to see which provider files changed and `docs verify` to check the published inventory.

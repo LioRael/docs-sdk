@@ -8,7 +8,12 @@ export interface ProviderDiagnostic {
   source?: string
   line?: number
 }
-export interface ProviderOutput { entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
+export function isProviderAssetPath(path: string) {
+  return typeof path === "string" && !/[\\:?#%\x00-\x1f]/.test(path) && path.split("/").every(part => part && part !== "." && part !== "..")
+}
+
+export interface ProviderAsset { path: string; bytes: Uint8Array }
+export interface ProviderOutput { assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
 export interface ContentProvider {
   id: string
   /** Identifies the provider implementation and its configuration. */
@@ -20,14 +25,16 @@ export interface ProviderReceipt {
   revision: string
   inputs: { source: string; revision: string }[]
   diagnostics: readonly ProviderDiagnostic[]
+  assets?: { path: string; bytes: number; revision?: string }[]
 }
 
 /** Run page-independent providers against one host source reader. Each source is captured once in this run. */
-export async function runProviders(providers: readonly ContentProvider[], read: ReadSource) {
+export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string) {
   const sources = new Map<string, ReturnType<ReadSource>>()
   const ids = new Set<string>()
   const entities: EntityInput[] = []
   const receipts: ProviderReceipt[] = []
+  const assets = new Map<string, Uint8Array>()
   for (const provider of providers) {
     if (!provider.id || !provider.revision || ids.has(provider.id))
       throw new DocsError("DOCS_PROVIDER_INVALID", "Providers need a distinct ID and a revision.", { source: provider.id })
@@ -41,8 +48,15 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       return { text: file.text, revision: file.revision }
     })
     for (const entity of result.entities) entities.push(entity)
-    receipts.push({ id: provider.id, revision: provider.revision, inputs: [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
+    const emitted = (result.assets ?? []).map(asset => {
+      if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative asset path and bytes.", { source: provider.id })
+      if (assets.has(asset.path)) throw new DocsError("DOCS_PROVIDER_ASSET", `Duplicate provider asset ${asset.path}.`, { source: provider.id })
+      const bytes = new Uint8Array(asset.bytes)
+      assets.set(asset.path, bytes)
+      return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
+    }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
+    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: [...inputs.keys()].sort().map(source => ({ source, revision: inputs.get(source)! })),
       diagnostics: result.diagnostics ?? [] })
   }
-  return { entities, receipts }
+  return { entities, receipts, assets }
 }

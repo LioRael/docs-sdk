@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
-import { dirname, join, resolve } from "node:path"
-import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { dirname, join, posix, resolve } from "node:path"
+import { isProviderAssetPath, buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type EntityInput, type ProviderReceipt, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
@@ -117,7 +117,25 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   }
 }
 
-export interface OutputOptions { providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig;
+export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, Uint8Array>) {
+  if (!snapshot && !providers?.size) return undefined
+  const files = [...snapshot?.publicAssets.keys() ?? []]
+  if (!providers?.size) return files
+  for (const path of providers.keys()) {
+    if (!isProviderAssetPath(path)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative provider asset path.", { source: path })
+    files.push("public/" + path)
+  }
+  const paths = new Set(files)
+  if (paths.size !== files.length) throw new DocsError("DOCS_PUBLIC_CONFLICT", "A provider and public/ publish the same asset.")
+  for (const file of files) {
+    for (let parent = posix.dirname(file); parent !== "."; parent = posix.dirname(parent)) {
+      if (paths.has(parent)) throw new DocsError("DOCS_PUBLIC_CONFLICT", `Asset ${parent} conflicts with ${file}.`, { source: parent })
+    }
+  }
+  return files
+}
+
+export interface OutputOptions { providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
@@ -224,10 +242,10 @@ export function validateSemantics(documents: readonly Document[], entities?: rea
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, entities, providerReceipts, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
+  { snapshot, contracts, entities, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
   if (providerReceipts?.length) manifest.providers = providerReceipts
-  const publicFiles = snapshot && [...snapshot.publicAssets.keys()]
+  const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
   const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions })
   const settings = siteSettings(site, publicFiles)
@@ -267,7 +285,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     : [["all", records]]
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision,
-    roles: { ...sourceRoles, ...Object.fromEntries((publicFiles ?? []).map(file => [file, "projection" as const])) },
+    roles: { ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
     toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
@@ -323,6 +341,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   if (redirects.length) await write("_redirects", hostRedirects(redirects))
+  for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
   for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale)))
@@ -339,12 +358,22 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
-    revision = digest(canonicalJson(["artifact-inventory-v1", snapshot.revision, documents, web.identity, options]))
+    const { providerAssets, ...settings } = options
+    const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
+    revision = digest(canonicalJson(["artifact-inventory-v1", snapshot.revision, documents, web.identity,
+      { ...settings, ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot })
     const sealed = await sealArtifacts(web.output, revision)
     inventoryRevision = sealed.revision
     for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
       throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
+    for (const provider of options.providerReceipts ?? []) {
+      for (const asset of provider.assets ?? []) {
+        const file = sealed.inventory.files[asset.path]
+        if (!file || file.bytes !== asset.bytes || (asset.revision !== undefined && file.sha256 !== asset.revision))
+          throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Asset differs from provider ${provider.id}'s receipt.`, { source: asset.path })
+      }
+    }
     await withPublicationLock(root, async () => {
       if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
       const dist = resolve(root, "dist")

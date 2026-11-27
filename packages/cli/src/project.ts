@@ -64,6 +64,7 @@ type ProjectDefinition = {
   entities?: readonly EntityInput[]
   providers?: readonly ContentProvider[]
   providerReceipts?: readonly ProviderReceipt[]
+  providerAssets?: ReadonlyMap<string, Uint8Array>
   collections: (read: ReadSource, entities: readonly EntityInput[]) => Record<string, {
     id: string; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
@@ -139,17 +140,17 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   const definition: ProjectDefinition = await loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
   if (!definition.providers?.length) return definition
-  const { entities, receipts } = await runProviders(definition.providers, async path => {
+  const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
     return input
-  })
+  }, digest)
   for (const receipt of receipts) {
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
-  return { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts }
+  return { ...definition, entities: [...definition.entities ?? [], ...entities], providerReceipts: receipts, providerAssets: assets }
 }
 
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
