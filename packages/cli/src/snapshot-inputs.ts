@@ -4,7 +4,8 @@ import { DocsError } from "@docs-sdk-dev/core"
 
 export const inputConfig = "docs.inputs.json"
 const reserved = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
-const standard = ["content", "site", "public", inputConfig, "docs.sources.json", "package.json", "bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]
+export const lockfiles = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"] as const
+const standard = ["content", "site", "public", inputConfig, "docs.sources.json", "package.json", ...lockfiles]
 export const ignoredInput = (name: string) => reserved.has(name)
 
 export async function snapshotSelection(root: string) {

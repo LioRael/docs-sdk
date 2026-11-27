@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject, project, projectPath } from "./project.js"
+import { capture, digest, loadProject, project, projectPath, toolchainState } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
 import { withWeb, writeOutputs } from "./web.js"
@@ -54,8 +54,8 @@ export async function plan(root: string, request: Request) {
     }
     const snapshot = await capture(root)
     if (snapshot.revision !== request.expectedSnapshot) throw new DocsError("DOCS_PLAN_STALE", "Inspect the current project before planning.")
-    const lockfile = snapshot.files.get("package-lock.json") ?? snapshot.files.get("bun.lock")
-    if (!lockfile) throw new DocsError("DOCS_PLAN_INCOMPLETE", "Expected package-lock.json or bun.lock to validate the toolchain.")
+    const { toolchain } = toolchainState(snapshot.files)
+    if (!toolchain) throw new DocsError("DOCS_PLAN_INCOMPLETE", "Expected a Bun, npm, pnpm or Yarn lockfile to validate the toolchain.")
     const definition = await loadProject(root, snapshot)
     const fragments: Parameters<typeof createCompiler>[1] = new Map()
     const input = project(snapshot, definition, undefined, fragments)
@@ -110,7 +110,7 @@ export async function plan(root: string, request: Request) {
     return {
       planId: id, status: "ready" as const,
       write: { file, beforeRevision: payload.beforeRevision, afterRevision: payload.afterRevision },
-      preconditions: { readSetDigest: snapshot.revision, toolchainRevision: lockfile.revision },
+      preconditions: { readSetDigest: snapshot.revision, toolchainRevision: toolchain },
       validation: { mode: "full", requiredTargets: ["web", "markdown", "manifest"], errors: 0 },
       impact: { coverage: "complete", considered: impact.length, changed: impact.filter(document => document.changed).length,
         unchanged: impact.filter(document => !document.changed).length, unchangedByReason: counts,

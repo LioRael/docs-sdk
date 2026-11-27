@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 import { buildSemanticIndex, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord } from "./publications.js"
-import { capture, digest, loadProject, project, projectRedirects } from "./project.js"
+import { capture, digest, loadProject, project, projectRedirects, toolchainState } from "./project.js"
 
 /**
  * Compare the project with the snapshot of the published build and explain which documents the differences affect.
@@ -42,9 +42,18 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       if (!file) changes.push({ path, change: "removed" })
       else if (!entry.revisions.includes(file.revision)) changes.push({ path, change: "modified" })
     }
-    const lockfile = current.files.has("bun.lock") ? "bun.lock" : "package-lock.json"
-    if (manifest.snapshot.toolchain && current.files.get(lockfile)?.revision !== manifest.snapshot.toolchain)
-      changes.push({ path: lockfile, change: "modified" })
+    if (manifest.snapshot.lockfiles) {
+      const before = manifest.snapshot.lockfiles
+      const after = toolchainState(current.files).lockfiles
+      for (const path of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        if (before[path] !== after[path] && !changes.some(change => change.path === path))
+          changes.push({ path, change: !Object.hasOwn(before, path) ? "added" : !Object.hasOwn(after, path) ? "removed" : "modified" })
+      }
+    } else {
+      const lockfile = current.files.has("bun.lock") ? "bun.lock" : "package-lock.json"
+      if (manifest.snapshot.toolchain && current.files.get(lockfile)?.revision !== manifest.snapshot.toolchain)
+        changes.push({ path: lockfile, change: "modified" })
+    }
     unchecked = Object.entries(manifest.snapshot.roles).filter(([, role]) => role === "projection").map(([path]) => path)
     baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
   } else {

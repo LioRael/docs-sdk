@@ -1,4 +1,4 @@
-import { ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
+import { lockfiles, ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
 import { mountGitPages } from "./source-operations.js"
 import { createHash } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
@@ -45,6 +45,14 @@ export async function projectPath(root: string, file: string, extension: ".json"
     throw new DocsError("DOCS_WRITE_CONFLICT", extension === ".json" ? "Expected a registered project JSON file." : "Expected a registered project Markdown file.", { source: file })
   }
   return path
+}
+
+export function toolchainState(inputs: ReadonlyMap<string, { revision: string }>) {
+  const entries = lockfiles.flatMap(path => {
+    const file = inputs.get(path)
+    return file ? [[path, file.revision] as const] : []
+  })
+  return { lockfiles: Object.fromEntries(entries), toolchain: entries.length > 1 ? digest(JSON.stringify(entries)) : entries[0]?.[1] }
 }
 
 export type Snapshot = Awaited<ReturnType<typeof capture>>
