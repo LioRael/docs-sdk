@@ -34,9 +34,11 @@ bun run docs impact --against ../base/dist/site --format markdown
 
 `--format markdown` prints a table of pages, editions, sections and causes for a job summary. Inputs the other build did not record, such as the stylesheet, are listed under `unchecked` rather than assumed current.
 
-## Builds are reproducible
+## Reproduce a published build
 
-Building unchanged inputs reproduces the same revision and manifest bytes. The revision covers the site's renderer, scripts and stylesheet too, so upgrading the site package publishes a new revision even when the content is the same.
+For a deterministic project, restore the captured source bytes, the same Node and package versions, and every external input used by project code. Rebuilding under those conditions reproduces the publication. The build revision includes rendered inputs such as the site title, renderer, scripts and stylesheet. The inventory revision identifies the actual output bytes.
+
+The source snapshot records project files. For example, if `content/project.ts` sets the site title from `process.env.SITE_TITLE`, two builds can have the same source snapshot but publish different HTML and different inventory revisions. Trusted providers can also read a database, the clock or a remote service. To reproduce a release, have the host capture those values in a versioned input file and load its recorded bytes during the build. To verify an existing release, use `docs verify --revision <inventory-revision>` against the recorded inventory pin.
 
 ### Find consumers of a changed fact
 
