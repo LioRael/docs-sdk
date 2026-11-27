@@ -141,12 +141,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   let scope = loaders.get(key)
   if (!scope) {
     const imports = new Set<string>()
-    const scoped = snapshot.files.has(inputConfig)
-    const loader = register({ namespace: `docs-sdk-${key}`, ...(scoped && { onImport(url: string) {
+    const loader = register({ namespace: `docs-sdk-${key}`, onImport(url: string) {
       if (!url.startsWith("file:")) return
       const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
       if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
-    } }) })
+    } })
     loaders.set(key, scope = { loader, imports })
     for (const [revision, old] of [...loaders].slice(0, -4)) {
       loaders.delete(revision)
@@ -154,7 +153,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     }
   }
   const definition: ProjectDefinition = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
-  for (const source of scope.imports) {
+  if (snapshot.files.has(inputConfig)) for (const source of scope.imports) {
     const captured = snapshot.files.get(source)
     if (!captured) throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
     if (digest(await readFile(resolve(root, source))) !== captured.revision)
@@ -162,9 +161,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   if (!definition.providers?.length) return definition
   // Project modules may change during docs dev without a manual provider version bump.
-  const reuse = providerCache && { cache: providerCache, hostRevision: digest(JSON.stringify([root, ...[...snapshot.files]
-    .filter(([path]) => /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(?:-lock)?\.json|bun\.lock|tsconfig[^/]*\.json)$/.test(path))
-    .map(([path, file]) => [path, file.revision])])) }
+  const imported = scope.imports
+  const reusable = providerCache && [...imported].every(path => snapshot.files.has(path))
+  const reuse = reusable ? { cache: providerCache, hostRevision: digest(JSON.stringify([moduleRoot, ...[...snapshot.files]
+    .filter(([path]) => imported.has(path) || /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(?:-lock)?\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock|tsconfig[^/]*\.json)$/.test(path))
+    .map(([path, file]) => [path, file.revision])])) } : undefined
   const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
