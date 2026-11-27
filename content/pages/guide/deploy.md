@@ -83,6 +83,8 @@ npx docs eval
 
 ## Verify a deployment
 
+Builds and plan previews read files under `public/` from the captured project snapshot, including binary assets. If a source changes during the build, publication stops before switching the active site.
+
 The build returns an `inventoryRevision`. Save it with the release record. Each entry in `dist/site/artifacts.json` records the byte length and SHA-256 of a published file, including public assets and adapter bundles. The inventory revision is the SHA-256 of the inventory itself.
 
 Run `bun run docs verify --revision <inventoryRevision>` before deployment or after restoring the site to `dist/site`. Added, missing or changed files fail verification. To compare two verified directories, run `bun run docs verify --against <previous-site-directory>`. The result lists added, modified and removed paths. Older builds need a fresh build to create their inventory.

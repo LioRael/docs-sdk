@@ -11,6 +11,7 @@ const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-resu
 
 export async function capture(root: string) {
   const files = new Map<string, { text: string; revision: string }>()
+  const publicAssets = new Map<string, Uint8Array>()
   async function walk(directory: string) {
     const entries = await readdir(resolve(root, directory), { withFileTypes: true })
     for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
@@ -19,13 +20,17 @@ export async function capture(root: string) {
       if (entry.isDirectory()) await walk(path)
       else if (entry.isFile()) {
         const bytes = await readFile(resolve(root, path))
-        files.set(path, { text: bytes.toString("utf8"), revision: digest(bytes) })
+        const revision = digest(bytes)
+        if (path.startsWith("public/")) {
+          publicAssets.set(path, bytes)
+          files.set(path, { get text() { return bytes.toString("utf8") }, revision })
+        } else files.set(path, { text: bytes.toString("utf8"), revision })
       } else throw new DocsError("DOCS_PLAN_INCOMPLETE", "Unsupported project file type.", { source: path })
     }
   }
   await walk("")
   const revision = digest(JSON.stringify([...files].map(([path, file]) => [path, file.revision])))
-  return { files, revision }
+  return { files, publicAssets, revision }
 }
 
 export async function projectPath(root: string, file: string) {
@@ -42,7 +47,7 @@ export type Snapshot = Awaited<ReturnType<typeof capture>>
 
 /** Markdown and MDX files under this directory are pages; folders are scopes, `_meta.json` orders and names them. */
 export const pagesDirectory = "content/pages"
-export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].map(([path, file]) => ({ path, text: file.text }))
+export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => ({ path, text: file.text }))
 /** Folder titles from `_meta.json` files, by scope. */
 export const pageTitles = (snapshot: Snapshot) => discoverPages(snapshotFiles(snapshot), pagesDirectory).titles
 type Compilation = ReturnType<typeof createCompiler>

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
@@ -115,7 +115,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
   }
 }
 
-export interface OutputOptions { entities?: readonly EntityInput[]; root?: string; snapshot?: Snapshot; contracts?: ContractConfig;
+export interface OutputOptions { entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig;
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
@@ -222,11 +222,9 @@ export function validateSemantics(documents: readonly Document[], entities?: rea
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { root: projectRoot, snapshot, contracts, entities, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
+  { snapshot, contracts, entities, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
-  // Static files are copied from disk, not the snapshot's text, so binary files stay intact; publish refuses the build
-  // if any input changed meanwhile.
-  const publicFiles = projectRoot && snapshot ? [...snapshot.files.keys()].filter(path => path.startsWith("public/")) : undefined
+  const publicFiles = snapshot && [...snapshot.publicAssets.keys()]
   const policy = editionPolicy(editions)
   // Default editions also answer at shorter URLs, unless a page or a declared redirect already uses them.
   const declaredFrom = declared.map(redirect => typeof redirect?.from === "string" && !redirect.from.endsWith("/") ? `${redirect.from}/` : redirect?.from)
@@ -324,18 +322,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
   for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(redirect.to))
   if (redirects.length) await write("_redirects", hostRedirects(redirects))
-  for (const file of publicFiles ?? []) {
-    const target = join(output, file.slice("public/".length))
-    await mkdir(dirname(target), { recursive: true })
-    await copyFile(resolve(projectRoot!, file), target)
-  }
+  for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
   await write("llms.txt", llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale)))
   await flush()
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "root" | "snapshot"> = {}) {
+  options: Omit<OutputOptions, "snapshot"> = {}) {
   let revision = ""
   let inventoryRevision = ""
   let webCache: "hit" | "miss" | "off" = "off"
@@ -345,7 +339,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
     revision = digest(canonicalJson(["artifact-inventory-v1", snapshot.revision, documents, web.identity, options]))
-    await writeOutputs(web.output, documents, revision, web, { ...options, root, snapshot })
+    await writeOutputs(web.output, documents, revision, web, { ...options, snapshot })
     const sealed = await sealArtifacts(web.output, revision)
     inventoryRevision = sealed.revision
     for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
