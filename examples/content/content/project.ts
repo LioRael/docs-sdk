@@ -1,5 +1,5 @@
 import { registerCollection } from "@docs-sdk-dev/cli"
-import { defineCollection, defineTemplate, type ContentProvider, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
+import { defineCollection, defineTemplate, type Contract, type ContentProvider, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 import { document, extensions, helpContributions, helpReader } from "../src/help.js"
 
@@ -11,6 +11,17 @@ export const providers: ContentProvider[] = [{ id: "help", revision: "2",
   return { entities: await helpContributions(undefined, read),
     assets: [{ path: "downloads/sessions.openapi.json", bytes: new TextEncoder().encode(spec.text) }] }
 } }]
+// Each help instruction must cite the API it describes, in the section-to-API direction.
+export const contractRules: Contract[] = [{
+  id: "help-cites-api", appliesTo: "section", severity: "error",
+  description: "Help instructions cite an API fact they were derived from.",
+  check({ entity, variant }, graph) {
+    if (!entity.id.endsWith("#instructions")) return null
+    return graph.relations(entity.id, { type: "derivedFrom", context: variant.context })
+      .some(edge => graph.entity(edge.target)?.type === "api") ? null : "The instructions need an outgoing derivedFrom edge to an API."
+  },
+}]
+
 export const collections = (_read: ReadSource, entities: readonly EntityInput[]) => {
   const reader = helpReader(entities)
   const template = defineTemplate({

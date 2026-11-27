@@ -1,0 +1,28 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { check } from "../packages/cli/src/check.ts"
+import { buildSite, execute } from "../packages/cli/src/operations.ts"
+
+test("project graph contracts inspect outgoing relation types and gate the candidate build", async t => {
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "graph-contract-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const name of ["src", "content"]) await cp("examples/content/" + name, resolve(root, name), { recursive: true })
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  const config = resolve(root, "content/project.ts")
+  const source = await readFile(config, "utf8")
+  assert.equal((await check(root)).status, "pass")
+  await writeFile(config, source.replace("view.dependencies.map(read => read.entity)", 'view.dependencies.map(read => read.entity).filter(id => !id.startsWith("api:"))'))
+  const report = await check(root, { changed: true })
+  assert.equal(report.scope.mode, "all")
+  assert.equal(report.status, "fail")
+  assert.ok(report.findings.some(item => item.contract === "help-cites-api" && item.entity.includes("#instructions")))
+  const validation = await execute(root, { operation: "docs.validate" }, ["read"])
+  assert.ok(validation.diagnostics.some(item => item.code === "DOCS_CONTRACT_FAILED"))
+  await assert.rejects(buildSite(root), { code: "DOCS_CONTRACT_FAILED" })
+  await writeFile(config, source.replace('id: "help-cites-api"', 'id: "reference-current"'))
+  await assert.rejects(check(root), { code: "DOCS_CONTRACT_CONFIG" })
+})

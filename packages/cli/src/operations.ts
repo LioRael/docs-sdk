@@ -57,7 +57,7 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCache) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot, undefined, providers)
-  return publish(root, snapshot, await project(snapshot, definition, undefined, projections).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, site: definition.site,
+  return publish(root, snapshot, await project(snapshot, definition, undefined, projections).compile(), { entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
 }
 
@@ -156,7 +156,7 @@ export const operations = [
       const publicFiles = assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles)
-      validateSemantics(documents, definition.entities, definition.contracts)
+      validateSemantics(documents, definition.entities, definition.contracts, definition.contractRules)
       return { valid: true, documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }
     },
   }),

@@ -6,7 +6,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ProviderCache, ContentProvider, ProviderReceipt, Collection, EntityInput, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ProviderCache, ContentProvider, ProviderReceipt, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
@@ -82,6 +82,8 @@ type ProjectDefinition = {
   pages?: readonly Parameters<Compilation["page"]>[0][];
   /** Severity overrides and reasoned exceptions for documentation contracts. */
   contracts?: ContractConfig;
+  /** Additional deterministic checks over the compiled graph. */
+  contractRules?: readonly Contract[];
   /**
    * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
    * `url`, builds write sitemap.xml and canonical links with absolute page URLs.

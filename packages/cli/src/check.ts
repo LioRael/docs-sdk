@@ -19,7 +19,8 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
 
   let only: Set<string> | undefined
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = { mode: "all" }
-  if (options.changed) {
+  if (options.changed && definition.contractRules?.length) scope.reason = "Project contract rules can inspect the full graph."
+  else if (options.changed) {
     // The project compiled above, so impact compares facts; it only falls back to file attribution if the sources
     // change in between, and then every entity is checked rather than guessed at.
     const previous = await impact(root)
@@ -41,7 +42,7 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
       for (const variant of entity.variants) if ((variant.data as { translation?: unknown }).translation) only.add(variant.variantId)
     scope.entities = only.size
   }
-  return { scope, ...checkContracts(index, reader, { config: definition.contracts, only }) }
+  return { scope, ...checkContracts(index, reader, { config: definition.contracts, additionalContracts: definition.contractRules, only }) }
 }
 
 /**
