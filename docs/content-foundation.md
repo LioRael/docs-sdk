@@ -42,4 +42,15 @@ bun run docs op fragment.preview '{"id":"fragment:authentication","context":{"lo
 
 The TypeChecker proof exercises a re-exported component and imported props without a reference page. The package coverage proof resolves conditional declaration files from an installed fixture and reports missing, stale and unchecked public names. The Fumadocs FAQ recipe reads an existing Markdown source unchanged, customizes a footer and captures a detached release note. The private Fumadocs consumer exercises the real static source loader, virtual route and navigation tree. Its FAQ remains owned by the host. Generated MDX collections and a deployed framework router are outside this proof. Editor and publication proofs follow the read model. Benchmark dependency size, source fidelity, cold/warm builds, changed-input latency and retrieval with a named corpus before making performance claims.
 
+### Local build measurement
+
+One run of `bun run bench:site 100 1000` on Apple Silicon macOS with Node 26.13.1 and Bun 1.4.4 used the sample site at `10b1baf` plus generated English configuration guides. Both warm and edited rebuilds used the regular capture, compiler, renderer and publisher. Each edit appended one sentence to the first generated guide.
+
+| Total documents | Warm rebuild | One-page rebuild | Reused / compiled projections after the edit | Process RSS after the edit |
+| --- | ---: | ---: | ---: | ---: |
+| 150 | 200 ms | 378 ms | 232 / 1 | 614 MiB |
+| 1,050 | 905 ms | 1,134 ms | 1,132 / 1 | 903 MiB |
+
+Warm rebuilds compiled zero Markdown projections. Both edited rebuilds hit the Vite cache and still assembled and published the full site. Each timing is one local observation; rerun the benchmark on the target corpus and host to compare changes.
+
 [Content Foundation v0.3](https://chatgpt.com/space/page_610949600ab4819180bc41a38943ff2b) · [Consolidated audit](https://chatgpt.com/space/page_1e213ba332d08191b1a52b40ed7914b1) · [Runtime and semantic model](https://chatgpt.com/space/page_d3086a4afbf08191888b9a6e39633584)
