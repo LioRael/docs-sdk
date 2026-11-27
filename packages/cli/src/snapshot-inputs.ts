@@ -1,0 +1,27 @@
+import { lstat, readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { DocsError } from "@docs-sdk-dev/core"
+
+export const inputConfig = "docs.inputs.json"
+const reserved = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
+const standard = ["content", "site", "public", inputConfig, "docs.sources.json", "package.json", "bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]
+export const ignoredInput = (name: string) => reserved.has(name)
+
+export async function snapshotSelection(root: string) {
+  const path = join(root, inputConfig)
+  const file = await lstat(path).catch(error => { if (error.code === "ENOENT") return undefined; throw error })
+  if (!file) return undefined
+  const invalid = () => new DocsError("DOCS_SNAPSHOT_INPUT", "Expected a version 1 include list of project-relative paths.", { source: inputConfig })
+  if (!file.isFile()) throw invalid()
+  const bytes = await readFile(path)
+  let value
+  try { value = JSON.parse(bytes.toString("utf8")) } catch { throw invalid() }
+  if (value?.schemaVersion !== 1 || !Array.isArray(value.include) || Object.keys(value).some(key => !["schemaVersion", "include"].includes(key))
+    || value.include.some((item: unknown) => typeof item !== "string" || /[\\:*?\[\]\x00-\x1f]/.test(item)
+      || item.split("/").some(part => !part || part === "." || part === ".." || reserved.has(part)))) throw invalid()
+  const roots = [...standard, ...value.include as string[]]
+  return { bytes, includes(path: string) {
+    return /^(?:[^/]+\.git-lock\.json|tsconfig[^/]*\.json|\.env(?:\.production)?(?:\.local)?)$/.test(path)
+      || roots.some(root => path === root || path.startsWith(root + "/") || root.startsWith(path + "/"))
+  } }
+}
