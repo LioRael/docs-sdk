@@ -1,0 +1,28 @@
+.changeset/operation-json-stdin.md
+  s_34df4e8eda88a6::t_79c94bd9e6d7a7 1-5
+packages/cli/src/cli.ts
+  s_34df4e8eda88a6::t_79c94bd9e6d7a7 2,39-40
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_79c94bd9e6d7a7 101
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_79c94bd9e6d7a7 45
+tests/block-edit.test.ts
+  s_34df4e8eda88a6::t_79c94bd9e6d7a7 1,68-86
+  s_34df4e8eda88a6::t_8fdaf2ea756ed2 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "977f3d7e17274212160f8217ad47e835b69f5191",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
