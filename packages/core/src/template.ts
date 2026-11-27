@@ -147,6 +147,7 @@ export function createCompiler(read: ReadSource,
       if (reusable) cache.set(key, rendered)
     }
     const losses = [
+      ...("losses" in content ? content.losses ?? [] : []),
       ...rendered.losses.map(loss => ({ ...loss, source })),
       ...("example" in content && content.example ? [{ target: "markdown" as const, kind: "interactive-example" as const,
         severity: "info" as const, source: content.example.source,

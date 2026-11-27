@@ -54,10 +54,11 @@ export async function helpExample() {
   const views = ["guide", "help-panel"].flatMap(placement => ["en", "zh"].map(locale =>
     composeView({ id: `${placement}/${locale}`, document, context: { locale }, arguments: { endpointLabel: placement === "help-panel" ? "API" : "" } }, reader, extensions)))
   const next = helpReader(await helpContributions("使用**新的帐户令牌**登录。"))
-  return { views, outputs: views.map(result => projectContent(result.content)), affected: affectedViews(views, next) }
+  const textOnly = projectContent(composeView({ id: "plain-help", document, context: { locale: "en" } }, reader).content)
+  return { views, textOnly, outputs: views.map(result => projectContent(result.content)), affected: affectedViews(views, next) }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { views, outputs, affected } = await helpExample()
-  console.log(JSON.stringify({ guide: outputs[0]?.markdown, helpPanel: outputs[3]?.html, reads: views[3]?.dependencies, affected }, null, 2))
+  const { views, textOnly, outputs, affected } = await helpExample()
+  console.log(JSON.stringify({ guide: outputs[0]?.markdown, textOnly: { markdown: textOnly.markdown, losses: textOnly.losses }, helpPanel: outputs[3]?.html, reads: views[3]?.dependencies, affected }, null, 2))
 }

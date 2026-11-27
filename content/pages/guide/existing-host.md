@@ -54,3 +54,9 @@ return {
 ```
 
 The source defaults to the dimensionless entity variant. Supply `sourceContext` to name a specific source variant. The optional `context` further narrows the relationship. Both endpoints must exist when the graph is compiled. A standalone host passes both `entities` and `relations` from `runProviders` into `buildSemanticIndex`; the CLI does this when building the Site. The sharded Reader exposes the catalog's evidence in outgoing and incoming queries.
+
+## Render a custom block without its extension
+
+A native custom block can carry a nonempty `fallbackText` alongside its name, version and attributes. A host that registers the projection sees the semantic result. A text-only host can call `composeView` with its own selection of extensions and pass the resulting content directly to `projectContent`. When the projection is missing, readers see the author's literal text and both targets report a source-attributed warning. A missing extension with no text alternative still raises a diagnostic. If a registered projection fails validation, the host receives that error.
+
+Generated Site sections can forward `view.content.losses` alongside their Markdown so the published artifact and projection-completeness check retain the warning.

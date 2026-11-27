@@ -37,6 +37,8 @@ export interface ExampleControls {
   fixed?: Readonly<Record<string, string | number | boolean>>
 }
 export interface Fragment {
+  /** Losses reported while producing this fragment from another source. */
+  losses?: readonly ProjectionLoss[]
   markdown: string
   source?: string
   example?: { id: string; source: string; controls?: ExampleControls }
@@ -107,7 +109,7 @@ export interface Collection<Data> {
  */
 export interface ProjectionLoss {
   target: "web" | "markdown"
-  kind: "raw-html" | "interactive-example" | "mdx-component"
+  kind: "raw-html" | "interactive-example" | "mdx-component" | "custom-block"
   severity: "warning" | "info"
   source: string
   line?: number

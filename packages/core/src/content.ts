@@ -1,5 +1,5 @@
 import { compileMarkdown, parseContentMarkdown, stringifyContentBlock } from "./markdown.js"
-import { DocsError, type Provenance } from "./model.js"
+import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
 import type { createSemanticReader } from "./reader.js"
 import type { Context, EntityVariant } from "./semantic.js"
 
@@ -44,6 +44,7 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
   extensions: ReadonlyMap<string, BlockProjection>) {
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
+  const losses: ProjectionLoss[] = []
   const path = new Set<string>()
   function read(entity: string) {
     const result = reader.resolve(entity, view.context)
@@ -57,28 +58,29 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     if (pin !== undefined && fact.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", `Stale fact pin for ${fact.variantId}.`)
     return fact
   }
-  function include({ target: id, factRevision: pin, overrides, arguments: args }: FragmentInclude) {
+  function include({ target: id, factRevision: pin, overrides, arguments: args }: FragmentInclude, overrideSource = view.id) {
     const fact = target(id, pin)
     if (path.has(id)) throw new DocsError("DOCS_CONTENT_CYCLE", [...path, id].join(" -> "))
     if (!isContentTree(fact.data)) throw new DocsError("DOCS_CONTENT_INVALID", `Invalid content tree in ${id}.`)
     const parameters = bindArguments(id, fact.data.parameters, args)
+    const source = fact.provenance[0]?.source ?? id
     path.add(id)
     const declared = new Set<string>()
     for (const { blockId: _address, ...block } of fact.data.blocks) {
       if (block.type === "slot") {
         if (declared.has(block.name)) throw new DocsError("DOCS_CONTENT_SLOT", `Duplicate slot ${block.name} in ${id}.`)
         declared.add(block.name)
-        const children = overrides && Object.hasOwn(overrides, block.name) ? overrides[block.name]! : block.fallback
-        for (const child of children) emit(child, parameters)
-      } else emit(block, parameters)
+        const local = overrides && Object.hasOwn(overrides, block.name)
+        for (const child of local ? overrides[block.name]! : block.fallback) emit(child, parameters, local ? overrideSource : source)
+      } else emit(block, parameters, source)
     }
     for (const name of Object.keys(overrides ?? {})) {
       if (!declared.has(name)) throw new DocsError("DOCS_CONTENT_SLOT", `Unknown slot ${name} in ${id}.`)
     }
     path.delete(id)
   }
-  function emit(block: InstanceBlock, parameters: Arguments) {
-    if (block.type === "include") include(block)
+  function emit(block: InstanceBlock, parameters: Arguments, source: string) {
+    if (block.type === "include") include(block, source)
     else if (block.type === "reference") {
       const fact = target(block.target, block.factRevision)
       const url = view.links && Object.hasOwn(view.links, block.target) ? view.links[block.target]
@@ -87,7 +89,13 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       blocks.push({ type: "paragraph", children: [{ type: "link", url, children: [{ type: "text", value: block.label }] }] })
     } else if (block.type === "custom") {
       const extension = extensions.get(block.name)
-      if (!extension) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
+      if (!extension) {
+        if (!block.fallbackText) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
+        blocks.push({ type: "paragraph", children: [{ type: "text", value: block.fallbackText }] })
+        for (const target of ["web", "markdown"] as const) losses.push({ target, kind: "custom-block", severity: "warning",
+          source, message: `Used the author's text alternative for ${block.name} in ${view.id}.` })
+        return
+      }
       if (!extension.schema && (block.version ?? 1) !== 1)
         throw new DocsError("DOCS_BLOCK_SCHEMA", `No versioned schema registered for ${block.name}.`)
       const attrs = extension.schema ? upgradeCustomBlock(block, extension.schema).attrs : block.attrs
@@ -95,7 +103,7 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     } else blocks.push(block)
   }
   include(root)
-  return { content: { schemaVersion: 1 as const, blocks }, dependencies: [...dependencies.values()] }
+  return { content: { schemaVersion: 1 as const, blocks, ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
 }
 
 /** Re-resolve recorded reads to catch removed, changed, ambiguous and newly more-specific variants. */
@@ -108,7 +116,8 @@ export function affectedViews(previous: readonly ReturnType<typeof composeView>[
 }
 
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
-export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[] }) {
+export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] }) {
   const markdown = content.blocks.map(stringifyContentBlock).join("\n\n")
-  return compileMarkdown(markdown, "content.md")
+  const result = compileMarkdown(markdown, "content.md")
+  return { ...result, losses: [...result.losses, ...content.losses ?? []] }
 }

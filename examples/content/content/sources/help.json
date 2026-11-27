@@ -3,6 +3,6 @@
   "parameters": { "endpointLabel": { "type": "string", "default": "" } },
   "blocks": [
     { "blockId": "authentication", "type": "include", "target": "fragment:authentication" },
-    { "blockId": "endpoint", "type": "custom", "name": "example.endpoint", "attrs": "api:sessions/signIn" }
+    { "blockId": "endpoint", "type": "custom", "name": "example.endpoint", "attrs": "api:sessions/signIn", "fallbackText": "Use the sign-in endpoint to create a session." }
   ]
 }
