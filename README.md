@@ -40,7 +40,7 @@ The six packages ship ESM JavaScript and TypeScript declarations. They use the s
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
 | `create-docs-sdk` | The project creator: `bunx create-docs-sdk my-docs` or `npm create docs-sdk my-docs`. |
 
-An installed site uses an ESM `package.json`, keeps its pages as Markdown files under `content/pages`, and exports `collections` (and optionally `site`, `redirects`, `contracts` and hand-declared `pages`) from `content/project.ts`. The [starter project definition](starter/content/project.ts) shows the package imports. Keep the project's `package-lock.json` or `bun.lock` for planning. Use `npm exec -- docs build` and `npm exec -- docs read …` from the project root.
+An installed site uses an ESM `package.json`, keeps its pages as Markdown files under `content/pages`, and exports `collections` (and optionally `site`, `redirects`, `contracts` and hand-declared `pages`) from `content/project.ts`. The [starter project definition](starter/content/project.ts) shows the package imports. Keep the project's Bun, npm, pnpm or Yarn lockfile for planning. If several root lockfiles are present, each contributes to the toolchain revision. Use `npm exec -- docs build` and `npm exec -- docs read …` from the project root.
 
 Build and test the installable packages with `bun run test:pack`. To retain the tarballs, run `bun run build:packages` and pack into an existing output directory:
 

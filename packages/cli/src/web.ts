@@ -5,7 +5,7 @@ import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchReco
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
-import { capture, digest, pageTitles, projectDimensions, projectRedirects, type Snapshot } from "./project.js"
+import { capture, digest, pageTitles, projectDimensions, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -29,7 +29,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source, ...artifact.example.controls ? [artifact.example.controls.source] : []] : [])))
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
-      toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision ?? "none" }
+      toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
       { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined })
     await callback({ ...web, output })
@@ -40,7 +40,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
 
 /** Files attributed to the whole build in impact analysis. Listed whether or not they exist, since adding one matters too. */
 export const sourceRoles = {
-  "package.json": "toolchain", "bun.lock": "toolchain", "package-lock.json": "toolchain",
+  "package.json": "toolchain", "bun.lock": "toolchain", "bun.lockb": "toolchain", "package-lock.json": "toolchain", "pnpm-lock.yaml": "toolchain", "yarn.lock": "toolchain",
   "content/project.ts": "project", "docs.inputs.json": "project", "site/style.css": "projection", "site/theme.tsx": "projection",
 } as const
 
@@ -289,7 +289,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision,
     roles: { ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
-    toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision }
+    ...toolchainState(snapshot.files) }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
   // would make memory grow with the site.
