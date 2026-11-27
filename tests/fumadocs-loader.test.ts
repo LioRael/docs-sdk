@@ -46,3 +46,29 @@ test("an existing Fumadocs MDX source supplies portable help through a host alia
   assert.equal(source.slice(start, end), source.slice(source.indexOf("<"), source.lastIndexOf(">") + 1))
   assert.throws(() => parseContentMdx("# Help\n\n{run()}\n", { file }), { code: "DOCS_PROJECTION_MISSING", location: { source: file, section: undefined, line: 3 } })
 })
+
+test("a Fumadocs catalogue reports missing pages, changed provider facts and removed references without building a Site", async t => {
+  const { auditCatalog } = await import("../examples/fumadocs/src/coverage.ts")
+  const dir = await mkdtemp(join(tmpdir(), "docs-sdk-fumadocs-audit-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const spec = "content/api/components.openapi.json"
+  const page = join(dir, "catalog.md")
+  const original = await readFile("examples/fumadocs/content/components.md", "utf8")
+  await writeFile(page, original)
+  const report = await auditCatalog(spec, page)
+  const listed = report.find(row => row.subject === "api:catalog/listComponents")!
+  assert.equal(listed.status, "documented")
+  if (listed.status !== "documented") throw new Error("Missing documented source")
+  assert.deepEqual(listed.citations, [{ route: "/handbook/catalog/components", status: "unpinned" }])
+  assert.equal(report.filter(row => row.status === "missing").length, 2)
+  const pinned = original.replace("  - api:catalog/listComponents", "  - object: api:catalog/listComponents\n    revision: " + listed.revision + "\n  - api:catalog/removed")
+  await writeFile(page, pinned)
+  const current = (await auditCatalog(spec, page))[0]!
+  assert.ok(current.status === "documented" && current.citations[0]?.status === "current")
+  await writeFile(page, pinned.replace(listed.revision, "older"))
+  const after = await auditCatalog(spec, page)
+  const stale = after[0]!
+  assert.ok(stale.status === "documented" && stale.citations[0]?.status === "stale")
+  assert.deepEqual(after.find(row => row.subject === "api:catalog/removed"), { subject: "api:catalog/removed", expected: false,
+    status: "not-found", resolution: { status: "not-found" }, citations: [{ route: "/handbook/catalog/components" }] })
+})

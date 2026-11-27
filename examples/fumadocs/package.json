@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@docs-sdk-dev/core": "workspace:*",
+    "@docs-sdk-dev/openapi": "workspace:*",
     "fumadocs-core": "16.19.7",
     "react": "19.3.1",
     "react-dom": "19.3.1"
