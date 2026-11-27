@@ -230,5 +230,6 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return documents
   }
 
-  return { binding, compile, read, templateRevision }
+  return { binding, compile, read, templateRevision, bindingsForFile: (file: string) => Object.values(registry)
+    .filter(collection => collection.templateConfig === file).map(collection => collection.id) }
 }

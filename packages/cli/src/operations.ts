@@ -11,7 +11,7 @@ import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project } from "./project.js"
-import { apply, inspect, plan } from "./templates.js"
+import { apply, inspect, plan, preview } from "./templates.js"
 import { assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
 export interface Host { root: string }
@@ -124,6 +124,14 @@ export const operations = [
         properties: { type: { enum: ["section.move"] }, section: text, before: text } } } },
     output: { type: "object", required: ["status"], properties: { status: { enum: ["ready", "no_changes", "invalid", "incomplete"] } } },
     run: (input: Parameters<typeof plan>[1], { root }: Host) => plan(root, input),
+  }),
+  defineOperation({
+    id: "template.preview", version: 1, summary: "Read a page of the saved document impact for a reviewed plan, including shared bindings.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["planId"], additionalProperties: false, properties: { planId: text,
+      offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, description: "Up to 100 rows." } } },
+    output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"] },
+    run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => preview(root, planId, offset, limit),
   }),
   defineOperation({
     id: "template.apply", version: 1, summary: "Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.",

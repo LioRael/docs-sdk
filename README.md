@@ -190,7 +190,9 @@ request=$(jq -cn --arg snapshot "$snapshot" '{
 }')
 plan=$(bun --silent run docs plan "$request")
 printf '%s\n' "$plan"
-bun run docs apply "$(printf '%s' "$plan" | jq -er .planId)"
+plan_id=$(printf '%s' "$plan" | jq -er .planId)
+bun run docs preview "$plan_id" 0 25
+bun run docs apply "$plan_id"
 bun run build
 ```
 

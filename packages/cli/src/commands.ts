@@ -15,6 +15,7 @@ export const commands: readonly Command[] = [
   { name: "validate", arguments: "", operation: "docs.validate" },
   { name: "inspect", arguments: "<binding>", operation: "template.inspect" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
+  { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
   { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
   { name: "entity", arguments: "<id> [context-json]", operation: "semantic.entity" },
@@ -62,6 +63,8 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "validate": return { operation: "docs.validate" }
     case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
+    case "preview": return { operation: "template.preview", input: { planId: args[0] ?? "",
+      ...(args[1] !== undefined && { offset: Number(args[1]) }), ...(args[2] !== undefined && { limit: Number(args[2]) }) } }
     case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
     case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),
       ...(args[2] ? { heading: args[2] } : {}) } }
