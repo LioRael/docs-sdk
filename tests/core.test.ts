@@ -116,3 +116,19 @@ test("a code block's title becomes a figure caption on the web and stays in the 
   assert.match(titled.markdown, /^```ts title="a <b>\.ts"$/m)
   assert.equal((await compileMarkdown("```sh\nbun i\n```\n", "t.md")).html, '<pre><code class="language-sh">bun i\n</code></pre>', "untitled blocks are unchanged")
 })
+
+test("literal code groups use one compile and migration rule and preserve the code in Markdown", async () => {
+  const { compileMarkdown, inspectMdx } = await import("../packages/core/src/markdown.ts")
+  const group = (body: string) => "<CodeGroup>\n\n" + body + "\n\n</CodeGroup>"
+  const code = (language: string, text: string) => "```" + language + "\n" + text + "\n```"
+  const valid = group(code("sh", "echo one") + "\n\n" + code('sh title="Two"', "echo two"))
+  assert.ok(inspectMdx(valid).every(item => item.supported))
+  const output = compileMarkdown(valid, "sample.mdx")
+  assert.match(output.markdown, /echo one/)
+  assert.match(output.markdown, /echo two/)
+  assert.match(output.html, /data-docs-tabs="panels"/)
+  for (const body of ["plain prose", code("", "unlabelled"), code("sh", "a") + "\n\n" + code("sh", "b")]) {
+    assert.ok(inspectMdx(group(body)).some(item => !item.supported))
+    assert.throws(() => compileMarkdown(group(body), "sample.mdx"))
+  }
+})
