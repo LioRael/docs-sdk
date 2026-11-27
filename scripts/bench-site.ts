@@ -1,5 +1,7 @@
+import { createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
+import { buildSite } from "../packages/cli/src/operations.ts"
 import { performance } from "node:perf_hooks"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
@@ -42,14 +44,28 @@ for (const size of sizes) {
     }
     const snapshot = await time("capture", () => capture(root))
     const loaded = await time("load project", () => loadProject(root, snapshot))
-    const documents = await time("compile", () => project(snapshot, loaded).compile())
+    const projections = createProjectionCache()
+    const documents = await time("compile", () => project(snapshot, loaded, undefined, projections).compile())
     await time("vite builds + outputs (no publish)", () => withWeb(root, snapshot, documents, async web => {
       await time("render, index and write outputs", () => writeOutputs(web.output, documents, "bench", web, { snapshot, contracts: loaded.contracts, site: loaded.site }))
     }))
     phases["vite builds"] = Number((phases["vite builds + outputs (no publish)"]! - phases["render, index and write outputs"]!).toFixed(1))
     delete phases["vite builds + outputs (no publish)"]
     await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts, site: loaded.site }))
-    console.log(JSON.stringify({ pages: size, documents: documents.length, ms: phases, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
+    const providers: ProviderCache = new Map()
+    async function rebuild(label: string) {
+      const before = projections.stats()
+      const result = await time(label, () => buildSite(root, projections, providers))
+      const after = projections.stats()
+      return { reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
+    }
+    const warm = await rebuild("warm rebuild")
+    let changed
+    if (size > 0) {
+      await appendFile(resolve(root, "content/pages/generated/part-0/page-0.md"), "\nUpdated benchmark instructions.\n")
+      changed = await rebuild("one-page rebuild")
+    }
+    console.log(JSON.stringify({ pages: size, documents: documents.length, ms: phases, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
   } finally {
     await rm(root, { recursive: true, force: true })
   }
