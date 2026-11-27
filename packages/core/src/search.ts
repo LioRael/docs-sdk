@@ -36,17 +36,31 @@ export interface SearchResult extends Omit<SearchEntry, "terms" | "length" | "su
 const headingWeight = 3
 const descriptionWeight = 2
 
+const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+const segmenters = new Map<string, Intl.Segmenter>()
+
+/** Insert word boundaries for CJK prose before either search engine builds or queries its index. */
+export function segmentSearchText(text: string, locale?: string) {
+  if (!cjk.test(text)) return text
+  const language = locale?.toLowerCase().split(/[-_]/)[0]
+  const selected = language === "ja" || language === "ko" || language === "zh" ? language
+    : /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? "ja" : /\p{Script=Hangul}/u.test(text) ? "ko" : "zh"
+  let segmenter = segmenters.get(selected)
+  if (!segmenter) segmenters.set(selected, segmenter = new Intl.Segmenter(selected, { granularity: "word" }))
+  return [...segmenter.segment(text)].filter(part => part.isWordLike).map(part => part.segment).join(" ")
+}
+
 /**
  * Lowercase words of letters and digits in any script. camelCase identifiers also yield their parts, so
- * `defaultOpen` matches both "defaultopen" and "open". Single characters are dropped.
+ * `defaultOpen` matches both "defaultopen" and "open". Single CJK characters remain searchable.
  */
-export function tokenize(text: string): string[] {
+export function tokenize(text: string, locale?: string): string[] {
   const tokens: string[] = []
-  for (const [word] of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+  for (const [word] of segmentSearchText(text, locale).matchAll(/[\p{L}\p{N}]+/gu)) {
     const parts = word.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u)
     for (const token of parts.length > 1 ? [word, ...parts] : [word]) {
       const lower = token.toLowerCase()
-      if (lower.length > 1) tokens.push(lower)
+      if (lower.length > 1 || cjk.test(lower)) tokens.push(lower)
     }
   }
   return tokens
@@ -72,7 +86,7 @@ const functionWords: Record<string, ReadonlySet<string>> = {
  * without a built-in list keeps every word. A query of only function words keeps them all, so it still finds something.
  */
 export function queryTerms(text: string, locale?: string): string[] {
-  const terms = [...new Set(tokenize(text))]
+  const terms = [...new Set(tokenize(text, locale))]
   const words = functionWords[(locale ?? "en").toLowerCase().split(/[-_]/)[0]!]
   if (!words) return terms
   const meaningful = terms.filter(term => !words.has(term))
@@ -110,7 +124,7 @@ export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
   const entries: SearchEntry[] = []
   for (const { document, section, body, description, base, snippet } of searchSections(documents)) {
     const terms: Record<string, number> = {}
-    const add = (text: string, weight: number) => { for (const token of tokenize(text)) terms[token] = (terms[token] ?? 0) + weight }
+    const add = (text: string, weight: number) => { for (const token of tokenize(text, document.identity.dimensions.locale)) terms[token] = (terms[token] ?? 0) + weight }
     add(body, 1)
     add(`${document.title} ${section.title ?? ""}`, headingWeight)
     if (description) add(description, descriptionWeight)
@@ -139,10 +153,10 @@ export function searchRecords(documents: readonly Document[]): SearchRecord[] {
 export function closestSubheading(subheadings: SearchEntry["subheadings"], query: string, locale?: string) {
   const words = queryTerms(query, locale)
   const expanded = new Map<string, number>()
-  for (const subheading of subheadings ?? []) for (const token of tokenize(subheading.text))
+  for (const subheading of subheadings ?? []) for (const token of tokenize(subheading.text, locale))
     for (const word of words) if (token === word) expanded.set(token, 1)
       else if (word.length >= prefixLength && token.startsWith(word) && !expanded.has(token)) expanded.set(token, prefixWeight)
-  return closest(subheadings, expanded)
+  return closest(subheadings, expanded, locale)
 }
 
 /**
@@ -179,11 +193,11 @@ const prefixLength = 4
 const prefixWeight = 0.5
 
 /** The subheading sharing the most weight with the expanded query terms; the first wins ties, and none if nothing is shared. */
-function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, number>) {
+function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, number>, locale?: string) {
   let best: { anchor: string; text: string } | undefined
   let bestScore = 0
   for (const subheading of subheadings ?? []) {
-    const score = [...new Set(tokenize(subheading.text))].reduce((total, token) => total + (expanded.get(token) ?? 0), 0)
+    const score = [...new Set(tokenize(subheading.text, locale))].reduce((total, token) => total + (expanded.get(token) ?? 0), 0)
     if (score > bestScore) [best, bestScore] = [subheading, score]
   }
   return best
@@ -208,6 +222,10 @@ export function createSearch(index: SearchIndex) {
   return {
     query(text: string, options: { context?: Context; limit?: number } = {}) {
       const terms = queryTerms(text, options.context?.locale)
+      // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
+      if (cjk.test(text)) for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
+        if (cjk.test(raw) && postings.has(raw) && !terms.includes(raw)) terms.push(raw)
+      }
       // Each query word expands to itself (weight 1) and longer indexed words it prefixes (prefixWeight), keeping the best.
       // A word counts once per entry, at its best match: a page with "read", "reads" and "reader" does not score
       // "read" three times.
@@ -258,7 +276,7 @@ export function createSearch(index: SearchIndex) {
       // Only the returned results need their subheading chosen and their fields copied.
       const results: SearchResult[] = scored.slice(0, options.limit ?? 5).map(({ entry, score }) => {
         const { terms: _terms, length: _length, subheadings, ...rest } = entry
-        const best = closest(subheadings, expanded)
+        const best = closest(subheadings, expanded, entry.context.locale)
         return { ...rest, ...(best ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text } : {}), score }
       })
       return { query: text, terms, results }

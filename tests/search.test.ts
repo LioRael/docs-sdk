@@ -126,3 +126,33 @@ test("a locale's index answers that locale's searches exactly as the full index 
   assert.equal(splitSearchIndex({ schemaVersion: 1, entries: full.entries.filter(entry => entry.context.locale !== "fr") }).size, 0,
     "one locale: no split")
 })
+
+test("CJK queries find the same localized heading through Agent ranking and deployed Site shards", async () => {
+  const { createStaticSearchClient } = await import("@zbsearch/static")
+  const { searchFields, searchFiles } = await import("../packages/solid/src/index.ts")
+  const { searchRecords, closestSubheading } = await import("@docs-sdk-dev/core/reader")
+  for (const [locale, title, question] of [
+    ["zh-TW", "管理用戶權限", "權限"], ["ja", "利用者の権限を設定する", "権限"], ["ko", "사용자 권한 설정", "권한"],
+  ] as const) {
+    const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
+    const pages = await compiler.collection(collection, [
+      { id: "access", title: "Admin", dimensions: { locale }, data: { body: "## " + title, props: "" } },
+      { id: "other", title: "Other", dimensions: { locale }, data: { body: "其他説明", props: "" } },
+    ], { definitionRevision: "r" })
+    const records = searchRecords(pages)
+    const agent = createSearch(buildSearchIndex(pages)).query(question, { context: { locale } }).results[0]!
+    assert.equal(agent.subheading, title)
+    const files = await searchFiles(records)
+    const client = createStaticSearchClient({ baseUrl: "/", fetchBytes: async path => files.get(path)! })
+    const hits = await client.search<typeof records[number]>({ term: queryTerms(question, locale).join(" "), properties: [...searchFields] })
+    const first = hits.hits[0]!.document
+    assert.equal(first.route.split("#")[0], agent.route.split("#")[0])
+    assert.equal(closestSubheading(first.subheadings, question, locale)?.text, title)
+  }
+})
+
+test("the reader can still match a whole CJK term in an older published index", () => {
+  const entry = buildSearchIndex(documents).entries[0]!
+  const engine = createSearch({ schemaVersion: 1, entries: [{ ...entry, terms: { 管理用戶權限: 1 }, length: 1 }] })
+  assert.equal(engine.query("管理用戶權限").results[0]?.section, entry.section)
+})

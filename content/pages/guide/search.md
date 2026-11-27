@@ -55,3 +55,5 @@ bun run docs eval
 A question that misses usually means the answer is there but uses different words from the question. The sample set's first run missed a question about keyboard use because the component's accessibility notes never said "keyboard"; the fix was in the content, not the search.
 
 A question that slips from first to second place is worth reading too: a new page may quote the question's wording without answering it. Keep each question's wording out of pages other than the one that answers it, and add a question for each new page that only that page answers.
+
+Chinese, Japanese and Korean content uses the platform's word segmenter when indexing and querying. The current locale selects the dictionary. For example, searching for `權限` can reach the heading `管理用戶權限` in both the site search box and the Agent reader. Displayed titles and snippets retain the original text.

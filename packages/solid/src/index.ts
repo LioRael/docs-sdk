@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { isAbsolute, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
 import type { Manifest, Plugin } from "vite"
 
@@ -150,7 +150,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
 }
 
 /** The fields the site's search reads, and the weight each counts for, shared by the index and the search box. */
-export const searchFields = ["title", "heading", "subheadingText", "description", "text"] as const
+export const searchFields = ["title", "heading", "segmentedLabels", "subheadingText", "description", "text"] as const
 
 /**
  * The site's search index for a set of search records, as Lenso Docs builds it: ZBSearch's static shards, so the search
@@ -159,12 +159,18 @@ export const searchFields = ["title", "heading", "subheadingText", "description"
  */
 export async function searchFiles(records: readonly SearchRecord[]) {
   const { files } = await buildStaticIndex({
-    records: records.map(record => ({
-      title: record.title, ...(record.heading ? { heading: record.heading } : {}),
-      subheadingText: (record.subheadings ?? []).map(subheading => subheading.text).join(" "),
-      ...(record.description ? { description: record.description } : {}), text: record.text,
-      route: record.route, snippet: record.snippet, context: record.context, ...(record.subheadings ? { subheadings: record.subheadings } : {}),
-    })),
+    records: records.map(record => {
+      const segment = (text: string) => segmentSearchText(text, record.context.locale)
+      const labels = [record.title, record.heading].filter(Boolean).join(" ")
+      const segmentedLabels = segment(labels)
+      return {
+        title: record.title, ...(record.heading ? { heading: record.heading } : {}),
+        ...(segmentedLabels === labels ? {} : { segmentedLabels }),
+        subheadingText: segment((record.subheadings ?? []).map(subheading => subheading.text).join(" ")),
+        ...(record.description ? { description: segment(record.description) } : {}), text: segment(record.text),
+        route: record.route, snippet: record.snippet, context: record.context, ...(record.subheadings ? { subheadings: record.subheadings } : {}),
+      }
+    }),
     schema: Object.fromEntries(searchFields.map(field => [field, "string" as const])),
   })
   return files
