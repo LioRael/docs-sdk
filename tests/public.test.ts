@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
-import { checkSite, publish } from "../packages/cli/src/web.ts"
+import { checkSite, publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 
 test("public/ is copied byte for byte, checked against generated output, and attributed as projection", async () => {
@@ -23,6 +23,14 @@ test("public/ is copied byte for byte, checked against generated output, and att
     const definition = await loadProject(root, snapshot)
     const documents = await project(snapshot, definition).compile()
     const options = { contracts: definition.contracts, site: definition.site, redirects: definition.redirects }
+    const logo = resolve(root, "public/images/logo.png")
+    await rm(logo)
+    await withWeb(root, snapshot, documents, async web => {
+      await writeOutputs(web.output, documents, "preview", web, { ...options, snapshot })
+      assert.deepEqual(await readFile(resolve(web.output, "images/logo.png")), image)
+    })
+    await assert.rejects(publish(root, snapshot, documents, options), /Sources changed during build/)
+    await writeFile(logo, image)
     const release = await publish(root, snapshot, documents, options)
     const verify = await execute(root, { operation: "docs.verify", input: { expectedRevision: release.inventoryRevision } }, ["read"])
     assert.equal(verify.status, "ok")
