@@ -3,6 +3,12 @@ import { DocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
 
 export type AuthoredContent = { format: "markdown"; source: string } | { format: "blocks"; content: ContentTree }
+export function isAuthoredContent(value: unknown): value is AuthoredContent {
+  if (!value || typeof value !== "object" || !("format" in value)) return false
+  return value.format === "markdown" ? "source" in value && typeof value.source === "string"
+    : value.format === "blocks" && "content" in value && isContentTree(value.content)
+}
+
 export interface ContentRevision { id: string; revision: string; value: AuthoredContent }
 export interface ContentStore {
   read(id: string, revision?: string): Promise<ContentRevision | null>
@@ -68,6 +74,15 @@ export function createEditSession(base: ContentRevision, store: ContentStore) {
 
 export interface ContentRelease { revision: string; documents: Record<string, string> }
 
+type Awaitable<T> = T | Promise<T>
+/** Public read capabilities shared by the in-memory and file adapters. */
+export interface PublicationStore extends ContentStore {
+  release(): Awaitable<ContentRelease | null>
+  publish(expectedLive: string | null, selected: Readonly<Record<string, string>>): Awaitable<ContentRelease>
+  rollback(expectedLive: string, revision: string): Awaitable<ContentRelease>
+  readPublished(id: string, release?: string): Awaitable<ContentRevision | null>
+}
+
 /** In-memory revision history with atomic draft writes and one publication pointer. Select the public read set explicitly. */
 export function createMemoryContentStore(digest: (text: string) => string) {
   const drafts = new Map<string, string>()
@@ -84,7 +99,7 @@ export function createMemoryContentStore(digest: (text: string) => string) {
     async read(id, revision) { return lookup(id, revision ?? drafts.get(id)) },
     async commit(id, expected, value) {
       if ((drafts.get(id) ?? null) !== expected) return conflict(id)
-      if (value.format === "markdown" ? typeof value.source !== "string" : value.format !== "blocks" || !isContentTree(value.content))
+      if (!isAuthoredContent(value))
         return invalid("Invalid authored content.")
       const revision = digest(canonicalJson(value))
       let versions = history.get(id)

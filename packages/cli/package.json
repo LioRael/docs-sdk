@@ -29,6 +29,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./store": {
+      "types": "./dist/content-store.d.ts",
+      "default": "./dist/content-store.js"
     }
   },
   "dependencies": {

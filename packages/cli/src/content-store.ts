@@ -1,0 +1,111 @@
+import { createHash, randomUUID } from "node:crypto"
+import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { dirname, join } from "node:path"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { isAuthoredContent, type AuthoredContent, type ContentRelease, type ContentRevision, type ContentStore } from "@docs-sdk-dev/core/edit"
+
+const hash = (text: string) => createHash("sha256").update(text).digest("hex")
+const isHash = (value: string) => /^[0-9a-f]{64}$/.test(value)
+const missing = (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT"
+
+async function optional(path: string) {
+  try { return await readFile(path, "utf8") } catch (error) { if (missing(error)) return null; throw error }
+}
+
+async function replace(path: string, bytes: string) {
+  await mkdir(dirname(path), { recursive: true })
+  const temp = path + "." + randomUUID()
+  try {
+    await writeFile(temp, bytes, { flag: "wx" })
+    await rename(temp, path)
+  } finally { await rm(temp, { force: true }) }
+}
+
+/** A trusted application-owned directory. Writers cooperate via an exclusive lock; readers see atomic pointer updates. */
+export function createFileContentStore(directory: string) {
+  const live = join(directory, "published")
+  const releasePath = (revision: string) => join(directory, "releases", revision)
+  const draftPath = (id: string) => join(directory, "drafts", hash(id))
+  const versionPath = (id: string, revision: string) => join(directory, "history", hash(id), revision)
+  const conflict = (id: string): never => { throw new DocsError("DOCS_REVISION_CONFLICT", `Revision changed for ${id}.`) }
+  const corrupt = (id: string): never => { throw new DocsError("DOCS_STORE_INTEGRITY", `Invalid stored revision for ${id}.`) }
+
+  async function locked<T>(operation: () => Promise<T>) {
+    await mkdir(directory, { recursive: true })
+    const path = join(directory, "writer.lock")
+    const lock = await open(path, "wx").catch(error => {
+      if (error.code === "EEXIST") throw new DocsError("DOCS_WRITE_CONFLICT", "A writer holds the content store lock.")
+      throw error
+    })
+    try { return await operation() } finally {
+      try { await lock.close() } finally { await rm(path) }
+    }
+  }
+  async function read(id: string, pinned?: string): Promise<ContentRevision | null> {
+    const revision = pinned ?? await optional(draftPath(id))
+    if (revision === null) return null
+    if (!isHash(revision)) return corrupt(id)
+    const bytes = await optional(versionPath(id, revision))
+    if (bytes === null) return pinned === undefined ? corrupt(id) : null
+    if (hash(bytes) !== revision) return corrupt(id)
+    const value: unknown = JSON.parse(bytes)
+    if (!isAuthoredContent(value)) return corrupt(id)
+    return { id, revision, value }
+  }
+  const store: ContentStore = {
+    read,
+    async commit(id, expected, value) {
+      if (!isAuthoredContent(value)) throw new DocsError("DOCS_EDIT_INVALID", "Invalid authored content.")
+      const bytes = canonicalJson(value)
+      const revision = hash(bytes)
+      return locked(async () => {
+        if (await optional(draftPath(id)) !== expected) return conflict(id)
+        await replace(versionPath(id, revision), bytes)
+        await replace(draftPath(id), revision)
+        return { id, revision, value: JSON.parse(bytes) as AuthoredContent }
+      })
+    },
+  }
+  async function release(pinned?: string): Promise<ContentRelease | null> {
+    const revision = pinned ?? await optional(live)
+    if (revision === null) return null
+    if (!isHash(revision)) return corrupt("publication")
+    const bytes = await optional(releasePath(revision))
+    if (bytes === null) return pinned === undefined ? corrupt("publication") : null
+    if (hash(bytes) !== revision) return corrupt("publication")
+    const documents = JSON.parse(bytes) as Record<string, string>
+    return { revision, documents }
+  }
+  return {
+    ...store, release,
+    async publish(expectedLive: string | null, selected: Readonly<Record<string, string>>) {
+      const bytes = canonicalJson(selected)
+      const documents = JSON.parse(bytes) as Record<string, string>
+      return locked(async () => {
+        if (await optional(live) !== expectedLive) return conflict("publication")
+        for (const [id, revision] of Object.entries(documents)) {
+          if ((await read(id))?.revision !== revision) return conflict(id)
+        }
+        const revision = hash(bytes)
+        await replace(releasePath(revision), bytes)
+        await replace(live, revision)
+        return { revision, documents }
+      })
+    },
+    rollback(expectedLive: string, revision: string) {
+      return locked(async () => {
+        if (await optional(live) !== expectedLive) return conflict("publication")
+        const previous = await release(revision)
+        if (!previous) throw new DocsError("DOCS_RELEASE_MISSING", `Unknown release ${revision}.`)
+        for (const [id, pinned] of Object.entries(previous.documents)) if (!await read(id, pinned)) return corrupt(id)
+        await replace(live, revision)
+        return previous
+      })
+    },
+    async readPublished(id: string, pinned?: string) {
+      const selected = await release(pinned)
+      if (!selected || !Object.hasOwn(selected.documents, id)) return null
+      return await read(id, selected.documents[id]) ?? corrupt(id)
+    },
+  }
+}
