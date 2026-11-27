@@ -69,3 +69,49 @@ test("two fresh CLI processes can publish different titles from one source snaps
   assert.notEqual(second.inventory, first.inventory)
   assert.deepEqual(await run("Winter Almanac"), first)
 })
+
+test("semantic impact re-evaluates provider facts, assets and site settings when captured files are unchanged", async t => {
+  const scratch = resolve(".docs-sdk")
+  await mkdir(scratch, { recursive: true })
+  const root = await mkdtemp(resolve(scratch, "live-impact-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
+  await writeFile(resolve(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const site = { title: process.env.SITE_TITLE }
+    export const providers = [{ id: "feed", revision: "1", collect() {
+      const value = process.env.FEED_STATE
+      if (value === "unavailable") throw new Error("Feed unavailable")
+      return { entities: [{ id: "schema:feed", type: "schema", data: value, provenance: [] }],
+        assets: [{ path: "feed.txt", bytes: new TextEncoder().encode(value) }] }
+    } }]
+  `)
+  async function run(command: string[], title: string, fact: string) {
+    const { stdout } = await execFileAsync(process.execPath, [resolve("packages/cli/dist/cli.js"), ...command, "--root", root],
+      { env: { ...process.env, SITE_TITLE: title, FEED_STATE: fact } })
+    return JSON.parse(stdout)
+  }
+  await run(["build"], "Atlas", "old")
+  assert.equal((await run(["impact"], "Atlas", "old")).recommendation, "none")
+  const facts = await run(["impact"], "Atlas", "new")
+  assert.deepEqual(facts.changes, [])
+  assert.equal(facts.recommendation, "rebuild-affected")
+  assert.ok(facts.entities.schema.some((item: { change: string }) => item.change === "modified"))
+  assert.deepEqual(facts.providerAssets, ["feed.txt"])
+  const site = await run(["impact"], "New atlas", "old")
+  assert.deepEqual(site.changes, [])
+  assert.equal(site.presentationChanged, true)
+  assert.equal(site.recommendation, "rebuild-all")
+  assert.equal((await run(["impact", "--files"], "New atlas", "new")).recommendation, "none")
+  const unavailable = await run(["impact"], "Atlas", "unavailable")
+  assert.deepEqual([unavailable.mode, unavailable.coverage, unavailable.recommendation], ["files", "conservative", "rebuild-all"])
+  const path = resolve(root, "dist/site/manifest.json")
+  const legacy = JSON.parse(await readFile(path, "utf8"))
+  delete legacy.snapshot.presentationRevision
+  await writeFile(path, JSON.stringify(legacy))
+  const older = await run(["impact"], "Atlas", "old")
+  assert.equal(older.coverage, "conservative")
+  assert.equal(older.recommendation, "rebuild-all")
+  assert.ok(older.unchecked.includes("site configuration in the older baseline"))
+})

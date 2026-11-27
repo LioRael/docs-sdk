@@ -4,7 +4,7 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, ContentProvider, ProviderReceipt, RelationContribution, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
@@ -123,6 +123,12 @@ type ProjectDefinition = {
   dimensions?: readonly string[];
   /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
   editions?: EditionPolicy;
+}
+
+/** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
+export function presentationRevision(site: ProjectDefinition["site"], redirects: readonly Redirect[], dimensions: ProjectDefinition["dimensions"],
+  editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>) {
+  return digest(canonicalJson({ site, redirects, dimensions, editions, folderTitles }))
 }
 
 /** Check the `dimensions` export: distinct lowercase names. */
