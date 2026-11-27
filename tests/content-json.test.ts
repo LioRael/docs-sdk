@@ -34,3 +34,20 @@ test("nested JSON edits retain adjacent bytes, including escaped keys, numeric n
     assert.throws(() => replaceContentJsonBlock(source, { ...edit, path }), { code: "DOCS_EDIT_INVALID" })
   assert.throws(() => replaceContentJsonBlock(source, { ...edit, path: ["blockId"], expected: '"card"' }), { code: "DOCS_EDIT_INVALID" })
 })
+
+test("native content reports the version or offending block at its own source line", () => {
+  const file = "content/sources/help.json"
+  const doc = (value: unknown) => JSON.stringify(value, null, 2)
+  const check = (source: string, line: string, message: RegExp) => {
+    const index = source.lastIndexOf(line)
+    assert.notEqual(index, -1)
+    assert.throws(() => parseContentJson(source, file), {
+      code: "DOCS_CONTENT_JSON", message, location: { source: file, line: source.slice(0, index).split("\n").length },
+    })
+  }
+  check(doc({ schemaVersion: 3, blocks: [] }), "3", /schemaVersion 3/)
+  const good = { type: "markdown", value: "First", blockId: "first" }
+  check(doc({ schemaVersion: 1, blocks: [good, { type: "unsupported" }] }), "{\n      \"type\": \"unsupported", /blocks\[1\]/)
+  check(doc({ schemaVersion: 1, blocks: [good, good] }), '"first"', /Duplicate block ID "first"/)
+  check(doc({ schemaVersion: 1, blocks: [good], parameters: { greeting: 42 } }), '"parameters"', /parameters/)
+})

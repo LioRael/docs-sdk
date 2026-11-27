@@ -28,7 +28,26 @@ function decode(source: string, file?: string) {
   let content: unknown
   try { content = JSON.parse(source) } catch { return invalid("Expected strict JSON.", 0) }
   const blocks = findNodeAtLocation(root, ["blocks"])
-  if (!isContentTree(content) || blocks?.type !== "array") return invalid("Expected a version 1 content tree with valid blocks.", blocks?.offset ?? root.offset)
+  if (!isContentTree(content) || blocks?.type !== "array") {
+    const version = findNodeAtLocation(root, ["schemaVersion"])
+    if (!version) return invalid("Missing content schemaVersion.", root.offset)
+    if (version.type !== "number" || version.value !== 1)
+      return invalid("Unsupported content schemaVersion " + (version.type === "number" ? version.value : version.type) + "; expected 1.", version.offset)
+    if (blocks?.type !== "array") return invalid("Expected an array of content blocks.", blocks?.offset ?? root.offset)
+    // Inspect individual nodes only on a failed decode. The canonical schema still decides what is valid.
+    const tree = content as { blocks: unknown[] }
+    const ids = new Set<string>()
+    for (const [index, node] of (blocks.children ?? []).entries()) {
+      const single = { schemaVersion: 1, blocks: [tree.blocks[index]] }
+      if (!isContentTree(single)) return invalid(`Invalid content block at blocks[${index}].`, node.offset)
+      const id = single.blocks[0]!.blockId
+      if (id !== undefined) {
+        if (ids.has(id)) return invalid(`Duplicate block ID ${JSON.stringify(id)}.`, findNodeAtLocation(node, ["blockId"])!.offset)
+        ids.add(id)
+      }
+    }
+    return invalid("Invalid content parameters.", findNodeAtLocation(root, ["parameters"])?.offset ?? root.offset)
+  }
   const ranges = (blocks.children ?? []).map(node => ({ start: node.offset, end: node.offset + node.length }))
   return { parsed: { source, content, ranges }, blocks }
 }
