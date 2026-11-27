@@ -10,8 +10,15 @@ export type LiteralBlock =
   | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "markdown"; value: string }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
-export type ContentBlock = LiteralBlock | { type: "include"; target: string; factRevision?: string }
+export interface FragmentInclude {
+  type: "include"
+  target: string
+  factRevision?: string
+  overrides?: Record<string, InstanceBlock[]>
+}
+export type InstanceBlock = LiteralBlock | FragmentInclude
   | { type: "custom"; name: string; attrs: JsonValue }
+export type ContentBlock = InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[] }
 export interface DocumentView { id: string; document: string; context: Context }
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
@@ -40,11 +47,17 @@ function json(value: unknown): boolean {
 /** Validate data decoded from JSON before using it as document or fragment content. */
 export function isContentTree(value: unknown): value is ContentTree {
   if (!record(value) || value.schemaVersion !== 1 || !Array.isArray(value.blocks)) return false
-  return value.blocks.every((block: unknown) => {
+  return validBlocks(value.blocks, true)
+}
+
+function validBlocks(value: unknown, allowSlots: boolean): boolean {
+  return Array.isArray(value) && value.every((block: unknown) => {
     if (!record(block)) return false
     switch (block.type) {
       case "include": return typeof block.target === "string" && block.target.startsWith("fragment:")
         && (block.factRevision === undefined || typeof block.factRevision === "string")
+        && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
+      case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
       case "custom": return typeof block.name === "string" && json(block.attrs)
       case "markdown": return typeof block.value === "string"
       case "heading":
@@ -66,6 +79,18 @@ export interface ViewDependency {
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
 export function composeView(view: DocumentView, reader: Reader, extensions: ReadonlyMap<string, BlockProjection> = new Map()) {
+  return { view, ...materialize(view, { type: "include", target: view.document }, reader, extensions) }
+}
+
+/** Copy the resolved instance into locally owned literal blocks, retaining a receipt for the original reads. */
+export function detachFragment(instance: FragmentInclude, context: Context, reader: Reader,
+  extensions: ReadonlyMap<string, BlockProjection> = new Map()) {
+  const resolved = materialize({ id: instance.target, context }, instance, reader, extensions)
+  return { content: structuredClone(resolved.content), sources: structuredClone(resolved.dependencies) }
+}
+
+function materialize(view: Pick<DocumentView, "id" | "context">, root: FragmentInclude, reader: Reader,
+  extensions: ReadonlyMap<string, BlockProjection>) {
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
   const path = new Set<string>()
@@ -76,24 +101,36 @@ export function composeView(view: DocumentView, reader: Reader, extensions: Read
     dependencies.set(entity, { entity, variant: fact.variantId, revision: fact.revision, provenanceRevision: fact.provenanceRevision, provenance: fact.provenance })
     return fact
   }
-  function include(id: string, pin?: string) {
+  function include({ target: id, factRevision: pin, overrides }: FragmentInclude) {
     const fact = read(id)
     if (pin !== undefined && fact.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", `Stale fact pin for ${fact.variantId}.`)
     if (path.has(id)) throw new DocsError("DOCS_CONTENT_CYCLE", [...path, id].join(" -> "))
     if (!isContentTree(fact.data)) throw new DocsError("DOCS_CONTENT_INVALID", `Invalid content tree in ${id}.`)
     path.add(id)
+    const declared = new Set<string>()
     for (const block of fact.data.blocks) {
-      if (block.type === "include") include(block.target, block.factRevision)
-      else if (block.type === "custom") {
-        const extension = extensions.get(block.name)
-        if (!extension) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${id}.`)
-        blocks.push(...extension.project(block.attrs, read))
-      } else blocks.push(block)
+      if (block.type === "slot") {
+        if (declared.has(block.name)) throw new DocsError("DOCS_CONTENT_SLOT", `Duplicate slot ${block.name} in ${id}.`)
+        declared.add(block.name)
+        const children = overrides && Object.hasOwn(overrides, block.name) ? overrides[block.name]! : block.fallback
+        for (const child of children) emit(child)
+      } else emit(block)
+    }
+    for (const name of Object.keys(overrides ?? {})) {
+      if (!declared.has(name)) throw new DocsError("DOCS_CONTENT_SLOT", `Unknown slot ${name} in ${id}.`)
     }
     path.delete(id)
   }
-  include(view.document)
-  return { view, content: { schemaVersion: 1 as const, blocks }, dependencies: [...dependencies.values()] }
+  function emit(block: InstanceBlock) {
+    if (block.type === "include") include(block)
+    else if (block.type === "custom") {
+      const extension = extensions.get(block.name)
+      if (!extension) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
+      blocks.push(...extension.project(block.attrs, read))
+    } else blocks.push(block)
+  }
+  include(root)
+  return { content: { schemaVersion: 1 as const, blocks }, dependencies: [...dependencies.values()] }
 }
 
 /** Re-resolve recorded reads to catch removed, changed, ambiguous and newly more-specific variants. */

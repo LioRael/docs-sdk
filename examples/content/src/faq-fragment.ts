@@ -1,0 +1,30 @@
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { pathToFileURL } from "node:url"
+import { buildSemanticIndex, createSemanticReader, readPage, type EntityInput } from "@docs-sdk-dev/core"
+import { composeView, detachFragment, parseContentMarkdown, projectContent, type ContentTree, type FragmentInclude } from "@docs-sdk-dev/core/content"
+
+/** Reuse an existing Fumadocs Markdown page in product help and freeze a copy for a release note. */
+export function faqFragment(source: string, markdown: string) {
+  const page = readPage("docs/faq.md", markdown, source)
+  const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+  const include: FragmentInclude = { type: "include", target: "fragment:faq",
+    overrides: { footer: parseContentMarkdown("Contact the support team for licensing questions.").content.blocks } }
+  const help: ContentTree = { schemaVersion: 1, blocks: [include] }
+  const entities: EntityInput[] = [{
+    id: include.target, type: "fragment", provenance: [{ source, revision: digest(markdown) }],
+    data: { schemaVersion: 1, blocks: [...parseContentMarkdown(page.text).content.blocks,
+      { type: "slot", name: "footer", fallback: [] }] } satisfies ContentTree,
+  }, { id: "article:product-help", type: "article", provenance: [], data: help }]
+  const { index, diagnostics } = buildSemanticIndex([], { entities, digest })
+  if (diagnostics.length) throw new Error(JSON.stringify(diagnostics))
+  const reader = createSemanticReader(index)
+  const live = composeView({ id: "help", document: "article:product-help", context: {} }, reader)
+  const release = detachFragment(include, {}, reader)
+  return { help: projectContent(live.content).markdown, release }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const source = process.argv[2] ?? "tests/fixtures/fumadocs/content/docs/faq.md"
+  console.log(JSON.stringify(faqFragment(source, await readFile(source, "utf8")), null, 2))
+}
