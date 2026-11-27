@@ -355,5 +355,6 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
       files: Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision])) }) + "\n")
     await rename(temporary, state)
   })
-  return { buildRevision: revision, documents: documents.length, directory: "dist/site", webCache }
+  // Assigned inside the callback, so TypeScript would narrow it to its initial value.
+  return { buildRevision: revision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
 }

@@ -5,11 +5,10 @@ Requires Node 22.12+ and Bun. This workspace includes the SDK source and a locke
 ```sh
 bun install --frozen-lockfile
 bun run check
-bun run build
 bun run dev
 ```
 
-The published revision is at `dist/site`. It contains the HTML site, Markdown artifacts, and `manifest.json`.
+`bun run dev` builds the site, serves it at http://localhost:4173/, rebuilds on every save and reloads open pages; a build error appears on the page with its file and line. `bun run build` publishes once. The published revision is at `dist/site`. It contains the HTML site, Markdown artifacts, and `manifest.json`.
 
 ## Add a guide
 

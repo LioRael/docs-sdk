@@ -1,0 +1,95 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { serveDev, type DevMessage } from "../packages/cli/src/dev.ts"
+
+/** Collect the dev server's events from its event stream. */
+async function listen(url: string) {
+  const messages: DevMessage[] = []
+  const controller = new AbortController()
+  const response = await fetch(new URL("/__docs/events", url), { signal: controller.signal })
+  const reader = response.body!.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ""
+  void (async () => {
+    try {
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) return
+        buffer += decoder.decode(value, { stream: true })
+        for (let end = buffer.indexOf("\n\n"); end !== -1; end = buffer.indexOf("\n\n")) {
+          const chunk = buffer.slice(0, end)
+          buffer = buffer.slice(end + 2)
+          if (chunk.startsWith("data: ")) messages.push(JSON.parse(chunk.slice(6)) as DevMessage)
+        }
+      }
+    } catch { /* closed */ }
+  })()
+  return { messages, close: () => controller.abort() }
+}
+
+test("docs dev serves the site, rebuilds on save, reports a failed build with its line, and reloads helpers", async () => {
+  const checkout = process.cwd()
+  await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(checkout, ".docs-sdk/dev-"))
+  const lines: string[] = []
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  let events: Awaited<ReturnType<typeof listen>> | undefined
+  try {
+    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
+    server = await serveDev(root, { port: 0, log: line => lines.push(line) })
+    assert.match(lines[0]!, /^Built \d+ pages in \d+ ms/)
+    const page = async (path: string) => fetch(new URL(path, server!.url), { redirect: "manual" })
+
+    const overview = await page("/guide/overview/")
+    assert.equal(overview.status, 200)
+    assert.match(await overview.text(), /new EventSource\("\/__docs\/events"\)/, "pages get the reload script")
+    assert.equal((await page("/guide/overview")).status, 308)
+    assert.equal((await page("/nowhere/")).status, 404)
+    assert.equal((await page("/../package.json")).status, 404, "nothing outside the site is served")
+    assert.equal((await page("/manifest.json")).headers.get("content-type"), "application/json; charset=utf-8")
+
+    events = await listen(server.url)
+    const file = resolve(root, "content/pages/guide/overview.md")
+    const original = await readFile(file, "utf8")
+    let next = server.next()
+    await writeFile(file, `${original}\nLive edit.\n`)
+    assert.equal((await next).type, "built")
+    await server.settled()
+    assert.equal(events.messages.at(-1)?.type, "built", "open pages are told to reload")
+    assert.match(await (await page("/guide/overview/")).text(), /Live edit\./, "the saved change is served")
+
+    // A broken link fails the build: the last good site stays up, and the error names the file and line.
+    next = server.next()
+    await writeFile(file, `${original}\nSee [nowhere](/guide/nowhere/).\n`)
+    await next
+    await server.settled()
+    const failed = events.messages.at(-1)!
+    assert.deepEqual(failed.type === "failed" && [failed.code, failed.source, failed.line],
+      ["DOCS_REFERENCE_UNKNOWN", "content/pages/guide/overview.md", original.split("\n").length + 1])
+    assert.match(await (await page("/guide/overview/")).text(), /Live edit\./, "the last good build is still served")
+    const late = await listen(server.url)
+    for (let attempt = 0; attempt < 50 && !late.messages.length; attempt++) await new Promise(done => setTimeout(done, 20))
+    assert.equal(late.messages[0]?.type, "failed", "a page opened after the failure sees it at once")
+    late.close()
+
+    next = server.next()
+    await writeFile(file, original)
+    assert.equal((await next).type, "built")
+
+    // An edited helper of content/project.ts takes effect without restarting.
+    const helper = (await readFile(resolve(root, "content/cli-reference.ts"), "utf8")).replace("Every command runs one operation", "Each command runs one operation")
+    next = server.next()
+    await writeFile(resolve(root, "content/cli-reference.ts"), helper)
+    assert.equal((await next).type, "built")
+    await server.settled()
+    assert.match(await (await page("/cli/commands/")).text(), /Each command runs one operation/)
+    assert.ok(lines.every(line => !line.includes("undefined")))
+  } finally {
+    events?.close()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

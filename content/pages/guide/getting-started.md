@@ -10,9 +10,10 @@ Docs SDK compiles shared document structure into a Solid website, Markdown and a
 
 ```sh
 bun install --frozen-lockfile
-bun run build
 bun run dev
 ```
+
+`bun run dev` builds the site and serves it at http://localhost:4173/. Save a page and open pages reload with the change; if the build fails, the error and the line it points at appear on the page until you save a fix.
 
 Read the [release notes](/releases/0.0.1/) or open a component reference in the sidebar.
 

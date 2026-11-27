@@ -104,13 +104,25 @@ export function projectDimensions(dimensions: unknown) {
       { source: "content/project.ts", field: "dimensions" })
   return dimensions as string[]
 }
-let loader: NamespacedUnregister | undefined
+/**
+ * One module namespace per project revision. Within a namespace, files the project definition imports stay cached
+ * under their URLs, so a long-running host (docs dev, docs mcp) would keep running an edited helper's old code. A few
+ * recent namespaces stay registered so a load still in flight keeps its loader.
+ */
+const loaders = new Map<string, NamespacedUnregister>()
 export async function loadProject(root: string, snapshot: Snapshot): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
   if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
-  loader ??= register({ namespace: "docs-sdk" })
-  return loader.import(pathToFileURL(resolve(root, entry)).href + "?revision=" + snapshot.revision, import.meta.url)
+  let loader = loaders.get(snapshot.revision)
+  if (!loader) {
+    loaders.set(snapshot.revision, loader = register({ namespace: `docs-sdk-${snapshot.revision.slice(0, 16)}` }))
+    for (const [revision, old] of [...loaders].slice(0, -4)) {
+      loaders.delete(revision)
+      old.unregister()
+    }
+  }
+  return loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
 }
 
 export function project(snapshot: Snapshot, definition: ProjectDefinition,

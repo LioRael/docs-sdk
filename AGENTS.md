@@ -21,7 +21,7 @@ bun install --frozen-lockfile
 bun run check                  # tsc -b packages, then tsc --noEmit
 bun run test                   # node:test unit tests (tests/*.test.ts)
 bun run build                  # build dist/site (HTML, Markdown, manifest, semantic index, example assets)
-bun run dev                    # vite preview of dist/site
+bun run dev                    # docs dev: build, serve on :4173, rebuild on save, reload pages
 bunx playwright install chromium
 bun run test:browser           # Playwright (tests/*.spec.ts), needs a prior build
 bun run test:pack              # pack and install the npm tarballs in scratch projects

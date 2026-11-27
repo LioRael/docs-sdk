@@ -14,7 +14,7 @@
     "build:packages": "tsc -b tsconfig.packages.json",
     "docs": "tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js",
     "build": "bun --silent run docs build",
-    "dev": "vite preview --outDir dist/site",
+    "dev": "bun run docs dev",
     "check": "tsc -b tsconfig.packages.json && tsc --noEmit",
     "test": "tsc -b tsconfig.packages.json && node --import tsx --test tests/*.test.ts",
     "guide": "tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js guide > packages/cli/llms.txt",
