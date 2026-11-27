@@ -3,6 +3,7 @@ import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
 import { createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
+import { snapshotSelection } from "./snapshot-inputs.js"
 import { buildSite } from "./operations.js"
 
 /**
@@ -70,9 +71,15 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   let queued = false
   const projections = createProjectionCache()
   const providers: ProviderCache = new Map()
+  let selection: Awaited<ReturnType<typeof snapshotSelection>>
+  const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
+  let closed = false
+  const watches = (path: string) => !ignored(path) && (!selection || selection.includes(path.split(sep).join("/")))
   async function build() {
     const start = performance.now()
     try {
+      selection = await snapshotSelection(root)
+      if (watchers.size && !closed) refreshWatchers()
       const before = projections.stats()
       const result = await buildSite(root, projections, providers)
       const after = projections.stats()
@@ -108,8 +115,6 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   let timer: NodeJS.Timeout | undefined
   // Native recursive watching on Linux can race the publisher deleting private staging folders.
   // Subscribe to each source directory individually, pruning generated output before entering it.
-  const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
-  let closed = false
   function refreshWatchers() {
     const seen = new Set<string>()
     function visit(directory: string) {
@@ -120,15 +125,15 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       if (watchers.get(directory)?.inode !== stat.ino) {
         watchers.get(directory)?.watcher.close()
         const watcher = watch(path, (_kind, name) => {
-          if (closed || (name && ignored(join(directory, name.toString())))) return
+          if (closed || (name && !watches(join(directory, name.toString())))) return
           clearTimeout(timer)
-          timer = setTimeout(() => { refreshWatchers(); schedule() }, 80)
+          timer = setTimeout(schedule, 80)
         })
         watchers.set(directory, { watcher, inode: stat.ino })
       }
       for (const entry of readdirSync(path, { withFileTypes: true })) {
         const child = join(directory, entry.name)
-        if (entry.isDirectory() && !ignored(child)) visit(child)
+        if (entry.isDirectory() && watches(child)) visit(child)
       }
     }
     try { visit("") } catch (error) {
