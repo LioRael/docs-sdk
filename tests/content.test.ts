@@ -422,3 +422,18 @@ test("nested quotes keep typed blocks and preserve a whole unsupported quotation
   assert.deepEqual(parseContentMarkdown(raw).content.blocks, [{ type: "markdown", value: raw }])
   assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ type: "blockquote", blocks: [{ type: "include", target: "fragment:a" }] }] }))
 })
+
+test("document projection preserves sibling lists across fragment composition and opaque source", () => {
+  const source = "- first\n\n* second\n\n<div data-note='original'>Raw</div>\n\n1. third\n\n2) fourth"
+  const parsed = parseContentMarkdown(source)
+  const output = projectContent(parsed.content)
+  assert.deepEqual(parseContentMarkdown(output.markdown).content, parsed.content)
+  assert.match(output.markdown, /<div data-note='original'>Raw<\/div>/)
+  assert.equal(output.html.match(/<ul>/g)?.length, 2)
+  assert.equal(output.html.match(/<ol\b/g)?.length, 2)
+  const facts = reader(fragment("fragment:a", [
+    { type: "include", target: "fragment:b" }, { type: "include", target: "fragment:c" },
+  ]), fragment("fragment:b", [parsed.content.blocks[0]]), fragment("fragment:c", [parsed.content.blocks[1]]))
+  const composed = projectContent(composeView(view, facts).content)
+  assert.equal(parseContentMarkdown(composed.markdown).content.blocks.length, 2)
+})

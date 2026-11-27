@@ -1,4 +1,4 @@
-import { compileMarkdown, parseContentMarkdown, stringifyContentBlock } from "./markdown.js"
+import { compileMarkdown, parseContentMarkdown, stringifyContentBlocks } from "./markdown.js"
 import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
 import type { createSemanticReader } from "./reader.js"
 import type { Context, EntityVariant } from "./semantic.js"
@@ -117,7 +117,7 @@ export function affectedViews(previous: readonly ReturnType<typeof composeView>[
 
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
 export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] }) {
-  const markdown = content.blocks.map(stringifyContentBlock).join("\n\n")
+  const markdown = stringifyContentBlocks(content.blocks)
   const result = compileMarkdown(markdown, "content.md")
   return { ...result, losses: [...result.losses, ...content.losses ?? []] }
 }
