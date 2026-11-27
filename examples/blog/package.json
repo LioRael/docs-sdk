@@ -1,0 +1,9 @@
+{
+  "name": "docs-sdk-blog-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@docs-sdk-dev/core": "workspace:*",
+    "@portabletext/markdown": "2.9.7"
+  }
+}

@@ -46,6 +46,28 @@ test("Markdown and native articles share a published browser archive and RSS fee
       expect((await titles())[0]).toBe("Winter planting")
       await page.goto(origin + "/notebook/posts/winter/")
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winter planting")
+      const cms = join(root, "posts/sowing-notes.portable.json")
+      const exported = JSON.parse(await readFile(cms, "utf8"))
+      exported.draft = false
+      exported.published = "2026-11-02"
+      await writeFile(cms, JSON.stringify(exported))
+      live = await blogSite(canonical, files)
+      await page.goto(origin + "/notebook/posts/sowing-notes/")
+      await expect(page.locator("strong")).toHaveText("Keep the vents open")
+      await expect(page.getByRole("link", { name: "seed ledger" })).toHaveAttribute("href", "https://garden.example/ledger")
+      expect((await titles())[0]).toBe("Sowing under glass")
+      const draftId = { ...exported, _id: "drafts.sowing-notes", title: "Private revision" }
+      await writeFile(join(root, "posts/private.portable.json"), JSON.stringify(draftId))
+      live = await blogSite(canonical, files)
+      expect(await titles()).not.toContain("Private revision")
+      expect((await page.request.get(origin + "/notebook/posts/drafts.sowing-notes/")).status()).toBe(404)
+      exported.body[0].children[0].marks = ["botanist-comment"]
+      const original = JSON.stringify(exported)
+      await writeFile(cms, original)
+      await expect(blogSite(canonical, files)).rejects.toMatchObject({ code: "BLOG_PORTABLE_TEXT",
+        location: { source: "posts/sowing-notes.portable.json", field: expect.stringContaining("instructions") } })
+      expect(await readFile(cms, "utf8")).toBe(original)
+      expect((await titles())[0]).toBe("Sowing under glass")
     } finally { await new Promise<void>(done => server.close(() => done())) }
   } finally { await rm(root, { recursive: true, force: true }) }
 })

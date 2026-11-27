@@ -7,3 +7,7 @@ Posts are Markdown with frontmatter or native JSON with a `post` metadata object
 The host selects published records once and serves that snapshot. To publish a draft, remove its draft flag, assign its publication date and rebuild the host snapshot. Run `bunx playwright test tests/blog-site.spec.ts` to check the publication transition in a browser. The host accepts an explicit canonical base URL for deploying under a subdirectory.
 
 The native Seedlings article includes a structured blockquote. Its paragraph is selectable in the rendered article and stays quoted in the content projection.
+
+A post ending in `.portable.json` is a CMS export with an `_id`, the blog's metadata and a Portable Text `body`. The host uses the original document ID in article routes and hashes the original bytes for provenance. It accepts text blocks with spans, decorators and annotations. The Portable Text serializer handles adjacent marks and link definitions before Core projects the resulting content. A lossy mark or style stops the build with the source file and Portable Text path. Keep custom media in the CMS until the host has a matching renderer. Records with draft IDs stay unpublished.
+
+The sample in `posts/sowing-notes.portable.json` can be published by assigning a publication date and clearing its draft flag. See the [Portable Text Markdown serializer](https://github.com/portabletext/markdown) for the conversion contract.
