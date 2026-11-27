@@ -92,7 +92,7 @@ The same contract applies to `Sidebar` and `Outline`. For CSS-only changes, targ
 
 ## Limit project snapshot discovery
 
-In a larger repository, add `docs.inputs.json` to keep unrelated work out of the documentation revision.
+In a larger repository, add `docs.inputs.json` to keep unrelated work out of the documentation revision. The development server watches the same selection. Editing the configuration adds and removes directory subscriptions while the server is running.
 
 ```json
 { "schemaVersion": 1, "include": ["shared/site.ts", "specs"] }
