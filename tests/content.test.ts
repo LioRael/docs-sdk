@@ -306,3 +306,18 @@ test("custom block migrations run on copies and can be committed against a stabl
   assert.deepEqual(saved.value, { format: "blocks", content: { schemaVersion: 1, blocks: [upgraded] } })
   assert.deepEqual((await db.read("page", start.revision))?.value, start.value)
 })
+
+test("portable code retains its text, fence metadata and the original source range", () => {
+  const source = '~~~~ts title="example.ts"\n  <tag>\n```\n\n~~~~'
+  const parsed = parseContentMarkdown(source)
+  const block = { type: "codeBlock" as const, value: "  <tag>\n```\n", language: "ts", meta: 'title="example.ts"' }
+  assert.deepEqual(parsed.content.blocks, [block])
+  assert.deepEqual(parsed.ranges, [{ start: 0, end: source.length }])
+  for (const candidate of [block, { type: "codeBlock" as const, value: "" }, { type: "codeBlock" as const, value: "\n  a  \n\n" }]) {
+    const content = { schemaVersion: 1 as const, blocks: [candidate] }
+    assert.ok(isContentTree(content))
+    assert.deepEqual(parseContentMarkdown(projectContent(content).markdown).content, content)
+  }
+  for (const attrs of [{ language: "a b" }, { language: "ts", meta: "a\nb" }, { meta: "orphan" }])
+    assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ type: "codeBlock", value: "", ...attrs }] }))
+})

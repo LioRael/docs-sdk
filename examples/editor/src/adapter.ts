@@ -16,6 +16,15 @@ const schema = new Schema({
     paragraph: { group: "block", content: "inline*", attrs: addressAttrs, toDOM: node => ["p", domAddress(node), 0], parseDOM: [{ tag: "p" }] },
     heading: { group: "block", content: "inline*", attrs: { ...addressAttrs, depth: { default: 2 } },
       toDOM: node => ["h" + node.attrs.depth, domAddress(node), 0], parseDOM: [1, 2, 3, 4, 5, 6].map(depth => ({ tag: "h" + depth, attrs: { depth } })) },
+    codeBlock: { group: "block", content: "text*", marks: "", code: true, defining: true,
+      attrs: { ...addressAttrs, language: { default: null }, meta: { default: null } },
+      toDOM: node => ["pre", { ...domAddress(node), "data-language": node.attrs.language, "data-meta": node.attrs.meta }, ["code", 0]],
+      parseDOM: [{ tag: "pre", preserveWhitespace: "full", getAttrs: el => {
+        const language = el.getAttribute("data-language")
+        const meta = el.getAttribute("data-meta")
+        const block = { type: "codeBlock", value: "", ...(language && { language }), ...(meta && { meta }) }
+        return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { language, meta } : {}
+      } }] },
     embedded: { group: "block", atom: true, selectable: true, attrs: { ...addressAttrs, block: {} },
       parseDOM: [{ tag: "div[data-docs-block]", getAttrs(element) {
         try {
@@ -43,6 +52,7 @@ const schema = new Schema({
 })
 
 function toEditor(block: ContentBlock) {
+  if (block.type === "codeBlock") return schema.node("codeBlock", block, block.value ? schema.text(block.value) : undefined)
   if (block.type !== "paragraph" && block.type !== "heading") {
     const { blockId, ...data } = block
     return schema.node("embedded", { block: data, blockId })
@@ -78,6 +88,10 @@ function contentInlines(parent: EditorNode): Inline[] {
 function fromEditor(node: EditorNode): ContentBlock {
   const address = node.attrs.blockId ? { blockId: node.attrs.blockId as string } : {}
   if (node.type.name === "embedded") return { ...node.attrs.block, ...address }
+  if (node.type.name === "codeBlock") {
+    const { language, meta } = node.attrs
+    return { ...address, type: "codeBlock", value: node.textContent, ...(language && { language }), ...(meta && { meta }) }
+  }
   const children = contentInlines(node)
   return node.type.name === "heading" ? { ...address, type: "heading", depth: node.attrs.depth, children } : { ...address, type: "paragraph", children }
 }

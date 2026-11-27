@@ -9,6 +9,7 @@ import rehypeStringify from "rehype-stringify"
 import { DocsError } from "./model.js"
 
 const parser = markdownParser().use(remarkStringify)
+const codePrinter = markdownParser().use(remarkStringify, { fences: true })
 const listPrinter = markdownParser().use(remarkStringify, { bullet: "-" })
 const mdx = markdownParser().use(remarkMdx)
 /** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
@@ -497,6 +498,8 @@ export function parseContentMarkdown(source: string) {
       const children = portableInlines(node.children)
       if (children) return node.type === "heading" ? { type: "heading", depth: node.depth, children } : { type: "paragraph", children }
     }
+    if (node.type === "code" && (!node.lang || /^\S+$/u.test(node.lang)) && (!node.meta || !/[\r\n]/.test(node.meta)))
+      return { type: "codeBlock", value: node.value, ...(node.lang && { language: node.lang }), ...(node.meta && { meta: node.meta }) }
     if (node.type === "list") {
       const list = portableList(node)
       if (list) return list
@@ -555,6 +558,9 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 
 export function stringifyContentBlock(block: LiteralBlock) {
   if (block.type === "markdown") return block.value
+  if (block.type === "codeBlock") return codePrinter.stringify({ type: "root", children: [{
+    type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null,
+  }] }).trimEnd()
   const toInline = (node: Inline): MarkdownInline => {
     if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
     if (node.type === "image") return { ...node }
