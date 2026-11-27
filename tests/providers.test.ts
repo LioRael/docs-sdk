@@ -153,3 +153,21 @@ test("cached providers see imported JSON changes even when they declare no sourc
     }
   }
 })
+
+test("an asynchronous cache completes its write before the next independent reader can reuse it", async () => {
+  const entries: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  let calls = 0
+  const provider = { id: "help", revision: "1", inputs: [], collect() { calls++; return { entities: [] } } }
+  const cache: import("@docs-sdk-dev/core").ProviderCacheStore = {
+    async get(id) { return entries.get(id) },
+    async set(id, entry) {
+      await new Promise<void>(done => setImmediate(done))
+      entries.set(id, entry)
+    },
+  }
+  const run = () => runProviders([provider], async () => { throw Error("Unexpected source read") }, digest, { cache, hostRevision: "1" })
+  await run()
+  assert.equal(entries.size, 1)
+  await run()
+  assert.equal(calls, 1)
+})

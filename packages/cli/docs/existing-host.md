@@ -69,3 +69,15 @@ await store.commitBatch([
 ```
 
 Every draft revision must match. If either write fails, both drafts keep their previous values. A successful result contains the saved revisions in input order. Publishing them is a separate choice. A host that only offers single-document commits can omit this capability. Adapter authors can run `verifyAtomicContentStore` from `@docs-sdk-dev/core/testing` against a disposable store.
+
+## Reuse a provider across process restarts
+
+Pass `{ cache, hostRevision }` as the fourth argument to `runProviders`. Supply a private cache per project. Set `hostRevision` to the deployment ID that covers the provider code, dependencies and configuration. Each provider opts in by declaring its complete `inputs` and implementation `revision`. The host must capture external data used by that provider as versioned inputs.
+
+A cache implements `get(providerId, key)` and `set(providerId, entry)`. Both may finish asynchronously. Return the stored entry with its original key and typed asset bytes, or `undefined` on a miss. Core checks the key before reusing the output. A normal JavaScript `Map` also satisfies this contract.
+
+The repository's SQLite help example runs both the OpenAPI provider and an independent relation provider. Run it twice with the same database and deployment ID to observe the second process reuse both outputs:
+
+```sh
+node --experimental-sqlite --import tsx examples/content/src/cached-help.ts examples/content /tmp/docs-sdk-help.sqlite local-release-1
+```

@@ -7,7 +7,7 @@ import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ProviderCache, ContentProvider, ProviderReceipt, RelationContribution, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ProviderCacheStore, ContentProvider, ProviderReceipt, RelationContribution, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
@@ -149,7 +149,7 @@ export function projectRedirects(documents: readonly Document[], declared: reado
 const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<string> }>()
 const collectionHostRevision = new WeakMap<ProjectDefinition, string>()
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCache): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore): Promise<ProjectDefinition> {
   const entry = "content/project.ts"
   const file = snapshot.files.get(entry)
   if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
