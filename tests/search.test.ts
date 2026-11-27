@@ -156,3 +156,24 @@ test("the reader can still match a whole CJK term in an older published index", 
   const engine = createSearch({ schemaVersion: 1, entries: [{ ...entry, terms: { 管理用戶權限: 1 }, length: 1 }] })
   assert.equal(engine.query("管理用戶權限").results[0]?.section, entry.section)
 })
+
+test("site records and agent ranking share one block-code policy while inline names remain searchable", async () => {
+  const { searchRecords } = await import("@docs-sdk-dev/core/reader")
+  const docs = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [{
+    id: "manual", title: "Manual", data: { props: "", body: [
+      "Call `inlineMethod`.", "", "> ~~~~ts", "> nestedExample()", "> ~~~~", "",
+      "    indentedExample()", "", "![Visitor legend](/internalAssetName.svg)", "",
+      "````text", "```", "literalExample()", "```", "````",
+    ].join("\n") },
+  }], { definitionRevision: "d" })
+  for (const policy of ["include", "exclude"] as const) {
+    const record = searchRecords(docs, policy)[0]!
+    const terms = buildSearchIndex(docs, policy).entries[0]!.terms
+    for (const word of ["nestedExample", "indentedExample", "literalExample"]) {
+      assert.equal(record.text.includes(word), policy === "include")
+      assert.equal(Object.hasOwn(terms, word.toLowerCase()), policy === "include")
+    }
+    assert.ok(record.text.includes("inlineMethod") && terms.inlinemethod)
+    assert.ok(record.text.includes("Visitor legend") && !record.text.includes("internalAssetName"))
+  }
+})

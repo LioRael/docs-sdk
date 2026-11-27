@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
-import { isProviderAssetPath, buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type EntityInput, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
@@ -137,7 +137,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
 }
 
 export interface OutputOptions { providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
-  site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
+  site?: { url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
@@ -221,6 +221,8 @@ export function siteTitle(site?: { title?: unknown }) {
  * checks them when it renders.
  */
 export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[]) {
+  if (site?.searchCode !== undefined && site.searchCode !== "include" && site.searchCode !== "exclude")
+    throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", { field: "site.searchCode" })
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles), sidebar: siteSidebar(site),
     titles: siteNavigationTitles(site) }
@@ -273,13 +275,13 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const dependencies = canonicalJson(buildSourceIndex(index))
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", status: report.status, ...report.summary }
-  const search = buildSearchIndex(documents)
+  const records = searchRecords(documents, site?.searchCode)
+  const search = indexSearchRecords(records)
   const searchText = canonicalJson(search)
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
   // The site's search box loads only its page's locale; agents and other readers use the full index.
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
-  const records = searchRecords(documents)
   const locales = [...splitSearchIndex(search).keys()]
   const searchSets: [string, typeof records][] = locales.length
     ? locales.map(locale => [locale, records.filter(record => record.context.locale === undefined || record.context.locale === locale)])
