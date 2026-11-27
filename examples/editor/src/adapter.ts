@@ -46,6 +46,7 @@ const schema = new Schema({
   },
   marks: {
     strong: { toDOM: () => ["strong", 0], parseDOM: [{ tag: "strong" }, { tag: "b" }] },
+    strikethrough: { toDOM: () => ["del", 0], parseDOM: [{ tag: "del" }, { tag: "s" }] },
     emphasis: { toDOM: () => ["em", 0], parseDOM: [{ tag: "em" }, { tag: "i" }] },
     code: { toDOM: () => ["code", 0], parseDOM: [{ tag: "code" }] },
   },
@@ -78,7 +79,7 @@ function contentInlines(parent: EditorNode): Inline[] {
     else if (child.type.name === "link") value = { type: "link", url, children: contentInlines(child), ...(title != null && { title }) }
     else value = { type: child.marks.some(mark => mark.type.name === "code") ? "code" : "text", value: child.text! }
     for (const mark of [...child.marks].reverse()) {
-      if (mark.type.name === "strong" || mark.type.name === "emphasis") value = { type: mark.type.name, children: [value] }
+      if (mark.type.name === "strong" || mark.type.name === "emphasis" || mark.type.name === "strikethrough") value = { type: mark.type.name, children: [value] }
     }
     children.push(value)
   })
@@ -114,7 +115,7 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
     },
   }), keymap({
     "Mod-z": undo, "Mod-y": redo, "Mod-Shift-z": redo, "Mod-b": toggleMark(schema.marks.strong!),
-    "Mod-i": toggleMark(schema.marks.emphasis!),
+    "Mod-i": toggleMark(schema.marks.emphasis!), "Mod-Shift-x": toggleMark(schema.marks.strikethrough!),
   }), keymap(baseKeymap)] })
   const view: EditorView = new EditorView(element, { state,
     attributes: { role: "textbox", "aria-label": "Article content", "aria-multiline": "true" },

@@ -1,7 +1,7 @@
 import { DocsError } from "./model.js"
 import { isEntityId } from "./semantic.js"
 
-export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis"; children: Inline[] }
+export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis" | "strikethrough"; children: Inline[] }
   | { type: "link"; url: string; title?: string; children: Inline[] }
   | { type: "image"; url: string; alt: string; title?: string }
 export type TableAlignment = "left" | "center" | "right" | null
@@ -54,7 +54,7 @@ function validInline(value: unknown, insideLink: boolean): boolean {
     if (value.type === "image") return typeof value.alt === "string"
     return !insideLink && Array.isArray(value.children) && value.children.every(child => validInline(child, true))
   }
-  return (value.type === "strong" || value.type === "emphasis") && Array.isArray(value.children)
+  return (value.type === "strong" || value.type === "emphasis" || value.type === "strikethrough") && Array.isArray(value.children)
     && value.children.every(child => validInline(child, insideLink))
 }
 function inline(value: unknown): boolean {
