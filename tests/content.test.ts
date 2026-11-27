@@ -132,3 +132,30 @@ test("relation order and moved evidence appear in separate semantic diff fields"
   assert.notEqual(before.relations[0]?.factRevision, after.relations[0]?.factRevision)
   assert.equal(diffSemanticIndexes(before, snapshot(0, 2)).relations.length, 0)
 })
+
+test("slot overrides are local, can suppress defaults, and read only selected dependencies", () => {
+  const part = fragment("fragment:part", [{ type: "slot", name: "action", fallback: [{ type: "include", target: "fragment:default" }] }])
+  const use = (overrides: object) => reader(fragment(view.document, [{ type: "include", target: part.id, overrides }]), part)
+  const suppressed = composeView(view, use({ action: [] }))
+  assert.deepEqual(suppressed.content.blocks, [])
+  assert.deepEqual(suppressed.dependencies.map(read => read.entity), [view.document, part.id])
+  assert.throws(() => composeView(view, use({})), /fragment:default/)
+  assert.throws(() => composeView(view, use({ action: [], typo: [] })), /Unknown slot typo/)
+  assert.throws(() => composeView(view, use({ action: [{ type: "include", target: view.document }] })), /fragment:a -> fragment:part -> fragment:a/)
+  assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ type: "slot", name: "a", fallback: [{ type: "slot", name: "b", fallback: [] }] }] }), false)
+})
+
+test("a Fumadocs page feeds a locally customized help view and a frozen release fragment", async () => {
+  const { faqFragment } = await import("../examples/content/src/faq-fragment.ts")
+  const { readFile } = await import("node:fs/promises")
+  const path = "tests/fixtures/fumadocs/content/docs/faq.md"
+  const original = await readFile(path, "utf8")
+  const { help, release } = faqFragment(path, original)
+  assert.match(help, /MIT license/)
+  assert.match(help, /Contact the support team/)
+  assert.doesNotMatch(help, /title:/)
+  assert.equal(release.sources[0]?.provenance[0]?.source, path)
+  assert.match(faqFragment(path, original.replace("MIT", "ISC")).help, /ISC license/)
+  assert.match(projectContent(release.content).markdown, /MIT license/)
+  assert.equal(original, await readFile(path, "utf8"))
+})
