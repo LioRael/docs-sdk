@@ -95,6 +95,8 @@ export function createMcpServer(options: McpOptions) {
       case "ping": return reply(id, {})
       case "tools/list": return reply(id, { tools: available.map(operation => tool(operation, negotiated >= structuredSince)) })
       case "tools/call": {
+        if (params.arguments !== undefined && (!params.arguments || typeof params.arguments !== "object" || Array.isArray(params.arguments)))
+          return fail(id, -32602, "Tool arguments must be an object.")
         const name = String(params.name ?? "")
         const operation = operations.find(item => toolName(item.id) === name)
         if (!operation) return fail(id, -32602, `Unknown tool ${name}.`)

@@ -104,3 +104,19 @@ test("hosts can exclude operations with undeclared project-code requirements", a
   assert.equal((await executeOperation([{ ...echo, projectCode: "none" }], request, options)).status, "ok")
   assert.ok(operations.every(operation => ["required", "none"].includes(operation.projectCode!)))
 })
+
+test("operation inputs preserve explicit null, count Unicode characters and validate owned JSON fields", async () => {
+  const op = defineOperation({ id: "nullable", version: 1, summary: "Read nullable input", effect: "read", changes: [],
+    idempotent: true, input: { type: ["object", "null"] }, output: { type: "boolean" },
+    async run(input: unknown) { return input === null } })
+  const options = { host: {}, allow: ["read"] as const, digest }
+  const supplied = await executeOperation([op], { operation: op.id, input: null }, options)
+  const omitted = await executeOperation([op], { operation: op.id }, options)
+  assert.deepEqual([supplied.status, supplied.result, omitted.status, omitted.result], ["ok", true, "ok", false])
+  assert.notEqual(supplied.audit.request, omitted.audit.request)
+  assert.equal(validateSchema({ minLength: 2 }, "📗").length, 1)
+  assert.deepEqual(validateSchema({ minLength: 2 }, "📗文"), [])
+  const strict: JsonSchema = { type: "object", properties: { title: { type: "string" } }, required: ["title"], additionalProperties: false }
+  assert.deepEqual(validateSchema(strict, Object.create({ title: "Inherited" })).map(issue => issue.path), ["input.title"])
+  assert.deepEqual(validateSchema(strict, { title: "Owned", constructor: "unexpected" }).map(issue => issue.path), ["input.constructor"])
+})
