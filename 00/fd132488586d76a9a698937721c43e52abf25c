@@ -1,0 +1,27 @@
+README.md
+  s_34df4e8eda88a6::t_4f3ac46720fb79 7,10,18,30
+content/pages/guide/getting-started.md
+  s_34df4e8eda88a6::t_0d5b5cad2603ff 14,16,26-27
+content/pages/guide/overview.md
+  s_34df4e8eda88a6::t_b2c4d6ffa7db49 26-27,43
+packages/cli/docs/getting-started.md
+  s_34df4e8eda88a6::t_59c3447dce8a48 10,12,22-23
+packages/cli/docs/overview.md
+  s_34df4e8eda88a6::t_a095c7ab767194 16-17,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00fd132488586d76a9a698937721c43e52abf25c",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
