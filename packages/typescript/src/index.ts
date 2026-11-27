@@ -134,3 +134,51 @@ export function componentEntities(component: ExtractedComponent, options: { id: 
   ]
   return { ids, entities }
 }
+
+/**
+ * The props an example passes to its component, when the example is exactly one element of that component with
+ * literal props: `<Disclosure title="Advanced options" defaultOpen>Text</Disclosure>` gives
+ * `{ title: "Advanced options", defaultOpen: true, children: "Text" }`. A playground starts from these values, so it
+ * opens as the example does. Anything else (other elements, expressions, spreads) is not a plain example: undefined.
+ */
+export function exampleProps(text: string, source: string, component: string): Record<string, string | number | boolean> | undefined {
+  const file = ts.createSourceFile(source, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  // The default export's returned element: `export default function Example() { return <X … /> }` or an arrow.
+  let returned: ts.Expression | undefined
+  for (const node of file.statements) {
+    const isDefault = ts.canHaveModifiers(node) && ts.getModifiers(node)?.some(modifier => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+    if (ts.isFunctionDeclaration(node) && isDefault && node.body) {
+      const statement = node.body.statements.find(ts.isReturnStatement)
+      if (node.body.statements.length !== 1 || !statement) return undefined
+      returned = statement.expression
+    } else if (ts.isExportAssignment(node) && !node.isExportEquals && (ts.isArrowFunction(node.expression) || ts.isFunctionExpression(node.expression))) {
+      const body = node.expression.body
+      returned = ts.isBlock(body) ? (body.statements.length === 1 && ts.isReturnStatement(body.statements[0]!) ? body.statements[0].expression : undefined) : body
+    }
+  }
+  while (returned && ts.isParenthesizedExpression(returned)) returned = returned.expression
+  if (!returned) return undefined
+  const opening = ts.isJsxSelfClosingElement(returned) ? returned : ts.isJsxElement(returned) ? returned.openingElement : undefined
+  if (!opening || opening.tagName.getText(file) !== component) return undefined
+  const props: Record<string, string | number | boolean> = {}
+  for (const attribute of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(attribute)) return undefined
+    const name = attribute.name.getText(file)
+    const initializer = attribute.initializer
+    if (!initializer) props[name] = true
+    else if (ts.isStringLiteral(initializer)) props[name] = initializer.text
+    else if (ts.isJsxExpression(initializer) && initializer.expression) {
+      const value = initializer.expression
+      if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) props[name] = value.text
+      else if (ts.isNumericLiteral(value)) props[name] = Number(value.text)
+      else if (value.kind === ts.SyntaxKind.TrueKeyword || value.kind === ts.SyntaxKind.FalseKeyword) props[name] = value.kind === ts.SyntaxKind.TrueKeyword
+      else return undefined
+    } else return undefined
+  }
+  if (ts.isJsxElement(returned)) {
+    if (returned.children.some(child => !ts.isJsxText(child))) return undefined
+    const children = returned.children.map(child => child.getText(file)).join("").replace(/\s+/g, " ").trim()
+    if (children) props.children = children
+  }
+  return props
+}

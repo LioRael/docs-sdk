@@ -662,3 +662,118 @@ tr:last-child td {
     padding: 1.25rem 1rem 2rem;
   }
 }
+
+/* The props playground: one row per prop, generated from the component's prop facts. UI SDK parts are unstyled; these
+   rules follow their data-slot and state attributes. */
+.playground-controls {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .6rem 1rem;
+  align-items: center;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.playground-controls legend {
+  padding: 0 .35rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.playground-controls .control,
+.playground-controls [data-slot="select"] {
+  display: contents;
+}
+.playground-controls [data-slot="field-label"],
+.playground-controls .control > span,
+.playground-controls [data-slot="select-label"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--fg);
+}
+.playground-controls input,
+.playground-controls [data-slot="select-trigger"] {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 .6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+}
+.playground-controls input:focus-visible,
+.playground-controls [data-slot="select-trigger"]:focus-visible,
+.playground-controls [data-slot="switch"]:focus-visible,
+.playground-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-slot="switch"] {
+  position: relative;
+  width: 2.25rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: var(--subtle);
+  cursor: pointer;
+  justify-self: start;
+}
+[data-slot="switch"][data-checked] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+[data-slot="switch-thumb"] {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: calc(1.3rem - 6px);
+  height: calc(1.3rem - 6px);
+  border-radius: 50%;
+  background: var(--control);
+  transition: translate .15s ease;
+}
+[data-slot="switch-thumb"][data-checked] {
+  background: var(--on-accent);
+  translate: .95rem 0;
+}
+[dir="rtl"] [data-slot="switch-thumb"][data-checked] {
+  translate: -.95rem 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="switch-thumb"] {
+    transition: none;
+  }
+}
+[data-slot="select-content"] {
+  min-width: 10rem;
+  padding: .25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+}
+[data-slot="select-item"] {
+  padding: .35rem .6rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+[data-slot="select-item"][data-highlighted] {
+  background: var(--subtle);
+}
+[data-slot="select-item"][data-selected] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.playground-reset {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: .25rem;
+  padding: .3rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}

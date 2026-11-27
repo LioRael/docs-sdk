@@ -87,7 +87,7 @@ bun run dev
 The build generates ten documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Three API reference pages come from `content/api/components.openapi.json`. Guides use Markdown or semantic MDX.
 
 - `content/project.ts` declares the sample project, release template and contract settings, and imports the component reference preset.
-- `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples.
+- `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples. When an example is one element of its component with literal props, the preview also gets a props playground: controls generated from the prop facts (UI SDK Switch, Field and Input, Select) that start from the example's values (`exampleProps` in `@docs-sdk-dev/typescript`), render the component again on each change, and reset; the component module is bundled next to the example.
 - `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
 
 ## Pages

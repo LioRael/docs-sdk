@@ -23,7 +23,8 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
   const output = join(stage, "public")
   try {
     const examples = documents.flatMap(document => document.sections.flatMap(section =>
-      section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source] : [])))
+      // A playground also loads the component itself, to render it with the reader's props.
+      section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source, ...artifact.example.controls ? [artifact.example.controls.source] : []] : [])))
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
       toolchain: (snapshot.files.get("bun.lock") ?? snapshot.files.get("package-lock.json"))?.revision ?? "none" }
