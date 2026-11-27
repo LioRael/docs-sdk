@@ -404,7 +404,14 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
 export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number } = {}) {
   const links: { url: string; line?: number; image?: true }[] = []
   const lineOf = (position?: { start: { line: number } }) => position ? position.start.line + (options.lineOffset ?? 0) : undefined
-  function visit(node: { type: string; url?: string; name?: string; attributes?: Jsx["attributes"]; children?: unknown; position?: { start: { line: number } } }) {
+  const definitions = new Map<string, string>()
+  const references: { id: string; image: boolean; line?: number }[] = []
+  function recordLink(url: string, image: boolean, line?: number) {
+    const localImage = image && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)
+    if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && url.startsWith("#"))
+      links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
+  }
+  function visit(node: { type: string; identifier?: string; url?: string; name?: string; attributes?: Jsx["attributes"]; children?: unknown; position?: { start: { line: number } } }) {
     if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined)
       links.push({ url: node.url, line: lineOf(node.position), ...(node.type === "image" ? { image: true as const } : {}) })
     // A built-in Card projects to a link, so its href is one too.
@@ -432,7 +439,14 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const losses: { target: "web"; kind: "raw-html"; severity: "warning"; line?: number; message: string }[] = []
   const links: SiteLink[] = []
-  function visit(node: { type: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
+  const definitions = new Map<string, string>()
+  const references: { id: string; image: boolean; line?: number }[] = []
+  function recordLink(url: string, image: boolean, line?: number) {
+    const localImage = image && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)
+    if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && url.startsWith("#"))
+      links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
+  }
+  function visit(node: { type: string; identifier?: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
     if (node.type === "html" && node.value?.trim()) losses.push({ target: "web", kind: "raw-html", severity: "warning",
       line: node.position?.start.line,
       message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
@@ -449,8 +463,12 @@ export function compileMarkdown(text: string, source: string, section?: string, 
         changed = true
       }
     }
-    if (node.url && (node.url.startsWith("/") && !node.url.startsWith("//") || node.url.startsWith("#") && node.type !== "image"))
-      links.push({ url: node.url, ...(node.position ? { line: node.position.start.line } : {}), ...(node.type === "image" ? { image: true } : {}) })
+    const line = node.position?.start.line
+    if (node.type === "definition" && node.identifier && node.url !== undefined) {
+      if (!definitions.has(node.identifier)) definitions.set(node.identifier, node.url)
+    } else if ((node.type === "imageReference" || node.type === "linkReference") && node.identifier) {
+      references.push({ id: node.identifier, image: node.type === "imageReference", line })
+    } else if (node.url) recordLink(node.url, node.type === "image", line)
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
@@ -473,6 +491,10 @@ export function compileMarkdown(text: string, source: string, section?: string, 
         { source, section, line: node.position?.start.line })
     }
     visit(node)
+  }
+  for (const reference of references) {
+    const url = definitions.get(reference.id)
+    if (url) recordLink(url, reference.image, reference.line)
   }
   return {
     markdown: (changed ? parser.stringify(tree) : text).trim(),

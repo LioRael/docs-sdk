@@ -92,7 +92,7 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
     const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
     const problem = first!.reason === "fragment" ? `${first!.url} names a section or heading that page does not have.`
       : first!.reason === "file" ? first!.url.startsWith("/content/") ? `${first!.url} is not a published Markdown file.`
-        : `${first!.url} is not a file in public/, so the image would not load.`
+        : `${first!.url} is not a file in public/ or a provider asset at every published placement.`
       : `${first!.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
     throw new DocsError("DOCS_LINK_BROKEN", problem + more, { source: first!.source, line: first!.line, document: first!.document })
   }
