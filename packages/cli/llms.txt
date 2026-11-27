@@ -186,3 +186,15 @@ Effect `read`; changes nothing; safe to repeat; version 1.
 Input:
 
 - `changed` (boolean)
+
+### docs.translations (MCP `docs_translations`)
+
+Report every translation the project should have: each original in the default locale against each other offered locale, as missing, untracked, stale or current, with the revision to record as translatedFrom.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `scope` (string): Only this scope and the scopes nested in it, such as guide.
+- `locale` (string): Only translations into this locale, such as fr.
+- `version` (string): Only this version, such as v2.

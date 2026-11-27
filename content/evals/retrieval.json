@@ -278,6 +278,16 @@
         "section": "section:guide/editions#body",
         "source": "content/pages/guide/editions.md"
       }
+    },
+    {
+      "id": "translations-stale",
+      "question": "Which translations are out of date or missing?",
+      "expect": {
+        "section": [
+          "section:guide/editions#body",
+          "section:cli/docs-translations#overview"
+        ]
+      }
     }
   ]
 }

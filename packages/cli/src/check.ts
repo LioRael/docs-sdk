@@ -1,4 +1,4 @@
-import { buildSemanticIndex, DocsError } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, DocsError, editionPolicy, translationReport } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { impact } from "./impact.js"
 import { capture, digest, loadProject, project } from "./project.js"
@@ -38,4 +38,17 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
     scope.entities = only.size
   }
   return { scope, ...checkContracts(index, reader, { config: definition.contracts, only }) }
+}
+
+/**
+ * The translation report for the current project, as `docs translations` prints it: every original in the default
+ * locale against every other locale the site offers, with the revision to record as `translatedFrom`.
+ */
+export async function translations(root: string, filter: { scope?: string; locale?: string; version?: string } = {}) {
+  const snapshot = await capture(root)
+  const definition = await loadProject(root, snapshot)
+  const documents = await project(snapshot, definition).compile()
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest })
+  if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
+  return translationReport(index, editionPolicy(definition.editions), filter)
 }
