@@ -37,3 +37,7 @@ Building unchanged inputs reproduces the same revision and manifest bytes. The r
 ### Find consumers of a changed fact
 
 The semantic report's `documents` list describes direct changes to published document and section data. Its `dependants` list follows `contains`, `derivedFrom`, `references` and `requires` through intermediate entities to published document editions. Each dependant names the changed fact variant or relation that reached it. The walk resolves variants in each document's context and examines both revisions so removing an edge still reports its previous consumers. Evidence-only changes remain in `evidence`.
+
+## Compare two published builds
+
+Run `docs diff <baseline-dir>` to compare the current `dist/site` with another published site. The operation verifies both inventories before reporting byte changes, page route moves by document identity, redirect additions/removals/retargets, semantic facts, evidence and transitive document consumers. The JSON response includes both publication digests. Supply `--baseline-pin <sha256>` and `--current-pin <sha256>` to require releases you recorded previously. This comparison reads finished builds and needs no project configuration.

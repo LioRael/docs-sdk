@@ -54,3 +54,31 @@ test("a portable reader pins on open and verifies individual reads across a depl
   await assert.rejects(pinned.readText("__proto__"), { code: "DOCS_ARTIFACT_INTEGRITY" })
   assert.equal(reads.includes("__proto__"), false)
 })
+
+test("publication diff ties byte and route changes to semantic consumer changes in one verified comparison", async t => {
+  const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
+  const { digest } = await import("../packages/cli/src/project.ts")
+  const { diffPublications } = await import("../packages/cli/src/publication-diff.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-publication-diff-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  async function build(directory: string, revision: string, route: string) {
+    await mkdir(join(directory, "semantic"), { recursive: true })
+    const { index } = buildSemanticIndex([], { digest, entities: [
+      { id: "api:value", type: "api", data: revision, provenance: [] },
+      { id: "document:help", type: "document", data: { title: "Help", route }, provenance: [], relations: [{ type: "references", target: "api:value" }] },
+    ] })
+    const shards = encodeSemanticShards(index, { digest })
+    for (const { path, text } of shards.files) await writeFile(join(directory, path), text)
+    await writeFile(join(directory, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: revision, semantic: shards.pointer,
+      documents: [{ key: "help", route, identity: { scope: "guide", id: "help", dimensions: {} } }], redirects: [{ from: "/entry/", to: route }] }))
+    return (await sealArtifacts(directory, revision)).revision
+  }
+  const baselinePin = await build(join(root, "old"), "one", "/old/")
+  const currentPin = await build(join(root, "dist/site"), "two", "/new/")
+  const diff = await diffPublications(root, { against: "old", baselinePin, currentPin })
+  assert.ok(diff.artifacts.modified.includes("manifest.json"))
+  assert.deepEqual(diff.routes.pages, [{ key: "help", before: "/old/", after: "/new/" }])
+  assert.deepEqual(diff.routes.redirects, [{ key: "/entry/", before: "/old/", after: "/new/" }])
+  assert.deepEqual(diff.semantic.dependants, [{ document: "document:help", causes: ["api:value"] }])
+  await assert.rejects(diffPublications(root, { against: "old", currentPin: baselinePin }), { code: "DOCS_ARTIFACT_INTEGRITY" })
+})
