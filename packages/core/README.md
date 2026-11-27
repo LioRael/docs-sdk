@@ -33,3 +33,9 @@ The [standalone help example](../../examples/content/src/help.ts) consumes OpenA
 A fragment can declare a top-level block such as `{ type: "slot", name: "footer", fallback: [] }`. Each include may supply `overrides: { footer: [...] }`. Omitted slots use the fragment's default. An empty replacement suppresses it. Only selected content contributes reads. Undeclared or duplicate slot names fail composition. Overrides apply to one include, including when the same fragment occurs elsewhere in the document.
 
 Use `detachFragment(include, context, reader, extensions)` to capture an independent copy of the selected literal blocks and a source receipt. Persist the returned content under a host-owned identity. The receipt explains its origin and the detached content has no live includes. The [external Markdown example](../../examples/content/src/faq-fragment.ts) uses an existing Fumadocs FAQ as a live help view and a frozen release note.
+
+## Build an archive from typed records
+
+`@docs-sdk-dev/core/collection` accepts records with a stable ID, typed value, optional context, source revision and provenance. Run `queryCollection(records, { context, filter, compare, offset, limit, groupBy })`. Each identity contributes its most specific matching edition. Ambiguity produces a diagnostic. ID breaks sort ties. Groups contain members of the selected page, in result order; total counts every matching record before pagination.
+
+The host revision must cover the fields and evidence its view displays. Re-run against updated records, then call `diffCollectionViews(before, after)` for added, removed, updated and moved page members and the total count change. The [Markdown blog example](../../examples/blog/src/archive.ts) renders article HTML and a grouped public archive, excluding drafts, without a semantic index or Site build.
