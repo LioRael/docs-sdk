@@ -25,7 +25,7 @@ export function decodeArtifactInventory(bytes: Uint8Array): ArtifactInventory {
     throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory JSON.", { source: "artifacts.json" })
   }
   if (inventory?.schemaVersion !== 1 || typeof inventory.buildRevision !== "string" || !inventory.files || typeof inventory.files !== "object"
-    || Array.isArray(inventory.files) || !Object.values(inventory.files).every(item => item && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256)
+    || Array.isArray(inventory.files) || Object.hasOwn(inventory.files, "artifacts.json") || !Object.values(inventory.files).every(item => item && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256)
       && Number.isSafeInteger(item.bytes) && item.bytes >= 0))
     throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory schema.", { source: "artifacts.json" })
   return inventory
