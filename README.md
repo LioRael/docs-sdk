@@ -54,6 +54,14 @@ npm pack --pack-destination /path/to/output \
   --workspace create-docs-sdk
 ```
 
+## Release packages
+
+Run `bun run changeset` in a PR that changes a published package. The six public packages share a fixed version because they pin one another and the project creator installs CLI and Solid at its own version.
+
+On a release branch from `main`, run `bun run release:version` and open a PR with the version bumps, changelogs, Bun lockfile and regenerated CLI guides. After merging the version PR, run **Publish Docs SDK** from `main` in GitHub Actions. The default run validates the packages and prints the publish plan. Enable **Publish new package versions to npm** to publish through the `npm-release` environment and npm Trusted Publishing.
+
+npm may accept a publish before making the version installable. Check the public registry for all six versions before announcing the release. If a run stops after publishing part of a release, wait for npm to finish validating the accepted versions and rerun the workflow from the same release commit.
+
 ## Set up with an agent
 
 Copy this into your agent:
