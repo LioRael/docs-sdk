@@ -13,6 +13,8 @@ export interface RelationInput {
   evidence?: Evidence
   /** Limits the relation to a context. Omit when it holds wherever the source variant holds. */
   context?: Context
+  /** Exact target variant of a localizedFrom, supersedes or variantOf edge. */
+  targetContext?: Context
   /** Position among the source's relations of the same type, when order is meaningful (sections, props). */
   order?: number
 }
@@ -53,6 +55,7 @@ export interface Relation {
   target: string
   evidence: Evidence
   context?: Context
+  targetContext?: Context
   order?: number
   provenance: Provenance[]
 }
@@ -81,7 +84,7 @@ export interface SemanticShard {
   subject: string
   sources: Provenance[]
   entities: { id: string; type: EntityType; variants: { context: Context; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
-  relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; order?: number; provenance: number[] }[]
+  relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
 }
 
 export interface SemanticDiagnostic {
@@ -93,6 +96,7 @@ export interface SemanticDiagnostic {
   source?: string
 }
 
+const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "supersedes"])
 const entityPattern = /^[a-z][a-z0-9-]*:[^\s@]+$/
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 
@@ -126,9 +130,10 @@ export const variantId = (entity: string, context?: Context) => {
   return key ? `${entity}@${key}` : entity
 }
 /** Escape delimiters within endpoint IDs while retaining the common human-readable form. */
-export function relationId(type: RelationType, source: string, target: string, context?: Context) {
+export function relationId(type: RelationType, source: string, target: string, context?: Context, targetContext?: Context) {
   const escape = (id: string) => id.replaceAll("%", "%25").replaceAll("->", "%2D%3E")
-  return variantId(`${type}:${escape(source)}->${escape(target)}`, context)
+  const id = variantId(`${type}:${escape(source)}->${escape(target)}`, context)
+  return targetContext === undefined ? id : `edition:${canonicalJson([id, targetContext])}`
 }
 export const isEntityId = (id: string) => entityPattern.test(id)
 /**
@@ -221,7 +226,12 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     }
     const dimensions = { ...sourceContext, ...input.context }
     const context = Object.keys(dimensions).length ? dimensions : undefined
-    const id = relationId(input.type, source, input.target, context)
+    if (input.targetContext !== undefined && !crossEdition.has(input.type)) {
+      diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", entity: source, source: provenance[0]?.source,
+        message: `The ${input.type} relation to ${input.target} must use the source edition.` })
+      return
+    }
+    const id = relationId(input.type, source, input.target, context, input.targetContext)
     const existing = relations.get(id)
     if (existing) {
       if (existing.order !== input.order || existing.evidence !== (input.evidence ?? "declared")) {
@@ -230,7 +240,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
       } else existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
     }
     else relations.set(id, { id, type: input.type, source, target: input.target, evidence: input.evidence ?? "declared",
-      ...(context ? { context } : {}), ...(input.order === undefined ? {} : { order: input.order }), provenance: dedupe(provenance) })
+      ...(input.targetContext !== undefined && { targetContext: input.targetContext }), ...(context ? { context } : {}), ...(input.order === undefined ? {} : { order: input.order }), provenance: dedupe(provenance) })
   }
 
   // Files that extracted facts and examples come from: content generated from them is not translated by people.
@@ -273,6 +283,15 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
 
   for (const entity of options.entities ?? []) add(entity, entity.provenance[0]?.source ?? entity.id)
 
+  // Missing translation sources remain findings of the configurable translation-current contract.
+  for (const document of documents) {
+    if (!document.translation) continue
+    const id = documentEntityId(document.identity)
+    const targetContext = { ...document.identity.dimensions, ...document.translation.from }
+    if (entities.get(id)?.variants.some(variant => variant.variantId === variantId(id, targetContext)))
+      relate(id, { type: "localizedFrom", target: id, targetContext }, document.provenance, document.identity.dimensions)
+  }
+
   for (const relation of relations.values()) {
     const { provenance, ...fact } = relation
     relation.factRevision = options.digest(canonicalJson(fact))
@@ -281,7 +300,10 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     if (!target) diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error",
       relation: relation.id, entity: relation.source, source: relation.provenance[0]?.source,
       message: `${relation.source} ${relation.type} ${relation.target}, which no source defines.` })
-    else if (relation.context && !["localizedFrom", "variantOf", "supersedes"].includes(relation.type)
+    else if (relation.targetContext !== undefined && !target.variants.some(variant => variant.variantId === variantId(target.id, relation.targetContext))) {
+      diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", relation: relation.id, entity: relation.source,
+        source: relation.provenance[0]?.source, message: `Missing target edition ${variantId(target.id, relation.targetContext)}.` })
+    } else if (relation.context && !crossEdition.has(relation.type)
       && !target.variants.some(variant => compatible(variant.context, relation.context!))) {
       diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", relation: relation.id, entity: relation.source,
         source: relation.provenance[0]?.source, message: `No edition of ${relation.target} is compatible with ${relation.id}.` })

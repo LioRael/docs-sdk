@@ -178,8 +178,8 @@ export interface TraceStep {
 }
 export type RelationQuery = { type?: RelationType; direction?: "out" | "in"; context?: Context }
 
-const applies = (relation: Relation, context?: Context) => !context || !relation.context
-  || Object.entries(relation.context).every(([key, value]) => context[key] === value)
+const applies = (required?: Context, context?: Context) => !context || !required
+  || Object.entries(required).every(([key, value]) => context[key] === value)
 
 /** Mutable lookup tables shared by the in-memory reader and the shard loader. */
 function createStore() {
@@ -200,7 +200,7 @@ function createStore() {
     resolveContext(entities.get(id)?.variants ?? [], context)
   function relationsOf(id: string, options: RelationQuery = {}) {
     const list = options.direction === "in" ? incoming.get(id) ?? [] : outgoing.get(id) ?? []
-    return list.filter(relation => (!options.type || relation.type === options.type) && applies(relation, options.context))
+    return list.filter(relation => (!options.type || relation.type === options.type) && applies(options.direction === "in" ? relation.targetContext ?? relation.context : relation.context, options.context))
       .sort((left, right) => (left.order ?? Infinity) - (right.order ?? Infinity))
   }
   /** Breadth-first walk over derivedFrom and contains. Targets that do not resolve exactly are listed but not expanded. */
@@ -260,7 +260,7 @@ export function decodeSemanticShard(shard: SemanticShard): Pick<SemanticIndex, "
     entities: shard.entities.map(entity => ({ id: entity.id, type: entity.type, variants: entity.variants.map(variant => ({
       variantId: variantId(entity.id, variant.context), ...variant, provenance: sources(variant.provenance) })) })),
     relations: shard.relations.map(({ provenance, ...relation }) => ({
-      id: relationId(relation.type, relation.source, relation.target, relation.context), ...relation,
+      id: relationId(relation.type, relation.source, relation.target, relation.context, relation.targetContext), ...relation,
       provenance: sources(provenance) })),
   }
 }
