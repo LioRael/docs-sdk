@@ -15,7 +15,7 @@ const extensions = new Map<string, BlockProjection>([["editor.note", {
   },
 }]])
 const sharedRevision = await store.commit(shared.id, null, { format: "blocks", content: shared.data })
-const initial: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the garden.").content.blocks,
+const initial: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the garden.").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
   { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: "Bring a water bottle." }] }
 const base = await store.commit(id, null, { format: "blocks", content: initial })
 const session = createEditSession(base, store)

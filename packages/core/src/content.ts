@@ -29,7 +29,7 @@ export interface FragmentInclude {
 }
 export type InstanceBlock = LiteralBlock | FragmentInclude
   | { type: "custom"; name: string; attrs: JsonValue }
-export type ContentBlock = InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }
+export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[] }
 export interface DocumentView { id: string; document: string; context: Context }
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
@@ -58,7 +58,13 @@ function json(value: unknown): boolean {
 /** Validate data decoded from JSON before using it as document or fragment content. */
 export function isContentTree(value: unknown): value is ContentTree {
   if (!record(value) || value.schemaVersion !== 1 || !Array.isArray(value.blocks)) return false
-  return validBlocks(value.blocks, true)
+  const ids = new Set<string>()
+  return validBlocks(value.blocks, true) && value.blocks.every(block => {
+    if (block.blockId === undefined) return true
+    if (typeof block.blockId !== "string" || !block.blockId.trim() || ids.has(block.blockId)) return false
+    ids.add(block.blockId)
+    return true
+  })
 }
 
 function validList(block: Record<string, unknown>): boolean {
@@ -72,7 +78,7 @@ function validList(block: Record<string, unknown>): boolean {
 
 function validBlocks(value: unknown, allowSlots: boolean): boolean {
   return Array.isArray(value) && value.every((block: unknown) => {
-    if (!record(block)) return false
+    if (!record(block) || (!allowSlots && block.blockId !== undefined)) return false
     switch (block.type) {
       case "include": return typeof block.target === "string" && block.target.startsWith("fragment:")
         && (block.factRevision === undefined || typeof block.factRevision === "string")
@@ -135,7 +141,7 @@ function materialize(view: Pick<DocumentView, "id" | "context">, root: FragmentI
     if (!isContentTree(fact.data)) throw new DocsError("DOCS_CONTENT_INVALID", `Invalid content tree in ${id}.`)
     path.add(id)
     const declared = new Set<string>()
-    for (const block of fact.data.blocks) {
+    for (const { blockId: _address, ...block } of fact.data.blocks) {
       if (block.type === "slot") {
         if (declared.has(block.name)) throw new DocsError("DOCS_CONTENT_SLOT", `Duplicate slot ${block.name} in ${id}.`)
         declared.add(block.name)
