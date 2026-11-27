@@ -29,7 +29,8 @@ const entityInput: JsonSchema = { type: "object", required: ["id"], additionalPr
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
 
 export async function published(root: string) {
-  const directory = await realpath(resolve(root, "dist/site")).catch(() => {
+  const directory = await realpath(resolve(root, "dist/site")).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
     throw new DocsError("DOCS_BUILD_MISSING", "Build the project before reading it.")
   })
   return { directory, manifest: JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest }

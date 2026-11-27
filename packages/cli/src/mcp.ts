@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { createInterface } from "node:readline"
-import { canonicalJson, documentEntityId, editionLabel, variantId, type Manifest, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, documentEntityId, editionLabel, variantId, type Manifest, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
 import { audit, execute, operations, published } from "./operations.js"
 import { digest } from "./project.js"
 
@@ -31,6 +31,15 @@ function resource(document: Manifest["documents"][number]) {
   return { uri: resourceUri(document), name: variantId(documentEntityId(document.identity), document.identity.dimensions),
     title: edition ? `${document.title} (${edition})` : document.title, mimeType: "text/markdown",
     ...(document.description ? { description: document.description } : {}) }
+}
+
+async function resourcePublication(root: string) {
+  try {
+    return await published(root)
+  } catch (error) {
+    if (error instanceof DocsError && error.code === "DOCS_BUILD_MISSING") return undefined
+    throw error
+  }
 }
 
 function tool(operation: Operation, structured: boolean) {
@@ -118,8 +127,8 @@ export function createMcpServer(options: McpOptions) {
       }
       case "resources/list": {
         // Before the first build there is nothing published to offer; that is an empty list, not an error.
-        const site = await published(options.root).catch(() => undefined)
-        const documents = site?.manifest.documents ?? []
+        const site = await resourcePublication(options.root)
+        const documents = site ? site.manifest.documents : []
         const version = site && digest(site.manifest.buildRevision)
         const size = 100
         let start = 0
@@ -135,7 +144,7 @@ export function createMcpServer(options: McpOptions) {
       }
       case "resources/read": {
         const uri = String(params.uri ?? "")
-        const site = await published(options.root).catch(() => undefined)
+        const site = await resourcePublication(options.root)
         // Only URIs the list offers resolve, so no path from the client reaches the file system.
         const document = site?.manifest.documents.find(item => resourceUri(item) === uri)
         if (!site || !document) return fail(id, -32002, `Resource not found: ${uri}`, { uri })

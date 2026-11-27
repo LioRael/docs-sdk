@@ -34,5 +34,11 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.match(content.text, /Prune dormant pear trees/)
     const denied = await client.callTool({ name: "fragment_apply", arguments: {} })
     assert.equal(denied.isError, true)
+
+    // The directory is published, but its manifest can no longer be decoded.
+    await writeFile(resolve(root, "dist/site/manifest.json"), "{")
+    for (const request of [() => client.listResources(), () => client.readResource({ uri: resources[0]!.uri })])
+      await assert.rejects(request, { code: -32603 })
+    await client.ping()
   } finally { await client.close() }
 })
