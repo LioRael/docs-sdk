@@ -156,6 +156,7 @@ test("shards round-trip the index and load only the subjects a query touches", a
   const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
   const { index } = buildSemanticIndex(docs, { digest })
   const { pointer, files } = encodeSemanticShards(index, { digest })
+  assert.throws(() => encodeSemanticShards(index, { digest: () => "0".repeat(64) }), /Semantic shard path collision/)
   assert.equal(shardKey("prop:components/disclosure#title"), "components/disclosure")
   assert.equal(shardKey("symbol:site/disclosure.tsx#Disclosure"), "site/disclosure.tsx")
   assert.deepEqual(Object.keys(pointer.shards).sort(), ["components/callout", "components/disclosure", "site/card.tsx",
