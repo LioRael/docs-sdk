@@ -1,3 +1,4 @@
+import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
 import type { Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
@@ -425,7 +426,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
 export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number; sourceRanges?: boolean } = {}) {
   type Position = { start: { line: number; offset: number }; end: { offset: number } }
   type Range = { start: number; end: number }
-  const links: { url: string; line?: number; image?: true; range?: Range }[] = []
+  const links: { url: string; line?: number; image?: true; range?: Range; pathRange?: Range }[] = []
   const lineOf = (position?: Position) => position ? position.start.line + (options.lineOffset ?? 0) : undefined
   function destination(position: Position, kind: string) {
     const start = position.start.offset
@@ -441,11 +442,31 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
     const token = events.findLast(([event, token]) => event === "enter" && token.type === type)?.[1]
     if (token) return { start: start + token.start.offset, end: start + token.end.offset }
   }
+  function pathRange(range: Range, url: string, kind: string) {
+    const split = url.search(/[?#]/)
+    if (split < 0) return range
+    const path = url.slice(0, split)
+    const raw = text.slice(range.start, range.end)
+    if (raw === url) return { start: range.start, end: range.start + split }
+    // Count decoded characters only up to the path boundary. The query and fragment stay verbatim in the source.
+    const token = /&(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z][\da-z]{0,30});|\\[!-/:-@[-`{-~]|[\s\S]/giy
+    let decoded = ""
+    while (decoded.length < path.length) {
+      const match = token.exec(raw)
+      if (!match) return
+      if (kind === "href" && match[0].startsWith("\\") && match[0].length === 2) {
+        decoded += "\\"
+        token.lastIndex--
+      } else decoded += decodeString(match[0])
+    }
+    if (decoded === path) return { start: range.start, end: range.start + token.lastIndex }
+  }
   const definitions = new Map<string, (typeof links)[number]>()
   const imageReferences = new Set<string>()
   function record(url: string, kind: string, position?: Position) {
     const range = options.sourceRanges && position ? destination(position, kind) : undefined
-    const link = { url, line: lineOf(position), ...(kind === "image" && { image: true as const }), ...(range && { range }) }
+    const path = range && pathRange(range, url, kind)
+    const link = { url, line: lineOf(position), ...(kind === "image" && { image: true as const }), ...(range && { range }), ...(path && { pathRange: path }) }
     links.push(link)
     return link
   }
