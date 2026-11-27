@@ -1,5 +1,5 @@
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
-import { dirname, join, posix, resolve } from "node:path"
+import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
+import { dirname, join, posix, relative, resolve, sep } from "node:path"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type EntityInput, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
@@ -80,19 +80,19 @@ export function sitemap(url: string, documents: readonly Document[]) {
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
  */
 export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = [], files?: readonly string[],
-  options: Pick<OutputOptions, "editions" | "dimensions"> = {}) {
+  options: Pick<OutputOptions, "editions" | "dimensions"> & { generatedAssets?: ReadonlySet<string> } = {}) {
   const redirects = projectRedirects(documents, declared, options.editions, options.dimensions)
   if (files) checkPublic(files, documents, redirects)
   const [duplicate] = duplicateAnchors(documents)
   if (duplicate) throw new DocsError("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on one page, so links to it `
     + "are ambiguous. Rename the heading.", { source: duplicate.source, document: duplicate.document })
-  const broken = brokenLinks(documents, redirects, files && new Set(files.map(file => file.slice("public".length))))
+  const broken = brokenLinks(documents, redirects, files && new Set(files.map(file => file.slice("public".length))), options.generatedAssets)
   if (broken.length) {
     const [first] = broken
     const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
     const problem = first!.reason === "fragment" ? `${first!.url} names a section or heading that page does not have.`
       : first!.reason === "file" ? first!.url.startsWith("/content/") ? `${first!.url} is not a published Markdown file.`
-        : `${first!.url} is not a file in public/ or a provider asset at every published placement.`
+        : `${first!.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
       : `${first!.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
     throw new DocsError("DOCS_LINK_BROKEN", problem + more, { source: first!.source, line: first!.line, document: first!.document })
   }
@@ -250,7 +250,10 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   if (providerReceipts?.length) manifest.providers = providerReceipts
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
-  const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions })
+  const assets = await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
+  const generatedAssets = new Set(assets.filter(entry => entry.isFile())
+    .map(entry => "/" + relative(output, join(entry.parentPath, entry.name)).split(sep).join("/")))
+  const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions, generatedAssets })
   const settings = siteSettings(site, publicFiles)
   const { root, title, editUrl, image, sidebar } = settings
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.

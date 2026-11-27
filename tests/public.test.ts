@@ -28,7 +28,17 @@ test("public/ is copied byte for byte, checked against generated output, and att
     const logo = resolve(root, "public/images/logo.png")
     await rm(logo)
     await withWeb(root, snapshot, documents, async web => {
-      await writeOutputs(web.output, documents, "preview", web, { ...options, snapshot })
+      const edited = structuredClone(documents)
+      const page = edited.find(item => item.identity.id === "getting-started")!
+      const body = page.sections[0]!.artifacts[0]!
+      body.links = [{ url: "/assets/media/missing.svg", image: true, line: 7 }]
+      await assert.rejects(writeOutputs(web.output, edited, "preview", web, { ...options, snapshot }), {
+        code: "DOCS_LINK_BROKEN", message: /missing\.svg/,
+      })
+      await mkdir(resolve(web.output, "assets/media"), { recursive: true })
+      await writeFile(resolve(web.output, "assets/media/valid icon.svg"), "<svg/>")
+      body.links = [{ url: "/assets/media/valid%20icon.svg?v=2", image: true, line: 7 }]
+      await writeOutputs(web.output, edited, "preview", web, { ...options, snapshot })
       assert.deepEqual(await readFile(resolve(web.output, "images/logo.png")), image)
     })
     await assert.rejects(publish(root, snapshot, documents, options), /Sources changed during build/)
@@ -36,6 +46,12 @@ test("public/ is copied byte for byte, checked against generated output, and att
     const release = await publish(root, snapshot, documents, options)
     const verify = await execute(root, { operation: "docs.verify", input: { expectedRevision: release.inventoryRevision } }, ["read"])
     assert.equal(verify.status, "ok")
+    const beforeImageEdit = await readFile(guide, "utf8")
+    await writeFile(guide, beforeImageEdit + "\n![Missing emitted logo](/assets/not-emitted.svg)\n")
+    const badAsset = await execute(root, { operation: "docs.build" }, ["read", "write"])
+    assert.equal(badAsset.diagnostics[0]?.code, "DOCS_LINK_BROKEN")
+    assert.equal((await execute(root, { operation: "docs.verify", input: { expectedRevision: release.inventoryRevision } }, ["read"])).status, "ok")
+    await writeFile(guide, beforeImageEdit)
     const inventory = JSON.parse(await readFile(resolve(root, "dist/site/artifacts.json"), "utf8"))
     assert.equal(inventory.files["images/logo.png"].bytes, image.length)
     for (const path of ["manifest.json", "index.html", "search.json", "guide/getting-started/index.html"])
