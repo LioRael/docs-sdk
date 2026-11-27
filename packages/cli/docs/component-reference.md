@@ -60,3 +60,14 @@ Here `manifest` is the target package's parsed package.json and `consumerFile` i
 `exampleRuntimeProvider(manifestPath, expectedSha256)` from `@docs-sdk-dev/cli/example-runtime` reads a pinned v1 snapshot manifest, its multi-file definition and the verification report. It checks the exact bytes it consumes and correlates the report with the example revision. Each example entity exposes the framework target, source files, runtime adapter and individual check outcomes. Rendering a reference page does not start a framework build or browser session.
 
 Build the two recorded counter examples with `docs build --root examples/runtime`. The React and Solid fixtures come from Example Runtime's v0.2.0 browser-vite demonstration. Run the upstream runtime to produce a new snapshot, then update the input files and reviewed manifest digest together.
+
+To refresh the evidence in a host that already runs Example Runtime, pass its live session to the CLI adapter after the session is ready.
+
+```ts
+import { captureExampleRuntimeEvidence } from "@docs-sdk-dev/cli/example-runtime"
+
+await session.ready
+const { manifestDigest, files } = await captureExampleRuntimeEvidence(session)
+```
+
+The adapter verifies the session, captures a snapshot, checks the indexed source and report bytes, and compares the captured report with the verification it just observed. A failed example retains its failed status. Save the three text files from the returned map together and pin `manifestDigest` in the provider declaration. The host owns the session lifecycle and decides when to publish the new pin. Preview JavaScript and screenshots stay with the runtime.

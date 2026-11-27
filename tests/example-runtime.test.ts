@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { runProviders } from "@docs-sdk-dev/core"
-import { exampleRuntimeProvider } from "@docs-sdk-dev/cli/example-runtime"
+import { captureExampleRuntimeEvidence, exampleRuntimeProvider } from "@docs-sdk-dev/cli/example-runtime"
 import { digest } from "../packages/cli/src/project.ts"
 import { providers } from "../examples/runtime/content/project.ts"
 
@@ -47,4 +47,19 @@ test("two upstream verification reports contribute independent multi-file exampl
   assert.equal(((await withReport()).entities[0]!.data as { status: string }).status, "failed")
   report.observation.revision = "another"
   await assert.rejects(withReport(), { code: "DOCS_EXAMPLE_EVIDENCE" })
+})
+
+test("refresh captures only verified documentation inputs and refuses mismatched live evidence", async () => {
+  const root = "examples/runtime/content/snapshots/react"
+  const manifest = JSON.parse(await readFile(join(root, "manifest.json"), "utf8"))
+  const files = await Promise.all(["example.json", "evidence/report.json"].map(async path => ({ path, content: await readFile(join(root, path)) })))
+  const report = JSON.parse(files[1]!.content.toString())
+  const session = { verify: async () => report, snapshot: async () => ({ manifest, files }) }
+  files.push({ path: "preview/unrelated.js", content: Buffer.from("not a documentation input") })
+  const result = await captureExampleRuntimeEvidence(session)
+  assert.equal(result.manifestDigest, digest(await readFile(join(root, "manifest.json"), "utf8")))
+  assert.deepEqual([...result.files.keys()], ["manifest.json", "example.json", "evidence/report.json"])
+  await assert.rejects(captureExampleRuntimeEvidence({ ...session, verify: async () => ({ ...report, status: "failed" }) }), { code: "DOCS_EXAMPLE_EVIDENCE" })
+  files.push(files[0]!)
+  await assert.rejects(captureExampleRuntimeEvidence(session), { code: "DOCS_EXAMPLE_EVIDENCE" })
 })
