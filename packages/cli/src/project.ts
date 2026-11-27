@@ -37,6 +37,10 @@ export async function capture(root: string) {
   return { files, publicAssets, revision }
 }
 
+export function snapshotSourceMap(snapshot: Snapshot) {
+  return Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision]))
+}
+
 export async function projectPath(root: string, file: string, extension: ".json" | ".md" = ".json") {
   const path = resolve(root, file)
   const local = relative(root, path)

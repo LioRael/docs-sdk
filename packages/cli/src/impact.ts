@@ -2,7 +2,7 @@ import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSemanticIndex, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
-import { publicationRecord } from "./publications.js"
+import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { capture, digest, loadProject, project, projectRedirects, toolchainState } from "./project.js"
 
 /**
@@ -61,6 +61,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       .then(text => JSON.parse(text) as { revision: string; buildRevision: string; files: Record<string, string> }, () => null)
     if (!local || local.buildRevision !== manifest.buildRevision || local.revision !== manifest.snapshot.revision)
       throw new DocsError("DOCS_SNAPSHOT_MISSING", "No local record of the published build's inputs. Run docs build here, or pass against.")
+    verifyPublicationInputs(local, manifest.snapshot)
     for (const [path, file] of current.files) {
       const before = local.files[path]
       if (before === undefined) changes.push({ path, change: "added" })

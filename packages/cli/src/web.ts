@@ -5,7 +5,7 @@ import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchReco
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
-import { capture, digest, pageTitles, projectDimensions, projectRedirects, toolchainState, type Snapshot } from "./project.js"
+import { capture, digest, pageTitles, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -287,7 +287,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     ? locales.map(locale => [locale, records.filter(record => record.context.locale === undefined || record.context.locale === locale)])
     : [["all", records]]
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
-  if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision,
+  if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     roles: { ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
     ...toolchainState(snapshot.files) }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
@@ -363,7 +363,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     // keep serving the old pages.
     const { providerAssets, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
-    revision = digest(canonicalJson(["artifact-inventory-v1", snapshot.revision, documents, web.identity,
+    revision = digest(canonicalJson(["artifact-inventory-v2", snapshot.revision, documents, web.identity,
       { ...settings, ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot })
     const sealed = await sealArtifacts(web.output, revision)
@@ -390,7 +390,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
         await verifyLocalPublication(target, inventoryRevision)
       }
       await activatePublication(root, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
-        inventoryRevision, files: Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision])) })
+        inventoryRevision, files: snapshotSourceMap(snapshot) })
     })
   })
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
