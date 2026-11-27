@@ -1,9 +1,9 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { buildSemanticIndex, DocsError, removedRoutes, resolveRedirects, type Manifest } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord } from "./publications.js"
-import { capture, digest, loadProject, project } from "./project.js"
+import { capture, digest, loadProject, project, projectRedirects } from "./project.js"
 
 /**
  * Compare the project with the snapshot of the published build and explain which documents the differences affect.
@@ -80,7 +80,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
     after = index
     const routes = documents.map(document => document.route)
-    removed = removedRoutes(manifest, { routes, redirects: resolveRedirects(definition.redirects ?? [], routes) })
+    removed = removedRoutes(manifest, { routes, redirects: projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions) })
   } catch (error) {
     if (options.against) throw error
     return files({ reason: "The current project does not compile, so impact is attributed by file.",

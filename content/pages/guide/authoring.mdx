@@ -56,3 +56,7 @@ export const redirects = [
   { from: "/guide/start/", to: "/guide/getting-started/" },
 ]
 ```
+
+Link checks use the published route table. A link may point at a same-page heading, a section, an edition alias, a declared redirect, the home page or a generated Markdown file. Encoded fragments such as `#d%C3%A9ployer` resolve to the corresponding Unicode heading.
+
+When sharing a Core compiler cache with a custom link resolver, pass `linkRevision` in the compiler options. Change it when any input to the resolver changes. If the resolver reads mutable state without a revision, Core recomputes its links.

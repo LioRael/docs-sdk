@@ -92,7 +92,7 @@ export const operations = [
       const definition = await loadProject(root, snapshot)
       const documents = await project(snapshot, definition).compile()
       const publicFiles = [...snapshot.files.keys()].filter(path => path.startsWith("public/"))
-      checkSite(documents, definition.redirects, publicFiles)
+      checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles)
       validateSemantics(documents, definition.entities, definition.contracts)
       return { valid: true, documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }

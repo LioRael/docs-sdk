@@ -125,3 +125,20 @@ test("a link with malformed percent-escapes is reported, not thrown", () => {
       links: [{ url: "/b/%zz", line: 1 }, { url: "/a/#%E0%A4%A", line: 2 }, { url: "/a/%62ody/", line: 3 }] }] }] } as unknown as Document
   assert.deepEqual(brokenLinks([doc]).map(link => [link.url, link.reason]), [["/b/%zz", "page"], ["/a/#%E0%A4%A", "fragment"], ["/a/%62ody/", "page"]])
 })
+
+test("a reusable fragment cache respects the resolver's inputs and recomputes unpinned custom decisions", async () => {
+  const { createCompiler } = await import("@docs-sdk-dev/core")
+  const cache = new Map()
+  const read = async () => ({ text: "[Install](./install.md)", revision: "source" })
+  const page = { id: "intro", scope: "guide", title: "Intro", file: "intro.md" }
+  let route = "/first/"
+  const resolve = () => route
+  const rendered = async (linkRevision?: string) => (await createCompiler(read, cache, resolve, { linkRevision }).page(page)).sections[0]!.artifacts[0]!.markdown
+  assert.match(await rendered("first"), /first/)
+  route = "/second/"
+  assert.match(await rendered("second"), /second/)
+  route = "/dynamic/"
+  assert.match(await rendered(), /dynamic/)
+  route = "/updated/"
+  assert.match(await rendered(), /updated/)
+})
