@@ -60,6 +60,7 @@ Input:
 
 - `file` (string, required)
 - `blockId` (string, required)
+- `path` (array): Object keys and array indices relative to the block.
 - `replacement` (string, required)
 
 ### block.apply (MCP `block_apply`)
@@ -72,6 +73,7 @@ Input:
 
 - `file` (string, required)
 - `blockId` (string, required)
+- `path` (array): Object keys and array indices relative to the block.
 - `replacement` (string, required)
 - `expectedSnapshot` (string, required)
 - `candidateRevision` (string, required)

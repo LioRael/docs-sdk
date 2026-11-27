@@ -24,5 +24,10 @@ test("native help block review preserves other bytes and rejects stale or unrevi
   assert.equal((await applyBlock(root, request)).status, "applied")
   assert.equal((await applyBlock(root, request)).status, "already_current")
   assert.equal(await readFile(path, "utf8"), original.replace(preview.before, edit.replacement))
+  const leaf = { file, blockId: "endpoint", path: ["value"], replacement: '"Use the new key."' }
+  const nested = await previewBlock(root, leaf)
+  assert.equal(nested.before, '"Use a 🔑."')
+  await applyBlock(root, { ...leaf, expectedSnapshot: nested.snapshot, candidateRevision: nested.candidateRevision })
+  assert.equal(await readFile(path, "utf8"), original.replace(preview.before, edit.replacement.replace(nested.before, leaf.replacement)))
   await assert.rejects(previewBlock(root, { ...edit, replacement: " " + edit.replacement }), { code: "DOCS_EDIT_INVALID" })
 })
