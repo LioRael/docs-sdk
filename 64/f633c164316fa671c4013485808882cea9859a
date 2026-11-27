@@ -1,0 +1,54 @@
+examples/content/src/help.ts
+  s_34df4e8eda88a6::t_f169b95991456c 4,26-27,31,35,42,44
+tests/content.test.ts
+  s_34df4e8eda88a6::t_fc995c48de8639 99
+  s_34df4e8eda88a6::t_f169b95991456c 91-93,97
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_f169b95991456c 48-53
+.changeset/provider-readsets.md
+  s_34df4e8eda88a6::t_f169b95991456c 1-6
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_cf9454367fb593 121,133-136
+  s_34df4e8eda88a6::t_9432ce03049242 4,7,65-67,137-145,156
+tests/providers.test.ts
+  s_34df4e8eda88a6::t_cf9454367fb593 1-46
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_f169b95991456c 44-49
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_f169b95991456c 24
+packages/core/src/providers.ts
+  s_34df4e8eda88a6::t_cf9454367fb593 11-43
+  s_34df4e8eda88a6::t_5bdfca62dfe3dc 1-10,44-48
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_cf9454367fb593 69-72,85
+examples/content/content/project.ts
+  s_34df4e8eda88a6::t_3e6623917848d0 2,7-25
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_b134fdd684c1e7 55,98
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_981ac10c29e49b 4,119,226,228
+packages/core/src/index.ts
+  s_34df4e8eda88a6::t_b048e9dc22671f 11
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_145c094905a334 159-165,167
+packages/core/src/operations.ts
+  s_34df4e8eda88a6::t_2f7e8d11eb805c 1,154
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_3e3a85cb51c3b9 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "64f633c164316fa671c4013485808882cea9859a",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
