@@ -97,7 +97,39 @@ function array(contents: Contents | null | undefined): readonly Content[] {
   return contents == null ? [] : Array.isArray(contents) ? contents : [contents as Content]
 }
 
-export function createCompiler(read: ReadSource, cache = new Map<string, ReturnType<typeof compileMarkdown>>(), resolveLink?: ResolveLink,
+type Projection = ReturnType<typeof compileMarkdown>
+export interface ProjectionCache {
+  get(key: string): Projection | undefined
+  set(key: string, value: Projection): unknown
+}
+
+/** Reuse Markdown projections across compilations in one host, retaining the most recently used entries. */
+export function createProjectionCache(capacity = 2048) {
+  if (!Number.isSafeInteger(capacity) || capacity < 1) throw new RangeError("Expected a positive projection cache capacity.")
+  const entries = new Map<string, ReturnType<typeof compileMarkdown>>()
+  let hits = 0, misses = 0
+  return {
+    get(key: string) {
+      const value = entries.get(key)
+      if (value) {
+        hits++
+        entries.delete(key)
+        entries.set(key, value)
+      } else misses++
+      return value
+    },
+    set(key: string, value: ReturnType<typeof compileMarkdown>) {
+      entries.delete(key)
+      entries.set(key, value)
+      if (entries.size > capacity) entries.delete(entries.keys().next().value!)
+    },
+    stats: () => ({ hits, misses, size: entries.size }),
+  }
+}
+
+export function createCompiler(read: ReadSource,
+  cache: ProjectionCache = new Map(),
+  resolveLink?: ResolveLink,
   options: { /** Dimension order in edition URLs; defaults to version, then locale. */ dimensions?: readonly string[];
     /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
     linkRevision?: string } = {}) {

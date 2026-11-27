@@ -2,7 +2,7 @@ import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
-import { DocsError } from "@docs-sdk-dev/core"
+import { createProjectionCache, DocsError } from "@docs-sdk-dev/core"
 import { buildSite } from "./operations.js"
 
 /**
@@ -19,7 +19,7 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string }
+export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; projections?: { reused: number; compiled: number } }
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
@@ -68,13 +68,17 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   // Builds never overlap: a change during a build queues exactly one more.
   let running: Promise<void> | undefined
   let queued = false
+  const projections = createProjectionCache()
   async function build() {
     const start = performance.now()
     try {
-      const result = await buildSite(root)
+      const before = projections.stats()
+      const result = await buildSite(root, projections)
+      const after = projections.stats()
       const ms = Math.round(performance.now() - start)
       log(`Built ${result.documents} pages in ${ms} ms${result.webCache === "hit" ? " (cached Web build)" : ""}.`)
-      send({ type: "built", documents: result.documents, ms, webCache: result.webCache })
+      send({ type: "built", documents: result.documents, ms, webCache: result.webCache,
+        projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } })
     } catch (error) {
       const located = error instanceof DocsError ? error.location : {}
       const code = error instanceof DocsError ? error.code : "DOCS_BUILD_FAILED"
