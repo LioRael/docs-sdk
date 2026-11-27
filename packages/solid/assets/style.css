@@ -22,6 +22,19 @@
     --on-accent: #111a33;
   }
 }
+/* A reader override also changes native controls and syntax-highlighting colors. */
+:root[data-docs-theme="light"] { color-scheme: light; }
+:root[data-docs-theme="dark"] { color-scheme: dark; }
+:root[data-docs-theme] {
+  --bg: light-dark(#fcfcfc, #141414);
+  --fg: light-dark(#171717, #f4f4f4);
+  --muted: light-dark(#5d5d5d, #b7b7b7);
+  --line: light-dark(#e5e5e5, #353535);
+  --subtle: light-dark(#f3f3f3, #212121);
+  --control: light-dark(#8a8a8a, #707070);
+  --accent: light-dark(#204fd6, #a8bbff);
+  --on-accent: light-dark(#ffffff, #111a33);
+}
 * {
   box-sizing: border-box;
 }
@@ -407,6 +420,9 @@ pre[data-highlighted] span[style] {
     color: var(--docs-token-dark);
   }
 }
+:root[data-docs-theme] pre[data-highlighted] span[style] {
+  color: light-dark(var(--docs-token-light), var(--docs-token-dark));
+}
 /* A titled code block: the title sits on top of the block as one bordered unit. */
 .prose figure {
   margin: 1rem 0;
@@ -646,6 +662,8 @@ tr:last-child td {
   font-size: 13px;
   color: var(--muted);
 }
+.site-footer .appearance { margin-inline-start: auto; }
+.appearance select { margin-inline-start: .4em; font: inherit; }
 .site-footer span {
   font-weight: 600;
 }

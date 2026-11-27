@@ -63,4 +63,33 @@ async function start() {
   container.querySelector("button")?.addEventListener("click", request, { once: true })
 }
 
+function connectAppearance() {
+  if (!CSS.supports("color", "light-dark(white, black)")) return
+  const key = "docs-sdk:appearance"
+  const label = document.querySelector<HTMLElement>("[data-docs-appearance]")
+  const select = label?.querySelector("select")
+  function apply(value: string | null) {
+    const theme = value === "dark" || value === "light" ? value : "system"
+    if (theme === "system") delete document.documentElement.dataset.docsTheme
+    else document.documentElement.dataset.docsTheme = theme
+    if (select) select.value = theme
+  }
+  try { apply(localStorage.getItem(key)) } catch { apply(null) }
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) {
+      try { if (event.storageArea === localStorage) apply(event.newValue) } catch { /* Storage is unavailable. */ }
+    }
+  })
+  if (!label || !select) return
+  label.hidden = false
+  select.addEventListener("change", () => {
+    apply(select.value)
+    try {
+      if (select.value === "system") localStorage.removeItem(key)
+      else localStorage.setItem(key, select.value)
+    } catch { /* A private reader can still change this page's appearance. */ }
+  })
+}
+
+connectAppearance()
 void start()

@@ -197,6 +197,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         <a href="/llms.txt">llms.txt</a>
         <a href="/manifest.json">manifest.json</a>
         <a href={`/content${document.route}index.md`}>{labels.pageAsMarkdown}</a>
+        <label class="appearance" data-docs-appearance hidden>{labels.appearance}
+          <select><option value="system">{labels.systemTheme}</option><option value="light">{labels.lightTheme}</option><option value="dark">{labels.darkTheme}</option></select>
+        </label>
       </footer></Footer>
     </body>
   </html>)
