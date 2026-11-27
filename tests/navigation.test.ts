@@ -113,3 +113,13 @@ test("the edition policy offers its locales, falls back to the original, and sen
     .find(switcher => switcher.dimension === "version")!.choices.find(choice => choice.value === "v1")!
   assert.deepEqual([entry.route, entry.via], [homeV1Fr.route, "entry"], "no French v1 Button, so v1 opens the French v1 home")
 })
+
+test("a title per locale reads the page's locale, then its language, then the default locale, then the first given", async () => {
+  const { localizedText, localizedTitles } = await import("@docs-sdk-dev/core/reader")
+  const title = { en: "Guides", fr: "Guides pratiques", "fr-CA": "Guides (Canada)" }
+  assert.deepEqual([localizedText(title, "fr-CA"), localizedText(title, "fr-BE"), localizedText(title, "de", "en"), localizedText(title, "de"),
+    localizedText("Guide", "fr"), localizedText(title, undefined, "fr")], ["Guides (Canada)", "Guides pratiques", "Guides", "Guides", "Guide", "Guides pratiques"])
+  assert.deepEqual(localizedTitles({ guide: title, api: "API" }, "fr"), { guide: "Guides pratiques", api: "API" })
+  assert.equal(localizedTitles(undefined, "fr"), undefined)
+  assert.equal(buildNavigation(all, buttonFr, { labels: localizedTitles({ components: { en: "Components", fr: "Composants" } }, "fr") }).groups[1]!.label, "Composants")
+})

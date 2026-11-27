@@ -1,11 +1,12 @@
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
-import { createNavigation, editSource, localeAlternates, pageOutline, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { createNavigation, editSource, localeAlternates, localizedTitles, pageOutline, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import { highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
-const navigations = new WeakMap<readonly Document[], ReturnType<typeof createNavigation>>()
+// One navigation per page locale, since section titles may differ by language.
+const navigations = new WeakMap<readonly Document[], Map<string, ReturnType<typeof createNavigation>>>()
 
 const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAlternates>>()
 
@@ -47,13 +48,18 @@ const editionDimensions = (dimensions: Record<string, string>, order: readonly s
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[] },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, string>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(Object.fromEntries(clientLabelKeys.map(key => [key, labels[key]])))
-  let navigator = navigations.get(documents)
-  if (!navigator) navigations.set(documents, navigator = createNavigation(documents, { labels: site.titles, dimensions: site.dimensions, editions: site.editions }))
+  let byLocale = navigations.get(documents)
+  if (!byLocale) navigations.set(documents, byLocale = new Map())
+  const locale = document.identity.dimensions.locale ?? ""
+  let navigator = byLocale.get(locale)
+  if (!navigator) byLocale.set(locale, navigator = createNavigation(documents, {
+    labels: localizedTitles(site.titles, document.identity.dimensions.locale, site.editions?.defaultLocale),
+    dimensions: site.dimensions, editions: site.editions }))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const navigation = navigator.for(document)

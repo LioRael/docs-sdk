@@ -30,6 +30,14 @@ export const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["
 - With `fallbackToDefaultLocale`, a language a page has not been translated into links to its original, and says so: "Deutsch (in English)".
 - The version switcher lists every version the section publishes. When a page is missing from one, that version's `index` page opens instead; `entry` names a different page.
 
+## Name sections in each language
+
+A section's title can give one text per language, in its folder's `_meta.json` or in `site.navigation.titles`. Each page shows the title for its own language, then for its language without a region, then for `defaultLocale`:
+
+```json title="content/pages/cli/_meta.json"
+{ "title": { "en": "Command line", "fr": "Ligne de commande" } }
+```
+
 ## Track translations
 
 `docs translations` compares each original in `defaultLocale` with every other language the site offers, and says whether each translation is missing, untracked, stale or current:

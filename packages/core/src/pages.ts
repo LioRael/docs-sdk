@@ -1,4 +1,5 @@
 import { DocsError } from "./model.js"
+import type { LocalizedText } from "./navigation.js"
 
 /**
  * Pages from files, as Lenso Docs finds them: every `.md` and `.mdx` file under the pages directory is a page. Its
@@ -30,8 +31,8 @@ export interface DiscoveredPage {
 }
 export interface PageDiscovery {
   pages: DiscoveredPage[]
-  /** Folder titles from `_meta.json`, by scope, for the navigation. */
-  titles: Record<string, string>
+  /** Folder titles from `_meta.json`, by scope, for the navigation: plain text, or text per locale. */
+  titles: Record<string, LocalizedText>
 }
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
@@ -106,7 +107,17 @@ export function readPage(path: string, text: string, source: string): Discovered
     file: source, text: lines.map((line, index) => blank.has(index) ? "" : line).join("\n"), order }
 }
 
-interface Meta { title?: string; pages?: string[] }
+/** Whether a value is text, or text per locale with locale tags as keys. */
+export function localized(value: unknown): value is LocalizedText {
+  if (typeof value === "string") return !!value.trim()
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const entries = Object.entries(value)
+  return entries.length > 0 && entries.every(([key, text]) => /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/.test(key) && typeof text === "string" && !!text.trim())
+}
+const trimText = (text: LocalizedText): LocalizedText =>
+  typeof text === "string" ? text.trim() : Object.fromEntries(Object.entries(text).map(([key, value]) => [key, value.trim()]))
+
+interface Meta { title?: LocalizedText; pages?: string[] }
 function readMeta(text: string, source: string): Meta {
   let value: unknown
   try {
@@ -117,7 +128,8 @@ function readMeta(text: string, source: string): Meta {
   if (typeof value !== "object" || value === null || Array.isArray(value)) fail("_meta.json holds an object.", source)
   const meta = value as Record<string, unknown>
   for (const key of Object.keys(meta)) if (key !== "title" && key !== "pages") fail(`Unknown _meta.json field ${key}; it takes title and pages.`, source, { field: key })
-  if (meta.title !== undefined && (typeof meta.title !== "string" || !meta.title.trim())) fail("title must be non-empty text.", source, { field: "title" })
+  if (meta.title !== undefined && !localized(meta.title))
+    fail("title is non-empty text, or text per locale such as {\"en\": \"Guides\", \"fr\": \"Guides pratiques\"}.", source, { field: "title" })
   if (meta.pages !== undefined && (!Array.isArray(meta.pages) || meta.pages.some(item => typeof item !== "string")))
     fail("pages lists file IDs and folder names.", source, { field: "pages" })
   return meta as Meta
@@ -178,7 +190,7 @@ export function discoverPages(files: Iterable<{ path: string; text: string }>, d
   const scopeOf = (folder: string) => folder.split("/").filter(part => !part.startsWith("@")).join("/")
   // A folder outside edition folders names its scope for every edition; one inside them only when there is none.
   const ranked = [...metas].sort(([left], [right]) => Number(left !== scopeOf(left)) - Number(right !== scopeOf(right)) || (left < right ? -1 : 1))
-  const titles: Record<string, string> = {}
-  for (const [folder, meta] of ranked) if (scopeOf(folder) && meta.title && !Object.hasOwn(titles, scopeOf(folder))) titles[scopeOf(folder)] = meta.title.trim()
+  const titles: Record<string, LocalizedText> = {}
+  for (const [folder, meta] of ranked) if (scopeOf(folder) && meta.title && !Object.hasOwn(titles, scopeOf(folder))) titles[scopeOf(folder)] = trimText(meta.title)
   return { pages: ordered, titles }
 }
