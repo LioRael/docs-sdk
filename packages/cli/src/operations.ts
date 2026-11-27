@@ -5,6 +5,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { check, translations } from "./check.js"
+import { diffPublications } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
@@ -62,6 +63,14 @@ export const operations = [
     effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,
     output: { type: "object", required: ["buildRevision", "documents", "directory"] },
     run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
+  }),
+  defineOperation({
+    id: "docs.diff", version: 1, summary: "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["against"], additionalProperties: false, properties: { against: text,
+      baselinePin: { type: "string", pattern: "^[0-9a-f]{64}$" }, currentPin: { type: "string", pattern: "^[0-9a-f]{64}$" } } },
+    output: { type: "object", required: ["baseline", "current", "artifacts", "routes", "semantic"] },
+    run: (input: Parameters<typeof diffPublications>[1], { root }: Host) => diffPublications(root, input),
   }),
   defineOperation({
     id: "docs.history", version: 1, summary: "List locally recorded static publications and the active revision.",

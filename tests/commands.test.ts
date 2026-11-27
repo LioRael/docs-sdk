@@ -7,7 +7,7 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
-  "docs.build": [], "docs.verify": [], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.apply": ["plan"],
+  "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.apply": ["plan"],
   "docs.read": ['{"scope":"guide","id":"overview"}', "body"], "semantic.entity": ["document:guide/overview"],
   "semantic.trace": ["document:guide/overview", "{}"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"],
   "contracts.check": ["--changed"], "docs.translations": ["--locale", "fr"], "docs.migrate": ["fumadocs"], "docs.migrate.apply": ["fumadocs", "--write"],

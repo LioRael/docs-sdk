@@ -8,6 +8,7 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
   { name: "build", arguments: "", operation: "docs.build" },
+  { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "history", arguments: "", operation: "docs.history" },
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
@@ -46,6 +47,11 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
     case "build": return { operation: "docs.build" }
+    case "diff": {
+      const baseline = args.indexOf("--baseline-pin"), current = args.indexOf("--current-pin")
+      return { operation: "docs.diff", input: { against: args[0] ?? "",
+        ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }), ...(current >= 0 && { currentPin: args[current + 1] ?? "" }) } }
+    }
     case "history": return { operation: "docs.history" }
     case "rollback": return { operation: "docs.rollback", input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" } }
     case "verify": {

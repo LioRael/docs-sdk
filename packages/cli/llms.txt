@@ -38,6 +38,18 @@ Effect `write`; changes `output`, `host-state`; safe to repeat; version 1.
 
 Input: none.
 
+### docs.diff (MCP `docs_diff`)
+
+Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.
+
+Effect `read`; changes nothing; safe to repeat; version 1.
+
+Input:
+
+- `against` (string, required)
+- `baselinePin` (string)
+- `currentPin` (string)
+
 ### docs.history (MCP `docs_history`)
 
 List locally recorded static publications and the active revision.
