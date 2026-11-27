@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { createHash } from "node:crypto"
-import { buildSemanticIndex, canonicalJson, contextKey, encodeSemanticShards, type EntityInput } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, createCompiler, canonicalJson, contextKey, encodeSemanticShards, type EntityInput } from "@docs-sdk-dev/core"
 import { affectedViews, composeView, detachFragment, isContentTree, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
 import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/core/reader"
 import { helpExample } from "../examples/content/src/help.ts"
@@ -28,7 +28,9 @@ test("source ranges address original bytes decoded as UTF-16; GFM task lists and
 })
 
 test("two placements read one document, independent OpenAPI facts and only their own locale fragment", async () => {
-  const { views, outputs, affected } = await helpExample()
+  const { views, outputs, affected, textOnly } = await helpExample()
+  assert.match(textOnly.markdown, /Use the sign-in endpoint/)
+  assert.deepEqual(textOnly.losses.map(loss => loss.kind), ["custom-block", "custom-block"])
   assert.deepEqual(affected, ["guide/zh", "help-panel/zh"])
   assert.match(outputs[0]!.markdown, /POST \/session/)
   assert.match(outputs[3]!.html, /令牌/)
@@ -361,6 +363,28 @@ test("portable MDX keeps all tab panels and Markdown source ranges through a nes
   assert.match(output.markdown, /Alpha[\s\S]*First choice[\s\S]*Beta[\s\S]*Second choice/)
   assert.match(output.html, /First choice/)
   assert.equal(result.losses.length, 1)
+})
+
+test("a host without a custom projection shows the source-owned text alternative and reports both target losses", async () => {
+  const opaque = { type: "custom", name: "catalog.price", version: 3, attrs: { cents: 1200 }, fallbackText: "Price <today>: **12**" }
+  const template = fragment("fragment:template", [{ type: "slot", name: "price", fallback: [] }])
+  const article = { ...fragment("fragment:a", [{ type: "include", target: template.id, overrides: { price: [opaque] } }]),
+    provenance: [{ source: "catalog.json" }] }
+  const source = reader(template, article)
+  const result = composeView(view, source)
+  const output = projectContent(result.content)
+  assert.match(output.html, /Price &#x3C;today>|Price &lt;today&gt;|Price &#x3C;today&#x3E;/)
+  assert.doesNotMatch(output.html, /<strong>|<today>/)
+  assert.deepEqual(output.losses.map(loss => [loss.target, loss.kind, "source" in loss && loss.source]),
+    [["web", "custom-block", "catalog.json"], ["markdown", "custom-block", "catalog.json"]])
+  assert.deepEqual(projectContent(detachFragment({ type: "include", target: article.id }, {}, source).content).losses, output.losses.map(loss =>
+    ({ ...loss, message: loss.message.replace("guide", article.id) })))
+  const compiler = createCompiler(async () => { throw new Error("Unexpected file read") })
+  const [page] = await compiler.collection({ id: "catalog", scope: "catalog", load: () => [],
+    template: { id: "price", source: "catalog.ts", sections: [{ id: "price", build: () => ({
+      markdown: output.markdown, losses: result.content.losses }) }] } }, [{ id: "entry", title: "Price", data: {} }], { definitionRevision: "1" })
+  assert.deepEqual(page!.sections[0]!.artifacts[0]!.losses, output.losses)
+  assert.equal(opaque.version, 3)
 })
 
 test("deleted wording remains a portable mark through Markdown, native JSON and HTML", () => {

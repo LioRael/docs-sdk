@@ -28,7 +28,7 @@ export const collections = (_read: ReadSource, entities: readonly EntityInput[])
     id: "help", source: "content/project.ts", sections: [{
       id: "instructions", build() {
         const view = composeView({ id: "guide/en", document, context: { locale: "en" } }, reader, extensions)
-        return { markdown: projectContent(view.content).markdown, derivedFrom: view.dependencies.map(read => read.entity) }
+        return { markdown: projectContent(view.content).markdown, losses: view.content.losses, derivedFrom: view.dependencies.map(read => read.entity) }
       },
     }],
   })
