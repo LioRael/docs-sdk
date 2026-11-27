@@ -1,0 +1,43 @@
+packages/cli/src/mcp.ts
+  s_34df4e8eda88a6::t_6facd2aa057ad7 49,54-56,60-61,88-90,102-104,109,136
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_6facd2aa057ad7 62,68,76,81,89,96,111,118,129,137,145,164,176,187,201,219,231,244,254,261,279-280
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_6facd2aa057ad7 37,45,57,65,76,87,95,105,121,133,143,158,169,181,193,203,216,230,241,251
+packages/core/src/operations.ts
+  s_34df4e8eda88a6::t_6facd2aa057ad7 33-34,117,146-147
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_6facd2aa057ad7 35,38
+packages/cli/src/cli.ts
+  s_34df4e8eda88a6::t_6facd2aa057ad7 32,37-38
+packages/cli/src/guide.ts
+  s_34df4e8eda88a6::t_6facd2aa057ad7 24
+.changeset/operation-trust.md
+  s_34df4e8eda88a6::t_d603361712c27e 1-6
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_25b0ae7d3a30ac 70-73
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_d897c4df8ba121 23
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_670a9e85d8a34a 66-69
+tests/mcp.test.ts
+  s_34df4e8eda88a6::t_7bd9db09d182bc 94-115
+tests/operations.test.ts
+  s_34df4e8eda88a6::t_e79db9827fc750 99-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8af0810d40b6f5603c99919471bb7b22e97b80b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
