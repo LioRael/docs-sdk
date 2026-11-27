@@ -11,7 +11,7 @@ Set up Docs SDK for this project's documentation. It needs Node 22.12+ and Bun.
 
 1. From a Docs SDK checkout, run `bun run starter <new-folder>`, then `bun install --frozen-lockfile` in the new folder.
 2. Read AGENTS.md in the new project and follow it. It points at the docs for the installed version in node_modules/@docs-sdk-dev/cli: llms.txt, docs/index.md and the docs-sdk skill in skills/docs-sdk/SKILL.md.
-3. If you support skills, install that skill from node_modules/@docs-sdk-dev/cli/skills/docs-sdk.
+3. If you support skills, run: npx skills@latest add LioRael/docs-sdk --skill docs-sdk
 4. Run `bun run docs validate` and `bun run build`, and tell me what they returned.
 ```
 

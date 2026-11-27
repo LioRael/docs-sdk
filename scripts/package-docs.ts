@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { documentMarkdown } from "@docs-sdk-dev/core"
@@ -29,5 +29,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await rm(target, { recursive: true, force: true })
   await mkdir(target, { recursive: true })
   for (const [name, text] of files) await writeFile(resolve(target, name), text)
+  // The skill's source is skills/docs-sdk in the repository, where `npx skills add` finds it; the package ships a copy.
+  await mkdir(resolve(root, "packages/cli/skills/docs-sdk"), { recursive: true })
+  await copyFile(resolve(root, "skills/docs-sdk/SKILL.md"), resolve(root, "packages/cli/skills/docs-sdk/SKILL.md"))
   console.log(JSON.stringify({ directory: "packages/cli/docs", files: (await readdir(target)).length }))
 }

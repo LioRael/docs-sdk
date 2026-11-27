@@ -17,7 +17,9 @@ test("the CLI package ships the current guides, linked to each other as files", 
 })
 
 test("the shipped skill is valid and names only commands the CLI has", async () => {
-  const skill = await readFile("packages/cli/skills/docs-sdk/SKILL.md", "utf8")
+  const skill = await readFile("skills/docs-sdk/SKILL.md", "utf8")
+  assert.equal(await readFile("packages/cli/skills/docs-sdk/SKILL.md", "utf8"), skill,
+    "the package ships the repository's skill (skills/docs-sdk, where npx skills add finds it); run bun run docs:package")
   const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(skill)
   assert.ok(front && front[1] === "docs-sdk" && front[2]!.length > 40, "frontmatter names the skill and says when to use it")
   const known = new Set([...commands, ...utilityCommands].map(command => command.name))
