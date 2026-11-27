@@ -97,6 +97,30 @@ export interface PublicationStore extends ContentStore {
   readPublished(id: string, release?: string): Awaitable<ContentRevision | null>
 }
 
+/** Pin a release and expose only the document IDs the host authorized for this audience. */
+export function createPublishedView(store: Pick<PublicationStore, "readPublished">, release: ContentRelease, allowed: Iterable<string>) {
+  const pinned = release.revision
+  const entries = [...new Set(allowed)].sort().flatMap(id => Object.hasOwn(release.documents, id)
+    ? [[id, release.documents[id]!] as const] : [])
+  const documents = new Map(entries)
+  async function read(id: string) {
+    if (!documents.has(id)) return null
+    const result = await store.readPublished(id, pinned)
+    if (!result || result.id !== id || result.revision !== documents.get(id))
+      throw new DocsError("DOCS_STORE_INTEGRITY", `Published revision differs for ${id}.`)
+    return result
+  }
+  return {
+    list: () => [...documents.keys()],
+    /** Hash only visible identities and revisions. Include host rendering and access policy in response caches. */
+    revision: (digest: (input: string) => string) => digest(canonicalJson(entries)),
+    read,
+    async exportDocuments() {
+      return Promise.all(entries.map(async ([id]) => (await read(id))!))
+    },
+  }
+}
+
 /** In-memory revision history with atomic draft writes and one publication pointer. Select the public read set explicitly. */
 export function createMemoryContentStore(digest: (text: string) => string) {
   const drafts = new Map<string, string>()

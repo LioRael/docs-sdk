@@ -128,3 +128,20 @@ Run `docs sources sync museum` to populate the cache and write `museum.git-lock.
 To publish the restored Markdown as pages, add `"mount": { "scope": "handbook", "dimensions": { "locale": "en" } }` to the named source. The Site captures Markdown, MDX and folder metadata from the verified cache. Relative page links resolve inside the mounted tree. The manifest retains each page's upstream commit and path. Mounted pages omit the local edit link and a mount that collides with a local page fails before publication.
 
 A named Git source can also use an HTTPS repository URL. Set `repository` to the remote URL and `ref` to a single branch, tag or commit. Sync fetches that ref into a temporary bare repository and records its origin and commit. Restore fetches the locked commit directly, even if the branch has advanced. When the server only advertises branch tips, restore fetches the configured ref’s history and reads the original commit from it. The pinned commit must still be reachable. Builds use the verified local content cache offline. Credentials belong in the host's Git credential helper.
+
+## Serve a published subset
+
+Give a portal or export job a pinned release and the document IDs its host has authorized. The view lists and reads only those documents. Publishing a newer draft or rolling back the live pointer leaves the captured view stable.
+
+```ts
+import { createPublishedView } from "@docs-sdk-dev/core/edit"
+
+const release = await store.release()
+if (release) {
+  const manual = createPublishedView(store, release, authorizedDocumentIds)
+  const contents = await manual.exportDocuments()
+  const contentRevision = manual.revision(digest)
+}
+```
+
+The content revision changes with visible document identities and revisions. A host serving personalized HTML must also account for its authorization policy, renderer and response headers in its cache.

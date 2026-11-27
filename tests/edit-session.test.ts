@@ -4,7 +4,8 @@ import { createHash } from "node:crypto"
 import { createMemoryContentStore, createEditSession, patchContent } from "@docs-sdk-dev/core/edit"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 
-const store = () => createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const store = () => createMemoryContentStore(digest)
 test("Markdown drafts preserve surrounding source, compare revisions and publish selected documents atomically", async () => {
   const db = store()
   const first = await db.commit("intro", null, { format: "markdown", source: "# Intro\r\n\r\nUse **v1**.\r\n" })
@@ -90,4 +91,29 @@ test("the read-only MDX operation previews both targets at a pinned revision wit
   assert.notEqual(preview.candidateRevision, first.revision)
   assert.equal(await readFile(file, "utf8"), original)
   await assert.rejects(previewMdx(process.cwd(), { file, edit, expectedRevision: "old" }), { code: "DOCS_PLAN_STALE" })
+})
+
+test("audience views pin the reviewed release and scope exports, reads and cache revisions", async () => {
+  const { createPublishedView } = await import("@docs-sdk-dev/core/edit")
+  const store = createMemoryContentStore(digest)
+  const guide = await store.commit("guide", null, { format: "markdown", source: "Published" })
+  const notes = await store.commit("notes", null, { format: "markdown", source: "Staff only" })
+  const first = store.publish(null, { guide: guide.revision, notes: notes.revision })
+  const allowed = ["guide", "absent"]
+  const reads: string[] = []
+  const viewer = createPublishedView({ readPublished(id, release) { reads.push(id); return store.readPublished(id, release) } }, first, allowed)
+  allowed.push("notes")
+  assert.equal(await viewer.read("notes"), null)
+  assert.deepEqual(reads, [])
+  assert.deepEqual(viewer.list(), ["guide"])
+  const draft = await store.commit("notes", notes.revision, { format: "markdown", source: "Updated staff note" })
+  const second = store.publish(first.revision, { guide: guide.revision, notes: draft.revision })
+  assert.equal(createPublishedView(store, second, ["guide"]).revision(digest), viewer.revision(digest))
+  assert.notEqual(createPublishedView(store, second, ["notes"]).revision(digest), viewer.revision(digest))
+  const revised = await store.commit("guide", guide.revision, { format: "markdown", source: "Next" })
+  store.publish(second.revision, { guide: revised.revision })
+  Object.assign(first.documents, { guide: "changed by host" })
+  assert.deepEqual(await viewer.exportDocuments(), [guide])
+  const corrupt = createPublishedView({ readPublished: () => revised }, { revision: first.revision, documents: { guide: guide.revision } }, ["guide"])
+  await assert.rejects(corrupt.exportDocuments(), { code: "DOCS_STORE_INTEGRITY" })
 })

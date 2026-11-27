@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
-import { createEditSession, createMemoryContentStore, type PublicationStore } from "@docs-sdk-dev/core/edit"
+import { createEditSession, createMemoryContentStore, createPublishedView, type PublicationStore } from "@docs-sdk-dev/core/edit"
 import { faqFragment } from "./faq-fragment.js"
 
 /** Preview a source edit in embedded help, publish the reviewed revision, then restore the earlier publication. */
@@ -18,8 +18,9 @@ export async function editorialPreview(source: string, from: string, to: string,
   const preview = faqFragment(source, draft.source)
   const saved = await session.commit()
   const released = await store.publish(previous.revision, { [source]: saved.revision })
-  const published = await store.readPublished(source)
+  const publicHelp = createPublishedView(store, released, [source])
   await store.rollback(released.revision, previous.revision)
+  const [published] = await publicHelp.exportDocuments()
   return { preview: preview.help, published, restored: await store.readPublished(source), draft: await store.read(source) }
 }
 
