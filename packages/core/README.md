@@ -39,3 +39,13 @@ Use `detachFragment(include, context, reader, extensions)` to capture an indepen
 `@docs-sdk-dev/core/collection` accepts records with a stable ID, typed value, optional context, source revision and provenance. Run `queryCollection(records, { context, filter, compare, offset, limit, groupBy })`. Each identity contributes its most specific matching edition. Ambiguity produces a diagnostic. ID breaks sort ties. Groups contain members of the selected page, in result order; total counts every matching record before pagination.
 
 The host revision must cover the fields and evidence its view displays. Re-run against updated records, then call `diffCollectionViews(before, after)` for added, removed, updated and moved page members and the total count change. The [Markdown blog example](../../examples/blog/src/archive.ts) renders article HTML and a grouped public archive, excluding drafts, without a semantic index or Site build.
+
+## Edit and publish authored content
+
+`@docs-sdk-dev/core/edit` provides a revisioned store contract, an in-memory implementation and an edit session for Markdown source or native block trees. Create a document with `store.commit(id, null, value)`. Open a session with `createEditSession(await store.read(id), store)` after checking that the read succeeded. Apply a batch of patches, inspect `session.preview()`, and commit against the original revision. A stale writer receives `DOCS_REVISION_CONFLICT` and retains its working copy.
+
+Markdown replacement uses half-open UTF-16 offsets in the current working string and verifies the expected text. Surrounding source stays byte-for-byte equivalent in UTF-8. A structured splice inserts, removes or replaces blocks. Move destinations are indexed after removal. An invalid patch rejects the whole batch.
+
+The in-memory store keeps draft and public reads separate. Publish with the expected live release (initially null) and a map of selected document IDs to reviewed draft revisions. A release pins exactly that selection. Read an earlier publication by release revision or restore it with `rollback(expectedLive, previousRevision)`. These operations publish authored content in memory. A host owns persistent storage, authorization and delivery of rendered artifacts.
+
+The [editorial preview example](../../examples/content/src/editorial-preview.ts) previews an FAQ change in embedded help, publishes the reviewed revision and rolls back while keeping the newer draft.
