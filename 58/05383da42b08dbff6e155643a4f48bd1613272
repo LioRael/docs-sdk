@@ -1,0 +1,29 @@
+tests/file-content-store.test.ts
+  s_34df4e8eda88a6::t_97f2c5cf026399 72-104
+  s_34df4e8eda88a6::t_5c4610dd33f67a 1
+packages/cli/src/content-store.ts
+  s_34df4e8eda88a6::t_97f2c5cf026399 2,112-131
+  s_34df4e8eda88a6::t_b189754acadb71 132-133
+tests/fixtures/interrupt-store-publication.mjs
+  s_34df4e8eda88a6::t_97f2c5cf026399 1-16
+.changeset/recover-content-release.md
+  s_34df4e8eda88a6::t_faadf0134af74f 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_ab9c898eb808fa 27-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5805383da42b08dbff6e155643a4f48bd1613272",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
