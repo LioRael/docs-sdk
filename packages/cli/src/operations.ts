@@ -46,17 +46,20 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
       section: { type: ["string", "array"], items: text }, source: text } } } } } } }
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and Agent tool adapters share this list. */
+/** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
+export async function buildSite(root: string) {
+  const snapshot = await capture(root)
+  const definition = await loadProject(root, snapshot)
+  return publish(root, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts, site: definition.site,
+    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
+}
+
 export const operations = [
   defineOperation({
     id: "docs.build", version: 1, summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
     effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,
     output: { type: "object", required: ["buildRevision", "documents", "directory"] },
-    async run(_input: Record<string, never>, { root }: Host) {
-      const snapshot = await capture(root)
-      const definition = await loadProject(root, snapshot)
-      return publish(root, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts, site: definition.site,
-        redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
-    },
+    run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
   }),
   defineOperation({
     id: "docs.validate", version: 1, summary: "Compile the project without writing output.",

@@ -6,6 +6,7 @@ import { serveMcp } from "./mcp.js"
 import { agentGuide } from "./guide.js"
 import { impactMarkdown } from "./impact.js"
 import { parseCommand, usage } from "./commands.js"
+import { serveDev } from "./dev.js"
 
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
 const argv = process.argv.slice(2)
@@ -19,6 +20,12 @@ const failed = (result: unknown) => !!result && typeof result === "object" && "s
 
 try {
   if (command === "guide") process.stdout.write(agentGuide())
+  else if (command === "dev") {
+    const portFlag = args.indexOf("--port")
+    const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
+    if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) throw new Error("--port takes a port number, such as 4173.")
+    await serveDev(root, { port })
+  }
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
     const allowFlag = args.indexOf("--allow")

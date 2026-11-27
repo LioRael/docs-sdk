@@ -47,9 +47,10 @@ Requires Node 22.12+ and Bun.
 
 ```sh
 bun install --frozen-lockfile
-bun run build
 bun run dev
 ```
+
+`bun run dev` (`docs dev [--port <port>]`) builds the site, serves it at http://localhost:4173/, rebuilds on every save and reloads open pages. Each rebuild is the same build `docs build` runs; content edits reuse the cached Web build, so they take a few hundred milliseconds on this site. A failed build keeps the last good site up and shows its error, code, file and line on every open page and in the terminal until a fix builds. Files that `content/project.ts` imports reload too: each project revision loads in a fresh module namespace. `bun run build` publishes once.
 
 The build generates ten documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Three API reference pages come from `content/api/components.openapi.json`. Guides use Markdown or semantic MDX.
 
