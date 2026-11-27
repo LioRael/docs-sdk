@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
 import { isProviderAssetPath, buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type EntityInput, type ProviderReceipt, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type EntityInput, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
@@ -136,7 +136,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   return files
 }
 
-export interface OutputOptions { providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig;
+export interface OutputOptions { providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: { url?: string; title?: string; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
     navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
@@ -226,13 +226,13 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
     titles: siteNavigationTitles(site) }
 }
 
-export function validateSemantics(documents: readonly Document[], entities?: readonly EntityInput[], contracts?: ContractConfig) {
+export function validateSemantics(documents: readonly Document[], entities?: readonly EntityInput[], contracts?: ContractConfig, contractRules?: readonly Contract[]) {
   const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
   }
-  const report = checkContracts(index, createSemanticReader(index), { config: contracts })
+  const report = checkContracts(index, createSemanticReader(index), { config: contracts, additionalContracts: contractRules })
   const failed = report.findings.find(finding => finding.severity === "error" && finding.waived === undefined)
   if (failed) {
     const [evidence] = failed.evidence
@@ -243,7 +243,7 @@ export function validateSemantics(documents: readonly Document[], entities?: rea
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, entities, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
+  { snapshot, contracts, contractRules, entities, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}) {
   const manifest = createManifest(documents, revision)
   if (providerReceipts?.length) manifest.providers = providerReceipts
   const publicFiles = assetFiles(snapshot, providerAssets)
@@ -267,7 +267,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     }
   }
   if (redirects.length) manifest.redirects = redirects
-  const { index, report } = validateSemantics(documents, entities, contracts)
+  const { index, report } = validateSemantics(documents, entities, contracts, contractRules)
   const semantic = encodeSemanticShards(index, { digest })
   manifest.semantic = semantic.pointer
   const dependencies = canonicalJson(buildSourceIndex(index))

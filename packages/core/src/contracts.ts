@@ -167,11 +167,12 @@ export const builtInContracts: readonly Contract[] = [
  * than a failed check.
  */
 export function checkContracts(index: SemanticIndex, view: ContractView, options: {
-  contracts?: readonly Contract[]; config?: ContractConfig; only?: ReadonlySet<string>
+  contracts?: readonly Contract[]; additionalContracts?: readonly Contract[]; config?: ContractConfig; only?: ReadonlySet<string>
 } = {}): ContractReport {
-  const contracts = options.contracts ?? builtInContracts
+  const contracts = [...options.contracts ?? builtInContracts, ...options.additionalContracts ?? []]
   const config = options.config ?? {}
   const known = new Set(contracts.map(contract => contract.id))
+  if (known.size !== contracts.length) throw new DocsError("DOCS_CONTRACT_CONFIG", "Documentation contracts require distinct IDs.")
   for (const [id, settings] of Object.entries(config)) {
     if (!known.has(id)) throw new DocsError("DOCS_CONTRACT_CONFIG", `Unknown documentation contract ${id}. Known: ${[...known].join(", ")}.`, { field: id })
     for (const exception of settings.exceptions ?? [])
