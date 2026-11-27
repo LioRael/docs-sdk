@@ -183,3 +183,16 @@ test("two editors rebase concurrent changes, preserve block identity and publish
   await expect(right).toHaveText("The garden is open. Come early.")
   await expect(page.locator("#published")).toHaveText(merged)
 })
+
+test("strike out wording in an addressed paragraph and publish it", async ({ page }) => {
+  await page.goto(url)
+  const paragraph = page.getByRole("textbox", { name: "Article content" }).locator('[data-block-id="welcome"]')
+  await paragraph.click()
+  await page.keyboard.press("End")
+  await page.keyboard.press("ControlOrMeta+Shift+x")
+  await page.keyboard.type(" Superseded")
+  await expect(paragraph.locator("del")).toHaveText(" Superseded")
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByLabel("Revision").selectOption("Published")
+  await expect(page.locator("#preview del")).toHaveText("Superseded")
+})

@@ -638,11 +638,11 @@ function portableInlines(nodes: MarkdownInline[]): Inline[] | undefined {
     if (node.type === "text" || node.type === "inlineCode") result.push({ type: node.type === "text" ? "text" : "code", value: node.value })
     else if (node.type === "image") result.push({ type: "image", url: node.url, alt: node.alt ?? "",
       ...(node.title != null && { title: node.title }) })
-    else if (node.type === "strong" || node.type === "emphasis" || node.type === "link") {
+    else if (node.type === "strong" || node.type === "emphasis" || node.type === "delete" || node.type === "link") {
       const children = portableInlines(node.children)
       if (!children) return
       result.push(node.type === "link" ? { type: "link", url: node.url, ...(node.title != null && { title: node.title }), children }
-        : { type: node.type, children })
+        : { type: node.type === "delete" ? "strikethrough" : node.type, children })
     } else return
   }
   return result
@@ -678,7 +678,7 @@ export function stringifyContentBlock(block: LiteralBlock) {
     if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
     if (node.type === "image") return { ...node }
     if (node.type === "link") return { ...node, children: node.children.map(toInline) }
-    return { type: node.type, children: node.children.map(toInline) }
+    return { type: node.type === "strikethrough" ? "delete" : node.type, children: node.children.map(toInline) }
   }
   const toList = (list: ListBlock): Extract<Node, { type: "list" }> => ({
     type: "list", ordered: list.ordered, start: list.start ?? (list.ordered ? 1 : null), spread: list.spread ?? false,
