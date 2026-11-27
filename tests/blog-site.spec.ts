@@ -30,6 +30,9 @@ test("Markdown and native articles share a published browser archive and RSS fee
       await page.getByRole("link", { name: "Shade", exact: true }).click()
       await expect(page.getByRole("main").getByRole("link")).toHaveText(["Seedlings & shade"])
       await page.getByRole("link", { name: "Seedlings & shade" }).click()
+      await page.getByRole("link", { name: "Notebook", exact: true }).click()
+      await expect(page.getByRole("main").getByRole("link")).toHaveText(["Seedlings & shade", "Opening the field notebook"])
+      await page.getByRole("link", { name: "Seedlings & shade" }).click()
       await page.getByRole("link", { name: "Garden", exact: true }).click()
       await expect(page.getByRole("main").getByRole("link")).toHaveText(["First harvest", "Seedlings & shade"])
       const titles = () => page.evaluate(async () => {

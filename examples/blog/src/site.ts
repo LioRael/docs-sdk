@@ -1,4 +1,5 @@
 import { pathToFileURL } from "node:url"
+import { groupCollectionItems } from "@docs-sdk-dev/core/collection"
 import { blogArchive } from "./archive.js"
 import { createFetchServer } from "../../react/src/node-server.js"
 
@@ -17,14 +18,15 @@ export async function blogSite(base: URL, root?: URL) {
     page(path, title, "<ul>" + posts.map(post => `<li><a href="${escape(url(articlePath(post.id)).pathname)}">${escape(post.title)}</a></li>`).join("") + "</ul>")
   }
   listing("", "Field notebook", articles)
-  for (const category of new Set(articles.map(post => post.category)))
-    listing("categories/" + encodeURIComponent(category) + "/", category, articles.filter(post => post.category === category))
   const archivePath = (kind: string, label: string) => kind + "/" + encodeURIComponent(label) + "/"
   const link = (kind: string, label: string) => `<a href="${escape(url(archivePath(kind, label)).pathname)}">${escape(label)}</a>`
-  for (const author of new Set(articles.map(post => post.author)))
-    listing(archivePath("authors", author), author, articles.filter(post => post.author === author))
-  for (const tag of new Set(articles.flatMap(post => post.tags)))
-    listing(archivePath("tags", tag), tag, articles.filter(post => post.tags.includes(tag)))
+  for (const [kind, groups] of [
+    ["categories", groupCollectionItems(articles, post => post.category)],
+    ["authors", groupCollectionItems(articles, post => post.author)],
+    ["tags", groupCollectionItems(articles, post => post.tags)],
+  ] as const) {
+    for (const { key, items } of groups) listing(archivePath(kind, key), key, items)
+  }
   for (const post of articles) page(articlePath(post.id), post.title,
     `<p>${link("authors", post.author)} · <time datetime="${post.published}">${post.published}</time> · ${[link("categories", post.category), ...post.tags.map(tag => link("tags", tag))].join(" · ")}</p>${post.html}`)
   const items = articles.map(post => {
