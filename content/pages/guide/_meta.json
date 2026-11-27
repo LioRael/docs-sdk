@@ -5,6 +5,7 @@
     "authoring",
     "editions",
     "primitives",
+    "existing-host",
     "configuration",
     "deploy",
     "agents",
