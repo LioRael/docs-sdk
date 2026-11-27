@@ -1,14 +1,15 @@
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { resolve, dirname } from "node:path"
 import { randomUUID } from "node:crypto"
-import { DocsError, documentMarkdown, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
+import { DocsError, canonicalJson, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject, project, projectPath } from "./project.js"
 import { moveOrder, writeOrder } from "./move.js"
 import { withWeb, writeOutputs } from "./web.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
   operation: { type: "section.move"; section: string; before: string } }
-type Plan = { binding: string; file: string; beforeRevision: string; afterRevision: string; snapshot: string; candidate: string }
+type Plan = { binding: string; file: string; beforeRevision: string; afterRevision: string; snapshot: string; candidate: string; impact?: ImpactRow[] }
+type ImpactRow = { key: string; identity: Document["identity"]; route: string; changed: boolean; reason: string; before: string[]; after: string[] }
 
 export async function inspect(root: string, id: string) {
   const snapshot = await capture(root)
@@ -69,17 +70,24 @@ export async function plan(root: string, request: Request) {
     const replacement = { file, text: candidate }
     const changedProvider = definition.providerReceipts?.some(receipt => receipt.inputs.some(input => input.source === file))
     const updatedDefinition = changedProvider ? await loadProject(root, snapshot, replacement) : definition
-    const after = await project(snapshot, updatedDefinition, replacement, fragments).compile()
+    const updated = project(snapshot, updatedDefinition, replacement, fragments)
+    const after = await updated.compile()
+    const shared = new Set([...input.bindingsForFile(file), ...updated.bindingsForFile(file)])
+    const beforeByKey = new Map(before.map(document => [document.key, document]))
     const afterByKey = new Map(after.map(document => [document.key, document]))
-    const impact = before.filter(document => document.binding === request.binding).map(document => {
-      const updated = afterByKey.get(document.key)!
-      const changed = documentMarkdown(document) !== documentMarkdown(updated)
-        || JSON.stringify(document.sections) !== JSON.stringify(updated.sections)
-      return { key: document.key, identity: document.identity, route: document.route, changed,
-        reason: changed ? "section-order" : document.mode === "replacement" ? "whole-page-replacement"
-          : document.customOrder ? "entry-order-override" : "same-output",
-        before: document.sections.map(section => section.id), after: updated.sections.map(section => section.id) }
-    })
+    const impact: ImpactRow[] = []
+    for (const key of new Set([...beforeByKey.keys(), ...afterByKey.keys()])) {
+      const previous = beforeByKey.get(key), next = afterByKey.get(key)
+      const document = next ?? previous!
+      const changed = !previous || !next || canonicalJson(previous) !== canonicalJson(next)
+      if (!changed && !(document.binding && shared.has(document.binding))) continue
+      const beforeOrder = previous?.sections.map(section => section.id) ?? []
+      const afterOrder = next?.sections.map(section => section.id) ?? []
+      const reason = !previous ? "document-added" : !next ? "document-removed"
+        : changed ? JSON.stringify(beforeOrder) !== JSON.stringify(afterOrder) ? "section-order" : "document-changed"
+        : document.mode === "replacement" ? "whole-page-replacement" : document.customOrder ? "entry-order-override" : "same-output"
+      impact.push({ key, identity: document.identity, route: document.route, changed, reason, before: beforeOrder, after: afterOrder })
+    }
     await withWeb(root, snapshot, after, async web => {
       await writeOutputs(web.output, after, digest(candidate), web,
         { snapshot, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: definition.contracts, site: definition.site, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
@@ -87,7 +95,7 @@ export async function plan(root: string, request: Request) {
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,
-      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate }
+      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, impact }
     const serialized = JSON.stringify(payload)
     const id = digest(serialized)
     const directory = resolve(root, ".docs-sdk/plans")
@@ -116,14 +124,28 @@ export async function plan(root: string, request: Request) {
   }
 }
 
-export async function apply(root: string, id: string) {
+async function readPlan(root: string, id: string) {
   if (!/^[a-f0-9]{64}$/.test(id)) throw new DocsError("DOCS_PLAN_UNKNOWN", "Provide a valid plan ID.")
   const state = resolve(root, ".docs-sdk")
   let serialized: string
   try { serialized = await readFile(resolve(state, "plans", id + ".json"), "utf8") }
   catch { throw new DocsError("DOCS_PLAN_UNKNOWN", "Plan is unavailable. Run plan again.") }
   if (digest(serialized) !== id) throw new DocsError("DOCS_PLAN_UNKNOWN", "Plan digest does not match.")
-  const saved = JSON.parse(serialized) as Plan
+  return JSON.parse(serialized) as Plan
+}
+
+export async function preview(root: string, id: string, offset = 0, limit = 25) {
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
+    throw new DocsError("DOCS_OPERATION_INPUT", "Expected a nonnegative offset and a limit from 1 to 100.")
+  const { impact } = await readPlan(root, id)
+  if (!impact) throw new DocsError("DOCS_PLAN_INCOMPLETE", "This older plan has no saved preview. Generate a new plan to review its impact.")
+  const rows = impact.slice(offset, offset + limit)
+  return { planId: id, total: impact.length, offset, rows, nextOffset: offset + rows.length < impact.length ? offset + rows.length : null }
+}
+
+export async function apply(root: string, id: string) {
+  const saved = await readPlan(root, id)
+  const state = resolve(root, ".docs-sdk")
   const lockPath = resolve(state, "template.lock")
   const lock = await open(lockPath, "wx").catch(error => {
     if (error.code === "EEXIST") throw new DocsError("DOCS_WRITE_CONFLICT", "Another template writer holds the project lock.")

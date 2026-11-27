@@ -156,3 +156,45 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     await rm(fixture, { recursive: true, force: true })
   }
 })
+
+test("a saved plan pages every collection sharing its editable config", async () => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/shared-plan-"))
+  try {
+    await mkdir(resolve(root, "content"))
+    await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+    await cp("bun.lock", resolve(root, "bun.lock"))
+    await writeFile(resolve(root, "content/order.json"), "{}")
+    await writeFile(resolve(root, "content/project.ts"), `
+      import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
+      import { registerCollection } from "@docs-sdk-dev/cli"
+      const template = defineTemplate({ id: "shared", source: "content/project.ts",
+        sections: ["a", "b"].map(id => ({ id, build: () => ({ markdown: id }) })) })
+      export const collections = read => Object.fromEntries(["help", "guide", "conditional"].map(id => [id,
+        registerCollection(defineCollection({ id, scope: id, template, ...(id !== "conditional" && { templateConfig: "content/order.json" }),
+          load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
+    `)
+    const proposed = await plan(root, { schemaVersion: 1, binding: "help", expectedSnapshot: (await inspect(root, "help")).snapshot,
+      operation: { type: "section.move", section: "b", before: "a" } })
+    assert.ok(proposed.status === "ready" && proposed.planId, JSON.stringify(proposed))
+    assert.equal(proposed.impact.changed, 32)
+    assert.equal(proposed.impact.omittedFromPreview, 7)
+    const { preview } = await import("../packages/cli/src/templates.ts")
+    const first = await preview(root, proposed.planId)
+    assert.deepEqual(first.rows, proposed.impact.preview)
+    assert.equal(first.nextOffset, 25)
+    await writeFile(resolve(root, "content/order.json"), '{"order":["b","a"]}')
+    const last = await preview(root, proposed.planId, first.nextOffset!)
+    assert.equal(last.rows.length, 7)
+    assert.equal(last.nextOffset, null)
+    assert.equal(new Set([...first.rows, ...last.rows].map(row => row.key)).size, 32)
+    assert.deepEqual(last.rows.filter(row => row.identity.scope === "conditional").map(row => row.reason).sort(), ["document-added", "document-removed"])
+    assert.deepEqual((await preview(root, proposed.planId, 33)).rows, [])
+    await assert.rejects(preview(root, proposed.planId, 0, 101), { code: "DOCS_OPERATION_INPUT" })
+    const saved = resolve(root, ".docs-sdk/plans", proposed.planId + ".json")
+    await writeFile(saved, (await readFile(saved, "utf8")) + " ")
+    await assert.rejects(preview(root, proposed.planId), { code: "DOCS_PLAN_UNKNOWN" })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

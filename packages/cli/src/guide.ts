@@ -57,7 +57,7 @@ export function agentGuide() {
     "2. Explain a fact: `semantic.trace` returns each fact the entity is built from with its data and source file, revision and lines.",
     "3. Before and after changing source: `docs.impact` lists the documents and sections a change affects, and `contracts.check` "
       + "with `{ \"changed\": true }` checks only those. A `conservative` impact means rebuild and check everything.",
-    "4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, then `template.apply` with "
+    "4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, `template.preview` to page through all affected documents, then `template.apply` with "
       + "the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.",
     "5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.",
     "6. Move or remove a page: after changing an ID or slug, `docs.impact` lists `removedRoutes`, the URLs that would break. Add each to "
