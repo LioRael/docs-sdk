@@ -50,6 +50,30 @@ Input:
 
 - `name` (string, required)
 
+### navigation.preview (MCP `navigation_preview`)
+
+Review the discovered page order for a local folder navigation edit.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `pages` (array, required)
+
+### navigation.apply (MCP `navigation_apply`)
+
+Apply reviewed navigation bytes under the source lock, checking the project revision.
+
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `pages` (array, required)
+- `expectedSnapshot` (string, required)
+- `candidateRevision` (string, required)
+
 ### content.mdx.preview (MCP `content_mdx_preview`)
 
 Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.

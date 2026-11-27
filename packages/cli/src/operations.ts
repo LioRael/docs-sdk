@@ -4,6 +4,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
   type Manifest, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
+import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
@@ -68,6 +69,21 @@ export const operations = [
     output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"] },
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
+  defineOperation({
+    id: "navigation.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Review the discovered page order for a local folder navigation edit.",
+    input: { type: "object", required: ["file", "pages"], additionalProperties: false, properties: { file: text, pages: { type: "array", items: text } } },
+    output: { type: "object", required: ["file", "before", "after", "snapshot", "sourceRevision", "candidateRevision"] },
+    run: (input: Parameters<typeof previewNavigation>[1], { root }: Host) => previewNavigation(root, input),
+  }),
+  defineOperation({
+    id: "navigation.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    summary: "Apply reviewed navigation bytes under the source lock, checking the project revision.",
+    input: { type: "object", required: ["file", "pages", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
+      properties: { file: text, pages: { type: "array", items: text }, expectedSnapshot: text, candidateRevision: text } },
+    output: { type: "object", required: ["status", "sourceApplied"] },
+    run: (input: Parameters<typeof applyNavigation>[1], { root }: Host) => applyNavigation(root, input),
+  }),
   defineOperation({
     id: "content.mdx.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.",
