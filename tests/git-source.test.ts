@@ -216,6 +216,7 @@ test("fresh CLI builds replay a locked upstream OpenAPI file and binary asset wi
     assert.deepEqual([...await readFile(join(site, "logo.bin"))], [255, 0, 5])
     const entity = await execute(dir, { operation: "semantic.entity", input: { id: "api:sessions/signIn" } })
     assert.match(JSON.stringify(entity.result), /signIn/)
+    assert.ok(JSON.stringify(entity.result).includes(commit))
     return [manifest.snapshot.revision, report.buildRevision, report.inventoryRevision]
   }
   assert.deepEqual(await build(fresh), await build(project))

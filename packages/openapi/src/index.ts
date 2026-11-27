@@ -42,7 +42,7 @@ export interface ApiOperation {
   /** Components the operation reached through `$ref` (parameters, responses, request bodies), with where each is declared. */
   components: { source: string; revision: string; pointer: string; range: LineRange }[]
 }
-export interface ApiSpec { source: string; revision: string; title: string; version: string; operations: ApiOperation[]; schemas: Schema[] }
+export interface ApiSpec { gitSources?: Record<string, NonNullable<Provenance["git"]>>; source: string; revision: string; title: string; version: string; operations: ApiOperation[]; schemas: Schema[] }
 
 const deprecated = (value: Json) => value.deprecated === true ? { deprecated: true as const } : {}
 const methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"]
@@ -129,11 +129,13 @@ function referencedFile(from: string, path: string) {
  */
 export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
   const files = new Map<string, Loaded>()
+  const gitSources = new Map<string, NonNullable<Provenance["git"]>>()
   const failed = new Map<string, string>()
   const load = async (path: string) => {
-    const { text, revision } = await read(path)
+    const { text, revision, git } = await read(path)
     const file = { source: path, revision, ...parseSpec(path, text) }
     files.set(path, file)
+    if (git) gitSources.set(path, git)
     return file
   }
   const root = await load(source)
@@ -389,7 +391,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const type = Array.isArray(schema.allOf) && schema.allOf.length ? "object" : typeOf({ ...schema, $ref: undefined }, pointer, file)
     schemas.push({ name, source: file.source, revision: file.revision, type, range: rangeIn(file, pointer), fields: fieldsOf(schema, pointer, file) })
   }
-  return { source, revision: root.revision, title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
+  return { source, revision: root.revision, ...(gitSources.size && { gitSources: Object.fromEntries(gitSources) }), title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
 }
 
 /** Schema names an operation refers to, without array markers. */
@@ -401,7 +403,8 @@ export const schemasOf = (operation: ApiOperation) => [...new Set([operation.req
 export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { scope: string; context?: Context }) {
   const context = options.context ?? {}
   const at = (range: LineRange, symbol: string, file: { source: string; revision: string } = spec): Provenance =>
-    ({ source: file.source, revision: file.revision, symbol, range, extractor, evidence: "extracted" })
+    ({ source: file.source, revision: file.revision, symbol, range, extractor, evidence: "extracted",
+      ...(spec.gitSources && Object.hasOwn(spec.gitSources, file.source) && { git: spec.gitSources[file.source] }) })
   const schemaId = (name: string) => `schema:${options.scope}/${name}`
   const known = new Map(spec.schemas.map(schema => [schema.name, schema]))
   const used = schemasOf(operation).filter(name => known.has(name))
