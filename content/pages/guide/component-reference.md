@@ -42,3 +42,19 @@ Entries with the same `id` and different `dimensions`, such as `{ version: "v1",
 ## Facts
 
 Every page is built from entities with `component:`, `prop:`, `symbol:` and `example:` IDs, each citing the file, revision and lines it came from. `docs trace` follows a section to them, `docs impact` reports the pages a source edit reaches, and contracts check that each input is described and each element has an example.
+
+## Check public export coverage
+
+The TypeScript provider can compare a consumer's visible exports with the names its documentation covers. Supply the consuming file and the same compiler options and import mode that build it. Each public subpath has its own names, including aliases and type-only exports.
+
+```ts
+import ts from "typescript"
+import { resolvePackageEntries, packageExportCoverage } from "@docs-sdk-dev/typescript"
+
+const options = { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext }
+const { entries, diagnostics } = resolvePackageEntries(manifest, consumerFile, options, ts.sys, ts.ModuleKind.ESNext)
+const program = ts.createProgram(entries.map(entry => entry.source), options)
+const coverage = packageExportCoverage(program, entries, [{ specifier: "widgets", name: "Button" }])
+```
+
+Here `manifest` is the target package's parsed package.json and `consumerFile` is an absolute path inside the consuming project. Inspect `diagnostics` for unresolved entries and wildcard patterns requiring host enumeration. Coverage reports missing documentation, stale names within checked entries, and unchecked entries separately. For a CommonJS consumer, use its compiler options and `ts.ModuleKind.CommonJS`.
