@@ -13,8 +13,8 @@ const domAddress = (node: EditorNode) => node.attrs.blockId ? { "data-block-id":
 const schema = new Schema({
   nodes: {
     doc: { content: "block*" },
-    paragraph: { group: "block", content: "text*", attrs: addressAttrs, toDOM: node => ["p", domAddress(node), 0], parseDOM: [{ tag: "p" }] },
-    heading: { group: "block", content: "text*", attrs: { ...addressAttrs, depth: { default: 2 } },
+    paragraph: { group: "block", content: "inline*", attrs: addressAttrs, toDOM: node => ["p", domAddress(node), 0], parseDOM: [{ tag: "p" }] },
+    heading: { group: "block", content: "inline*", attrs: { ...addressAttrs, depth: { default: 2 } },
       toDOM: node => ["h" + node.attrs.depth, domAddress(node), 0], parseDOM: [1, 2, 3, 4, 5, 6].map(depth => ({ tag: "h" + depth, attrs: { depth } })) },
     embedded: { group: "block", atom: true, selectable: true, attrs: { ...addressAttrs, block: {} },
       parseDOM: [{ tag: "div[data-docs-block]", getAttrs(element) {
@@ -27,6 +27,12 @@ const schema = new Schema({
       const label = block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
       return ["div", { ...domAddress(node), class: "embedded", contenteditable: "false", "data-docs-block": JSON.stringify(block) }, label]
     } },
+    link: { inline: true, group: "inline", content: "(text | image)*", attrs: { url: {}, title: { default: null } },
+      toDOM: node => ["span", { "data-docs-link": node.attrs.url, title: node.attrs.title }, 0],
+      parseDOM: [{ tag: "span[data-docs-link]", getAttrs: el => ({ url: el.getAttribute("data-docs-link"), title: el.getAttribute("title") }) }] },
+    image: { inline: true, atom: true, group: "inline", attrs: { url: {}, alt: {}, title: { default: null } },
+      toDOM: node => ["span", { "data-docs-image": node.attrs.url, "data-alt": node.attrs.alt, title: node.attrs.title }, node.attrs.alt || "Image"],
+      parseDOM: [{ tag: "span[data-docs-image]", getAttrs: el => ({ url: el.getAttribute("data-docs-image"), alt: el.getAttribute("data-alt") ?? "", title: el.getAttribute("title") }) }] },
     text: { group: "inline" },
   },
   marks: {
@@ -41,28 +47,38 @@ function toEditor(block: ContentBlock) {
     const { blockId, ...data } = block
     return schema.node("embedded", { block: data, blockId })
   }
-  const leaves: EditorNode[] = []
-  const append = (inline: Inline, marks: readonly Mark[]) => {
-    if ("children" in inline) {
-      const nested = schema.mark(inline.type).addToSet(marks)
-      for (const child of inline.children) append(child, nested)
-    } else if (inline.value) leaves.push(schema.text(inline.value, inline.type === "code" ? schema.mark("code").addToSet(marks) : marks))
-  }
-  block.children.forEach(inline => append(inline, []))
-  return schema.node(block.type, { blockId: block.blockId, ...(block.type === "heading" && { depth: block.depth }) }, leaves)
+  return schema.node(block.type, { blockId: block.blockId, ...(block.type === "heading" && { depth: block.depth }) }, editorInlines(block.children))
 }
 
-function fromEditor(node: EditorNode): ContentBlock {
-  const address = node.attrs.blockId ? { blockId: node.attrs.blockId as string } : {}
-  if (node.type.name === "embedded") return { ...node.attrs.block, ...address }
+function editorInlines(children: Inline[], marks: readonly Mark[] = []): EditorNode[] {
+  return children.flatMap((node): EditorNode[] => {
+    if (node.type === "image") return [schema.node("image", node, undefined, marks)]
+    if (node.type === "link") return [schema.node("link", node, editorInlines(node.children), marks)]
+    if ("children" in node) return editorInlines(node.children, schema.mark(node.type).addToSet(marks))
+    return node.value ? [schema.text(node.value, node.type === "code" ? schema.mark("code").addToSet(marks) : marks)] : []
+  })
+}
+
+function contentInlines(parent: EditorNode): Inline[] {
   const children: Inline[] = []
-  node.forEach(child => {
-    let value: Inline = { type: child.marks.some(mark => mark.type.name === "code") ? "code" : "text", value: child.text! }
+  parent.forEach(child => {
+    const { url, alt, title } = child.attrs
+    let value: Inline
+    if (child.type.name === "image") value = { type: "image", url, alt, ...(title != null && { title }) }
+    else if (child.type.name === "link") value = { type: "link", url, children: contentInlines(child), ...(title != null && { title }) }
+    else value = { type: child.marks.some(mark => mark.type.name === "code") ? "code" : "text", value: child.text! }
     for (const mark of [...child.marks].reverse()) {
       if (mark.type.name === "strong" || mark.type.name === "emphasis") value = { type: mark.type.name, children: [value] }
     }
     children.push(value)
   })
+  return children
+}
+
+function fromEditor(node: EditorNode): ContentBlock {
+  const address = node.attrs.blockId ? { blockId: node.attrs.blockId as string } : {}
+  if (node.type.name === "embedded") return { ...node.attrs.block, ...address }
+  const children = contentInlines(node)
   return node.type.name === "heading" ? { ...address, type: "heading", depth: node.attrs.depth, children } : { ...address, type: "paragraph", children }
 }
 
@@ -110,18 +126,18 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
         else apply({ type: "blocks.splice", index: first, remove: oldEnd - first, insert })
       }
       view.updateState(next)
-      select(next.selection instanceof NodeSelection ? fromEditor(next.selection.node) : null)
+      select(next.selection instanceof NodeSelection && next.selection.node.isBlock ? fromEditor(next.selection.node) : null)
     },
   })
   return {
     destroy: () => view.destroy(),
     selectedBlock() {
       const selection = view.state.selection
-      return selection instanceof NodeSelection ? fromEditor(selection.node) : null
+      return selection instanceof NodeSelection && selection.node.isBlock ? fromEditor(selection.node) : null
     },
     replaceSelected(blocks: ContentBlock[]) {
       const selection = view.state.selection
-      if (!(selection instanceof NodeSelection)) return false
+      if (!(selection instanceof NodeSelection) || !selection.node.isBlock) return false
       view.dispatch(view.state.tr.replaceWith(selection.from, selection.to, blocks.map(toEditor)))
       return true
     },

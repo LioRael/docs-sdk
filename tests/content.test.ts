@@ -202,7 +202,7 @@ test("structured tables round-trip alignment, empty cells, escaped pipes and mar
   assert.deepEqual(parseContentMarkdown(result.markdown).content, parsed.content)
   for (const change of [{ rows: [] }, { align: ["bogus", null] }, { rows: [[[]]] }])
     assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ ...table, ...change }] }), false)
-  const unsupported = "| Name |\n| --- |\n| [Docs](/docs) |"
+  const unsupported = "| Name |\n| --- |\n| <kbd>Docs</kbd> |"
   assert.deepEqual(parseContentMarkdown(unsupported).content.blocks, [{ type: "markdown", value: unsupported }])
 })
 
@@ -219,8 +219,25 @@ test("structured lists retain nested tasks, start numbers, loose paragraphs and 
   assert.match(output.html, /<ol start="3">/)
   assert.match(output.html, /type="checkbox"/)
   assert.deepEqual(parseContentMarkdown(output.markdown).content, parsed.content)
-  const unsupported = "- Read this\n  - [reference](/manual)"
+  const unsupported = "- Read this\n  - <kbd>reference</kbd>"
   assert.deepEqual(parseContentMarkdown(unsupported).content.blocks, [{ type: "markdown", value: unsupported }])
   for (const invalid of [{ ordered: false, start: 3 }, { items: [] }, { items: [{ blocks: [{ type: "slot" }] }] }])
     assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ ...list, ...invalid }] }), false)
+})
+
+test("direct links and images retain titles and nested marks across Markdown, JSON and sanitized HTML", () => {
+  const source = '[See **guide** and ![map](/map.svg "Map")](/help "Help")'
+  const parsed = parseContentMarkdown(source).content
+  assert.ok(isContentTree(JSON.parse(JSON.stringify(parsed))))
+  const block = parsed.blocks[0]!
+  assert.ok(block.type === "paragraph" && block.children[0]?.type === "link")
+  const link = block.children[0]
+  assert.equal(link.title, "Help")
+  assert.deepEqual(link.children.at(-1), { type: "image", url: "/map.svg", alt: "map", title: "Map" })
+  const output = projectContent(parsed)
+  assert.deepEqual(parseContentMarkdown(output.markdown).content, parsed)
+  assert.match(output.html, /<a href="\/help" title="Help">See <strong>guide<\/strong>/)
+  assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ ...block, children: [{ ...link, children: [{ type: "strong", children: [link] }] }] }] }))
+  const unsafe = projectContent(parseContentMarkdown("[open](javascript:example) ![image](javascript:example)").content)
+  assert.doesNotMatch(unsafe.html, /(?:href|src)="javascript:/)
 })

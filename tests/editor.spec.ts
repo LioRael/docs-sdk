@@ -74,3 +74,16 @@ test("editing, splitting and undo preserve one address for the original paragrap
   await page.getByRole("button", { name: "Save draft" }).click()
   await expect(page.getByRole("status")).toHaveText("Draft saved")
 })
+
+test("editing a linked label preserves its URL, marks and adjacent image on publication", async ({ page }) => {
+  await page.goto(url)
+  const label = page.locator('[data-docs-link="/map"] strong')
+  await label.click()
+  await page.keyboard.type("new")
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByLabel("Revision").selectOption("Published")
+  const link = page.locator('#preview a[href="/map"]')
+  await expect(link).toHaveAttribute("title", "Visitor map")
+  await expect(link.locator("strong")).toContainText("new")
+  await expect(page.locator('#preview img[alt="Map legend"]')).toHaveAttribute("src", "/legend.svg")
+})

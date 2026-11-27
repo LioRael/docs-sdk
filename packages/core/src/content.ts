@@ -5,6 +5,8 @@ import type { Context, EntityVariant } from "./semantic.js"
 
 export { parseContentMarkdown }
 export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis"; children: Inline[] }
+  | { type: "link"; url: string; title?: string; children: Inline[] }
+  | { type: "image"; url: string; alt: string; title?: string }
 export type TableAlignment = "left" | "center" | "right" | null
 export interface ParagraphBlock { type: "paragraph"; children: Inline[] }
 export interface ListBlock {
@@ -42,10 +44,19 @@ export interface BlockProjection {
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
 }
-function inline(value: unknown): boolean {
+function validInline(value: unknown, insideLink: boolean): boolean {
   if (!record(value)) return false
   if (value.type === "text" || value.type === "code") return typeof value.value === "string"
-  return (value.type === "strong" || value.type === "emphasis") && Array.isArray(value.children) && value.children.every(inline)
+  if (value.type === "image" || value.type === "link") {
+    if (typeof value.url !== "string" || (value.title !== undefined && typeof value.title !== "string")) return false
+    if (value.type === "image") return typeof value.alt === "string"
+    return !insideLink && Array.isArray(value.children) && value.children.every(child => validInline(child, true))
+  }
+  return (value.type === "strong" || value.type === "emphasis") && Array.isArray(value.children)
+    && value.children.every(child => validInline(child, insideLink))
+}
+function inline(value: unknown): boolean {
+  return validInline(value, false)
 }
 function json(value: unknown): boolean {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true
