@@ -84,3 +84,48 @@ test("a provider publishes an original binary project input from the captured re
   const candidate = await loadProject(root, snapshot, { file: "content/sample.bin", text: "新" })
   assert.deepEqual(candidate.providerAssets?.get("media/sample.bin"), new TextEncoder().encode("新"))
 })
+
+test("declared inputs bound provider reads and invalidate reusable output by source and implementation", async () => {
+  const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  let runs = 0
+  const sources = new Map([["a", "one"], ["b", "two"]])
+  const read = async (source: string) => ({ text: sources.get(source)!, revision: sources.get(source)! })
+  const provider: ContentProvider = { id: "bounded", revision: "v1", inputs: ["b", "a"], async collect(read) {
+    runs++
+    return { entities: [{ id: "schema:a", type: "schema", data: (await read("a")).text, provenance: [] }],
+      assets: [{ path: "bytes.bin", bytes: Uint8Array.of(42) }] }
+  } }
+  const run = (item = provider) => runProviders([item], read, digest, { cache })
+  const original = await run()
+  original.entities[0]!.data = "mutated"
+  original.assets.get("bytes.bin")!.fill(0)
+  const again = await run({ ...provider, inputs: ["a", "b"] })
+  assert.equal(runs, 1)
+  assert.equal(again.entities[0]?.data, "one")
+  assert.deepEqual([...again.assets.get("bytes.bin")!], [42])
+  assert.deepEqual(again.receipts, original.receipts)
+  sources.set("b", "changed")
+  await run()
+  await run({ ...provider, revision: "v2" })
+  await run({ ...provider, inputs: undefined })
+  assert.equal(runs, 4)
+  await assert.rejects(run({ ...provider, revision: "bad", inputs: ["b"] }), { code: "DOCS_PROVIDER_INPUT" })
+})
+
+
+test("editing a project module invalidates the dev provider cache under a stable declared revision", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/provider-code-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  const code = (value: string) => `export const collections = () => ({})
+    export const providers = [{ id: "fixed", revision: "1", inputs: [], collect() {
+      return { entities: [{ id: "api:value", type: "api", data: ${JSON.stringify(value)}, provenance: [] }] }
+    } }]`
+  const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  const load = async () => (await loadProject(root, await capture(root), undefined, cache)).entities?.[0]?.data
+  await writeFile(join(root, "content/project.ts"), code("old"))
+  assert.equal(await load(), "old")
+  await writeFile(join(root, "content/project.ts"), code("updated"))
+  assert.equal(await load(), "updated")
+})

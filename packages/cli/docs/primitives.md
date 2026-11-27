@@ -57,6 +57,8 @@ A content provider declares its ID, implementation revision and a `collect(read)
 
 A CLI project exports a `providers` array from `content/project.ts`. The host reads from its project snapshot, combines contributions with any existing `entities` export, and supplies the combined facts as the second argument to `collections(read, entities)`. Builds record receipts in `manifest.providers`; validation reports warnings and refuses provider errors. A provider's own filesystem, network and environment reads are outside the recorded read set.
 
+A deterministic provider may declare a complete `inputs` array. Every listed input is required and enters the receipt, and its reader rejects undeclared paths. Dev builds reuse the provider output while its declared inputs, implementation revision and captured project code match. Leave the declaration absent when a provider discovers its inputs dynamically. Standalone hosts can share a `ProviderCache` between calls to `runProviders` using the fourth argument, `{ cache, hostRevision }`.
+
 ### Publish a provider asset
 
 Return an `assets` array alongside `entities` from `collect(read)`. Each asset has a relative output `path` and a `Uint8Array` of bytes. The help example publishes the OpenAPI document it read at `downloads/sessions.openapi.json`. Standalone consumers can use the returned `runProviders(...).assets` map. Pass a byte digest function as the third argument to record an asset revision in each receipt.
@@ -91,6 +93,19 @@ The authentication example nests a checklist inside numbered steps. Read `items`
 Pass the publications your host trusts to `createReferenceReader` from `@docs-sdk-dev/core/reader`. Each entry supplies a project name, the SHA-256 of its published inventory, and a host that reads bytes and computes SHA-256. A reference carries the same project name and inventory revision, plus the entity ID and requested context. Two teams can both publish `api:status` without coordinating their local IDs. The React portal recipe uses this contract to render the selected API operation.
 
 Unknown projects and unknown publication pins have distinct results. Known publications use the same edition resolution as local semantic readers. The reader verifies the inventory, manifest and requested shards on demand. An older reference keeps selecting its original publication while that pin is available.
+
+A provider can set `externalReferences` on an entity variant to publish its dependencies in other projects. Each reference names a project, inventory SHA-256, entity ID and target context. The registry only opens hosts the application has registered. Use the same pinned references to trace sources or review who consumes a particular published variant.
+
+```ts
+const steps = await reader.trace(portalPage, 64)
+const report = await reader.consumers(publishedApi, [portalPage, releaseGuide], 64)
+if (report.status === "exact") {
+  for (const match of report.consumers) console.log(match.root, match.path)
+  for (const miss of report.unchecked) console.log(miss.reference, miss.reason)
+}
+```
+
+The traversal bound applies to each root. Independently published releases of a project remain distinct even when their local entity IDs match.
 
 ### Use content owned by another Git project
 
