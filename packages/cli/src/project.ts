@@ -11,7 +11,7 @@ export const digest = (value: string | Uint8Array) => createHash("sha256").updat
 const ignored = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
 
 export async function capture(root: string) {
-  const files = new Map<string, { text: string; revision: string; git?: Provenance["git"] }>()
+  const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
   async function walk(directory: string) {
     const entries = await readdir(resolve(root, directory), { withFileTypes: true })
@@ -22,10 +22,9 @@ export async function capture(root: string) {
       else if (entry.isFile()) {
         const bytes = await readFile(resolve(root, path))
         const revision = digest(bytes)
-        if (path.startsWith("public/")) {
-          publicAssets.set(path, bytes)
-          files.set(path, { get text() { return bytes.toString("utf8") }, revision })
-        } else files.set(path, { text: bytes.toString("utf8"), revision })
+        if (path.startsWith("public/")) publicAssets.set(path, bytes)
+        let text: string | undefined
+        files.set(path, { get text() { return text ??= bytes.toString("utf8") }, revision, bytes: () => new Uint8Array(bytes) })
       } else throw new DocsError("DOCS_PLAN_INCOMPLETE", "Unsupported project file type.", { source: path })
     }
   }
@@ -143,7 +142,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const definition: ProjectDefinition = await loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
   if (!definition.providers?.length) return definition
   const { entities, receipts, assets } = await runProviders(definition.providers, async path => {
-    if (candidate?.file === path) return { text: candidate.text, revision: digest(candidate.text) }
+    if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
     return input

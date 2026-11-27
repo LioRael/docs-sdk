@@ -59,3 +59,28 @@ test("provider assets own their bytes, report revisions and reject conflicting o
   await assert.rejects(runProviders([item, provider("other", "samples/file.bin")], read), { code: "DOCS_PROVIDER_ASSET" })
   await assert.rejects(runProviders([provider("bad", "../outside")], read), { code: "DOCS_PROVIDER_ASSET" })
 })
+
+
+test("a provider publishes an original binary project input from the captured revision", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/provider-bytes-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  const bytes = Uint8Array.of(0, 255, 128, 9)
+  await writeFile(join(root, "content/sample.bin"), bytes)
+  await writeFile(join(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const providers = [{ id: "media", revision: "1", async collect(read) {
+      const file = await read("content/sample.bin")
+      file.bytes().fill(0)
+      return { entities: [], assets: [{ path: "media/sample.bin", bytes: file.bytes() }] }
+    } }]
+  `)
+  const snapshot = await capture(root)
+  await writeFile(join(root, "content/sample.bin"), "updated")
+  const definition = await loadProject(root, snapshot)
+  assert.deepEqual(definition.providerAssets?.get("media/sample.bin"), bytes)
+  assert.deepEqual(definition.providerReceipts?.[0]?.inputs, [{ source: "content/sample.bin", revision: digest(bytes) }])
+  const candidate = await loadProject(root, snapshot, { file: "content/sample.bin", text: "新" })
+  assert.deepEqual(candidate.providerAssets?.get("media/sample.bin"), new TextEncoder().encode("新"))
+})

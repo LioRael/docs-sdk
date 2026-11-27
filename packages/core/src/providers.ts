@@ -45,7 +45,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       if (!captured) sources.set(source, captured = read(source))
       const file = await captured
       inputs.set(source, file.revision)
-      return { text: file.text, revision: file.revision }
+      return { get text() { return file.text }, revision: file.revision, ...(file.bytes && { bytes: () => new Uint8Array(file.bytes!()) }) }
     })
     for (const entity of result.entities) entities.push(entity)
     const emitted = (result.assets ?? []).map(asset => {

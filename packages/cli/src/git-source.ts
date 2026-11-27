@@ -82,7 +82,10 @@ export function openGitSource(cache: string, lock: GitSourceLock) {
     if (digest(bytes) !== file.sha256) throw invalid("Cached bytes differ from the locked SHA-256.", path)
     return bytes
   }
-  return { readBytes, async read(path: string) { return { text: decode(await readBytes(path)), revision: pinned.files[path]!.sha256 } },
+  return { readBytes, async read(path: string) {
+    const bytes = await readBytes(path)
+    return { text: decode(bytes), revision: pinned.files[path]!.sha256, bytes: () => new Uint8Array(bytes) }
+  },
     provenance(path: string) {
       if (!Object.hasOwn(pinned.files, path)) throw invalid("File is absent in the pinned source.", path)
       return { source: [pinned.source, pinned.directory, path].filter(Boolean).join("/"), revision: pinned.files[path]!.sha256,
