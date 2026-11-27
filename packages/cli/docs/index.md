@@ -1,4 +1,4 @@
-# Docs SDK guides (@docs-sdk-dev/cli 0.0.2)
+# Docs SDK guides (@docs-sdk-dev/cli 0.0.3)
 
 The guides for this installed version. Read the one a task needs; `../llms.txt` lists every operation, and `docs guide` prints it.
 

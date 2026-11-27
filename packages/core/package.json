@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/core",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Framework-independent Docs SDK compiler and artifact reader",
   "license": "MIT",
   "type": "module",
