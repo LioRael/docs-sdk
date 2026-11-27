@@ -4,3 +4,8 @@ declare module "virtual:docs-examples" {
   const examples: Record<string, () => Promise<{ default: () => JSX.Element }>>
   export default examples
 }
+
+declare module "virtual:docs-theme" {
+  const theme: import("@docs-sdk-dev/solid").SiteTheme
+  export default theme
+}

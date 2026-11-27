@@ -74,3 +74,18 @@ export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/"
 ```
 
 Each build writes a redirect page at every `from` that works on any static host, and a `_redirects` file that Netlify and Cloudflare Pages answer with a real 301. A redirect that would hide a page, or point at a route the site does not publish, fails the build. `docs impact` lists the URLs a change would leave without a page or a redirect.
+
+## Compose the Site layout
+
+Export a Solid theme from `site/theme.tsx` to customize server-rendered regions. Each part receives the current document, locale, site title, navigation model and the default region as children.
+
+```tsx
+import type { SiteTheme } from "@docs-sdk-dev/solid"
+
+export default {
+  Header: props => <header><a href="/">{props.siteTitle}</a></header>,
+  Footer: props => <div data-section={props.document.identity.scope}>{props.children}</div>,
+} satisfies SiteTheme
+```
+
+The same contract applies to `Sidebar` and `Outline`. For CSS-only changes, target the default regions by their `data-slot` values: `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer`.
