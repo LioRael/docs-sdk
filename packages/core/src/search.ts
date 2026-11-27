@@ -1,3 +1,4 @@
+import { markdownParser } from "./markdown-parser.js"
 import type { Document } from "./model.js"
 import { documentEntityId, sectionEntityId, variantId, type Context } from "./semantic.js"
 
@@ -93,18 +94,30 @@ export function queryTerms(text: string, locale?: string): string[] {
   return meaningful.length ? meaningful : terms
 }
 
-const plain = (markdown: string) => markdown.replace(/```[\s\S]*?```/g, " ").replace(/[#>*_`|[\]()-]+/g, " ").replace(/\s+/g, " ").trim()
+export type CodeSearchPolicy = "include" | "exclude"
+
+/** Index visible Markdown text and image alternatives. Inline identifiers are searchable in both policies. */
+function searchText(markdown: string, code: CodeSearchPolicy) {
+  const words: string[] = []
+  function visit(node: ReturnType<typeof markdownParser.parse>["children"][number]) {
+    if (node.type === "text" || node.type === "inlineCode" || node.type === "code" && code === "include") words.push(node.value)
+    else if (node.type === "image" || node.type === "imageReference") words.push(node.alt ?? "")
+    else if ("children" in node) node.children.forEach(visit)
+  }
+  markdownParser.parse(markdown).children.forEach(visit)
+  return words.join(" ").replace(/\s+/g, " ").trim()
+}
 
 /** Each section edition with the text search reads from it; one traversal, so both kinds of index see the same text. */
-function* searchSections(documents: readonly Document[]) {
+function* searchSections(documents: readonly Document[], code: CodeSearchPolicy) {
   for (const document of documents) {
     const context = document.identity.dimensions
     for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map(artifact => artifact.markdown).join("\n\n")
-      const text = plain(body)
+      const text = searchText(body, code)
       const subheadings = section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
       yield {
-        document, section, context, body, text,
+        text,
         // A description summarizes the whole page, so it guides page-level questions to the page's first section.
         description: position === 0 ? document.description : undefined,
         base: {
@@ -120,15 +133,19 @@ function* searchSections(documents: readonly Document[]) {
   }
 }
 
-export function buildSearchIndex(documents: readonly Document[]): SearchIndex {
+export function buildSearchIndex(documents: readonly Document[], code: CodeSearchPolicy = "exclude"): SearchIndex {
+  return indexSearchRecords(searchRecords(documents, code))
+}
+
+export function indexSearchRecords(records: readonly SearchRecord[]): SearchIndex {
   const entries: SearchEntry[] = []
-  for (const { document, section, body, description, base, snippet } of searchSections(documents)) {
+  for (const { text, description, ...base } of records) {
     const terms: Record<string, number> = {}
-    const add = (text: string, weight: number) => { for (const token of tokenize(text, document.identity.dimensions.locale)) terms[token] = (terms[token] ?? 0) + weight }
-    add(body, 1)
-    add(`${document.title} ${section.title ?? ""}`, headingWeight)
+    const add = (value: string, weight: number) => { for (const token of tokenize(value, base.context.locale)) terms[token] = (terms[token] ?? 0) + weight }
+    add(text, 1)
+    add(`${base.title} ${base.heading ?? ""}`, headingWeight)
     if (description) add(description, descriptionWeight)
-    entries.push({ ...base, length: Object.values(terms).reduce((total, count) => total + count, 0), terms, snippet })
+    entries.push({ ...base, length: Object.values(terms).reduce((total, count) => total + count, 0), terms })
   }
   return { schemaVersion: 1, entries }
 }
@@ -142,8 +159,8 @@ export interface SearchRecord extends Omit<SearchEntry, "terms" | "length"> {
   description?: string
   text: string
 }
-export function searchRecords(documents: readonly Document[]): SearchRecord[] {
-  return [...searchSections(documents)].map(({ base, description, text, snippet }) => ({ ...base, ...(description ? { description } : {}), text, snippet }))
+export function searchRecords(documents: readonly Document[], code: CodeSearchPolicy = "exclude"): SearchRecord[] {
+  return [...searchSections(documents, code)].map(({ base, description, text, snippet }) => ({ ...base, ...(description ? { description } : {}), text, snippet }))
 }
 
 /**
