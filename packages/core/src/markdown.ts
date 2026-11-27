@@ -114,7 +114,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -265,8 +265,28 @@ function supportedTabs(node: Jsx) {
     || (itemsOf(child, "Tab")?.every(tab => tabLabel(tab) !== null) ?? false))
 }
 
+/** Every code panel has an authored display name. Keep arbitrary MDX out of this literal projection. */
+function codeGroup(node: Jsx) {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "CodeGroup" || node.attributes?.length) return
+  const children = (node.children ?? []) as Node[]
+  if (!children.length) return
+  const seen = new Set<string>()
+  const panels = []
+  for (const child of children) {
+    if (child.type !== "code") return
+    const label = codeTitle(child.meta) ?? child.lang
+    if (!label || seen.has(label)) return
+    seen.add(label)
+    panels.push({ type: "mdxJsxFlowElement", name: "Tab", attributes: [{ type: "mdxJsxAttribute", name: "value", value: label }],
+      children: [child], position: child.position })
+  }
+  return { ...node, name: "Tabs", children: panels }
+}
+
 function projectMdx(node: Node, source: string, section?: string): Node {
   const element = node as unknown as Jsx
+  const group = codeGroup(element)
+  if (group) return projectMdx(group as unknown as Node, source, section)
   const rows = typeTableRows(element)
   if (rows) return { ...typeTable(rows), position: node.position } as Node
   if (supportedFiles(element)) {
@@ -362,7 +382,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node)
+        supported: supported(node) || !!codeGroup(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
       if (supportedFiles(node)) {

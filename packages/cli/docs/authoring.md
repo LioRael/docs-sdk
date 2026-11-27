@@ -99,6 +99,22 @@ A content-store host can apply the same patch to an edit session and commit agai
 
   Open the published route in a browser.
 
+## Group command examples
+
+A `<CodeGroup>` displays one labelled panel per code block. The panel reads its label from the fence title or language. Give each panel a distinct label. Both commands are also available in the published Markdown.
+
+* **npm**
+
+  ```sh title="npm"
+  npm create docs-sdk@0.0.3 my-docs
+  ```
+
+* **Bun**
+
+  ```sh title="Bun"
+  bunx create-docs-sdk@0.0.3 my-docs
+  ```
+
 ## Reuse projections during authoring
 
 The development server keeps the most recently used Markdown projections in memory. Editing a paragraph recompiles its fragment. Changing the table of page routes also invalidates relative-link decisions. Each successful build event reports the numbers of reused and compiled projections.

@@ -356,3 +356,18 @@ test("authored tabs switch with the keyboard and keep both panels in the static 
     await expect(reader.getByText("Open the published route in a browser.")).toBeVisible()
   } finally { await context.close() }
 })
+
+test("package manager code groups retain both commands and support keyboard selection", async ({ page, browser }) => {
+  await openSite(page, "", "/guide/authoring/")
+  const tabs = page.getByRole("tablist", { name: "npm / Bun" })
+  await tabs.getByRole("tab", { name: "npm" }).focus()
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByRole("tabpanel", { name: "Bun", exact: true }).locator("code")).toContainText("bunx create-docs-sdk")
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const staticPage = await context.newPage()
+    await openSite(staticPage, "", "/guide/authoring/")
+    await expect(staticPage.locator("pre code").filter({ hasText: "npm create docs-sdk@" })).toBeVisible()
+    await expect(staticPage.locator("pre code").filter({ hasText: "bunx create-docs-sdk@" })).toBeVisible()
+  } finally { await context.close() }
+})

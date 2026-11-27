@@ -111,6 +111,22 @@ Open the published route in a browser.
 </Tab>
 </Tabs>
 
+## Group command examples
+
+A `<CodeGroup>` displays one labelled panel per code block. The panel reads its label from the fence title or language. Give each panel a distinct label. Both commands are also available in the published Markdown.
+
+<CodeGroup>
+
+```sh title="npm"
+npm create docs-sdk@0.0.3 my-docs
+```
+
+```sh title="Bun"
+bunx create-docs-sdk@0.0.3 my-docs
+```
+
+</CodeGroup>
+
 ## Reuse projections during authoring
 
 The development server keeps the most recently used Markdown projections in memory. Editing a paragraph recompiles its fragment. Changing the table of page routes also invalidates relative-link decisions. Each successful build event reports the numbers of reused and compiled projections.
