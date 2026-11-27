@@ -12,6 +12,8 @@ A view supplies its placement ID, authoritative content entity and context. Frag
 
 Run `bun run build:packages && node --import tsx examples/content/src/help.ts` for the standalone example. Run `bun run docs build --root examples/content` to build the same on-disk Markdown, JSON document and OpenAPI sources with the default Site. The Site and compatibility proofs run in `tests/content.test.ts`.
 
+Storage adapter authors can run the same conformance checks used for the in-memory and Node file stores. Import `verifyContentStore` and `verifyPublicationStore` from `@docs-sdk-dev/core/testing`. Each takes a factory for an empty, disposable store and rejects with the failed requirement. Supply a separate fixture per invocation and remove any temporary storage afterward. The draft check issues concurrent writes against one revision. The publication check covers explicit membership, draft isolation, pinned reads, stale updates and rollback. A store that implements only `ContentStore` can run just the draft check.
+
 To review a shared source in the help project, run the following from the repository root. The preview compiles the current and candidate project in memory and reports changed local document routes. For an approved edit, call `fragment.apply` with the same input plus `expectedSnapshot` (the preview's `snapshot`) and `candidateRevision`. Run a build to publish the change. Both operations evaluate trusted project code. A mounted source, a partial-file extraction or a fragment with multiple sources requires an editor for its owning system.
 
 ```sh
