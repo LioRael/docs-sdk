@@ -118,7 +118,8 @@ test("a portal resolves colliding external IDs only from the selected project, r
   assert.match(await renderApiReference(reader, { ...ref, project: b.project, inventoryRevision: b.inventoryRevision }), /GET \/billing</)
   assert.equal((await reader.resolve({ ...ref, context: { locale: "fr" } })).status, "unsupported-context")
   const docs = await publish("manual", "manual", [ref, { ...ref, project: b.project, inventoryRevision: b.inventoryRevision }])
-  const portal = createReferenceReader([docs, a, b])
+  const outer = await publish("portal", "portal", [{ ...ref, project: docs.project, inventoryRevision: docs.inventoryRevision }])
+  const portal = createReferenceReader([docs, a, b, outer, next])
   const rootRef = { ...ref, project: docs.project, inventoryRevision: docs.inventoryRevision }
   const sources = await renderReferenceSources(portal, rootRef)
   assert.match(sources, /accounts · api:status · spec.json/)
@@ -127,6 +128,16 @@ test("a portal resolves colliding external IDs only from the selected project, r
   assert.equal(steps[0]?.reference.project, "manual")
   assert.deepEqual(steps.slice(1).map(step => step.reference.project).sort(), ["accounts", "billing"])
   assert.ok(steps.slice(1).every(step => step.from === 0 && step.result.status === "exact"))
+  const portalRoot = { ...ref, project: outer.project, inventoryRevision: outer.inventoryRevision }
+  const newEdition = { ...ref, inventoryRevision: next.inventoryRevision }
+  const report = await portal.consumers({ ...ref, context: { locale: "en", platform: "web" } }, [portalRoot, newEdition])
+  assert.ok(report.status === "exact")
+  assert.deepEqual(report.consumers.map(match => match.path.map(item => item.project)), [["portal", "manual", "accounts"]])
+  assert.deepEqual(report.unchecked, [])
+  const partial = await createReferenceReader([outer, a]).consumers(ref, [portalRoot])
+  assert.ok(partial.status === "exact")
+  assert.deepEqual(partial.consumers, [])
+  assert.deepEqual(partial.unchecked.map(item => [item.reference.project, item.reason]), [["manual", "unknown-project"]])
   assert.equal((await createReferenceReader([docs]).trace(rootRef))[1]?.result.status, "unknown-project")
   await assert.rejects(portal.trace(rootRef, 2), { code: "DOCS_TRACE_LIMIT" })
   assert.throws(() => createReferenceReader([a, a]), { code: "DOCS_REFERENCE_INVALID" })
