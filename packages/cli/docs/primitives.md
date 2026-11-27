@@ -57,3 +57,7 @@ The CLI records SHA-256 digests, rejects collisions with public files and genera
 ### Read a table as data
 
 The help example includes a header reference table in each locale. `parseContentMarkdown` returns its columns in `align` and its cells in `rows`. The first row contains the column headings. Each cell contains inline nodes, including code and emphasis. Edit these values and pass the tree to `projectContent` to render Markdown and sanitized HTML. A table with unsupported cell syntax or uneven rows retains its exact Markdown source as one block.
+
+### Read steps and tasks as a list
+
+The authentication example nests a checklist inside numbered steps. Read `items` on a list block to inspect its paragraphs and nested lists. Each task exposes `checked`, including an explicit `false` for unfinished work. The Markdown reader preserves ordered starts and loose paragraphs. If any nested item uses unsupported syntax, it retains the source of the entire list.
