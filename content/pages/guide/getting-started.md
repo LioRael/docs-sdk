@@ -11,9 +11,9 @@ Docs SDK compiles shared document structure into a Solid website, Markdown and a
 Copy this into your agent. It creates the project and points the agent at the documentation and skill of the installed version, which ship inside the package:
 
 ```text title="Prompt for your agent"
-Set up Docs SDK for this project's documentation. It needs Node 22.12+ and Bun.
+Set up Docs SDK for this project's documentation. Use Node 22.12 or later.
 
-1. From a Docs SDK checkout, run `bun run starter <new-folder>`, then `bun install --frozen-lockfile` in the new folder.
+1. Run `npm create docs-sdk@0.0.3 <new-folder>`, then `npm install` in the new folder.
 2. Read AGENTS.md in the new project and follow it. It points at the docs for the installed version in node_modules/@docs-sdk-dev/cli: llms.txt, docs/index.md and the docs-sdk skill in skills/docs-sdk/SKILL.md.
 3. If you support skills, run: npx skills@latest add LioRael/docs-sdk --skill docs-sdk
 4. Run `bun run docs validate` and `bun run build`, and tell me what they returned.
@@ -22,6 +22,8 @@ Set up Docs SDK for this project's documentation. It needs Node 22.12+ and Bun.
 A project made from the starter has an `AGENTS.md` that tells agents the same, so the next session starts informed too. To give an agent the documentation over MCP instead, see [Agents](/guide/agents/).
 
 ## Start locally
+
+To work with the current repository source, run the following commands from a Docs SDK checkout.
 
 ```sh
 bun install --frozen-lockfile

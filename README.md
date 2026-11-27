@@ -4,10 +4,10 @@ Docs SDK turns shared document structure into a static Solid 2 site, Markdown, a
 
 ## Start a project
 
-Once the packages are on npm, create a project with:
+Create a project with the published starter on Node 22.12 or later.
 
 ```sh
-bunx create-docs-sdk my-docs   # or: npm create docs-sdk my-docs
+npm create docs-sdk@0.0.3 my-docs
 cd my-docs
 npm install
 npx docs dev
@@ -15,7 +15,7 @@ npx docs dev
 
 `create-docs-sdk` writes `content/project.ts`, two guide pages under `content/pages`, an `AGENTS.md` that points agents at the installed version's docs and skill, and a `package.json` depending on `@docs-sdk-dev/cli` and `@docs-sdk-dev/solid` of the same release. It writes only into a new or empty folder. `bun run test:pack` runs its packed binary, installs the packed packages into the project it makes, and checks that it validates, checks clean and builds.
 
-Until then, generate a project from a Docs SDK checkout, in an empty or new directory.
+To use the implementation on this branch, generate a project from the checkout in an empty or new directory.
 
 ```sh
 bun install --frozen-lockfile
@@ -27,7 +27,7 @@ bun run build
 
 The generated workspace includes the SDK source and its lockfile so it can build independently of the checkout. Its README walks through adding a Markdown guide, reading an edition without a browser, and applying a reviewed reorder to two component references.
 
-## npm release candidate
+## npm packages
 
 The six packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
 
