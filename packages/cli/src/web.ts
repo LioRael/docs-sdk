@@ -1,11 +1,11 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { buildSearchIndex, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, resolveRedirects, sectionMarkdown, type Document,
-  type Redirect, defaultEditionRedirects, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
+  brokenLinks, duplicateAnchors, type EntityInput, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
+  type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
-import { capture, digest, pageTitles, projectDimensions, type Snapshot } from "./project.js"
+import { capture, digest, pageTitles, projectDimensions, projectRedirects, type Snapshot } from "./project.js"
 
 type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -78,8 +78,9 @@ export function sitemap(url: string, documents: readonly Document[]) {
  * Checks that depend on the whole site rather than one document: redirects against the published routes, and every
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
  */
-export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = [], files?: readonly string[]) {
-  const redirects = resolveRedirects(declared, documents.map(document => document.route))
+export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = [], files?: readonly string[],
+  options: Pick<OutputOptions, "editions" | "dimensions"> = {}) {
+  const redirects = projectRedirects(documents, declared, options.editions, options.dimensions)
   if (files) checkPublic(files, documents, redirects)
   const [duplicate] = duplicateAnchors(documents)
   if (duplicate) throw new DocsError("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on one page, so links to it `
@@ -227,9 +228,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const manifest = createManifest(documents, revision)
   const publicFiles = snapshot && [...snapshot.publicAssets.keys()]
   const policy = editionPolicy(editions)
-  // Default editions also answer at shorter URLs, unless a page or a declared redirect already uses them.
-  const declaredFrom = declared.map(redirect => typeof redirect?.from === "string" && !redirect.from.endsWith("/") ? `${redirect.from}/` : redirect?.from)
-  const redirects = checkSite(documents, [...declared, ...defaultEditionRedirects(documents, policy, projectDimensions(dimensions), declaredFrom)], publicFiles)
+  const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions })
   const settings = siteSettings(site, publicFiles)
   const { root, title, editUrl, image, sidebar } = settings
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
