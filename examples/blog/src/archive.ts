@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto"
 import { readFile, readdir } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
-import { readPage } from "@docs-sdk-dev/core"
+import { readPortablePost } from "./portable-text.js"
+import { DocsError, readPage } from "@docs-sdk-dev/core"
 import { queryCollection, type CollectionRecord } from "@docs-sdk-dev/core/collection"
 import { parseContentMarkdown, projectContent, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import { parseContentJson } from "@docs-sdk-dev/core/content-json"
@@ -14,6 +15,7 @@ function decode(name: string, text: string, source: string) {
     const page = readPage(source, text, source)
     return { id: page.id, meta: { ...page.meta, title: page.title } as Record<string, unknown>, blocks: parseContentMarkdown(page.text).content.blocks }
   }
+  if (name.endsWith(".portable.json")) return readPortablePost(text, source)
   const { content } = parseContentJson(text, source)
   const blocks = content.blocks.map((block): LiteralBlock => {
     if (block.type === "custom" || block.type === "reference" || block.type === "include" || block.type === "slot")
@@ -45,8 +47,11 @@ export async function blogArchive(root = new URL("../", import.meta.url)) {
       blocks.push(...parseContentMarkdown(footer).content.blocks)
       provenance.push({ source, revision: digest(footer) })
     }
+    const output = projectContent({ schemaVersion: 1, blocks })
+    const warning = output.losses.find(loss => loss.severity === "warning")
+    if (name.endsWith(".portable.json") && warning) throw new DocsError("BLOG_PORTABLE_TEXT", warning.message, { source })
     records.push({ id, revision: provenance.length === 1 ? provenance[0]!.revision : digest(JSON.stringify(provenance)), provenance,
-      value: { title, published, category, author, tags, draft: draft === true, html: projectContent({ schemaVersion: 1, blocks }).html } })
+      value: { title, published, category, author, tags, draft: draft === true, html: output.html } })
   }
   const visible = queryCollection(records, { filter: post => !post.draft && !!post.published,
     compare: (a, b) => b.published!.localeCompare(a.published!), groupBy: post => post.category })
