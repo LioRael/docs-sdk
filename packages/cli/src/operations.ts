@@ -4,6 +4,7 @@ import { defineOperation, DocsError, executeOperation, validateSchema, type Audi
   type Manifest, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
+import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
 import { diffPublications } from "./publication-diff.js"
@@ -67,6 +68,16 @@ export const operations = [
     output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"] },
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
+  defineOperation({
+    id: "content.mdx.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.",
+    input: { type: "object", required: ["file"], additionalProperties: false, properties: { file: text, expectedRevision: text,
+      edit: { type: "object", required: ["type", "offset", "component", "name", "expected", "value"], additionalProperties: false,
+        properties: { type: { enum: ["mdx.attribute"] }, offset: { type: "integer", minimum: 0 }, component: text, name: text,
+          expected: { type: ["string", "null"] }, value: { type: ["string", "null"] } } } } },
+    output: { type: "object", required: ["file", "revision", "candidateRevision", "ownership", "elements", "preview"] },
+    run: (input: Parameters<typeof previewMdx>[1], { root }: Host) => previewMdx(root, input),
+  }),
   defineOperation({
     id: "docs.build", version: 1, projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
     effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,

@@ -54,3 +54,19 @@ export const redirects = [
 Link checks use the published route table. A link may point at a same-page heading, a section, an edition alias, a declared redirect, the home page or a generated Markdown file. Encoded fragments such as `#d%C3%A9ployer` resolve to the corresponding Unicode heading.
 
 When sharing a Core compiler cache with a custom link resolver, pass `linkRevision` in the compiler options. Change it when any input to the resolver changes. If the resolver reads mutable state without a revision, Core recomputes its links.
+
+## Preview a component property edit
+
+Run `docs mdx content/pages/guide/authoring.mdx` to read the current source revision and locate a Callout. Pass an edit with the returned element offset and revision to preview the candidate Markdown and HTML.
+
+```ts
+const edit = {
+  type: "mdx.attribute", component: "Callout", offset: element.offset,
+  name: "title", expected: null, value: "Translation review",
+} as const
+const result = await execute(root, {
+  operation: "content.mdx.preview", input: { file, edit, expectedRevision: inspected.revision },
+}, ["read"], false)
+```
+
+A content-store host can apply the same patch to an edit session and commit against its base revision. The edit preserves the surrounding source and existing quote style. Use a null value to remove a literal property.
