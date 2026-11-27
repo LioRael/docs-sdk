@@ -231,3 +231,5 @@ export function exampleProps(text: string, source: string, component: string): R
   }
   return props
 }
+
+export { packageExportCoverage, resolvePackageEntries, type DocumentedExport, type PackageEntry } from "./package-exports.js"
