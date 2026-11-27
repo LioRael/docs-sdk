@@ -15,6 +15,7 @@ export const commands: readonly Command[] = [
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
   { name: "validate", arguments: "", operation: "docs.validate" },
+  { name: "mdx", arguments: "<file> [<edit-json> <expected-revision>]", operation: "content.mdx.preview" },
   { name: "inspect", arguments: "<binding>", operation: "template.inspect" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
   { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
@@ -67,6 +68,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(against < 0 ? {} : { against: args[against + 1] ?? "" }) } }
     }
     case "validate": return { operation: "docs.validate" }
+    case "mdx": return { operation: "content.mdx.preview", input: { file: args[0] ?? "", ...(args[1] && { edit: json(args[1], null), expectedRevision: args[2] ?? "" }) } }
     case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
     case "preview": return { operation: "template.preview", input: { planId: args[0] ?? "",

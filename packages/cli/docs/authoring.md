@@ -64,3 +64,19 @@ When sharing a Core compiler cache with a custom link resolver, pass `linkRevisi
 * **What will a Markdown reader see?**
 
   The Markdown edition contains every question and answer in reading order.
+
+## Preview a component property edit
+
+Run `docs mdx content/pages/guide/authoring.mdx` to read the current source revision and locate a Callout. Pass an edit with the returned element offset and revision to preview the candidate Markdown and HTML.
+
+```ts
+const edit = {
+  type: "mdx.attribute", component: "Callout", offset: element.offset,
+  name: "title", expected: null, value: "Translation review",
+} as const
+const result = await execute(root, {
+  operation: "content.mdx.preview", input: { file, edit, expectedRevision: inspected.revision },
+}, ["read"], false)
+```
+
+A content-store host can apply the same patch to an edit session and commit against its base revision. The edit preserves the surrounding source and existing quote style. Use a null value to remove a literal property.

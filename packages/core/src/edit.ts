@@ -1,4 +1,6 @@
 import { isContentTree, type ContentBlock, type ContentTree } from "./content.js"
+import { editMdxAttribute, type MdxAttributeEdit } from "./markdown.js"
+export { editableMdxElements, type MdxAttributeEdit } from "./markdown.js"
 import { DocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
 
@@ -16,6 +18,7 @@ export interface ContentStore {
   commit(id: string, expected: string | null, value: AuthoredContent): Promise<ContentRevision>
 }
 export type ContentPatch =
+  | MdxAttributeEdit
   | { type: "source.replace"; start: number; end: number; expected: string; text: string }
   | { type: "block.replace"; blockId: string; block: ContentBlock }
   | { type: "blocks.splice"; index: number; remove: number; insert: ContentBlock[] }
@@ -26,6 +29,10 @@ function offset(value: number, max: number) { return Number.isSafeInteger(value)
 
 /** Pure patch against the current working value. Move destinations index the sequence after removal. */
 export function patchContent(value: AuthoredContent, patch: ContentPatch): AuthoredContent {
+  if (patch.type === "mdx.attribute") {
+    if (value.format !== "markdown") return invalid("An MDX property edit requires authored source.")
+    return { format: "markdown", source: editMdxAttribute(value.source, patch) }
+  }
   if (patch.type === "source.replace") {
     if (value.format !== "markdown") return invalid("A source replacement requires Markdown.")
     const { source } = value

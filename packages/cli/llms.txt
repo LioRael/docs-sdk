@@ -50,6 +50,24 @@ Input:
 
 - `name` (string, required)
 
+### content.mdx.preview (MCP `content_mdx_preview`)
+
+Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `expectedRevision` (string)
+- `edit` (object)
+- `edit.type` ("mdx.attribute", required)
+- `edit.offset` (integer, required)
+- `edit.component` (string, required)
+- `edit.name` (string, required)
+- `edit.expected` (string | null, required)
+- `edit.value` (string | null, required)
+
 ### docs.build (MCP `docs_build`)
 
 Compile the project and publish HTML, Markdown, manifest and indexes atomically.

@@ -49,3 +49,45 @@ test("an editor previews a shared FAQ and rolls back publication while retaining
   assert.deepEqual(result.draft, result.published)
   assert.notEqual(result.published?.revision, result.restored?.revision)
 })
+
+test("an agent edits a literal MDX property transactionally without reformatting unrelated source", async () => {
+  const { editableMdxElements } = await import("@docs-sdk-dev/core/edit")
+  const { compileMarkdown } = await import("../packages/core/src/markdown.ts")
+  const db = store()
+  const source = "---\r\ndescription: '{draft}'\r\n---\r\n\r\n# 💡\r\n\r\n<Callout type = 'info' title=\"Old\">\r\nKeep **all** prose.\r\n</Callout>\r\n"
+  const initial = await db.commit("guide.mdx", null, { format: "markdown", source })
+  const session = createEditSession(initial, db)
+  const [element] = editableMdxElements(source)
+  assert.equal(element?.offset, source.indexOf("<Callout"))
+  const edit = { type: "mdx.attribute" as const, offset: element!.offset, component: "Callout", name: "type", expected: "info", value: "warn" }
+  const rename = { ...edit, name: "title", expected: "Old", value: 'Read "A&B"' }
+  session.apply([edit, rename])
+  const draft = session.preview()
+  assert.ok(draft.format === "markdown")
+  assert.equal(draft.source, source.replace("'info'", "'warn'").replace('"Old"', '"Read &quot;A&amp;B&quot;"'))
+  assert.match(compileMarkdown(draft.source.slice(draft.source.indexOf("<Callout")), "guide.mdx").html, /Read "A(?:&#x26;|&amp;)B"/)
+  assert.throws(() => session.apply([edit]), { code: "DOCS_EDIT_INVALID" })
+  assert.throws(() => session.apply([{ ...edit, expected: "warn", value: "unknown-kind" }]), { code: "DOCS_EDIT_INVALID" })
+  assert.deepEqual(session.preview(), draft)
+  session.apply([{ ...rename, expected: rename.value, value: null }, { ...rename, expected: null, value: "Review" }])
+  const saved = await session.commit()
+  assert.ok(saved.value.format === "markdown" && saved.value.source.includes('<Callout title="Review"'))
+  assert.deepEqual(await db.read("guide.mdx", initial.revision), initial)
+  assert.throws(() => editableMdxElements('<Callout title={runtime()}>Hi</Callout>'), { code: "DOCS_EDIT_INVALID" })
+})
+
+test("the read-only MDX operation previews both targets at a pinned revision without loading project code", async () => {
+  const { previewMdx } = await import("../packages/cli/src/mdx-preview.ts")
+  const { readFile } = await import("node:fs/promises")
+  const file = "content/pages/guide/authoring.mdx"
+  const original = await readFile(file, "utf8")
+  const first = await previewMdx(process.cwd(), { file })
+  const element = first.elements.find(item => item.component === "Callout")!
+  const edit = { type: "mdx.attribute" as const, component: element.component, offset: element.offset, name: "title", expected: null, value: "Review edition" }
+  const preview = await previewMdx(process.cwd(), { file, edit, expectedRevision: first.revision })
+  assert.match(preview.preview.html, /Review edition/)
+  assert.match(preview.preview.markdown, /Review edition/)
+  assert.notEqual(preview.candidateRevision, first.revision)
+  assert.equal(await readFile(file, "utf8"), original)
+  await assert.rejects(previewMdx(process.cwd(), { file, edit, expectedRevision: "old" }), { code: "DOCS_PLAN_STALE" })
+})

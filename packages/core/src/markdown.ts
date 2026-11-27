@@ -566,3 +566,62 @@ export function stringifyContentBlock(block: LiteralBlock) {
   })) } : { ...block, children: block.children.map(toInline) }
   return (block.type === "list" ? listPrinter : parser).stringify({ type: "root", children: [node] }).trimEnd()
 }
+
+export interface MdxAttributeEdit {
+  type: "mdx.attribute"
+  /** UTF-16 offset of the element's opening angle bracket in the original MDX. */
+  offset: number
+  component: string
+  name: string
+  expected: string | null
+  value: string | null
+}
+
+/** Locate elements and literal properties in supported semantic MDX, keeping offsets into the original source. */
+export function editableMdxElements(source: string) {
+  // YAML belongs to the page reader. Mask its UTF-16 units without shifting any MDX node or source line.
+  const body = source.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/, header => header.replace(/[^\r\n]/g, " "))
+  const unsupported = inspectMdx(body).find(node => !node.supported)
+  if (unsupported) throw new DocsError("DOCS_EDIT_INVALID", "Cannot edit unsupported semantic MDX.", { line: unsupported.line })
+  type Element = { offset: number; component: string; attributes: { name: string; value: string; start: number; end: number }[] }
+  const elements: Element[] = []
+  function visit(node: ReturnType<typeof mdx.parse> | Node) {
+    if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
+      const attributes = node.attributes.flatMap(attribute => attribute.type === "mdxJsxAttribute" && typeof attribute.value === "string"
+        && attribute.position ? [{ name: attribute.name, value: attribute.value, start: attribute.position.start.offset!, end: attribute.position.end.offset! }] : [])
+      elements.push({ offset: node.position!.start.offset!, component: node.name ?? "", attributes })
+    }
+    if ("children" in node) for (const child of node.children) visit(child)
+  }
+  visit(mdx.parse(body))
+  return elements
+}
+
+export function editMdxAttribute(source: string, edit: MdxAttributeEdit) {
+  const invalid = (reason: string): never => { throw new DocsError("DOCS_EDIT_INVALID", reason, { field: edit.name }) }
+  if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(edit.name)) return invalid("Invalid property name.")
+  const locate = (text: string) => editableMdxElements(text).find(element => element.offset === edit.offset && element.component === edit.component)
+  const element = locate(source)
+  if (!element) return invalid("The addressed component has moved or changed.")
+  const matches = element.attributes.filter(attribute => attribute.name === edit.name)
+  if (matches.length > 1) return invalid("The element repeats this property.")
+  const current = matches[0]
+  if ((current?.value ?? null) !== edit.expected) return invalid("The property differs from the expected value.")
+  if (edit.value === edit.expected) return source
+  const insert = edit.offset + 1 + edit.component.length
+  let start = current?.start ?? insert, end = current?.end ?? insert, replacement = ""
+  if (edit.value !== null) {
+    const quote = current ? source[current.end - 1]! : '"'
+    if (quote !== "'" && quote !== '"') return invalid("Expected a quoted literal.")
+    const encoded = edit.value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(quote, quote === "'" ? "&apos;" : "&quot;")
+    if (current) {
+      start += source.slice(current.start, current.end).indexOf(quote) + 1
+      end--
+      replacement = encoded
+    } else replacement = " " + edit.name + "=" + quote + encoded + quote
+  }
+  const next = source.slice(0, start) + replacement + source.slice(end)
+  const result = locate(next)?.attributes.find(attribute => attribute.name === edit.name)
+  if ((result?.value ?? null) !== edit.value) return invalid("The replacement cannot be represented as a literal MDX property.")
+  return next
+}
