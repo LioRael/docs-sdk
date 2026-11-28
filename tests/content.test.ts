@@ -152,8 +152,18 @@ test("the Site and blog publish the shared sign-in content alongside generated o
     const report = await impact(root)
     assert.ok(report.mode === "semantic")
     assert.deepEqual(report.providerAssets, ["downloads/sessions.openapi.json"])
+    const consumers = (manifest.documents as { route: string }[]).filter(doc => doc.route.startsWith("/api/"))
+      .map(doc => ({ route: doc.route, sections: ["schema-download"] })).sort((a, b) => a.route.localeCompare(b.route))
+    assert.equal(consumers.length, 2)
+    for (const consumer of consumers) assert.match(await file(consumer.route.slice(1) + "index.html"), /href="\/downloads\/sessions\.openapi\.json"/)
+    const expectedAsset = { path: "/downloads/sessions.openapi.json", documents: consumers }
+    assert.deepEqual("assetDependants" in report && report.assetDependants, [{ ...expectedAsset, change: "modified" }])
     assert.deepEqual(report.entities, {})
     assert.notEqual(report.recommendation, "none")
+    await writeFile(config, source.replace('assets: [{ path: openApiDownload, bytes: new TextEncoder().encode(spec.text) }]', "assets: []"))
+    const removed = await impact(root)
+    assert.deepEqual("assetDependants" in removed && removed.assetDependants, [{ ...expectedAsset, change: "removed" }])
+    await writeFile(config, source)
     for (const path of ["downloads", "manifest.json"]) {
       if (path === "downloads") {
         await mkdir(resolve(root, "public"))

@@ -20,6 +20,8 @@ A new page title or route, or a page added or removed, sets `navigation`: every 
 
 For changed public files, including resources from Git page mounts, `assetDependants` names the published routes and sections that link to them. File mode uses links recorded in the baseline. Semantic mode also includes links from the current build candidate. Older baselines can report that their public asset links were unchecked. The rebuild recommendation still accounts for assets used in shared site presentation.
 
+Semantic mode also lists consumers of modified or removed Provider assets under `assetDependants`. A Provider asset uses its published path, such as `/downloads/sessions.openapi.json`. File mode covers changes to captured project files. Provider output is compared when the project is compiled in semantic mode.
+
 `impact` also falls back to this when the project does not compile, and says why. A file the map cannot place is never called harmless: a lockfile, `package.json`, `docs.config.ts` or an unknown code file makes the report `conservative` and recommends rebuilding everything.
 
 ## In a pull request
