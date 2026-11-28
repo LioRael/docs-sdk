@@ -29,7 +29,7 @@ const page = defineTemplate<CliData>({
   sections: [
     { id: "overview", required: true, build: ({ data: { operation, entity } }) => ({
       ...markdown(`${operation.summary}\n\nEffect \`${operation.effect}\`, changes ${operation.changes.length
-        ? operation.changes.map(state => `\`${state}\``).join(" and ") : "nothing"}, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}.${operation.effect === "write" ? " An MCP server offers it only when started with `--allow read,write`." : ""}`, registry),
+        ? operation.changes.map(state => `\`${state}\``).join(" and ") : "nothing"}, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}. Reads ${operation.reads?.join(", ") ?? "undeclared"}.${operation.effect === "write" ? " An MCP server offers it only when started with `--allow read,write`." : ""}`, registry),
       derivedFrom: [entity] }) },
     { id: "usage", title: "Usage", required: true, build: ({ data: { operation, commands: lines, entity } }) => ({
       ...markdown(["```sh", ...lines.map(line => `docs ${line}`), `docs op ${operation.id} '<json>'`, "```", "",
@@ -56,7 +56,7 @@ export function cliReference(read: ReadSource) {
         const next = starts.find(index => index > declared)
         const entity = `operation:cli/${operation.id}`
         const entities: EntityInput[] = [{ id: entity, type: "operation",
-          data: { effect: operation.effect, changes: operation.changes, idempotent: operation.idempotent, version: operation.version,
+          data: { effect: operation.effect, reads: operation.reads, changes: operation.changes, idempotent: operation.idempotent, version: operation.version,
             mcpTool: toolName(operation.id), input: operation.input },
           provenance: [{ source: registry, revision, symbol: operation.id, range: { start: start + 1, end: next ?? lines.length } }] }]
         return { id: operation.id.replaceAll(".", "-"), title: operation.id, description: operation.summary, source: registry, entities,

@@ -261,8 +261,10 @@ try {
   assert.equal(unbuildable.status, 1, unbuildable.stdout)
   assert.deepEqual(JSON.parse(unbuildable.stderr).diagnostics.map((item: { code: string; message: string }) => [item.code, item.message]),
     [["DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/solid to build or validate Web output."]])
-  const contracts = docs(headless, "operations") as { id: string; effect: string }[]
+  const contracts = docs(headless, "operations") as { id: string; effect: string; reads: string[] }[]
   assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
+  assert.deepEqual(contracts.find(operation => operation.id === "docs.read")?.reads, ["output"])
+  assert.deepEqual(contracts.find(operation => operation.id === "docs.eval")?.reads, ["sources", "output"])
   const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
   assert.deepEqual([response.status, response.effect], ["ok", "read"])
   assert.match(response.result.markdown, /Serve the generated static files/)

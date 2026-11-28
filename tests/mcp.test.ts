@@ -51,6 +51,10 @@ test("read-only servers list only tools that change nothing, with annotations fr
   await writer.handle(request(1, "initialize", { protocolVersion: "2024-11-05" }))
   const all = (await writer.handle(request(2, "tools/list")) as Result).result.tools as any[]
   assert.equal(all.length, operations.length)
+  for (const operation of operations) {
+    assert.ok(operation.reads?.length, operation.id)
+    assert.deepEqual(all.find(tool => tool.name === operation.id.replaceAll(".", "_"))._meta["docs-sdk.dev/reads"], operation.reads)
+  }
   assert.equal(all.find(tool => tool.name === "template_apply").annotations.readOnlyHint, false)
   for (const name of ["docs_build", "template_plan"])
     assert.equal(all.find(tool => tool.name === name).annotations.idempotentHint, false, name)

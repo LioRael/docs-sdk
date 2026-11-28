@@ -51,6 +51,7 @@ function tool(operation: Operation, structured: boolean) {
     title: operation.id,
     description: `${operation.summary} Effect: ${operation.effect}${operation.changes.length ? `, changes ${operation.changes.join(", ")}` : ""}.`,
     inputSchema: operation.input,
+    ...(operation.reads && { _meta: { "docs-sdk.dev/reads": operation.reads } }),
     ...(structured && objectOutput ? { outputSchema: operation.output } : {}),
     annotations: {
       readOnlyHint: operation.effect === "read",
