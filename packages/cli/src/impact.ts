@@ -77,7 +77,14 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       if (manifest.snapshot.toolchain && current.files.get(lockfile)?.revision !== manifest.snapshot.toolchain)
         changes.push({ path: lockfile, change: "modified" })
     }
-    unchecked = Object.entries(manifest.snapshot.roles).filter(([path, role]) => role === "projection" && !path.startsWith("public/")).map(([path]) => path)
+    const projectionInputs = manifest.snapshot.projectionInputs ?? {}
+    const changedPaths = new Set(changes.map(change => change.path))
+    for (const [path, before] of Object.entries(projectionInputs)) {
+      const after = current.files.get(path)?.revision ?? null
+      if (before !== after && !changedPaths.has(path))
+        changes.push({ path, change: before === null ? "added" : after === null ? "removed" : "modified" })
+    }
+    unchecked = Object.entries(manifest.snapshot.roles).filter(([path, role]) => role === "projection" && !Object.hasOwn(projectionInputs, path) && !path.startsWith("public/")).map(([path]) => path)
     baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
   } else {
     const local = await publicationRecord(root, manifest.buildRevision) ?? await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")

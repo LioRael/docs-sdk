@@ -28,7 +28,7 @@ A new page title or route, or a page added or removed, sets `navigation`: every 
 bun run docs impact --against ../base/dist/site --format markdown
 ```
 
-`--format markdown` prints a table of pages, editions, sections and causes for a job summary. Inputs the other build did not record, such as the stylesheet, are listed under `unchecked` rather than assumed current.
+`--format markdown` prints a table of pages, editions, sections and causes for a job summary. The published manifest records revisions for the stylesheet and captured theme and example imports. Changes to those inputs, including the addition of a file that takes precedence during import resolution, recommend a full rebuild. Older builds list projection inputs without recorded revisions under `unchecked`.
 
 ## Check a live provider or site setting
 

@@ -8,7 +8,8 @@ import { activatePublication, verifyLocalPublication, withPublicationLock } from
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { capture, digest, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
-type WebBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
+type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
+type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
   callback: (web: WebBuild & { output: string }) => Promise<void>) {
   let adapter: typeof import("@docs-sdk-dev/solid")
@@ -48,7 +49,15 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
           return captured
         },
         math: hasFence("math"), diagrams: hasFence("mermaid") })
-    await callback({ ...web, output })
+    const { capturedInputs, ...build } = web
+    const projectionInputs: Record<string, string | null> = Object.create(null)
+    for (const [id, revision] of Object.entries(capturedInputs)) {
+      const path = relative(projectRoot, id.split("?")[0]!).split(sep).join("/")
+      if (path && path !== ".." && !path.startsWith("../") && !isAbsolute(path) && !path.split("/").some(ignoredInput))
+        projectionInputs[path] = revision
+    }
+    for (const path of ["site/style.css", "site/theme.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
+    await callback({ ...build, projectionInputs, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
   }
@@ -320,7 +329,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
     presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles),
-    roles: { ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
+    projectionInputs: web.projectionInputs,
+    roles: { ...Object.fromEntries(Object.keys(web.projectionInputs).map(path => [path, "projection" as const])), ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
     ...toolchainState(snapshot.files) }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
@@ -396,7 +406,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const { providerAssets, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
-    revision = digest(canonicalJson(["artifact-inventory-v4", snapshot.revision, documents, web.identity, semantics.report,
+    revision = digest(canonicalJson(["artifact-inventory-v5", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
       { ...settings, ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(web.output, revision)

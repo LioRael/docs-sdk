@@ -189,7 +189,7 @@ async function lookup(directory: string, source?: ModuleSource) {
   for (const name of await readdir(directory).catch(() => [] as string[])) {
     if (!/^[0-9a-f]{64}$/.test(name)) continue
     const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string>; captured: Record<string, string | null> }, () => null)
-    if (meta && Object.entries(meta.captured).every(([id, revision]) => (source?.(id.split("?")[0]!, "cache")?.revision ?? null) === revision) && await unchanged(meta.modules)) return join(directory, name)
+    if (meta && Object.entries(meta.captured).every(([id, revision]) => (source?.(id.split("?")[0]!, "cache")?.revision ?? null) === revision) && await unchanged(meta.modules)) return { directory: join(directory, name), captured: meta.captured }
   }
   return null
 }
@@ -214,9 +214,11 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
   const found = slot ? await lookup(slot, options.moduleSource) : null
+  let inputs: Record<string, string | null>
   if (found) {
-    await cp(join(found, "server"), server, { recursive: true })
-    await cp(join(found, "public"), output, { recursive: true })
+    inputs = found.captured
+    await cp(join(found.directory, "server"), server, { recursive: true })
+    await cp(join(found.directory, "public"), output, { recursive: true })
     status = "hit"
   } else {
     const { build } = vite
@@ -227,11 +229,11 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const captured = new Map<string, string>()
     const probes = new Map<string, string | null>()
     const staged = new Map<string, string>()
-    const inputs = capturedModules(options.moduleSource, captured, probes, stage, staged)
-    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+    const inputPlugin = capturedModules(options.moduleSource, captured, probes, stage, staged)
+    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [inputs, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (staged.size) {
@@ -254,6 +256,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       }
       await writeFile(path, JSON.stringify(manifest, null, 2))
     }
+    inputs = Object.fromEntries([...probes, ...captured].sort(([a], [b]) => a.localeCompare(b)))
     if (slot && cache) {
       // Write a complete entry beside the cache, then rename it into place, so readers never see half an entry.
       // Entries are named by their recorded sources, so reverting an edit or switching branches finds the old build.
@@ -263,7 +266,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
         const recorded = Object.fromEntries(await Promise.all([...modules].sort().map(async file => [file, digest(await readFile(file))])))
-        const metadata = JSON.stringify({ modules: recorded, captured: Object.fromEntries([...probes, ...captured].sort(([a], [b]) => a.localeCompare(b))) })
+        const metadata = JSON.stringify({ modules: recorded, captured: inputs })
         await writeFile(join(temporary, "meta.json"), metadata)
         const entry = join(slot, digest(metadata))
         await mkdir(slot, { recursive: true })
@@ -302,7 +305,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
   const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, hash, diagramScript]))
   return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style], diagramScript }, examples: built, cache: status, identity,
-    search: searchFiles }
+    capturedInputs: inputs, search: searchFiles }
 }
 
 /** The fields the site's search reads, and the weight each counts for, shared by the index and the search box. */
