@@ -41,8 +41,9 @@ const sourceWriteResult: JsonSchema = { type: "object", required: ["status", "so
 const planPageInput: JsonSchema = { type: "object", required: ["planId"], additionalProperties: false, properties: { planId: text,
     offset, limit: { type: "integer", minimum: 1, maximum: 100 } } }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
+const semanticRevision: JsonSchema = { ...text, description: "Require this semantic index revision, as returned by semantic queries." }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
-  properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
+  properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context, expectedRevision: semanticRevision } }
 
 const documentIdentity: JsonSchema = { type: "object", required: ["scope", "id"], additionalProperties: false,
   description: "A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.",
@@ -57,11 +58,14 @@ export async function published(root: string) {
   })
   return { directory, manifest: JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest }
 }
-async function semantic(root: string) {
+async function semantic(root: string, expectedRevision?: string) {
   const { directory, manifest } = await published(root)
   if (manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
-  return createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
+  const reader = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
+  if (expectedRevision !== undefined && reader.revision !== expectedRevision)
+    throw new DocsError("DOCS_SEMANTIC_REVISION", "The published semantic index differs from the expected revision.", { field: "input.expectedRevision" })
+  return reader
 }
 
 async function searchIndex(root: string) {
@@ -370,10 +374,12 @@ export const operations = [
   defineOperation({
     id: "semantic.entities", version: 1, reads: ["output"], projectCode: "none", summary: "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
     effect: "read", changes: [], idempotent: true, input: { type: "object", additionalProperties: false, properties: {
-      subjectPrefix: text, type: text, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
+      subjectPrefix: text, type: text, expectedRevision: semanticRevision, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
     output: { type: "object", required: ["revision", "entities"], properties: { revision: text, entities: { type: "array" }, nextCursor: text } },
-    async run({ subjectPrefix = "", type, limit = 25, cursor }: { subjectPrefix?: string; type?: string; limit?: number; cursor?: string }, { root }: Host) {
-      const reader = await semantic(root)
+    async run({ subjectPrefix = "", type, limit = 25, cursor, expectedRevision }: {
+      subjectPrefix?: string; type?: string; limit?: number; cursor?: string; expectedRevision?: string
+    }, { root }: Host) {
+      const reader = await semantic(root, expectedRevision)
       const cursorFor = (id: string) => digest(canonicalJson([reader.revision, subjectPrefix, type ?? null, id])) + ":" + id
       const after = cursor?.slice(65)
       if (cursor !== undefined && (!after || cursor !== cursorFor(after)))
@@ -390,12 +396,12 @@ export const operations = [
   defineOperation({
     id: "semantic.entity", version: 1, reads: ["output"], projectCode: "none", summary: "Resolve an entity variant for a context and list its relations.",
     effect: "read", changes: [], idempotent: true, input: entityInput,
-    output: { type: "object", required: ["id", "status"], properties: { status: { enum: ["found", "not-found"] } } },
-    async run({ id, context = {} }: { id: string; context?: Context }, { root }: Host) {
-      const reader = await semantic(root)
+    output: { type: "object", required: ["id", "status", "revision"], properties: { revision: text, status: { enum: ["found", "not-found"] } } },
+    async run({ id, context = {}, expectedRevision }: { id: string; context?: Context; expectedRevision?: string }, { root }: Host) {
+      const reader = await semantic(root, expectedRevision)
       const entity = await reader.entity(id)
-      if (!entity) return { id, status: "not-found" as const }
-      return { id, status: "found" as const, type: entity.type, resolution: await reader.resolve(id, context),
+      if (!entity) return { id, status: "not-found" as const, revision: reader.revision }
+      return { id, status: "found" as const, revision: reader.revision, type: entity.type, resolution: await reader.resolve(id, context),
         relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }
     },
   }),
@@ -407,10 +413,10 @@ export const operations = [
     output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
       revision: text, id: text, status: { enum: ["found", "not-found"] }, relations: { type: "array" },
       total: { type: "integer", minimum: 0 }, nextCursor: text } },
-    async run({ id, context = {}, direction = "out", type, limit = 25, cursor }: {
-      id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string
+    async run({ id, context = {}, direction = "out", type, limit = 25, cursor, expectedRevision }: {
+      id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string; expectedRevision?: string
     }, { root }: Host) {
-      const reader = await semantic(root)
+      const reader = await semantic(root, expectedRevision)
       const scope = digest(canonicalJson([reader.revision, id, context, direction, type ?? null]))
       let offset = 0
       if (cursor !== undefined) {
@@ -434,10 +440,12 @@ export const operations = [
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
       includeEditions: { type: "boolean", description: "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition." },
       maxSteps: { type: "integer", minimum: 1, description: "Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT." } } },
-    output: { type: "object", required: ["id", "status", "shardsRead"] },
-    async run({ id, context = {}, maxSteps, includeEditions }: { id: string; context?: Context; maxSteps?: number; includeEditions?: boolean }, { root }: Host) {
-      const reader = await semantic(root)
-      return { id, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
+    output: { type: "object", required: ["id", "status", "shardsRead", "revision"], properties: { revision: text } },
+    async run({ id, context = {}, maxSteps, includeEditions, expectedRevision }: {
+      id: string; context?: Context; maxSteps?: number; includeEditions?: boolean; expectedRevision?: string
+    }, { root }: Host) {
+      const reader = await semantic(root, expectedRevision)
+      return { id, revision: reader.revision, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
     },
   }),
   defineOperation({

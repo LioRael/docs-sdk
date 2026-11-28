@@ -188,9 +188,25 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     const tooLarge = await page({ limit: 101 })
     assert.equal(tooLarge.isError, true)
     assert.match(JSON.stringify(tooLarge.content), /DOCS_OPERATION_INPUT/)
+    const pinned = (name: string, args: Record<string, unknown> = {}) => client.callTool({
+      name: "semantic_" + name,
+      arguments: { ...(name === "entities" ? discovery : { id }), expectedRevision: first.revision, ...args },
+    })
+    for (const name of ["entities", "entity", "relations", "trace"]) {
+      const result = await pinned(name)
+      assert.equal(result.isError, false)
+      assert.equal((result.structuredContent as { revision: string }).revision, first.revision)
+    }
+    const missing = await pinned("entity", { id: "record:absent" })
+    assert.deepEqual(missing.structuredContent, { id: "record:absent", status: "not-found", revision: first.revision })
     await writeFile(source, "# Catalog\n\nUpdated publication.")
     await buildSite(root)
     assert.match(JSON.stringify((await discover({})).content), /DOCS_ENTITY_CURSOR/)
+    for (const name of ["entities", "entity", "relations", "trace"]) {
+      const result = await pinned(name)
+      assert.equal(result.isError, true)
+      assert.match(JSON.stringify(result.content), /DOCS_SEMANTIC_REVISION/)
+    }
     const stale = await page({ cursor: first.nextCursor })
     assert.equal(stale.isError, true)
     assert.match(JSON.stringify(stale.content), /DOCS_RELATION_CURSOR/)
