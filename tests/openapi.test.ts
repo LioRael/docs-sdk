@@ -673,3 +673,35 @@ test("a model-only OpenAPI provider publishes a readable inventory with no docum
   assert.deepEqual((await reader.relations("field:inventory/Stock#status", { direction: "out" })).map(edge => [edge.type, edge.target]),
     [["references", "schema:inventory/Status"]])
 })
+
+test("GitHub's repository languages endpoint retains byte-count types, examples and evidence", async () => {
+  const source = "tests/fixtures/github-openapi/languages.json"
+  const collection = apiReference({ id: "github", scope: "github", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const response = docs[0]!.sections.find(section => section.id === "responses")!.artifacts[0]!
+  assert.ok(response.markdown.includes("`language` = `Record<string, integer>`"))
+  assert.match(response.markdown, /"Python": 7769/)
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const reader = createSemanticReader(index)
+  assert.ok(reader.relations("api:github/repos/list-languages").some(edge => edge.target === "schema:github/language"))
+  const schema = reader.entity("schema:github/language")!.variants[0]!
+  assert.equal((schema.data as { type: string }).type, "Record<string, integer>")
+  const evidence = schema.provenance[0]!
+  assert.equal(evidence.source, source)
+  const lines = (await read(source)).text.split("\n")
+  assert.match(lines.slice(evidence.range!.start - 1, evidence.range!.end).join("\n"), /"additionalProperties": \{\s*"type": "integer"/)
+})
+
+test("dictionary shorthand respects booleans, nested values, nullable types and named fields", async () => {
+  const source = "dictionary.json"
+  const schemas = { Open: { type: "object", additionalProperties: true }, Closed: { type: "object", additionalProperties: false },
+    Mixed: { type: "object", properties: { label: { type: "string" } }, additionalProperties: { type: "integer" } },
+    Nested: { type: ["object", "null"], additionalProperties: { type: "array", items: { $ref: "#/components/schemas/Mixed" } } } }
+  files.set(source, JSON.stringify({ openapi: "3.1.1", paths: {}, components: { schemas } }))
+  const api = await extractOpenApi(read, source)
+  assert.deepEqual(api.schemas.map(schema => schema.type), ["Record<string, any>", "Record<string, never>", "object", "Record<string, Mixed[]> | null"])
+  assert.deepEqual(api.schemas[3]!.schemaReferences, ["Mixed"])
+  files.set(source, JSON.stringify({ openapi: "3.1.1", paths: {}, components: { schemas: { Invalid: { additionalProperties: "integer" } } } }, null, 2))
+  await assert.rejects(extractOpenApi(read, source), { code: "DOCS_OPENAPI_INVALID", location: { source, line: 7 } })
+})
