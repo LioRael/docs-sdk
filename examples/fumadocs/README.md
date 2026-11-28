@@ -24,3 +24,9 @@ Run `node --import tsx examples/fumadocs/src/coverage.ts` after building the pac
 Run `node --import tsx examples/fumadocs/src/server.ts` and open the printed handbook URL. The Fumadocs loader combines the existing FAQ and the OpenAPI provider’s operations as named sources. Its page tree supplies navigation and its URL lookup resolves each HTTP request. The host renders FAQ content with its support footer and API pages with the provider’s method, path, description and response statuses. Restart the example to read updated sources.
 
 Run `bunx playwright test tests/fumadocs-site.spec.ts` to exercise both sources over HTTP and check the navigation and routes after an operation is removed.
+
+## Compile the host’s MDX collection
+
+From `examples/fumadocs`, run `node --import tsx --import ./src/register-mdx.mjs ./src/generated.mjs` after building the workspace packages. Fumadocs MDX discovers files in `content/support`, compiles their React bodies and supplies route and frontmatter data to the loader. The example renders the host’s `SupportNote` component and projects the loader’s raw MDX into portable help with the Docs SDK alias. Its JSON output includes both representations, located projection losses and the detached content.
+
+The generator reads local files during compilation and projection. Run it against a stable checkout when retaining the result for a release. [Fumadocs collection API](https://www.fumadocs.dev/docs/mdx)
