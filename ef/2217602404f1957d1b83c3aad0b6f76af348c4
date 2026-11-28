@@ -1,0 +1,39 @@
+.changeset/saved-plan-inputs.md
+  s_34df4e8eda88a6::t_dc514c01584fc2 1-5
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_02705e2acc6bcb 75-76
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_d18a7d01ca8edc 71-72
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_a8bc97db96ef8c 24,293-305
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_1803a28433e84d 30,96-97
+packages/cli/src/guide.ts
+  s_34df4e8eda88a6::t_d626a9f35d10a3 63
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_14038539ffd4b6 20,41-42,289,293-301
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_6c5137f1cafbce 12-13,100-102,141,144-147,150-162
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_d0822c01488cac 96-104
+tests/commands.test.ts
+  s_34df4e8eda88a6::t_a18085b30a97be 13
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_7e3f55cdc1d994 6,176-177,188-205,214-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef2217602404f1957d1b83c3aad0b6f76af348c4",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
