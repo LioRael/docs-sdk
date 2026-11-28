@@ -97,7 +97,12 @@ export async function withPublicationLock<T>(root: string, run: () => Promise<T>
   } finally { await handle.close(); await rm(path, { force: true }) }
 }
 
-async function replaceFile(path: string, contents: string) {
+async function writeRecord(path: string, contents: string) {
+  const existing = await lstat(path).catch(error => { if (!missing(error)) throw error })
+  if (existing?.isFile()) {
+    const bytes = await readFile(path)
+    if (bytes.equals(Buffer.from(contents))) return
+  }
   const temporary = path + "-" + randomUUID()
   try { await writeFile(temporary, contents, { flag: "wx" }); await rename(temporary, path) }
   finally { await rm(temporary, { force: true }) }
@@ -106,13 +111,20 @@ async function replaceFile(path: string, contents: string) {
 /** Called under the publication lock. The revision-specific baseline exists before the pointer becomes visible. */
 export async function activatePublication(root: string, record: PublicationRecord) {
   const text = JSON.stringify(record) + "\n"
-  await replaceFile(join(records(root), record.buildRevision + ".json"), text)
-  const next = join(root, "dist", ".site-" + randomUUID())
-  try {
-    await symlink("revisions/" + record.buildRevision, next, "dir")
-    await rename(next, join(root, "dist/site"))
-  } finally { await rm(next, { force: true }) }
-  await replaceFile(join(root, ".docs-sdk/snapshot.json"), text)
+  await writeRecord(join(records(root), record.buildRevision + ".json"), text)
+  const pointer = join(root, "dist/site")
+  const target = "revisions/" + record.buildRevision
+  const current = await readlink(pointer).catch(error => {
+    if (!missing(error) && error.code !== "EINVAL") throw error
+  })
+  if (current !== target) {
+    const next = join(root, "dist", ".site-" + randomUUID())
+    try {
+      await symlink(target, next, "dir")
+      await rename(next, pointer)
+    } finally { await rm(next, { force: true }) }
+  }
+  await writeRecord(join(root, ".docs-sdk/snapshot.json"), text)
 }
 
 export async function verifyLocalPublication(directory: string, expectedInventory: string) {
@@ -134,10 +146,7 @@ export async function rollbackPublication(root: string, input: { revision: strin
     const alreadyCurrent = current === input.revision
     if (alreadyCurrent) {
       // A writer may have switched the pointer and exited before updating the compatibility copy.
-      const path = join(root, ".docs-sdk/snapshot.json")
-      const expected = JSON.stringify(record) + "\n"
-      const existing = await readFile(path).catch(error => { if (!missing(error)) throw error })
-      if (!existing?.equals(Buffer.from(expected))) await replaceFile(path, expected)
+      await writeRecord(join(root, ".docs-sdk/snapshot.json"), JSON.stringify(record) + "\n")
     } else {
       await activatePublication(root, record)
     }
