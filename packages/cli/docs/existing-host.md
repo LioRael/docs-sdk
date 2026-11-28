@@ -4,7 +4,7 @@ Your application can keep its loader, routes and editing interface. These recipe
 
 ## Read an existing MDX page
 
-`parseContentMdx` accepts the source string and an optional map from host component names to built-in static projections. The returned ranges identify top-level blocks in that exact string. Use the returned `losses` when explaining how interactive content appears in a text view.
+`parseContentMdx` accepts the source string and an optional map from host component names to built-in static projections. Lists, quotations and footnotes can contain supported block components. The returned ranges identify top-level blocks in the original source. Each static component projection reports its authored name and line, including components nested inside another component. The Site manifest records these Markdown reductions per section. Use the returned `losses` when explaining how interactive content appears in a text view.
 
 ```ts
 import { parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"

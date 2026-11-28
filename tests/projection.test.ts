@@ -139,3 +139,28 @@ test("bounded projection reuse evicts the least recently read entry", async () =
   for (const id of ["one", "two", "one", "three", "one", "two"]) await page(id)
   assert.deepEqual(cache.stats(), { hits: 2, misses: 4, size: 2 })
 })
+
+test("nested MDX follows the migration rule and locates static reductions in the published manifest", async () => {
+  const { inspectMdx } = await import("@docs-sdk-dev/core")
+  const { parseContentMdx, projectContent } = await import("@docs-sdk-dev/core/content")
+  const file = "guide/gates.mdx"
+  const source = ["2. Check the gate.", "", '   > <Callout title="Opening">', "   >", "   > <CodeGroup>", "   >",
+    "   > ```sh", "   > gate open", "   > ```", "   >", "   > </CodeGroup>", "   >", "   > </Callout>", "",
+    "   Keep the receipt[^note].", "", '[^note]: <Callout title="Receipt">', "", "    Save the **number**.", "", "    </Callout>"].join("\n")
+  assert.ok(inspectMdx(source).every(item => item.supported))
+  const page = (text: string) => createCompiler(async () => ({ text, revision: digest(text) })).page({ scope: "guide", id: "gates", title: "Gates", file })
+  const document = await page(source)
+  const artifact = document.sections[0]!.artifacts[0]!
+  assert.match(artifact.html, /<ol start="2">[\s\S]*<blockquote>[\s\S]*data-docs-tabs="panels"[\s\S]*gate open/)
+  assert.match(artifact.html, /data-footnotes[\s\S]*<strong>number<\/strong>/)
+  const entries = createManifest([document], "release").documents[0]!.losses!
+  assert.deepEqual(entries.map(item => [item.source, item.line, item.kind, item.severity]), [3, 5, 17].map(line => [file, line, "mdx-component", "info"]))
+  const aliased = source.replaceAll("Callout", "Notice")
+  const parsed = parseContentMdx(aliased, { file, aliases: new Map([["Notice", "Callout"]]) })
+  assert.deepEqual(parsed.losses.map(loss => [loss.line, loss.message]), [[3, "<Notice> uses its static content projection."],
+    [5, "<CodeGroup> uses its static content projection."], [17, "<Notice> uses its static content projection."]])
+  assert.equal(aliased.slice(parsed.ranges[0]!.start, parsed.ranges[0]!.end), aliased.split("\n\n[^note]")[0])
+  assert.match(projectContent(parsed.content).html, /data-footnotes[\s\S]*<strong>number<\/strong>/)
+  const invalid = source.replace("    Save the **number**.", "    {dynamic()}")
+  await assert.rejects(page(invalid), { code: "DOCS_PROJECTION_MISSING", location: { source: file, section: "body", line: 19 } })
+})

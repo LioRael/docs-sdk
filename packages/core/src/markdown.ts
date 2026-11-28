@@ -291,10 +291,33 @@ function codeGroup(node: Jsx) {
   return { ...node, name: "Tabs", children: panels }
 }
 
-function projectMdx(node: Node, source: string, section?: string): Node {
-  const element = node as unknown as Jsx
-  const group = codeGroup(element)
-  if (group) return projectMdx(group as unknown as Node, source, section)
+function componentLoss(node: Node, name: string, source: string): ProjectionLoss {
+  return { target: "markdown", kind: "mdx-component", severity: "info", source, line: node.position?.start.line,
+    message: `<${name}> uses its static content projection.` }
+}
+type ProjectedElement = (node: Node, name: string) => void
+
+function projectMdx(node: Node, source: string, section?: string, onElement?: ProjectedElement): Node {
+  const project = (child: Node) => projectMdx(child, source, section, onElement)
+  function childrenOf(children: Block[]): Block[] {
+    const projected = children.map(project)
+    // Block projections stay in block positions. Preserve identity for unchanged Markdown source slices.
+    return projected.some((child, i) => child !== children[i]) ? projected as Block[] : children
+  }
+  if (node.type === "blockquote" || node.type === "footnoteDefinition") {
+    const children = childrenOf(node.children)
+    return children === node.children ? node : { ...node, children }
+  }
+  if (node.type === "list") {
+    const items = node.children.map(item => {
+      const children = childrenOf(item.children)
+      return children === item.children ? item : { ...item, children }
+    })
+    return items.some((item, i) => item !== node.children[i]) ? { ...node, children: items } : node
+  }
+  const original = node as unknown as Jsx
+  if (original.type === "mdxJsxFlowElement" && original.name) onElement?.(node, original.name)
+  const element = codeGroup(original) ?? original
   const rows = typeTableRows(element)
   if (rows) return { ...typeTable(rows), position: node.position } as Node
   if (supportedFiles(element)) {
@@ -313,7 +336,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
       const label = { type: "paragraph", ...(disclosure && { data: { hName: "summary" } }), children: [head, ...values.description ? [{ type: "text", value: ` — ${values.description}` }] : []] } as unknown as Node
       const content = item.type === "mdxJsxTextElement"
         ? (item.children as Node[] ?? []).length ? [{ type: "paragraph", children: item.children } as unknown as Node] : []
-        : (item.children as Node[]).map(inner => projectMdx(inner, source, section))
+        : (item.children as Node[]).map(project)
       return { type: "listItem", spread: content.length > 0, children: [label, ...content],
         ...(disclosure && { data: { hName: "details", ...(group && { hProperties: { name: group } }) } }) }
     })
@@ -327,7 +350,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
       const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: tabLabel(tab)! }] }] } as unknown as Node
       const content = tab.type === "mdxJsxTextElement"
         ? [{ type: "paragraph", children: tab.children } as unknown as Node]
-        : (tab.children as Node[]).map(inner => projectMdx(inner, source, section))
+        : (tab.children as Node[]).map(project)
       return { type: "listItem", spread: true, children: [label, ...content] }
     })
     const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels" } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
@@ -336,7 +359,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
   }
   if (supported(element) && element.name === "Callout") {
     const values = attributes(element)!
-    const children = (node as { children: Node[] }).children.map(child => projectMdx(child, source, section))
+    const children = (node as { children: Node[] }).children.map(project)
     const label = values.title ?? (values.type ? calloutLabels[values.type] : undefined)
     const heading = label ? [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: label }] }] } as unknown as Node] : []
     if (children.every(isBlock)) return { type: "blockquote", children: [...heading, ...children] as Block[], position: node.position }
@@ -345,7 +368,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => stepsOf(child)!).map(step => {
       const content = step.type === "mdxJsxTextElement"
         ? [{ type: "paragraph", children: step.children } as unknown as Node]
-        : (step.children as Node[]).map(inner => projectMdx(inner, source, section))
+        : (step.children as Node[]).map(project)
       return { type: "listItem", spread: false, children: content }
     })
     const list = { type: "list", ordered: true, start: 1, spread: false, children: items, position: node.position } as unknown as Node
@@ -503,11 +526,12 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   const isMdx = source.endsWith(".mdx")
   const tree = (isMdx ? mdx : parser).parse(text)
   let changed = isMdx
+  const losses: ProjectionLoss[] = []
   if (isMdx) {
-    tree.children = tree.children.map(node => projectMdx(node, source, section))
+    tree.children = tree.children.map(node => projectMdx(node, source, section,
+      (child, name) => losses.push(componentLoss(child, name, source))))
   }
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
-  const losses: { target: "web"; kind: "raw-html"; severity: "warning"; line?: number; message: string }[] = []
   const links: SiteLink[] = []
   const definitions = new Map<string, string>()
   const references: { id: string; image: boolean; line?: number }[] = []
@@ -517,7 +541,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
   }
   function visit(node: { type: string; identifier?: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
-    if (node.type === "html" && node.value?.trim() && !isBreakTag(node.value)) losses.push({ target: "web", kind: "raw-html", severity: "warning",
+    if (node.type === "html" && node.value?.trim() && !isBreakTag(node.value)) losses.push({ target: "web", kind: "raw-html", severity: "warning", source,
       line: node.position?.start.line,
       message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
     if (resolveLink && node.url !== undefined) {
@@ -676,19 +700,21 @@ export function parseContentMdx(source: string, options: { file?: string; aliase
   const tree = mdx.parse(source)
   const ranges = tree.children.map(nodeRange)
   const losses: ProjectionLoss[] = []
+  const names = new WeakMap<object, string>()
   function applyAliases(node: Jsx) {
-    if (node.name && (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement"))
+    if (node.name && (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement")) {
+      names.set(node, node.name)
       node.name = options.aliases?.get(node.name) ?? node.name
+    }
     if (Array.isArray(node.children)) (node.children as Jsx[]).forEach(applyAliases)
   }
   const blocks = tree.children.map((node, i) => {
     const element = node as unknown as Jsx
-    const originalName = element.name
     if (options.aliases?.size) applyAliases(element)
-    const projected = projectMdx(node, file)
+    const projected = projectMdx(node, file, undefined, (child, name) => {
+      losses.push(componentLoss(child, names.get(child) ?? name, file))
+    })
     if (projected === node) return portableBlock(node, () => source.slice(ranges[i]!.start, ranges[i]!.end))
-    losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source: file, line: node.position?.start.line,
-      message: `<${originalName}> uses its static content projection.` })
     return portableBlock(projected, () => parser.stringify({ type: "root", children: [projected] }).trimEnd())
   })
   return { source, ranges, losses, content: { schemaVersion: 1 as const, blocks } }
