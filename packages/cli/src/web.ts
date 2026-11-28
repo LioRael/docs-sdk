@@ -404,8 +404,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   await write("search.json", searchText + "\n")
   for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set)) await write(`search/${key}/${path}`, bytes)
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
-  for (const redirect of redirects) await write(`${redirect.from.slice(1)}index.html`, redirectHtml(prefix + redirect.to))
-  if (redirects.length) await write("_redirects", hostRedirects(redirects.map(({ from, to }) => ({ from: prefix + from, to: prefix + to }))))
+  const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
+  for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))
+  if (deliveryRedirects.length) await write("_redirects", hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))))
   for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
   for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
@@ -427,7 +428,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
     const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
-    revision = digest(canonicalJson(["artifact-inventory-v8", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
+    revision = digest(canonicalJson(["artifact-inventory-v9", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
       { ...settings, ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(web.output, revision)

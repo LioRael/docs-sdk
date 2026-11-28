@@ -21,7 +21,9 @@ test("the published site navigates, searches and renders examples beneath its de
     const guide = resolve(root, "content/pages/guide/getting-started.md")
     await writeFile(guide, (await readFile(guide, "utf8")) + "\n![Mounted icon](/images/icon.svg)\n")
     const config = resolve(root, "content/settings.ts")
-    await writeFile(config, (await readFile(config, "utf8")).replace("https://docs-sdk.dev", "https://docs.example.com/products/sdk/"))
+    const external = "https://legacy.example/manual?edition=1#start"
+    const settings = (await readFile(config, "utf8")).replace("https://docs-sdk.dev", "https://docs.example.com/products/sdk/")
+    await writeFile(config, settings + "\nredirects.push(" + JSON.stringify({ from: "/guide/legacy/", to: external }) + ")\n")
     const dev = await serveDev(root, { port: 0, host: "127.0.0.1" })
     try {
       const site = new URL("products/sdk/", dev.url).href
@@ -44,7 +46,15 @@ test("the published site navigates, searches and renders examples beneath its de
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs.example.com/products/sdk/guide/getting-started/")
       await expect(page.getByRole("img", { name: "Mounted icon" })).toHaveAttribute("src", "/products/sdk/images/icon.svg")
       expect(await (await request.get(site + "content/guide/getting-started/index.md")).text()).toContain("](/products/sdk/images/icon.svg)")
-      expect(await (await request.get(site + "_redirects")).text()).toContain("/products/sdk/guide/start/ /products/sdk/guide/getting-started/ 301")
+      const redirectRules = await (await request.get(site + "_redirects")).text()
+      expect(redirectRules).toContain("/products/sdk/guide/start/ /products/sdk/guide/getting-started/ 301\n")
+      expect(redirectRules).toContain("/products/sdk/guide/legacy/ " + external + " 301\n")
+      expect(redirectRules).toContain("/products/sdk/guide/legacy " + external + " 301\n")
+      const redirect = await request.get(site + "guide/legacy/")
+      expect(redirect.ok()).toBe(true)
+      const redirectPage = await redirect.text()
+      expect(redirectPage).toContain('<link rel="canonical" href="' + external + '">')
+      expect(redirectPage).toContain('content="0; url=' + external + '"')
       const md = await request.get(site + "llms.txt")
       expect(await md.text()).toContain("](/products/sdk/content/")
       expect((await (await request.get(site + "manifest.json")).json()).basePath).toBe("/products/sdk")
