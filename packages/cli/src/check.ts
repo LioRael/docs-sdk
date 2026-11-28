@@ -21,9 +21,8 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = { mode: "all" }
   if (options.changed && definition.contractRules?.length) scope.reason = "Project contract rules can inspect the full graph."
   else if (options.changed) {
-    // The project compiled above, so impact compares facts; it only falls back to file attribution if the sources
-    // change in between, and then every entity is checked rather than guessed at.
-    const previous = await impact(root)
+    // Compare the graph that will be checked, including results from live providers.
+    const previous = await impact(root, {}, { snapshot, definition, documents, index })
     if (previous.mode !== "semantic") scope = { mode: "all", reason: "Impact could not compare facts, so every entity is checked." }
     else {
       // The semantic diff already compares the current sources with the build, including facts that are new.
