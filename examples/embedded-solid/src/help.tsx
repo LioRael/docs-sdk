@@ -4,13 +4,22 @@ import { DocsProvider, createDocsRuntime, useDocument } from "@docs-sdk-dev/fram
 import type { Identity } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
-function HelpArticle(props: { identity: Identity }) {
+function HelpArticle(props: { identity: Identity; href?: (route: string) => string | undefined }) {
   const resolve = useDocument(() => props.identity)
   const runtime = useContext(DocsProvider)
+  async function search(text: string, identity: Identity, limit: number) {
+    const hits = await runtime.search(text, { context: identity.dimensions, limit })
+    const href = props.href
+    if (!href) return hits
+    return hits.flatMap(hit => {
+      const route = href(hit.route)
+      return route ? [{ ...hit, route }] : []
+    })
+  }
   const related = createMemo(async () => {
     const result = resolve()
     if (result.status !== "exact") return []
-    return runtime.search(result.document.title, { context: result.document.identity.dimensions, limit: 3 })
+    return search(result.document.title, result.document.identity, 3)
   })
   const body = createMemo(async () => {
     const result = resolve()
@@ -22,7 +31,7 @@ function HelpArticle(props: { identity: Identity }) {
     return <article><h1>{result.document.title}</h1><p>{result.document.description}</p>
       <Loading fallback={<p>Loading article…</p>}><pre>{body()}</pre></Loading>
       <SectionSearch label="Search help" empty={query => query ? "No matching sections" : "Search this publication"} failure="Search unavailable"
-        search={text => runtime.search(text, { context: result.document.identity.dimensions, limit: 8 })}
+        search={text => search(text, result.document.identity, 8)}
         navigate={route => location.assign(route)} />
       <Loading><nav aria-label="Related sections">{related().map(hit => <a href={hit.route}>{hit.heading || hit.title} </a>)}</nav></Loading>
     </article>
@@ -30,8 +39,8 @@ function HelpArticle(props: { identity: Identity }) {
   return <aside aria-label="Product help">{article()}</aside>
 }
 
-export function ProductHelp(props: { manifest: Manifest; readText: (path: string) => Promise<string>; identity: Identity }) {
+export function ProductHelp(props: { manifest: Manifest; readText: (path: string) => Promise<string>; identity: Identity; href?: (route: string) => string | undefined }) {
   return <DocsProvider value={createDocsRuntime(props.manifest, props.readText)}>
-    <HelpArticle identity={props.identity} />
+    <HelpArticle identity={props.identity} href={props.href} />
   </DocsProvider>
 }
