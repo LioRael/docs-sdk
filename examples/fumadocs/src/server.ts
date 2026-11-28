@@ -4,6 +4,7 @@ import { createStaticHandler, createStaticRouter, isRouteErrorResponse, StaticRo
 import { renderToStaticMarkup } from "react-dom/server"
 import { flattenTree } from "fumadocs-core/page-tree"
 import { loader, type MetaData, type StaticSource } from "fumadocs-core/source"
+import { projectContent } from "@docs-sdk-dev/core/content"
 import type { ApiOperation } from "@docs-sdk-dev/openapi"
 import { faqFragment } from "../../content/src/faq-fragment.ts"
 import { createFetchServer } from "../../react/src/node-server.js"
@@ -22,9 +23,10 @@ export async function handbook(faqFile: string, specFile: string) {
     throw new Error(`Duplicate operationId in ${specFile}`)
   const source = loader({ help, api }, { baseUrl: "/handbook" })
   const links = flattenTree(source.getPageTree().children).map(item => h("li", { key: item.url }, h("a", { href: item.url }, item.name)))
+  const lookup = (path: string) => source.getPageByHref(path)?.page
   function loadPage({ request }: LoaderFunctionArgs) {
     const path = new URL(request.url).pathname
-    const page = source.getPageByHref(path)?.page
+    const page = lookup(path)
     if (!page && path !== "/handbook") throw new Response("Page not found", { status: 404 })
     return page ?? null
   }
@@ -39,7 +41,8 @@ export async function handbook(faqFile: string, specFile: string) {
           h("dt", null, response.status), h("dd", null, response.description)))))
     } else if (page?.type === "help") {
       const { html } = faqFragment(page.data.file, page.data.markdown)
-      body = h("article", { dangerouslySetInnerHTML: { __html: html } })
+      body = h("div", null, h("article", { dangerouslySetInnerHTML: { __html: html } }),
+        h("a", { href: page.url + "?format=markdown", rel: "alternate", type: "text/markdown" }, "Read as Markdown"))
     }
     return h("html", { lang: "en" }, h("head", null, h("meta", { charSet: "utf-8" }), h("title", null, title)),
       h("body", null, h("nav", { "aria-label": "Handbook" }, h("ul", null, links)), h("main", null, h("h1", null, title), body)))
@@ -51,6 +54,18 @@ export async function handbook(faqFile: string, specFile: string) {
   }
   const handler = createStaticHandler([{ path: "/handbook/*", loader: loadPage, Component: HandbookPage, ErrorBoundary: HandbookError }])
   return async (request: Request) => {
+    const url = new URL(request.url)
+    if (url.searchParams.get("format") === "markdown") {
+      const page = lookup(url.pathname)
+      if (!page && url.pathname !== "/handbook") return new Response(null, { status: 404 })
+      if (page?.type !== "help") return new Response(null, { status: 406 })
+      const title = projectContent({ schemaVersion: 1, blocks: [
+        { type: "heading", depth: 1, children: [{ type: "text", value: page.data.title }] },
+      ] }).markdown.trimEnd()
+      const { help } = faqFragment(page.data.file, page.data.markdown)
+      const body = request.method === "HEAD" ? null : title + "\n\n" + help
+      return new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8" } })
+    }
     const context = await handler.query(request)
     if (context instanceof Response) return context
     const router = createStaticRouter(handler.dataRoutes, context)
