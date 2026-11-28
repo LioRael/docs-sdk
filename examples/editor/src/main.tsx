@@ -47,11 +47,11 @@ const base = await store.commit(id, previous.revision, { format: "blocks", conte
 const session = createEditSession(base, store)
 const element = (name: string) => document.getElementById(name)!
 const [revision, setRevision] = createSignal("Draft")
-function resolveContent(published = false) {
+function resolveContent(published = false, drafts = fragments()) {
   const value = published ? store.readPublished(id)?.value : session.preview()
   if (!value) return null
   const entities = library.map(item => {
-    const draft = published ? store.readPublished(item.id) : fragments().get(item.id)
+    const draft = published ? store.readPublished(item.id) : drafts.get(item.id)
     if (draft?.value.format !== "markdown") throw new Error("Missing fragment " + item.id)
     return { id: item.id, type: "fragment", data: parseContentMarkdown(draft.value.source).content,
       provenance: [{ source: item.file, revision: draft.revision }] }
@@ -62,8 +62,8 @@ function resolveContent(published = false) {
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
   return createSemanticReader(index)
 }
-function preview(selected = revision()) {
-  const reader = resolveContent(selected === "Published")
+function preview(selected = revision(), drafts = fragments()) {
+  const reader = resolveContent(selected === "Published", drafts)
   element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {}, links }, reader, extensions).content).html : "No published revision."
   for (const item of library) element(item.placement).innerHTML = reader
     ? projectContent(composeView({ id: item.placement, document: item.id, context: {}, links }, reader).content).html : "No published revision."
@@ -73,8 +73,9 @@ const [hours, setHours] = createSignal(shared.markdown)
 async function saveHours() {
   try {
     const saved = await store.commit(shared.id, fragments().get(shared.id)!.revision, { format: "markdown", source: hours() })
-    setFragments(new Map(fragments()).set(shared.id, saved))
-    preview()
+    const drafts = new Map(fragments()).set(shared.id, saved)
+    setFragments(drafts)
+    preview(revision(), drafts)
     element("status").textContent = "Shared draft saved"
   } catch (error) {
     element("status").textContent = error instanceof Error ? error.message : String(error)
