@@ -214,6 +214,18 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
   const manifestText = await readFile(join(root, "dist/site/manifest.json"), "utf8")
   assert.ok(!manifestText.includes(process.env[name]!))
   assert.equal(JSON.parse(manifestText).snapshot.environmentRevision, first.environment!.revision)
+  // The project uses only the first character and length, so this edit changes the declared input alone.
+  process.env[name] = "host-setting-for-the-other-publication"
+  for (const options of [{}, { against: "dist/site" }]) {
+    const result = await impact(root, options)
+    assert.equal(result.mode, "semantic")
+    assert.equal(result.environmentChanged, true)
+    assert.deepEqual(result.changes, [])
+    assert.deepEqual(result.documents, [])
+    assert.deepEqual(result.entities, {})
+    assert.equal(result.recommendation, "rebuild-all")
+    assert.ok(!JSON.stringify(result).includes(process.env[name]!))
+  }
   process.env[name] = "updated"
   assert.equal(await read(await capture(root)), 7)
   assert.equal(await read(first), first.environment!.values[name]!.length)
