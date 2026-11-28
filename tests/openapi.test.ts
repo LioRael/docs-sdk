@@ -570,14 +570,19 @@ test("allOf requirements survive redeclarations and cite constraints independent
     responses: { "204": { description: "Accepted." } },
   } } }, components: { schemas: { Order: { allOf: [
     { properties: { id: { type: "string" }, owner: { type: "string" } } },
-    { $ref: "policy.yaml#/components/schemas/Policy" },
+    { $ref: "policy.yaml#/components/schemas/Policy", required: ["region"], properties: {
+      channel: { type: "string", description: "Originating channel." },
+    } },
   ], properties: { id: { type: "string", description: "Stable identifier." },
-    items: { type: "array", items: { properties: { sku: { type: "string" } } } }, sku: { type: "string" } } } } } }))
+    items: { type: "array", items: { properties: { sku: { type: "string" } } } },
+    sku: { type: "string" }, region: { type: "string", description: "Destination region." } } } } } }))
   const collection = apiReference({ id: "orders", scope: "orders", spec: source }, read)
   const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
   const markdown = documentMarkdown(docs[0]!)
   assert.match(markdown, /\| `items\[\]\.sku` \| `string` \| Yes \|/)
   assert.match(markdown, /\| `sku` \| `string` \| No \|/)
+  assert.match(markdown, /\| `region` \| `string` \| Yes \|/)
+  assert.match(markdown, /\| `channel` \| `string` \| No \| Originating channel/)
   const index = buildSemanticIndex(docs, { digest }).index
   const reader = createSemanticReader(index)
   for (const name of ["id", "owner", "items[].sku"]) {
@@ -588,6 +593,19 @@ test("allOf requirements survive redeclarations and cite constraints independent
     assert.equal(evidence.revision, digest(files.get(constraints)!))
     assert.match(files.get(constraints)!.split("\n")[evidence.range!.start - 1]!, new RegExp("- " + name.split(".").at(-1) + "$"))
   }
+  const region = reader.entity("field:orders/Order#region")!.variants[0]!
+  assert.equal((region.data as { required: boolean }).required, true)
+  const sourceLines = files.get(source)!.split("\n")
+  assert.ok(region.provenance.some(item => item.source === source && sourceLines[item.range!.start - 1]?.trim() === "- region"))
+  const channel = reader.entity("field:orders/Order#channel")!.variants[0]!
+  assert.equal(channel.provenance[0]?.source, source)
+  assert.match(sourceLines[channel.provenance[0]!.range!.start - 1]!, /^\s*channel:/)
+
+  files.set(source, files.get(source)!.replace("3.1.0", "3.0.3"))
+  const legacy = (await extractOpenApi(read, source)).schemas.find(schema => schema.name === "Order")!
+  assert.equal(legacy.fields.find(field => field.name === "region")?.required, false)
+  assert.equal(legacy.fields.some(field => field.name === "channel"), false)
+  assert.equal(legacy.fields.find(field => field.name === "owner")?.required, true)
 })
 
 test("composed and inline media keep their actual model references in the reader and in each reference section", async () => {
