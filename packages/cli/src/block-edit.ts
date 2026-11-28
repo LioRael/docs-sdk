@@ -1,43 +1,73 @@
-import { DocsError } from "@docs-sdk-dev/core"
+import { inspectMarkdownBlocks, reviewMarkdownBlock } from "@docs-sdk-dev/core/edit"
+import { DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
 import { inspectContentJsonBlocks, parseContentJson, reviewContentJsonEdit, type ContentJsonEdit, type PositionalContentJsonEdit } from "@docs-sdk-dev/core/content-json"
-import { capture, digest, projectPath } from "./project.js"
+import { capture, digest, pagesDirectory, projectPath } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 
 export type BlockEdit = { file: string } & ((ContentJsonEdit & { expectedSourceRevision?: string }) |
   (PositionalContentJsonEdit & { expectedSourceRevision: string }))
 
-async function nativeSource(root: string, file: string) {
+async function localSource(root: string, file: string, extension: ".json" | ".md" = file.endsWith(".md") ? ".md" : ".json") {
   const snapshot = await capture(root)
   const source = snapshot.files.get(file)
   if (!file.startsWith("content/") || !source || source.git)
-    throw new DocsError("DOCS_EDIT_INVALID", "Expected a locally owned native content file.", { source: file })
+    throw new DocsError("DOCS_EDIT_INVALID", "Expected a locally owned content file.", { source: file })
   if (digest(source.text) !== source.revision)
-    throw new DocsError("DOCS_EDIT_INVALID", "Native content must be UTF-8.", { source: file })
-  const path = await projectPath(root, file)
+    throw new DocsError("DOCS_EDIT_INVALID", "Source content must be UTF-8.", { source: file })
+  const path = await projectPath(root, file, extension)
   return { path, source, snapshot }
+}
+
+function bodyOffset(source: string, file: string) {
+  return file.startsWith(pagesDirectory + "/") ? pageBodyOffset(source, file) : 0
+}
+
+function markdownBlocks(source: string, file: string) {
+  const offset = bodyOffset(source, file)
+  return inspectMarkdownBlocks(source.slice(offset)).map(block => ({
+    blockIndex: block.path[0]!, path: block.path.slice(1), type: block.type, start: offset + block.start, end: offset + block.end,
+  }))
+}
+
+function reviewSource(source: string, request: BlockEdit) {
+  const { file, replacement } = request
+  if (file.endsWith(".md")) {
+    const path = request.path ?? []
+    if (!("blockIndex" in request) || !path.every(index => typeof index === "number"))
+      throw new DocsError("DOCS_EDIT_INVALID", "Select a Markdown block by index and numeric child path.", { source: file })
+    if (Buffer.from(replacement).toString("utf8") !== replacement)
+      throw new DocsError("DOCS_EDIT_INVALID", "The replacement must round-trip through UTF-8.", { source: file })
+    const offset = bodyOffset(source, file)
+    const reviewed = reviewMarkdownBlock(source.slice(offset), { path: [request.blockIndex, ...path], replacement })
+    const candidate = source.slice(0, offset) + reviewed.candidate
+    if (bodyOffset(candidate, file) !== offset)
+      throw new DocsError("DOCS_EDIT_INVALID", "A block edit must preserve page frontmatter.", { source: file })
+    return { before: reviewed.before, candidate }
+  }
+  if (replacement.trim() !== replacement)
+    throw new DocsError("DOCS_EDIT_INVALID", "Supply the JSON block without surrounding whitespace.", { source: file })
+  const reviewed = reviewContentJsonEdit(source, request, file)
+  return { before: reviewed.before, candidate: reviewed.candidate.source }
 }
 
 export async function inspectBlocks(root: string, { file, offset = 0, limit = 50, expectedSourceRevision }: {
   file: string; offset?: number; limit?: number; expectedSourceRevision?: string
 }) {
-  const { source } = await nativeSource(root, file)
+  const { source } = await localSource(root, file)
   if ((offset > 0 || expectedSourceRevision !== undefined) && expectedSourceRevision !== source.revision)
     throw new DocsError("DOCS_PLAN_STALE", "Read the current source revision before continuing the listing.", { source: file })
-  const blocks = inspectContentJsonBlocks(source.text, file)
+  const blocks = file.endsWith(".md") ? markdownBlocks(source.text, file) : inspectContentJsonBlocks(source.text, file)
   return { file, sourceRevision: source.revision, total: blocks.length, blocks: blocks.slice(offset, offset + limit),
     ...(offset + limit < blocks.length && { nextOffset: offset + limit }) }
 }
 
 async function review(root: string, request: BlockEdit, retryRevision?: string) {
   const { file, replacement } = request
-  const { path, source, snapshot } = await nativeSource(root, file)
+  const { path, source, snapshot } = await localSource(root, file)
   if (("blockIndex" in request || request.expectedSourceRevision !== undefined) &&
     request.expectedSourceRevision !== source.revision && source.revision !== retryRevision)
-    throw new DocsError("DOCS_PLAN_STALE", "The inspected native content revision changed.", { source: file })
-  if (replacement.trim() !== replacement)
-    throw new DocsError("DOCS_EDIT_INVALID", "Supply the JSON block without surrounding whitespace.", { source: file })
-  const reviewed = reviewContentJsonEdit(source.text, request, file)
-  const before = reviewed.before, candidate = reviewed.candidate.source
+    throw new DocsError("DOCS_PLAN_STALE", "The inspected source revision changed.", { source: file })
+  const { before, candidate } = reviewSource(source.text, request)
   const report = { file, ...("blockIndex" in request ? { blockIndex: request.blockIndex } : { blockId: request.blockId }), ...(request.path && { path: request.path }), before, replacement, snapshot: snapshot.revision, sourceRevision: source.revision, candidateRevision: digest(candidate) }
   return { path, report, candidate }
 }
@@ -63,7 +93,7 @@ export function applyBlock(root: string, request: BlockEdit & { expectedSnapshot
 export function replaceContentJson(root: string, request: { file: string; candidate: string; expectedSourceRevision: string; candidateRevision: string }) {
   return withSourceLock(root, async () => {
     const { file, candidate, expectedSourceRevision, candidateRevision } = request
-    const { path, source } = await nativeSource(root, file)
+    const { path, source } = await localSource(root, file, ".json")
     if (digest(candidate) !== candidateRevision || Buffer.from(candidate).toString("utf8") !== candidate)
       throw new DocsError("DOCS_WRITE_CONFLICT", "The candidate must match the reviewed UTF-8 bytes.", { source: file })
     parseContentJson(source.text, file)

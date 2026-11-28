@@ -123,6 +123,14 @@ if (command) {
 
 Review the listing against the source revision held by the edit session. Saving checks the selected path, original slice and surrounding block boundaries. Committing the session also checks the store revision.
 
+The CLI and MCP expose the same workflow for locally owned `.md` sources under `content/`. Run `docs block inspect '{"file":"content/pages/guide/gates.md"}'` to obtain the top-level `blockIndex`, numeric child `path`, and `sourceRevision`. Page listings begin after YAML frontmatter and report offsets into the original file. Other Markdown sources use the entire file. Use the returned selector and revision with `block.preview`:
+
+```sh
+docs block preview '{"file":"content/pages/guide/gates.md","blockIndex":0,"path":[0,0],"expectedSourceRevision":"<sourceRevision>","replacement":"Open the east gate."}'
+```
+
+Review the returned `before` and `replacement`. To save, pass the same request to `docs block apply` with `expectedSnapshot` and `candidateRevision` from the preview. A write-enabled MCP client can call `block_apply` with the same fields. All three operations work with `--no-project-code`.
+
 ### Locate a nested native block
 
 Run `docs block inspect '{"file":"content/article.json"}'` to list authored blocks in source order. The listing follows quotations, list items, slot fallbacks and include overrides in this file. Each entry includes the top-level selector, its nested `path`, and the UTF-16 offsets `start` and `end`. Custom attributes remain user data. For longer listings, pass `nextOffset` as `offset` and the returned `sourceRevision` as `expectedSourceRevision`.

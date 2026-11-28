@@ -61,7 +61,7 @@ function frontmatter(lines: string[], source: string) {
   const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
   if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
   const counter = new LineCounter()
-  const document = parseDocument(lines.slice(1, end).join("\n"), { lineCounter: counter, uniqueKeys: true })
+  const document = parseDocument(lines.slice(1, end).join("\n") + "\n", { lineCounter: counter, uniqueKeys: true })
   const [error] = document.errors
   if (error) fail(`Frontmatter is not valid YAML: ${error.message.split("\n")[0]}`, source, { line: counter.linePos(error.pos[0]).line + 1 })
   const value = document.toJS() as unknown
@@ -72,6 +72,15 @@ function frontmatter(lines: string[], source: string) {
     return node?.range ? counter.linePos(node.range[0]).line + 1 : undefined
   }
   return { values: (value ?? {}) as Record<string, unknown>, end: end + 1, line }
+}
+
+/** UTF-16 offset of the page body, preserving original CRLF and frontmatter bytes for source editors. */
+export function pageBodyOffset(content: string, source: string) {
+  const lines = content.split("\n")
+  const { end } = frontmatter(lines, source)
+  let offset = 0
+  for (let index = 0; index < end; index++) offset += lines[index]!.length + (index + 1 < lines.length ? 1 : 0)
+  return offset
 }
 
 const text = (value: unknown) => typeof value === "string" && !!value.trim()

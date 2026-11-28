@@ -105,7 +105,7 @@ export const operations = [
   })),
   defineOperation({
     id: "block.inspect", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
-    summary: "Locate authored blocks and nested paths in local native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.",
+    summary: "Locate authored blocks and nested paths in local Markdown or native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.",
     input: { type: "object", required: ["file"], additionalProperties: false, properties: { file: text,
       offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 100 }, expectedSourceRevision: text } },
     output: { type: "object", required: ["file", "sourceRevision", "total", "blocks"], properties: {
@@ -117,7 +117,7 @@ export const operations = [
   }),
   defineOperation({
     id: "block.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
-    summary: "Preview exact source bytes for a block by ID or revision-pinned position in locally owned native JSON.",
+    summary: "Preview exact source bytes for a block by revision-pinned position in local Markdown or native JSON. JSON also accepts block IDs.",
     input: { type: "object", ...blockSelector, required: ["file", "replacement"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, replacement: text } },
     output: { type: "object", required: ["file", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"] },
@@ -125,7 +125,7 @@ export const operations = [
   }),
   defineOperation({
     id: "block.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
-    summary: "Apply a reviewed native JSON block replacement under the project source lock.",
+    summary: "Apply a reviewed Markdown or native JSON block replacement under the project source lock.",
     input: { type: "object", ...blockSelector, required: ["file", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
     output: { type: "object", required: ["status", "sourceApplied"] },

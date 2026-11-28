@@ -54,7 +54,7 @@ Input:
 
 ### block.inspect (MCP `block_inspect`)
 
-Locate authored blocks and nested paths in local native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.
+Locate authored blocks and nested paths in local Markdown or native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
@@ -67,7 +67,7 @@ Input:
 
 ### block.preview (MCP `block_preview`)
 
-Preview exact source bytes for a block by ID or revision-pinned position in locally owned native JSON.
+Preview exact source bytes for a block by revision-pinned position in local Markdown or native JSON. JSON also accepts block IDs.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
@@ -82,7 +82,7 @@ Input:
 
 ### block.apply (MCP `block_apply`)
 
-Apply a reviewed native JSON block replacement under the project source lock.
+Apply a reviewed Markdown or native JSON block replacement under the project source lock.
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
 

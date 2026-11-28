@@ -621,8 +621,13 @@ export interface MarkdownBlockEdit {
 }
 
 export function editMarkdownBlock(source: string, edit: MarkdownBlockEdit) {
+  return reviewMarkdownBlock(source, edit).candidate
+}
+
+/** Review a positional replacement against one pinned source, returning the exact original slice and candidate. */
+export function reviewMarkdownBlock(source: string, edit: MarkdownBlockEdit | { path: readonly number[]; replacement: string }) {
   const before = parser.parse(source)
-  const path = edit.path ?? [before.children.findIndex(node => nodeRange(node).start === edit.start)]
+  const path = "start" in edit ? edit.path ?? [before.children.findIndex(node => nodeRange(node).start === edit.start)] : edit.path
   const invalid = (message: string): never => { throw new DocsError("DOCS_EDIT_INVALID", message) }
   if (!path.length || !path.every(index => Number.isSafeInteger(index) && index >= 0))
     return invalid("Invalid Markdown block path.")
@@ -635,10 +640,11 @@ export function editMarkdownBlock(source: string, edit: MarkdownBlockEdit) {
   }
   if (!selected || selected.type === "listItem") return invalid("Select a Markdown block within the item.")
   const { start, end } = nodeRange(selected)
-  if (start !== edit.start || source.slice(start, end) !== edit.expected)
+  const expected = source.slice(start, end)
+  if ("expected" in edit && (start !== edit.start || expected !== edit.expected))
     return invalid("The selected Markdown block differs from the reviewed source.")
   const next = source.slice(0, start) + edit.replacement + source.slice(end)
-  const delta = edit.replacement.length - edit.expected.length
+  const delta = edit.replacement.length - expected.length
   let original: readonly MarkdownBlockNode[] = before.children
   let candidate: readonly MarkdownBlockNode[] = parser.parse(next).children
   for (const [depth, index] of path.entries()) {
@@ -651,7 +657,7 @@ export function editMarkdownBlock(source: string, edit: MarkdownBlockEdit) {
     original = nestedBlocks(original[index]!)
     candidate = nestedBlocks(candidate[index]!)
   }
-  return next
+  return { before: expected, candidate: next }
 }
 
 /** Read semantic MDX as portable content. Aliases name built-in projections and never execute a component. */
