@@ -17,8 +17,8 @@ export interface Schema { name: string; source: string; revision: string; type: 
 export interface Parameter { name: string; in: string; type: string; schemaReferences?: string[]; contentType?: string; examples?: Example[]; required: boolean; description: string; deprecated?: true }
 /** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
 export interface Example { name: string; summary?: string; value: unknown }
-export interface MediaType { contentType: string; schema: string; examples?: Example[] }
-export interface Response { status: string; description: string; contentType?: string; schema?: string; examples?: Example[]; alternatives?: MediaType[] }
+export interface MediaType { contentType: string; schema: string; schemaReferences?: string[]; examples?: Example[] }
+export interface Response { status: string; description: string; contentType?: string; schema?: string; schemaReferences?: string[]; examples?: Example[]; alternatives?: MediaType[] }
 /** A security scheme an operation requires. `label` describes it for readers, e.g. "HTTP bearer" or "API key in header `X-Key`". */
 export interface SecurityScheme { name: string; type: string; label: string; scopes: string[] }
 export interface ApiOperation {
@@ -251,6 +251,12 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     else if ("const" in schema) type = JSON.stringify(schema.const)
     else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file, references))}[]`
     else type = typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
+    if (references) {
+      for (const [key, child] of Object.entries<Json>(schema.properties ?? {}))
+        if (child && typeof child === "object") typeOf(child, pointer + "/properties/" + escapeKey(key), file, references)
+      if (schema.additionalProperties && typeof schema.additionalProperties === "object")
+        typeOf(schema.additionalProperties, pointer + "/additionalProperties", file, references)
+    }
     // OpenAPI 3.0 marks optional null with `nullable`; 3.1 lists "null" in `type`, which the line above already shows.
     return schema.nullable === true && !/(^|\| )null($| \|)/.test(type) ? `${type} | null` : type
   }
@@ -318,10 +324,14 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return examples.length ? { examples } : {}
   }
 
-  function mediaTypes(owner: Located, references?: Set<string>) {
+  function mediaTypes(owner: Located) {
     return Object.entries<Json>(owner.value.content ?? {}).map(([contentType, media]): MediaType => {
       const pointer = owner.pointer + "/content/" + escapeKey(contentType)
-      return { contentType, schema: typeOf(media.schema, pointer + "/schema", owner.file, references), ...examplesOf(media, pointer, owner.file) }
+      const references = new Set<string>()
+      const schema = typeOf(media.schema, pointer + "/schema", owner.file, references)
+      // A direct named type (including arrays) already identifies its sole target in the original wire format.
+      const direct = references.size === 1 && references.has(elementType(schema)) && isDirectSchema(media.schema)
+      return { contentType, schema, ...(!direct && { schemaReferences: [...references] }), ...examplesOf(media, pointer, owner.file) }
     })
   }
 
@@ -338,7 +348,8 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if ("schema" in value || !content || typeof content !== "object" || Array.isArray(content)
       || Object.keys(content).length !== 1 || !Object.values(content).every(entry => entry && typeof entry === "object" && !Array.isArray(entry)))
       throw new DocsError("DOCS_OPENAPI_INVALID", "A content parameter must declare one media type and omit schema.", { source: file.source, line: rangeIn(file, pointer + "/content").start })
-    const media = mediaTypes(located, references)[0]!
+    const media = mediaTypes(located)[0]!
+    for (const name of mediaReferences(media)) references.add(name)
     return { ...base, type: media.schema, ...schemaReferences(), contentType: media.contentType, ...(media.examples && { examples: media.examples }) }
   }
 
@@ -419,10 +430,20 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   return { source, revision: root.revision, ...(gitSources.size && { gitSources: Object.fromEntries(gitSources) }), title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
 }
 
-/** Schema names an operation refers to, without array markers. */
-export const schemasOf = (operation: ApiOperation) => [...new Set([operation.requestBody?.schema, ...operation.requestBody?.alternatives?.map(media => media.schema) ?? [],
-  ...operation.responses.flatMap(response => [response.schema, ...response.alternatives?.map(media => media.schema) ?? []]), ...operation.parameters.flatMap(parameter => parameter.schemaReferences ?? [])]
-  .filter((name): name is string => !!name).map(name => name.replace(/(\[\])+$/, "")))]
+const elementType = (type: string) => type.replace(/(\[\])+$/, "")
+function isDirectSchema(schema?: Json): boolean {
+  return !!schema && (typeof schema.$ref === "string" || schema.type === "array" && isDirectSchema(schema.items))
+}
+
+function mediaReferences(media: { schema?: string; schemaReferences?: string[] }) {
+  return media.schemaReferences ?? (media.schema ? [elementType(media.schema)] : [])
+}
+
+export const schemasOf = (operation: ApiOperation) => [...new Set([
+  ...(operation.requestBody ? [operation.requestBody, ...operation.requestBody.alternatives ?? []].flatMap(mediaReferences) : []),
+  ...operation.responses.flatMap(response => [response, ...response.alternatives ?? []].flatMap(mediaReferences)),
+  ...operation.parameters.flatMap(parameter => parameter.schemaReferences ?? []),
+])]
 
 /** Entities for one operation and the schemas it uses. IDs: api:<scope>/<operationId>, schema:<scope>/<Name>, field:<scope>/<Name>#<field>. */
 export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { scope: string; context?: Context }) {
@@ -434,7 +455,7 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
   const known = new Map(spec.schemas.map(schema => [schema.name, schema]))
   const used = schemasOf(operation).filter(name => known.has(name))
   const body = operation.requestBody
-  const requiredSchema = body && !body.alternatives?.length ? body.schema.replace(/(\[\])+$/, "") : undefined
+  const requiredSchema = body && !body.alternatives?.length && !body.schemaReferences ? elementType(body.schema) : undefined
   const { range, components, ...data } = operation
   const id = `api:${options.scope}/${operation.operationId}`
   const entities: EntityInput[] = [{
@@ -461,8 +482,8 @@ const table = (head: string[], rows: string[][]) =>
   [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map(row => `| ${row.map(cell).join(" | ")} |`)].join("\n")
 const kebab = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase()
 
-/** The schema a body type names, looking through array markers (`Component[]` → `Component`). */
-const schemaNamed = (spec: ApiSpec, type: string) => spec.schemas.find(schema => schema.name === type.replace(/(\[\])+$/, ""))
+const mediaSchemas = (spec: ApiSpec, media: { schema?: string; schemaReferences?: string[] }) =>
+  mediaReferences(media).flatMap(name => spec.schemas.find(schema => schema.name === name) ?? [])
 /**
  * The text API pages write inside sections, per locale. Section titles are not here: a collection's template config
  * names them (`sections.parameters.title`), like any template's.
@@ -533,30 +554,27 @@ const template = defineTemplate<Page>({
       if (!body) return null
       const sources = new Set([data.api])
       const lines = [body, ...body.alternatives ?? []].flatMap(media => {
-        const schema = schemaNamed(data.spec, media.schema)
-        if (schema) sources.add(`schema:${data.scope}/${schema.name}`)
+        const schemas = mediaSchemas(data.spec, media)
+        for (const schema of schemas) sources.add(`schema:${data.scope}/${schema.name}`)
         return [`${inlineCode(media.contentType)}, ${body.required ? data.text.requiredBody : data.text.optionalBody}: ${inlineCode(media.schema)}.`,
-          ...schema?.fields.length ? [fieldTable(schema, data.text)] : [], ...exampleBlocks(media.examples, data.text)]
+          ...schemas.filter(schema => schema.fields.length).flatMap(schema => media.schemaReferences
+            ? [inlineCode(schema.name) + ":", fieldTable(schema, data.text)] : [fieldTable(schema, data.text)]),
+          ...exampleBlocks(media.examples, data.text)]
       })
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [...sources] }
     } },
     { id: "responses", title: "Responses", required: true, build: ({ data }) => {
       // Each response body schema with fields gets one table, in first-use order, so readers see what a response holds.
       const rows = data.operation.responses.flatMap(response => [response, ...response.alternatives ?? []].map(media => ({
-        status: response.status, description: response.description, schema: media.schema, contentType: media.contentType, examples: media.examples, multiple: !!response.alternatives?.length,
+        status: response.status, description: response.description, schema: media.schema, schemaReferences: media.schemaReferences, contentType: media.contentType, examples: media.examples, multiple: !!response.alternatives?.length,
       })))
-      const bodies = [...new Set(rows.flatMap(row => row.schema ? [row.schema] : []))]
-        .map(name => schemaNamed(data.spec, name)).filter((schema, index, all): schema is Schema =>
-          !!schema?.fields.length && all.findIndex(other => other?.name === schema.name) === index)
+      const bodies = [...new Set(rows.flatMap(row => mediaSchemas(data.spec, row)))]
       return {
         ...markdown([table([data.text.status, data.text.description, data.text.body], rows.map(row =>
           [inlineCode(row.status), row.description, [row.schema, row.contentType].filter((value): value is string => !!value).map(inlineCode).join(" · ")])),
-          ...bodies.flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema, data.text)]),
+          ...bodies.filter(schema => schema.fields.length).flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema, data.text)]),
           ...rows.flatMap(row => exampleBlocks(row.examples, data.text, row.multiple ? row.status + " " + row.contentType : row.status))].join("\n\n"), data.spec.source),
-        derivedFrom: [data.api, ...new Set(rows.flatMap(row => {
-          const schema = row.schema && schemaNamed(data.spec, row.schema)
-          return schema ? [`schema:${data.scope}/${schema.name}`] : []
-        }))] }
+        derivedFrom: [data.api, ...bodies.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
   ],
 })
