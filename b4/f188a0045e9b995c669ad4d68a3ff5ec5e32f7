@@ -1,0 +1,27 @@
+.changeset/provider-lazy-import-snapshots.md
+  s_34df4e8eda88a6::t_403617144a0b8e 1-5
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_485d2672654570 192-193
+packages/cli/docs/configuration.md
+  s_34df4e8eda88a6::t_71bddd94370ef0 188-189
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_e6fa8b12968f9b 135-151,154,165,167,170-172,174,179-192
+tests/providers.test.ts
+  s_34df4e8eda88a6::t_393b9a66bcb1f6 157-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4f188a0045e9b995c669ad4d68a3ff5ec5e32f7",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
