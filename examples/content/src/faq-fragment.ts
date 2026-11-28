@@ -26,7 +26,8 @@ export function faqFragment(source: string, markdown: string) {
   const release = detachFragment(include, {}, reader)
   const shortcut = composeView({ id: "support-menu", document: "article:faq-shortcut", context: {},
     links: { [include.target]: "/docs/faq" } }, reader)
-  return { help: projectContent(live.content).markdown, shortcut: projectContent(shortcut.content).markdown, release }
+  const help = projectContent(live.content)
+  return { help: help.markdown, losses: help.losses, shortcut: projectContent(shortcut.content).markdown, release }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

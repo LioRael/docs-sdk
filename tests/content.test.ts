@@ -411,6 +411,27 @@ test("portable MDX keeps all tab panels and Markdown source ranges through a nes
   assert.equal(result.losses.length, 1)
 })
 
+test("projection receipts follow the selected fragment through composition, JSON and detachment", async () => {
+  const { parseContentMdx } = await import("@docs-sdk-dev/core/content")
+  const parsed = parseContentMdx("# Note\n\n<Callout>\n\nAct now.\n\n</Callout>", { file: "warning.mdx" })
+  const part = fragment("fragment:note", parsed.content.blocks)
+  const root = fragment(view.document, [{ type: "slot", name: "note", fallback: [{ type: "include", target: part.id }] }])
+  const index = reader(part, root)
+  const detached = detachFragment({ type: "include", target: root.id }, {}, index)
+  const restored = JSON.parse(JSON.stringify(detached.content))
+  assert.ok(isContentTree(restored))
+  const reused = composeView(view, reader(fragment(root.id, restored.blocks)))
+  assert.deepEqual(projectContent(reused.content).losses, parsed.losses)
+  assert.deepEqual(projectContent({ schemaVersion: 1, blocks: [parsed.content.blocks[0]!] }).losses, [])
+  assert.deepEqual(composeView({ ...view, overrides: { note: [] } }, index).content.losses, undefined)
+  assert.deepEqual(projectContent({ schemaVersion: 1, blocks: [{ type: "blockquote", blocks: [
+    { type: "paragraph", children: [], losses: parsed.losses }] }] }).losses, parsed.losses)
+  const changed = fragment(part.id, parseContentMdx("# Note\n\n<Callout>\n\nAct now.\n\n</Callout>", { file: "moved.mdx" }).content.blocks)
+  const selected = composeView(view, index), suppressed = composeView({ ...view, id: "plain", overrides: { note: [] } }, index)
+  assert.deepEqual(affectedViews([selected, suppressed], reader(changed, root)), [view.id])
+  assert.ok(!isContentTree({ schemaVersion: 1, blocks: [{ type: "paragraph", children: [], losses: [{ ...parsed.losses[0], line: 0 }] }] }))
+})
+
 test("a host without a custom projection shows the source-owned text alternative and reports both target losses", async () => {
   const opaque = { type: "custom", name: "catalog.price", version: 3, attrs: { cents: 1200 }, fallbackText: "Price <today>: **12**" }
   const template = fragment("fragment:template", [{ type: "slot", name: "price", fallback: [] }])

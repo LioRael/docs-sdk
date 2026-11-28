@@ -42,6 +42,8 @@ test("an existing Fumadocs MDX source supplies portable help through a host alia
   const { parseContentMdx } = await import("@docs-sdk-dev/core/content")
   const parsed = parseContentMdx(source, { file, aliases: new Map([["SupportNote", "Callout"]]) })
   assert.deepEqual(parsed.losses.map(item => [item.source, item.line, item.severity]), [[file, 3, "info"]])
+  assert.deepEqual(help.losses, parsed.losses)
+  assert.deepEqual(help.release.content.losses, parsed.losses)
   const { start, end } = parsed.ranges[1]!
   assert.equal(source.slice(start, end), source.slice(source.indexOf("<"), source.lastIndexOf(">") + 1))
   assert.throws(() => parseContentMdx("# Help\n\n{run()}\n", { file }), { code: "DOCS_PROJECTION_MISSING", location: { source: file, section: undefined, line: 3 } })

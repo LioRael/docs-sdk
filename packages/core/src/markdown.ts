@@ -711,11 +711,13 @@ export function parseContentMdx(source: string, options: { file?: string; aliase
   const blocks = tree.children.map((node, i) => {
     const element = node as unknown as Jsx
     if (options.aliases?.size) applyAliases(element)
+    const start = losses.length
     const projected = projectMdx(node, file, undefined, (child, name) => {
       losses.push(componentLoss(child, names.get(child) ?? name, file))
     })
-    if (projected === node) return portableBlock(node, () => source.slice(ranges[i]!.start, ranges[i]!.end))
-    return portableBlock(projected, () => parser.stringify({ type: "root", children: [projected] }).trimEnd())
+    const block = portableBlock(projected, () => projected === node ? source.slice(ranges[i]!.start, ranges[i]!.end)
+      : parser.stringify({ type: "root", children: [projected] }).trimEnd())
+    return losses.length === start ? block : { ...block, losses: losses.slice(start) }
   })
   return { source, ranges, losses, content: { schemaVersion: 1 as const, blocks } }
 }
