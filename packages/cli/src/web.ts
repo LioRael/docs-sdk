@@ -139,7 +139,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
 
 export interface OutputOptions { relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: { url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
-    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
+    navigation?: { sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText> } };
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
   dimensions?: readonly string[];
@@ -176,7 +176,7 @@ export function siteImage(site: { image?: unknown } | undefined, root: string | 
   return image
 }
 
-const navigationError = 'site.navigation takes sidebar: "all" or "section", and titles: an object from scope to its name, or to its name per locale.'
+const navigationError = 'site.navigation takes sidebar: "all", "section" or "window", and titles: an object from scope to its name, or to its name per locale.'
 function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
@@ -186,12 +186,12 @@ function siteNavigation(site?: { navigation?: unknown }) {
   return navigation
 }
 
-/** How much navigation each page lists, from site.navigation.sidebar: "all" (the default) or "section". */
-export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" {
+/** How much navigation each page lists, from site.navigation.sidebar. The default is "all". */
+export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" | "window" {
   const { sidebar } = siteNavigation(site)
-  if (sidebar !== undefined && sidebar !== "all" && sidebar !== "section")
+  if (sidebar !== undefined && sidebar !== "all" && sidebar !== "section" && sidebar !== "window")
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.sidebar" })
-  return (sidebar as "all" | "section" | undefined) ?? "all"
+  return (sidebar as "all" | "section" | "window" | undefined) ?? "all"
 }
 
 /**
