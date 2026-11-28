@@ -120,3 +120,13 @@ test("operation inputs preserve explicit null, count Unicode characters and vali
   assert.deepEqual(validateSchema(strict, Object.create({ title: "Inherited" })).map(issue => issue.path), ["input.title"])
   assert.deepEqual(validateSchema(strict, { title: "Owned", constructor: "unexpected" }).map(issue => issue.path), ["input.constructor"])
 })
+
+test("source write contracts distinguish a committed edit from an already current retry", () => {
+  for (const id of ["block.apply", "content.replace", "fragment.apply", "navigation.apply"]) {
+    const { output } = operations.find(operation => operation.id === id)!
+    for (const [status, sourceApplied] of [["applied", true], ["already_current", false]] as const) {
+      assert.deepEqual(validateSchema(output, { status, sourceApplied }), [], id)
+      assert.ok(validateSchema(output, { status, sourceApplied: !sourceApplied }).length, id)
+    }
+  }
+})

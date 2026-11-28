@@ -29,6 +29,15 @@ const blockAddress = { blockId: text, blockIndex: { type: "integer", minimum: 0,
   expectedSourceRevision: text } satisfies Record<string, JsonSchema>
 const blockSelector = { oneOf: [{ required: ["blockId"] }, { required: ["blockIndex"] }],
   dependentRequired: { blockIndex: ["expectedSourceRevision"] } }
+const reviewedSource = { file: text, snapshot: text, sourceRevision: text, candidateRevision: text }
+const paths: JsonSchema = { type: "array", items: text }
+const offset: JsonSchema = { type: "integer", minimum: 0 }
+const sourceWriteResult: JsonSchema = { type: "object", required: ["status", "sourceApplied"],
+  properties: { status: { enum: ["applied", "already_current"] }, sourceApplied: { type: "boolean" } },
+  oneOf: [
+    { properties: { status: { enum: ["applied"] }, sourceApplied: { enum: [true] } } },
+    { properties: { status: { enum: ["already_current"] }, sourceApplied: { enum: [false] } } },
+  ] }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
@@ -131,7 +140,8 @@ export const operations = [
     summary: "Preview exact source bytes for a block by revision-pinned position in local Markdown or native JSON. JSON also accepts block IDs.",
     input: { type: "object", ...blockSelector, required: ["file", "replacement"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, replacement: text } },
-    output: { type: "object", required: ["file", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"] },
+    output: { type: "object", required: ["file", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"],
+      oneOf: blockSelector.oneOf, properties: { ...reviewedSource, blockId: text, blockIndex: { type: "integer", minimum: 0 }, path: blockPath, before: { type: "string" }, replacement: text } },
     run: (input: Parameters<typeof previewBlock>[1], { root }: Host) => previewBlock(root, input),
   }),
   defineOperation({
@@ -139,7 +149,7 @@ export const operations = [
     summary: "Apply a reviewed Markdown or native JSON block replacement under the project source lock.",
     input: { type: "object", ...blockSelector, required: ["file", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
-    output: { type: "object", required: ["status", "sourceApplied"] },
+    output: sourceWriteResult,
     run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
   }),
   defineOperation({
@@ -147,7 +157,7 @@ export const operations = [
     summary: "Replace a locally owned native JSON document with reviewed UTF-8 text. Supply SHA-256 digests of the original and candidate bytes.",
     input: { type: "object", required: ["file", "candidate", "expectedSourceRevision", "candidateRevision"], additionalProperties: false,
       properties: { file: text, candidate: text, expectedSourceRevision: text, candidateRevision: text } },
-    output: { type: "object", required: ["status", "sourceApplied"] },
+    output: sourceWriteResult,
     run: (input: Parameters<typeof replaceContentJson>[1], { root }: Host) => replaceContentJson(root, input),
   }),
   defineOperation({
@@ -155,7 +165,8 @@ export const operations = [
     summary: "Preview replacement Markdown for a single-source local fragment and compare compiled project pages.",
     input: { type: "object", required: ["id", "file", "markdown"], additionalProperties: false,
       properties: { id: text, context, file: text, markdown: { type: "string" } } },
-    output: { type: "object", required: ["variant", "file", "snapshot", "sourceRevision", "candidateRevision", "changedRoutes"] },
+    output: { type: "object", required: ["variant", "file", "snapshot", "sourceRevision", "candidateRevision", "changedRoutes"],
+      properties: { ...reviewedSource, variant: text, changedRoutes: paths } },
     run: (input: Parameters<typeof previewFragment>[1], { root }: Host) => previewFragment(root, input),
   }),
   defineOperation({
@@ -163,14 +174,15 @@ export const operations = [
     summary: "Commit reviewed shared Markdown against its project snapshot and candidate digest.",
     input: { type: "object", required: ["id", "file", "markdown", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { id: text, context, file: text, markdown: { type: "string" }, expectedSnapshot: text, candidateRevision: text } },
-    output: { type: "object", required: ["status", "sourceApplied"] },
+    output: sourceWriteResult,
     run: (input: Parameters<typeof applyFragment>[1], { root }: Host) => applyFragment(root, input),
   }),
   defineOperation({
     id: "navigation.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Review the discovered page order for a local folder navigation edit.",
     input: { type: "object", required: ["file", "pages"], additionalProperties: false, properties: { file: text, pages: { type: "array", items: text } } },
-    output: { type: "object", required: ["file", "before", "after", "snapshot", "sourceRevision", "candidateRevision"] },
+    output: { type: "object", required: ["file", "before", "after", "snapshot", "sourceRevision", "candidateRevision"],
+      properties: { ...reviewedSource, before: paths, after: paths } },
     run: (input: Parameters<typeof previewNavigation>[1], { root }: Host) => previewNavigation(root, input),
   }),
   defineOperation({
@@ -178,7 +190,7 @@ export const operations = [
     summary: "Apply reviewed navigation bytes under the source lock, checking the project revision.",
     input: { type: "object", required: ["file", "pages", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { file: text, pages: { type: "array", items: text }, expectedSnapshot: text, candidateRevision: text } },
-    output: { type: "object", required: ["status", "sourceApplied"] },
+    output: sourceWriteResult,
     run: (input: Parameters<typeof applyNavigation>[1], { root }: Host) => applyNavigation(root, input),
   }),
   defineOperation({
@@ -188,7 +200,14 @@ export const operations = [
       edit: { type: "object", required: ["type", "offset", "component", "name", "expected", "value"], additionalProperties: false,
         properties: { type: { enum: ["mdx.attribute"] }, offset: { type: "integer", minimum: 0 }, component: text, name: text,
           expected: { type: ["string", "null"] }, value: { type: ["string", "null"] } } } } },
-    output: { type: "object", required: ["file", "revision", "candidateRevision", "ownership", "elements", "preview"] },
+    output: { type: "object", required: ["file", "revision", "candidateRevision", "ownership", "elements", "preview"],
+      properties: {
+        file: text, revision: text, candidateRevision: text, ownership: { enum: ["local", "upstream"] }, candidate: { type: "string" },
+        elements: { type: "array", items: { type: "object", required: ["component", "offset", "attributes"], properties: {
+          component: { type: "string" }, offset, attributes: { type: "array", items: { type: "object",
+            required: ["name", "value", "start", "end"], properties: { name: text, value: { type: "string" }, start: offset, end: offset } } } } } },
+        preview: { type: "object", required: ["title", "html", "markdown"], properties: {
+          title: { type: "string" }, html: { type: "string" }, markdown: { type: "string" } } } } },
     run: (input: Parameters<typeof previewMdx>[1], { root }: Host) => previewMdx(root, input),
   }),
   defineOperation({
