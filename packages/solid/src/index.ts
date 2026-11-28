@@ -102,8 +102,17 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
       if (name.startsWith("/") && !name.startsWith("//")) path = resolve(config.root, "." + name)
       else if (!entry && (name.startsWith("./") || name.startsWith("../"))) path = resolve(dirname(importer), name)
       else return
-      if (webInputKind(path, suffix, config.assetsInclude) && source(path, "cache")) return path + suffix
-      if (entry || suffix || extname(name) || existsInSnapshot(path)) return
+      if (webInputKind(path, suffix, config.assetsInclude) && existsInSnapshot(path)) return path + suffix
+      if (entry || suffix) return
+      const extension = extname(name)
+      if (extension) {
+        if (!/^\.(?:js|jsx|mjs|cjs)$/.test(extension)) return
+        const tsPath = path.slice(0, -extension.length) + extension.replace("js", "ts")
+        if (existsInSnapshot(tsPath)) return tsPath
+        if (extension === ".js" && existsInSnapshot(tsPath + "x")) return tsPath + "x"
+        return
+      }
+      if (existsInSnapshot(path)) return
       const extensions = this.environment.config.resolve.extensions
       const leaf = name.split("/").at(-1)
       if (leaf && leaf !== "." && leaf !== "..") {
@@ -212,15 +221,17 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   } else {
     const { build } = vite
     const { default: solid } = await import("@solidjs/vite-plugin")
+    // Keep .cts in Vite’s CommonJS pipeline so module.exports is available to default imports.
+    const solidOptions = { exclude: /\.cts$/ }
     const modules = new Set<string>()
     const captured = new Map<string, string>()
     const probes = new Map<string, string | null>()
     const staged = new Map<string, string>()
     const inputs = capturedModules(options.moduleSource, captured, probes, stage, staged)
-    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [inputs, solid(), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [inputs, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (staged.size) {
