@@ -7,7 +7,7 @@ import { DocsError, buildSemanticIndex, type EntityInput, type ReadSource } from
 import { parseContentJson, upgradeContentJson } from "@docs-sdk-dev/core/content-json"
 import { affectedViews, composeView, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
+import { openApiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const readSource = async (path: string) => {
@@ -17,7 +17,7 @@ const readSource = async (path: string) => {
 
 export async function helpContributions(chinesePreview?: string, read: ReadSource = readSource) {
   const api = await extractOpenApi(read, "content/sources/sessions.openapi.json")
-  const entities: EntityInput[] = api.operations.flatMap(operation => apiEntities(api, operation, { scope: "sessions" }).entities)
+  const entities = openApiEntities(api, { scope: "sessions" })
   for (const locale of ["en", "zh"]) {
     const source = `content/sources/auth/${locale}.md`
     const text = locale === "zh" && chinesePreview !== undefined ? chinesePreview : (await read(source)).text

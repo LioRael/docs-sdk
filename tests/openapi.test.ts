@@ -1,11 +1,12 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
 import { stringify } from "yaml"
 import { buildSemanticIndex, createCompiler, DocsError, documentMarkdown, encodeSemanticShards } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { apiEntities, apiReference, apiTextFor, extractOpenApi } from "../packages/openapi/src/index.ts"
+import { apiEntities, openApiEntities, apiReference, apiTextFor, extractOpenApi } from "../packages/openapi/src/index.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const spec = "content/api/components.openapi.json"
@@ -530,6 +531,11 @@ test("published operation graphs reach nested external and recursive models thro
   files.set("graph/models.yaml", stringify({ components: { schemas: { Branch: {
     oneOf: [ref("#/components/schemas/Leaf"), ref("Tree.yaml")],
     properties: { next: ref("#/components/schemas/Branch") } }, Leaf: { properties: { label: { type: "string" } } } } } }))
+  const extracted = await extractOpenApi(read, source)
+  const all = openApiEntities({ ...extracted, operations: [...extracted.operations, { ...extracted.operations[0]!, operationId: "treePreview" }] }, { scope: "graph" })
+  assert.ok(all.some(entity => entity.id === "schema:graph/Unused"))
+  assert.equal(all.filter(entity => entity.type === "api").length, 2)
+  assert.equal(new Set(all.map(entity => entity.id)).size, all.length)
   const collection = apiReference({ id: "trees", scope: "graph", spec: source }, read)
   const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
   const { index, diagnostics } = buildSemanticIndex(docs, { digest })
@@ -562,4 +568,35 @@ test("schema reference siblings contribute model relations according to the Open
     const spec = await extractOpenApi(read, source)
     assert.deepEqual(apiEntities(spec, spec.operations[0]!, { scope: "graph" }).schemas, expected.map(name => "schema:graph/" + name))
   }
+})
+
+test("a model-only OpenAPI provider publishes a readable inventory with no documents or operations", async t => {
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const parent = resolve(".docs-sdk")
+  await mkdir(parent, { recursive: true })
+  const root = await mkdtemp(resolve(parent, "openapi-catalog-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content"))
+  const spec = "content/catalog.json", model = "content/Status.yaml"
+  await writeFile(resolve(root, spec), JSON.stringify({ openapi: "3.1.0", info: { title: "Inventory", version: "1" },
+    components: { schemas: { Stock: { properties: { status: { $ref: "Status.yaml" } } }, Notes: { type: "string" } } } }))
+  await writeFile(resolve(root, model), "type: string\nenum: [available, held]\n")
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/site/config"
+    import { extractOpenApi, openApiEntities } from "@docs-sdk-dev/openapi"
+    export default defineConfig({ site: { url: "https://catalog.example/inventory/" }, providers: [{ id: "inventory", revision: "1", async collect(read) {
+      return { entities: openApiEntities(await extractOpenApi(read, "${spec}"), { scope: "inventory", context: { version: "v1" } }) }
+    } }] })`)
+  await buildSite(root)
+  const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
+  const manifest = JSON.parse(await file("manifest.json"))
+  assert.ok((await file("index.html")).includes('href="/inventory/manifest.json"'))
+  assert.deepEqual(manifest.documents, [])
+  assert.deepEqual(manifest.providers[0].inputs.map((input: { source: string }) => input.source), [model, spec])
+  const reader = createSemanticLoader(manifest.semantic, file, { digest })
+  assert.equal((await reader.resolve("schema:inventory/Notes", { version: "v1" })).status, "exact")
+  const status = await reader.resolve("schema:inventory/Status", { version: "v1" })
+  assert.ok(status.status === "exact")
+  assert.equal(status.value.provenance[0]!.source, model)
+  assert.deepEqual((await reader.relations("field:inventory/Stock#status", { direction: "out" })).map(edge => [edge.type, edge.target]),
+    [["references", "schema:inventory/Status"]])
 })

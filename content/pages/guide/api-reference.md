@@ -52,3 +52,24 @@ References resolve within the file, to a pointer in another project file such as
 Operations are `api:` entities, schemas `schema:` and fields `field:`, and every section is derived from them. `trace`, `impact` and the `api-documented` and `field-has-description` contracts work on them as they do on components.
 
 A model-valued field has an outgoing `references` relation. For example, if `Pet.tags` is an array of `Tag`, read the relations of `field:pets/Pet#tags` to find `schema:pets/Tag`. Follow the schema’s ordered `contains` relations to its fields and inspect their provenance for the declaration file and line. Named unions, arrays and dictionaries can also reference other schemas. Recursive models retain their back-references, and each reachable model is emitted once per operation. A component that re-exports a same-named file through a single `$ref` shares its model identity and cites both declarations.
+
+## Publish a model catalogue
+
+A host can publish an OpenAPI component library before it has any operations or pages. Pass the host’s source reader to the extractor, then contribute the full inventory to a Core provider:
+
+```ts
+import { extractOpenApi, openApiEntities } from "@docs-sdk-dev/openapi"
+import type { ContentProvider } from "@docs-sdk-dev/core"
+
+const models: ContentProvider = {
+  id: "inventory", revision: "1",
+  async collect(read) {
+    const spec = await extractOpenApi(read, "content/catalog.yaml")
+    return { entities: openApiEntities(spec, { scope: "inventory" }) }
+  },
+}
+```
+
+Register `models` in the project’s `providers`, or call `runProviders` in a standalone host. The inventory includes every declared schema, its fields, operations and referenced models. Shared models are emitted once. An operation page can still use `apiEntities(spec, operation, options)` to select only the models it reaches.
+
+When a site publishes only provider data, its root redirects to the manifest.

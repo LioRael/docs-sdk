@@ -368,7 +368,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     for (const [position, section] of document.sections.entries())
       await write(listed.sections[position]!.markdown, markdown(sectionMarkdown(section)))
   }
-  await write("index.html", home!)
+  await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
   // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
   // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
   const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
