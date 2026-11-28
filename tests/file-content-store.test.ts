@@ -1,11 +1,11 @@
 import { once } from "node:events"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createHash } from "node:crypto"
-import { createFileContentStore } from "@docs-sdk-dev/cli/store"
+import { createFileContentStore, recoverFileContentRelease } from "@docs-sdk-dev/cli/store"
 import { createEditSession } from "@docs-sdk-dev/core/edit"
 
 test("file sessions reopen across hosts; public reads stay pinned through edits and rollback", async () => {
@@ -70,10 +70,55 @@ test("a saved block address survives moves, reopen and edits while a missing tar
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
+test("file publication and recovery verify exact bytes before decoding Unicode", async t => {
+  const parent = await mkdtemp(join(tmpdir(), "docs-store-bytes-"))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  const directory = join(parent, "store")
+  const store = createFileContentStore(directory)
+  const id = "Guide �"
+  const saved = await store.commit(id, null, { format: "markdown", source: "Keeps � and café." })
+  const release = await store.publish(null, { [id]: saved.revision })
+  const history = join(directory, "history", createHash("sha256").update(id).digest("hex"), saved.revision)
+  const releaseFile = join(directory, "releases", release.revision)
+  assert.deepEqual(await store.readPublished(id), saved)
+
+  async function checkDamagedFile(path: string, read: () => Promise<unknown>) {
+    const bytes = await readFile(path)
+    const marker = Buffer.from("�")
+    const at = bytes.indexOf(marker)
+    assert.ok(at >= 0)
+    const damaged = Buffer.concat([bytes.subarray(0, at), Buffer.of(255), bytes.subarray(at + marker.length)])
+    assert.equal(damaged.toString("utf8"), bytes.toString("utf8"))
+    assert.notDeepEqual(damaged, bytes)
+    await writeFile(path, damaged)
+    await assert.rejects(read, { code: "DOCS_STORE_INTEGRITY" })
+    await assert.rejects(recoverFileContentRelease(directory, release.revision, parent), { code: "DOCS_STORE_INTEGRITY" })
+    await writeFile(path, bytes)
+  }
+  await checkDamagedFile(history, () => store.readPublishedBatch([id], release.revision))
+  await checkDamagedFile(releaseFile, () => store.release(release.revision))
+  assert.deepEqual(await store.readPublished(id), saved)
+})
+
+test("file release records require a document-to-revision object even when the digest matches", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "docs-store-records-"))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const store = createFileContentStore(directory)
+  const saved = await store.commit("guide", null, { format: "markdown", source: "Guide" })
+  const release = await store.publish(null, { guide: saved.revision })
+  await assert.rejects(store.publish(release.revision, JSON.parse("[]")), { code: "DOCS_EDIT_INVALID" })
+  assert.deepEqual(await store.release(), release)
+  for (const body of ["null", "[]", '{"guide":null}', '{"guide":"invalid"}']) {
+    const revision = createHash("sha256").update(body).digest("hex")
+    await writeFile(join(directory, "releases", revision), body)
+    await assert.rejects(store.release(revision), { code: "DOCS_STORE_INTEGRITY" })
+    await assert.rejects(store.readPublishedBatch(["guide"], revision), { code: "DOCS_STORE_INTEGRITY" })
+  }
+})
+
 test("recover a pinned release after a writer dies before advancing the live pointer", { timeout: 15_000 }, async t => {
   const { fork } = await import("node:child_process")
   const { readdir } = await import("node:fs/promises")
-  const { recoverFileContentRelease } = await import("@docs-sdk-dev/cli/store")
   const parent = await mkdtemp(join(tmpdir(), "docs-interrupted-"))
   t.after(() => rm(parent, { recursive: true, force: true }))
   const directory = join(parent, "original")

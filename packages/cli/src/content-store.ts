@@ -4,12 +4,19 @@ import { dirname, join } from "node:path"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { isAuthoredContent, type AuthoredContent, type ContentRelease, type ContentRevision, type ContentStore } from "@docs-sdk-dev/core/edit"
 
-const hash = (text: string) => createHash("sha256").update(text).digest("hex")
+const hash = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const isHash = (value: string) => /^[0-9a-f]{64}$/.test(value)
 const missing = (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT"
+const utf8 = new TextDecoder("utf-8", { fatal: true })
 
 async function optional(path: string) {
-  try { return await readFile(path, "utf8") } catch (error) { if (missing(error)) return null; throw error }
+  try { return await readFile(path) } catch (error) { if (missing(error)) return null; throw error }
+}
+const readPointer = async (path: string) => (await optional(path))?.toString("utf8") ?? null
+
+function isReleaseDocuments(value: unknown): value is Record<string, string> {
+  return !!value && typeof value === "object" && !Array.isArray(value)
+    && Object.values(value).every(revision => typeof revision === "string" && isHash(revision))
 }
 
 async function replace(path: string, bytes: string) {
@@ -29,6 +36,10 @@ export function createFileContentStore(directory: string) {
   const versionPath = (id: string, revision: string) => join(directory, "history", hash(id), revision)
   const conflict = (id: string): never => { throw new DocsError("DOCS_REVISION_CONFLICT", `Revision changed for ${id}.`) }
   const corrupt = (id: string): never => { throw new DocsError("DOCS_STORE_INTEGRITY", `Invalid stored revision for ${id}.`) }
+  function storedJson(bytes: Uint8Array, revision: string, id: string): unknown {
+    if (hash(bytes) !== revision) return corrupt(id)
+    try { return JSON.parse(utf8.decode(bytes)) } catch { return corrupt(id) }
+  }
 
   async function locked<T>(operation: () => Promise<T>) {
     await mkdir(directory, { recursive: true })
@@ -42,13 +53,12 @@ export function createFileContentStore(directory: string) {
     }
   }
   async function read(id: string, pinned?: string): Promise<ContentRevision | null> {
-    const revision = pinned ?? await optional(draftPath(id))
+    const revision = pinned ?? await readPointer(draftPath(id))
     if (revision === null) return null
     if (!isHash(revision)) return corrupt(id)
     const bytes = await optional(versionPath(id, revision))
     if (bytes === null) return pinned === undefined ? corrupt(id) : null
-    if (hash(bytes) !== revision) return corrupt(id)
-    const value: unknown = JSON.parse(bytes)
+    const value = storedJson(bytes, revision, id)
     if (!isAuthoredContent(value)) return corrupt(id)
     return { id, revision, value }
   }
@@ -59,7 +69,7 @@ export function createFileContentStore(directory: string) {
       const bytes = canonicalJson(value)
       const revision = hash(bytes)
       return locked(async () => {
-        if (await optional(draftPath(id)) !== expected) return conflict(id)
+        if (await readPointer(draftPath(id)) !== expected) return conflict(id)
         await replace(versionPath(id, revision), bytes)
         await replace(draftPath(id), revision)
         return { id, revision, value: JSON.parse(bytes) as AuthoredContent }
@@ -67,13 +77,13 @@ export function createFileContentStore(directory: string) {
     },
   }
   async function release(pinned?: string): Promise<ContentRelease | null> {
-    const revision = pinned ?? await optional(live)
+    const revision = pinned ?? await readPointer(live)
     if (revision === null) return null
     if (!isHash(revision)) return corrupt("publication")
     const bytes = await optional(releasePath(revision))
     if (bytes === null) return pinned === undefined ? corrupt("publication") : null
-    if (hash(bytes) !== revision) return corrupt("publication")
-    const documents = JSON.parse(bytes) as Record<string, string>
+    const documents = storedJson(bytes, revision, "publication")
+    if (!isReleaseDocuments(documents)) return corrupt("publication")
     return { revision, documents }
   }
   async function readPublishedBatch(ids: readonly string[], pinned?: string) {
@@ -94,9 +104,10 @@ export function createFileContentStore(directory: string) {
     ...store, release,
     async publish(expectedLive: string | null, selected: Readonly<Record<string, string>>) {
       const bytes = canonicalJson(selected)
-      const documents = JSON.parse(bytes) as Record<string, string>
+      const documents: unknown = JSON.parse(bytes)
+      if (!isReleaseDocuments(documents)) throw new DocsError("DOCS_EDIT_INVALID", "Expected selected document revisions.")
       return locked(async () => {
-        if (await optional(live) !== expectedLive) return conflict("publication")
+        if (await readPointer(live) !== expectedLive) return conflict("publication")
         for (const [id, revision] of Object.entries(documents)) {
           if ((await read(id))?.revision !== revision) return conflict(id)
         }
@@ -108,7 +119,7 @@ export function createFileContentStore(directory: string) {
     },
     rollback(expectedLive: string, revision: string) {
       return locked(async () => {
-        if (await optional(live) !== expectedLive) return conflict("publication")
+        if (await readPointer(live) !== expectedLive) return conflict("publication")
         const previous = await release(revision)
         if (!previous) throw new DocsError("DOCS_RELEASE_MISSING", `Unknown release ${revision}.`)
         for (const [id, pinned] of Object.entries(previous.documents)) if (!await read(id, pinned)) return corrupt(id)
