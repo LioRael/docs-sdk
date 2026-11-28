@@ -165,6 +165,27 @@ test("relation order and moved evidence appear in separate semantic diff fields"
   assert.equal(diffSemanticIndexes(before, snapshot(0, 2)).relations.length, 0)
 })
 
+test("placements replace root slots independently and track just the selected content", () => {
+  const part = (id: string, value: string) => fragment(id, [{ type: "markdown", value }])
+  const fallback = part("fragment:default", "Read the **guide**.")
+  const support = part("fragment:support", "Ask **support**.")
+  const root = fragment(view.document, [{ type: "slot", name: "action", fallback: [{ type: "include", target: fallback.id }] }])
+  const index = reader(root, fallback, support)
+  const guide = composeView(view, index)
+  const panel = composeView({ ...view, id: "panel", overrides: { action: [{ type: "include", target: support.id }] } }, index)
+  const compact = composeView({ ...view, id: "compact", overrides: { action: [] } }, index)
+  assert.match(projectContent(guide.content).markdown, /Read the \*\*guide\*\*/)
+  const output = projectContent(panel.content)
+  assert.match(output.html, /Ask <strong>support<\/strong>/)
+  assert.doesNotMatch(output.markdown, /guide/)
+  assert.deepEqual(compact.content.blocks, [])
+  assert.deepEqual(panel.dependencies.map(dep => dep.entity), [view.document, support.id])
+  assert.deepEqual(affectedViews([guide, panel, compact], reader(root, fallback, part(support.id, "Updated"))), ["panel"])
+  assert.throws(() => composeView({ ...view, overrides: { typo: [] } }, index), { code: "DOCS_CONTENT_SLOT" })
+  const reduced = composeView({ ...view, overrides: { action: [{ type: "custom", name: "badge", attrs: null, fallbackText: "Support" }] } }, index)
+  assert.deepEqual(reduced.content.losses?.map(loss => loss.source), [view.id, view.id])
+})
+
 test("slot overrides are local, can suppress defaults, and read only selected dependencies", () => {
   const part = fragment("fragment:part", [{ type: "slot", name: "action", fallback: [{ type: "include", target: "fragment:default" }] }])
   const use = (overrides: object) => reader(fragment(view.document, [{ type: "include", target: part.id, overrides }]), part)
