@@ -122,6 +122,7 @@ test("publication diff ties byte and route changes to semantic consumer changes 
         externalReferences: [{ project: "catalog", inventoryRevision: digest(revision), entity: "schema:product" }] },
       { id: "document:help", type: "document", data: { title: "Help", route }, provenance: [],
         relations: [{ type: "references", target: "api:value", order: revision === "one" ? 0 : 1 }] },
+      { id: "document:draft", type: "document", data: { revision }, provenance: [] },
     ] })
     const shards = encodeSemanticShards(index, { digest })
     if (includeIndex) for (const { path, text } of shards.files) await writeFile(join(directory, path), text)
@@ -136,6 +137,8 @@ test("publication diff ties byte and route changes to semantic consumer changes 
   assert.ok(diff.artifacts.modified.includes("manifest.json"))
   assert.deepEqual(diff.routes.pages, [{ key: "help", before: "/old/", after: "/new/" }])
   assert.deepEqual(diff.routes.redirects, [{ key: "/entry/", before: "/old/", after: "/new/" }])
+  assert.deepEqual(diff.semantic.documents.find(document => document.entity === "document:draft"),
+    { entity: "document:draft", variant: "document:draft", context: {}, change: "modified", sections: [], causes: [] })
   assert.deepEqual(diff.semantic.dependants, [{ document: "document:help", causes: ["api:value", "references:document:help->api:value"] }])
   await assert.rejects(diffPublications(root, { against: "old", currentPin: baselinePin }), { code: "DOCS_ARTIFACT_INTEGRITY" })
   await build(join(root, "routes-only"), "routes-only", "/without-index/", false)
@@ -153,7 +156,20 @@ test("publication diff ties byte and route changes to semantic consumer changes 
   const client = new Client({ name: "publication-audit", version: "1" })
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
-    await client.listTools()
+    const { tools } = await client.listTools()
+    const diffTool = tools.find(tool => tool.name === "docs_diff")
+    assert.deepEqual(Object.keys(diffTool?.outputSchema?.properties ?? {}).sort(), ["artifacts", "baseline", "current", "routes", "semantic"])
+    const verifyTool = tools.find(tool => tool.name === "docs_verify")
+    assert.deepEqual(Object.keys(verifyTool?.outputSchema?.properties ?? {}).sort(), ["against", "buildRevision", "changes", "files", "inventoryRevision"])
+    const compare = await client.callTool({ name: "docs_diff", arguments: { against: "old", baselinePin, currentPin } })
+    assert.equal(compare.isError, false)
+    assert.deepEqual(compare.structuredContent, JSON.parse(JSON.stringify(diff)))
+    const verified = await client.callTool({ name: "docs_verify", arguments: { expectedRevision: currentPin } })
+    assert.equal(verified.isError, false)
+    assert.deepEqual(verified.structuredContent, await verifySite(root, { expectedRevision: currentPin }))
+    const verification = await client.callTool({ name: "docs_verify", arguments: { against: "old", expectedRevision: currentPin } })
+    assert.equal(verification.isError, false)
+    assert.deepEqual(verification.structuredContent, { ...verified.structuredContent, against: baselinePin, changes: diff.artifacts })
     const page = (input: Record<string, unknown>) => client.callTool({ name: "docs_diff_page", arguments: { ...request, ...input } })
     const next = await page({ cursor: first.nextCursor, limit: 100 })
     assert.equal(next.isError, false)

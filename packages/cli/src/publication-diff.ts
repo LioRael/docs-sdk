@@ -76,12 +76,6 @@ async function diffRows(before: Build, after: Build, section: PublicationDiffSec
   if (section === "pages" || section === "redirects")
     return { rows: routeChanges(oldReader.manifest, newReader.manifest)[section] }
   const { navigation, entities, ...semantic } = await semanticChanges(oldReader, newReader)
-  if (section === "documents") {
-    const rows = semantic.documents.map(({ title, route, ...row }) => ({
-      ...row, ...(title !== undefined && { title }), ...(route !== undefined && { route }),
-    }))
-    return { rows, navigation }
-  }
   const rows = section === "entities"
     ? Object.entries(entities).flatMap(([type, changes]) => changes.map(change => ({ type, ...change })))
     : semantic[section] ?? []
