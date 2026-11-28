@@ -28,8 +28,10 @@ export function load(url, context, next) {
 }
 
 export function readModuleInput(url, { format, importAttributes }) {
-  if (!url.startsWith("file:") || (format !== "module" && format !== "module-typescript")
-    || Object.keys(importAttributes ?? {}).length) return
+  if (!url.startsWith("file:")) return
+  const attributes = Object.keys(importAttributes ?? {})
+  if (format === "json" ? importAttributes?.type !== "json" || attributes.length !== 1
+    : (format !== "module" && format !== "module-typescript") || attributes.length) return
   const address = new URL(url)
   const project = projects.get(address.searchParams.get("tsx-namespace"))
   if (!project) return
