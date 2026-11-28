@@ -305,3 +305,29 @@ test("independent relation claims require a source edition and keep edge evidenc
   assert.equal(build([{ ...claim, target: "article:absent" }]).diagnostics.at(-1)?.code, "DOCS_RELATION_UNKNOWN")
   assert.ok(buildSemanticIndex([], { digest, entities, relations: [claim, { ...claim, order: 1 }] }).diagnostics.some(issue => issue.code === "DOCS_RELATION_CONFLICT"))
 })
+
+test("edition traces follow pinned variants, carry their context to dependencies and stop at cycles", async () => {
+  const guide = "document:release-notes"
+  const note = "fragment:note"
+  const entities: EntityInput[] = ["fr", "en", "de"].flatMap(locale => [
+    { id: guide, type: "document", context: { locale }, data: locale, provenance: [{ source: locale + ".md" }],
+      relations: locale === "fr" ? ["en", "de"].map(language => ({ type: "localizedFrom", target: guide, targetContext: { locale: language } }))
+        : [{ type: "contains", target: note }, { type: "variantOf", target: guide, targetContext: { locale: "fr" } }] },
+    { id: note, type: "fragment", context: { locale }, data: locale, provenance: [{ source: locale + "-note.md" }] },
+  ])
+  const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
+  assert.deepEqual(diagnostics, [])
+  const { pointer, files } = encodeSemanticShards(index, { digest })
+  const loader = createSemanticLoader(pointer, async path => files.find(file => file.path === path)!.text)
+  for (const reader of [createSemanticReader(index), loader]) {
+    const base = await reader.trace(guide, { locale: "fr" })
+    assert.equal(base.status === "exact" && base.value.length, 1)
+    const trace = await reader.trace(guide, { locale: "fr" }, { includeEditions: true, maxSteps: 5 })
+    assert.equal(trace.status, "exact")
+    if (trace.status !== "exact") throw new Error("Expected trace")
+    assert.deepEqual(trace.value.map(step => step.provenance[0]?.source).sort(), ["de-note.md", "de.md", "en-note.md", "en.md", "fr.md"])
+    for (const step of trace.value.filter(step => step.entity === note))
+      assert.equal(step.via?.fromVariant, guide + "@locale=" + step.data)
+    await assert.rejects(async () => reader.trace(guide, { locale: "fr" }, { includeEditions: true, maxSteps: 4 }), { code: "DOCS_TRACE_LIMIT" })
+  }
+})

@@ -51,6 +51,9 @@ test("the site's CLI reference is generated from the table and the registry", as
 
 test("trace accepts a step limit with or without an edition", () => {
   const id = "component:components/button"
+  assert.deepEqual(parseCommand("trace", [id, "--include-editions", "--max-steps", "4"]), {
+    operation: "semantic.trace", input: { id, context: {}, includeEditions: true, maxSteps: 4 },
+  })
   assert.deepEqual(parseCommand("trace", [id, "--max-steps", "10"]), {
     operation: "semantic.trace", input: { id, context: {}, maxSteps: 10 },
   })

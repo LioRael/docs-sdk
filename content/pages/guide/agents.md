@@ -68,6 +68,8 @@ For shared content, pass provider facts to `buildSemanticIndex([], { entities, d
 
 For a large dependency graph, use `docs trace <id> --max-steps 50` or pass `maxSteps` to the `semantic.trace` operation. The starting entity counts toward the limit. When the walk would exceed it, the operation returns `DOCS_TRACE_LIMIT`. Omit the limit to request the complete trace.
 
+To trace a translation back to its published source, add `--include-editions` or set `includeEditions: true` in the operation input. The trace follows explicit target editions on `localizedFrom`, `variantOf` and `supersedes`. Each branch then reads dependencies in its target context. Two editions of one entity count as separate steps. The incoming step identifies its parent with `via.fromVariant`.
+
 ### Choose whether operations may load project code
 
 A host that serves published content can start `docs mcp --no-project-code`. Search, exact document reads, semantic queries, static verification and saved template previews can run in this mode. Project validation and template inspection load the project's own modules and require project-code permission even though their declared effect is read. Every built-in operation describes its requirement in `docs operations`. Use `docs op docs.validate --no-project-code` to see the structured denial before any project module loads. Write permission remains a separate host decision.

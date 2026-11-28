@@ -88,12 +88,14 @@ export function createReferenceReader(publications: readonly { project: string; 
   return { resolve, trace, consumers }
 }
 
+export interface TraceOptions { maxSteps?: number; includeEditions?: boolean }
+
 export interface TraceStep {
   entity: string
   type: SemanticEntity["type"]
   variant: string
   /** The relation followed to reach this entity; absent for the starting entity. */
-  via?: { relation: string; type: RelationType; from: string }
+  via?: { relation: string; type: RelationType; from: string; fromVariant?: string }
   /** The variant's facts, such as a prop's type and required flag. Absent when the entity has no variant for the context. */
   data?: unknown
   provenance: Provenance[]
@@ -129,32 +131,37 @@ function createStore() {
     return list.filter(relation => (!options.type || relation.type === options.type) && applies(options.direction === "in" ? relation.targetContext ?? relation.context : relation.context, options.context))
       .sort((left, right) => (left.order ?? Infinity) - (right.order ?? Infinity))
   }
-  /** Breadth-first walk over derivedFrom and contains. Targets that do not resolve exactly are listed but not expanded. */
-  function trace(id: string, context: Context = {}, { maxSteps }: { maxSteps?: number } = {}): Resolution<TraceStep[]> {
+  /** Breadth-first dependency walk, optionally crossing edition edges with an explicit target context. */
+  function trace(id: string, context: Context = {}, { maxSteps, includeEditions }: TraceOptions = {}): Resolution<TraceStep[]> {
     if (maxSteps !== undefined && (!Number.isSafeInteger(maxSteps) || maxSteps < 1))
       throw new DocsError("DOCS_TRACE_LIMIT", "maxSteps must be a positive safe integer.", { field: "maxSteps" })
     const start = resolve(id, context)
     if (start.status !== "exact") return start
-    const steps: (TraceStep & { expand: boolean })[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId,
-      data: start.value.data, provenance: start.value.provenance, expand: true }]
-    const seen = new Set([id])
+    const steps: (TraceStep & { context: Context; expand: boolean })[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId,
+      data: start.value.data, provenance: start.value.provenance, context, expand: true }]
+    const visitKey = (entity: string, edition: Context) => includeEditions ? canonicalJson([entity, edition]) : entity
+    const seen = new Set([visitKey(id, context)])
     for (let cursor = 0; cursor < steps.length; cursor++) {
       const step = steps[cursor]!
       if (!step.expand) continue
-      for (const relation of relationsOf(step.entity, { context })) {
-        if (!["derivedFrom", "contains"].includes(relation.type) || seen.has(relation.target)) continue
+      for (const relation of relationsOf(step.entity, { context: step.context })) {
+        const pinned = includeEditions && relation.targetContext !== undefined && ["localizedFrom", "variantOf", "supersedes"].includes(relation.type)
+        if (!pinned && relation.type !== "derivedFrom" && relation.type !== "contains") continue
+        const nextContext = pinned ? relation.targetContext! : step.context
+        const key = visitKey(relation.target, nextContext)
+        if (seen.has(key)) continue
         if (steps.length === maxSteps)
           throw new DocsError("DOCS_TRACE_LIMIT", `Trace exceeds the requested limit of ${maxSteps} entities.`, { field: "maxSteps" })
-        seen.add(relation.target)
-        const target = resolve(relation.target, context)
+        seen.add(key)
+        const target = resolve(relation.target, nextContext)
         steps.push({ entity: relation.target, type: entities.get(relation.target)?.type ?? "unknown",
           variant: target.status === "exact" ? target.value.variantId : relation.target,
-          via: { relation: relation.id, type: relation.type, from: step.entity },
+          via: { relation: relation.id, type: relation.type, from: step.entity, ...(includeEditions && { fromVariant: step.variant }) },
           ...(target.status === "exact" ? { data: target.value.data } : {}),
-          provenance: target.status === "exact" ? target.value.provenance : [], expand: target.status === "exact" })
+          context: nextContext, provenance: target.status === "exact" ? target.value.provenance : [], expand: target.status === "exact" })
       }
     }
-    return { status: "exact", value: steps.map(({ expand: _expand, ...step }) => step) }
+    return { status: "exact", value: steps.map(({ expand: _expand, context: _context, ...step }) => step) }
   }
   return { entities, all: () => [...relations.values()], add, resolve, relations: relationsOf, trace }
 }
@@ -249,7 +256,7 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     async entity(id: string) { await load(id); return store.entities.get(id) ?? null },
     async resolve(id: string, context: Context = {}) { await load(id); return store.resolve(id, context) },
     async relations(id: string, options: RelationQuery = {}) { await load(id); return store.relations(id, options) },
-    async trace(id: string, context: Context = {}, options: { maxSteps?: number } = {}) {
+    async trace(id: string, context: Context = {}, options: TraceOptions = {}) {
       await load(id)
       for (;;) {
         const result = store.trace(id, context, options)
