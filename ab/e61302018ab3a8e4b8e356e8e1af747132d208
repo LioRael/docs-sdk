@@ -1,0 +1,43 @@
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 714,718-720
+content/pages/guide/existing-host.md
+  s_34df4e8eda88a6::t_bdad8b7edde75c 11
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_bdad8b7edde75c 48
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 144
+examples/content/src/faq-fragment.ts
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 29-30
+tests/fumadocs-loader.test.ts
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 45-46
+packages/core/src/content.ts
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 100-102
+  s_34df4e8eda88a6::t_bdad8b7edde75c 112,125-131,136
+packages/core/src/content-schema.ts
+  s_34df4e8eda88a6::t_bdad8b7edde75c 17-18,24
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 1,160-167,171-172
+examples/fumadocs/src/help.ts
+  s_34df4e8eda88a6::t_f0ab3b8ca49204 21-22
+.changeset/content-projection-receipts.md
+  s_34df4e8eda88a6::t_bdad8b7edde75c 1-6
+tests/content.test.ts
+  s_34df4e8eda88a6::t_bdad8b7edde75c 414-434
+packages/cli/docs/existing-host.md
+  s_34df4e8eda88a6::t_bdad8b7edde75c 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "abe61302018ab3a8e4b8e356e8e1af747132d208",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
