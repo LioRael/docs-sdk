@@ -7,6 +7,7 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
+  "docs.diff.page": ['{"against":"dist/previous","section":"artifacts"}'],
   "content.replace": ["{}"], "block.inspect": ["inspect", "{}"], "block.read": ["read", "{}"], "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
   "content.upgrade.preview": ["preview", "{}"], "content.upgrade.apply": ["apply", "{}"],
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],

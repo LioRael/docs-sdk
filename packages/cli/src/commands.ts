@@ -11,6 +11,7 @@ export const commands: readonly Command[] = [
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "build", arguments: "", operation: "docs.build" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
+  { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
@@ -77,6 +78,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: "docs.diff", input: { against: args[0] ?? "",
         ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }), ...(current >= 0 && { currentPin: args[current + 1] ?? "" }) } }
     }
+    case "diff-page": return { operation: "docs.diff.page", input: json(args[0], null) }
     case "history": return { operation: "docs.history", ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }) }
     case "rollback": return { operation: "docs.rollback", input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" } }
     case "verify": {

@@ -307,6 +307,23 @@ Input:
 - `baselinePin` (string)
 - `currentPin` (string)
 
+### docs.diff.page (MCP `docs_diff_page`)
+
+Read one page of publication changes. A continuation pins both verified inventories and the selected section.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: output.
+
+Input:
+
+- `against` (string, required)
+- `baselinePin` (string)
+- `currentPin` (string)
+- `section` ("artifacts" | "pages" | "redirects" | "documents" | "dependants" | "entities" | "relations" | "evidence" | "externalReferences", required): Select one kind of publication change.
+- `limit` (integer): Rows per page. Default 25.
+- `cursor` (string)
+
 ### docs.history (MCP `docs_history`)
 
 List locally recorded static publications, the active revision and any recorded lock owner. For a bounded page, supply limit and continue with nextOffset and expectedHistoryRevision.

@@ -1,18 +1,33 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { createSemanticLoader, diffArtifacts, diffSemanticIndexes, openPinnedReader } from "@docs-sdk-dev/core/reader"
 import { verifyArtifacts } from "./artifacts.js"
 import { digest } from "./project.js"
 
 async function readBuild(directory: string, pin?: string) {
   const root = await realpath(directory)
-  const { inventory, revision } = await verifyArtifacts(root, pin)
-  const reader = await openPinnedReader(revision, { readBytes: path => readFile(resolve(root, path)), sha256: digest })
+  return { root, ...await verifyArtifacts(root, pin) }
+}
+
+type Build = Awaited<ReturnType<typeof readBuild>>
+type DiffSource = { against: string; baselinePin?: string; currentPin?: string }
+function readPair(root: string, options: DiffSource) {
+  return Promise.all([
+    readBuild(resolve(root, options.against), options.baselinePin),
+    readBuild(resolve(root, "dist/site"), options.currentPin),
+  ])
+}
+
+const receipt = (build: Build) => ({ buildRevision: build.inventory.buildRevision, inventoryRevision: build.revision })
+const openBuild = (build: Build) => openPinnedReader(build.revision, {
+  readBytes: path => readFile(resolve(build.root, path)), sha256: digest,
+})
+
+function readIndex(reader: Awaited<ReturnType<typeof openBuild>>) {
   const pointer = reader.manifest.semantic
   if (!pointer) throw new DocsError("DOCS_SEMANTIC_MISSING", "The verified publication has no semantic index.")
-  const index = await createSemanticLoader(pointer, reader.readText, { digest }).loadAll()
-  return { inventory, revision, manifest: reader.manifest, index }
+  return createSemanticLoader(pointer, reader.readText, { digest }).loadAll()
 }
 
 function routeChanges(before: Manifest, after: Manifest) {
@@ -28,16 +43,61 @@ function routeChanges(before: Manifest, after: Manifest) {
 }
 
 /** Compare finished publications, including the exact outputs the semantic model does not represent. */
-export async function diffPublications(root: string, options: { against: string; baselinePin?: string; currentPin?: string }) {
-  const [before, after] = await Promise.all([
-    readBuild(resolve(root, options.against), options.baselinePin),
-    readBuild(resolve(root, "dist/site"), options.currentPin),
-  ])
+export async function diffPublications(root: string, options: DiffSource) {
+  const [before, after] = await readPair(root, options)
+  const [oldReader, newReader] = await Promise.all([openBuild(before), openBuild(after)])
+  const [oldIndex, newIndex] = await Promise.all([readIndex(oldReader), readIndex(newReader)])
   return {
-    baseline: { buildRevision: before.inventory.buildRevision, inventoryRevision: before.revision },
-    current: { buildRevision: after.inventory.buildRevision, inventoryRevision: after.revision },
+    baseline: receipt(before),
+    current: receipt(after),
     artifacts: diffArtifacts(before.inventory, after.inventory),
-    routes: routeChanges(before.manifest, after.manifest),
-    semantic: diffSemanticIndexes(before.index, after.index),
+    routes: routeChanges(oldReader.manifest, newReader.manifest),
+    semantic: diffSemanticIndexes(oldIndex, newIndex),
   }
+}
+
+export type PublicationDiffSection = "artifacts" | "pages" | "redirects" | "documents" | "dependants" | "entities"
+  | "relations" | "evidence" | "externalReferences"
+
+async function diffRows(before: Build, after: Build, section: PublicationDiffSection) {
+  if (section === "artifacts") {
+    const changes = diffArtifacts(before.inventory, after.inventory)
+    return { rows: (["added", "modified", "removed"] as const).flatMap(change => changes[change].map(path => ({ path, change }))) }
+  }
+  const [oldReader, newReader] = await Promise.all([openBuild(before), openBuild(after)])
+  if (section === "pages" || section === "redirects")
+    return { rows: routeChanges(oldReader.manifest, newReader.manifest)[section] }
+  const [oldIndex, newIndex] = await Promise.all([readIndex(oldReader), readIndex(newReader)])
+  const { navigation, entities, ...semantic } = diffSemanticIndexes(oldIndex, newIndex)
+  if (section === "documents") {
+    const rows = semantic.documents.map(({ title, route, ...row }) => ({
+      ...row, ...(title !== undefined && { title }), ...(route !== undefined && { route }),
+    }))
+    return { rows, navigation }
+  }
+  const rows = section === "entities"
+    ? Object.entries(entities).flatMap(([type, changes]) => changes.map(change => ({ type, ...change })))
+    : semantic[section] ?? []
+  return { rows, navigation }
+}
+
+/** Page one kind of change from a verified pair. Cursors bind the position to both inventories and the section. */
+export async function diffPublicationPage(root: string, options: DiffSource & {
+  section: PublicationDiffSection; limit?: number; cursor?: string
+}) {
+  const { section, limit = 25, cursor } = options
+  const [before, after] = await readPair(root, options)
+  const scope = digest(canonicalJson([before.revision, after.revision, section]))
+  const invalid = () => new DocsError("DOCS_DIFF_CURSOR", "Invalid or stale publication diff cursor. Restart the comparison.", { field: "input.cursor" })
+  let offset = 0
+  if (cursor !== undefined) {
+    const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
+    if (!match || match[1] !== scope) throw invalid()
+    offset = Number(match[2])
+  }
+  const { rows, navigation } = await diffRows(before, after, section)
+  if (offset && offset >= rows.length) throw invalid()
+  const end = offset + limit
+  return { baseline: receipt(before), current: receipt(after), section, total: rows.length, items: rows.slice(offset, end),
+    ...(navigation !== undefined && { navigation }), ...(end < rows.length && { nextCursor: scope + ":" + end }) }
 }

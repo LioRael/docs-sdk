@@ -96,17 +96,22 @@ test("publication diff ties byte and route changes to semantic consumer changes 
   const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
   const { digest } = await import("../packages/cli/src/project.ts")
   const { diffPublications } = await import("../packages/cli/src/publication-diff.ts")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
   const root = await mkdtemp(join(tmpdir(), "docs-publication-diff-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  async function build(directory: string, revision: string, route: string) {
+  async function build(directory: string, revision: string, route: string, includeIndex = true) {
     await mkdir(join(directory, "semantic"), { recursive: true })
     const { index } = buildSemanticIndex([], { digest, entities: [
-      { id: "api:value", type: "api", data: revision, provenance: [] },
-      { id: "document:help", type: "document", data: { title: "Help", route }, provenance: [], relations: [{ type: "references", target: "api:value" }] },
+      { id: "api:value", type: "api", data: revision, provenance: [{ source: "spec.json", revision }],
+        externalReferences: [{ project: "catalog", inventoryRevision: digest(revision), entity: "schema:product" }] },
+      { id: "document:help", type: "document", data: { title: "Help", route }, provenance: [],
+        relations: [{ type: "references", target: "api:value", order: revision === "one" ? 0 : 1 }] },
     ] })
     const shards = encodeSemanticShards(index, { digest })
-    for (const { path, text } of shards.files) await writeFile(join(directory, path), text)
-    await writeFile(join(directory, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: revision, semantic: shards.pointer,
+    if (includeIndex) for (const { path, text } of shards.files) await writeFile(join(directory, path), text)
+    await writeFile(join(directory, revision + ".txt"), revision)
+    await writeFile(join(directory, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: revision, ...(includeIndex && { semantic: shards.pointer }),
       documents: [{ key: "help", route, identity: { scope: "guide", id: "help", dimensions: {} } }], redirects: [{ from: "/entry/", to: route }] }))
     return (await sealArtifacts(directory, revision)).revision
   }
@@ -116,8 +121,57 @@ test("publication diff ties byte and route changes to semantic consumer changes 
   assert.ok(diff.artifacts.modified.includes("manifest.json"))
   assert.deepEqual(diff.routes.pages, [{ key: "help", before: "/old/", after: "/new/" }])
   assert.deepEqual(diff.routes.redirects, [{ key: "/entry/", before: "/old/", after: "/new/" }])
-  assert.deepEqual(diff.semantic.dependants, [{ document: "document:help", causes: ["api:value"] }])
+  assert.deepEqual(diff.semantic.dependants, [{ document: "document:help", causes: ["api:value", "references:document:help->api:value"] }])
   await assert.rejects(diffPublications(root, { against: "old", currentPin: baselinePin }), { code: "DOCS_ARTIFACT_INTEGRITY" })
+  await build(join(root, "routes-only"), "routes-only", "/without-index/", false)
+
+  const cli = resolve("packages/cli/dist/cli.js")
+  const cliPage = (input: Record<string, unknown>) => JSON.parse(execFileSync(process.execPath,
+    [cli, "diff-page", JSON.stringify(input), "--root", root], { encoding: "utf8" }))
+  const request = { against: "old", section: "artifacts", limit: 1 }
+  const first = cliPage(request)
+  const expectedArtifacts = (["added", "modified", "removed"] as const)
+    .flatMap(change => diff.artifacts[change].map(path => ({ path, change })))
+  assert.equal(first.total, expectedArtifacts.length)
+  assert.deepEqual([first.baseline.inventoryRevision, first.current.inventoryRevision], [baselinePin, currentPin])
+  assert.deepEqual(cliPage({ against: "routes-only", section: "pages" }).items, [{ key: "help", before: "/without-index/", after: "/new/" }])
+  const client = new Client({ name: "publication-audit", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.listTools()
+    const page = (input: Record<string, unknown>) => client.callTool({ name: "docs_diff_page", arguments: { ...request, ...input } })
+    const next = await page({ cursor: first.nextCursor, limit: 100 })
+    assert.equal(next.isError, false)
+    const rest = next.structuredContent as { items: unknown[]; nextCursor?: string }
+    assert.deepEqual([...first.items, ...rest.items], expectedArtifacts)
+    assert.equal(rest.nextCursor, undefined)
+    const dependants = await page({ section: "dependants", baselinePin, currentPin })
+    assert.equal(dependants.isError, false)
+    assert.deepEqual(dependants.structuredContent, { baseline: diff.baseline, current: diff.current, section: "dependants",
+      items: diff.semantic.dependants, total: 1, navigation: true })
+    for (const [section, items] of Object.entries({
+      pages: diff.routes.pages, redirects: diff.routes.redirects, documents: diff.semantic.documents,
+      entities: Object.entries(diff.semantic.entities).flatMap(([type, rows]) => rows.map(row => ({ type, ...row }))),
+      relations: diff.semantic.relations, evidence: diff.semantic.evidence, externalReferences: diff.semantic.externalReferences ?? [],
+    })) {
+      const response = await page({ section, limit: 100 })
+      assert.equal(response.isError, false, section)
+      assert.deepEqual((response.structuredContent as { items: unknown[] }).items, items, section)
+    }
+    for (const input of [{ section: "pages" }, { against: "routes-only" }]) {
+      const stale = await page({ cursor: first.nextCursor, ...input })
+      assert.equal(stale.isError, true)
+      assert.match(JSON.stringify(stale.content), /DOCS_DIFF_CURSOR/)
+    }
+    const tooLarge = await page({ limit: 101 })
+    assert.equal(tooLarge.isError, true)
+    assert.match(JSON.stringify(tooLarge.content), /DOCS_OPERATION_INPUT/)
+    await rm(join(root, "dist/site"), { recursive: true })
+    await build(join(root, "dist/site"), "three", "/next/")
+    const stale = await page({ cursor: first.nextCursor })
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_DIFF_CURSOR/)
+  } finally { await client.close() }
 })
 
 test("a portal resolves colliding external IDs only from the selected project, receipt and context", async t => {
