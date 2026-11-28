@@ -37,6 +37,19 @@ test("locale editions of a page list each other as hreflang alternates; other di
     "</urlset>", ""].join("\n"), "v2 has only English, so it has no alternates")
 })
 
+test("custom-host edition values with identical display labels keep separate locale links", () => {
+  const rows = [
+    doc("/reader/en/", { platform: "web · beta", locale: "en", version: "v2" }, "manual"),
+    doc("/reader/fr/", { version: "v2", locale: "fr", platform: "web · beta" }, "manual"),
+    doc("/preview/de/", { platform: "web", version: "beta · v2", locale: "de" }, "manual"),
+  ]
+  const xml = sitemap("https://example.com", rows)
+  const french = '<xhtml:link rel="alternate" hreflang="fr" href="https://example.com/reader/fr/"/>'
+  assert.equal(xml.split(french).length - 1, 2)
+  assert.ok(!xml.includes('hreflang="de"'))
+  assert.ok(xml.includes("<url><loc>https://example.com/preview/de/</loc></url>"))
+})
+
 test("llms.txt groups pages by scope with editions and descriptions, and keeps link text safe", async () => {
   const { llmsText } = await import("@docs-sdk-dev/core")
   const entry = (scope: string, id: string, title: string, dimensions: Record<string, string> = {}, description?: string) =>
