@@ -131,6 +131,8 @@ export interface Artifact {
   links?: { url: string; line?: number; image?: true }[]
   /** Headings inside the artifact, in order, with the anchor IDs they render with. Sections are anchored by their own ID. */
   headings?: { id: string; text: string; depth: number }[]
+  /** Additional fragment targets emitted in the web projection. */
+  anchors?: string[]
   example?: Fragment["example"]
   derivedFrom?: readonly string[]
 }

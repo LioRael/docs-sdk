@@ -334,11 +334,23 @@ test("authored accordions use the SDK keyboard navigation and single selection",
   await expect(first).toHaveAttribute("aria-expanded", "false")
 })
 
+test("accordion fragments open the linked answer on arrival and same-page navigation", async ({ page }) => {
+  await openSite(page, "#single-answer", "/guide/authoring/")
+  const first = page.getByRole("button", { name: "How do I keep only one answer open?" })
+  await expect(first).toHaveAttribute("aria-expanded", "true")
+  await page.getByRole("link", { name: "the Markdown answer" }).click()
+  await expect(page.getByRole("button", { name: "What will a Markdown reader see?" })).toHaveAttribute("aria-expanded", "true")
+  await expect(first).toHaveAttribute("aria-expanded", "false")
+  await page.goBack()
+  await expect(first).toHaveAttribute("aria-expanded", "true")
+})
+
 test("authored single accordions support keyboard disclosure without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
     const page = await context.newPage()
-    await openSite(page, "", "/guide/authoring/")
+    await openSite(page, "#markdown-answer", "/guide/authoring/")
+    await expect(page.getByText("The Markdown edition contains every question and answer in reading order.")).toBeVisible()
     const first = page.locator("summary", { hasText: "How do I keep only one answer open?" })
     const second = page.locator("summary", { hasText: "What will a Markdown reader see?" })
     await first.focus()

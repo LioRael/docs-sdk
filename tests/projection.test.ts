@@ -86,10 +86,18 @@ test("Cards project to a list of links and Accordions to labelled panels; expres
   assert.deepEqual(document.sections[0]!.artifacts[0]!.links?.map(link => link.url), ["/guide/install/", "/guide/theming/"])
   const accordions = await page("<Accordions type=\"single\">\n<Accordion title=\"Can I self-host?\">\nYes, it is **static**.\n</Accordion>\n<Accordion title=\"Is there a CLI?\" id=\"cli\">Yes.</Accordion>\n</Accordions>\n")
   assert.match(accordions.sections[0]!.artifacts[0]!.html, /<details name="user-content-docs-disclosure-0">\s*<summary><strong>Can I self-host\?<\/strong><\/summary>/)
+  assert.deepEqual(accordions.sections[0]!.artifacts[0]!.anchors, ["cli"])
+  const { brokenLinks, duplicateAnchors } = await import("@docs-sdk-dev/core")
+  const implicit = await page('<Accordions>\n<Accordion title="One" id="one">First.</Accordion>\n</Accordions>\n\n[Read](#one)')
+  assert.match(implicit.sections[0]!.artifacts[0]!.html, /data-docs-accordions="single"/)
+  assert.deepEqual(brokenLinks([implicit]), [])
+  const duplicate = await page('## One\n\n<Accordions type="multiple">\n<Accordion title="One" id="one">First.</Accordion>\n</Accordions>')
+  assert.match(duplicate.sections[0]!.artifacts[0]!.html, /data-docs-accordions="multiple"/)
+  assert.deepEqual(duplicateAnchors([duplicate]).map(item => item.anchor), ["one"])
   assert.equal(documentMarkdown(accordions), "# C\n\n* **Can I self-host?**\n\n  Yes, it is **static**.\n\n* **Is there a CLI?**\n\n  Yes.\n")
   assert.deepEqual(inspectMdx(cards).map(item => [item.name, item.supported]), [["Cards", true], ["Card", true], ["Card", true], ["Card", true]])
   for (const text of ["<Cards>\n<Card title=\"A\" icon={<Icon />} />\n</Cards>\n", "<Cards>\n<Card href=\"/a/\" />\n</Cards>\n",
-    "<Accordions>\n<Accordion>Untitled</Accordion>\n</Accordions>\n", "<Cards columns=\"2\">\n<Card title=\"A\" />\n</Cards>\n"]) {
+    "<Accordions type=\"other\">\n<Accordion title=\"A\">A.</Accordion>\n</Accordions>\n", "<Accordions>\n<Accordion>Untitled</Accordion>\n</Accordions>\n", "<Cards columns=\"2\">\n<Card title=\"A\" />\n</Cards>\n"]) {
     await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
     assert.equal(inspectMdx(text)[0]!.supported, false, text)
   }

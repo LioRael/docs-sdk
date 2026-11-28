@@ -69,6 +69,8 @@ When sharing a Core compiler cache with a custom link resolver, pass `linkRevisi
 
 ## Collapsible answers
 
+In the web edition, link directly to an answer using its ID, such as [the Markdown answer](./authoring.md#markdown-answer).
+
 * **How do I keep only one answer open?**
 
   Set the group type to `single`. Opening a second answer closes the first.

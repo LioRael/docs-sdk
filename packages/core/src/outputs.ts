@@ -105,16 +105,19 @@ export interface BrokenLink { url: string; document: string; section?: string; s
 /** Decode a URL part, or undefined when its percent-escapes are malformed (such a link cannot resolve to anything). */
 const decode = (text: string, whole: (text: string) => string) => { try { return whole(text) } catch { return undefined } }
 
-/** Every anchor a page has: its section IDs and the headings inside them. */
+const artifactAnchors = (artifact: Document["sections"][number]["artifacts"][number]) =>
+  [...(artifact.headings ?? []).map(heading => heading.id), ...(artifact.anchors ?? [])]
+
+/** Every anchor a page has: its sections, headings and authored component anchors. */
 export const pageAnchors = (document: Document) =>
-  [...document.sections.map(section => section.id), ...document.sections.flatMap(section => section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => heading.id)))]
+  [...document.sections.map(section => section.id), ...document.sections.flatMap(section => section.artifacts.flatMap(artifactAnchors))]
 
 /** Anchors that appear more than once on a page, such as a heading whose slug equals a section ID. Links to them are ambiguous. */
 export function duplicateAnchors(documents: readonly Document[]) {
   return documents.flatMap(document => {
     const seen = new Set(document.sections.map(section => section.id))
     const duplicates: { document: string; anchor: string; source: string }[] = []
-    for (const section of document.sections) for (const artifact of section.artifacts) for (const { id: anchor } of artifact.headings ?? []) {
+    for (const section of document.sections) for (const artifact of section.artifacts) for (const anchor of artifactAnchors(artifact)) {
       if (seen.has(anchor)) duplicates.push({ document: document.key, anchor, source: artifact.provenance[0]?.source ?? document.key })
       seen.add(anchor)
     }
