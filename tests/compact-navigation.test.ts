@@ -34,7 +34,7 @@ test("published sidebars preserve reachability with full, section and window nav
     const page = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
     assert.equal(links(page, "a"), 130, "the current group is listed in full")
     assert.equal(links(page, "b"), 1, "another group is one link")
-    assert.match(page, /<div class="nav-group" data-collapsed><p><a href="\/generated-b\/page-0\/">Generated b<\/a><\/p><\/div>/)
+    assert.match(page, /<div class="nav-group"(?=[^>]*\sdata-collapsed(?:[=\s>]))[^>]*><p><a href="\/generated-b\/page-0\/">Generated b<\/a><\/p><\/div>/)
     assert.match(page, /aria-current="page" href="\/generated-a\/page-5\/"/)
     const guide = await readFile(resolve(root, "dist/site/guide/getting-started/index.html"), "utf8")
     assert.deepEqual([links(guide, "a"), links(guide, "b")], [1, 1], "a page outside both groups links to each once")
@@ -66,7 +66,7 @@ test("published sidebars preserve reachability with full, section and window nav
     await publish(root, plain, await project(plain, unset).compile(), { site: unset.site, redirects: unset.redirects })
     const scoped = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
     assert.deepEqual([links(scoped, "a"), links(scoped, "b")], [130, 0])
-    assert.match(scoped, /<nav aria-label="Primary">[^]*?href="\/generated-b\/page-0\/"/)
+    assert.match(scoped, /<nav aria-label="Primary"[^>]*>[^]*?href="\/generated-b\/page-0\/"/)
 
     await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "all", titles:'))
     const allSnapshot = await capture(root)
@@ -99,10 +99,10 @@ test("nested scopes are folders, open only on the current page's path; header ta
 
     const html = await readFile(resolve(root, "dist/site/reference/api/pets/get-pet/index.html"), "utf8")
     const sidebar = /<div class="nav-desktop">[^]*?<details class="nav-mobile">/.exec(html)![0]
-    assert.match(sidebar, /<details class="nav-folder" open><summary>Api<\/summary><details class="nav-folder" open><summary>Pets<\/summary>/)
+    assert.match(sidebar, /<details class="nav-folder"(?=[^>]*\sopen(?:[=\s>]))[^>]*><summary>Api<\/summary><details class="nav-folder"(?=[^>]*\sopen(?:[=\s>]))[^>]*><summary>Pets<\/summary>/)
     assert.match(sidebar, /<a href="\/reference\/api\/pets\/list-pets\/">List pets<\/a><a aria-current="page" href="\/reference\/api\/pets\/get-pet\/">Get a pet<\/a>/)
-    assert.match(sidebar, /<details class="nav-folder"><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/, "off the path: closed")
-    const tabs = /<nav aria-label="Primary">([^]*?)<\/nav>/.exec(html)![1]!
+    assert.match(sidebar, /<details class="nav-folder"(?![^>]*\sopen(?:[=\s>]))[^>]*><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/, "off the path: closed")
+    const tabs = /<nav aria-label="Primary"[^>]*>([^]*?)<\/nav>/.exec(html)![1]!
     assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Guide", "Sample API", "CLI", "Sample components", "Sample releases"])
     assert.match(tabs, /<a aria-current="true" href="[^"]+">Sample API<\/a>/, "the project's title names the section")
   } finally {

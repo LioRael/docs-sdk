@@ -54,7 +54,7 @@ test("edition folders publish editions of one document at named URLs, in the pro
     const french = await readFile(resolve(root, "dist/site/tool/version/v2/locale/fr/install/index.html"), "utf8")
     assert.match(french, /<html lang="fr"(?: |>)/)
     assert.match(french, /<p class="scope">Outil<\/p>/, "a French page names its section in French")
-    assert.match(french, /<div class="nav-group"><p>Outil<\/p>/)
+    assert.match(french, /<div class="nav-group"[^>]*><p>Outil<\/p>/)
     assert.match(await readFile(resolve(root, "dist/site/tool/version/v2/locale/en/install/index.html"), "utf8"), /<p class="scope">Tool<\/p>/)
     assert.match(french, /href="\/tool\/version\/v2\/locale\/fr\/configure\/\?preview=1#options">configurez<\/a>/)
     const frenchMarkdown = await readFile(resolve(root, "dist/site/content/tool/version/v2/locale/fr/install/index.md"), "utf8")
