@@ -19,3 +19,8 @@ test("SQLite passes store contracts, arbitrates writers and serves a pinned feed
   assert.deepEqual(writers.map(result => result.stdout.trim()).sort(), ["committed", "conflict"])
   await run(process.execPath, [...args, file, "verify", original])
 })
+
+test("SQLite recovers from interrupted transactions in both journal modes", async () => {
+  const { stdout } = await run(process.execPath, ["--experimental-sqlite", "--import", "tsx", "tests/fixtures/sqlite-recovery.ts"])
+  assert.deepEqual(stdout.trim().split(/\s+/), ["delete", "wal"])
+})
