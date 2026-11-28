@@ -17,6 +17,9 @@ function filePath(directory, path) {
 }
 const host = { readBytes: path => readFile(filePath(site, path)), sha256 }
 const pin = sha256(await host.readBytes("artifacts.json"))
+const expectedPin = process.argv[4]
+if (expectedPin !== undefined && pin !== expectedPin)
+  throw new Error("Publication inventory SHA-256 differs from the expected pin.")
 const contentPaths = new Set(["manifest.json", "artifacts.json"])
 const routes = []
 const staticRoot = resolve(output, "static")
