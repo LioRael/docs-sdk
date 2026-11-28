@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
+import { reviewContentJsonEdit, upgradeContentJsonDocument } from "@docs-sdk-dev/core/content-json"
 import { reviewTagUpgrade } from "../examples/blog/src/archive.ts"
 import { blogSite } from "../examples/blog/src/site.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
@@ -141,7 +142,10 @@ test("Markdown and native articles share a published browser archive and RSS fee
       const seedlings = join(root, "posts/seedlings.json")
       const seedSource = await readFile(seedlings, "utf8")
       const reviewed = reviewTagUpgrade(seedSource, "posts/seedlings.json")
-      const titled = reviewed.source.replace('"attrs": {"tag":"Shade"}', '"attrs": {"tag":"Shade","title":"Browse shade notes"}')
+      const migrated = upgradeContentJsonDocument(reviewed.source, seedlings)
+      expect(migrated.sourceVersion).toBe(2)
+      const titled = reviewContentJsonEdit(migrated.source, { blockId: migrated.content.blocks[0]!.blockId!,
+        path: ["children", 1, "attrs"], expected: '{"tag":"Shade"}', replacement: '{"tag":"Shade","title":"Browse shade notes"}' }).candidate.source
       await writeFile(seedlings, titled)
       live = await blogSite(canonical, files)
       await page.goto(origin + "/notebook/posts/seedlings/")
