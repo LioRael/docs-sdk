@@ -119,6 +119,43 @@ test("parameters, responses and request bodies follow references, here or in ano
     && error.code === "DOCS_OPENAPI_REF" && error.location.line === 13)
 })
 
+test("OpenAPI 3.1 boolean schemas reach the reader and reference page, including external scalar files", async () => {
+  const source = "booleans/api.json"
+  files.set("booleans/Anything.yaml", "# No restrictions\ntrue\n")
+  files.set("booleans/Nothing.json", "false")
+  const spec = { openapi: "3.1.0", paths: { "/values": { post: { operationId: "values",
+    requestBody: { content: { "application/json": { schema: { type: "array", items: true } } } },
+    responses: { "200": { description: "Values", content: { "application/json": { schema: { $ref: "#/components/schemas/Envelope" } } } } },
+  } } }, components: { schemas: {
+    Envelope: { type: "object", properties: { arbitrary: true, forbidden: false, empty: { type: "array", items: false },
+      allowed: { $ref: "Anything.yaml" }, rejected: { $ref: "Nothing.json" } } },
+    Anything: { $ref: "Anything.yaml" }, Nothing: { $ref: "Nothing.json" },
+    Closed: { allOf: [{ type: "string" }, false] },
+  } } }
+  files.set(source, JSON.stringify(spec, null, 2))
+  const api = await extractOpenApi(read, source)
+  assert.equal(api.operations[0]!.requestBody?.schema, "any[]")
+  const { index, diagnostics } = buildSemanticIndex([], { digest, entities: openApiEntities(api, { scope: "policy" }) })
+  assert.deepEqual(diagnostics, [])
+  const reader = createSemanticReader(index)
+  const model = (id: string) => reader.entity(id)!.variants[0]!
+  assert.deepEqual(model("schema:policy/Anything").data, { name: "Anything", type: "any", required: [] })
+  assert.deepEqual(model("schema:policy/Closed").data, { name: "Closed", type: "never", required: [] })
+  assert.deepEqual(model("schema:policy/Nothing").data, { name: "Nothing", type: "never", required: [] })
+  assert.ok(model("schema:policy/Anything").provenance.some(item => item.source === "booleans/Anything.yaml" && item.range?.start === 2))
+  for (const [name, type] of [["arbitrary", "any"], ["forbidden", "never"], ["empty", "never[]"]])
+    assert.deepEqual(model("field:policy/Envelope#" + name).data, { name, type, required: false, description: "" })
+  const collection = apiReference({ id: "values", scope: "policy", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  const markdown = documentMarkdown(docs[0]!)
+  assert.match(markdown, /any\[\]/)
+  assert.match(markdown, /forbidden[^\n]*never/)
+
+  files.set(source, JSON.stringify({ ...spec, openapi: "3.0.3" }, null, 2))
+  await assert.rejects(extractOpenApi(read, source), (error: unknown) => error instanceof DocsError &&
+    error.code === "DOCS_OPENAPI_INVALID" && error.location.source === source && Number(error.location.line) > 1)
+})
+
 test("nullable array models retain their item types, nested fields and evidence in reference pages", async () => {
   const source = "nullable/api.json"
   const nullableArray = (items: unknown) => ({ type: ["array", "null"], items })
