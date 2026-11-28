@@ -480,6 +480,7 @@ Input:
 - `section` (string)
 - `cursor` (string)
 - `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
+- `expectedInventoryRevision` (string): Verify the manifest and selected Markdown against this retained artifact inventory SHA-256.
 - `maxBytes` (integer): Maximum UTF-8 bytes of Markdown per response. Default 8192.
 
 ### semantic.entities (MCP `semantic_entities`)

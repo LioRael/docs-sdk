@@ -88,6 +88,25 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.equal(JSON.parse((whole.content as { text: string }[])[0]!.text).buildRevision, expectedBuildRevision)
     const inventory = await readFile(resolve(root, "dist/site/artifacts.json"))
     const expectedInventoryRevision = createHash("sha256").update(inventory).digest("hex")
+    const verifiedChunk = { identity, section: "body", expectedInventoryRevision, maxBytes: 4 }
+    const verifiedFirst = JSON.parse(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "read-chunk",
+      JSON.stringify(verifiedChunk), "--root", root], { encoding: "utf8" }))
+    assert.equal(verifiedFirst.inventoryRevision, expectedInventoryRevision)
+    assert.ok(verifiedFirst.nextCursor)
+    let verifiedMarkdown = verifiedFirst.markdown
+    for (let next = verifiedFirst.nextCursor; next;) {
+      const verified = await chunk({ ...verifiedChunk, cursor: next })
+      assert.equal(verified.isError, false)
+      const page = verified.structuredContent as { inventoryRevision: string; markdown: string; nextCursor?: string }
+      assert.equal(page.inventoryRevision, expectedInventoryRevision)
+      assert.ok(Buffer.byteLength(page.markdown) <= verifiedChunk.maxBytes)
+      verifiedMarkdown += page.markdown
+      next = page.nextCursor
+    }
+    assert.equal(verifiedMarkdown, section.markdown)
+    const missingPin = await chunk({ section: "body", cursor: verifiedFirst.nextCursor })
+    assert.equal(missingPin.isError, true)
+    assert.match(JSON.stringify(missingPin.content), /DOCS_READ_CURSOR/)
     const pinnedRead = () => read("docs_read", { expectedInventoryRevision, section: "body" })
     const pinned = await pinnedRead()
     assert.equal(pinned.isError, false)
@@ -109,6 +128,10 @@ test("official MCP client discovers and validates tools, searches a site and rea
     const changedSection = await pinnedRead()
     assert.equal(changedSection.isError, true)
     assert.match(JSON.stringify(changedSection.content), /DOCS_ARTIFACT_INTEGRITY/)
+    // The mutated first byte is outside the next page's range.
+    const changedChunk = await chunk({ ...verifiedChunk, cursor: verifiedFirst.nextCursor })
+    assert.equal(changedChunk.isError, true)
+    assert.match(JSON.stringify(changedChunk.content), /DOCS_ARTIFACT_INTEGRITY/)
     await writeFile(sectionFile, markdownBytes)
     await writeFile(manifestFile, manifestText + "\n")
     const changedManifest = await pinnedRead()
@@ -153,6 +176,9 @@ test("official MCP client discovers and validates tools, searches a site and rea
     await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nUpdated.")
     await buildSite(root)
     assert.match(JSON.stringify((await chunk({ cursor: first.nextCursor })).content), /DOCS_READ_CURSOR/)
+    const replacedChunk = await chunk({ ...verifiedChunk, cursor: verifiedFirst.nextCursor })
+    assert.equal(replacedChunk.isError, true)
+    assert.match(JSON.stringify(replacedChunk.content), /DOCS_ARTIFACT_INTEGRITY/)
     const replaced = await client.callTool({ name: "docs_read", arguments: { identity, expectedInventoryRevision } })
     assert.equal(replaced.isError, true)
     assert.match(JSON.stringify(replaced.content), /DOCS_ARTIFACT_INTEGRITY[\s\S]*artifacts\.json/)

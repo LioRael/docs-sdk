@@ -120,6 +120,8 @@ For a large published document, run `docs read-chunk '{"identity":{"scope":"guid
 
 For an exact publication receipt, retain `inventoryRevision` from `docs verify` with the release. Pass that SHA-256 as `expectedInventoryRevision` to `docs op docs.read` or the MCP tool `docs_read`. The reader verifies the active publication's inventory, manifest and selected Markdown bytes. A successful read returns `inventoryRevision` alongside `buildRevision`. If the publication switches or its bytes differ, the read fails with `DOCS_ARTIFACT_INTEGRITY`.
 
+Use the same pin with `docs read-chunk` or `docs_read_chunk`. Repeat it with each cursor. Each pinned request streams the selected Markdown file to verify its digest and keeps only the requested range in memory.
+
 The same `expectedInventoryRevision` pins `semantic.entities`, `semantic.entity`, `semantic.relations` and `semantic.trace`. The query verifies each shard it reads and returns the inventory digest alongside the semantic index revision. Repeat the pin when continuing an entity or relation listing with `nextCursor`.
 
 Pass the same pin to `docs.search` or `docs.eval` to verify the published search index. Both return the inventory digest alongside the search index revision. Repeat the pin with a search cursor. For a repeatable retrieval evaluation, also pass `expectedDatasetRevision` to verify the dataset bytes.
