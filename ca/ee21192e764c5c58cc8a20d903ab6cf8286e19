@@ -1,0 +1,31 @@
+.changeset/native-document-upgrade.md
+  s_34df4e8eda88a6::t_ca3c2e3d10a4d7 1-5
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2b7c780c1392f1 133-134
+examples/blog/README.md
+  s_34df4e8eda88a6::t_d1a845b7a1e709 22-25
+packages/core/src/content-json.ts
+  s_34df4e8eda88a6::t_eebcac3b23945c 2,30-36,55-59,67-83,180-183
+tests/block-edit.test.ts
+  s_34df4e8eda88a6::t_735e136705a63f 47-48
+tests/blog-site.spec.ts
+  s_34df4e8eda88a6::t_f9a8bd3e06b445 6,145-148
+tests/content-json.test.ts
+  s_34df4e8eda88a6::t_2924a559a71845 111-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "caee21192e764c5c58cc8a20d903ab6cf8286e19",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
