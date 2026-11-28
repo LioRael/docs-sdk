@@ -5,7 +5,7 @@ import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperat
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
-import { applyBlock, previewBlock, replaceContentJson } from "./block-edit.js"
+import { applyBlock, inspectBlocks, previewBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
@@ -24,6 +24,10 @@ export interface Host { root: string }
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
 const blockPath: JsonSchema = { type: "array", items: { type: ["string", "integer"], minimum: 0 }, description: "Object keys and array indices relative to the block." }
+const blockAddress = { blockId: text, blockIndex: { type: "integer", minimum: 0, description: "Position in the inspected source. Requires expectedSourceRevision." },
+  expectedSourceRevision: text } satisfies Record<string, JsonSchema>
+const blockSelector = { oneOf: [{ required: ["blockId"] }, { required: ["blockIndex"] }],
+  dependentRequired: { blockIndex: ["expectedSourceRevision"] } }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
@@ -74,18 +78,30 @@ export const operations = [
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
   defineOperation({
+    id: "block.inspect", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Locate authored blocks and nested paths in local native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.",
+    input: { type: "object", required: ["file"], additionalProperties: false, properties: { file: text,
+      offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 100 }, expectedSourceRevision: text } },
+    output: { type: "object", required: ["file", "sourceRevision", "total", "blocks"], properties: {
+      file: text, sourceRevision: text, total: { type: "integer", minimum: 0 }, nextOffset: { type: "integer", minimum: 1 },
+      blocks: { type: "array", items: { type: "object", oneOf: blockSelector.oneOf, required: ["type", "path", "start", "end"],
+        properties: { blockId: text, blockIndex: blockAddress.blockIndex, type: text, path: blockPath,
+          start: { type: "integer", minimum: 0 }, end: { type: "integer", minimum: 1 } } } } } },
+    run: (input: Parameters<typeof inspectBlocks>[1], { root }: Host) => inspectBlocks(root, input),
+  }),
+  defineOperation({
     id: "block.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
-    summary: "Preview exact source bytes for a stable block in locally owned native JSON.",
-    input: { type: "object", required: ["file", "blockId", "replacement"], additionalProperties: false,
-      properties: { file: text, blockId: text, path: blockPath, replacement: text } },
-    output: { type: "object", required: ["file", "blockId", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"] },
+    summary: "Preview exact source bytes for a block by ID or revision-pinned position in locally owned native JSON.",
+    input: { type: "object", ...blockSelector, required: ["file", "replacement"], additionalProperties: false,
+      properties: { file: text, ...blockAddress, path: blockPath, replacement: text } },
+    output: { type: "object", required: ["file", "before", "replacement", "snapshot", "sourceRevision", "candidateRevision"] },
     run: (input: Parameters<typeof previewBlock>[1], { root }: Host) => previewBlock(root, input),
   }),
   defineOperation({
     id: "block.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
     summary: "Apply a reviewed native JSON block replacement under the project source lock.",
-    input: { type: "object", required: ["file", "blockId", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
-      properties: { file: text, blockId: text, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
+    input: { type: "object", ...blockSelector, required: ["file", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
+      properties: { file: text, ...blockAddress, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
     output: { type: "object", required: ["status", "sourceApplied"] },
     run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
   }),

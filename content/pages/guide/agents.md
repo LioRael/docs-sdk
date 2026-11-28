@@ -97,3 +97,9 @@ Read the exact `before` slice and the candidate revision. Send the same input to
 ## Read relations in pages
 
 Use `docs relations document:guide/overview '{"type":"contains","limit":10}'` to read the first ten outgoing containment edges. For reverse lookups pass `"direction":"in"`. The CLI command and the read-only MCP tool `semantic_relations` return the matching total and a `nextCursor` when another page exists. Repeat the query with that value as `cursor`. A changed index revision, entity, edition context, direction or relation type invalidates the cursor. Restart at the first page if you receive `DOCS_RELATION_CURSOR`.
+
+### Locate a nested native block
+
+Run `docs block inspect '{"file":"content/article.json"}'` to list authored blocks in source order. The listing follows quotations, list items, slot fallbacks and include overrides in this file. Each entry includes the top-level selector, its nested `path`, and the UTF-16 offsets `start` and `end`. Custom attributes remain user data. For longer listings, pass `nextOffset` as `offset` and the returned `sourceRevision` as `expectedSourceRevision`.
+
+Copy an entry's `blockId` or `blockIndex` and its `path` into `docs block preview`. You can append field names and array indices to edit a value within that block. For example, the first paragraph in an unaddressed quotation can be edited with `blockIndex: 0` and `path: ["blocks", 0, "children", 0, "value"]`. A positional edit requires the inspected `expectedSourceRevision` so a reordered quotation cannot redirect the edit. Apply the returned candidate using the same selector, path and replacement, the original source pin and the reviewed snapshot and candidate revision.
