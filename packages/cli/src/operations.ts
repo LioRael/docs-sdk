@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
-import { defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
-  type Manifest, type ProjectionCache, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
+import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
+  type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
@@ -250,6 +250,35 @@ export const operations = [
       if (!entity) return { id, status: "not-found" as const }
       return { id, status: "found" as const, type: entity.type, resolution: await reader.resolve(id, context),
         relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }
+    },
+  }),
+  defineOperation({
+    id: "semantic.relations", version: 1, projectCode: "none", summary: "Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.",
+    effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
+      direction: { enum: ["out", "in"] }, type: { enum: relationTypes },
+      limit: { type: "integer", minimum: 1, maximum: 100, description: "Relations per page. Default 25." }, cursor: text } },
+    output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
+      revision: text, id: text, status: { enum: ["found", "not-found"] }, relations: { type: "array" },
+      total: { type: "integer", minimum: 0 }, nextCursor: text } },
+    async run({ id, context = {}, direction = "out", type, limit = 25, cursor }: {
+      id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string
+    }, { root }: Host) {
+      const reader = await semantic(root)
+      const scope = digest(canonicalJson([reader.revision, id, context, direction, type ?? null]))
+      let offset = 0
+      if (cursor !== undefined) {
+        const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
+        if (!match || match[1] !== scope)
+          throw new DocsError("DOCS_RELATION_CURSOR", "Invalid or stale relation cursor. Restart the query.", { field: "input.cursor" })
+        offset = Number(match[2])
+      }
+      const entity = await reader.entity(id)
+      const relations = await reader.relations(id, { direction, type, context })
+      if (offset && offset >= relations.length)
+        throw new DocsError("DOCS_RELATION_CURSOR", "Relation cursor is outside the result set.", { field: "input.cursor" })
+      const end = offset + limit
+      return { revision: reader.revision, id, status: entity ? "found" : "not-found", total: relations.length,
+        relations: relations.slice(offset, end), ...(end < relations.length && { nextCursor: scope + ":" + end }) }
     },
   }),
   defineOperation({

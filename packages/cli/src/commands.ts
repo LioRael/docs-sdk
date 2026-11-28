@@ -29,6 +29,7 @@ export const commands: readonly Command[] = [
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
   { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
   { name: "entity", arguments: "<id> [context-json]", operation: "semantic.entity" },
+  { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>]", operation: "semantic.trace" },
   { name: "search", arguments: "<query> [context-json]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
@@ -91,6 +92,12 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),
       ...(args[2] ? { heading: args[2] } : {}) } }
     case "entity": return { operation: "semantic.entity", input: { id: args[0] ?? "", context: json(args[1], {}) } }
+    case "relations": {
+      const options = json(args[1], {})
+      if (!options || typeof options !== "object" || Array.isArray(options) || Object.hasOwn(options, "id"))
+        throw new Error("Expected a relation options object. Pass the entity ID as the first argument.")
+      return { operation: "semantic.relations", input: { ...options, id: args[0] ?? "" } }
+    }
     case "trace": {
       const flag = args.indexOf("--max-steps")
       return { operation: "semantic.trace", input: { id: args[0] ?? "", context: json(flag === 1 ? undefined : args[1], {}),

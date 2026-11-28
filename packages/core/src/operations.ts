@@ -14,6 +14,7 @@ export interface JsonSchema {
   items?: JsonSchema
   enum?: readonly unknown[]
   pattern?: string
+  maximum?: number
   minimum?: number
   minLength?: number
 }
@@ -57,6 +58,8 @@ export function validateSchema(schema: JsonSchema, value: unknown, path = "input
     issues.push({ path, message: `Expected one of ${schema.enum.map(item => JSON.stringify(item)).join(", ")}.` })
   if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum)
     issues.push({ path, message: `Expected at least ${schema.minimum}.` })
+  if (typeof value === "number" && schema.maximum !== undefined && value > schema.maximum)
+    issues.push({ path, message: `Expected at most ${schema.maximum}.` })
   if (typeof value === "string") {
     if (schema.minLength !== undefined && [...value].length < schema.minLength)
       issues.push({ path, message: `Expected at least ${schema.minLength} character${schema.minLength === 1 ? "" : "s"}.` })

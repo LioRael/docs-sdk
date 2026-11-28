@@ -293,6 +293,21 @@ Input:
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
 
+### semantic.relations (MCP `semantic_relations`)
+
+Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `id` (string, required): Entity ID, such as component:components/button.
+- `context` (object)
+- `direction` ("out" | "in")
+- `type` ("contains" | "references" | "implements" | "demonstrates" | "requires" | "supersedes" | "derivedFrom" | "localizedFrom" | "variantOf")
+- `limit` (integer): Relations per page. Default 25.
+- `cursor` (string)
+
 ### semantic.trace (MCP `semantic_trace`)
 
 Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).

@@ -2,8 +2,9 @@ import type { Document, Provenance } from "./model.js"
 
 /** Entity types with first-party meaning. Providers may contribute other lowercase types. */
 export type EntityType = "document" | "section" | "component" | "prop" | "api" | "example" | "symbol" | (string & {})
-export type RelationType = "contains" | "references" | "implements" | "demonstrates" | "requires"
-  | "supersedes" | "derivedFrom" | "localizedFrom" | "variantOf"
+export const relationTypes = ["contains", "references", "implements", "demonstrates", "requires",
+  "supersedes", "derivedFrom", "localizedFrom", "variantOf"] as const
+export type RelationType = typeof relationTypes[number]
 export type Context = Record<string, string>
 /** A reference to one independently verified publication, with an explicit target edition request. */
 export interface ExternalReference { project: string; inventoryRevision: string; entity: string; context?: Context }
