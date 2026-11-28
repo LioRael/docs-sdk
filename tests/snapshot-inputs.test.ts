@@ -77,6 +77,32 @@ test("a configuration helper cannot supply stale exports by restoring the file d
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
 })
 
+test("a CommonJS configuration import keeps its exports and native require APIs", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/commonjs-config-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "docs.config.ts"), 'import settings from "./content/settings.cjs"; export default { site: settings }')
+  await writeFile(join(root, "content/label.cjs"), 'module.exports = "Captured"')
+  const helper = join(root, "content/settings.cjs")
+  const original = `
+    if (!require.cache || !require.extensions || !require.resolve("./label.cjs")) throw new Error("Missing CommonJS APIs")
+    module.exports = { title: require("./label.cjs") }
+  `
+  await writeFile(helper, original)
+  const snapshot = await capture(root)
+  const changed = `
+    require("node:fs").writeFileSync(__filename, ${JSON.stringify(original)})
+    module.exports = { title: "Transient" }
+  `
+  await writeFile(helper, changed)
+  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/settings.cjs" } })
+  assert.equal(await readFile(helper, "utf8"), changed)
+  await writeFile(helper, original)
+  assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+})
+
 test("captured deployment inputs drive configuration, Provider reuse and published impact", async t => {
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const { impact } = await import("../packages/cli/src/impact.ts")
