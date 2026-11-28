@@ -158,3 +158,38 @@ test("review a nested Markdown procedure, commit only the selected bytes and pub
   assert.deepEqual(db.readPublished("procedure", release.revision)?.value,
     { format: "markdown", source: source.replace("gate status", "gate open") })
 })
+
+test("local MDX edits apply reviewed bytes once and reject a stale or different candidate", async t => {
+  const { mkdir, mkdtemp, readFile, rm, writeFile } = await import("node:fs/promises")
+  const { join } = await import("node:path")
+  const { tmpdir } = await import("node:os")
+  const { createMcpServer } = await import("../packages/cli/src/mcp.ts")
+  const { previewMdx } = await import("../packages/cli/src/mdx-preview.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-mdx-apply-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/project.ts"), 'throw new Error("Project code must stay unloaded")')
+  const file = "content/pages/guide/intro.mdx", path = join(root, file)
+  const original = "# Intro\r\n\r\n<Callout type='info'>\r\n\r\nStay safe.\r\n\r\n</Callout>\r\n"
+  await writeFile(path, original)
+  const { revision, elements } = await previewMdx(root, { file })
+  const edit = { type: "mdx.attribute" as const, offset: elements[0]!.offset, component: "Callout", name: "type", expected: "info", value: "warn" }
+  const input = { file, edit, expectedRevision: revision }
+  const review = await previewMdx(root, input)
+  const request = { ...input, candidateRevision: review.candidateRevision }
+  const call = async (allow: ("read" | "write")[], args = request) => {
+    const server = createMcpServer({ root, allow, allowProjectCode: false })
+    await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const response = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
+      params: { name: "content_mdx_apply", arguments: args } }) as { result: { isError: boolean; content: { text: string }[] } }
+    return JSON.parse(response.result.content[0]!.text)
+  }
+  assert.equal((await call(["read"])).status, "denied")
+  assert.equal((await call(["write"], { ...request, candidateRevision: revision })).diagnostics[0].code, "DOCS_WRITE_CONFLICT")
+  await writeFile(path, original + "\r\nConcurrent change.")
+  assert.equal((await call(["write"])).diagnostics[0].code, "DOCS_PLAN_STALE")
+  await writeFile(path, original)
+  assert.deepEqual(await call(["write"]), { status: "applied", sourceApplied: true })
+  assert.deepEqual(await call(["write"]), { status: "already_current", sourceApplied: false })
+  assert.equal(await readFile(path, "utf8"), original.replace("type='info'", "type='warn'"))
+})

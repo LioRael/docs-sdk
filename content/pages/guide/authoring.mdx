@@ -100,6 +100,8 @@ const result = await execute(root, {
 }, ["read"], false)
 ```
 
+To write a local page, pass the same file, edit and expected revision plus the preview’s `candidateRevision` to `docs mdx-apply '<request-json>'` or MCP’s `content_mdx_apply`. Apply checks the page revision and recomputes the reviewed output. A byte-identical retry returns `already_current`. An upstream-owned page must be edited in its source repository. Run `docs build` to publish the change.
+
 A content-store host can apply the same patch to an edit session and commit against its base revision. The edit preserves the surrounding source and existing quote style. Use a null value to remove a literal property.
 
 ## Read a built page

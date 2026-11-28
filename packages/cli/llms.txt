@@ -220,6 +220,27 @@ Input:
 - `edit.expected` (string | null, required)
 - `edit.value` (string | null, required)
 
+### content.mdx.apply (MCP `content_mdx_apply`)
+
+Apply a reviewed literal attribute edit to a locally owned MDX page under the source lock.
+
+Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
+
+Input:
+
+- `file` (string, required)
+- `edit` (object, required)
+- `edit.type` ("mdx.attribute", required)
+- `edit.offset` (integer, required)
+- `edit.component` (string, required)
+- `edit.name` (string, required)
+- `edit.expected` (string | null, required)
+- `edit.value` (string | null, required)
+- `expectedRevision` (string, required)
+- `candidateRevision` (string, required)
+
 ### docs.build (MCP `docs_build`)
 
 Compile the project and publish HTML, Markdown, manifest and indexes atomically.
