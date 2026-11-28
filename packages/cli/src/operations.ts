@@ -98,6 +98,40 @@ async function searchIndex(root: string) {
 
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 
+const planImpactRows: JsonSchema = { type: "array", items: {
+  type: "object", required: ["key", "identity", "route", "changed", "reason", "before", "after"],
+  properties: { key: text, identity: documentIdentity, route: text, changed: { type: "boolean" }, before: paths, after: paths,
+    reason: { enum: ["document-added", "document-removed", "section-order", "document-changed",
+      "whole-page-replacement", "entry-order-override", "same-output"] } },
+} }
+
+const templatePlanOutput: JsonSchema = {
+  type: "object", required: ["status"],
+  properties: {
+    status: { enum: ["ready", "no_changes", "invalid", "incomplete"] },
+    planId: sha256,
+    write: { type: "object", required: ["file", "beforeRevision", "afterRevision"], properties: {
+      file: text, beforeRevision: sha256, afterRevision: sha256 } },
+    preconditions: { type: "object", required: ["readSetDigest", "toolchainRevision"], properties: {
+      readSetDigest: sha256, toolchainRevision: sha256 } },
+    validation: { type: "object", required: ["mode", "requiredTargets", "errors"], properties: {
+      mode: { enum: ["full"] }, requiredTargets: { type: "array", items: { enum: ["web", "markdown", "manifest"] } }, errors: { enum: [0] } } },
+    impact: { type: "object", required: ["coverage", "considered", "changed", "unchanged", "unchangedByReason", "preview", "omittedFromPreview"],
+      properties: { coverage: { enum: ["complete"] }, considered: offset, changed: offset, unchanged: offset,
+        unchangedByReason: { type: "object", additionalProperties: offset }, preview: planImpactRows, omittedFromPreview: offset } },
+    diff: { type: "object", required: ["configuration"], properties: {
+      configuration: { type: "object", required: ["before", "after"], properties: {
+        before: { type: ["array", "null"], items: text }, after: paths } } } },
+    diagnostics: { type: "array", items: { type: "object", required: ["code", "severity", "message"], properties: {
+      code: text, severity: { enum: ["error"] }, message: { type: "string" } } } },
+  },
+  oneOf: [
+    { properties: { status: { enum: ["ready"] } }, required: ["planId", "write", "preconditions", "validation", "impact", "diff"] },
+    { properties: { status: { enum: ["no_changes"] } } },
+    { properties: { status: { enum: ["invalid", "incomplete"] } }, required: ["diagnostics"] },
+  ],
+}
+
 const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {
   schemaVersion: { enum: [1] }, k: { type: "integer" }, minimumRecall: { type: "number" },
   questions: { type: "array", items: { type: "object", required: ["id", "question", "expect"], additionalProperties: false, properties: {
@@ -291,14 +325,15 @@ export const operations = [
       properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, operation: {
         type: "object", required: ["type", "section", "before"], additionalProperties: false,
         properties: { type: { enum: ["section.move"] }, section: text, before: text } } } },
-    output: { type: "object", required: ["status"], properties: { status: { enum: ["ready", "no_changes", "invalid", "incomplete"] } } },
+    output: templatePlanOutput,
     run: (input: Parameters<typeof plan>[1], { root }: Host) => plan(root, input),
   }),
   defineOperation({
     id: "template.preview", version: 1, reads: ["host-state"], projectCode: "none", summary: "Read a page of the saved document impact for a reviewed plan, including shared bindings.",
     effect: "read", changes: [], idempotent: true,
     input: planPageInput,
-    output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"] },
+    output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"], properties: {
+      planId: sha256, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 }, rows: planImpactRows } },
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => preview(root, planId, offset, limit),
   }),
   defineOperation({
@@ -315,7 +350,8 @@ export const operations = [
     effect: "write", changes: ["sources"], idempotent: true,
     input: { type: "object", required: ["planId"], additionalProperties: false,
       properties: { planId: { type: "string", pattern: "^[a-f0-9]{64}$" } } },
-    output: { type: "object", required: ["status", "sourceApplied", "artifactsPublished"] },
+    output: { ...sourceWriteResult, required: ["status", "sourceApplied", "artifactsPublished"],
+      properties: { ...sourceWriteResult.properties, artifactsPublished: { enum: [false] } } },
     run: ({ planId }: { planId: string }, { root }: Host) => apply(root, planId),
   }),
   defineOperation({
