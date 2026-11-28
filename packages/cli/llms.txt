@@ -374,6 +374,7 @@ Input:
 - `identity.scope` (string, required): Path before the last slash, such as components.
 - `identity.id` (string, required): Last path segment, such as disclosure.
 - `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 - `section` (string): Section ID, the part after # in section:<scope>/<id>#<section>, such as props.
 - `heading` (string): A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section.
 
@@ -393,6 +394,7 @@ Input:
 - `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
 - `section` (string)
 - `cursor` (string)
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 - `maxBytes` (integer): Maximum UTF-8 bytes of Markdown per response. Default 8192.
 
 ### semantic.entities (MCP `semantic_entities`)
