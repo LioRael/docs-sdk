@@ -115,10 +115,11 @@ type ProjectDefinition = {
     image?: string;
     /**
      * `sidebar: "section"` lists only the current section in the sidebar, with other sections and folders off the
-     * current path as one link each, as large sites need; `"all"` (the default) lists every section. `titles` names
+     * current path as one link each. `"window"` also limits the siblings shown in a large folder.
+     * `"all"` (the default) lists every section. `titles` names
      * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
      */
-    navigation?: { sidebar?: "all" | "section"; titles?: Record<string, LocalizedText> } };
+    navigation?: { sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText> } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
   /**
