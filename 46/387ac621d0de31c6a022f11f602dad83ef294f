@@ -1,0 +1,34 @@
+tests/snapshot-inputs.test.ts
+  s_34df4e8eda88a6::t_b13058cf43e0d4 6,108-109,112-114,117-125
+  s_34df4e8eda88a6::t_02ae7f0a44bf03 5
+  s_34df4e8eda88a6::t_791853a4fe0434 106-107,110-111,115-116
+.changeset/guard-commonjs-snapshot-cache.md
+  s_34df4e8eda88a6::t_1e2ee34a601136 1-5
+packages/cli/src/project-commonjs.ts
+  s_34df4e8eda88a6::t_b4b056e17ae298 49-50,56
+  s_34df4e8eda88a6::t_6ed35fd5fbb0e1 9,32,37-40
+  s_34df4e8eda88a6::t_b13058cf43e0d4 3-4,8,11,13,19-23,25-31,33,35-36,45-47,54
+  s_34df4e8eda88a6::t_f015fabbaba011 1-2,5-7,10,12,14-18,42-44,48,51-53,55,57-60
+  s_34df4e8eda88a6::t_d75c1ba051095d 24,34,41
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_b13058cf43e0d4 159
+  s_34df4e8eda88a6::t_f015fabbaba011 11,116,168,178-181,246
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_1e2ee34a601136 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46387ac621d0de31c6a022f11f602dad83ef294f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
