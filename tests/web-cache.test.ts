@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish, withWeb } from "../packages/cli/src/web.ts"
@@ -59,10 +59,12 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       import cover from "./cover.png"
       ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-cover={cover} data-revision="CAPTURED_EXAMPLE">')}`)
     const captured = await capture(fixture)
-    await writeFile(sign, '{"label":"LATER_JSON"}')
-    await writeFile(icon, Buffer.alloc(5000, 0xb2))
+    await rm(sign)
+    await rename(icon, icon + '.moved')
     const pages = await project(captured, await loadProject(fixture, captured)).compile()
     await writeFile(card, original.replace("<strong>", '<strong data-revision="LATER_EXAMPLE">'))
+    const exampleEntry = join(fixture, "site/examples/callout.tsx")
+    await rename(exampleEntry, exampleEntry + ".moved")
     await withWeb(fixture, captured, pages, async web => {
       const assets = join(web.output, "assets")
       const scripts = (await readdir(assets)).filter(name => name.endsWith(".js"))
@@ -76,6 +78,7 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       assert.ok(chunks.includes(asset.split("/").pop()))
       assert.deepEqual(await readFile(join(web.output, asset)), oldCover)
     })
+    await rename(exampleEntry + ".moved", exampleEntry)
     await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
     const edited = await build()
     assert.equal(edited.cache, "miss", "card.tsx is only imported by an example, and still invalidates")
@@ -164,12 +167,12 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(join(root, "site/pixel.png"), Buffer.from([0x80, 0xff]))
   const note = join(root, "site/note.txt")
   await writeFile(note, 'First "quoted" line\nSecond line')
-  await writeFile(theme, `import note from "./note.txt?raw"
+  await writeFile(theme, `import note from "/site/note.txt?raw"
     import poster from "./poster.png"
     import inlinePoster from "./poster.png?inline"
     import emittedPixel from "./pixel.png?no-inline"
     import pixel from "./pixel.png?url"
-    import { label } from "./label"
+    import { label } from "./label.ts"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
       Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`)
   const { buildSite } = await import("../packages/cli/src/operations.ts")
@@ -197,6 +200,21 @@ test("a project-owned Solid theme composes default regions and updates on an imp
     })
     return status
   }
+  const outputs = async () => {
+    let result
+    await withWeb(root, snapshot, docs, async web => {
+      assert.equal(web.cache, "miss")
+      result = { identity: web.identity, html: web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" }),
+        files: await tree(web.output) }
+    })
+    return result
+  }
+  const baseline = await outputs()
+  await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
+  await rename(join(root, "site"), join(root, "moved-site"))
+  assert.deepEqual(await outputs(), baseline, "a cold replay produces the same renderer and public files after the whole theme directory moves")
+  await rename(join(root, "moved-site"), join(root, "site"))
+  await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
   await writeFile(poster, latestPoster)
   await writeFile(note, 'Updated note')
   await writeFile(label, 'export const label = "Later disk edit"')
