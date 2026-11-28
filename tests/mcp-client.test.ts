@@ -29,7 +29,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.ok(!found.isError)
     assert.match(JSON.stringify(found.structuredContent), /section:guide\/orchard#body/)
     const { resources } = await client.listResources()
-    assert.equal(resources.length, 1)
+    assert.equal(resources.filter(item => item.mimeType === "text/markdown").length, 1)
     const [content] = (await client.readResource({ uri: resources[0]!.uri })).contents
     assert.ok(content && "text" in content)
     assert.match(content.text, /Prune dormant pear trees/)
@@ -158,5 +158,51 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     const stale = await page({ cursor: first.nextCursor })
     assert.equal(stale.isError, true)
     assert.match(JSON.stringify(stale.content), /DOCS_RELATION_CURSOR/)
+  } finally { await client.close() }
+})
+
+test("a resources-only MCP consumer can attach verified facts in a publication with no pages", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/model-resources-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content"))
+  await writeFile(resolve(root, "content/catalog.json"), JSON.stringify(Array.from({ length: 101 }, (_, i) => "catalog/" + i)))
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/site/config"
+    export default defineConfig({ providers: [{ id: "catalog", revision: "1", async collect(read) {
+      const source = "content/catalog.json", { text, revision } = await read(source)
+      return { entities: JSON.parse(text).map((subject, i) => ({ id: "record:" + subject, type: "record",
+        context: { version: "v1" }, data: { ordinal: i }, provenance: [{ source, revision }],
+        relations: i ? [] : [{ type: "references", target: "record:catalog/1" }] })) }
+    } }] })`)
+  await buildSite(root)
+  const client = new Client({ name: "attachment-reader", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath,
+      args: [resolve("packages/cli/dist/cli.js"), "mcp", "--root", root, "--no-project-code"] }))
+    const first = await client.listResources()
+    assert.equal(first.resources.length, 100)
+    assert.ok(first.nextCursor)
+    const second = await client.listResources({ cursor: first.nextCursor })
+    assert.equal(second.nextCursor, undefined)
+    const resources = [...first.resources, ...second.resources]
+    assert.deepEqual(resources.map(item => item.name), Array.from({ length: 101 }, (_, i) => "catalog/" + i).sort())
+    const { uri, mimeType } = resources[0]!
+    assert.equal(mimeType, "application/json")
+    const [content] = (await client.readResource({ uri })).contents
+    assert.ok(content && "text" in content)
+    const graph = JSON.parse(content.text)
+    assert.equal(graph.subject, "catalog/0")
+    assert.equal(graph.entities[0].id, "record:catalog/0")
+    const variant = graph.entities[0].variants[0]
+    assert.deepEqual(variant.data, { ordinal: 0 })
+    assert.deepEqual(variant.context, { version: "v1" })
+    assert.equal(variant.provenance[0].source, "content/catalog.json")
+    assert.equal(graph.relations[0].target, "record:catalog/1")
+    await assert.rejects(client.readResource({ uri: "docs://semantic/missing" }), { code: -32002 })
+    const site = resolve(root, "dist/site")
+    const { semantic } = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))
+    assert.equal(graph.revision, semantic.revision)
+    await writeFile(resolve(site, semantic.shards["catalog/0"].path), "{}")
+    await assert.rejects(client.readResource({ uri }), { code: -32603 })
   } finally { await client.close() }
 })

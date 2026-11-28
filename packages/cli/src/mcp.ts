@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { canonicalJson, DocsError, documentEntityId, editionLabel, variantId, type Manifest, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
+import { createSemanticLoader } from "@docs-sdk-dev/core/reader"
 import { audit, execute, operations, published } from "./operations.js"
 import { digest } from "./project.js"
 
 /**
  * Model Context Protocol adapter over the operation registry. It speaks the tools and resources subsets of MCP
  * (initialize, ping, tools/list, tools/call, resources/list, resources/read) as newline-delimited JSON-RPC on stdio.
- * Resources are the published Markdown of each document edition, read-only, so clients can attach pages as context. Tools are generated from operation contracts, so
+ * Resources expose published Markdown editions and semantic subjects as read-only context. Tools are generated from operation contracts, so
  * MCP stays an adapter: every call goes through `execute`, with the same permission checks and audit log as the CLI.
  */
 
@@ -26,6 +27,7 @@ type Response = { jsonrpc: "2.0"; id: Id | null } & ({ result: unknown } | { err
 export const toolName = (operation: string) => operation.replaceAll(".", "_")
 
 const resourceUri = (document: Manifest["documents"][number]) => `docs://site/${document.markdown}`
+const subjectUri = (subject: string) => "docs://semantic/" + encodeURIComponent(subject)
 function resource(document: Manifest["documents"][number]) {
   const edition = editionLabel(document.identity.dimensions)
   return { uri: resourceUri(document), name: variantId(documentEntityId(document.identity), document.identity.dimensions),
@@ -92,12 +94,12 @@ export function createMcpServer(options: McpOptions) {
           serverInfo: { name: "docs-sdk", title: "Docs SDK", version },
           instructions: "Docs SDK operations for this project. " + (reads ? "Entity IDs: document:<scope>/<id>, section:<scope>/<id>#<section>, "
             + "component:<scope>/<id>, prop:<scope>/<id>#<name>, symbol:<file>#<export>, example:<file>. Contexts such as "
-            + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. Start with docs_search when you do not know an ID: "
+            + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. Use semantic_entities to discover provider facts by type or subject prefix. For a question, use docs_search: "
             + "it ranks sections for a question and returns their section and document IDs. semantic_trace returns the facts (data) and sources of everything "
             + "an entity is built from in one call; semantic_entity resolves one entity and lists its relations; docs_read returns "
             + "Markdown for document:<scope>/<id> as {scope, id}. "
             + (options.allowProjectCode === false ? "Project-code execution is disabled. " : "docs_impact explains what a change affects; contracts_check runs documentation contracts. ")
-            + "Each published page is also a resource (docs://site/content/...): attach it to read the whole page. "
+            + "Each published page is also a resource (docs://site/content/...): attach it to read the whole page. Attach a docs://semantic/ resource for one subject’s facts, sources and relations. "
             + "Results quote their sources; prefer them over guessing." : "")
             + (available.some(operation => operation.effect === "write") ? " Write tools change project files or published output; plan before apply." : ""),
         })
@@ -129,23 +131,39 @@ export function createMcpServer(options: McpOptions) {
         // Before the first build there is nothing published to offer; that is an empty list, not an error.
         const site = await resourcePublication(options.root)
         const documents = site ? site.manifest.documents : []
+        const pointer = site?.manifest.semantic
+        const subjects = pointer?.schemaVersion === 2 ? Object.keys(pointer.shards).sort() : []
+        const count = documents.length + subjects.length
         const version = site && digest(site.manifest.buildRevision)
         const size = 100
         let start = 0
         if (params.cursor !== undefined) {
           const match = typeof params.cursor === "string" && /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(params.cursor)
-          if (!match || match[1] !== version || Number(match[2]) >= documents.length)
+          if (!match || match[1] !== version || Number(match[2]) >= count)
             return fail(id, -32602, "Invalid or stale resource cursor. Restart the listing.")
           start = Number(match[2])
         }
         const end = start + size
-        return reply(id, { resources: documents.slice(start, end).map(resource),
-          ...(end < documents.length && { nextCursor: version + ":" + end }) })
+        const resources = [
+          ...documents.slice(start, end).map(resource),
+          ...subjects.slice(Math.max(0, start - documents.length), Math.max(0, end - documents.length)).map(subject => ({
+            uri: subjectUri(subject), name: subject, title: subject, mimeType: "application/json" })),
+        ]
+        return reply(id, { resources, ...(end < count && { nextCursor: version + ":" + end }) })
       }
       case "resources/read": {
         const uri = String(params.uri ?? "")
         const site = await resourcePublication(options.root)
         // Only URIs the list offers resolve, so no path from the client reaches the file system.
+        const pointer = site?.manifest.semantic
+        if (site && pointer?.schemaVersion === 2 && uri.startsWith("docs://semantic/")) {
+          const subject = Object.keys(pointer.shards).find(key => subjectUri(key) === uri)
+          if (subject !== undefined) {
+            const reader = createSemanticLoader(pointer, path => readFile(resolve(site.directory, path), "utf8"), { digest })
+            const graph = await reader.subject(subject)
+            return reply(id, { contents: [{ uri, mimeType: "application/json", text: JSON.stringify({ subject, revision: reader.revision, ...graph }) }] })
+          }
+        }
         const document = site?.manifest.documents.find(item => resourceUri(item) === uri)
         if (!site || !document) return fail(id, -32002, `Resource not found: ${uri}`, { uri })
         return reply(id, { contents: [{ uri, mimeType: "text/markdown", text: await readFile(resolve(site.directory, document.markdown), "utf8") }] })

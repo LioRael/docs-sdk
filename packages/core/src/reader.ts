@@ -355,11 +355,11 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
   if (pointer.schemaVersion !== 2 || options.digest && options.digest(canonicalJson(pointer.shards)) !== pointer.revision)
     throw new DocsError("DOCS_SHARD_INVALID", "Invalid semantic pointer schema or revision.")
   const store = createStore()
-  const loads = new Map<string, Promise<string[]>>()
+  const loads = new Map<string, Promise<Pick<SemanticIndex, "entities" | "relations">>>()
   const load = (id: string) => loadSubject(shardKey(id))
   function loadSubject(subject: string) {
     const shard = Object.hasOwn(pointer.shards, subject) ? pointer.shards[subject] : undefined
-    if (!shard) return Promise.resolve([] as string[])
+    if (!shard) return Promise.resolve(null)
     let pending = loads.get(subject)
     if (!pending) {
       pending = (async () => {
@@ -374,8 +374,10 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
         if (data.schemaVersion !== 1 || data.subject !== subject || !data.entities.every(entity => shardKey(entity.id) === subject)
           || !data.relations.every(edge => shardKey(edge.source) === subject || shardKey(edge.target) === subject))
           throw new DocsError("DOCS_SHARD_INVALID", `Invalid semantic shard for ${subject}.`)
-        store.add(decodeSemanticShard(data))
-        return data.entities.map(entity => entity.id).sort()
+        const decoded = decodeSemanticShard(data)
+        decoded.entities.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+        store.add(decoded)
+        return decoded
       })().catch(error => { loads.delete(subject); throw error })
       loads.set(subject, pending)
     }
@@ -383,6 +385,8 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
   }
   return {
     revision: pointer.revision,
+    /** Read one exact published subject, including its entities, ordered variants and touching relations. */
+    subject: loadSubject,
     /** Subjects whose shards have been read, for cost reporting. */
     loaded: () => [...loads.keys()],
     /** Discover entities in subject then ID order. A prefix limits shard reads; after resumes after an entity ID. */
@@ -390,9 +394,9 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
       const start = after === undefined ? undefined : shardKey(after)
       for (const subject of Object.keys(pointer.shards).sort()) {
         if (!subject.startsWith(subjectPrefix) || (start !== undefined && subject < start)) continue
-        for (const id of await loadSubject(subject)) {
-          if (subject === start && after !== undefined && id <= after) continue
-          const entity = store.entities.get(id)!
+        const shard = await loadSubject(subject)
+        for (const entity of shard?.entities ?? []) {
+          if (subject === start && after !== undefined && entity.id <= after) continue
           if (type === undefined || entity.type === type) yield entity
         }
       }
