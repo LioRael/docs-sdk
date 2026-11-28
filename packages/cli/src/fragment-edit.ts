@@ -8,10 +8,14 @@ import { validateSemantics } from "./web.js"
 export interface FragmentEdit { id: string; file: string; context?: Context; markdown: string }
 
 async function review(root: string, { id, file, context, markdown }: FragmentEdit) {
+  if (Buffer.from(markdown).toString("utf8") !== markdown)
+    throw new DocsError("DOCS_EDIT_INVALID", "The replacement must round-trip through UTF-8.", { source: file })
   const snapshot = await capture(root)
   const source = snapshot.files.get(file)
   if (!id.startsWith("fragment:") || !source || source.git || !file.startsWith("content/") || !file.endsWith(".md"))
     throw new DocsError("DOCS_EDIT_INVALID", "Expected a locally owned Markdown fragment.", { source: file })
+  if (digest(source.text) !== source.revision)
+    throw new DocsError("DOCS_EDIT_INVALID", "Source content must be UTF-8.", { source: file })
   const path = await projectPath(root, file, ".md")
   async function inspect(text: string, candidate?: { file: string; text: string }) {
     const definition = await loadProject(root, snapshot, candidate)

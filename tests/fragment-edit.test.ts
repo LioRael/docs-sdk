@@ -13,8 +13,22 @@ test("review the shared Markdown authority and commit only the edition and bytes
   for (const name of ["src", "content"]) await cp("examples/content/" + name, resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   const file = "content/sources/auth/en.md"
-  const input = { id: "fragment:authentication", context: { locale: "en" }, file, markdown: "Use the **shared key**.\n" }
+  const input = { id: "fragment:authentication", context: { locale: "en" }, file, markdown: "Use the **shared key**. 金鑰 🔑\n" }
   const before = await readFile(resolve(root, file), "utf8")
+  const invalid = { ...input, markdown: "Use a key: \ud800" }
+  const replacement = { ...input, markdown: "Use a key: \ufffd" }
+  const checked = await previewFragment(root, replacement)
+  await assert.rejects(previewFragment(root, invalid), { code: "DOCS_EDIT_INVALID", message: /round-trip through UTF-8/ })
+  const rejected = await execute(root, { operation: "fragment.apply", input: {
+    ...invalid, expectedSnapshot: checked.snapshot, candidateRevision: checked.candidateRevision,
+  } }, ["write"])
+  assert.equal(rejected.diagnostics[0]?.code, "DOCS_EDIT_INVALID")
+  assert.equal(await readFile(resolve(root, file), "utf8"), before)
+  const corrupt = Buffer.concat([Buffer.from(before), Buffer.from([0xff])])
+  await writeFile(resolve(root, file), corrupt)
+  await assert.rejects(previewFragment(root, input), { code: "DOCS_EDIT_INVALID", message: /Source content must be UTF-8/ })
+  assert.deepEqual(await readFile(resolve(root, file)), corrupt)
+  await writeFile(resolve(root, file), before)
   const review = await previewFragment(root, input)
   assert.deepEqual(review.changedRoutes, ["/api/locale/en/sign-in/", "/guide/locale/en/help/"])
   assert.equal(await readFile(resolve(root, file), "utf8"), before)
