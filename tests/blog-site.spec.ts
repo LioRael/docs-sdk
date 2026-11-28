@@ -14,7 +14,9 @@ test("Markdown and native articles share a published browser archive and RSS fee
     const files = pathToFileURL(root + "/")
     const canonical = new URL("https://garden.example/notebook/")
     let live = await blogSite(canonical, files)
-    const server = createFetchServer(canonical.origin, request => live(request))
+    const tray = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><rect width="24" height="12" fill="green"/></svg>'
+    const server = createFetchServer(canonical.origin, async request => new URL(request.url).pathname === "/cms-media/tray.svg"
+      ? new Response(tray, { headers: { "content-type": "image/svg+xml" } }) : live(request))
     await new Promise<void>(done => server.listen(0, "127.0.0.1", done))
     try {
       const address = server.address()
@@ -97,6 +99,12 @@ test("Markdown and native articles share a published browser archive and RSS fee
       await writeFile(draft, unpublished)
       const cms = join(root, "posts/sowing-notes.portable.json")
       const exported = JSON.parse(await readFile(cms, "utf8"))
+      const mediaUrl = origin + "/cms-media/tray.svg?size=24&view=top"
+      const canonicalImage = new URL("../../cms-media/tray.svg", canonical.href + "posts/sowing-notes/").href
+      await page.route(canonicalImage, route => route.fulfill({ contentType: "image/svg+xml", body: tray }))
+      const inlineImage = { _type: "image", _key: "inline", src: mediaUrl, alt: "Tray [A]", title: 'Seed tray "A"' }
+      exported.body[0].children.push(inlineImage)
+      exported.body.push({ _type: "image", _key: "overview", asset: { url: "../../cms-media/tray.svg" }, alt: "Overhead tray" })
       exported.draft = false
       exported.published = "2026-11-02"
       await writeFile(cms, JSON.stringify(exported))
@@ -104,6 +112,10 @@ test("Markdown and native articles share a published browser archive and RSS fee
       await page.goto(origin + "/notebook/posts/sowing-notes/")
       await expect(page.locator("strong")).toHaveText("Keep the vents open")
       await expect(page.getByRole("link", { name: "seed ledger" })).toHaveAttribute("href", "https://garden.example/ledger")
+      const trayImage = page.getByRole("img", { name: "Tray [A]" })
+      await expect(trayImage).toHaveAttribute("title", 'Seed tray "A"')
+      await expect(trayImage).toHaveJSProperty("naturalWidth", 24)
+      await expect(page.getByRole("img", { name: "Overhead tray" })).toHaveAttribute("src", canonicalImage)
       expect((await titles())[0]).toBe("Sowing under glass")
       const related = page.getByRole("link", { name: "shade notes" })
       const relatedUrl = canonical.href + "posts/seedlings/"
@@ -114,9 +126,18 @@ test("Markdown and native articles share a published browser archive and RSS fee
         const doc = new DOMParser().parseFromString(xml, "application/xml")
         const item = [...doc.querySelectorAll("item")].find(item => item.querySelector("title")?.textContent === "Sowing under glass")
         const article = new DOMParser().parseFromString(item!.querySelector("description")!.textContent!, "text/html")
-        return [...article.links].find(link => link.textContent === "shade notes")?.getAttribute("href")
+        return { link: [...article.links].find(link => link.textContent === "shade notes")?.getAttribute("href"),
+          images: [...article.images].map(image => [image.getAttribute("src"), image.alt, image.title]) }
       }, await feed.text())
-      expect(feedTarget).toBe(relatedUrl)
+      expect(feedTarget).toEqual({ link: relatedUrl, images: [
+        [mediaUrl, "Tray [A]", 'Seed tray "A"'], [canonicalImage, "Overhead tray", ""],
+      ] })
+      const unresolved = structuredClone(exported)
+      unresolved.body[1].asset = { _type: "reference", _ref: "image-tray" }
+      await writeFile(cms, JSON.stringify(unresolved))
+      await expect(blogSite(canonical, files)).rejects.toMatchObject({ code: "BLOG_PORTABLE_TEXT",
+        location: { source: "posts/sowing-notes.portable.json", field: "body[1].asset.url" } })
+      await writeFile(cms, JSON.stringify(exported))
       const seedlings = join(root, "posts/seedlings.json")
       const seedSource = await readFile(seedlings, "utf8")
       const reviewed = reviewTagUpgrade(seedSource, "posts/seedlings.json")
@@ -139,7 +160,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
         expect((await withdrawn(new Request(new URL(path, canonical)))).status).toBe(404)
       await writeFile(seedlings, seedSource)
       const overlapping = structuredClone(exported)
-      overlapping.body[0].children.at(-1).marks.push("ledger")
+      overlapping.body[0].children[4].marks.push("ledger")
       await writeFile(cms, JSON.stringify(overlapping))
       await expect(blogSite(canonical, files)).rejects.toMatchObject({ code: "BLOG_PORTABLE_TEXT",
         location: { source: "posts/sowing-notes.portable.json", field: "body[0].children[4].marks" } })

@@ -12,12 +12,41 @@ export function readPortablePost(text: string, source: string, articleUrl: (id: 
   if (post?._type !== "post" || typeof post._id !== "string" || !/^[\w-][\w.-]*$/.test(post._id))
     return fail("Expected a CMS post with a document ID.", "_id")
   if (!Array.isArray(post.body)) return fail("Expected a Portable Text body.", "body")
+  const article = articleUrl(post._id)
+  const absoluteArticle = URL.canParse(article) ? new URL(article) : undefined
+  function image(value: Record<string, unknown>, field: string) {
+    const asset = value.asset
+    const srcField = value.src !== undefined || asset === undefined ? field + ".src" : field + ".asset.url"
+    const src = value.src ?? (asset && typeof asset === "object" && "url" in asset ? asset.url : undefined)
+    if (typeof src !== "string" || !src.trim()) return fail("Export a resolved image URL.", srcField)
+    if (typeof value.alt !== "string") return fail("Expected alternative text; use an empty string for a decorative image.", field + ".alt")
+    if (value.title !== undefined && typeof value.title !== "string") return fail("Expected a text image title.", field + ".title")
+    for (const key of ["crop", "hotspot", "caption"]) {
+      if (value[key] != null) return fail(`Export the image with its ${key} applied or projected separately.`, field + "." + key)
+    }
+    if (value.marks !== undefined && !(Array.isArray(value.marks) && value.marks.length === 0))
+      return fail("Image marks cannot be projected by this blog.", field + ".marks")
+    let target: URL
+    try { target = new URL(src, absoluteArticle ?? "https://notebook.invalid/") }
+    catch { return fail("Expected a valid image URL.", srcField) }
+    if (!["http:", "https:"].includes(target.protocol)) return fail("Expected an HTTP or HTTPS image URL.", srcField)
+    return { _type: "image", _key: value._key, src: absoluteArticle ? target.href : src, alt: value.alt, title: value.title }
+  }
+
   const references: { id: string; field: string }[] = []
   for (const [index, block] of post.body.entries()) {
     const field = `body[${index}]`
+    if (block?._type === "image") {
+      post.body[index] = image(block, field)
+      continue
+    }
     if (block?._type !== "block" || !Array.isArray(block.children)) return fail("Expected a text block.", field)
     const used = new Set<string>()
     for (const [n, span] of block.children.entries()) {
+      if (span?._type === "image") {
+        block.children[n] = image(span, `${field}.children[${n}]`)
+        continue
+      }
       if (span?._type !== "span" || typeof span.text !== "string" || span.marks !== undefined &&
         (!Array.isArray(span.marks) || !span.marks.every((mark: unknown) => typeof mark === "string")))
         return fail("Expected a text span with optional mark names.", `${field}.children[${n}]`)
