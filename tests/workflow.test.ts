@@ -226,7 +226,11 @@ test("a saved plan pages every collection sharing its editable config", async ()
       offset = page.nextOffset
     } while (offset !== null)
     assert.deepEqual(rows, Array.from(captured.files, ([path, file]) => ({ path, revision: file.revision })))
+    const reviewedPage = await agent.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: {
+      name: "template_preview", arguments: { planId: proposed.planId, offset: first.nextOffset } } }) as { result: any }
+    assert.equal(reviewedPage.result.isError, false)
     const last = await preview(root, proposed.planId, first.nextOffset!)
+    assert.deepEqual(reviewedPage.result.structuredContent, last)
     assert.equal(last.rows.length, 7)
     assert.equal(last.nextOffset, null)
     assert.equal(new Set([...first.rows, ...last.rows].map(row => row.key)).size, 32)

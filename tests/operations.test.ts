@@ -130,3 +130,14 @@ test("source write contracts distinguish a committed edit from an already curren
     }
   }
 })
+
+
+test("the template plan contract requires the result fields needed for its status", () => {
+  const { output } = operations.find(operation => operation.id === "template.plan")!
+  assert.deepEqual(validateSchema(output, { status: "no_changes" }), [])
+  for (const status of ["invalid", "incomplete"]) {
+    assert.ok(validateSchema(output, { status }).length)
+    assert.deepEqual(validateSchema(output, { status, diagnostics: [{ code: "DOCS_PLAN_STALE", severity: "error", message: "Stale." }] }), [])
+  }
+  assert.ok(validateSchema(output, { status: "ready" }).length, "a ready response must carry the plan and review evidence")
+})
