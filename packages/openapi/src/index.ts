@@ -194,7 +194,12 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const location = { source: file.source, line: rangeIn(file, pointer).start }
     const hash = ref.indexOf("#")
     const path = hash === -1 ? ref : ref.slice(0, hash)
-    const fragment = hash === -1 ? "" : ref.slice(hash + 1)
+    let fragment: string
+    try {
+      fragment = hash === -1 ? "" : decodeURIComponent(ref.slice(hash + 1))
+    } catch {
+      throw new DocsError("DOCS_OPENAPI_REF", "Invalid URI reference fragment.", location)
+    }
     let target = file
     if (path) {
       const resolved = referencedFile(file.source, path)
@@ -478,14 +483,10 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if ("$ref" in value) {
       if (typeof value.$ref !== "string" || !value.$ref)
         throw new DocsError("DOCS_OPENAPI_REF", "Expected a Path Item reference.", location)
-      const ref = follow(value.$ref, file, pointer + "/$ref")
-      let fragment: string
-      try { fragment = decodeURIComponent(ref.fragment) } catch {
-        throw new DocsError("DOCS_OPENAPI_REF", "Invalid Path Item reference fragment.", ref.location)
-      }
-      if ((fragment && !fragment.startsWith("/")) || !ref.target.lines.has(fragment))
-        throw new DocsError("DOCS_OPENAPI_REF", `Unknown Path Item ${value.$ref}.`, ref.location)
-      const inherited = pathItem(valueAt(ref.target, fragment), ref.target, fragment, seen)
+      const { target, fragment, location: referenceLocation } = follow(value.$ref, file, pointer + "/$ref")
+      if ((fragment && !fragment.startsWith("/")) || !target.lines.has(fragment))
+        throw new DocsError("DOCS_OPENAPI_REF", `Unknown Path Item ${value.$ref}.`, referenceLocation)
+      const inherited = pathItem(valueAt(target, fragment), target, fragment, seen)
       for (const [name, field] of inherited.fields) fields.set(name, field)
       mounts.push(...inherited.mounts)
     }

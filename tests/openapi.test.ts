@@ -820,7 +820,7 @@ test("dictionary shorthand respects booleans, nested values, nullable types and 
   await assert.rejects(extractOpenApi(read, source), { code: "DOCS_OPENAPI_INVALID", location: { source, line: 7 } })
 })
 
-test("a split Path Item publishes the mounted URL and operation evidence from the declaration file", async t => {
+test("a split Path Item publishes the mounted URL and resolves encoded component pointers", async t => {
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const parent = resolve(".docs-sdk")
   await mkdir(parent, { recursive: true })
@@ -830,21 +830,24 @@ test("a split Path Item publishes the mounted URL and operation evidence from th
   const spec = "content/api/api.yaml", endpoint = "content/api/split/stock.yaml"
   const entry = {
     openapi: "3.1.0", info: { title: "Inventory", version: "1" },
-    paths: { "/v1/stock/{sku}": { $ref: "#/components/pathItems/Stock", description: "Stock by SKU" } },
+    paths: { "/v1/stock/{sku}": { $ref: "#/components/pathItems/%53tock", description: "Stock by SKU" } },
     components: { pathItems: { Stock: { $ref: "./split/stock.yaml" } } },
   }
   const response = "content/api/split/responses/Available.yaml", parameter = "content/api/split/Sku.json"
   const content = [
-    "parameters:", "  - $ref: './Sku.json'",
+    "parameters:", "  - $ref: './Sku.json#/components/parameters/%53ku'",
     "get:", "  operationId: getStock", "  summary: Read stock",
     "  responses:", "    '200':", "      $ref: './responses/Available.yaml'", "",
   ].join("\n")
   await mkdir(resolve(root, "content/api/split/responses"))
   await writeFile(resolve(root, spec), stringify(entry))
   await writeFile(resolve(root, endpoint), content)
-  await writeFile(resolve(root, parameter), JSON.stringify({ name: "sku", in: "path", required: true, schema: { type: "string" } }))
-  await writeFile(resolve(root, response), "description: Available stock\ncontent:\n  application/json:\n    schema: { $ref: '../Count.yaml' }\n")
-  await writeFile(resolve(root, "content/api/split/Count.yaml"), "type: integer\n")
+  await writeFile(resolve(root, parameter), JSON.stringify({ components: { parameters: { Sku: {
+    name: "sku", in: "path", required: true, schema: { type: "string" },
+  } } } }))
+  const model = "content/api/split/Count.yaml"
+  await writeFile(resolve(root, response), "description: Available stock\ncontent:\n  application/json:\n    schema: { $ref: '../Count.yaml#/components/schemas/%43ount' }\n")
+  await writeFile(resolve(root, model), "components:\n  schemas:\n    Count:\n      type: integer\n")
   await writeFile(resolve(root, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/site/config"
     import { apiReference } from "@docs-sdk-dev/openapi"
     export default defineConfig({ collections: read => [apiReference({ id: "inventory", scope: "inventory", spec: "${spec}" }, read)] })`)
@@ -864,12 +867,19 @@ test("a split Path Item publishes the mounted URL and operation evidence from th
   assert.deepEqual(operation.value.provenance.map(item => [item.source, item.range!.start]),
     [[endpoint, 3], [spec, 6], [spec, 11], [endpoint, 1], [parameter, 1], [response, 1]])
   assert.ok((await reader.relations("api:inventory/getStock")).some(edge => edge.target === "schema:inventory/Count"))
+  const count = await reader.resolve("schema:inventory/Count")
+  assert.equal(count.status, "exact")
+  if (count.status !== "exact") throw new Error("Missing Count schema")
+  assert.deepEqual(count.value.provenance.map(item => [item.source, item.range!.start]), [[model, 3]])
 
   const readLocal = async (path: string) => {
     const text = await readFile(resolve(root, path), "utf8")
     return { text, revision: digest(text) }
   }
   const mount = entry.paths["/v1/stock/{sku}"]
+  mount.$ref = "#/components/pathItems/%ZZ"
+  await writeFile(resolve(root, spec), stringify(entry))
+  await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Invalid .*reference fragment/, location: { source: spec, line: 7 } })
   mount.$ref = "#/components/pathItems/Missing"
   await writeFile(resolve(root, spec), stringify(entry))
   await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Unknown Path Item/ })
