@@ -355,11 +355,11 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
   if (pointer.schemaVersion !== 2 || options.digest && options.digest(canonicalJson(pointer.shards)) !== pointer.revision)
     throw new DocsError("DOCS_SHARD_INVALID", "Invalid semantic pointer schema or revision.")
   const store = createStore()
-  const loads = new Map<string, Promise<void>>()
+  const loads = new Map<string, Promise<string[]>>()
   const load = (id: string) => loadSubject(shardKey(id))
   function loadSubject(subject: string) {
     const shard = Object.hasOwn(pointer.shards, subject) ? pointer.shards[subject] : undefined
-    if (!shard) return Promise.resolve()
+    if (!shard) return Promise.resolve([] as string[])
     let pending = loads.get(subject)
     if (!pending) {
       pending = (async () => {
@@ -375,6 +375,7 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
           || !data.relations.every(edge => shardKey(edge.source) === subject || shardKey(edge.target) === subject))
           throw new DocsError("DOCS_SHARD_INVALID", `Invalid semantic shard for ${subject}.`)
         store.add(decodeSemanticShard(data))
+        return data.entities.map(entity => entity.id).sort()
       })().catch(error => { loads.delete(subject); throw error })
       loads.set(subject, pending)
     }
@@ -384,6 +385,18 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     revision: pointer.revision,
     /** Subjects whose shards have been read, for cost reporting. */
     loaded: () => [...loads.keys()],
+    /** Discover entities in subject then ID order. A prefix limits shard reads; after resumes after an entity ID. */
+    async *entities({ subjectPrefix = "", type, after }: { subjectPrefix?: string; type?: string; after?: string } = {}) {
+      const start = after === undefined ? undefined : shardKey(after)
+      for (const subject of Object.keys(pointer.shards).sort()) {
+        if (!subject.startsWith(subjectPrefix) || (start !== undefined && subject < start)) continue
+        for (const id of await loadSubject(subject)) {
+          if (subject === start && after !== undefined && id <= after) continue
+          const entity = store.entities.get(id)!
+          if (type === undefined || entity.type === type) yield entity
+        }
+      }
+    },
     async entity(id: string) { await load(id); return store.entities.get(id) ?? null },
     async resolve(id: string, context: Context = {}) { await load(id); return store.resolve(id, context) },
     async relations(id: string, options: RelationQuery = {}) { await load(id); return store.relations(id, options) },
