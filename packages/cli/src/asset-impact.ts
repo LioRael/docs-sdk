@@ -1,12 +1,12 @@
 import type { Document } from "@docs-sdk-dev/core"
 import type { FileChange, SourceIndex } from "@docs-sdk-dev/core/reader"
 
-type PublicAssetReaders = NonNullable<SourceIndex["publicAssets"]>
+type AssetReaders = NonNullable<SourceIndex["publicAssets"]>
 const origin = "https://docs.invalid"
 
-/** Index recorded links to public files. The first document is also rendered at the Site root. */
-export function publicAssetReaders(documents: readonly Document[], files: ReadonlySet<string>): PublicAssetReaders {
-  const readers: PublicAssetReaders = Object.create(null)
+/** Index recorded links to published files. The first document is also rendered at the Site root. */
+export function assetReaders(documents: readonly Document[], files: ReadonlySet<string>, prefix: "public" | ""): AssetReaders {
+  const readers: AssetReaders = Object.create(null)
   if (!files.size) return readers
   for (const document of documents) {
     const sections = new Map<string, Set<string>>()
@@ -16,7 +16,7 @@ export function publicAssetReaders(documents: readonly Document[], files: Readon
         const url = URL.parse(link.url, origin + base)
         if (url?.origin !== origin || /%(?:2f|5c)/i.test(url.pathname)) continue
         let path: string
-        try { path = "public" + decodeURIComponent(url.pathname) } catch { continue }
+        try { path = prefix + decodeURIComponent(url.pathname) } catch { continue }
         if (!files.has(path)) continue
         const ids = sections.get(path) ?? new Set<string>()
         ids.add(section.id)
@@ -29,8 +29,8 @@ export function publicAssetReaders(documents: readonly Document[], files: Readon
   return readers
 }
 
-export function changedPublicAssetReaders(changes: readonly FileChange[], before?: PublicAssetReaders, after?: PublicAssetReaders) {
-  return changes.filter(change => change.path.startsWith("public/")).flatMap(change => {
+export function changedAssetReaders(changes: readonly FileChange[], before?: AssetReaders, after?: AssetReaders) {
+  return changes.flatMap(change => {
     const routes = new Map<string, Set<string>>()
     for (const { route, sections } of [...before?.[change.path] ?? [], ...after?.[change.path] ?? []]) {
       const ids = routes.get(route) ?? new Set<string>()

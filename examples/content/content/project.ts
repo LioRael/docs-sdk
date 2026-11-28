@@ -4,13 +4,15 @@ import { defineCollection, defineTemplate, type Contract, type ContentProvider, 
 import { projectContent } from "@docs-sdk-dev/core/content"
 import { helpContributions, helpReader, signInView } from "../src/help.js"
 
+const openApiDownload = "downloads/sessions.openapi.json"
+
 // Run the default Site against this example with docs build --root examples/content.
 export const providers: ContentProvider[] = [{ id: "help", revision: "2",
   inputs: ["content/sources/sessions.openapi.json", "content/sources/auth/en.md", "content/sources/auth/zh.md", "content/sources/help.json"],
   async collect(read) {
   const spec = await read("content/sources/sessions.openapi.json")
   return { entities: await helpContributions(undefined, read),
-    assets: [{ path: "downloads/sessions.openapi.json", bytes: new TextEncoder().encode(spec.text) }] }
+    assets: [{ path: openApiDownload, bytes: new TextEncoder().encode(spec.text) }] }
 } }, {
   id: "support-directory", revision: "1", inputs: ["content/sources/related-help.json"],
   async collect(read) {
@@ -51,7 +53,10 @@ export const collections = (read: ReadSource, entities: readonly EntityInput[]) 
       entityScope: "sessions", context: { locale } }, read)
     return [collection.id, registerCollection({ ...collection,
       template: { ...collection.template, sections: [...collection.template.sections,
-        { id: "authentication", title: locale === "en" ? "Authentication" : "身份验证", build: () => fragment("api-reference", locale) }] },
+        { id: "authentication", title: locale === "en" ? "Authentication" : "身份验证", build: () => fragment("api-reference", locale) },
+        { id: "schema-download", title: "OpenAPI", build: () => ({
+          markdown: `[${locale === "en" ? "Download OpenAPI" : "下载 OpenAPI"}](/${openApiDownload})`,
+        }) }] },
       async load() {
         // The independent provider contributes the operation facts once for both page editions.
         return (await collection.load()).map(entry => ({ ...entry, entities: [] }))

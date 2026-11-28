@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
 import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
-import { changedPublicAssetReaders, publicAssetReaders } from "./public-asset-impact.js"
+import { changedAssetReaders, assetReaders } from "./asset-impact.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 
 type CompiledProject = {
@@ -128,7 +128,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...(options.against || unchecked.length ? {
       unchecked: options.against ? [...unchecked, "files the baseline build did not record as sources"] : unchecked,
     } : {}) }
-  const baselineAssetDependants = changedPublicAssetReaders(changes, sources.publicAssets)
+  const publicChanges = changes.filter(change => change.path.startsWith("public/"))
+  const baselineAssetDependants = changedAssetReaders(publicChanges, sources.publicAssets)
   const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
     ...(baselineAssetDependants.length > 0 && { assetDependants: baselineAssetDependants }),
     ...await analyzeImpact({ changes, sources, roles, semantic }),
@@ -139,7 +140,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   let contractsChanged: boolean
   let contractPolicyChanged: boolean | undefined
   let changedAssets: string[]
-  let assetDependants: ReturnType<typeof changedPublicAssetReaders>
+  let assetDependants: ReturnType<typeof changedAssetReaders>
+  let providerAssetLinksUnchecked: boolean
   let changedReceipts: string[]
   let removed: string[]
   try {
@@ -147,11 +149,20 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     const assets = (providers: Manifest["providers"]) => new Map((providers ?? []).flatMap(provider =>
       (provider.assets ?? []).map(asset => [asset.path, asset.revision] as const)))
     const receipts = (providers: Manifest["providers"]) => new Map((providers ?? []).map(item => [item.id, canonicalJson(item)]))
-    changedAssets = changedKeys(assets(manifest.providers), assets(definition.providerReceipts))
+    const beforeAssets = assets(manifest.providers)
+    const afterAssets = assets(definition.providerReceipts)
+    changedAssets = changedKeys(beforeAssets, afterAssets)
+    const providerChanges = changedAssets.map((path): FileChange => ({ path: "/" + path,
+      change: !beforeAssets.has(path) ? "added" : !afterAssets.has(path) ? "removed" : "modified" }))
+    providerAssetLinksUnchecked = !sources.providerAssets && providerChanges.some(change => change.change !== "added")
     changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
     const documents = compiled?.documents ?? await project(current, definition).compile()
-    const changedPublicFiles = new Set(changes.filter(change => current.publicAssets.has(change.path)).map(change => change.path))
-    assetDependants = changedPublicAssetReaders(changes, sources.publicAssets, publicAssetReaders(documents, changedPublicFiles))
+    const changedPublicFiles = new Set(publicChanges.filter(change => change.change !== "removed").map(change => change.path))
+    const changedProviderFiles = new Set(providerChanges.filter(change => change.change !== "removed").map(change => change.path))
+    assetDependants = [
+      ...changedAssetReaders(publicChanges, sources.publicAssets, assetReaders(documents, changedPublicFiles, "public")),
+      ...changedAssetReaders(providerChanges, sources.providerAssets, assetReaders(documents, changedProviderFiles, "")),
+    ]
     if (compiled) after = compiled.index
     else {
       const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
@@ -190,7 +201,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   const pinned = manifest.snapshot.presentationRevision
   const presentationChanged = pinned !== undefined && currentPresentation !== pinned
   return { ...base, mode: "semantic" as const, coverage: pinned === undefined ? "conservative" as const : "complete" as const,
-    ...(pinned === undefined ? { unchecked: [...base.unchecked ?? [], "site configuration in the older baseline"] } : {}),
+    ...(pinned === undefined || providerAssetLinksUnchecked ? { unchecked: [...base.unchecked ?? [],
+      ...(pinned === undefined ? ["site configuration in the older baseline"] : []),
+      ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
+    ] } : {}),
     ...(presentationChanged && { presentationChanged: true }),
     recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,

@@ -8,6 +8,8 @@ export interface SourceIndex {
   sources: Record<string, { revisions: string[]; variants: string[] }>
   /** Site-local public files referenced by recorded document links. Older builds omit this field. */
   publicAssets?: Record<string, { route: string; sections: string[] }[]>
+  /** Provider assets indexed by their site-local URL path. */
+  providerAssets?: SourceIndex["publicAssets"]
 }
 
 /**

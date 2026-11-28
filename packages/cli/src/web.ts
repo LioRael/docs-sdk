@@ -8,7 +8,7 @@ import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchReco
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
-import { publicAssetReaders } from "./public-asset-impact.js"
+import { assetReaders } from "./asset-impact.js"
 import { capture, digest, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
 type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
@@ -324,7 +324,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const semantic = builders.semantic ? builders.semantic(index) : encodeSemanticShards(index, { digest })
   manifest.semantic = semantic.pointer
   const dependencies = canonicalJson({ ...buildSourceIndex(index),
-    ...(snapshot?.publicAssets.size && { publicAssets: publicAssetReaders(documents, new Set(snapshot.publicAssets.keys())) }) })
+    ...(snapshot?.publicAssets.size && { publicAssets: assetReaders(documents, new Set(snapshot.publicAssets.keys()), "public") }),
+    ...(providerAssets?.size && { providerAssets: assetReaders(documents, new Set([...providerAssets.keys()].map(path => "/" + path)), "") }) })
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", configRevision: digest(canonicalJson(contracts ?? {})), status: report.status, ...report.summary }
   const records = (builders.search ?? searchRecords)(documents, site?.searchCode)
@@ -420,7 +421,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const { providerAssets, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
-    revision = digest(canonicalJson(["artifact-inventory-v7", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
+    revision = digest(canonicalJson(["artifact-inventory-v8", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
       { ...settings, ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(web.output, revision)
