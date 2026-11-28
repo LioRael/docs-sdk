@@ -9,7 +9,7 @@ export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const invalid = (message: string, source = inventoryPath) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
 
-async function scan(directory: string, buildRevision: string): Promise<ArtifactInventory> {
+async function scan(directory: string, buildRevision: string, captureManifest = false) {
   const files: ArtifactInventory["files"] = Object.create(null)
   const paths: string[] = []
   async function visit(prefix: string) {
@@ -22,10 +22,17 @@ async function scan(directory: string, buildRevision: string): Promise<ArtifactI
     }
   }
   await visit("")
+  let manifestBytes: Buffer | undefined
   let cursor = 0
   async function worker() {
     while (cursor < paths.length) {
       const path = paths[cursor++]!
+      if (captureManifest && path === "manifest.json") {
+        // Keep the exact manifest bytes accounted for by the inventory, for subsequent parsing.
+        manifestBytes = await readFile(join(directory, path))
+        files[path] = { bytes: manifestBytes.byteLength, sha256: sha256(manifestBytes) }
+        continue
+      }
       const digest = createHash("sha256")
       let bytes = 0
       for await (const chunk of createReadStream(join(directory, path))) {
@@ -36,11 +43,12 @@ async function scan(directory: string, buildRevision: string): Promise<ArtifactI
     }
   }
   await Promise.all(Array.from({ length: Math.min(paths.length, 16) }, worker))
-  return { schemaVersion: 1, buildRevision, files }
+  const inventory: ArtifactInventory = { schemaVersion: 1, buildRevision, files }
+  return { inventory, manifestBytes }
 }
 
 export async function sealArtifacts(directory: string, buildRevision: string) {
-  const inventory = await scan(directory, buildRevision)
+  const { inventory } = await scan(directory, buildRevision)
   const bytes = canonicalJson(inventory) + "\n"
   await writeFile(join(directory, inventoryPath), bytes, { flag: "wx" })
   return { inventory, revision: sha256(bytes) }
@@ -58,13 +66,13 @@ export async function verifyArtifacts(directory: string, expectedRevision?: stri
   const revision = sha256(bytes)
   if (expectedRevision !== undefined && revision !== expectedRevision) throw invalid("Inventory revision differs from the expected SHA-256.")
   const inventory = decodeArtifactInventory(bytes)
-  const changes = diffArtifacts(inventory, await scan(directory, inventory.buildRevision))
+  const scanned = await scan(directory, inventory.buildRevision, true)
+  const changes = diffArtifacts(inventory, scanned.inventory)
   const [changed] = [...changes.added, ...changes.modified, ...changes.removed]
   if (changed !== undefined) throw invalid(`Published bytes differ from the inventory: ${changed}.`, changed)
-  if (!Object.hasOwn(inventory.files, "manifest.json")) throw invalid("Missing manifest.json.")
-  const manifestText = await readFile(join(directory, "manifest.json"), "utf8")
+  if (!scanned.manifestBytes) throw invalid("Missing manifest.json.")
   let manifest
-  try { manifest = JSON.parse(manifestText) } catch { throw invalid("Invalid manifest JSON.", "manifest.json") }
+  try { manifest = JSON.parse(scanned.manifestBytes.toString("utf8")) } catch { throw invalid("Invalid manifest JSON.", "manifest.json") }
   if (manifest?.buildRevision !== inventory.buildRevision) throw invalid("Manifest and inventory name different builds.")
   return { revision, inventory, snapshot: (manifest as Manifest).snapshot }
 }
