@@ -1,5 +1,183 @@
 # @docs-sdk-dev/cli
 
+## 0.1.0
+
+### Minor Changes
+
+- b9dc223: Record and verify the exact bytes of a static publication, including binary assets. Compare two verified publications with `docs verify --against`.
+- 18a9e83: Apply reviewed whole-document native JSON edits with a source revision check through the CLI, operation registry, or MCP.
+- 652ccfb: Compose context-aware content views from Markdown, structured fragments and independent semantic facts. Track view dependencies, fact and evidence revisions, verify semantic shard reads and report relation changes. Persisting a template plan now requires write permission.
+- 8e2516c: Support configuration-free Markdown sites and typed root configuration with automatic collection and provider discovery. Add Docs Site and headless Solid integration entry points, query-backed placements and UI SDK appearance and clipboard actions.
+- b338471: Persist draft revisions, selected publications and rollback history in a dedicated Node filesystem store. Memory and file consumers can share a PublicationStore contract.
+- 58a859b: Discover and publish upstream Git documentation from an offline cache under project-owned scopes and editions.
+- cb54118: Synchronize and restore registered Git sources through discoverable operations with tracked locks and upstream ownership.
+- ca9ed9a: Pin and restore a local Git source, read verified cached content offline and retain upstream ownership in semantic provenance.
+- 24e0789: Discover and edit literal semantic MDX properties in revision-checked sessions and preview both Markdown and HTML without writing source.
+- 38d0cd6: Expose locked Git files as captured provider inputs with binary reads and upstream provenance. Include the upstream commit in provider receipts and cache keys.
+- 977f3d7: Read a complete operation input from standard input with `docs op <id> -`, including reviewed documents larger than a shell argument.
+- 66aafa0: Declare and enforce permission to execute project-owned modules separately from operation effects in the SDK, CLI and MCP server.
+- b00524e: Add publication-pinned, byte-bounded Markdown reads for CLI and MCP clients.
+- da8cc0a: Collect independent provider assets, verify their published bytes against receipts and report asset changes in documentation impact.
+- 64f633c: Run independent content providers against captured source inputs, expose their read sets and diagnostics, and pass their facts to collections.
+- 44e797f: Let providers contribute relations between independently owned entities, including generated document editions, with their own provenance and integrity checks.
+- b8b92e6: Compare verified publications by file bytes, routes, redirect targets, facts, evidence and dependent document editions with docs diff.
+- e0193f7: Allow deterministic generated collections to declare their source inputs and reuse compiled documents during development.
+- 4ba9484: Preview the exact files of a Fumadocs migration and require its plan digest on apply. Recognize identical retries and refuse changed targets.
+- c8330bc: Publish pinned Example Runtime source and verification reports as independently queryable example entities.
+- 4e46859: List and restore locally recorded static publications. Verify restored bytes and guard activation with an expected revision and cooperative lock. Impact reads the input record for the revision it opened.
+- 4882fe8: Review every affected document across shared bindings using the read-only, paginated template preview operation.
+- e60ae37: Bound semantic provenance traversal by distinct entities in the reader, CLI and MCP operation.
+- aaff75a: Report transitive document consumers of changed facts and relations from both versions of the semantic graph.
+
+### Patch Changes
+
+- dc3dfcd: Ship guide and Agent skill recipes for existing MDX sources, host reference coverage and custom block schema upgrades.
+- 8864f92: Teach standalone content composition and reviewed shared Markdown edits in the installed Agent skill and guides.
+- ac981b1: Expose an atomic multi-document draft contract and its adapter conformance check. The in-memory implementation and private SQLite host commit all revisions together.
+- 2ef8f36: Capture declared project environment inputs for configuration factories, snapshot checks, impact analysis and generator cache invalidation.
+- 4c4f205: Use the captured binary bytes of public assets throughout build and plan validation.
+- 78e3181: Preserve editable multiline code blocks, expose content and publication store conformance checks through Core's testing entry point, and let projects enforce their own semantic graph contracts. Review shared Markdown fragment edits and their page impact through the CLI or MCP before committing a pinned candidate.
+- 8520a7e: Report changed documentation contract findings in semantic impact comparisons and include the evaluated report in the static publication revision.
+- 8588bd8: Let readers select light, dark or system appearance in the default site footer, retaining their choice across pages.
+- a231a18: Reuse bounded Markdown projections across dev rebuilds and report reused and compiled fragments in build events.
+- d04e569: Resolve path and operation parameters by name and location. Operation overrides appear once in API reference output, and duplicate declarations in one list produce located diagnostics.
+- 0da35b3: Use source offsets to rewrite Markdown link destinations and Card hrefs during Fumadocs migration. Preserve inline code, titles and surrounding syntax.
+- 701153a: Report changed provider receipts in semantic impact, including changes confined to declared input evidence or diagnostics.
+- c3c3fe5: Report added, modified and removed public files in local impact analysis and when comparing against a published baseline.
+- 123e693: Reuse unchanged semantic shard bytes and digests across development builds. Incoming and outgoing edges, evidence order and removed subjects are reflected in every new pointer.
+- c477289: Reuse unchanged standalone page assemblies in the development server. Rebuild affected pages when inputs or resolved routes change, and report the reused and compiled counts.
+- 8b42277: Verify private source attribution against the original ordered capture digest when a legacy publication lacks the newer source-map fingerprint. Impact and rollback now reject altered legacy file records.
+- 7c767ff: Refresh pinned example source and verification evidence from an already running Example Runtime session.
+- 0a130b8: Compare evaluated provider facts, assets and site settings even when all captured files are unchanged. New publications include a site configuration digest. Older baselines report the unverified settings and recommend a full rebuild.
+- e025bc4: Render Mermaid fences on diagram pages when the site's project supplies Mermaid. Preserve the authored source for Markdown, offline script failures and readers with JavaScript disabled.
+- 9310c61: Keep query-only Markdown links relative to the rendered page and validate their section anchors.
+- 79718ed: Require the MCP host's read permission to advertise, list, or read published resources.
+- faefe80: Page MCP resource discovery in groups of 100. Continuation cursors are bound to a publication revision so a large listing can be restarted if the build changes.
+- ea359a7: Preserve links to existing public files during Fumadocs migration, including extensionless downloads. Pin referenced asset bytes in the reviewed plan and retain query strings and fragments when rewriting relative asset URLs.
+- db58dd9: Retain original URL query and fragment bytes, including Markdown escapes and MDX attribute character references, when retargeting migrated page paths.
+- c03a26a: Inspect locally authored native blocks with exact ranges and address nested source values by a revision-pinned position through CLI and MCP.
+- 5273bce: Preview and apply edits to a nested native JSON value within an addressed block, preserving the surrounding source and stable block ID.
+- 7103a73: Preserve explicit null SDK inputs, count Unicode characters for minimum string length, and validate JSON property ownership. Report invalid MCP argument containers as protocol errors.
+- 209ec84: Record the complete root lockfile selection in publication snapshots, rendering cache keys and template plan preconditions. Cross-build impact reports added, changed and removed lockfiles for Bun, npm, pnpm and Yarn.
+- f6c101e: Allow hosts to supply a synchronous or asynchronous provider cache. Existing Maps remain supported. A SQLite example reuses OpenAPI assets and semantic relations between independent Node processes.
+- aaed196: Open a document reader by publication digest and verify individual content and binary asset reads on demand. Share inventory decoding with complete-directory verification.
+- cc87ae3: Stage deployment uploads under dist so the documented copy command preserves user-owned public assets.
+- d4d9626: Allow providers to read original project bytes from a captured revision and publish binary assets with source receipts.
+- 1db7205: Declare a complete provider input set, enforce it through the source reader, and reuse deterministic output across development builds.
+- 1223961: Check Markdown links against the actual published headings, routes, redirects and content files. Invalidate cached fragment projections when link resolution inputs change.
+- 5805383: Recover a verified content publication into a fresh writable file store after a writer interruption. Preserve the original store and fail recovery if a selected revision is missing or corrupt.
+- 94cc560: Recognize Markdown image reference definitions as assets during migration, including definitions shared with a download link.
+- 167d73e: Sync a named HTTPS Git source and restore its locked commit independently of subsequent branch changes.
+- c042e72: Report unreadable publication metadata as an MCP error so clients can distinguish it from an empty resource catalog.
+- 54ea7e6: Verify captured project modules during unscoped builds too. Discard a failed or stale module load so restoring the original source really restores its exports on retry.
+- bdf19fa: Keep query strings and section anchors when retargeting Fumadocs links, including query-only links to the current page. Leave protocol-relative external links unchanged.
+- 5a7e252: Reuse visible Markdown text for unchanged sections during development rebuilds. Read each record's route, title, context and provenance from the current build.
+- 65c5458: Edit one reviewed Markdown block in its original source, checking exact bytes and preserving neighboring parser boundaries.
+- d388b39: Preview and apply stable-ID block edits to local native JSON sources through CLI and MCP while preserving the rest of the file.
+- 4027ed6: Preview and apply revision-checked folder navigation edits through the CLI and MCP without evaluating project code.
+- 7865ed1: Opt into explicit project snapshot discovery in a monorepo and verify local project-definition imports against captured revisions.
+- 78e3181: Use the same Markdown code-indexing policy for Site and Agent search. Check local images and reference-style media at their published routes, and update development server subscriptions when the monorepo snapshot selection changes.
+- e90b8f5: Project labelled MDX code groups into static Markdown and progressively enhanced Site tabs. The installed authoring guide includes npm and Bun examples.
+- 6313c63: Read published semantic relations in bounded, revision-pinned pages through CLI and MCP. Core exposes the loader’s index revision and supports numeric maximums in operation schemas.
+- 1c00b27: Publish a static site under the pathname in site.url. Navigation, search, example chunks, redirects, Markdown artifacts and canonical URLs follow the deployment prefix.
+- 4d56b57: Render display TeX fences as static MathML. Only sites containing math fences include the equation renderer in their server build.
+- b0937b0: Compose server-rendered document regions with a project-owned Solid theme, including default region content and the active navigation model.
+- 8fbac4a: Publish a digest of the private source map and verify it before impact analysis and rollback. Existing manifests keep their original snapshot revision checks.
+- 8a59045: Check the published search index against its manifest before answering a query or evaluating retrieval. Report mismatches with a located DOCS_SEARCH_INVALID diagnostic.
+- f57a2c1: Check image links under /assets/ against the files the Web adapter actually emitted before publishing a site.
+- 3dc358a: Add an optional windowed Site sidebar for large folders. Static links keep every page reachable and bound the sibling links repeated on each page.
+- Updated dependencies [dfe0535]
+- Updated dependencies [b9dc223]
+- Updated dependencies [ac981b1]
+- Updated dependencies [5d81dc2]
+- Updated dependencies [c8113f4]
+- Updated dependencies [9eebce2]
+- Updated dependencies [2ef8f36]
+- Updated dependencies [7be89c8]
+- Updated dependencies [3ea9382]
+- Updated dependencies [c46cee0]
+- Updated dependencies [78e3181]
+- Updated dependencies [652ccfb]
+- Updated dependencies [6b6e74b]
+- Updated dependencies [6bae494]
+- Updated dependencies [8588bd8]
+- Updated dependencies [a231a18]
+- Updated dependencies [97c9672]
+- Updated dependencies [8e2516c]
+- Updated dependencies [d3eabc5]
+- Updated dependencies [4676033]
+- Updated dependencies [ea6bdbb]
+- Updated dependencies [73d0270]
+- Updated dependencies [b338471]
+- Updated dependencies [27aef02]
+- Updated dependencies [0da35b3]
+- Updated dependencies [58a859b]
+- Updated dependencies [ca9ed9a]
+- Updated dependencies [71ae6c5]
+- Updated dependencies [c23a62b]
+- Updated dependencies [123e693]
+- Updated dependencies [5706c96]
+- Updated dependencies [ca6cf6c]
+- Updated dependencies [0a130b8]
+- Updated dependencies [e025bc4]
+- Updated dependencies [9310c61]
+- Updated dependencies [7720706]
+- Updated dependencies [d717d55]
+- Updated dependencies [24e0789]
+- Updated dependencies [ea359a7]
+- Updated dependencies [db58dd9]
+- Updated dependencies [38d0cd6]
+- Updated dependencies [fb7c12b]
+- Updated dependencies [6a9a005]
+- Updated dependencies [18141fe]
+- Updated dependencies [c03a26a]
+- Updated dependencies [5273bce]
+- Updated dependencies [79c42d9]
+- Updated dependencies [7103a73]
+- Updated dependencies [66aafa0]
+- Updated dependencies [209ec84]
+- Updated dependencies [f6c101e]
+- Updated dependencies [ab601e0]
+- Updated dependencies [5b432e9]
+- Updated dependencies [aaed196]
+- Updated dependencies [c07f223]
+- Updated dependencies [f35ca59]
+- Updated dependencies [e7240b9]
+- Updated dependencies [0759d75]
+- Updated dependencies [da8cc0a]
+- Updated dependencies [d4d9626]
+- Updated dependencies [1db7205]
+- Updated dependencies [64f633c]
+- Updated dependencies [44e797f]
+- Updated dependencies [1223961]
+- Updated dependencies [0aa706b]
+- Updated dependencies [94cc560]
+- Updated dependencies [07975c7]
+- Updated dependencies [5a7e252]
+- Updated dependencies [65c5458]
+- Updated dependencies [db20b4c]
+- Updated dependencies [78e3181]
+- Updated dependencies [e90b8f5]
+- Updated dependencies [4643467]
+- Updated dependencies [a32128f]
+- Updated dependencies [6313c63]
+- Updated dependencies [935fd14]
+- Updated dependencies [af1e42e]
+- Updated dependencies [1c00b27]
+- Updated dependencies [4d56b57]
+- Updated dependencies [b0937b0]
+- Updated dependencies [4a6fe63]
+- Updated dependencies [e60ae37]
+- Updated dependencies [aaff75a]
+- Updated dependencies [a713974]
+- Updated dependencies [8fbac4a]
+- Updated dependencies [f57a2c1]
+- Updated dependencies [97a8995]
+- Updated dependencies [f05680f]
+- Updated dependencies [3dc358a]
+  - @docs-sdk-dev/core@0.1.0
+  - @docs-sdk-dev/solid@0.1.0
+
 ## 0.0.3
 
 ### Patch Changes

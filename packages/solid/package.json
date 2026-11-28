@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/solid",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Solid 2 static site adapter and component reference preset for Docs SDK",
   "license": "MIT",
   "type": "module",
@@ -31,8 +31,8 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.0.3",
-    "@docs-sdk-dev/typescript": "0.0.3",
+    "@docs-sdk-dev/core": "0.1.0",
+    "@docs-sdk-dev/typescript": "0.1.0",
     "@pierre/highlights": "0.5.2",
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.3",
@@ -42,7 +42,7 @@
     "katex": "0.19.1",
     "solid-js": "2.0.3",
     "vite": "8.3.8",
-    "@docs-sdk-dev/framework-solid": "0.0.3"
+    "@docs-sdk-dev/framework-solid": "0.1.0"
   },
   "peerDependencies": {
     "mermaid": "12.4.0"
