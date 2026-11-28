@@ -16,4 +16,20 @@ export function mount() {
       </AccordionItem>)}
     </Accordion>, host)
   }
+  function revealTarget() {
+    const target = document.querySelector(":target")
+    let item = target?.closest("[data-slot=accordion-item]")
+    let opened = false
+    while (item) {
+      const trigger = item.querySelector<HTMLButtonElement>(":scope > [data-slot=accordion-header] > [data-slot=accordion-trigger]")
+      if (trigger?.getAttribute("aria-expanded") === "false") {
+        trigger.click()
+        opened = true
+      }
+      item = item.parentElement?.closest("[data-slot=accordion-item]")
+    }
+    if (opened) target?.scrollIntoView()
+  }
+  revealTarget()
+  window.addEventListener("hashchange", revealTarget)
 }

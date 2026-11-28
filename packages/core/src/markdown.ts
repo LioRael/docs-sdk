@@ -36,7 +36,7 @@ const html = unified()
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time", "audio", "video"],
-    attributes: { ...defaultSchema.attributes, audio: ["controls", "preload", "src", "ariaLabel"], video: ["controls", "preload", "src", "ariaLabel"], time: ["dateTime"], div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
+    attributes: { ...defaultSchema.attributes, audio: ["controls", "preload", "src", "ariaLabel"], video: ["controls", "preload", "src", "ariaLabel"], time: ["dateTime"], div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]] } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -50,11 +50,20 @@ export function headingSlug(text: string) {
  * (`usage`, `usage-1`). `custom` holds the ids authors chose (`## Install [#setup]`), in heading order. Returns the
  * headings in order so links can be checked and search can point at them.
  */
-function anchorHeadings(root: HastNode, custom: (string | undefined)[] = []) {
+function anchorElements(root: HastNode, custom: (string | undefined)[] = []) {
   let index = 0
+  const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
   const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
   const visit = (node: HastNode) => {
+    if (node.tagName === "details" && typeof node.properties?.dataDocsAnchor === "string" && node.children) {
+      const id = node.properties.dataDocsAnchor
+      delete node.properties.dataDocsAnchor
+      const start = node.children.findIndex(child => child.tagName === "summary") + 1
+      const body = node.children.splice(start)
+      node.children.push({ type: "element", tagName: "div", properties: { id }, children: body })
+      anchors.push(id)
+    }
     if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
       const label = text(node).trim()
       const base = custom[index++] ?? headingSlug(label)
@@ -68,7 +77,7 @@ function anchorHeadings(root: HastNode, custom: (string | undefined)[] = []) {
     node.children?.forEach(visit)
   }
   visit(root)
-  return headings
+  return { ...(headings.length ? { headings } : {}), ...(anchors.length ? { anchors } : {}) }
 }
 
 type Block = Extract<Node, { type: "blockquote" }>["children"][number]
@@ -145,7 +154,6 @@ function cardOk(node: Jsx) {
   const values = attributes(node)
   return !!values?.title && Object.keys(values).every(key => key === "title" || key === "href" || key === "description")
 }
-/** An Accordion needs a title and may carry an `id` or `value`, which do not change what it shows. */
 function accordionOk(node: Jsx) {
   const values = attributes(node)
   return !!values?.title && Object.keys(values).every(key => key === "title" || key === "id" || key === "value")
@@ -167,6 +175,7 @@ function supportedList(node: Jsx): (typeof lists)[keyof typeof lists] | undefine
   const list = lists[node.name as keyof typeof lists]
   const values = attributes(node)
   if (!values || Object.keys(values).some(key => !(list.attributes as readonly string[]).includes(key))) return undefined
+  if (list.item === "Accordion" && values.type !== undefined && values.type !== "single" && values.type !== "multiple") return undefined
   const ok = (node.children as Jsx[] ?? []).every(child => blank(child) || (itemsOf(child, list.item)?.every(list.ok) ?? false))
   return ok ? list : undefined
 }
@@ -350,7 +359,7 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
   const list = supportedList(element)
   if (list) {
     const disclosure = list.item === "Accordion"
-    const group = disclosure && attributes(element)?.type === "single" ? "docs-disclosure-" + node.position!.start.offset : undefined
+    const group = disclosure && attributes(element)?.type !== "multiple" ? "docs-disclosure-" + node.position!.start.offset : undefined
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, list.item)!).map(item => {
       const values = attributes(item)!
       const title = { type: "text" as const, value: (list.item === "Release" ? values.version : values.title)! }
@@ -366,7 +375,7 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
         ? (item.children as Node[] ?? []).length ? [{ type: "paragraph", children: item.children } as unknown as Node] : []
         : (item.children as Node[]).map(project)
       return { type: "listItem", spread: content.length > 0, children: [label, ...content],
-        ...(disclosure && { data: { hName: "details", ...(group && { hProperties: { name: group } }) } }) }
+        ...(disclosure && { data: { hName: "details", hProperties: { ...(group && { name: group }), ...(values.id && { dataDocsAnchor: values.id }) } } }) }
     })
     const projected = { type: "list", ...(disclosure && { data: { hName: "div", hProperties: { dataDocsAccordions: group ? "single" : "multiple" } } }), ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
     assertProjectedTree(projected, source, section)
@@ -627,8 +636,8 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
     markdown: (changed ? parser.stringify(tree) : text).trim(),
     ...(() => {
       const hast = html.runSync(tree)
-      const headings = anchorHeadings(hast as HastNode, custom)
-      return { html: String(html.stringify(hast)), ...(headings.length ? { headings } : {}) }
+      const anchors = anchorElements(hast as HastNode, custom)
+      return { html: String(html.stringify(hast)), ...anchors }
     })(),
     losses,
     ...(links.length ? { links } : {}),
