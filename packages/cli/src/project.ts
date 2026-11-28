@@ -110,7 +110,10 @@ function enableConfigModules() {
 }
 
 const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<string> }>()
-const collectionHostRevision = new WeakMap<ProjectDefinition, string>()
+const collectionHost = new WeakMap<ProjectDefinition, {
+  revision: string | undefined
+  verifyResult<T>(run: () => T | Promise<T>): Promise<T>
+}>()
 
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
@@ -149,6 +152,16 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       await currentScope.loader.unregister()
     }
   }
+  async function verifyResult<T>(run: () => T | Promise<T>): Promise<T> {
+    try {
+      const result = await run()
+      await verifyImports()
+      return result
+    } catch (error) {
+      await discardLoader()
+      throw error
+    }
+  }
   let definition: ProjectDefinition
   try {
     const importFile = (path: string) => currentScope.loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
@@ -173,21 +186,13 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...(snapshot.environment ? [snapshot.environment.revision] : []), ...[...snapshot.files]
     .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
-  if (hostRevision) collectionHostRevision.set(definition, hostRevision)
+  const host = { revision: hostRevision, verifyResult }
+  collectionHost.set(definition, host)
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
   const providers = definition.providers.map(provider => ({
     id: provider.id, revision: provider.revision, inputs: provider.inputs,
-    async collect(read: ReadSource) {
-      try {
-        const output = await provider.collect(read)
-        await verifyImports()
-        return output
-      } catch (error) {
-        await discardLoader()
-        throw error
-      }
-    },
+    collect: (read: ReadSource) => verifyResult(() => provider.collect(read)),
   }))
   const { entities, relations, receipts, assets } = await runProviders(providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
@@ -200,7 +205,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
   const resolved = { ...definition, entities: [...definition.entities ?? [], ...entities], relations: [...definition.relations ?? [], ...relations], providerReceipts: receipts, providerAssets: assets }
-  if (hostRevision) collectionHostRevision.set(resolved, hostRevision)
+  collectionHost.set(resolved, host)
   return resolved
 }
 
@@ -312,7 +317,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
       const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
-      const compile = () => collection.compile(compiler, options)
+      const host = collectionHost.get(definition)
+      const build = () => collection.compile(compiler, options)
+      const compile = host ? () => host.verifyResult(build) : build
       if (!collection.cache) return compile()
       const { revision, inputs } = collection.cache
       const allowed = new Set(inputs)
@@ -323,9 +330,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         return [source, file.revision, file.git]
       }))
       const checked = () => restrictions.run(allowed, compile)
-      const host = collectionHostRevision.get(definition)
-      if (!assemblies || !host) return checked()
-      const key = digest(JSON.stringify([host, revision, captured, dimensions, linkRevision, options, definition.entities]))
+      if (!assemblies || !host?.revision) return checked()
+      const key = digest(JSON.stringify([host.revision, revision, captured, dimensions, linkRevision, options, definition.entities]))
       return assemblies.collection(collection.id, key, checked)
     }
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
