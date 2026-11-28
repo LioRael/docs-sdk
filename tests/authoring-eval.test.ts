@@ -143,3 +143,30 @@ test("navigation task grades the published route order and preserved folder labe
   assert.match((await gradeAuthoringEval(run)).failures.join(" "), /outside the assigned navigation/)
   assert.equal(await readlink(resolve(root, "dist/site")), baseline)
 })
+
+test("MDX authoring grades an exact property edit and the published HTML and Markdown", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { root, run } = await prepareAuthoringEval("mdx-property")
+  t.after(async () => { await rm(root, { recursive: true, force: true }); await rm(root + ".json", { force: true }) })
+  const baseline = await readlink(resolve(root, "dist/site"))
+  const file = "content/pages/tasks/maintenance.mdx", path = resolve(root, file)
+  assert.equal((await gradeAuthoringEval(run)).failures.length, 2)
+  const cli = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--no-project-code", "--root", root], { encoding: "utf8" }))
+  const inspected = cli("mdx", file)
+  const { offset } = inspected.elements.find((element: { component: string }) => element.component === "Callout")
+  const edit = { type: "mdx.attribute", component: "Callout", offset, name: "title", expected: "Maintenance window", value: "Scheduled maintenance" }
+  const preview = cli("mdx", file, JSON.stringify(edit), inspected.revision)
+  const request = { file, edit, expectedRevision: inspected.revision, candidateRevision: preview.candidateRevision }
+  assert.equal(cli("mdx-apply", JSON.stringify(request)).status, "applied")
+  assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
+  const correct = await readFile(path, "utf8")
+  await writeFile(path, correct.replaceAll("\r\n", "\n"))
+  assert.deepEqual((await gradeAuthoringEval(run)).failures, ["Replace the Callout title and preserve the surrounding MDX source bytes."])
+  await writeFile(path, correct.replace('description: "Service', 'slug: relocated\r\ndescription: "Service'))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /both Markdown and HTML/)
+  await writeFile(path, correct)
+  await writeFile(resolve(root, "package.json"), '{"type":"module","name":"edited"}')
+  assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned page/)
+  assert.equal(await readlink(resolve(root, "dist/site")), baseline)
+})
