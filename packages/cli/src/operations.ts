@@ -50,9 +50,12 @@ const mdxAttributeEdit: JsonSchema = {
     expected: { type: ["string", "null"] }, value: { type: ["string", "null"] } },
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
+const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
 const semanticRevision: JsonSchema = { ...text, description: "Require this semantic index revision, as returned by semantic queries." }
+const semanticPins = { expectedRevision: semanticRevision, expectedBuildRevision: buildRevisionPin }
+type SemanticPins = { expectedRevision?: string; expectedBuildRevision?: string }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
-  properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context, expectedRevision: semanticRevision } }
+  properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context, ...semanticPins } }
 
 const evidence: JsonSchema = { enum: ["declared", "extracted", "inferred"] }
 const provenance: JsonSchema = { type: "array", items: { type: "object", required: ["source"], properties: {
@@ -92,8 +95,6 @@ const documentIdentity: JsonSchema = { type: "object", required: ["scope", "id"]
     id: { ...text, description: "Last path segment, such as disclosure." },
     dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } }
 
-const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
-
 export async function published(root: string, expectedBuildRevision?: string) {
   const directory = await realpath(resolve(root, "dist/site")).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error
@@ -104,8 +105,8 @@ export async function published(root: string, expectedBuildRevision?: string) {
     throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
   return { directory, manifest }
 }
-async function semantic(root: string, expectedRevision?: string) {
-  const { directory, manifest } = await published(root)
+async function semantic(root: string, { expectedRevision, expectedBuildRevision }: SemanticPins) {
+  const { directory, manifest } = await published(root, expectedBuildRevision)
   if (manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
   const reader = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
@@ -554,12 +555,12 @@ export const operations = [
   defineOperation({
     id: "semantic.entities", version: 1, reads: ["output"], projectCode: "none", summary: "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
     effect: "read", changes: [], idempotent: true, input: { type: "object", additionalProperties: false, properties: {
-      subjectPrefix: text, type: text, expectedRevision: semanticRevision, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
+      subjectPrefix: text, type: text, ...semanticPins, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
     output: { type: "object", required: ["revision", "entities"], properties: { revision: text, entities: { type: "array" }, nextCursor: text } },
-    async run({ subjectPrefix = "", type, limit = 25, cursor, expectedRevision }: {
-      subjectPrefix?: string; type?: string; limit?: number; cursor?: string; expectedRevision?: string
+    async run({ subjectPrefix = "", type, limit = 25, cursor, ...pins }: SemanticPins & {
+      subjectPrefix?: string; type?: string; limit?: number; cursor?: string
     }, { root }: Host) {
-      const reader = await semantic(root, expectedRevision)
+      const reader = await semantic(root, pins)
       const cursorFor = (id: string) => digest(canonicalJson([reader.revision, subjectPrefix, type ?? null, id])) + ":" + id
       const after = cursor?.slice(65)
       if (cursor !== undefined && (!after || cursor !== cursorFor(after)))
@@ -585,10 +586,10 @@ export const operations = [
       { properties: { status: { enum: ["found"] } }, required: ["type", "resolution"] },
       { properties: { status: { enum: ["not-found"] } } },
     ] },
-    async run({ id, context = {}, expectedRevision, includeRelations = true }: {
-      id: string; context?: Context; expectedRevision?: string; includeRelations?: boolean
+    async run({ id, context = {}, includeRelations = true, ...pins }: SemanticPins & {
+      id: string; context?: Context; includeRelations?: boolean
     }, { root }: Host) {
-      const reader = await semantic(root, expectedRevision)
+      const reader = await semantic(root, pins)
       const entity = await reader.entity(id)
       if (!entity) return { id, status: "not-found" as const, revision: reader.revision }
       return { id, status: "found" as const, revision: reader.revision, type: entity.type, resolution: await reader.resolve(id, context),
@@ -603,10 +604,10 @@ export const operations = [
     output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
       revision: text, id: text, status: { enum: ["found", "not-found"] }, relations: relationList,
       total: { type: "integer", minimum: 0 }, nextCursor: text } },
-    async run({ id, context = {}, direction = "out", type, limit = 25, cursor, expectedRevision }: {
-      id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string; expectedRevision?: string
+    async run({ id, context = {}, direction = "out", type, limit = 25, cursor, ...pins }: SemanticPins & {
+      id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string
     }, { root }: Host) {
-      const reader = await semantic(root, expectedRevision)
+      const reader = await semantic(root, pins)
       const scope = digest(canonicalJson([reader.revision, id, context, direction, type ?? null]))
       let offset = 0
       if (cursor !== undefined) {
@@ -631,10 +632,10 @@ export const operations = [
       includeEditions: { type: "boolean", description: "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition." },
       maxSteps: { type: "integer", minimum: 1, description: "Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT." } } },
     output: { type: "object", required: ["id", "status", "shardsRead", "revision"], properties: { revision: text } },
-    async run({ id, context = {}, maxSteps, includeEditions, expectedRevision }: {
-      id: string; context?: Context; maxSteps?: number; includeEditions?: boolean; expectedRevision?: string
+    async run({ id, context = {}, maxSteps, includeEditions, ...pins }: SemanticPins & {
+      id: string; context?: Context; maxSteps?: number; includeEditions?: boolean
     }, { root }: Host) {
-      const reader = await semantic(root, expectedRevision)
+      const reader = await semantic(root, pins)
       return { id, revision: reader.revision, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
     },
   }),

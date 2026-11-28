@@ -160,7 +160,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
   } finally { await client.close() }
 })
 
-test("CLI and MCP search pages pin the query, context, search index and active build", async t => {
+test("CLI and MCP pin the active build from ranked search through document reads and semantic trace", async t => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/search-pages-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -183,6 +183,20 @@ test("CLI and MCP search pages pin the query, context, search index and active b
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
     await client.listTools()
     const search = (args: Record<string, unknown>) => client.callTool({ name: "docs_search", arguments: { query, context, ...args } })
+    const expectedBuildRevision: string = first.buildRevision
+    const hit = first.results[0] as { section: string; document: string }
+    const identity = { scope: "guide", id: hit.document.split("/").at(-1) }
+    const body = await client.callTool({ name: "docs_read_chunk", arguments: { identity, section: "body", expectedBuildRevision } })
+    assert.equal(body.isError, false)
+    assert.match(JSON.stringify(body.structuredContent), /Orchard guide/)
+    const trace = JSON.parse(execFileSync(process.execPath, [cli, "op", "semantic.trace",
+      JSON.stringify({ id: hit.section, expectedBuildRevision }), "--no-project-code", "--root", root], { encoding: "utf8" }))
+    assert.equal(trace.status, "ok")
+    assert.equal(trace.result.value[0].entity, hit.section)
+    const expectedRevision: string = trace.result.revision
+    const semantic = (name: string, build: string) => client.callTool({ name: "semantic_" + name, arguments: {
+      ...(name === "entities" ? { type: "section" } : { id: hit.section }), expectedRevision, expectedBuildRevision: build,
+    } })
     const second = await search({ cursor: first.nextCursor, context: { version: "v1", locale: "en" }, limit: 1 })
     assert.equal(second.isError, false)
     const page = second.structuredContent as { results: unknown[]; nextCursor: string }
@@ -208,6 +222,14 @@ test("CLI and MCP search pages pin the query, context, search index and active b
     const pinned = await search({ expectedBuildRevision: first.buildRevision })
     assert.equal(pinned.isError, true)
     assert.match(JSON.stringify(pinned.content), /DOCS_BUILD_REVISION/)
+    for (const name of ["entities", "entity", "relations", "trace"]) {
+      const old = await semantic(name, expectedBuildRevision)
+      assert.equal(old.isError, true, name)
+      assert.match(JSON.stringify(old.content), /DOCS_BUILD_REVISION/, name)
+      const sameGraph = await semantic(name, updated.buildRevision)
+      assert.equal(sameGraph.isError, false, name)
+      assert.equal((sameGraph.structuredContent as { revision: string }).revision, expectedRevision, name)
+    }
   } finally { await client.close() }
 })
 
