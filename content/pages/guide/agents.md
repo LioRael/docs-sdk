@@ -90,7 +90,7 @@ docs fragment preview '{"id":"fragment:authentication","context":{"locale":"en"}
 
 Review the exact `variant` and `changedRoutes` returned. The routes describe compiled pages in this project. An embedded help surface outside the project can check its own recorded dependencies with `affectedViews`. If the change belongs in just one placement, use `detachFragment` on that placement and save the local copy in the host.
 
-For a shared change, pass the same JSON to `docs fragment apply`, adding `expectedSnapshot` from the preview’s `snapshot` and its `candidateRevision`. If the snapshot is stale, preview again and review the new routes. An identical repeat reports `already_current`. Run `docs build` to publish the change. Over MCP, both operations need permission to load the project's code, and apply also requires write permission.
+For a shared change, pass the same JSON to `docs fragment apply`, adding `expectedSnapshot` from the preview’s `snapshot` and its `candidateRevision`. If the snapshot is stale, preview again and review the new routes. Both the current fragment and the replacement must be valid UTF-8. An identical repeat reports `already_current`. Run `docs build` to publish the change. Over MCP, both operations need permission to load the project's code, and apply also requires write permission.
 
 ## Edit a value in a native content block
 
