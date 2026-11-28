@@ -419,3 +419,28 @@ test("Mermaid diagrams load on their own page and preserve readable source", asy
     await expect(plain.locator("code.language-mermaid")).toBeVisible()
   } finally { await plain.close() }
 })
+
+test.describe("long documentation navigation", () => {
+  test.use({ javaScriptEnabled: false })
+  for (const width of [390, 800, 1280]) {
+    test(`keyboard navigation keeps the article in place at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 480 })
+      await openSite(page, "", "/guide/getting-started/")
+      const sidebar = page.getByRole("navigation", { name: "Documentation" })
+      if (width <= 560) await sidebar.getByText("Menu", { exact: true }).click()
+      const list = width <= 560 ? sidebar.locator(".nav-mobile .nav-groups") : sidebar
+      expect(await list.evaluate(el => el.scrollHeight)).toBeGreaterThan(await list.evaluate(el => el.clientHeight))
+      const links = sidebar.getByRole("link")
+      const before = await page.locator("main").boundingBox()
+      await links.first().focus()
+      const linkCount = await links.count()
+      for (let i = 1; i < linkCount; i++) await page.keyboard.press("Tab")
+      await expect(links.last()).toBeFocused()
+      await expect(links.last()).toBeInViewport()
+      expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+      expect((await page.locator("main").boundingBox())?.y).toEqual(before?.y)
+      await page.keyboard.press("Enter")
+      await expect(page).not.toHaveURL(/\/guide\/getting-started\/$/)
+    })
+  }
+})
