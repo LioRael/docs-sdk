@@ -4,6 +4,7 @@ import { promisify } from "node:util"
 import { execFile, fork } from "node:child_process"
 import { once } from "node:events"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { hostname } from "node:os"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { verifySite } from "../packages/cli/src/artifacts.ts"
@@ -43,6 +44,48 @@ test("static publication survives writer termination and can be replayed from th
   assert.notEqual(changed.inventoryRevision, prior.inventoryRevision)
   await verifySite(fresh, { expectedRevision: changed.inventoryRevision })
   assert.match(await readFile(resolve(fresh, "dist/site/index.html"), "utf8"), /New edition/)
+})
+
+test("history identifies an interrupted rollback writer and readers use the activated revision before recovery", { timeout: 60_000 }, async t => {
+  const parent = resolve(".docs-sdk")
+  await mkdir(parent, { recursive: true })
+  const root = await mkdtemp(resolve(parent, "interrupted-rollback-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  const page = "content/pages/guide/start.md"
+  await writeFile(resolve(root, page), "# Original")
+  await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+  const original = await buildSite(root)
+  await writeFile(resolve(root, page), "# Current")
+  const current = await buildSite(root)
+  const input = { revision: original.buildRevision, expectedCurrent: current.buildRevision }
+  const writer = fork(new URL("./fixtures/interrupt-store-publication.mjs", import.meta.url), [root, "--rollback", JSON.stringify(input)],
+    { execArgv: [], stdio: ["ignore", "ignore", "inherit", "ipc"] })
+  t.after(() => { if (writer.exitCode === null && writer.signalCode === null) writer.kill("SIGKILL") })
+  const exit = once(writer, "exit")
+  assert.deepEqual(await Promise.race([once(writer, "message"), exit]), ["after-pointer", undefined])
+  const cli = async (...args: string[]) => JSON.parse((await execFileAsync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root])).stdout)
+  const live = await cli("history", "--no-project-code")
+  assert.deepEqual(live.writer, { host: hostname(), pid: writer.pid })
+  assert.equal(live.active, original.buildRevision)
+  assert.ok(live.revisions.includes(live.active))
+  writer.kill("SIGKILL")
+  await exit
+  assert.deepEqual(await cli("history", "--no-project-code"), live)
+  const baseline = () => readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8").then(text => JSON.parse(text).buildRevision)
+  assert.equal(await baseline(), current.buildRevision)
+  const impact = await cli("impact", "--files")
+  assert.equal(impact.baseline.buildRevision, original.buildRevision)
+  assert.deepEqual(impact.changes, [{ path: page, change: "modified", attribution: "dependants", dependants: 2 }])
+  await verifySite(root, { expectedRevision: original.inventoryRevision })
+  const lock = resolve(root, ".docs-sdk/publication.lock")
+  await rm(lock)
+  assert.equal((await cli("rollback", input.revision, input.expectedCurrent)).alreadyCurrent, true)
+  assert.equal(await baseline(), original.buildRevision)
+  assert.equal(Object.hasOwn(await cli("history"), "writer"), false)
+  await writeFile(lock, "")
+  assert.equal((await cli("history")).writer, null)
 })
 
 test("two fresh CLI processes can publish different titles from one source snapshot", async t => {
