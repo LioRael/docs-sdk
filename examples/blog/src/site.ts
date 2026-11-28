@@ -25,9 +25,19 @@ export async function blogSite(base: URL, root?: URL, help?: ReturnType<typeof h
     const view = signInView(reader, "blog", locale)
     page(path, locale === "en" ? "Sign in" : "登录", projectContent(view.content).html, locale)
   }
-  page("", "Field notebook", indexHtml + '<footer><a href="help/en/">Sign in</a> · <a href="help/zh/" lang="zh">登录</a></footer>')
+
   const archivePath = (kind: string, label: string) => kind + "/" + encodeURIComponent(label) + "/"
   const link = (kind: string, label: string) => `<a href="${escape(url(archivePath(kind, label)).pathname)}">${escape(label)}</a>`
+  const months = groupCollectionItems(articles, post => post.published.slice(0, 7))
+  const monthName = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
+  const monthLinks = months.map(({ key, items }) => {
+    const title = monthName.format(new Date(items[0]!.published))
+    const path = archivePath("months", key)
+    listing(path, title, items)
+    return `<li><a href="${escape(url(path).pathname)}">${escape(title)}</a></li>`
+  })
+  const calendar = monthLinks.length ? `<nav aria-label="Monthly archives"><ul>${monthLinks.join("")}</ul></nav>` : ""
+  page("", "Field notebook", indexHtml + calendar + '<footer><a href="help/en/">Sign in</a> · <a href="help/zh/" lang="zh">登录</a></footer>')
   for (const [kind, groups] of [
     ["categories", groupCollectionItems(articles, post => post.category)],
     ["authors", groupCollectionItems(articles, post => post.author)],

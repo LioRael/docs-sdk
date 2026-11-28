@@ -1,8 +1,8 @@
 # Field notebook
 
-Run `node --import tsx examples/blog/src/site.ts` from the repository root after `bun run check`. Open the printed URL for the chronological archive, article pages, category, author and tag archives and RSS feed. The same host serves `sitemap.xml` under the configured base URL, including alternate links between localized help pages.
+Run `node --import tsx examples/blog/src/site.ts` from the repository root after `bun run check`. Open the printed URL for the chronological archive, article pages, monthly, category, author and tag archives and RSS feed. The same host serves `sitemap.xml` under the configured base URL, including alternate links between localized help pages.
 
-Posts are Markdown with frontmatter or native JSON with a `post` metadata object and literal content blocks. Both describe a title, author, category and publication date. A post can opt into the shared field-note footer. The source and footer revisions identify the rendered article.
+Posts are Markdown with frontmatter or native JSON with a `post` metadata object and literal content blocks. Both describe a title, author, category and publication date. Use a calendar date in YYYY-MM-DD format. The home page links to each published month, newest first. A post can opt into the shared field-note footer. The source and footer revisions identify the rendered article.
 
 The host selects published records once and serves that snapshot. To publish a draft, remove its draft flag, assign its publication date and rebuild the host snapshot. Run `bunx playwright test tests/blog-site.spec.ts` to check the publication transition in a browser. The host accepts an explicit canonical base URL for deploying under a subdirectory.
 
