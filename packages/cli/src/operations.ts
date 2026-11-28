@@ -193,7 +193,7 @@ export const operations = [
   }),
   defineOperation({
     id: "docs.build", version: 1, projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
-    effect: "write", changes: ["output", "host-state"], idempotent: true, input: none,
+    effect: "write", changes: ["output", "host-state"], idempotent: false, input: none,
     output: { type: "object", required: ["buildRevision", "documents", "directory"] },
     run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
   }),
@@ -254,7 +254,7 @@ export const operations = [
   defineOperation({
     id: "template.plan", version: 1, projectCode: "required",
     summary: "Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.",
-    effect: "write", changes: ["host-state"], idempotent: true,
+    effect: "write", changes: ["host-state"], idempotent: false,
     input: { type: "object", required: ["schemaVersion", "binding", "expectedSnapshot", "operation"], additionalProperties: false,
       properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, operation: {
         type: "object", required: ["type", "section", "before"], additionalProperties: false,

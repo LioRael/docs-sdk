@@ -200,7 +200,7 @@ Input:
 
 Compile the project and publish HTML, Markdown, manifest and indexes atomically.
 
-Effect `write`; changes `output`, `host-state`; safe to repeat; version 1. Project code: required.
+Effect `write`; changes `output`, `host-state`; not safe to repeat; version 1. Project code: required.
 
 Input: none.
 
@@ -268,7 +268,7 @@ Input:
 
 Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.
 
-Effect `write`; changes `host-state`; safe to repeat; version 1. Project code: required.
+Effect `write`; changes `host-state`; not safe to repeat; version 1. Project code: required.
 
 Input:
 
