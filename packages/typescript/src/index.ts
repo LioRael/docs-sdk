@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs"
+import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { DocsError, type Context, type EntityInput, type Provenance, type ReadSource } from "@docs-sdk-dev/core"
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-export const extractor = { name: "@docs-sdk-dev/typescript", version }
+export const extractor = { name: metadata.name, version: metadata.version }
 
 /**
  * `default` comes from a `@default` (or `@defaultValue`) JSDoc tag. `deprecated` is present when the prop has a

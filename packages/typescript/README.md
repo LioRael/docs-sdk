@@ -32,3 +32,15 @@ const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
 The entry point reads one named export. Its callable signature accepts zero or one parameter. Each prop retains its own declaration file, revision and line range. Overloads, union props and index signatures produce `DOCS_COMPONENT_PROPS`. Package export discovery and project diagnostics belong to the host in this version.
 
 When source files come from a pinned Git tree, return their `git` provenance from the source reader or the Program’s `locate` callback. A symbol and component cite their implementation file. A prop cites its own declaration file, so a locally owned inherited prop can appear alongside props from an upstream component.
+
+A browser editor can load the provider when the user selects a TSX file. Supply the file name as `source` and return its text and revision from the reader. The browser bundle includes the TypeScript compiler, so load it on demand.
+
+```ts
+const { extractComponent, componentEntities } = await import("@docs-sdk-dev/typescript")
+const component = await extractComponent(async () => ({ text: await file.text(), revision }), {
+  source: file.name, export: "Badge",
+})
+const { entities } = componentEntities(component, { id: "component:editor/badge" })
+```
+
+Here `file` is a browser `File` and `revision` is the SHA-256 of its original bytes. Each prop entity carries its declaration range and extractor version.
