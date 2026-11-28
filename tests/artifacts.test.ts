@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
@@ -187,6 +187,35 @@ test("publication diff ties byte and route changes to semantic consumer changes 
     assert.equal(stale.isError, true)
     assert.match(JSON.stringify(stale.content), /DOCS_DIFF_CURSOR/)
   } finally { await client.close() }
+})
+
+test("a verified publication diff reports a pure page reorder in whole and paged reads", async t => {
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-publication-navigation-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = join(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(join(pages, "alpha.md"), "# Alpha\n\nThe first page.")
+  await writeFile(join(pages, "beta.md"), "# Beta\n\nThe second page.")
+  await writeFile(join(pages, "_meta.json"), '{"pages":["alpha","beta"]}')
+  await buildSite(root)
+  const baseline = await realpath(join(root, "dist/site"))
+  const baselinePin = (await verifyArtifacts(baseline)).revision
+  await writeFile(join(pages, "_meta.json"), '{"pages":["beta","alpha"]}')
+  await buildSite(root)
+  const current = await realpath(join(root, "dist/site"))
+  const currentPin = (await verifyArtifacts(current)).revision
+  assert.notEqual(currentPin, baselinePin)
+  const cli = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--no-project-code"], { encoding: "utf8" }))
+  const result = cli("diff", baseline, "--baseline-pin", baselinePin, "--current-pin", currentPin)
+  assert.deepEqual(result.routes.pages, [])
+  assert.deepEqual(result.semantic.documents, [])
+  assert.equal(result.semantic.navigation, true)
+  const page = cli("diff-page", JSON.stringify({ against: baseline, baselinePin, currentPin, section: "documents" }))
+  assert.deepEqual(page.items, [])
+  assert.equal(page.total, 0)
+  assert.equal(page.navigation, true)
 })
 
 test("a portal resolves colliding external IDs only from the selected project, receipt and context", async t => {
