@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test"
 import { createServer, type ViteDevServer } from "vite"
-import { parseContentMdx } from "@docs-sdk-dev/core/content"
+import { readFile } from "node:fs/promises"
+import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { composeView, projectContent, parseContentMdx } from "@docs-sdk-dev/core/content"
 import { platform } from "node:os"
 import { resolve } from "node:path"
 
@@ -524,4 +526,38 @@ test("browse shared fragments, append their content or a reference and publish t
   await reference.click()
   await expect(page).toHaveURL(/#entrance$/)
   await expect(page.locator("#entrance")).toHaveText("Use the level entrance on Garden Street.")
+})
+
+test("read a published guide outside the editor with its fallback and pinned sources", async ({ page }) => {
+  await page.goto(url)
+  const link = page.getByRole("link", { name: "Download published guide" })
+  const publish = page.getByRole("button", { name: "Publish", exact: true })
+  async function downloadGuide() {
+    const pending = page.waitForEvent("download")
+    await link.click()
+    const download = await pending
+    expect(download.suggestedFilename()).toBe("visitor-guide.json")
+    return JSON.parse(await readFile((await download.path())!, "utf8"))
+  }
+  await expect(link).toHaveCount(0)
+  await publish.click()
+  const first = await downloadGuide()
+  await page.getByRole("textbox", { name: "Article content" }).getByText("editor.note").click()
+  await page.locator("#note-text").fill("Bring your ticket.")
+  await page.getByRole("button", { name: "Apply note" }).click()
+  await expect(page.locator("#preview strong").filter({ hasText: "Bring your ticket." })).toBeVisible()
+  await page.getByRole("button", { name: "Save draft" }).click()
+  expect(await downloadGuide()).toEqual(first)
+  await publish.click()
+  const second = await downloadGuide()
+  expect(second.release.revision).not.toBe(first.release.revision)
+  for (const [file, note] of [[first, "Bring a water bottle."], [second, "Bring your ticket."]] as const) {
+    const resolved = composeView(file.view, createSemanticReader(file.index))
+    const output = projectContent(resolved.content)
+    expect(output.markdown).toContain(note)
+    expect(output.losses).toContainEqual(expect.objectContaining({ target: "markdown", kind: "custom-block", source: "article:welcome" }))
+    for (const [entity, source] of [["article:welcome", "article:welcome"], ["fragment:hours", "content/hours.md"]] as const) {
+      expect(resolved.dependencies.find(dep => dep.entity === entity)?.provenance).toEqual([{ source, revision: file.release.documents[entity] }])
+    }
+  }
 })
