@@ -532,6 +532,7 @@ Input:
 
 - `mode` ("semantic" | "files"): semantic (default) compiles the project and compares facts; files uses file attribution only.
 - `against` (string): Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only.
+- `baselinePin` (string): Require this artifact inventory revision for the explicit baseline directory.
 
 ### contracts.check (MCP `contracts_check`)
 

@@ -588,11 +588,12 @@ export const operations = [
     id: "docs.impact", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
     summary: "Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: {
+    input: { type: "object", additionalProperties: false, dependentRequired: { baselinePin: ["against"] }, properties: {
       mode: { enum: ["semantic", "files"], description: "semantic (default) compiles the project and compares facts; files uses file attribution only." },
-      against: { ...text, description: "Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only." } } },
+      against: { ...text, description: "Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only." },
+      baselinePin: { ...sha256, description: "Require this artifact inventory revision for the explicit baseline directory." } } },
     output: { type: "object", required: ["mode", "coverage", "recommendation", "changes", "documents", "entities"] },
-    run: ({ mode, against }: { mode?: "semantic" | "files"; against?: string }, { root }: Host) => impact(root, { mode, against }),
+    run: (input: NonNullable<Parameters<typeof impact>[1]>, { root }: Host) => impact(root, input),
   }),
   defineOperation({
     id: "contracts.check", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Check documentation contracts, optionally only for what changed since the last build.",

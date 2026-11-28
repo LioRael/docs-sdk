@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
-import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState } from "./project.js"
 
@@ -22,18 +22,27 @@ function changedKeys(previous: Map<string, string | undefined>, current: Map<str
  * to it, saying why, when the project does not compile. It also lists `removedRoutes`: URLs the baseline served, as a
  * page or a redirect, that the current project serves as neither, so links to them would break.
  */
-export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string } = {}) {
+export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string; baselinePin?: string } = {}) {
+  if (options.baselinePin && !options.against)
+    throw new DocsError("DOCS_OPERATION_INPUT", "A baseline inventory pin requires an explicit build directory.", { field: "input.baselinePin" })
   if (options.against && options.mode === "files")
     throw new DocsError("DOCS_OPERATION_INPUT", "File attribution needs the local build's file map; use semantic mode with against.", { field: "input.mode" })
   const directory = await realpath(resolve(root, options.against ?? "dist/site")).catch(() => {
     throw new DocsError("DOCS_BUILD_MISSING", options.against ? `No build at ${options.against}.` : "Build the project before analyzing impact.")
   })
-  const manifest = JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8").catch(() => {
+  const readOutput = (file: string) => readFile(resolve(directory, file))
+  const inventoryBytes = options.baselinePin ? await readOutput("artifacts.json") : undefined
+  const publication = options.baselinePin && inventoryBytes ? await openPinnedReader(options.baselinePin, {
+    sha256: digest,
+    readBytes: path => path === "artifacts.json" ? Promise.resolve(inventoryBytes) : readOutput(path),
+  }) : undefined
+  const readBaseline = publication?.readText ?? ((file: string) => readFile(resolve(directory, file), "utf8"))
+  const manifest = publication?.manifest ?? JSON.parse(await readBaseline("manifest.json").catch(() => {
     throw new DocsError("DOCS_BUILD_MISSING", `No manifest.json in ${options.against ?? "dist/site"}.`)
   })) as Manifest
   if (!manifest.snapshot || !manifest.dependencies || manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SNAPSHOT_MISSING", "This build records no snapshot or dependencies. Rebuild with this version.")
-  const sources = JSON.parse(await readFile(resolve(directory, manifest.dependencies.path), "utf8")) as SourceIndex
+  const sources = JSON.parse(await readBaseline(manifest.dependencies.path)) as SourceIndex
   const current = await capture(root)
   const changes: FileChange[] = []
   let baseline: { revision: string; buildRevision?: string; directory?: string }
@@ -50,7 +59,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     const previousPublic = Object.keys(manifest.snapshot.roles).filter(path => path.startsWith("public/"))
     const publicPaths = new Set([...previousPublic, ...current.publicAssets.keys()])
     if (publicPaths.size) {
-      const inventory = await readFile(resolve(directory, "artifacts.json")).then(decodeArtifactInventory, error => {
+      const inventory = inventoryBytes ? decodeArtifactInventory(inventoryBytes) : await readOutput("artifacts.json").then(decodeArtifactInventory, error => {
         if (error.code !== "ENOENT") throw error
         return undefined
       })
@@ -60,7 +69,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
         if (!Object.hasOwn(manifest.snapshot.roles, path)) changes.push({ path, change: "added" })
         else if (!file) changes.push({ path, change: "removed" })
         else {
-          const previous = inventory?.files[outputPath]?.sha256 ?? digest(await readFile(resolve(directory, outputPath)))
+          const previous = inventory?.files[outputPath]?.sha256 ?? digest(await (publication?.readBytes ?? readOutput)(outputPath))
           if (file.revision !== previous) changes.push({ path, change: "modified" })
         }
       }
@@ -100,11 +109,12 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     for (const path of Object.keys(local.files)) if (!current.files.has(path)) changes.push({ path, change: "removed" })
     baseline = { revision: local.revision, buildRevision: manifest.buildRevision }
   }
-  const semantic = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
+  const semantic = createSemanticLoader(manifest.semantic, readBaseline, { digest })
   const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }
   const environmentChanged = current.environment?.revision !== manifest.snapshot.environmentRevision
   const base = { ...(environmentChanged && { environmentChanged }), baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
-    ...(baseline.directory ? { directory: baseline.directory } : {}) }, current: current.revision,
+    ...(baseline.directory ? { directory: baseline.directory } : {}),
+    ...(options.baselinePin ? { inventoryRevision: options.baselinePin } : {}) }, current: current.revision,
     ...(options.against ? { unchecked: [...unchecked, "files the baseline build did not record as sources"] } : {}) }
   const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
     ...await analyzeImpact({ changes, sources, roles, semantic }),
@@ -128,7 +138,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
     const contracts = checkContracts(index, createSemanticReader(index), { config: definition.contracts, additionalContracts: definition.contractRules })
     contractsChanged = !manifest.contracts || canonicalJson(contracts) !==
-      canonicalJson(JSON.parse(await readFile(resolve(directory, manifest.contracts.path), "utf8")))
+      canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path)))
     after = index
     const routes = documents.map(document => document.route)
     const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions)
@@ -173,6 +183,7 @@ export function impactMarkdown(report: Report) {
   const lines = ["## Documentation impact", ""]
   const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
   lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
+  if (report.baseline.inventoryRevision) lines.push(`Baseline inventory \`${report.baseline.inventoryRevision}\`.`, "")
   if (report.environmentChanged) lines.push("Declared project environment inputs changed.", "")
   if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
   if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")

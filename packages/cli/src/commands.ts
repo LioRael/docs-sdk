@@ -38,7 +38,7 @@ export const commands: readonly Command[] = [
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
   { name: "search", arguments: "<query> [context-json]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
-  { name: "impact", arguments: "[--files] [--against <dist-dir>] [--format markdown]", operation: "docs.impact" },
+  { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed]", operation: "contracts.check" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>]", operation: "docs.translations" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--preview]", operation: "docs.migrate" },
@@ -114,9 +114,9 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }) } }
     }
     case "impact": {
-      const against = args.indexOf("--against")
-      return { operation: "docs.impact", input: { ...args.includes("--files") ? { mode: "files" } : {},
-        ...against === -1 ? {} : { against: args[against + 1] ?? "" } } }
+      const against = args.indexOf("--against"), baselinePin = args.indexOf("--baseline-pin")
+      return { operation: "docs.impact", input: { ...(args.includes("--files") && { mode: "files" }),
+        ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }) } }
     }
     case "check": return { operation: "contracts.check", input: args.includes("--changed") ? { changed: true } : {} }
     case "search": return { operation: "docs.search", input: { query: args[0] ?? "", ...(args[1] ? { context: json(args[1], {}) } : {}) } }
