@@ -141,7 +141,10 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       const captured = snapshot.files.get(source)
       if (!captured && snapshot.files.has(inputConfig))
         throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
-      if (!captured || digest(await readFile(resolve(root, source))) !== captured.revision)
+      const current = captured && await readFile(resolve(root, source)).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT" && error.code !== "ENOTDIR" && error.code !== "EISDIR") throw error
+      })
+      if (!current || digest(current) !== captured?.revision)
         throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
     }
   }
