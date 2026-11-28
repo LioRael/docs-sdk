@@ -52,6 +52,13 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
 }
 
 export function revealCurrent() {
+  for (const list of document.querySelectorAll(".docs-rail [data-docs-nav=sidebar], .docs-rail [data-docs-nav=mobile-sidebar]")) {
+    const current = list.querySelector('a[aria-current="page"]')
+    for (let folder = current?.closest<HTMLDetailsElement>("details.sidebar-folder"); folder;
+      folder = folder.parentElement?.closest<HTMLDetailsElement>("details.sidebar-folder")) {
+      folder.open = true
+    }
+  }
   const sidebar = document.querySelector<HTMLElement>(".ui-sidebar-rail .sidebar")
   const current = sidebar?.querySelector(".nav-desktop a[aria-current='page']")
   if (sidebar && current) requestAnimationFrame(() => {

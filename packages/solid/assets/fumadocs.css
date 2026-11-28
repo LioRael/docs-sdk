@@ -33,6 +33,7 @@
 [data-lenso-docs] [data-docs-nav]:is(.sidebar-desktop, .sidebar-mobile-content nav) li > :is(a, .sidebar-folder > summary) {
   box-sizing: border-box;
   inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 [data-lenso-docs] .fumadocs-theme-controls[hidden] { display: none; }
 [data-lenso-docs] .fumadocs-drawer-header .rail-appearance { margin: 0; }

@@ -155,6 +155,9 @@ test("Fumadocs builds a desktop rail and a keyboard-accessible mobile outline", 
     await writeFile(resolve(root, "content/pages/reference/options.md"), "# Options\n\nReference options to Install.\n")
     await mkdir(resolve(root, "content/pages/guide/tools"), { recursive: true })
     await writeFile(resolve(root, "content/pages/guide/tools/notes.md"), "# Tool notes\n\nNotes about tools.\n")
+    await writeFile(resolve(root, "content/pages/guide/tools/setup.md"), "# Tool setup\n\nSet up the tool.\n")
+    const longTitle = "ZConfigureAnExtremelyLongCustomIdentifierWithoutBreakingSidebarNavigation"
+    await writeFile(resolve(root, "content/pages/guide/tools/z-overflow.md"), `# ${longTitle}\n\nLong title.\n`)
     const article = resolve(root, "content/pages/guide/start.md")
     const paragraphs = "Keep the setup notes visible while verifying the current section.\n\n".repeat(30)
     await writeFile(article, `${await readFile(article, "utf8")}\n${paragraphs}#### Verify\n\n${paragraphs}## Complete\n\n${paragraphs}` +
@@ -336,6 +339,14 @@ export default {
       await page.setViewportSize({ width, height: 900 })
       for (const row of [start, nestedLink, folder.locator("summary")]) await fillsNavigation(row)
     }
+    const longLink = sidebar.getByRole("link", { name: longTitle, exact: true })
+    expect(await longLink.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true)
+    await folder.locator("summary").click()
+    await expect(nestedLink).toBeHidden()
+    await page.locator("main .fumadocs-adjacent a[rel=next]").click()
+    await expect(page.getByRole("heading", { name: "Tool setup", level: 1 })).toBeVisible()
+    await expect(folder).toHaveAttribute("open", "")
+    await expect(sidebar.getByRole("link", { name: "Tool setup", exact: true })).toHaveAttribute("aria-current", "page")
     const shell = await page.evaluateHandle(() => ({
       sidebar: document.querySelector(".sidebar-desktop"),
       drawer: document.querySelector(".fumadocs-drawer"),
@@ -349,6 +360,14 @@ export default {
     expect(await shell.evaluate(nodes => Object.values(nodes).every(node => node?.isConnected))).toBe(true)
     await page.setViewportSize({ width: 390, height: 844 })
     await drawerTrigger.click()
+    const drawerFolder = drawer.locator("details.sidebar-folder")
+    const drawerSummary = drawerFolder.locator("summary")
+    if (!await drawerFolder.evaluate((details: HTMLDetailsElement) => details.open)) await drawerSummary.click()
+    const drawerLongLink = drawer.getByRole("link", { name: longTitle, exact: true })
+    await expect(drawerLongLink).toBeVisible()
+    expect(await drawerLongLink.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true)
+    await drawerSummary.click()
+    await expect(drawerLongLink).toBeHidden()
     const mobileLink = drawer.getByRole("link", { name: "Troubleshooting", exact: true })
     await fillsNavigation(mobileLink)
     await mobileLink.click()
