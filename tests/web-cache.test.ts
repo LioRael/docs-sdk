@@ -239,6 +239,12 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   assert.ok(publishedPoster)
   assert.deepEqual(await readFile(join(root, "dist/site", publishedPoster)), latestPoster)
   await writeFile(note, "Only the note changed")
+  const { impact } = await import("../packages/cli/src/impact.ts")
+  for (const options of [{}, { against: "dist/site" }]) {
+    const report = await impact(root, options)
+    assert.equal(report.recommendation, "rebuild-all")
+    assert.deepEqual(report.changes, [{ path: "site/note.txt", change: "modified", attribution: "projection" }])
+  }
   const noteOnly = await build()
   assert.equal(noteOnly.webCache, "miss")
   assert.match(noteOnly.html, /Only the note changed/)
@@ -268,6 +274,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await build()
   const preferred = join(root, "site/label.js")
   await writeFile(preferred, 'export const label = "JavaScript edition"')
+  const shadowed = await impact(root, { against: "dist/site" })
+  assert.equal(shadowed.recommendation, "rebuild-all")
+  assert.deepEqual(shadowed.changes, [{ path: "site/label.js", change: "added", attribution: "projection" }])
   const preferredBuild = await build()
   assert.equal(preferredBuild.webCache, "miss", "adding a higher-priority candidate invalidates the lower-priority bundle")
   assert.match(preferredBuild.html, /data-brand="en">JavaScript edition/)
