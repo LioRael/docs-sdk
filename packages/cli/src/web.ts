@@ -1,5 +1,6 @@
-import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
-import { dirname, join, posix, relative, resolve, sep } from "node:path"
+import { ignoredInput, inputConfig } from "./snapshot-inputs.js"
+import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
@@ -32,8 +33,20 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
     const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
+    const projectRoot = await realpath(root)
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
       { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+        moduleSource(file, phase) {
+          const local = relative(projectRoot, file).split(sep).join("/")
+          if (local.startsWith("../") || isAbsolute(local) || local.split("/").some(ignoredInput)) return
+          const captured = snapshot.files.get(local)
+          if (!captured && phase === "load") {
+            if (snapshot.files.has(inputConfig))
+              throw new DocsError("DOCS_SNAPSHOT_INPUT", `Declare web module ${local} in docs.inputs.json.`, { source: local })
+            throw new DocsError("DOCS_PLAN_STALE", `Web module ${local} is missing from the captured snapshot.`, { source: local })
+          }
+          return captured
+        },
         math: hasFence("math"), diagrams: hasFence("mermaid") })
     await callback({ ...web, output })
   } finally {

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
-import { publish } from "../packages/cli/src/web.ts"
+import { publish, withWeb } from "../packages/cli/src/web.ts"
 
 async function tree(directory: string): Promise<Record<string, string>> {
   const files: Record<string, string> = {}
@@ -49,6 +49,17 @@ test("the web build cache reuses identical builds and misses on any bundled sour
 
     const card = resolve(fixture, "site/card.tsx")
     const original = await readFile(card, "utf8")
+    await writeFile(card, original.replace("<strong>", '<strong data-revision="CAPTURED_EXAMPLE">'))
+    const captured = await capture(fixture)
+    const pages = await project(captured, await loadProject(fixture, captured)).compile()
+    await writeFile(card, original.replace("<strong>", '<strong data-revision="LATER_EXAMPLE">'))
+    await withWeb(fixture, captured, pages, async web => {
+      const assets = join(web.output, "assets")
+      const scripts = (await readdir(assets)).filter(name => name.endsWith(".js"))
+      const chunks = (await Promise.all(scripts.map(name => readFile(join(assets, name), "utf8")))).join("\n")
+      assert.match(chunks, /CAPTURED_EXAMPLE/)
+      assert.doesNotMatch(chunks, /LATER_EXAMPLE/)
+    })
     await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
     const edited = await build()
     assert.equal(edited.cache, "miss", "card.tsx is only imported by an example, and still invalidates")
@@ -138,6 +149,21 @@ test("a project-owned Solid theme composes default regions and updates on an imp
     const result = await buildSite(root)
     return { ...result, html: await readFile(join(root, "dist/site/guide/about/index.html"), "utf8") }
   }
+  const snapshot = await capture(root)
+  const docs = await project(snapshot, await loadProject(root, snapshot)).compile()
+  const preview = async () => {
+    let status: string | undefined
+    await withWeb(root, snapshot, docs, async web => {
+      assert.match(web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" }), /data-brand="en">Visitor centre/)
+      status = web.cache
+    })
+    return status
+  }
+  await writeFile(label, 'export const label = "Later disk edit"')
+  assert.equal(await preview(), "miss", "a cold preview compiles the captured module bytes")
+  assert.equal(await preview(), "hit", "a warm preview checks the same captured revisions")
+  assert.match((await build()).html, /data-brand="en">Later disk edit/)
+  await writeFile(label, 'export const label = "Visitor centre"')
   const first = await build()
   assert.match(first.html, /data-brand="en">Visitor centre/)
   assert.match(first.html, /data-document="\/guide\/about\/"/)
@@ -149,4 +175,15 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   const changed = await build()
   assert.equal(changed.webCache, "miss")
   assert.match(changed.html, /data-brand="en">Archive/)
+  await mkdir(join(root, "shared"))
+  await writeFile(join(root, "shared/brand.ts"), 'export const label = "Museum"')
+  await writeFile(label, 'export { label } from "../shared/brand"')
+  await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
+  await assert.rejects(build, /Declare web module shared\/brand.ts in docs.inputs.json/)
+  await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":["shared"]}')
+  assert.match((await build()).html, /data-brand="en">Museum/)
+  await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
+  await writeFile(label, 'export const label = "Library"')
+  assert.match((await build()).html, /data-brand="en">Library/)
+
 })
