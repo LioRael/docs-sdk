@@ -239,9 +239,19 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
   const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
   const projectRoot = await realpath(root)
-  const common = { root: projectRoot, envDir: projectRoot, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
+  const mode = "production"
+  let envDir = projectRoot
+  if (options.moduleSource) {
+    envDir = join(stage, "environment")
+    await mkdir(envDir, { recursive: true })
+    for (const name of [".env", ".env.local", `.env.${mode}`, `.env.${mode}.local`]) {
+      const input = options.moduleSource(join(projectRoot, name), "cache")
+      if (input) await writeFile(join(envDir, name), input.bytes?.() ?? input.text)
+    }
+  }
+  const common = { root: projectRoot, envDir, mode, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
-  const environment = cache && vite.loadEnv("production", root)
+  const environment = cache && vite.loadEnv(mode, envDir)
   const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))

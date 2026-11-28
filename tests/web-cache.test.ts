@@ -63,7 +63,7 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
   assert.deepEqual(await build(), ["hit", third])
 })
 
-test("cold preview replays captured example styles and attributes nested inputs to web output", async t => {
+test("cold and warm previews replay captured example styles and environment files", async t => {
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/style-replay-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -71,7 +71,10 @@ test("cold preview replays captured example styles and attributes nested inputs 
     await cp(resolve(file), join(root, file), { recursive: true })
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const example = join(root, "site/examples/callout.tsx")
-  await writeFile(example, 'import "../theme/entry.css"\n' + await readFile(example, "utf8"))
+  await writeFile(example, 'import "../theme/entry.css"\n' + (await readFile(example, "utf8"))
+    .replace('title="Before publishing"', "title={import.meta.env.VITE_DOCS_REPLAY_EDITION}"))
+  const environment = join(root, ".env.production")
+  await writeFile(environment, "VITE_DOCS_REPLAY_EDITION=CapturedSummer")
   const theme = join(root, "site/theme")
   await mkdir(theme)
   await writeFile(join(theme, "entry.css"), '@import "/site/theme/colors.css";')
@@ -79,15 +82,18 @@ test("cold preview replays captured example styles and attributes nested inputs 
   await writeFile(join(theme, "tile.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><title>summer</title></svg>')
   const snapshot = await capture(root)
   const documents = await project(snapshot, await loadProject(root, snapshot)).compile()
-  async function preview(expectedCache: "hit" | "miss", inputs = snapshot, edition = "summer") {
+  async function preview(expectedCache: "hit" | "miss", inputs = snapshot, edition = "summer", label = "CapturedSummer") {
     let files
     await withWeb(root, inputs, documents, async web => {
       assert.equal(web.cache, expectedCache)
       files = await tree(web.output)
       const assets = join(web.output, "assets")
-      const styles = (await readdir(assets)).filter(file => file.endsWith(".css"))
+      const entries = await readdir(assets)
+      const styles = entries.filter(file => file.endsWith(".css"))
       const css = (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")
       assert.ok(css.includes("--edition:" + edition))
+      const code = await Promise.all(entries.filter(file => file.endsWith(".js")).map(file => readFile(join(assets, file), "utf8")))
+      assert.ok(code.some(file => file.includes(label)), label)
       for (const file of ["entry.css", "colors.css", "tile.svg"]) {
         const path = "site/theme/" + file
         assert.equal(web.projectionInputs[path], inputs.files.get(path)?.revision, path)
@@ -97,13 +103,20 @@ test("cold preview replays captured example styles and attributes nested inputs 
   }
   const before = await preview("miss")
   await rename(theme, join(root, "moved-theme"))
+  await writeFile(environment, "VITE_DOCS_REPLAY_EDITION=CapturedWinter")
   await rm(join(root, ".docs-sdk/cache"), { recursive: true, force: true })
   assert.deepEqual(await preview("miss"), before)
   assert.deepEqual(await preview("hit"), before)
   await rename(join(root, "moved-theme"), theme)
-  await writeFile(join(theme, "colors.css"), ':root { --edition: winter; background-image: url("./tile.svg") }')
-  assert.notDeepEqual(await preview("miss", await capture(root), "winter"), before)
+  const winter = await capture(root)
+  await rm(environment)
+  const after = await preview("miss", winter, "summer", "CapturedWinter")
+  assert.notDeepEqual(after, before)
+  assert.deepEqual(await preview("hit", winter, "summer", "CapturedWinter"), after)
   assert.deepEqual(await preview("hit"), before)
+  await writeFile(environment, "VITE_DOCS_REPLAY_EDITION=CapturedWinter")
+  await writeFile(join(theme, "colors.css"), ':root { --edition: winter; background-image: url("./tile.svg") }')
+  assert.notDeepEqual(await preview("miss", await capture(root), "winter", "CapturedWinter"), after)
 })
 
 test("the web build cache reuses identical builds and misses on any bundled source edit", async () => {
