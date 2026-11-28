@@ -7,7 +7,7 @@ import { Input } from "@ui-sdk/solid/input"
 import { Textarea } from "@ui-sdk/solid/textarea"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
 import { canonicalJson, buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, isMediaBlock, type MediaBlock, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import hoursSource from "../content/hours.md?raw"
 import accessSource from "../content/access.md?raw"
@@ -115,6 +115,20 @@ async function saveHours() {
     element("status").textContent = error instanceof Error ? error.message : String(error)
   }
 }
+const [mediaTitle, setMediaTitle] = createSignal("")
+const [mediaUrl, setMediaUrl] = createSignal("")
+const [selectedMedia, setSelectedMedia] = createSignal<MediaBlock["kind"] | null>(null)
+function writeMedia(kind: MediaBlock["kind"], replace = false) {
+  const block = { type: "media" as const, kind, title: mediaTitle().trim(), url: mediaUrl().trim() }
+  if (!isMediaBlock(block)) {
+    element("status").textContent = "Enter a title and an absolute HTTP or HTTPS media URL."
+    return
+  }
+  if (replace) {
+    const selected = editor.selectedBlock()
+    if (selected?.type === "media") editor.replaceSelected([{ ...selected, ...block }])
+  } else editor.appendBlock(block)
+}
 const [noteText, setNoteText] = createSignal<string | null>(null)
 const [blockPosition, setBlockPosition] = createSignal<{ index: number | undefined; count: number }>({ index: 0, count: initial.blocks.length })
 const editor = mountEditor(element("editor"), initial, patch => {
@@ -123,6 +137,11 @@ const editor = mountEditor(element("editor"), initial, patch => {
   element("status").textContent = "Unsaved changes"
 }, (block, index, count) => {
   setBlockPosition({ index, count })
+  setSelectedMedia(block?.type === "media" ? block.kind : null)
+  if (block?.type === "media") {
+    setMediaTitle(block.title)
+    setMediaUrl(block.url)
+  }
   const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
   setNoteText(note ? String(block.attrs) : null)
 }, [], message => { element("status").textContent = message })
@@ -171,6 +190,13 @@ render(() => <>
     <Button disabled={blockPosition().index === undefined} onClick={() => editor.editActiveBlock("duplicate")}>Duplicate block</Button>
     <Button disabled={blockPosition().index === undefined} onClick={() => editor.editActiveBlock("delete")}>Delete block</Button>
   </div>
+  <Collapsible><CollapsibleTrigger>Audio and video</CollapsibleTrigger><CollapsiblePanel>
+    <Field><FieldLabel>Media title</FieldLabel><Input value={mediaTitle()} onValueChange={setMediaTitle} /></Field>
+    <Field><FieldLabel>Media URL</FieldLabel><Input type="url" value={mediaUrl()} onValueChange={setMediaUrl} /></Field>
+    <Button onClick={() => writeMedia("audio")}>Append audio</Button>
+    <Button onClick={() => writeMedia("video")}>Append video</Button>
+    <Button disabled={!selectedMedia()} onClick={() => writeMedia(selectedMedia()!, true)}>Update selected media</Button>
+  </CollapsiblePanel></Collapsible>
   <Collapsible><CollapsibleTrigger>Browse shared fragments</CollapsibleTrigger><CollapsiblePanel>
     <Select value={selectedId()} onValueChange={value => { if (value) setSelectedId(value) }}>
       <SelectLabel>Fragment</SelectLabel><SelectTrigger><SelectValue /></SelectTrigger>

@@ -33,3 +33,5 @@ const { markdown, losses } = projectContent(guide.content)
 ```
 
 The network editor uses a random client ID on HTTP and HTTPS origins. Run `bunx playwright test tests/editor-reconnect.spec.ts` to exercise two independent browser sessions behind a local HTTP proxy. The proxy loses a successful write acknowledgement, the first host process is killed, and the editor adds text while disconnected. The replacement host opens the same SQLite journal. Both editors converge and a fresh page reads both edits. The test uses loopback transport with a non-localhost browser origin.
+
+Open **Audio and video**, enter a title and an absolute HTTP or HTTPS URL, and append a player to the draft. Use the block actions to change its position, or select it and update its title and URL. The published JSON keeps the native media block. A reader using `projectContent` gets an HTML player with a labeled file link and a Markdown file link, with an informational Markdown projection loss. The host serves the recording at the supplied URL.

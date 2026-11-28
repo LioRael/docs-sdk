@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test"
 import { createServer, type ViteDevServer } from "vite"
 import { readFile } from "node:fs/promises"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { composeView, projectContent, parseContentMdx } from "@docs-sdk-dev/core/content"
+import { composeView, projectContent, parseContentMarkdown, parseContentMdx } from "@docs-sdk-dev/core/content"
 import { platform } from "node:os"
 import { resolve } from "node:path"
 
@@ -560,4 +560,48 @@ test("read a published guide outside the editor with its fallback and pinned sou
       expect(resolved.dependencies.find(dep => dep.entity === entity)?.provenance).toEqual([{ source, revision: file.release.documents[entity] }])
     }
   }
+})
+
+test("insert and revise a body recording, then reopen its published content in an independent reader", async ({ page }) => {
+  await page.goto(url)
+  await page.getByRole("button", { name: "Audio and video" }).click()
+  const title = page.getByRole("textbox", { name: "Media title" })
+  const source = page.getByRole("textbox", { name: "Media URL" })
+  await title.fill("Gate sounds")
+  await source.fill("missing-scheme")
+  await page.getByRole("button", { name: "Append audio" }).click()
+  await expect(page.getByRole("status")).toContainText("absolute HTTP")
+  await expect(page.locator("#preview audio")).toHaveCount(0)
+  const audio = "https://media.example.org/gate.wav?day=1&take=2"
+  await source.fill(audio)
+  await page.getByRole("button", { name: "Append audio" }).click()
+  await expect(page.locator("#preview audio[controls]")).toHaveAccessibleName("Gate sounds")
+  await page.getByRole("button", { name: "Move block up" }).click()
+  const label = 'Gate [recording] & "notes"'
+  await title.fill(label)
+  await page.getByRole("button", { name: "Update selected media" }).click()
+  await expect(page.locator("#preview figcaption a")).toHaveText(label)
+  await title.fill("Gate tour")
+  await source.fill("https://media.example.org/tour.webm")
+  await page.getByRole("button", { name: "Append video" }).click()
+  await expect(page.locator("#preview video")).toHaveAccessibleName("Gate tour")
+  await page.getByRole("button", { name: "Save draft" }).click()
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  const download = page.waitForEvent("download")
+  await page.getByRole("link", { name: "Download published guide" }).click()
+  const file = JSON.parse(await readFile((await (await download).path())!, "utf8"))
+  const content = composeView(file.view, createSemanticReader(file.index)).content
+  expect(content.blocks.filter(block => block.type === "media")).toEqual([
+    { type: "media", kind: "audio", title: label, url: audio },
+    { type: "media", kind: "video", title: "Gate tour", url: "https://media.example.org/tour.webm" },
+  ])
+  const output = projectContent(content)
+  expect(output.losses.filter(loss => loss.kind === "media-player").map(loss => loss.target)).toEqual(["markdown", "markdown"])
+  const fallback = projectContent(parseContentMarkdown(output.markdown).content)
+  await page.setContent(fallback.html)
+  await expect(page.getByRole("link", { name: label })).toHaveAttribute("href", audio)
+  await expect(page.locator("audio, video")).toHaveCount(0)
+  await page.setContent(output.html)
+  await expect(page.locator("audio")).toHaveAttribute("src", audio)
+  await expect(page.getByRole("link", { name: label })).toHaveAttribute("href", audio)
 })
