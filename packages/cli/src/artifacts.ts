@@ -9,6 +9,11 @@ export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const invalid = (message: string, source = inventoryPath) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
 
+/** Publication order determines document navigation, including the default edition order. */
+export function documentOrderDiffers(before: readonly { key: string }[], after: readonly { key: string }[]) {
+  return before.length !== after.length || after.some((document, position) => document.key !== before[position]!.key)
+}
+
 export async function readArtifactRange(directory: string, path: string, offset: number, length: number, expected?: ArtifactInventory["files"][string]) {
   const filename = resolve(directory, path)
   if (!expected) {

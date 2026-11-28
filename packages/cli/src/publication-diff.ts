@@ -2,7 +2,7 @@ import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { createSemanticLoader, diffArtifacts, diffSemanticIndexes, openPinnedReader } from "@docs-sdk-dev/core/reader"
-import { verifyArtifacts } from "./artifacts.js"
+import { documentOrderDiffers, verifyArtifacts } from "./artifacts.js"
 import { digest } from "./project.js"
 
 async function readBuild(directory: string, pin?: string) {
@@ -24,10 +24,18 @@ const openBuild = (build: Build) => openPinnedReader(build.revision, {
   readBytes: path => readFile(resolve(build.root, path)), sha256: digest,
 })
 
-function readIndex(reader: Awaited<ReturnType<typeof openBuild>>) {
+type PinnedBuild = Awaited<ReturnType<typeof openBuild>>
+
+function readIndex(reader: PinnedBuild) {
   const pointer = reader.manifest.semantic
   if (!pointer) throw new DocsError("DOCS_SEMANTIC_MISSING", "The verified publication has no semantic index.")
   return createSemanticLoader(pointer, reader.readText, { digest }).loadAll()
+}
+
+async function semanticChanges(before: PinnedBuild, after: PinnedBuild) {
+  const [oldIndex, newIndex] = await Promise.all([readIndex(before), readIndex(after)])
+  const diff = diffSemanticIndexes(oldIndex, newIndex)
+  return { ...diff, navigation: diff.navigation || documentOrderDiffers(before.manifest.documents, after.manifest.documents) }
 }
 
 function routeChanges(before: Manifest, after: Manifest) {
@@ -46,13 +54,12 @@ function routeChanges(before: Manifest, after: Manifest) {
 export async function diffPublications(root: string, options: DiffSource) {
   const [before, after] = await readPair(root, options)
   const [oldReader, newReader] = await Promise.all([openBuild(before), openBuild(after)])
-  const [oldIndex, newIndex] = await Promise.all([readIndex(oldReader), readIndex(newReader)])
   return {
     baseline: receipt(before),
     current: receipt(after),
     artifacts: diffArtifacts(before.inventory, after.inventory),
     routes: routeChanges(oldReader.manifest, newReader.manifest),
-    semantic: diffSemanticIndexes(oldIndex, newIndex),
+    semantic: await semanticChanges(oldReader, newReader),
   }
 }
 
@@ -67,8 +74,7 @@ async function diffRows(before: Build, after: Build, section: PublicationDiffSec
   const [oldReader, newReader] = await Promise.all([openBuild(before), openBuild(after)])
   if (section === "pages" || section === "redirects")
     return { rows: routeChanges(oldReader.manifest, newReader.manifest)[section] }
-  const [oldIndex, newIndex] = await Promise.all([readIndex(oldReader), readIndex(newReader)])
-  const { navigation, entities, ...semantic } = diffSemanticIndexes(oldIndex, newIndex)
+  const { navigation, entities, ...semantic } = await semanticChanges(oldReader, newReader)
   if (section === "documents") {
     const rows = semantic.documents.map(({ title, route, ...row }) => ({
       ...row, ...(title !== undefined && { title }), ...(route !== undefined && { route }),

@@ -4,6 +4,7 @@ import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, rem
 import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { changedAssetReaders, assetReaders } from "./asset-impact.js"
+import { documentOrderDiffers } from "./artifacts.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
 
@@ -164,8 +165,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     providerAssetLinksUnchecked = !sources.providerAssets && providerChanges.some(change => change.change !== "added")
     changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
     const documents = compiled?.documents ?? await project(current, definition).compile()
-    navigationOrderChanged = documents.length !== manifest.documents.length
-      || documents.some((document, position) => document.key !== manifest.documents[position]!.key)
+    navigationOrderChanged = documentOrderDiffers(manifest.documents, documents)
     const changedPublicFiles = new Set(publicChanges.filter(change => change.change !== "removed").map(change => change.path))
     const changedProviderFiles = new Set(providerChanges.filter(change => change.change !== "removed").map(change => change.path))
     assetDependants = [
