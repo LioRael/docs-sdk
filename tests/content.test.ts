@@ -607,3 +607,39 @@ test("native annotations retain their source data, validate versioned attributes
   assert.throws(invalid({ ...annotation, attrs: false }), { code: "DOCS_BLOCK_SCHEMA", location: { source } })
   assert.throws(invalid({ type: "link", url: "/", children: [annotation] }), { code: "DOCS_CONTENT_MARK", location: { source } })
 })
+
+test("block source policy follows the owner through includes, slot overrides, placement overrides and detachment", async () => {
+  const block = { type: "custom" as const, name: "owner.only", attrs: "old", fallbackText: "Reader alternative" }
+  const target = fragment("fragment:target", [{ type: "slot", name: "note", fallback: [block] }])
+  const parent = fragment(view.document, [{ type: "include", target: target.id, overrides: { note: [block] } }])
+  const source = reader(target, parent)
+  const calls: string[] = []
+  const owners: import("@docs-sdk-dev/core/content").BlockOrigin[] = []
+  const projections = new Map<string, import("@docs-sdk-dev/core/content").BlockProjection>([[block.name, {
+    allowsSource(origin) { owners.push(origin); return origin.kind === "entity" && origin.entity === target.id },
+    schema: { version: 2, migrations: new Map([[1, attrs => { calls.push("migrate"); return attrs }]]),
+      validate() { calls.push("validate"); return true } },
+    project() { calls.push("project"); return [{ type: "paragraph", children: [{ type: "text", value: "Owner projection" }] }] },
+  }]])
+  const direct = { ...view, document: target.id }
+  assert.match(projectContent(composeView(direct, source, projections).content).markdown, /Owner projection/)
+  assert.deepEqual(calls.splice(0), ["migrate", "validate", "project"])
+  const result = composeView(view, source, projections)
+  assert.match(projectContent(result.content).markdown, /Reader alternative/)
+  assert.deepEqual(result.content.losses?.map(loss => loss.source), ["shared.json", "shared.json"])
+  const detached = detachFragment({ type: "include", target: parent.id }, {}, source, projections)
+  assert.match(projectContent(detached.content).markdown, /Reader alternative/)
+  const overridden = composeView({ ...direct, overrides: { note: [block] } }, source, projections)
+  assert.deepEqual(overridden.content.losses?.map(loss => loss.source), [view.id, view.id])
+  assert.throws(() => composeView({ ...direct, overrides: { note: [{ ...block, fallbackText: undefined }] } }, source, projections),
+    { code: "DOCS_CONTENT_BLOCK_SOURCE", location: { source: view.id } })
+  assert.deepEqual(calls, [])
+  assert.deepEqual(owners.map(owner => owner.kind === "entity" ? owner.entity : owner.placement),
+    [target.id, parent.id, parent.id, view.id, view.id])
+  const { helpContributions, helpReader, signInView, document } = await import("../examples/content/src/help.ts")
+  const facts = await helpContributions()
+  const imported = facts.map(fact => fact.id === document ? { ...fact, provenance: [...fact.provenance, { source: "partner/help.json" }] } : fact)
+  const help = signInView(helpReader(imported), "blog", "en")
+  assert.match(projectContent(help.content).markdown, /Use the sign-in endpoint/)
+  assert.ok(!help.dependencies.some(dep => dep.entity === "api:sessions/signIn"))
+})
