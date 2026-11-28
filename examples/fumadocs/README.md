@@ -17,3 +17,10 @@ The integration test runs the installed loader, follows the generated route and 
 A host can also pass an MDX file. The example maps its local `SupportNote` name to the built-in `Callout` text projection. The loader retains the original MDX. The portable codec returns the original source, top-level source offsets, projected blocks and a located informational record for each reduced component block. Expressions and modules without a static projection report an error.
 
 Run `node --import tsx examples/fumadocs/src/coverage.ts` after building the packages to audit the sample catalogue. Pass an OpenAPI filename and a host Markdown page to audit another pair. Expected operations come from the provider, while references, revision pins and routes come from the installed Fumadocs loader. The report lists covered and missing operations, stale or unpinned citations and referenced targets the source no longer supplies. Pass pages already selected for the requested edition and audience to `auditReferenceCoverage`.
+
+
+## Serve the handbook
+
+Run `node --import tsx examples/fumadocs/src/server.ts` and open the printed handbook URL. The Fumadocs loader combines the existing FAQ and the OpenAPI provider’s operations as named sources. Its page tree supplies navigation and its URL lookup resolves each HTTP request. The host renders FAQ content with its support footer and API pages with the provider’s method, path, description and response statuses. Restart the example to read updated sources.
+
+Run `bunx playwright test tests/fumadocs-site.spec.ts` to exercise both sources over HTTP and check the navigation and routes after an operation is removed.
