@@ -83,7 +83,8 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
   const pages: MigratedPage[] = []
   const project = (path: string) => posix.join(source, path)
 
-  async function folder(path: string, group: string) {
+  const visitedPages = new Set<string>()
+  async function directoryEntries(path: string) {
     const entries = await readdir(resolve(directory, path), { withFileTypes: true })
     const names = new Map<string, "page" | "folder">()
     for (const entry of entries) {
@@ -92,6 +93,30 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
       if (entry.isDirectory()) names.set(entry.name, "folder")
       else if (/\.mdx?$/.test(entry.name)) names.set(entry.name.replace(/\.mdx?$/, ""), "page")
     }
+    return { entries, names }
+  }
+
+  type Directory = Awaited<ReturnType<typeof directoryEntries>>
+  const directories = new Map<string, Directory>()
+  async function contents(path: string) {
+    let directory = directories.get(path)
+    if (!directory) {
+      directory = await directoryEntries(path)
+      directories.set(path, directory)
+    }
+    return directory
+  }
+
+  async function hasItem(path: string, item: string): Promise<boolean> {
+    const { names } = await contents(path)
+    const slash = item.indexOf("/")
+    if (slash < 0) return names.has(item)
+    const first = item.slice(0, slash)
+    return names.get(first) === "folder" && hasItem(posix.join(path, first), item.slice(slash + 1))
+  }
+
+  async function folder(path: string, group: string) {
+    const { entries, names } = await contents(path)
     let meta: Meta = {}
     const metaFile = posix.join(path, "meta.json")
     if (entries.some(entry => entry.name === "meta.json")) {
@@ -118,22 +143,29 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
           message: `Navigation link ${item} has no Docs SDK equivalent yet and was not carried over.` })
         continue
       }
-      if (!names.has(item)) {
+      if (!await hasItem(path, item)) {
         diagnostics.push({ code: "MIGRATE_META_UNKNOWN", severity: "warning", source: project(metaFile), message: `meta.json lists ${item}, which does not exist.` })
         continue
       }
       listed.add(item)
       order.push({ name: item, group: current })
     }
-    for (const name of names.keys()) if (!listed.has(name)) diagnostics.push({ code: "MIGRATE_UNLISTED", severity: "info",
+    for (const name of names.keys()) if (!listed.has(name) && !order.some(entry => entry.name.startsWith(name + "/"))) diagnostics.push({ code: "MIGRATE_UNLISTED", severity: "info",
       source: project(posix.join(path, names.get(name) === "folder" ? name
         : entries.find(entry => entry.isFile() && entry.name.replace(/\.mdx?$/, "") === name)!.name)),
       message: `${name} is not in ${project(metaFile)}, so Fumadocs hides it from navigation; it is not migrated.` })
 
-    for (const { name, group: section } of order) {
-      if (names.get(name) === "folder") { await folder(posix.join(path, name), section); continue }
-      const file = entries.find(entry => entry.isFile() && entry.name.replace(/\.mdx?$/, "") === name)!.name
-      const relativeFile = posix.join(path, file)
+    for (const { name: item, group: section } of order) {
+      const relativeItem = posix.join(path, item)
+      const parent = posix.dirname(relativeItem)
+      const pagePath = parent === "." ? "" : parent
+      const name = posix.basename(item)
+      const siblings = await contents(pagePath)
+      if (siblings.names.get(name) === "folder") { await folder(relativeItem, section); continue }
+      const file = siblings.entries.find(entry => entry.isFile() && entry.name.replace(/\.mdx?$/, "") === name)!.name
+      const relativeFile = posix.join(pagePath, file)
+      if (visitedPages.has(relativeFile)) continue
+      visitedPages.add(relativeFile)
       const text = await readFile(resolve(directory, relativeFile), "utf8")
       const sourceFile = project(relativeFile)
       texts.set(sourceFile, text)
@@ -143,11 +175,11 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
       const title = fields.title ?? name
       if (!fields.title) diagnostics.push({ code: "MIGRATE_TITLE", severity: "warning", source: sourceFile, line: 1,
         message: `No title in frontmatter; using ${JSON.stringify(name)}.` })
-      const scope = [base, ...path.split("/").filter(Boolean).map(slug)].join("/")
+      const scope = [base, ...pagePath.split("/").filter(Boolean).map(slug)].join("/")
       const id = slug(name)
       if (id !== name) diagnostics.push({ code: "MIGRATE_RENAMED", severity: "info", source: sourceFile,
         message: `${name} becomes the ID ${id}, since Docs SDK IDs are lowercase letters, digits, dots and dashes.` })
-      const oldUrl = "/" + [base, ...path.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
+      const oldUrl = "/" + [base, ...pagePath.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
       const body = text.split("\n").slice(bodyLine - 1).join("\n")
       const constructs = file.endsWith(".mdx") ? inspectMdx(body, { lineOffset: bodyLine - 1 }) : []
       const bodyLines = body.split("\n")
