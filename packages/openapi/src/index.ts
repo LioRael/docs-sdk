@@ -39,7 +39,9 @@ export interface ApiOperation {
   requestBody?: MediaType & { required: boolean; alternatives?: MediaType[] }
   responses: Response[]
   range: LineRange
-  /** Components the operation reached through `$ref` (parameters, responses, request bodies), with where each is declared. */
+  /** The operation declaration when it is outside the entry document. */
+  declaration?: { source: string; revision: string }
+  /** Declarations the operation reached through references, including Path Item mount points. */
   components: { source: string; revision: string; pointer: string; range: LineRange }[]
 }
 export interface ApiSpec { gitSources?: Record<string, NonNullable<Provenance["git"]>>; source: string; revision: string; title: string; version: string; operations: ApiOperation[]; schemas: Schema[] }
@@ -180,7 +182,6 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   const named = new Map<string, { file: Loaded; pointer: string }>()
   const order: string[] = []
   const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
-  const at = (pointer: string) => rangeIn(root, pointer)
 
   type Located = { value: Json; pointer: string; file: Loaded }
   /** The file and pointer a `$ref` names, relative to the file holding it. */
@@ -421,12 +422,12 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   }
 
   /** Security requirements, with each scheme looked up in `components.securitySchemes` (references followed). */
-  function securityOf(requirements: unknown, pointer: string): SecurityScheme[][] {
+  function securityOf(requirements: unknown, pointer: string, file = root): SecurityScheme[][] {
     if (!Array.isArray(requirements))
-      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected security to be a list of requirements.", { source, line: at(pointer).start })
+      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected security to be a list of requirements.", { source: file.source, line: rangeIn(file, pointer).start })
     return requirements.map((requirement: Json, index) => Object.entries<unknown>(requirement ?? {}).map(([name, scopes]) => {
       const declared = spec.components?.securitySchemes?.[name] as Json | undefined
-      if (!declared) throw new DocsError("DOCS_OPENAPI_REF", `Unknown security scheme ${name}.`, { source, line: at(`${pointer}/${index}`).start })
+      if (!declared) throw new DocsError("DOCS_OPENAPI_REF", `Unknown security scheme ${name}.`, { source: file.source, line: rangeIn(file, `${pointer}/${index}`).start })
       const { value: scheme } = component(declared, `/components/securitySchemes/${escapeKey(name)}`, root, "securitySchemes")
       const type = String(scheme.type ?? "unknown")
       const label = type === "http" ? `HTTP ${scheme.scheme ?? ""}`.trim()
@@ -436,50 +437,96 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     }))
   }
 
+  function pathItem(value: unknown, file: Loaded, pointer: string, seen = new Set<string>()): {
+    fields: Map<string, Located>; mounts: ApiOperation["components"]
+  } {
+    const location = { source: file.source, line: rangeIn(file, pointer).start }
+    if (!mapping(value)) throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a Path Item object.", location)
+    const key = JSON.stringify([file.source, pointer])
+    if (seen.has(key) || seen.size === 32)
+      throw new DocsError("DOCS_OPENAPI_REF", "Circular or excessively nested Path Item reference.", location)
+    seen.add(key)
+    const fields = new Map<string, Located>()
+    const mounts: ApiOperation["components"] = []
+    if ("$ref" in value) {
+      if (typeof value.$ref !== "string" || !value.$ref)
+        throw new DocsError("DOCS_OPENAPI_REF", "Expected a Path Item reference.", location)
+      const ref = follow(value.$ref, file, pointer + "/$ref")
+      let fragment: string
+      try { fragment = decodeURIComponent(ref.fragment) } catch {
+        throw new DocsError("DOCS_OPENAPI_REF", "Invalid Path Item reference fragment.", ref.location)
+      }
+      if ((fragment && !fragment.startsWith("/")) || !ref.target.lines.has(fragment))
+        throw new DocsError("DOCS_OPENAPI_REF", `Unknown Path Item ${value.$ref}.`, ref.location)
+      const inherited = pathItem(valueAt(ref.target, fragment), ref.target, fragment, seen)
+      for (const [name, field] of inherited.fields) fields.set(name, field)
+      mounts.push(...inherited.mounts)
+    }
+    if (seen.size > 1 || "$ref" in value) {
+      mounts.unshift({ source: file.source, revision: file.revision, pointer, range: rangeIn(file, pointer) })
+    }
+    for (const [name, field] of Object.entries(value)) {
+      if (name === "$ref") continue
+      const at = pointer + "/" + escapeKey(name)
+      if (fields.has(name)) throw new DocsError("DOCS_OPENAPI_REF", `Conflicting Path Item field ${name} beside $ref.`,
+        { source: file.source, line: rangeIn(file, at).start })
+      fields.set(name, { value: field, file, pointer: at })
+    }
+    return { fields, mounts }
+  }
+
   const operations: ApiOperation[] = []
   for (const [path, item] of Object.entries<Json>(spec.paths ?? {})) {
+    if (path.startsWith("x-")) continue
+    const { fields, mounts } = pathItem(item, root, `/paths/${escapeKey(path)}`)
     for (const method of methods) {
-      const operation = item[method] as Json | undefined
-      if (!operation) continue
-      const pointer = `/paths/${escapeKey(path)}/${method}`
-      if (typeof operation.operationId !== "string" || !operation.operationId)
-        throw new DocsError("DOCS_OPENAPI_INVALID", `${method.toUpperCase()} ${path} needs an operationId for a stable identity.`, { source, line: at(pointer).start })
-      reached = []
+      const entry = fields.get(method)
+      if (!entry) continue
+      const { value: operation, file, pointer } = entry
+      if (!mapping(operation) || typeof operation.operationId !== "string" || !operation.operationId)
+        throw new DocsError("DOCS_OPENAPI_INVALID", `${method.toUpperCase()} ${path} needs an operationId for a stable identity.`,
+          { source: file.source, line: rangeIn(file, pointer).start })
+      reached = [...mounts]
       const parameters = new Map<string, Located>()
-      for (const [owner, base] of [[item, `/paths/${escapeKey(path)}`], [operation, pointer]] as const) {
-        if (owner.parameters === undefined) continue
-        if (!Array.isArray(owner.parameters))
-          throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a parameter list.", { source, line: at(base + "/parameters").start })
+      const localParams = operation.parameters === undefined ? undefined
+        : { value: operation.parameters, file, pointer: pointer + "/parameters" }
+      for (const params of [fields.get("parameters"), localParams]) {
+        if (!params) continue
+        if (!Array.isArray(params.value))
+          throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a parameter list.",
+            { source: params.file.source, line: rangeIn(params.file, params.pointer).start })
         const declared = new Set<string>()
-        for (const [index, value] of owner.parameters.entries()) {
-          const entry = `${base}/parameters/${index}`
-          const located = component(value, entry, root, "parameters")
+        for (const [index, value] of params.value.entries()) {
+          const at = `${params.pointer}/${index}`
+          const located = component(value, at, params.file, "parameters")
           const { name, in: location } = located.value ?? {}
+          const evidence = { source: located.file.source, line: rangeIn(located.file, located.pointer).start }
           if (typeof name !== "string" || !name || typeof location !== "string" || !location)
-            throw new DocsError("DOCS_OPENAPI_INVALID", "A parameter needs a name and location.", { source, line: at(entry).start })
+            throw new DocsError("DOCS_OPENAPI_INVALID", "A parameter needs a name and location.", evidence)
           const key = JSON.stringify([name, location])
           if (declared.has(key))
-            throw new DocsError("DOCS_OPENAPI_INVALID", `Duplicate ${location} parameter ${name}.`, { source, line: at(entry).start })
+            throw new DocsError("DOCS_OPENAPI_INVALID", `Duplicate ${location} parameter ${name}.`, evidence)
           declared.add(key)
           parameters.set(key, located)
         }
       }
-      const body = operation.requestBody ? component(operation.requestBody, `${pointer}/requestBody`, root, "requestBodies") : undefined
+      const body = operation.requestBody ? component(operation.requestBody, `${pointer}/requestBody`, file, "requestBodies") : undefined
       const [first, ...alternatives] = body ? mediaTypes(body) : []
       operations.push({
         operationId: operation.operationId, method: method.toUpperCase(), path,
         summary: operation.summary ?? "", description: operation.description ?? "", ...deprecated(operation),
         ...Array.isArray(operation.tags) && operation.tags.length ? { tags: operation.tags.map(String) } : {},
-        ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`) }
+        ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`, file) }
           : "security" in spec ? { security: securityOf(spec.security, "/security") } : {}),
         parameters: [...parameters.values()].map(parameterOf),
         ...(body && first ? { requestBody: { required: body.value.required === true, ...first, ...(alternatives.length && { alternatives }) } } : {}),
         responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
-          const response = component(value, `${pointer}/responses/${escapeKey(status)}`, root, "responses")
+          const response = component(value, `${pointer}/responses/${escapeKey(status)}`, file, "responses")
           const [primary, ...alternatives] = mediaTypes(response)
           return { status, description: response.value.description ?? "", ...primary, ...(alternatives.length && { alternatives }) }
         }),
-        range: at(pointer),
+        range: rangeIn(file, pointer),
+        ...(file !== root && { declaration: { source: file.source, revision: file.revision } }),
         components: reached,
       })
     }
@@ -545,9 +592,9 @@ function collectEntities(spec: ApiSpec, options: EntityScope, selected?: ApiOper
     const used = selected ? roots : schemasOf(operation).filter(name => known.has(name))
     const body = operation.requestBody
     const requiredSchema = body && !body.alternatives?.length && !body.schemaReferences ? elementType(body.schema) : undefined
-    const { range, components, ...data } = operation
+    const { range, declaration, components, ...data } = operation
     entities.push({
-      id: `api:${options.scope}/${operation.operationId}`, type: "api", context, data, provenance: [at(range, `${operation.method} ${operation.path}`),
+      id: `api:${options.scope}/${operation.operationId}`, type: "api", context, data, provenance: [at(range, `${operation.method} ${operation.path}`, declaration),
         ...components.map(item => at(item.range, `#${item.pointer}`, item))],
       relations: used.map(name => ({ type: name === requiredSchema ? "requires" : "references", target: schemaId(name), evidence: "extracted" })),
     })
