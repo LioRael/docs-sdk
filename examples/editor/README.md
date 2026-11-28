@@ -1,6 +1,6 @@
 # Edit a structured article
 
-From the repository root run `bun run build:packages`, then `bunx vite examples/editor`. Edit the visitor guide and inspect its reader preview. Open **Browse shared fragments** to inspect a fragment’s Markdown and source filename. Append its content to the article or append a reference link to its reader placement. Select an included fragment to detach it, or select the custom note to edit its text. Publish once, make another change, then switch the preview between Draft and Published.
+From the repository root run `bun run build:packages`, then `bunx vite examples/editor`. Edit the visitor guide and inspect its reader preview. Open **Browse shared fragments** to inspect a fragment’s Markdown and source filename. Append its content to the article or append a reference link to its reader placement. Select an included fragment to detach it, or select the custom note to edit its text. When editing shared hours, the editor lists the draft placements that depend on the proposed change. Detaching the article updates that list before saving. Publish once, make another change, then switch the preview between Draft and Published.
 
 Place the cursor in a block or select an embedded fragment to move, duplicate or delete the enclosing article block. Moving retains its address. A duplicate starts without an address and preserves its content, including shared fragment references. Undo and redo apply to each action.
 
