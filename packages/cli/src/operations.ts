@@ -17,7 +17,7 @@ import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
-import { apply, inspect, plan, preview } from "./templates.js"
+import { apply, inspect, plan, planInputs, preview } from "./templates.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
 export interface Host { root: string }
@@ -38,6 +38,8 @@ const sourceWriteResult: JsonSchema = { type: "object", required: ["status", "so
     { properties: { status: { enum: ["applied"] }, sourceApplied: { enum: [true] } } },
     { properties: { status: { enum: ["already_current"] }, sourceApplied: { enum: [false] } } },
   ] }
+const planPageInput: JsonSchema = { type: "object", required: ["planId"], additionalProperties: false, properties: { planId: text,
+    offset, limit: { type: "integer", minimum: 1, maximum: 100 } } }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
@@ -284,10 +286,18 @@ export const operations = [
   defineOperation({
     id: "template.preview", version: 1, projectCode: "none", summary: "Read a page of the saved document impact for a reviewed plan, including shared bindings.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", required: ["planId"], additionalProperties: false, properties: { planId: text,
-      offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, description: "Up to 100 rows." } } },
+    input: planPageInput,
     output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"] },
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => preview(root, planId, offset, limit),
+  }),
+  defineOperation({
+    id: "template.inputs", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present.",
+    input: planPageInput,
+    output: { type: "object", required: ["planId", "snapshot", "total", "offset", "rows", "nextOffset"], properties: {
+      planId: text, snapshot: text, environmentRevision: text, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 },
+      rows: { type: "array", items: { type: "object", required: ["path", "revision"], properties: { path: text, revision: text } } } } },
+    run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => planInputs(root, planId, offset, limit),
   }),
   defineOperation({
     id: "template.apply", version: 1, projectCode: "required", summary: "Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.",
