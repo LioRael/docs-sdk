@@ -10,6 +10,12 @@ import { parseContentJson } from "@docs-sdk-dev/core/content-json"
 type Post = { title: string; published?: string; category: string; author: string; tags: string[]; html: string; draft: boolean }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex")
 
+function isPublicationDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(value)
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
+}
+
 function decode(name: string, text: string, source: string) {
   if (name.endsWith(".md")) {
     const page = readPage(source, text, source)
@@ -36,7 +42,7 @@ export async function blogArchive(root = new URL("../", import.meta.url)) {
     const { id, meta, blocks } = decode(name, text, source)
     const { title, published, category, author, tags = [], draft, fieldNote } = meta ?? {}
     if (typeof title !== "string" || typeof category !== "string" || typeof author !== "string"
-      || published !== undefined && (typeof published !== "string" || !/^\d{4}-\d\d-\d\d$/.test(published) || !Number.isFinite(Date.parse(published)))
+      || published !== undefined && !isPublicationDate(published)
       || !Array.isArray(tags) || !tags.every(tag => typeof tag === "string" && tag.trim())
       || draft !== undefined && typeof draft !== "boolean" || fieldNote !== undefined && typeof fieldNote !== "boolean")
       throw new Error(`Invalid post metadata in ${source}.`)
