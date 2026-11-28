@@ -14,7 +14,9 @@ import { pageBodyOffset } from "./pages.js"
 
 const parser = markdownParser().use(remarkStringify)
 const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
-const mdx = markdownParser().use(remarkMdx)
+const createMdxParser = () => markdownParser().use(remarkMdx)
+let mdx: ReturnType<typeof createMdxParser> | undefined
+const parseMdx = (text: string) => (mdx ??= createMdxParser()).parse(text)
 /** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
 export function codeTitle(meta: string | null | undefined) {
   const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
@@ -482,7 +484,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     }
     if (Array.isArray(node.children)) node.children.forEach(child => visit(child as never))
   }
-  visit(mdx.parse(text) as never)
+  visit(parseMdx(text) as never)
   return constructs
 }
 
@@ -549,7 +551,7 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
     }
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
-  visit((options.mdx ? mdx : parser).parse(text) as never)
+  visit((options.mdx ? parseMdx(text) : parser.parse(text)) as never)
   for (const id of imageReferences) {
     const link = definitions.get(id)
     if (link) link.image = true
@@ -562,18 +564,19 @@ export type ResolveLink = (source: string, url: string) => string
 export interface SiteLink { url: string; line?: number; image?: true }
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
   const isMdx = source.endsWith(".mdx")
-  const tree = (isMdx ? mdx : parser).parse(text)
-  return compileTree(text, source, tree, section, headingLevel, resolveLink)
-}
-
-function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
-  const isMdx = source.endsWith(".mdx")
-  let changed = isMdx
+  const tree = isMdx ? parseMdx(text) : parser.parse(text)
   const losses: ProjectionLoss[] = []
   if (isMdx) {
     tree.children = tree.children.map(node => projectMdx(node, source, section,
       (child, name) => losses.push(componentLoss(child, name, source))))
   }
+  return compileTree(text, source, tree, { section, headingLevel, resolveLink, losses, reprint: isMdx })
+}
+
+function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
+  section, headingLevel = 1, resolveLink, losses = [], reprint = false,
+}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; losses?: ProjectionLoss[]; reprint?: boolean } = {}) {
+  let changed = reprint
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const links: SiteLink[] = []
   const definitions = new Map<string, string>()
@@ -753,7 +756,7 @@ export function parseContentMdx(source: string, options: MdxSourceOptions & {
   aliases?: ReadonlyMap<string, typeof semanticComponents[number]>
 } = {}) {
   const file = options.file ?? "content.mdx"
-  const tree = mdx.parse(options.page ? maskMdxFrontmatter(source, file) : source)
+  const tree = parseMdx(options.page ? maskMdxFrontmatter(source, file) : source)
   const ranges = tree.children.map(nodeRange)
   const losses: ProjectionLoss[] = []
   const names = new WeakMap<object, string>()
@@ -943,7 +946,7 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
     ...(options.file && { source: options.file }), line: unsupported.line })
   type Element = { offset: number; component: string; attributes: { name: string; value: string; start: number; end: number }[] }
   const elements: Element[] = []
-  function visit(node: ReturnType<typeof mdx.parse> | Node) {
+  function visit(node: ReturnType<typeof parseMdx> | Node) {
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       const attributes = node.attributes.flatMap(attribute => attribute.type === "mdxJsxAttribute" && typeof attribute.value === "string"
         && attribute.position ? [{ name: attribute.name, value: attribute.value, start: attribute.position.start.offset!, end: attribute.position.end.offset! }] : [])
@@ -951,7 +954,7 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
     }
     if ("children" in node) for (const child of node.children) visit(child)
   }
-  visit(mdx.parse(body))
+  visit(parseMdx(body))
   return elements
 }
 
