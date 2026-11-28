@@ -1,0 +1,23 @@
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_02da0f74831296 144-147
+tests/snapshot-inputs.test.ts
+  s_34df4e8eda88a6::t_9e08cda1a13838 32-35
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_95d75b82b1e29d 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef1bc84a0334aa276a15b2ba45e84c7f68489982",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
