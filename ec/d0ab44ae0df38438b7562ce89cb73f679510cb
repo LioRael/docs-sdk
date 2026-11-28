@@ -1,0 +1,36 @@
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_7820168d3d6162 27-28
+examples/content/content/project.ts
+  s_34df4e8eda88a6::t_23e6746e6f5ae4 7-8,15,56-59
+packages/cli/src/asset-impact.ts
+  s_34df4e8eda88a6::t_1908c1e022e139 4,7-9,19,32-33
+tests/content.test.ts
+  s_34df4e8eda88a6::t_23e6746e6f5ae4 157-160,163-165
+  s_34df4e8eda88a6::t_50117992d84037 155-156,166
+packages/core/src/impact.ts
+  s_34df4e8eda88a6::t_1908c1e022e139 11-12
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_1908c1e022e139 6,131-132,143-144,152-157,160-165,204-207
+packages/cli/src/web.ts
+  s_34df4e8eda88a6::t_1908c1e022e139 11,327-328,424
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_204bcbec55ad75 49
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_ad65cdba6da3a2 23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ecd0ab44ae0df38438b7562ce89cb73f679510cb",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
