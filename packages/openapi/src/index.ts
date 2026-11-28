@@ -8,8 +8,9 @@ const { version } = metadata
 export const extractor = { name: metadata.name, version }
 
 export interface LineRange { start: number; end: number }
+interface RequiredSource { source: string; revision: string; pointer: string; range: LineRange }
 /** `source` and `revision` name the file the field is declared in: a field inherited through `allOf` may come from another file. */
-export interface Field { name: string; type: string; required: boolean; description: string; deprecated?: true; source: string; revision: string; range: LineRange }
+export interface Field { name: string; type: string; required: boolean; requiredSources?: RequiredSource[]; description: string; deprecated?: true; source: string; revision: string; range: LineRange }
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
 export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 /** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
@@ -259,34 +260,49 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
    * followed by the fields of an inline object it holds. A later declaration of the same name replaces an earlier one in
    * place; a field is required if any level requires it, and a nested field if its own object requires it.
    */
-  function fieldsOf(schema: Json, pointer: string, file: Loaded, depth = 0): Field[] {
-    if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
+  function fieldsOf(schema: Json, pointer: string, file: Loaded): Field[] {
     const fields = new Map<string, Field>()
-    for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
-      let value = member, at = `${pointer}/allOf/${index}`, from = file
-      if (typeof member.$ref === "string") {
-        typeOf(member, at, file)
-        const { target, fragment } = follow(member.$ref, file, at)
-        value = valueAt(target, fragment) as Json
-        at = fragment
-        from = target
+    const required = new Map<string, RequiredSource[]>()
+    function collect(schema: Json, pointer: string, file: Loaded, prefix: string, depth: number) {
+      if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
+      for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
+        let value = member, at = `${pointer}/allOf/${index}`, from = file
+        if (typeof member.$ref === "string") {
+          typeOf(member, at, file)
+          const { target, fragment } = follow(member.$ref, file, at)
+          value = valueAt(target, fragment) as Json
+          at = fragment
+          from = target
+        }
+        collect(value, at, from, prefix, depth + 1)
       }
-      for (const field of fieldsOf(value, at, from, depth + 1)) fields.set(field.name, field)
+      for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
+        const at = `${pointer}/properties/${escapeKey(name)}`
+        const fieldName = prefix + name
+        fields.set(fieldName, { name: fieldName, type: typeOf(property, at, file), required: false, description: property.description ?? "",
+          ...deprecated(property), source: file.source, revision: file.revision, range: rangeIn(file, at) })
+        // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
+        // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
+        const inline = (value: Json | undefined) => !!value && typeof value.$ref !== "string" && (!!value.properties || !!value.allOf || !!value.required)
+        const nested = inline(property) ? { value: property, at, prefix: `${fieldName}.` }
+          : property.type === "array" && inline(property.items) ? { value: property.items as Json, at: `${at}/items`, prefix: `${fieldName}[].` } : undefined
+        if (nested) collect(nested.value, nested.at, file, nested.prefix, depth + 1)
+      }
+      if (schema.required !== undefined && (!Array.isArray(schema.required) || !schema.required.every((name: unknown) => typeof name === "string")))
+        throw new DocsError("DOCS_OPENAPI_INVALID", "Expected required to list property names.", { source: file.source, line: rangeIn(file, pointer + "/required").start })
+      for (const [index, name] of (schema.required ?? []).entries()) {
+        const key = prefix + name, at = pointer + "/required/" + index
+        const sources = required.get(key) ?? []
+        if (!sources.some(item => item.source === file.source && item.pointer === at))
+          sources.push({ source: file.source, revision: file.revision, pointer: at, range: rangeIn(file, at) })
+        required.set(key, sources)
+      }
     }
-    for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
-      const at = `${pointer}/properties/${escapeKey(name)}`
-      fields.set(name, { name, type: typeOf(property, at, file), required: false, description: property.description ?? "",
-        ...deprecated(property), source: file.source, revision: file.revision, range: rangeIn(file, at) })
-      // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
-      // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
-      const inline = (value: Json | undefined) => !!value && typeof value.$ref !== "string" && (!!value.properties || !!value.allOf)
-      const nested = inline(property) ? { value: property, at, prefix: `${name}.` }
-        : property.type === "array" && inline(property.items) ? { value: property.items as Json, at: `${at}/items`, prefix: `${name}[].` } : undefined
-      if (nested) for (const field of fieldsOf(nested.value, nested.at, file, depth + 1))
-        fields.set(nested.prefix + field.name, { ...field, name: nested.prefix + field.name })
-    }
-    const required = new Set<string>(schema.required ?? [])
-    return [...fields.values()].map(field => required.has(field.name) ? { ...field, required: true } : field)
+    collect(schema, pointer, file, "", 0)
+    return [...fields.values()].map(field => {
+      const requiredSources = required.get(field.name)
+      return requiredSources ? { ...field, required: true, requiredSources } : field
+    })
   }
 
   /**
@@ -433,9 +449,9 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
       data: { name, type: schema.type, required: schema.fields.filter(field => field.required).map(field => field.name) },
       relations: schema.fields.map((field, order) => ({ type: "contains" as const, target: `field:${options.scope}/${name}#${field.name}`,
         evidence: "extracted" as const, order })) })
-    for (const { range: fieldRange, source, revision, ...field } of schema.fields)
+    for (const { range: fieldRange, source, revision, requiredSources = [], ...field } of schema.fields)
       entities.push({ id: `field:${options.scope}/${name}#${field.name}`, type: "field", context, data: field,
-        provenance: [at(fieldRange, `${name}.${field.name}`, { source, revision })] })
+        provenance: [at(fieldRange, `${name}.${field.name}`, { source, revision }), ...requiredSources.map(item => at(item.range, "#" + item.pointer, item))] })
   }
   return { id, schemas: used.map(schemaId), entities }
 }

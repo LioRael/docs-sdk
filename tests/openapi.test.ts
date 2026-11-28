@@ -455,3 +455,32 @@ test("content parameters retain the negotiated encoding, examples and referenced
     await assert.rejects(extractOpenApi(read, source), { code: "DOCS_OPENAPI_INVALID", location: { source, line } })
   }
 })
+
+test("allOf requirements survive redeclarations and cite constraints independently from field definitions", async () => {
+  const source = "orders/api.yaml", constraints = "orders/policy.yaml"
+  files.set(constraints, stringify({ components: { schemas: { Policy: { required: ["id", "owner"],
+    properties: { items: { type: "array", items: { required: ["sku"] } } } } } } }))
+  files.set(source, stringify({ openapi: "3.1.0", info: { title: "Orders", version: "1" }, paths: { "/orders": { post: {
+    operationId: "createOrder", requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/Order" } } } },
+    responses: { "204": { description: "Accepted." } },
+  } } }, components: { schemas: { Order: { allOf: [
+    { properties: { id: { type: "string" }, owner: { type: "string" } } },
+    { $ref: "policy.yaml#/components/schemas/Policy" },
+  ], properties: { id: { type: "string", description: "Stable identifier." },
+    items: { type: "array", items: { properties: { sku: { type: "string" } } } }, sku: { type: "string" } } } } } }))
+  const collection = apiReference({ id: "orders", scope: "orders", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const markdown = documentMarkdown(docs[0]!)
+  assert.match(markdown, /\| `items\[\]\.sku` \| `string` \| Yes \|/)
+  assert.match(markdown, /\| `sku` \| `string` \| No \|/)
+  const index = buildSemanticIndex(docs, { digest }).index
+  const reader = createSemanticReader(index)
+  for (const name of ["id", "owner", "items[].sku"]) {
+    const field = reader.entity("field:orders/Order#" + name)!.variants[0]!
+    assert.equal((field.data as { required: boolean }).required, true)
+    assert.equal(field.provenance.some(item => item.source === source), true)
+    const evidence = field.provenance.find(item => item.source === constraints)!
+    assert.equal(evidence.revision, digest(files.get(constraints)!))
+    assert.match(files.get(constraints)!.split("\n")[evidence.range!.start - 1]!, new RegExp("- " + name.split(".").at(-1) + "$"))
+  }
+})
