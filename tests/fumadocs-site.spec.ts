@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
+import { fork } from "node:child_process"
+import { once } from "node:events"
 import { handbook } from "../examples/fumadocs/src/server.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
 
@@ -65,4 +67,38 @@ test("the host routes authored help and provider-backed reference pages through 
       await expect(page.getByRole("article").locator("strong").filter({ hasText: "invoice" })).toBeVisible()
     } finally { await new Promise<void>(done => server.close(() => done())) }
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+test("compiled host disclosures work even when a page has no portable projection", async ({ page }) => {
+  const host = fork("src/generated.mjs", ["--serve"], { cwd: resolve("examples/fumadocs"),
+    execArgv: ["--import", "tsx", "--import", "./src/register-mdx.mjs"], env: { ...process.env, PORT: "0" } })
+  const exited = once(host, "exit")
+  try {
+    const origin = await Promise.race([once(host, "message").then(([value]) => String(value)),
+      exited.then(([code]) => { throw new Error("Fumadocs host exited with " + code) })])
+    await page.goto(origin + "/support/licensing")
+    const summary = page.locator("summary")
+    const receipt = page.getByText("receipt", { exact: true })
+    await expect(receipt).toBeHidden()
+    await summary.focus()
+    await page.keyboard.press("Enter")
+    await expect(receipt).toBeVisible()
+    await summary.click()
+    await expect(receipt).toBeHidden()
+    const alternate = page.getByRole("link", { name: "Read as Markdown" })
+    await expect(alternate).toHaveAttribute("href", "?format=markdown")
+    const portable = await page.request.get(new URL((await alternate.getAttribute("href"))!, page.url()).href)
+    expect(portable.status()).toBe(200)
+    expect(await portable.text()).toContain("Keep your **receipt**")
+    await page.goto(origin + "/support/terms")
+    await summary.click()
+    await expect(page.getByText("Renew within 14 days of expiration.")).toBeVisible()
+    await expect(alternate).toHaveCount(0)
+    const missing = await page.request.get(page.url() + "?format=markdown")
+    expect(missing.status()).toBe(406)
+    expect(await missing.json()).toMatchObject({ code: "DOCS_PROJECTION_MISSING", source: "terms.mdx", line: 7 })
+  } finally {
+    host.kill()
+    await exited
+  }
 })

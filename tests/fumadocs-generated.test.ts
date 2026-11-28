@@ -23,7 +23,7 @@ test("a generated Fumadocs collection renders the host component and projects th
   const [page] = await generate()
   assert.equal(page.url, "/support/licensing")
   assert.equal(page.title, "License renewal")
-  assert.match(page.html, /<aside aria-label="Renewal window"><p>Keep your <strong>receipt<\/strong>/)
+  assert.match(page.html, /<details><summary>Renewal window<\/summary><p>Keep your <strong>receipt<\/strong>/)
   assert.match(page.markdown, /> \*\*Renewal window\*\*[\s\S]*Contact the support team/)
   assert.deepEqual(page.losses, [{ target: "markdown", kind: "mdx-component", severity: "info", source: "licensing.mdx",
     line: 7, message: "<SupportNote> uses its static content projection." }])
