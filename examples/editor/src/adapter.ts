@@ -43,6 +43,8 @@ function listSpec(ordered: boolean): NodeSpec {
     } }], toDOM: node => [tag, { ...domAddress(node), start: node.attrs.start, "data-spread": node.attrs.spread }, 0] }
 }
 
+const structuredChildren = "(paragraph | heading | codeBlock | blockquote | bulletList | orderedList | table | structuredAtom)*"
+
 const schema = new Schema({
   nodes: {
     doc: { content: "block*" },
@@ -58,13 +60,13 @@ const schema = new Schema({
         const block = { type: "codeBlock", value: "", ...(language && { language }), ...(meta && { meta }) }
         return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { language, meta } : {}
       } }] },
-    blockquote: { group: "block", defining: true, content: "(paragraph | heading | codeBlock | blockquote | bulletList | orderedList | table | structuredAtom)*",
+    blockquote: { group: "block", defining: true, content: structuredChildren,
       attrs: addressAttrs, toDOM: node => ["blockquote", domAddress(node), 0], parseDOM: [{ tag: "blockquote" }] },
     ...tables,
     table: { ...tables.table, attrs: addressAttrs, toDOM: node => ["table", domAddress(node), ["tbody", 0]] },
     orderedList: listSpec(true),
     bulletList: listSpec(false),
-    listItem: { content: "(paragraph | bulletList | orderedList)*", defining: true, selectable: false,
+    listItem: { content: structuredChildren, defining: true, selectable: false,
       attrs: { checked: { default: null }, spread: { default: null } },
       parseDOM: [{ tag: "li", getAttrs: el => ({
         checked: el.querySelector<HTMLInputElement>(":scope > input[type=checkbox], :scope > p:first-child > input[type=checkbox]:first-child")?.checked ?? null,
@@ -160,8 +162,7 @@ function contentList(node: EditorNode): ListBlock {
   const items: ListBlock["items"] = []
   node.forEach(item => {
     const blocks: ListBlock["items"][number]["blocks"] = []
-    item.forEach(child => blocks.push(child.type.name === "paragraph"
-      ? { type: "paragraph", children: contentInlines(child) } : contentList(child)))
+    item.forEach(child => blocks.push(structuredBlock(child)))
     items.push({ blocks, ...(item.attrs.checked != null && { checked: item.attrs.checked }),
       ...(item.attrs.spread != null && { spread: item.attrs.spread }) })
   })
@@ -222,6 +223,7 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
   }), keymap({
     Enter: (state, dispatch) => {
       const { $from } = state.selection
+      if ($from.parent.type.spec.code) return false
       const task = $from.depth >= 2 && $from.node(-1).attrs.checked != null
       return splitListItem(schema.nodes.listItem!, task ? { checked: false } : undefined)(state, dispatch)
     },

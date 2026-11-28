@@ -667,18 +667,8 @@ function portableInlines(nodes: MarkdownInline[]): Inline[] | undefined {
 function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefined {
   const items: ListBlock["items"] = []
   for (const item of node.children) {
-    const blocks: ListBlock["items"][number]["blocks"] = []
-    for (const child of item.children) {
-      if (child.type === "list") {
-        const nested = portableList(child)
-        if (!nested) return
-        blocks.push(nested)
-      } else if (child.type === "paragraph") {
-        const children = portableInlines(child.children)
-        if (!children) return
-        blocks.push({ type: "paragraph", children })
-      } else return
-    }
+    const blocks = item.children.map(structuredBlock)
+    if (!blocks.every(block => block !== undefined)) return
     items.push({ blocks, ...(item.checked != null && { checked: item.checked }), ...(item.spread && { spread: true }) })
   }
   return { type: "list", ordered: !!node.ordered, ...(node.start != null && node.start !== 1 && { start: node.start }),
@@ -696,7 +686,7 @@ export function stringifyContentBlocks(blocks: readonly LiteralBlock[]): string 
   const toList = (list: ListBlock): Extract<Node, { type: "list" }> => ({
     type: "list", ordered: list.ordered, start: list.start ?? (list.ordered ? 1 : null), spread: list.spread ?? false,
     children: list.items.map(item => ({ type: "listItem", checked: item.checked ?? null, spread: item.spread ?? false,
-      children: item.blocks.map(child => child.type === "list" ? toList(child) : { type: "paragraph", children: child.children.map(toInline) }) })),
+      children: item.blocks.map(toNode) })),
   })
   function toNode(block: Exclude<LiteralBlock, { type: "markdown" }>): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
     if (block.type === "blockquote") return { type: "blockquote", children: block.blocks.map(toNode) }
