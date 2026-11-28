@@ -8,11 +8,14 @@
   "body": [
     {
       "_type": "block", "_key": "instructions", "style": "normal",
-      "markDefs": [{ "_type": "link", "_key": "ledger", "href": "https://garden.example/ledger" }],
+      "markDefs": [{ "_type": "link", "_key": "ledger", "href": "https://garden.example/ledger" },
+        { "_type": "postReference", "_key": "shade", "post": { "_type": "reference", "_ref": "seedlings" } }],
       "children": [
         { "_type": "span", "_key": "action", "text": "Keep the vents open", "marks": ["strong"] },
         { "_type": "span", "_key": "space", "text": " and record each tray in the ", "marks": [] },
-        { "_type": "span", "_key": "source", "text": "seed ledger", "marks": ["ledger"] }
+        { "_type": "span", "_key": "source", "text": "seed ledger", "marks": ["ledger"] },
+        { "_type": "span", "_key": "related", "text": ". See ", "marks": [] },
+        { "_type": "span", "_key": "notebook", "text": "shade notes", "marks": ["shade", "em"] }
       ]
     }
   ]

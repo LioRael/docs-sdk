@@ -103,6 +103,37 @@ test("Markdown and native articles share a published browser archive and RSS fee
       await expect(page.locator("strong")).toHaveText("Keep the vents open")
       await expect(page.getByRole("link", { name: "seed ledger" })).toHaveAttribute("href", "https://garden.example/ledger")
       expect((await titles())[0]).toBe("Sowing under glass")
+      const related = page.getByRole("link", { name: "shade notes" })
+      const relatedUrl = canonical.href + "posts/seedlings/"
+      await expect(related).toHaveAttribute("href", relatedUrl)
+      await expect(page.locator("em").filter({ hasText: "shade notes" })).toBeVisible()
+      const feed = await page.request.get(origin + "/notebook/feed.xml")
+      const feedTarget = await page.evaluate(xml => {
+        const doc = new DOMParser().parseFromString(xml, "application/xml")
+        const item = [...doc.querySelectorAll("item")].find(item => item.querySelector("title")?.textContent === "Sowing under glass")
+        const article = new DOMParser().parseFromString(item!.querySelector("description")!.textContent!, "text/html")
+        return [...article.links].find(link => link.textContent === "shade notes")?.getAttribute("href")
+      }, await feed.text())
+      expect(feedTarget).toBe(relatedUrl)
+      const seedlings = join(root, "posts/seedlings.json")
+      const seedSource = await readFile(seedlings, "utf8")
+      const unpublishedTarget = JSON.parse(seedSource)
+      unpublishedTarget.post.draft = true
+      await writeFile(seedlings, JSON.stringify(unpublishedTarget))
+      await expect(blogSite(canonical, files)).rejects.toMatchObject({ code: "BLOG_POST_REFERENCE",
+        location: { source: "posts/sowing-notes.portable.json", field: "body[0].markDefs[1].post._ref" } })
+      expect((await page.request.get(origin + "/notebook/posts/seedlings/")).status()).toBe(200)
+      await writeFile(cms, JSON.stringify({ ...exported, draft: true }))
+      const withdrawn = await blogSite(canonical, files)
+      for (const path of ["posts/seedlings/", "posts/sowing-notes/"])
+        expect((await withdrawn(new Request(new URL(path, canonical)))).status).toBe(404)
+      await writeFile(seedlings, seedSource)
+      const overlapping = structuredClone(exported)
+      overlapping.body[0].children.at(-1).marks.push("ledger")
+      await writeFile(cms, JSON.stringify(overlapping))
+      await expect(blogSite(canonical, files)).rejects.toMatchObject({ code: "BLOG_PORTABLE_TEXT",
+        location: { source: "posts/sowing-notes.portable.json", field: "body[0].children[4].marks" } })
+      await writeFile(cms, JSON.stringify(exported))
       const draftId = { ...exported, _id: "drafts.sowing-notes", title: "Private revision" }
       await writeFile(join(root, "posts/private.portable.json"), JSON.stringify(draftId))
       live = await blogSite(canonical, files)

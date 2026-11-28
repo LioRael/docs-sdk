@@ -10,7 +10,7 @@ const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<",
 
 /** Build the article, archive and feed responses from a single selection of published records. */
 export async function blogSite(base: URL, root?: URL, help?: ReturnType<typeof helpReader>) {
-  const { articles, indexHtml } = await blogArchive(root)
+  const { articles, indexHtml } = await blogArchive(root, base)
   const pages = new Map<string, string>()
   const url = (path: string) => new URL(path, base)
   function page(path: string, title: string, body: string, locale = "en") {
