@@ -42,13 +42,43 @@ test("Markdown and native articles share a published browser archive and RSS fee
         return [...xml.querySelectorAll("item > title")].map(title => title.textContent)
       })
       expect(await titles()).toEqual(["First harvest", "Seedlings & shade", "Opening the field notebook"])
+      const sitemap = async () => {
+        const response = await page.request.get(origin + "/notebook/sitemap.xml")
+        expect(response.headers()["content-type"]).toContain("application/xml")
+        return page.evaluate(xml => {
+          const tree = new DOMParser().parseFromString(xml, "application/xml")
+          if (tree.documentElement.namespaceURI !== "http://www.sitemaps.org/schemas/sitemap/0.9") throw new Error("Invalid sitemap")
+          return [...tree.documentElement.children].map(entry => ({
+            url: entry.querySelector("loc")!.textContent,
+            editions: [...entry.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "link")].map(link =>
+              [link.getAttribute("hreflang"), link.getAttribute("href")]),
+          }))
+        }, await response.text())
+      }
+      const entries = await sitemap()
+      const urls = entries.map(entry => entry.url)
+      for (const path of ["", "posts/seedlings/", "categories/Garden/", "tags/Shade/", "authors/Mira/"])
+        expect(urls).toContain(canonical.href + path)
+      for (const path of ["posts/winter/", "posts/sowing-notes/", "feed.xml"]) expect(urls).not.toContain(canonical.href + path)
+      const editions = ["en", "zh"].map(locale => [locale, canonical.href + "help/" + locale + "/"])
+      for (const [, url] of editions) expect(entries.find(entry => entry.url === url)?.editions).toEqual(editions)
+      const head = await page.request.head(origin + "/notebook/sitemap.xml")
+      expect(head.status()).toBe(200)
+      expect(await head.text()).toBe("")
       const draft = join(root, "posts/winter.md")
-      await writeFile(draft, (await readFile(draft, "utf8")).replace("draft: true", 'published: "2026-11-01"'))
+      const unpublished = await readFile(draft, "utf8")
+      await writeFile(draft, unpublished.replace("draft: true", 'published: "2026-11-01"'))
       expect((await page.request.get(origin + "/notebook/posts/winter/")).status()).toBe(404)
       live = await blogSite(canonical, files)
       expect((await titles())[0]).toBe("Winter planting")
       await page.goto(origin + "/notebook/posts/winter/")
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winter planting")
+      expect((await sitemap()).map(entry => entry.url)).toContain(canonical.href + "posts/winter/")
+      await writeFile(draft, unpublished)
+      live = await blogSite(canonical, files)
+      expect((await page.request.get(origin + "/notebook/posts/winter/")).status()).toBe(404)
+      expect(await titles()).not.toContain("Winter planting")
+      expect((await sitemap()).map(entry => entry.url)).not.toContain(canonical.href + "posts/winter/")
       const cms = join(root, "posts/sowing-notes.portable.json")
       const exported = JSON.parse(await readFile(cms, "utf8"))
       exported.draft = false

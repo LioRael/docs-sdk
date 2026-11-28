@@ -53,3 +53,7 @@ The [editorial preview example](../../examples/content/src/editorial-preview.ts)
 Use `upgradeContentJson(source, schemas, filename)` from `@docs-sdk-dev/core/content-json` to review registered block migrations throughout a native document, including slot defaults and include overrides. The returned `source` contains the exact candidate bytes as text and `ranges` addresses its top-level blocks. A current document keeps its original formatting. A failed migration reports its source line. Compare the source revision before saving a reviewed candidate. Referenced fragments are independently owned documents.
 
 Use `readPublicationArtifacts(inventoryRevision, host)` from `@docs-sdk-dev/core/reader` to replicate an already built edition. The async iterator yields the verified manifest first, then each other verified artifact, and finally the original `artifacts.json` bytes. Treat all output as provisional until iteration succeeds. Stage entries using their publication keys and expose a revision only after the full copy. The offline React portal demonstrates this using SQLite.
+
+## Sitemaps
+
+Import `sitemapXml` from `@docs-sdk-dev/core/sitemap` to serialize an ordered list of published pages. Pass each page's absolute canonical `url`. For localized pages, supply `alternates` as a list of `{ locale, url }` pairs including the page itself. Serve the returned XML at the site's sitemap URL.

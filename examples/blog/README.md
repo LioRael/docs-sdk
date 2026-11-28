@@ -1,6 +1,6 @@
 # Field notebook
 
-Run `node --import tsx examples/blog/src/site.ts` from the repository root after `bun run check`. Open the printed URL for the chronological archive, article pages, category, author and tag archives and RSS feed.
+Run `node --import tsx examples/blog/src/site.ts` from the repository root after `bun run check`. Open the printed URL for the chronological archive, article pages, category, author and tag archives and RSS feed. The same host serves `sitemap.xml` under the configured base URL, including alternate links between localized help pages.
 
 Posts are Markdown with frontmatter or native JSON with a `post` metadata object and literal content blocks. Both describe a title, author, category and publication date. A post can opt into the shared field-note footer. The source and footer revisions identify the rendered article.
 

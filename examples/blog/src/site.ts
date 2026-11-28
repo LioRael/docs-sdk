@@ -1,3 +1,4 @@
+import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { pathToFileURL } from "node:url"
 import { groupCollectionItems } from "@docs-sdk-dev/core/collection"
 import { projectContent } from "@docs-sdk-dev/core/content"
@@ -19,8 +20,8 @@ export async function blogSite(base: URL, root?: URL, help?: ReturnType<typeof h
     page(path, title, "<ul>" + posts.map(post => `<li><a href="${escape(url(post.href).pathname)}">${escape(post.title)}</a></li>`).join("") + "</ul>")
   }
   const reader = help ?? helpReader(await helpContributions())
-  for (const locale of ["en", "zh"]) {
-    const path = "help/" + locale + "/"
+  const helpEditions = ["en", "zh"].map(locale => ({ locale, url: url("help/" + locale + "/").href }))
+  for (const { locale, url: path } of helpEditions) {
     const view = signInView(reader, "blog", locale)
     page(path, locale === "en" ? "Sign in" : "登录", projectContent(view.content).html, locale)
   }
@@ -41,12 +42,17 @@ export async function blogSite(base: URL, root?: URL, help?: ReturnType<typeof h
     return `<item><guid isPermaLink="true">${link}</guid><link>${link}</link><title>${escape(post.title)}</title><pubDate>${new Date(post.published).toUTCString()}</pubDate><category>${escape(post.category)}</category><description>${escape(post.html)}</description></item>`
   }).join("")
   const rss = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Field notebook</title><link>${escape(base.href)}</link><description>Notes from the garden.</description>${items}</channel></rss>`
+  const sitemap = sitemapXml([...pages.keys()].map(path => {
+    const href = url(path).href
+    return { url: href, alternates: helpEditions.some(edition => edition.url === href) ? helpEditions : undefined }
+  }))
   return async (request: Request) => {
     const path = new URL(request.url).pathname
     const feed = path === url("feed.xml").pathname
-    const body = feed ? rss : pages.get(path)
+    const map = path === url("sitemap.xml").pathname
+    const body = feed ? rss : map ? sitemap : pages.get(path)
     return body === undefined ? new Response(null, { status: 404 }) : new Response(request.method === "HEAD" ? null : body,
-      { headers: { "Content-Type": (feed ? "application/rss+xml" : "text/html") + "; charset=utf-8" } })
+      { headers: { "Content-Type": (feed ? "application/rss+xml" : map ? "application/xml" : "text/html") + "; charset=utf-8" } })
   }
 }
 
