@@ -5,7 +5,7 @@ import { loader, type StaticSource, type MetaData } from "fumadocs-core/source"
 import { faqFragment } from "../../content/src/faq-fragment.ts"
 
 /** The host owns its source files, metadata, slugs and base URL. */
-export async function createHelpPortal(file: string, slug = "support/licensing") {
+export async function helpSource(file: string, slug: string) {
   const markdown = await readFile(file, "utf8")
   const path = slug + (file.endsWith(".mdx") ? ".mdx" : ".md")
   const faq = readPage(path, markdown, file)
@@ -13,7 +13,11 @@ export async function createHelpPortal(file: string, slug = "support/licensing")
   const pages: StaticSource<{ pageData: typeof data; metaData: MetaData }> = {
     files: [{ type: "page", path, data }],
   }
-  const source = loader(pages, { baseUrl: "/handbook" })
+  return pages
+}
+
+export async function createHelpPortal(file: string, slug = "support/licensing") {
+  const source = loader(await helpSource(file, slug), { baseUrl: "/handbook" })
 
   function readHelp(slugs: string[]) {
     const page = source.getPage(slugs)

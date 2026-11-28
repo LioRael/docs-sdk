@@ -6,12 +6,17 @@ import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
 import { openApiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 import { createHelpPortal } from "./help.ts"
 
-export async function auditCatalog(specFile: string, pageFile: string) {
-  const digest = (text: string) => createHash("sha256").update(text).digest("hex")
-  const spec = await extractOpenApi(async file => {
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+
+export function readCatalog(specFile: string) {
+  return extractOpenApi(async file => {
     const text = await readFile(file, "utf8")
     return { text, revision: digest(text) }
   }, specFile)
+}
+
+export async function auditCatalog(specFile: string, pageFile: string) {
+  const spec = await readCatalog(specFile)
   const entities = openApiEntities(spec, { scope: "catalog" })
   const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
