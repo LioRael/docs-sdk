@@ -2,7 +2,8 @@ import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
-import { Worker } from "node:worker_threads"
+import { fork } from "node:child_process"
+import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
 import { snapshotSelection } from "./snapshot-inputs.js"
 import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
@@ -36,7 +37,7 @@ const types: Record<string, string> = {
 
 function workerBuilder(root: string) {
   // The packaged CLI and the TypeScript source entry both use the compiled worker.
-  const worker = new Worker(new URL("../dist/dev-build-worker.js", import.meta.url), { workerData: root, execArgv: [] })
+  const worker = fork(fileURLToPath(new URL("../dist/dev-build-worker.js", import.meta.url)), [root], { execArgv: [] })
   let pending: { resolve: (reply: DevBuildReply) => void; reject: (error: Error) => void } | undefined
   let stopped: Error | undefined
   function stop(error: Error) {
@@ -44,8 +45,16 @@ function workerBuilder(root: string) {
     pending?.reject(stopped)
     pending = undefined
   }
-  worker.on("error", stop)
-  worker.on("exit", code => stop(new Error(`The dev build worker exited with code ${code}.`)))
+  const exited = new Promise<void>(done => {
+    worker.on("error", error => {
+      stop(error)
+      if (worker.pid === undefined) done()
+    })
+    worker.once("exit", code => {
+      stop(new Error(`The dev build worker exited with code ${code}.`))
+      done()
+    })
+  })
   worker.on("message", (reply: DevBuildReply) => {
     pending?.resolve(reply)
     pending = undefined
@@ -53,9 +62,12 @@ function workerBuilder(root: string) {
   return {
     build: () => stopped ? Promise.reject(stopped) : new Promise<DevBuildReply>((resolve, reject) => {
       pending = { resolve, reject }
-      worker.postMessage(null)
+      worker.send("build", error => { if (error) stop(error) })
     }),
-    close: () => worker.terminate(),
+    close: () => {
+      if (worker.connected) worker.disconnect()
+      return exited
+    },
   }
 }
 
