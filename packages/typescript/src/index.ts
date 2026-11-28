@@ -11,6 +11,7 @@ export const extractor = { name: metadata.name, version: metadata.version }
 export interface PropFact { name: string; type: string; required: boolean; description: string; default?: string; deprecated?: string }
 export interface LineRange { start: number; end: number }
 interface SourceLocation { source: string; revision: string; git?: Provenance["git"] }
+type PropDeclaration = SourceLocation & { symbol: string }
 export interface ExtractedComponent extends SourceLocation {
   /** The exported function name. */
   name: string
@@ -18,7 +19,12 @@ export interface ExtractedComponent extends SourceLocation {
   declarationName?: string
   propsType: string
   range: LineRange
-  props: (PropFact & { range: LineRange; declaration?: SourceLocation & { symbol: string } })[]
+  props: (PropFact & {
+    range: LineRange
+    declaration?: PropDeclaration
+    /** Other declarations that contribute to the same TypeChecker prop. */
+    additionalDeclarations?: (PropDeclaration & { range: LineRange })[]
+  })[]
 }
 
 /**
@@ -138,7 +144,10 @@ export function extractProgramComponent(program: ts.Program, input: { source: st
   const flags = ts.TypeFormatFlags.NoTruncation
   result.propsType = checker.typeToString(type, declaration, flags)
   for (const prop of checker.getPropertiesOfType(type)) {
-    const node = prop.valueDeclaration ?? prop.declarations?.[0] ?? fail(`Missing declaration for ${prop.name}.`)
+    const declarations = prop.getDeclarations() ?? []
+    const node = prop.valueDeclaration ?? declarations[0] ?? fail(`Missing declaration for ${prop.name}.`)
+    const location = (item: ts.Declaration): PropDeclaration => ({ ...locate(item.getSourceFile()), symbol: prop.name })
+    const additionalDeclarations = declarations.filter(item => item !== node).map(item => ({ ...location(item), range: range(item) }))
     const tags = prop.getJsDocTags(checker)
     const fallback = tags.find(tag => tag.name === "default" || tag.name === "defaultValue")
     const deprecated = tags.find(tag => tag.name === "deprecated")
@@ -147,7 +156,7 @@ export function extractProgramComponent(program: ts.Program, input: { source: st
       description: ts.displayPartsToString(prop.getDocumentationComment(checker)),
       ...fallback && { default: ts.displayPartsToString(fallback.text) },
       ...deprecated && { deprecated: ts.displayPartsToString(deprecated.text) },
-      range: range(node), declaration: { ...locate(node.getSourceFile()), symbol: prop.name } })
+      range: range(node), declaration: location(node), ...(additionalDeclarations.length > 0 && { additionalDeclarations }) })
   }
   return result
 }
@@ -175,8 +184,9 @@ export function componentEntities(component: ExtractedComponent, options: { id: 
       data: { name: component.name, source: component.source },
       relations: [{ type: "derivedFrom", target: ids.symbol, evidence: "extracted" },
         ...component.props.map((prop, order) => ({ type: "contains" as const, target: ids.props[prop.name]!, evidence: "extracted" as const, order }))] },
-    ...component.props.map(({ range, declaration, ...prop }): EntityInput => ({ id: ids.props[prop.name]!, type: "prop", context, data: prop,
-      provenance: [at(range, declaration?.symbol ?? `${component.propsType}.${prop.name}`, declaration)],
+    ...component.props.map(({ range, declaration, additionalDeclarations, ...prop }): EntityInput => ({ id: ids.props[prop.name]!, type: "prop", context, data: prop,
+      provenance: [at(range, declaration?.symbol ?? `${component.propsType}.${prop.name}`, declaration),
+        ...(additionalDeclarations ?? []).map(item => at(item.range, item.symbol, item))],
       relations: [{ type: "derivedFrom", target: ids.symbol, evidence: "extracted" }] })),
   ]
   return { ids, entities }
