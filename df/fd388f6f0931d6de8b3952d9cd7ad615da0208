@@ -1,0 +1,35 @@
+packages/solid/assets/ui-sdk.css
+  s_71eeba5be397e9::t_c2318beae03787 247-248,250-253,257-258,260-262,279,364-366,368-383,385-406,409,411-414,420-422,424-425,428-433,438,441,443-444,452-459,463-467,493,648
+  s_71eeba5be397e9::t_1ed87907109b80 254-256,259,267,277-278,280-282,321,323-324,362-363,367,407-408,410,417,419,423,434-436,439,442,445,448-450
+packages/solid/assets/render.tsx
+  s_71eeba5be397e9::t_cf063959df8c28 8,379-383
+packages/solid/assets/copy.tsx
+  s_71eeba5be397e9::t_cf063959df8c28 17-21,29-32,48
+packages/core/src/theme.ts
+  s_71eeba5be397e9::t_cf063959df8c28 76,80,82-83
+content/pages/guide/configuration.md
+  s_71eeba5be397e9::t_c2318beae03787 155
+packages/solid/assets/diagrams.ts
+  s_71eeba5be397e9::t_cf063959df8c28 21,23,37-38
+packages/solid/assets/highlight.ts
+  s_71eeba5be397e9::t_cf063959df8c28 68,80-81,83,92-101
+  s_71eeba5be397e9::t_353add324ada1b 102
+tests/site.spec.ts
+  s_71eeba5be397e9::t_a0b0834a7cc524 266,286-287,290-316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dffd388f6f0931d6de8b3952d9cd7ad615da0208",
+  "prompts": {},
+  "sessions": {
+    "s_71eeba5be397e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22370-486c-74e3-805d-379738e28022",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
