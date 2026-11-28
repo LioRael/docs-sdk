@@ -16,6 +16,10 @@ export async function capture(root: string) {
   const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
   const selection = await snapshotSelection(root)
+  const names = selection?.environment
+  const values: Record<string, string | null> = Object.create(null)
+  for (const name of names ?? []) values[name] = process.env[name] ?? null
+  const environment = names && { values: Object.freeze(values), revision: digest(canonicalJson(values)) }
   async function walk(directory: string) {
     const entries = await readdir(resolve(root, directory), { withFileTypes: true })
     for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
@@ -34,8 +38,9 @@ export async function capture(root: string) {
   }
   await walk("")
   await mountGitSources(root, files)
-  const revision = digest(JSON.stringify([...files].map(([path, file]) => [path, file.revision])))
-  return { files, publicAssets, revision }
+  const inputs = [...files].map(([path, file]) => [path, file.revision])
+  const revision = digest(JSON.stringify(environment ? [inputs, environment.revision] : inputs))
+  return { files, publicAssets, revision, ...(environment && { environment }) }
 }
 
 export function snapshotSourceMap(snapshot: Snapshot) {
@@ -125,6 +130,10 @@ type ProjectDefinition = {
   editions?: EditionPolicy;
 }
 
+type ConfiguredProject = Omit<ProjectDefinition, "providerReceipts" | "providerAssets">
+export type ProjectFactory = (inputs: { environment: Readonly<Record<string, string | null | undefined>> }) =>
+  ConfiguredProject | Promise<ConfiguredProject>
+
 /** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
 export function presentationRevision(site: ProjectDefinition["site"], redirects: readonly Redirect[], dimensions: ProjectDefinition["dimensions"],
   editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>) {
@@ -177,7 +186,14 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   let definition: ProjectDefinition
   try {
-    definition = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+    const module = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
+    if (snapshot.environment && module.configureProject !== undefined) {
+      if (typeof module.configureProject !== "function")
+        throw new DocsError("DOCS_PROJECT_INVALID", "Expected a configureProject function.", { source: entry, field: "configureProject" })
+      definition = await module.configureProject({ environment: snapshot.environment.values })
+      if (typeof definition?.collections !== "function")
+        throw new DocsError("DOCS_PROJECT_INVALID", "configureProject must return a project with a collections function.", { source: entry, field: "configureProject" })
+    } else definition = module
     for (const source of scope.imports) {
       const captured = snapshot.files.get(source)
       if (!captured && snapshot.files.has(inputConfig))
@@ -195,7 +211,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   // Local imports, project code, compiler settings and package locks affect source-backed generators.
   const imported = scope.imports
-  const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...[...snapshot.files]
+  const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...(snapshot.environment ? [snapshot.environment.revision] : []), ...[...snapshot.files]
     .filter(([path]) => imported.has(path) || /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(?:-lock)?\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock|tsconfig[^/]*\.json)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
   if (hostRevision) collectionHostRevision.set(definition, hostRevision)

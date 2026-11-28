@@ -95,11 +95,13 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   }
   const semantic = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
   const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }
-  const base = { baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
+  const environmentChanged = current.environment?.revision !== manifest.snapshot.environmentRevision
+  const base = { ...(environmentChanged && { environmentChanged }), baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
     ...(baseline.directory ? { directory: baseline.directory } : {}) }, current: current.revision,
     ...(options.against ? { unchecked: [...unchecked, "files the baseline build did not record as sources"] } : {}) }
   const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
-    ...await analyzeImpact({ changes, sources, roles, semantic }), shardsRead: semantic.loaded().length })
+    ...await analyzeImpact({ changes, sources, roles, semantic }),
+    ...(environmentChanged && { coverage: "conservative" as const, recommendation: "rebuild-all" as const }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
   let after
   let currentPresentation: string
@@ -164,6 +166,7 @@ export function impactMarkdown(report: Report) {
   const lines = ["## Documentation impact", ""]
   const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
   lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
+  if (report.environmentChanged) lines.push("Declared project environment inputs changed.", "")
   if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
   if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")
   if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
