@@ -3,7 +3,7 @@ import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
-import type { ThemeRegionProps } from "@docs-sdk-dev/solid"
+import type { ThemeRegionProps, SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
 import { highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
@@ -45,7 +45,7 @@ const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
-export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[]; diagramScript?: string },
+export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
@@ -123,8 +123,12 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const fallback = (props: ThemeRegionProps) => props.children
   const Header = theme.Header ?? fallback, Sidebar = theme.Sidebar ?? fallback
   const Outline = theme.Outline ?? fallback, Footer = theme.Footer ?? fallback
+  const ArticleHeader = theme.ArticleHeader ?? fallback, Pagination = theme.Pagination ?? fallback
+  const appearance = assets.theme?.appearance ?? "system"
   const region = { document, navigation, siteTitle: site.title, locale: lang }
-  const page = renderToString(() => <html lang={lang}>
+  const page = renderToString(() => <html lang={lang} data-docs-appearance-default={appearance}
+    data-docs-theme={appearance === "system" ? undefined : appearance} data-docs-preset={assets.theme?.preset}
+    data-docs-density={assets.theme?.density} data-docs-contrast={assets.theme?.contrast}>
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -142,6 +146,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
+      <script innerHTML={'try{const p=localStorage.getItem("docs-sdk:appearance"),r=document.documentElement;if(p==="system")r.removeAttribute("data-docs-theme");else if(p==="light"||p==="dark")r.dataset.docsTheme=p}catch{}'}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {assets.diagramScript && document.sections.some(section => section.artifacts.some(
         artifact => artifact.html.includes('<pre><code class="language-mermaid">'))) &&
@@ -170,7 +175,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           </details>
         </nav></Sidebar>
         <main id="main">
-          {home ? <header class="hero">
+          <ArticleHeader {...region}>{home ? <header class="hero">
             <h1>{site.title}</h1>
             {document.description && <p class="lead">{document.description}</p>}
             {actions.length > 0 && <div class="actions">
@@ -179,7 +184,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           </header> : <>
             {scope && <p class="scope">{scope}</p>}
             <h1>{document.title}</h1>
-          </>}
+          </>}</ArticleHeader>
           {editions.dimensions.length > 0 || editions.list ? <div {...editions.root}>
             {editions.dimensions.map(dimension => <nav {...dimension.attrs}>
               <span>{dimension.label}</span>
@@ -194,15 +199,15 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
               {section.artifacts.map((artifact, index) => <>
-                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath), labels.table)}></div>
+                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code), labels.table)}></div>
                 {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}
                   data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}></div>}
               </>)}
             </section>)}
-          {(navigation.previous || navigation.next) && <nav class="pager" aria-label={labels.pagination}>
+          {(navigation.previous || navigation.next) && <Pagination {...region}><nav class="pager" aria-label={labels.pagination}>
             {navigation.previous && <a rel="prev" href={navigation.previous.route}><span>{labels.previousPage}</span>{navigation.previous.title}</a>}
             {navigation.next && <a rel="next" href={navigation.next.route}><span>{labels.nextPage}</span>{navigation.next.title}</a>}
-          </nav>}
+          </nav></Pagination>}
         </main>
         {!home && <Outline {...region}><aside class="outline" data-slot="docs-outline">
           <nav aria-label={labels.onThisPage}>

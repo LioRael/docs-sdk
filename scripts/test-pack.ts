@@ -120,6 +120,19 @@ try {
 
   await createProject(headless)
   install(headless, ["core"])
+  await writeFile(join(headless, "theme.ts"), `import { resolveTheme } from "@docs-sdk-dev/core/theme"
+    export const accent: string = resolveTheme({ tokens: { colors: { accent: "#456" } } }).dark.colors.accent`)
+  await writeFile(join(headless, "tsconfig.theme.json"), JSON.stringify({
+    files: ["theme.ts"], compilerOptions: { strict: true, noEmit: true, module: "NodeNext", lib: ["ES2023"], types: [] },
+  }))
+  run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "-p", "tsconfig.theme.json"], headless)
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { resolveTheme } from "@docs-sdk-dev/core/theme"
+    assert.equal(resolveTheme().preset, "default")
+    for (const id of ["solid-js", "@ui-sdk/core", "@docs-sdk-dev/solid"])
+      assert.throws(() => import.meta.resolve(id), { code: "ERR_MODULE_NOT_FOUND" })
+  `], headless)
   await writeFile(join(headless, "native.mjs"), 'export { parseContentJson } from "@docs-sdk-dev/core/content-json"')
   run("bun", ["build", "--target=browser", "--minify", "native.mjs", "--outfile=native-bundle.js", "--metafile=native-build.json"], headless)
   const graph = JSON.parse(await readFile(join(headless, "native-build.json"), "utf8"))

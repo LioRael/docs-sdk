@@ -1,3 +1,4 @@
+import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
@@ -12,7 +13,7 @@ import { capture, digest, pageTitles, presentationRevision, projectDimensions, p
 type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
-  callback: (web: WebBuild & { output: string }) => Promise<void>) {
+  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig) {
   let adapter: typeof import("@docs-sdk-dev/solid")
   try {
     adapter = await import("@docs-sdk-dev/solid")
@@ -37,7 +38,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
     const projectRoot = await realpath(root)
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
-      { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { resolvedTheme: resolveTheme(theme), theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           const directories = new Set([directory])
@@ -171,8 +172,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
 }
 
 export interface OutputOptions { relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
-  site?: { url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>; editUrl?: string; image?: string;
-    navigation?: { sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText> } };
+  site?: import("./config.js").DocsConfig["site"];
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
   dimensions?: readonly string[];
@@ -254,7 +254,9 @@ export function siteTitle(site?: { title?: unknown }) {
  * edit URL pattern and the preview image. `docs validate` and builds share it. Labels belong to the adapter, which
  * checks them when it renders.
  */
-export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[]) {
+export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[], hasStylesheet?: boolean) {
+  if (resolveTheme(site?.theme).cssMode === "replace" && hasStylesheet === false)
+    throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.", { field: "site.theme.cssMode" })
   if (site?.searchCode !== undefined && site.searchCode !== "include" && site.searchCode !== "exclude")
     throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", { field: "site.searchCode" })
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
@@ -446,7 +448,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
       await activatePublication(root, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
         inventoryRevision, files: snapshotSourceMap(snapshot) })
     })
-  })
+  }, options.site?.theme)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = options.site?.url && new URL(options.site.url).pathname.replace(/\/$/, "")
   return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }

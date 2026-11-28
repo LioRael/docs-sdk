@@ -92,7 +92,7 @@ export async function plan(root: string, request: Request) {
     await withWeb(root, snapshot, after, async web => {
       await writeOutputs(web.output, after, digest(candidate), web,
         { snapshot, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: definition.site, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
-    })
+    }, definition.site?.theme)
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,

@@ -1,4 +1,10 @@
 import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
+import type { CodePresentation } from "@docs-sdk-dev/solid"
+import type { SyntaxPalette } from "@docs-sdk-dev/core/theme"
+import ayuLight from "@pierre/highlights/themes/ayu-light"
+import ayuDark from "@pierre/highlights/themes/ayu-dark"
+import contrastLight from "@pierre/highlights/themes/github-light-high-contrast"
+import contrastDark from "@pierre/highlights/themes/github-dark-high-contrast"
 import dark from "@pierre/highlights/themes/github-dark"
 import light from "@pierre/highlights/themes/github-light"
 
@@ -15,7 +21,12 @@ function withCommentColor(theme: Theme, color: string): Theme {
     scope === "comment" || scope.startsWith("comment.") ? typeof style === "string" ? color : { ...style, color } : style]))
   return { ...theme, style: { ...theme.style, syntax } }
 }
-const themes = { light: withCommentColor(light, "#616973"), dark: withCommentColor(dark, "#a1aab7") }
+const palettes: Record<SyntaxPalette, { light: Theme; dark: Theme }> = {
+  github: { light: withCommentColor(light, "#616973"), dark: withCommentColor(dark, "#a1aab7") },
+  "github-high-contrast": { light: contrastLight, dark: contrastDark },
+  ayu: { light: ayuLight, dark: ayuDark },
+}
+const defaults: CodePresentation = { light: "github", dark: "github", lineNumbers: false }
 
 const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i
 const decode = (html: string) => html.replace(/&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hexCode: string, decimal: string, name: string) =>
@@ -27,13 +38,14 @@ const cache = new Map<string, string | null>()
 
 /** The highlighted inner HTML of a code block, or null to keep it as it is (unknown language, or tokens that do not
  * reproduce the source exactly). */
-function highlight(code: string, language: string): string | null {
-  const key = `${language}\n${code}`
+function highlight(code: string, language: string, options: CodePresentation): string | null {
+  const key = `${options.light}:${options.dark}:${language}\n${code}`
   const cached = cache.get(key)
   if (cached !== undefined) return cached
   let result: string | null = null
   if (language !== "ansi" && isSupportedLanguage(language)) {
     try {
+      const themes = { light: palettes[options.light].light, dark: palettes[options.dark].dark }
       const lines = codeToTokens(code, { lang: language, themes, defaultColor: false, tokenizeMaxLineLength: 10_000 }).tokens
       const source = code.split("\n")
       if (lines.length === source.length && lines.every((line, index) => line.map(token => token.content).join("") === source[index])) {
@@ -52,14 +64,27 @@ function highlight(code: string, language: string): string | null {
   return result
 }
 
-/** Highlight the labelled code blocks of a section's sanitized HTML; other blocks and content are left as they are. */
-export function highlightHtml(html: string, renderMath?: (tex: string) => string | null) {
-  if (!html.includes('<pre><code class="language-')) return html
-  return html.replace(/<pre><code class="language-([\w#+.-]+)">([^]*?)<\/code><\/pre>/g, (block, language: string, body: string) => {
+/** Decorate static fences while preserving the exact code text consumed by copy and diagrams. */
+export function highlightHtml(html: string, renderMath?: (tex: string) => string | null, options = defaults) {
+  if (!html.includes("<pre><code")) return html
+  return html.replace(/<pre><code(?: class="language-([\w#+.-]+)")?>([^]*?)<\/code><\/pre>/g, (block, language: string | undefined, body: string) => {
+    if ((!language && !options.lineNumbers) || body.includes("<")) return block
     const code = decode(body)
+    if (language === "math" && renderMath) {
+      const formula = renderMath(code.trimEnd())
+      if (formula || !options.lineNumbers) return formula ?? block
+    }
     const trailing = code.endsWith("\n") ? "\n" : ""
-    if (language === "math" && renderMath) return renderMath(code.trimEnd()) ?? block
-    const inner = highlight(trailing ? code.slice(0, -1) : code, language)
-    return inner === null ? block : `<pre data-highlighted><code class="language-${language}">${inner}${trailing}</code></pre>`
+    const source = trailing ? code.slice(0, -1) : code
+    const highlighted = language ? highlight(source, language, options) : null
+    if (highlighted === null && !options.lineNumbers) return block
+    const rendered = highlighted === null ? body : highlighted + trailing
+    if (!options.lineNumbers) return `<pre data-highlighted><code class="language-${language}">${rendered}</code></pre>`
+    const ending = rendered.endsWith("\n") ? "\n" : ""
+    const lines = rendered.replace(/\n$/, "").split("\n")
+    const gutter = ` style="--docs-line-digits:${String(lines.length).length}ch"`
+    const inner = lines.map((line, index) => `<span aria-hidden="true" data-docs-line="${index + 1}"></span>${line}`).join("\n")
+    const label = language ? ` class="language-${language}"` : ""
+    return `<pre${highlighted !== null ? " data-highlighted" : ""}${gutter}><code${label}>${inner}${ending}</code></pre>`
   })
 }
