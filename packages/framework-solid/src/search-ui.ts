@@ -11,14 +11,23 @@ export function SectionSearch(props: {
   label: string
   placeholder?: string
   empty(query: string): string
+  loading?: string
   failure: string
+  renderInput?(input: JSX.Element, query: () => string, clear: () => void): JSX.Element
+  renderFooter?(query: () => string, refresh: () => void): JSX.Element
+  listClass?: string
+  emptyClass?: string
   renderResult?(hit: SectionHit): JSX.Element
 }) {
   const [hits, setHits] = createSignal<readonly SectionHit[]>([])
+  const [text, setText] = createSignal("")
+  const [pending, setPending] = createSignal(false)
   const [failed, setFailed] = createSignal(false)
   let revision = 0
   async function query(text: string) {
     const request = ++revision
+    setText(text)
+    setPending(!!text.trim())
     setFailed(false)
     setHits([])
     if (!text.trim()) return
@@ -27,20 +36,27 @@ export function SectionSearch(props: {
       if (request === revision) setHits(found)
     } catch {
       if (request === revision) setFailed(true)
+    } finally {
+      if (request === revision) setPending(false)
     }
   }
   return createComponent(Command, {
-    filter: false, onQueryChange: query, onAction: route => props.navigate(route),
+    filter: false, get query() { return text() }, onQueryChange: query, onAction: route => props.navigate(route),
     get children() {
+      const input = createComponent(CommandInput, { get "aria-label"() { return props.label }, get placeholder() { return props.placeholder } })
       return [
-        createComponent(CommandInput, { get "aria-label"() { return props.label }, get placeholder() { return props.placeholder } }),
-        createComponent(CommandEmpty, { children: state => failed() ? props.failure : props.empty(state.query) }),
-        createComponent(CommandList, { get children() {
+        props.renderInput ? props.renderInput(input, text, () => void query("")) : input,
+        createComponent(CommandEmpty, {
+          class: props.emptyClass,
+          children: state => failed() ? props.failure : pending() && props.loading ? props.loading : props.empty(state.query),
+        }),
+        createComponent(CommandList, { class: props.listClass, get children() {
           return For({ get each() { return hits() }, children(hit) {
             const label = [hit.title, hit.heading, hit.subheading].filter(Boolean).join(" › ")
             return createComponent(CommandItem, { value: hit.route, label, get children() { return props.renderResult?.(hit) ?? label } })
           } })
         } }),
+        props.renderFooter?.(text, () => void query(text())),
       ]
     },
   })

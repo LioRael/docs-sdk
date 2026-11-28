@@ -1,27 +1,91 @@
+import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import { mountSearch } from "./search.tsx"
 
 const agentMode = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("agent") === "1"
 const container = document.querySelector<HTMLElement>("[data-docs-search]")
+let navigation: typeof import("./navigation.tsx") | undefined
+let search: ReturnType<typeof mountSearch> | undefined
+let lifecycle: AbortController | undefined
+
+async function mountPage() {
+  const controller = new AbortController()
+  lifecycle = controller
+  const { signal } = controller
+  if (document.querySelector("details[data-slot=edition-list]")) {
+    navigation ??= await import("./navigation.tsx")
+    if (signal.aborted) return
+    navigation.enhanceEditions(signal)
+  }
+  if (document.querySelector("[data-docs-toc]")) {
+    const module = await import("./outline.ts")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
+  if (document.querySelector("[data-fumadocs-toc]")) {
+    void import("./fumadocs-toc.ts").then(module => {
+      if (!signal.aborted) module.mount(signal)
+    }).catch(report)
+  }
+  if (document.querySelector("[data-docs-accordions]")) {
+    const module = await import("./accordions.tsx")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
+  if (document.querySelector("ul[data-docs-tabs]")) {
+    const module = await import("./tabs.tsx")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
+  if (document.querySelector("[data-docs-example]")) {
+    const module = await import("./examples.tsx")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
+  if (document.querySelector(".prose pre")) {
+    const module = await import("./copy.tsx")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
+  const diagrams = document.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
+  if (diagrams && document.querySelector(".prose pre > code.language-mermaid")) {
+    const module = await import("./diagrams.ts")
+    if (!signal.aborted) module.mount(diagrams, signal)
+  }
+}
+
+function report(error: unknown) {
+  if (document.visibilityState === "visible") console.error("Could not enhance the documentation page.", error)
+}
 
 async function start() {
-  const diagrams = document.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
-  if (diagrams) void import("./diagrams.ts").then(module => module.mount(diagrams))
   if (agentMode) (await import("./agent.ts")).connect()
+  if (document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")) {
+    navigation = await import("./navigation.tsx")
+    navigation.mount()
+  }
+  const navigate = mountRoutes({
+    beforeChange() {
+      lifecycle?.abort()
+      navigation?.closeNavigation()
+      search?.close()
+    },
+    afterChange(searchChanged) {
+      if (searchChanged) search?.update()
+      navigation?.enhanceFolders()
+      navigation?.revealCurrent()
+      void mountPage().catch(report)
+    },
+  })
   if (container) {
-    mountSearch(container)
+    search = mountSearch(container, navigate)
     container.hidden = false
   }
-  if (document.querySelector("details.nav-mobile, details.nav-folder, details[data-slot=edition-list]"))
-    (await import("./navigation.tsx")).mount()
-  if (document.querySelector("[data-docs-accordions]")) (await import("./accordions.tsx")).mount()
-  if (document.querySelector("ul[data-docs-tabs]")) (await import("./tabs.tsx")).mount()
-  if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
-  if (document.querySelector(".prose pre")) (await import("./copy.tsx")).mount()
+  await mountPage()
 }
 
 syncAppearance()
-const appearance = document.querySelector<HTMLElement>("[data-docs-appearance]")
-if (appearance && CSS.supports("color", "light-dark(white, black)"))
-  void import("./appearance.tsx").then(module => module.mount(appearance))
-void start()
+const appearance = document.querySelectorAll<HTMLElement>("[data-docs-appearance]")
+if (appearance.length && CSS.supports("color", "light-dark(white, black)"))
+  void import("./appearance.tsx").then(module => appearance.forEach(module.mount))
+void start().catch(report)

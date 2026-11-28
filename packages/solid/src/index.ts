@@ -364,7 +364,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
   if (design.cssMode === "extend")
-    await stylesheet(themeStyles(design, await readFile(new URL("../assets/style.css", import.meta.url), "utf8")))
+    await stylesheet(await themeStyles(design, output, digest))
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset } = design
   const theme: SiteRenderTheme = { appearance, density, contrast, preset, code: {
@@ -421,7 +421,8 @@ export async function searchFiles(records: readonly SearchRecord[]) {
         ...(segmentedLabels === labels ? {} : { segmentedLabels }),
         subheadingText: segment((record.subheadings ?? []).map(subheading => subheading.text).join(" ")),
         ...(record.description ? { description: segment(record.description) } : {}), text: segment(record.text),
-        route: record.route, snippet: record.snippet, context: record.context, ...(record.subheadings ? { subheadings: record.subheadings } : {}),
+        document: record.document, route: record.route, snippet: record.snippet, context: record.context,
+        ...(record.subheadings ? { subheadings: record.subheadings } : {}),
       }
     }),
     schema: Object.fromEntries(searchFields.map(field => [field, "string" as const])),

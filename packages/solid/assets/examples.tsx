@@ -1,4 +1,4 @@
-import { createSignal, For, untrack } from "solid-js"
+import { createSignal, For, onCleanup, onSettled, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
 import { Button } from "@ui-sdk/solid/button"
@@ -16,23 +16,26 @@ type Loader = () => Promise<{ default: Example }>
 type Value = string | number | boolean | undefined
 
 /** Controls for the props a reader can change, from the facts the build extracted. */
-function Controls(props: { controls: ExampleControls; values: Record<string, Value>; set: (name: string, value: Value) => void; reset: () => void }) {
+function Controls(props: { inline?: boolean; controls: ExampleControls; values: Record<string, Value>; set: (name: string, value: Value) => void; reset: () => void }) {
   const labels = readClientLabels()
-  return <fieldset class="playground-controls">
+  return <fieldset class={props.inline ? "preview-controls" : "playground-controls"}>
     <legend>{labels.props}</legend>
     <For each={props.controls.props}>{control => {
       const value = () => props.values[control.name]
-      if (control.kind === "boolean") return <label class="control" data-kind="boolean">
+      if (control.kind === "boolean") return <label class={props.inline ? "preview-control" : "control"} data-kind="boolean">
         <span>{control.name}</span>
         <Switch checked={value() === true} onCheckedChange={checked => props.set(control.name, checked)}><SwitchThumb /></Switch>
       </label>
-      if (control.kind === "select") return <Select value={typeof value() === "string" ? value() as string : null}
-        onValueChange={next => props.set(control.name, next ?? undefined)} placeholder="—">
-        <SelectLabel>{control.name}</SelectLabel>
-        <SelectTrigger><SelectValue /></SelectTrigger>
-        <SelectContent><For each={control.options ?? []}>{option => <SelectItem value={option}>{option}</SelectItem>}</For></SelectContent>
-      </Select>
-      return <Field class="control" data-kind={control.kind}>
+      if (control.kind === "select") {
+        const select = <Select value={typeof value() === "string" ? value() as string : null}
+          onValueChange={next => props.set(control.name, next ?? undefined)} placeholder="—">
+          <SelectLabel>{control.name}</SelectLabel>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent><For each={control.options ?? []}>{option => <SelectItem value={option}>{option}</SelectItem>}</For></SelectContent>
+        </Select>
+        return props.inline ? <div class="preview-control">{select}</div> : select
+      }
+      return <Field class={props.inline ? "preview-control" : "control"} data-kind={control.kind}>
         <FieldLabel>{control.name}</FieldLabel>
         <Input type={control.kind === "number" ? "number" : "text"} value={value() === undefined ? "" : String(value())}
           onValueChange={text => props.set(control.name, control.kind === "number" ? (text === "" ? undefined : Number(text)) : text)} />
@@ -42,7 +45,7 @@ function Controls(props: { controls: ExampleControls; values: Record<string, Val
   </fieldset>
 }
 
-function Playground(props: { name: string; load: Loader; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
+function Playground(props: { name: string; load: Loader; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
   const labels = readClientLabels()
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
@@ -50,6 +53,8 @@ function Playground(props: { name: string; load: Loader; controls?: ExampleContr
   const initial = () => Object.fromEntries((props.controls?.props ?? []).map(control => [control.name, control.value]))
   const [values, setValues] = createSignal<Record<string, Value>>(initial())
   let pending: Promise<void> | undefined
+  let disposed = false
+  onCleanup(() => { disposed = true })
   function open(opened: boolean) {
     if (!opened || pending || example()) return
     setError(false)
@@ -64,26 +69,35 @@ function Playground(props: { name: string; load: Loader; controls?: ExampleContr
         } }
       })
       : props.load()
-    pending = loaded.then(module => { setExample(() => module.default) }).catch(() => { setError(true) })
+    pending = loaded.then(module => {
+      if (!disposed) setExample(() => module.default)
+    }).catch(() => {
+      if (!disposed) setError(true)
+    })
       .finally(() => { pending = undefined })
+  }
+  const preview = () => <div class="example-body" aria-live="polite" aria-busy={!example() && !error() ? "true" : "false"}>
+    {(() => {
+      const Component = example()
+      if (Component) return Component()
+      if (!error()) return labels.exampleLoading
+      return props.inline ? <Button onClick={() => location.reload()}>{labels.retryExample}</Button> : labels.exampleFailed
+    })()}
+  </div>
+  const controls = () => props.controls && example() && <Controls inline={props.inline} controls={props.controls} values={values()}
+    set={(name, value) => setValues(current => ({ ...current, [name]: value }))} reset={() => setValues(initial())} />
+  if (props.inline) {
+    onSettled(() => open(true))
+    return <>{controls()}{preview()}</>
   }
   return <Collapsible aria-label={fill(labels.runExampleNamed, { name: props.name })} onOpenChange={open}>
     <CollapsibleTrigger aria-label={fill(labels.runExampleNamed, { name: props.name })}>{labels.runExample}</CollapsibleTrigger>
-    <CollapsiblePanel>
-      <div class="example-body" aria-live="polite">
-        {(() => {
-          const Component = example()
-          if (Component) return Component()
-          return error() ? labels.exampleFailed : labels.exampleLoading
-        })()}
-      </div>
-      {props.controls && example() && <Controls controls={props.controls} values={values()}
-        set={(name, value) => setValues(current => ({ ...current, [name]: value }))} reset={() => setValues(initial())} />}
-    </CollapsiblePanel>
+    <CollapsiblePanel>{preview()}{controls()}</CollapsiblePanel>
   </Collapsible>
 }
 
-export function mount() {
+export function mount(signal: AbortSignal) {
+  const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     const file = element.dataset.docsExample
     const name = element.dataset.docsExampleName
@@ -91,7 +105,12 @@ export function mount() {
     const load = Object.hasOwn(examples, file) ? examples[file] : undefined
     const controls = element.dataset.docsControls ? JSON.parse(element.dataset.docsControls) as ExampleControls : undefined
     const component = controls && Object.hasOwn(examples, controls.source) ? examples[controls.source] as unknown as () => Promise<Record<string, unknown>> : undefined
-    if (load) render(() => <Playground name={name} load={load} controls={component ? controls : undefined} component={component} />, element)
+    if (load) {
+      element.replaceChildren()
+      element.hidden = false
+      const dispose = render(() => <Playground name={name} load={load} inline={inline} controls={component ? controls : undefined} component={component} />, element)
+      signal.addEventListener("abort", dispose, { once: true })
+    }
   }
 }
 

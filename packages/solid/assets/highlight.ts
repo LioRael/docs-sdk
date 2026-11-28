@@ -65,7 +65,7 @@ function highlight(code: string, language: string, options: CodePresentation): s
 }
 
 /** Decorate static fences while preserving the exact code text consumed by copy and diagrams. */
-export function highlightHtml(html: string, renderMath?: (tex: string) => string | null, options = defaults) {
+export function highlightHtml(html: string, renderMath?: (tex: string) => string | null, options = defaults, uiSdk = false) {
   if (!html.includes("<pre><code")) return html
   return html.replace(/<pre><code(?: class="language-([\w#+.-]+)")?>([^]*?)<\/code><\/pre>/g, (block, language: string | undefined, body: string) => {
     if ((!language && !options.lineNumbers) || body.includes("<")) return block
@@ -77,9 +77,10 @@ export function highlightHtml(html: string, renderMath?: (tex: string) => string
     const trailing = code.endsWith("\n") ? "\n" : ""
     const source = trailing ? code.slice(0, -1) : code
     const highlighted = language ? highlight(source, language, options) : null
-    if (highlighted === null && !options.lineNumbers) return block
+    const numbered = options.lineNumbers && (!uiSdk || (!plainCode(language) && source.includes("\n")))
+    if (highlighted === null && !numbered) return block
     const rendered = highlighted === null ? body : highlighted + trailing
-    if (!options.lineNumbers) return `<pre data-highlighted><code class="language-${language}">${rendered}</code></pre>`
+    if (!numbered) return `<pre data-highlighted><code class="language-${language}">${rendered}</code></pre>`
     const ending = rendered.endsWith("\n") ? "\n" : ""
     const lines = rendered.replace(/\n$/, "").split("\n")
     const gutter = ` style="--docs-line-digits:${String(lines.length).length}ch"`
@@ -87,4 +88,15 @@ export function highlightHtml(html: string, renderMath?: (tex: string) => string
     const label = language ? ` class="language-${language}"` : ""
     return `<pre${highlighted !== null ? " data-highlighted" : ""}${gutter}><code${label}>${inner}${ending}</code></pre>`
   })
+}
+
+const plainCode = (language?: string) => !language || /^(?:ansi|text|txt|plaintext)$/i.test(language)
+
+export function frameCodeHtml(html: string) {
+  return html.replace(/(<figure><figcaption>[^<]*<\/figcaption>)?(<pre\b[^>]*><code(?: class="language-([\w#+.-]+)")?>[^]*?<\/code><\/pre>)/g,
+    (_, caption: string | undefined, block: string, language: string | undefined) => {
+      const pre = block.replace("<pre", `<pre tabindex="0"${plainCode(language) ? " data-docs-code-text" : ""}`)
+      return caption ? caption.replace("<figure>", "<figure data-docs-code-frame>") + pre
+        : `<div data-docs-code-frame>${pre}</div>`
+    })
 }

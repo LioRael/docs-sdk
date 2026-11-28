@@ -63,6 +63,41 @@ export interface ResolvedTheme {
   dark: Values
 }
 
+const builtInPresets = new Map<string, ThemeTokens>([
+  ["default", {
+    colors: {
+      canvas: { light: "#f6f6f6", dark: "#111111" }, surface: { light: "#ececec", dark: "#202020" },
+      elevated: { light: "#ffffff", dark: "#171717" }, text: { light: "#0a0a0a", dark: "#fafafa" },
+      muted: { light: "#595959", dark: "#a3a3a3" }, border: { light: "#e5e5e5", dark: "#282828" },
+      accent: { light: "#0a0a0a", dark: "#fafafa" }, onAccent: { light: "#ffffff", dark: "#111111" },
+    },
+    typography: {
+      body: "Geist,ui-sans-serif,system-ui,sans-serif", code: "Geist Mono,ui-monospace,monospace",
+      brandSize: "20px", codeSize: "13px", titleSize: "28px", titleTracking: "-.02em", sectionSize: "18px", leadSize: "1rem",
+    },
+    layout: { headerHeight: "70px", sidebarWidth: "256px", contentWidth: "592px", outlineWidth: "252px",
+      columnGap: "0px", mobileBreakpoint: "1023px", narrowBreakpoint: "1279px", scrollOffset: "1.5rem" },
+    spacing: { pageInset: "40px", sectionGap: "3.5rem", navigationInset: ".1875rem", paragraphGap: "1.125rem", codeInset: "16px" },
+    shape: { panelRadius: "0px" },
+    code: { lineNumbers: "visible", background: { light: "#ffffff", dark: "#181818" },
+      border: { light: "#d2d2d2", dark: "#2e2e2e" }, header: { light: "#ffffff", dark: "#181818" } },
+  }],
+  ["fumadocs", {
+    colors: {
+      canvas: { light: "#f5f5f5", dark: "#121212" }, surface: { light: "#f1f1f1", dark: "#191919" },
+      elevated: { light: "#fafafa", dark: "#1e1e1e" }, text: { light: "#0a0a0a", dark: "#ebebeb" },
+      muted: { light: "#636363", dark: "#b8b8b8cc" }, border: { light: "#cccccc80", dark: "#66666633" },
+      accent: { light: "#171717", dark: "#fafafa" }, onAccent: { light: "#fafafa", dark: "#171717" },
+    },
+    typography: { titleSize: "1.75rem", titleTracking: "0", sectionSize: "1.5rem", heading3Size: "1.25rem",
+      bodySize: "16px", bodyLineHeight: "1.6", smallSize: "14px", brandSize: "15px", leadSize: "1.125rem" },
+    layout: { headerHeight: "56px", sidebarWidth: "268px", contentWidth: "900px", outlineWidth: "268px",
+      columnGap: "0px", mobileBreakpoint: "767px", narrowBreakpoint: "1279px", scrollOffset: "3.75rem" },
+    spacing: { paragraphGap: "1.25rem", sectionGap: "3rem", navigationInset: ".5rem" },
+    code: { background: { light: "#f1f1f1", dark: "#191919" } },
+  }],
+])
+
 function invalid(field: string, message: string): never {
   throw new DocsError("DOCS_SITE_INVALID", field + ": " + message, { field })
 }
@@ -125,19 +160,20 @@ export function defineTheme(preset: ThemePreset): ThemePreset {
 
 export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
   checkFields(config, "site.theme", ["preset", "presets", "appearance", "density", "contrast", "tokens", "cssMode"])
-  const presets = new Map<string, ThemeTokens | undefined>([["default", undefined]])
+  const presets = new Map<string, ThemeTokens | undefined>()
   if (config.presets !== undefined && !Array.isArray(config.presets)) invalid("site.theme.presets", "expected an array")
   for (const entry of config.presets ?? []) {
     const preset = defineTheme(entry)
-    if (presets.has(preset.id)) invalid("site.theme.presets", "duplicate preset " + preset.id)
+    if (presets.has(preset.id) || builtInPresets.has(preset.id)) invalid("site.theme.presets", "duplicate preset " + preset.id)
     presets.set(preset.id, preset.tokens)
   }
   const preset = config.preset === undefined ? "default" : config.preset
-  if (!presets.has(preset)) invalid("site.theme.preset", "unknown preset " + String(preset))
+  if (!builtInPresets.has(preset) && !presets.has(preset)) invalid("site.theme.preset", "unknown preset " + String(preset))
   const density = choice(config.density, ["comfortable", "compact"], "density")
   const contrast = choice(config.contrast, ["standard", "increased"], "contrast")
   validateTokens(config.tokens, "site.theme.tokens")
   const layers: (ThemeTokens | undefined)[] = [
+    builtInPresets.get(preset),
     density === "compact" ? { spacing: { pageInset: "1.25rem", sectionGap: "1.4rem", navigationInset: ".12rem", codeInset: ".75rem" } } : undefined,
     contrast === "increased" ? { colors: { muted: { light: "#333333", dark: "#dddddd" }, border: { light: "#707070", dark: "#999999" } } } : undefined,
     presets.get(preset), config.tokens,
