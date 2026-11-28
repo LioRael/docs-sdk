@@ -62,10 +62,7 @@ export function createReferenceReader(publications: readonly { project: string; 
     return steps
   }
 
-  /** Check only the supplied consumer roots. A missing registration or edition stays visible in the report. */
-  async function consumers(target: ExternalReference, roots: readonly ExternalReference[], maxSteps = 64) {
-    const resolved = await resolve(target)
-    if (resolved.status !== "exact") return resolved
+  async function findConsumers(target: ExternalReference, variant: string, roots: readonly ExternalReference[], maxSteps: number) {
     const matches: { root: ExternalReference; path: ExternalReference[] }[] = []
     const unchecked: { root: ExternalReference; reference: ExternalReference; reason: string }[] = []
     for (const root of roots) {
@@ -74,7 +71,7 @@ export function createReferenceReader(publications: readonly { project: string; 
       for (const [index, step] of steps.entries()) {
         if (step.result.status !== "exact") unchecked.push({ root, reference: step.reference, reason: step.result.status })
         else if (match === undefined && step.reference.project === target.project && step.reference.inventoryRevision === target.inventoryRevision
-          && step.result.value.variantId === resolved.value.variantId) match = index
+          && step.result.value.variantId === variant) match = index
       }
       if (match !== undefined) {
         const path: ExternalReference[] = []
@@ -83,9 +80,32 @@ export function createReferenceReader(publications: readonly { project: string; 
         matches.push({ root, path: path.reverse() })
       }
     }
-    return { status: "exact" as const, target, consumers: matches, unchecked }
+    return { consumers: matches, unchecked }
   }
-  return { resolve, trace, consumers }
+  /** Check only the supplied consumer roots. A missing registration or edition stays visible in the report. */
+  async function consumers(target: ExternalReference, roots: readonly ExternalReference[], maxSteps = 64) {
+    const resolved = await resolve(target)
+    if (resolved.status !== "exact") return resolved
+    return { status: "exact" as const, target, ...await findConsumers(target, resolved.value.variantId, roots, maxSteps) }
+  }
+  /** Review a candidate publication in the same project and context. Consumer paths still refer to the original pin. */
+  async function review(target: ExternalReference, candidateInventoryRevision: string, roots: readonly ExternalReference[], maxSteps = 64) {
+    const candidate = { ...target, inventoryRevision: candidateInventoryRevision }
+    const before = await resolve(target)
+    if (before.status !== "exact") return { status: "baseline-unavailable" as const, target, candidate, before }
+    const [after, usage] = await Promise.all([
+      resolve(candidate), findConsumers(target, before.value.variantId, roots, maxSteps),
+    ])
+    if (after.status !== "exact") return { status: "candidate-unavailable" as const, target, candidate, before, after, ...usage }
+    const sorted = (values: readonly unknown[] = []) => canonicalJson(values.map(canonicalJson).sort())
+    return { status: "exact" as const, target, candidate, before, after, ...usage, changes: {
+      variant: before.value.variantId !== after.value.variantId,
+      facts: canonicalJson({ data: before.value.data }) !== canonicalJson({ data: after.value.data }),
+      provenance: sorted(before.value.provenance) !== sorted(after.value.provenance),
+      externalReferences: sorted(before.value.externalReferences) !== sorted(after.value.externalReferences),
+    } }
+  }
+  return { resolve, trace, consumers, review }
 }
 
 export interface TraceOptions { maxSteps?: number; includeEditions?: boolean }

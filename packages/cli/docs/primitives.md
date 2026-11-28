@@ -164,6 +164,8 @@ if (report.status === "exact") {
 
 The traversal bound applies to each root. Independently published releases of a project remain distinct even when their local entity IDs match.
 
+To review a newer release before updating a reference, use `reader.review(publishedApi, candidateInventoryRevision, [portalPage, releaseGuide])`. The candidate resolves the same project, entity and context. A successful review reports changes to the selected edition, facts, provenance and declared external references. The consumer paths show which roots still use the original pin. Missing candidates or unresolved editions retain their specific resolution status and any consumer paths found for the original release. The application can use this report to review a pin update.
+
 ### Use content owned by another Git project
 
 The Node adapter in `@docs-sdk-dev/cli/git-source` reads a trusted local Git clone. Resolve a ref when updating the lock, commit the returned JSON in your project, and restore from that lock on a fresh host. The clone must contain the pinned commit. The cache contains files named by their SHA-256 digests.
