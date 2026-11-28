@@ -72,7 +72,7 @@ function webInputKind(path: string, suffix: string, assetsInclude: (path: string
   if (!suffix && /\.(?:[cm]?[jt]sx?|json)$/.test(path)) return "module"
 }
 
-function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, probes: Map<string, string | null>, stage: string, staged: Map<string, string>): Plugin {
+function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, probes: Map<string, string | null>, stage: string, staged: Map<string, string>, projectPath: (id: string) => string): Plugin {
   const copies = new Map<string, Promise<string>>()
   function existsInSnapshot(path: string) {
     const file = source?.(path, "cache")
@@ -90,7 +90,7 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
   }
   return {
     name: "docs-sdk-captured-modules", enforce: "pre",
-    resolveId(specifier, importer) {
+    async resolveId(specifier, importer) {
       if (!source || !importer) return
       const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme
       if (!entry && !revisions.has(importer)) return
@@ -125,6 +125,12 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
       for (const extension of extensions) {
         const index = join(path, "index" + extension)
         if (existsInSnapshot(index)) return index
+      }
+      // Preserve the host's diagnostic for an existing file omitted from its declared snapshot.
+      const originalImporter = projectPath(importer)
+      if (originalImporter !== importer) {
+        const live = await this.resolve(specifier, originalImporter, { skipSelf: true })
+        if (live && isAbsolute(live.id)) source(live.id, "load")
       }
     },
     async load(id) {
@@ -224,15 +230,16 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
   const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
-  const common = { root: await realpath(root), configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
+  const projectRoot = await realpath(root)
+  const common = { root: projectRoot, envDir: projectRoot, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv("production", root)
-  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
+  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
   const slot = cache && key ? join(cache.directory, key) : undefined
@@ -253,11 +260,22 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const captured = new Map<string, string>()
     const probes = new Map<string, string | null>()
     const staged = new Map<string, string>()
-    const inputPlugin = capturedModules(options.moduleSource, captured, probes, stage, staged)
-    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [!!slot && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+    if (options.prepareSourceRoot) {
+      const directory = join(stage, "sources")
+      await mkdir(directory)
+      common.root = await realpath(directory)
+      await options.prepareSourceRoot(common.root)
+    }
+    function projectPath(file: string) {
+      return common.root !== projectRoot && file.startsWith(common.root + sep)
+        ? join(projectRoot, relative(common.root, file)) : file
+    }
+    const source = options.moduleSource
+    const inputPlugin = capturedModules(source && ((file, phase) => source(projectPath(file), phase)), captured, probes, stage, staged, projectPath)
+    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [!!slot && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (staged.size) {
@@ -280,7 +298,16 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       }
       await writeFile(path, JSON.stringify(manifest, null, 2))
     }
-    inputs = Object.fromEntries([...probes, ...captured].sort(([a], [b]) => a.localeCompare(b)))
+    for (const file of modules) {
+      const original = projectPath(file)
+      if (original === file) continue
+      const input = source?.(original, "load")
+      if (input) {
+        captured.set(file, input.revision)
+        modules.delete(file)
+      }
+    }
+    inputs = Object.fromEntries([...probes, ...captured].map(([file, revision]) => [projectPath(file), revision] as const).sort(([a], [b]) => a.localeCompare(b)))
     if (slot && cache) {
       // Write a complete entry beside the cache, then rename it into place, so readers never see half an entry.
       // Entries are named by their recorded sources, so reverting an edit or switching branches finds the old build.

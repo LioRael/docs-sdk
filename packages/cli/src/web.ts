@@ -38,6 +38,20 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const projectRoot = await realpath(root)
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
       { theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+        async prepareSourceRoot(directory) {
+          // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
+          const directories = new Set([directory])
+          for (const [path, file] of snapshot.files) {
+            const target = resolve(directory, path)
+            if (!target.startsWith(directory + sep)) throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected a project-relative snapshot path.", { source: path })
+            const folder = dirname(target)
+            if (!directories.has(folder)) {
+              await mkdir(folder, { recursive: true })
+              directories.add(folder)
+            }
+            await writeFile(target, file.bytes?.() ?? file.text)
+          }
+        },
         moduleSource(file, phase) {
           const local = relative(projectRoot, file).split(sep).join("/")
           if (local.startsWith("../") || isAbsolute(local) || local.split("/").some(ignoredInput)) return

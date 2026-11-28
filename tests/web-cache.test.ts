@@ -63,6 +63,49 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
   assert.deepEqual(await build(), ["hit", third])
 })
 
+test("cold preview replays captured example styles and attributes nested inputs to web output", async t => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/style-replay-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const file of ["content", "site", "package.json", "bun.lock", "packages/cli/src"])
+    await cp(resolve(file), join(root, file), { recursive: true })
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const example = join(root, "site/examples/callout.tsx")
+  await writeFile(example, 'import "../theme/entry.css"\n' + await readFile(example, "utf8"))
+  const theme = join(root, "site/theme")
+  await mkdir(theme)
+  await writeFile(join(theme, "entry.css"), '@import "/site/theme/colors.css";')
+  await writeFile(join(theme, "colors.css"), ':root { --edition: summer; background-image: url("./tile.svg") }')
+  await writeFile(join(theme, "tile.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><title>summer</title></svg>')
+  const snapshot = await capture(root)
+  const documents = await project(snapshot, await loadProject(root, snapshot)).compile()
+  async function preview(expectedCache: "hit" | "miss", inputs = snapshot, edition = "summer") {
+    let files
+    await withWeb(root, inputs, documents, async web => {
+      assert.equal(web.cache, expectedCache)
+      files = await tree(web.output)
+      const assets = join(web.output, "assets")
+      const styles = (await readdir(assets)).filter(file => file.endsWith(".css"))
+      const css = (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")
+      assert.ok(css.includes("--edition:" + edition))
+      for (const file of ["entry.css", "colors.css", "tile.svg"]) {
+        const path = "site/theme/" + file
+        assert.equal(web.projectionInputs[path], inputs.files.get(path)?.revision, path)
+      }
+    })
+    return files
+  }
+  const before = await preview("miss")
+  await rename(theme, join(root, "moved-theme"))
+  await rm(join(root, ".docs-sdk/cache"), { recursive: true, force: true })
+  assert.deepEqual(await preview("miss"), before)
+  assert.deepEqual(await preview("hit"), before)
+  await rename(join(root, "moved-theme"), theme)
+  await writeFile(join(theme, "colors.css"), ':root { --edition: winter; background-image: url("./tile.svg") }')
+  assert.notDeepEqual(await preview("miss", await capture(root), "winter"), before)
+  assert.deepEqual(await preview("hit"), before)
+})
+
 test("the web build cache reuses identical builds and misses on any bundled source edit", async () => {
   const source = process.cwd()
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
