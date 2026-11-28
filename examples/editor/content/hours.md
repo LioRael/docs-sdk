@@ -1,0 +1,1 @@
+Open Monday through Friday.

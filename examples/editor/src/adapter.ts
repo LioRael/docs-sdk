@@ -23,7 +23,7 @@ function embeddedSpec(structured: boolean): NodeSpec {
       } catch { return false }
     } }], toDOM(node) {
       const block: ContentBlock = node.attrs.block
-      const label = block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
+      const label = block.type === "reference" ? block.label : block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
       return ["div", { ...domAddress(node), class: "embedded", contenteditable: "false", "data-docs-block": JSON.stringify(block) }, label]
     } }
 }
@@ -288,6 +288,12 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
     selectedBlock() {
       const selection = view.state.selection
       return selection instanceof NodeSelection && selection.node.isBlock ? fromEditor(selection.node) : null
+    },
+    appendBlock(block: ContentBlock) {
+      const end = view.state.doc.content.size
+      const transaction = view.state.tr.insert(end, toEditor(block))
+      view.dispatch(transaction.setSelection(NodeSelection.create(transaction.doc, end)).scrollIntoView())
+      view.focus()
     },
     replaceSelected(blocks: ContentBlock[]) {
       const selection = view.state.selection
