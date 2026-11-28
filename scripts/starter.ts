@@ -13,6 +13,7 @@ async function createStarter(target: string) {
   const project = { ...manifest, scripts: { docs, build, dev, check } }
   await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", { flag: "wx" })
 
+  await cp(resolve(source, "starter/docs.config.ts"), resolve(target, "docs.config.ts"))
   await cp(resolve(source, "starter/content"), resolve(target, "content"), { recursive: true, force: false, errorOnExist: true })
   for (const file of [".gitignore", "LICENSE", "bun.lock", "tsconfig.json", "tsconfig.package.json", "tsconfig.packages.json",
     "packages", "site", "content/templates/components.json"]) {

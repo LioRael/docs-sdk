@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { diffCollectionViews, queryCollection, type CollectionRecord } from "@docs-sdk-dev/core/collection"
+import { diffCollectionViews, queryCollection, resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/core/collection"
 import { blogArchive } from "../examples/blog/src/archive.ts"
 
 const record = (id: string, value: number, context?: Record<string, string>): CollectionRecord<number> =>
@@ -47,4 +47,16 @@ test("multi-valued groups preserve page order and diff membership independently 
   assert.deepEqual(diffCollectionViews(before, page(["shared", "first"])).moved, [])
   assert.deepEqual(diffCollectionViews(before, page(["replacement", "shared"])).moved, ["a"])
   assert.deepEqual(diffCollectionViews(before, page([])).moved, ["a"])
+})
+
+
+test("one query can supply two placements with different links and the same source receipts", () => {
+  const entries = [record("new", 9), record("old", 1)]
+  const place = (route: string) => resolveQueryView<number>({ id: route, route, query: { filter: n => n > 1 },
+    link: row => ({ href: route + row.id, title: String(row.value) }) }, entries)
+  const site = place("/news/"), app = place("/help/")
+  assert.deepEqual(site.selection, app.selection)
+  assert.deepEqual(site.selection.items[0]?.provenance, [{ source: "new.json" }])
+  assert.equal(app.navigation[0]?.href, "/help/new")
+  assert.notDeepEqual(site.content, app.content)
 })

@@ -11,7 +11,7 @@ test("starter creates a standalone layout and refuses to overwrite it", async ()
     { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
   try {
     assert.deepEqual(JSON.parse(generate()), { directory: target })
-    const project = await readFile(join(target, "content/project.ts"), "utf8")
+    const project = await readFile(join(target, "docs.config.ts"), "utf8")
     assert.match(project, /componentReference/)
     assert.match(await readFile(join(target, "packages/solid/src/component-reference.ts"), "utf8"), /export function componentReference/)
     assert.match(await readFile(join(target, "content/templates/components.json"), "utf8"), /"order"/)
@@ -23,7 +23,7 @@ test("starter creates a standalone layout and refuses to overwrite it", async ()
       await readFile(join(target, "packages/cli", path), "utf8")
     }
     assert.throws(generate, /Starter destination must be empty/)
-    assert.equal(await readFile(join(target, "content/project.ts"), "utf8"), project)
+    assert.equal(await readFile(join(target, "docs.config.ts"), "utf8"), project)
   } finally {
     await rm(target, { recursive: true, force: true })
   }

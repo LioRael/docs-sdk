@@ -193,3 +193,8 @@ export function localeAlternates(documents: readonly NavigableDocument[]) {
 export function editSource(document: { provenance: readonly { source: string; layer?: string; git?: { ownership: "upstream" } }[] }) {
   return document.provenance.find(item => item.layer === "entry" && !item.git && !item.source.startsWith("@"))?.source
 }
+
+export function documentParts(document: NavigableDocument & Parameters<typeof pageOutline>[0],
+  navigation: ReturnType<typeof createNavigation>) {
+  return { navigation: navigation.for(document), outline: pageOutline(document) }
+}

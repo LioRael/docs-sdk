@@ -116,7 +116,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     await assert.rejects(publish(fixture, broken, await project(broken, definition).compile(), { contracts: definition.contracts }),
       { code: "DOCS_CONTRACT_FAILED" })
     // Editing English prose reaches the French edition through its translation, not through a file it reads.
-    const projectFile = resolve(fixture, "content/project.ts")
+    const projectFile = resolve(fixture, "content/reference-collections.ts")
     await writeFile(projectFile, (await readFile(projectFile, "utf8")).replace('summary: "Reveal', 'summary: "Edited. Reveal'))
     const stale = await check(fixture, { changed: true })
     assert.ok(stale.findings.some(finding => finding.contract === "translation-current"

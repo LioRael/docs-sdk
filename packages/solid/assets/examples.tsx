@@ -1,6 +1,7 @@
 import { createSignal, For, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
+import { Button } from "@ui-sdk/solid/button"
 import examples from "virtual:docs-examples"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
@@ -37,7 +38,7 @@ function Controls(props: { controls: ExampleControls; values: Record<string, Val
           onValueChange={text => props.set(control.name, control.kind === "number" ? (text === "" ? undefined : Number(text)) : text)} />
       </Field>
     }}</For>
-    <button type="button" class="playground-reset" onClick={() => props.reset()}>{labels.resetProps}</button>
+    <Button class="playground-reset" onClick={() => props.reset()}>{labels.resetProps}</Button>
   </fieldset>
 }
 
@@ -66,7 +67,7 @@ function Playground(props: { name: string; load: Loader; controls?: ExampleContr
     pending = loaded.then(module => { setExample(() => module.default) }).catch(() => { setError(true) })
       .finally(() => { pending = undefined })
   }
-  return <Collapsible onOpenChange={open}>
+  return <Collapsible aria-label={fill(labels.runExampleNamed, { name: props.name })} onOpenChange={open}>
     <CollapsibleTrigger aria-label={fill(labels.runExampleNamed, { name: props.name })}>{labels.runExample}</CollapsibleTrigger>
     <CollapsiblePanel>
       <div class="example-body" aria-live="polite">

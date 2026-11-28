@@ -1,3 +1,11 @@
+import { createSignal } from "solid-js"
+import { render } from "@solidjs/web"
+import { Button } from "@ui-sdk/solid/button"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
+import { Field, FieldLabel } from "@ui-sdk/solid/field"
+import { Input } from "@ui-sdk/solid/input"
+import { Textarea } from "@ui-sdk/solid/textarea"
+import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
 import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
 import { composeView, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
@@ -36,7 +44,7 @@ const initial = upgradeContentBlocks(legacy, new Map([["editor.note", noteSchema
 const base = await store.commit(id, previous.revision, { format: "blocks", content: initial })
 const session = createEditSession(base, store)
 const element = (name: string) => document.getElementById(name)!
-const revisionSelect = element("revision") as HTMLSelectElement
+const [revision, setRevision] = createSignal("Draft")
 function resolveContent(published = false) {
   const value = published ? store.readPublished(id)?.value : session.preview()
   if (!value) return null
@@ -48,47 +56,61 @@ function resolveContent(published = false) {
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
   return createSemanticReader(index)
 }
-function preview() {
-  const reader = resolveContent(revisionSelect.value === "Published")
+function preview(selected = revision()) {
+  const reader = resolveContent(selected === "Published")
   element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {} }, reader, extensions).content).html : "No published revision."
   element("kiosk").innerHTML = reader ? projectContent(composeView({ id: "kiosk", document: shared.id, context: {} }, reader).content).html : "No published revision."
 }
-revisionSelect.onchange = preview
-const hours = element("hours-source") as HTMLTextAreaElement
-hours.value = sharedRevision.value.format === "markdown" ? sharedRevision.value.source : ""
-element("hours-save").onclick = async () => {
+
+const [hours, setHours] = createSignal(sharedRevision.value.format === "markdown" ? sharedRevision.value.source : "")
+async function saveHours() {
   try {
-    sharedRevision = await store.commit(shared.id, sharedRevision.revision, { format: "markdown", source: hours.value })
+    sharedRevision = await store.commit(shared.id, sharedRevision.revision, { format: "markdown", source: hours() })
     preview()
     element("status").textContent = "Shared draft saved"
   } catch (error) {
     element("status").textContent = error instanceof Error ? error.message : String(error)
   }
 }
-const noteText = element("note-text") as HTMLInputElement
+const [noteText, setNoteText] = createSignal<string | null>(null)
 const editor = mountEditor(element("editor"), initial, patch => {
   session.apply([patch])
   preview()
   element("status").textContent = "Unsaved changes"
 }, block => {
   const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
-  element("note-panel").hidden = !note
-  if (note) noteText.value = String(block.attrs)
+  setNoteText(note ? String(block.attrs) : null)
 }, [], message => { element("status").textContent = message })
-element("note-apply").onclick = () => {
+function applyNote() {
   const block = editor.selectedBlock()
-  if (block?.type === "custom" && block.name === "editor.note") editor.replaceSelected([{ ...block, attrs: noteText.value }])
+  if (block?.type === "custom" && block.name === "editor.note") editor.replaceSelected([{ ...block, attrs: noteText() ?? "" }])
 }
-element("detach").onclick = () => {
+function detach() {
   const block = editor.selectedBlock()
   if (block?.type !== "include") { element("status").textContent = "Select a fragment in the draft."; return }
   editor.replaceSelected(detachFragment(block, {}, resolveContent()!, extensions).content.blocks)
 }
-element("save").onclick = async () => { await session.commit(); element("status").textContent = "Draft saved" }
-element("publish").onclick = async () => {
+async function save() { await session.commit(); element("status").textContent = "Draft saved" }
+async function publish() {
   const saved = await session.commit()
   store.publish(store.release()?.revision ?? null, { [id]: saved.revision, [shared.id]: sharedRevision.revision })
   preview()
   element("status").textContent = "Published"
 }
 preview()
+
+render(() => <><Button onClick={save}>Save draft</Button><Button id="publish" onClick={publish}>Publish</Button></>, element("actions"))
+render(() => <>
+  <Button onClick={detach}>Detach selected fragment</Button>
+  <div hidden={noteText() === null}><Field><FieldLabel>Note text</FieldLabel>
+    <Input id="note-text" value={noteText() ?? ""} onValueChange={setNoteText} />
+  </Field><Button onClick={applyNote}>Apply note</Button></div>
+  <Collapsible><CollapsibleTrigger>Edit shared hours</CollapsibleTrigger><CollapsiblePanel>
+    <Field><FieldLabel>Hours in Markdown</FieldLabel><Textarea rows={3} value={hours()} onValueChange={setHours} /></Field>
+    <Button onClick={saveHours}>Save shared hours</Button>
+  </CollapsiblePanel></Collapsible>
+</>, element("inspector"))
+render(() => <Select value={revision()} onValueChange={value => { setRevision(value ?? "Draft"); preview(value ?? "Draft") }}>
+  <SelectLabel>Revision</SelectLabel><SelectTrigger><SelectValue /></SelectTrigger>
+  <SelectContent>{["Draft", "Published"].map(value => <SelectItem value={value}>{value}</SelectItem>)}</SelectContent>
+</Select>, element("revision"))

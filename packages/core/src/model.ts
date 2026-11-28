@@ -1,3 +1,9 @@
+/** A location chosen by a consuming application. Embedded placements can omit a route. */
+export interface ViewPlacement {
+  id: string
+  route?: string
+}
+
 export interface Identity {
   scope: string
   id: string

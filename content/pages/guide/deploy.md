@@ -14,7 +14,7 @@ npx docs build
 
 ## Before the first deploy
 
-- Set `site.url` in `content/project.ts` to the address readers will use, such as `https://docs.example.com`. It gives every page its canonical URL, writes `sitemap.xml` and makes link previews absolute.
+- Set `site.url` in `docs.config.ts` to the address readers will use, such as `https://docs.example.com`. It gives every page its canonical URL, writes `sitemap.xml` and makes link previews absolute.
 - Mount the contents of `dist/site` at the path in `site.url`. For a GitHub Pages project, for example, set `url: "https://acme.github.io/manual/"` and upload the contents as the Pages artifact. Static readers can join the manifest’s `basePath` with each document route. Artifact filenames are relative to the publication directory.
 - Use relative asset references inside your own CSS and JavaScript. The host serves files from `public/` byte for byte.
 

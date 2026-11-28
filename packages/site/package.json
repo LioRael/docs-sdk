@@ -1,0 +1,39 @@
+{
+  "name": "@docs-sdk-dev/site",
+  "version": "0.0.3",
+  "description": "Complete Docs Site product, configuration and build tools",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/site"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    }
+  },
+  "dependencies": {
+    "@docs-sdk-dev/cli": "0.0.3",
+    "@docs-sdk-dev/solid": "0.0.3"
+  },
+  "bin": {
+    "docs-site": "./dist/cli.js"
+  }
+}

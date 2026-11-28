@@ -9,6 +9,12 @@
     },
     {
       "path": "./packages/create"
+    },
+    {
+      "path": "./packages/site"
+    },
+    {
+      "path": "./packages/framework-solid"
     }
   ]
 }

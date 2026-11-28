@@ -43,7 +43,7 @@ test("the site's CLI reference is generated from the table and the registry", as
   const html = documents.find(document => document.identity.id === "docs-read")!.sections.find(section => section.id === "input")!.artifacts[0]!.html
   assert.match(html, /document:&#x3C;scope>\/&#x3C;id> is read as/)
   for (const command of [...commands, ...utilityCommands])
-    assert.ok(page("commands").includes(`\`docs ${[command.name, command.arguments].filter(Boolean).join(" ")}\``), command.name)
+    assert.ok(page("commands").includes(`\`docs ${[command.name, command.arguments.replaceAll("|", "\\|")].filter(Boolean).join(" ")}\``), command.name)
   const entity = documents.find(document => document.identity.id === "docs-search")!.entities?.find(item => item.id === "operation:cli/docs.search")
   const declared = (await readFile("packages/cli/src/operations.ts", "utf8")).split("\n")
   assert.match(declared[entity!.provenance[0]!.range!.start]!, /id: "docs\.search"/, "the entity cites the lines that declare it")

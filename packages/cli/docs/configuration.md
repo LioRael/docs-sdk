@@ -1,17 +1,27 @@
 # Configuration
 
-A project configures its site with one `site` export in `content/project.ts`, next to its collections; pages are the files under `content/pages`. Every field is optional.
+Write Markdown or MDX in `content/pages` and run `docs-site dev` or `docs-site build`. Both work without a configuration file. Add a root `docs.config.ts` when you need site settings.
 
-```ts title="content/project.ts"
-export const site = {
-  title: "Acme Docs",
-  url: "https://docs.example.com",
-  editUrl: "https://github.com/acme/docs/edit/main/{path}",
-  image: "/images/social.png",
-  navigation: { sidebar: "section" },
-  labels: { de: { onThisPage: "Auf dieser Seite", search: "Suchen" } },
-}
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  site: {
+    title: "Acme Docs",
+    url: "https://docs.example.com",
+    editUrl: "https://github.com/acme/docs/edit/main/{path}",
+    image: "/images/social.png",
+    navigation: { sidebar: "section" },
+    labels: { de: { onThisPage: "Auf dieser Seite", search: "Suchen" } },
+  },
+})
 ```
+
+## Collections and migration
+
+The host discovers default exports in `content/collections/*.collection.ts` and `content/providers/*.provider.ts`. Use a Core collection or provider in each file. For a collection that reads project sources, return it from `collections: read => [apiReference(options, read)]` in the config. Templates can live in ordinary imported modules.
+
+Older projects can keep their named exports in `content/project.ts`. To migrate, export one config object at the root, move the existing site, providers, redirects and contracts into it, and return the underlying collections in an array. Remove the CLI registration wrappers. The root config takes precedence when both files exist. Headless CLI projects can import the same config contract from `@docs-sdk-dev/cli/config`.
 
 `docs validate` checks these settings before a build does, and reports a mistake as `DOCS_SITE_INVALID` with the field it found it in.
 
@@ -64,10 +74,12 @@ Files under `public/` are copied to the site root byte for byte: `public/images/
 
 ## Redirects
 
-When a page moves, keep its old URL working with a `redirects` export:
+When a page moves, keep its old URL working with the `redirects` setting:
 
-```ts title="content/project.ts"
-export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/" }]
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ redirects: [{ from: "/guide/start/", to: "/guide/getting-started/" }] })
 ```
 
 Each build writes a redirect page at every `from` that works on any static host, and a `_redirects` file that Netlify and Cloudflare Pages answer with a real 301. A redirect that would hide a page, or point at a route the site does not publish, fails the build. `docs impact` lists the URLs a change would leave without a page or a redirect.
@@ -107,21 +119,20 @@ A host can opt into named environment inputs in `docs.inputs.json`. Use this for
 { "schemaVersion": 1, "include": [], "environment": ["HELP_AUDIENCE"] }
 ```
 
-With that declaration, `content/project.ts` can export a factory that returns the same project definition as the usual named exports. The CLI calls it with the values captured for this snapshot. Missing variables are `null` and empty strings stay empty.
+The default export of `docs.config.ts` can be a configuration factory. The CLI calls it with the values captured for this snapshot. Missing variables are `null` and empty strings stay empty.
 
 ```ts
-import type { ProjectFactory } from "@docs-sdk-dev/cli"
+import { defineConfig } from "@docs-sdk-dev/site/config"
 
-export const configureProject: ProjectFactory = ({ environment }) => {
+export default defineConfig(({ environment }) => {
   const audience = environment.HELP_AUDIENCE ?? "Visitors"
   return {
     site: { title: audience + " help" },
-    collections: () => ({}),
     providers: [{ id: "audience", revision: "1", inputs: [], collect() {
       return { entities: [{ id: "record:audience", type: "record", data: audience, provenance: [] }] }
     } }],
   }
-}
+})
 ```
 
 Changing a declared value changes the snapshot, invalidates Provider and collection reuse, and requires a fresh review for snapshot-pinned plans. The manifest records a digest for the declared environment. Values explicitly returned in page content, site configuration or Provider facts are published as usual. Direct reads of `process.env` by trusted project code still observe the live process. Restart a development server to give it updated shell variables.

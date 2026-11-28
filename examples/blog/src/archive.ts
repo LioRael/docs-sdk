@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { readPortablePost } from "./portable-text.js"
 import { DocsError, readPage } from "@docs-sdk-dev/core"
-import { queryCollection, type CollectionRecord } from "@docs-sdk-dev/core/collection"
+import { resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/core/collection"
 import { parseContentMarkdown, projectContent, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import { parseContentJson } from "@docs-sdk-dev/core/content-json"
 
@@ -53,10 +53,13 @@ export async function blogArchive(root = new URL("../", import.meta.url)) {
     records.push({ id, revision: provenance.length === 1 ? provenance[0]!.revision : digest(JSON.stringify(provenance)), provenance,
       value: { title, published, category, author, tags, draft: draft === true, html: output.html } })
   }
-  const visible = queryCollection(records, { filter: post => !post.draft && !!post.published,
-    compare: (a, b) => b.published!.localeCompare(a.published!), groupBy: post => post.category })
-  return { archive: visible.groups.map(group => ({ category: group.key, posts: group.items.map(item => item.value.title) })),
-    articles: visible.items.map(({ id, revision, provenance, value }) => ({
+  const { selection: visible, navigation, content } = resolveQueryView<Post>({
+    id: "published-posts", route: "/", link: item => ({ href: "posts/" + encodeURIComponent(item.id) + "/", title: item.value.title }),
+    query: { filter: post => !post.draft && !!post.published,
+      compare: (a, b) => b.published!.localeCompare(a.published!), groupBy: post => post.category } }, records)
+  return { indexHtml: projectContent(content).html, archive: visible.groups.map(group => ({ category: group.key, posts: group.items.map(item => item.value.title) })),
+    articles: visible.items.map(({ id, revision, provenance, value }, index) => ({
+      href: navigation[index]!.href,
       id, revision, provenance, title: value.title, category: value.category, author: value.author, tags: value.tags, published: value.published!, html: value.html,
     })) }
 }

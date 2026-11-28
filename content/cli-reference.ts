@@ -70,7 +70,7 @@ export function cliReference(read: ReadSource) {
 const commandList = defineTemplate<Record<string, never>>({
   id: "cli-commands", source: "content/cli-reference.ts",
   sections: [{ id: "body", required: true, build: () => {
-    const usage = (command: { name: string; arguments: string }) => `\`docs ${[command.name, command.arguments].filter(Boolean).join(" ")}\``
+    const usage = (command: { name: string; arguments: string }) => `\`docs ${[command.name, command.arguments.replaceAll("|", "\\|")].filter(Boolean).join(" ")}\``
     return markdown(["Every command runs one operation, and `docs op <id> '<input-json>'` runs any of them by ID. Add `--root <dir>` "
       + "to name the project when the working directory cannot be set.", "", "| Command | Runs |", "| --- | --- |",
     ...commands.map(command => `| ${usage(command)} | [${command.operation}](/cli/${command.operation.replaceAll(".", "-")}/) |`),

@@ -1,3 +1,4 @@
+import solid from "@solidjs/vite-plugin"
 import { randomUUID } from "node:crypto"
 import { defineConfig, type Plugin } from "vite"
 import type { ContentTree } from "@docs-sdk-dev/core/content"
@@ -72,4 +73,4 @@ function networkDraft(): Plugin {
   } }
 }
 
-export default defineConfig({ plugins: [networkDraft()], server: { host: "127.0.0.1" } })
+export default defineConfig({ plugins: [solid(), networkDraft()], optimizeDeps: { exclude: ["@ui-sdk/core"] }, server: { host: "127.0.0.1" } })

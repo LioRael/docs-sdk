@@ -1,13 +1,16 @@
+import * as nodeModule from "node:module"
+import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
+export { registerCollection, type ProjectFactory } from "./load-config.js"
 import { lockfiles, ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
 import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, type EditionPolicy, type LocalizedText, validateConfig, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ProviderCacheStore, ContentProvider, ProviderReceipt, RelationContribution, Collection, EntityInput, Contract, ContractConfig, Provenance, ReadSource, Redirect, Template } from "@docs-sdk-dev/core"
+import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
@@ -72,69 +75,6 @@ export const pagesDirectory = "content/pages"
 export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => ({ path, text: file.text }))
 /** Folder titles from `_meta.json` files, by scope. */
 export const pageTitles = (snapshot: Snapshot) => discoverPages(snapshotFiles(snapshot), pagesDirectory).titles
-type Compilation = ReturnType<typeof createCompiler>
-type Options = Parameters<Compilation["collection"]>[2]
-/** Opt into dev reuse when the collection depends only on project code, the listed source reads and this revision. */
-export function registerCollection<Data>(collection: Collection<Data>, cache?: { revision: string; inputs: readonly string[] }) {
-  return {
-    ...collection, ...(cache && { cache }),
-    async compile(compiler: Compilation, options: Options) {
-      return compiler.collection(collection, await collection.load(), options)
-    },
-  }
-}
-type ProjectDefinition = {
-  entities?: readonly EntityInput[]
-  relations?: readonly RelationContribution[]
-  providers?: readonly ContentProvider[]
-  providerReceipts?: readonly ProviderReceipt[]
-  providerAssets?: ReadonlyMap<string, Uint8Array>
-  collections: (read: ReadSource, entities: readonly EntityInput[]) => Record<string, {
-    id: string; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
-      sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
-    };
-    compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
-  }>;
-  /**
-   * Pages declared by hand, for files outside `content/pages`. Markdown and MDX files under `content/pages` are pages
-   * without being listed here (see `discoverPages`).
-   */
-  pages?: readonly Parameters<Compilation["page"]>[0][];
-  /** Severity overrides and reasoned exceptions for documentation contracts. */
-  contracts?: ContractConfig;
-  /** Additional deterministic checks over the compiled graph. */
-  contractRules?: readonly Contract[];
-  /**
-   * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
-   * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
-   */
-  site?: { url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>;
-    /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
-    editUrl?: string;
-    /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
-    image?: string;
-    /**
-     * `sidebar: "section"` lists only the current section in the sidebar, with other sections and folders off the
-     * current path as one link each. `"window"` also limits the siblings shown in a large folder.
-     * `"all"` (the default) lists every section. `titles` names
-     * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
-     */
-    navigation?: { sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText> } };
-  /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
-  redirects?: readonly Redirect[];
-  /**
-   * The order edition URLs name dimensions in, such as `["version", "locale"]` (the default) for
-   * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.
-   */
-  dimensions?: readonly string[];
-  /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
-  editions?: EditionPolicy;
-}
-
-type ConfiguredProject = Omit<ProjectDefinition, "providerReceipts" | "providerAssets">
-export type ProjectFactory = (inputs: { environment: Readonly<Record<string, string | null | undefined>> }) =>
-  ConfiguredProject | Promise<ConfiguredProject>
-
 /** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
 export function presentationRevision(site: ProjectDefinition["site"], redirects: readonly Redirect[], dimensions: ProjectDefinition["dimensions"],
   editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>) {
@@ -142,12 +82,12 @@ export function presentationRevision(site: ProjectDefinition["site"], redirects:
 }
 
 /** Check the `dimensions` export: distinct lowercase names. */
-export function projectDimensions(dimensions: unknown) {
+export function projectDimensions(dimensions: unknown, source?: string) {
   if (dimensions === undefined) return undefined
   if (!Array.isArray(dimensions) || dimensions.some(name => typeof name !== "string" || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(name))
     || new Set(dimensions).size !== dimensions.length)
     throw new DocsError("DOCS_PROJECT_INVALID", "dimensions lists distinct dimension names, such as [\"version\", \"locale\"].",
-      { source: "content/project.ts", field: "dimensions" })
+      { source, field: "dimensions" })
   return dimensions as string[]
 }
 /** All routes the publisher redirects, including generated edition aliases. */
@@ -162,19 +102,27 @@ export function projectRedirects(documents: readonly Document[], declared: reado
  * under their URLs, so a long-running host (docs dev, docs mcp) would keep running an edited helper's old code. A few
  * recent namespaces stay registered so a load still in flight keeps its loader.
  */
+let configHookInstalled = false
+function enableConfigModules() {
+  if (configHookInstalled) return
+  nodeModule.register(new URL("../config-format.mjs", import.meta.url))
+  configHookInstalled = true
+}
+
 const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<string> }>()
 const collectionHostRevision = new WeakMap<ProjectDefinition, string>()
 
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore): Promise<ProjectDefinition> {
-  const entry = "content/project.ts"
-  const file = snapshot.files.get(entry)
-  if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Expected a project configuration.", { source: entry })
+  const { entry, extensions } = discoverConfig(snapshot.files)
+  if (!entry && !extensions.length) return { collections: () => ({}) }
+  const modern = entry !== "content/project.ts"
+  if (modern && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
   const moduleRoot = await realpath(root)
   const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
   let scope = loaders.get(key)
   if (!scope) {
     const imports = new Set<string>()
-    const loader = register({ namespace: `docs-sdk-${randomUUID()}`, onImport(url: string) {
+    const loader = register({ namespace: `docs-${modern ? "config" : "sdk"}-${randomUUID()}`, onImport(url: string) {
       if (!url.startsWith("file:")) return
       const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
       if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
@@ -187,8 +135,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   let definition: ProjectDefinition
   try {
-    const module = await scope.loader.import(pathToFileURL(resolve(root, entry)).href, import.meta.url)
-    if (snapshot.environment && module.configureProject !== undefined) {
+    const importFile = (path: string) => scope.loader.import(pathToFileURL(resolve(root, path)).href, modern ? import.meta.url + "?docs-config-entry" : import.meta.url)
+    const module = entry ? await importFile(entry) : {}
+    if (entry !== "content/project.ts") {
+      definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
+    } else if (snapshot.environment && module.configureProject !== undefined) {
       if (typeof module.configureProject !== "function")
         throw new DocsError("DOCS_PROJECT_INVALID", "Expected a configureProject function.", { source: entry, field: "configureProject" })
       definition = await module.configureProject({ environment: snapshot.environment.values })
@@ -299,10 +250,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (translatedFrom === undefined) return input
     if (!policy.defaultLocale || page.dimensions?.locale === policy.defaultLocale)
       throw new DocsError("DOCS_PAGE_INVALID", policy.defaultLocale ? "translatedFrom marks a translation; this page is in the default locale."
-        : "translatedFrom needs editions.defaultLocale in content/project.ts: the language originals are written in.", { source: page.file, field: "translatedFrom" })
+        : "translatedFrom needs editions.defaultLocale in the project configuration to identify the language of the originals.", { source: page.file, field: "translatedFrom" })
     return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
   }), ...definition.pages ?? []]
-  const dimensions = projectDimensions(definition.dimensions)
+  const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
   const linkRevision = digest(JSON.stringify([...authorRoutes]))

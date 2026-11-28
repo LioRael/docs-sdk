@@ -28,10 +28,10 @@ const fields = new Set(["defaultVersion", "defaultLocale", "locales", "fallbackT
 export function editionPolicy(input: unknown): EditionPolicy {
   if (input === undefined) return {}
   const fail = (message: string, field: string): never => {
-    throw new DocsError("DOCS_PROJECT_INVALID", message, { source: "content/project.ts", field: `editions.${field}` })
+    throw new DocsError("DOCS_PROJECT_INVALID", message, { field: `editions.${field}` })
   }
   if (typeof input !== "object" || input === null || Array.isArray(input))
-    throw new DocsError("DOCS_PROJECT_INVALID", "editions is an object, such as { defaultLocale: \"en\" }.", { source: "content/project.ts", field: "editions" })
+    throw new DocsError("DOCS_PROJECT_INVALID", "editions is an object, such as { defaultLocale: \"en\" }.", { field: "editions" })
   const policy = input as Record<string, unknown>
   for (const key of Object.keys(policy)) if (!fields.has(key))
     fail(`Unknown editions field ${key}; it takes defaultVersion, defaultLocale, locales, fallbackToDefaultLocale and entry.`, key)

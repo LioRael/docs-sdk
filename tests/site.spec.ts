@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const route = "/components/version/v1/locale/en/disclosure/"
@@ -36,23 +36,23 @@ test("the props playground starts from the example, changes the component live a
   await openSite(page)
   await page.getByRole("button", { name: "Run Disclosure example" }).click()
   const preview = page.locator(".example-body")
-  await expect(preview.locator("summary")).toHaveText("Advanced options")
+  await expect(preview.getByRole("button")).toHaveText("Advanced options")
   const controls = page.locator(".playground-controls")
   const title = controls.getByRole("textbox", { name: "title" })
   await expect(title, "controls start from the example's own props").toHaveValue("Advanced options")
   await title.fill("Release settings")
-  await expect(preview.locator("summary")).toHaveText("Release settings")
+  await expect(preview.getByRole("button")).toHaveText("Release settings")
   await expect(title, "typing keeps focus in the field").toBeFocused()
   const open = controls.getByRole("switch", { name: "defaultOpen" })
   await expect(open).toHaveAttribute("aria-checked", "false")
   await open.focus()
   await page.keyboard.press("Space")
   await expect(open).toHaveAttribute("aria-checked", "true")
-  await expect(preview.locator("details"), "defaultOpen applies: the component mounts again with it").toHaveAttribute("open", "")
-  await expect(preview.locator("summary"), "other props keep their values").toHaveText("Release settings")
+  await expect(preview.getByRole("button"), "defaultOpen applies: the component mounts again with it").toHaveAttribute("aria-expanded", "true")
+  await expect(preview.getByRole("button"), "other props keep their values").toHaveText("Release settings")
   await controls.getByRole("button", { name: "Reset props" }).click()
   await expect(title).toHaveValue("Advanced options")
-  await expect(preview.locator("summary")).toHaveText("Advanced options")
+  await expect(preview.getByRole("button")).toHaveText("Advanced options")
 })
 
 test("keyboard opens the UI SDK preview, loads only the selected demo and exposes expand state", async ({ page }) => {
@@ -62,7 +62,11 @@ test("keyboard opens the UI SDK preview, loads only the selected demo and expose
   const run = page.getByRole("button", { name: "Run Disclosure example" })
   await expect(run).toHaveAttribute("aria-expanded", "false")
   // With a props playground, the preview renders the component itself, so its module loads instead of the example's.
-  const component = (url: string) => /\/disclosure-(?!example)[\w-]+\.js/.test(url)
+  const candidates = (await readdir("dist/site/assets")).filter(name => /^disclosure-(?!example).*\.js$/.test(name))
+  const chunks = await Promise.all(candidates.map(async name => ({ name, code: await readFile(resolve("dist/site/assets", name), "utf8") })))
+  const source = chunks.find(chunk => chunk.code.includes("doc-disclosure"))
+  expect(source).toBeDefined()
+  const component = (url: string) => new URL(url).pathname === "/assets/" + source!.name
   expect(requests.some(component)).toBeFalsy()
   await run.focus()
   await run.press("Enter")
@@ -82,7 +86,7 @@ test("Agent Bridge can open the bound preview", async ({ page }) => {
   const result = await page.evaluate(async () => {
     const agent = (window as unknown as { docsExamples: ReturnType<typeof import("@ui-sdk/solid/agent").createAgent> }).docsExamples
     const snapshot = agent.snapshot()
-    const component = snapshot.find(item => item.component === "collapsible")
+    const component = snapshot.find(item => item.component === "collapsible" && item.label === "Run Disclosure example")
     if (!component) throw new Error(JSON.stringify(snapshot))
     const action = component.actions.find(value => value === "setOpen" || value === "open" || value === "toggle")
     if (!action) throw new Error(JSON.stringify(component))
@@ -126,7 +130,7 @@ test("search opens from the header, ranks sections and navigates to the chosen o
   await openSite(page, "", "/guide/getting-started/")
   const trigger = page.getByRole("button", { name: /^Search/ })
   await expect(trigger).toBeVisible()
-  expect(requests.some(url => /\/search-[^/]*\.js$/.test(url))).toBeFalsy()
+  expect(requests.some(url => /\/search-index-[^/]*\.js$/.test(url))).toBeFalsy()
   expect(requests.some(url => url.endsWith("/search.json"))).toBeFalsy()
   await trigger.click()
   const input = page.getByRole("combobox", { name: "Search query" })
@@ -144,8 +148,8 @@ test("search opens from the header, ranks sections and navigates to the chosen o
 
 test("what a reader types while search is still loading reaches the search input", async ({ page }) => {
   await openSite(page, "", "/guide/getting-started/")
-  // Hold the search chunk back so the reader types before the dialog exists.
-  await page.route(/\/search-[^/]*\.js$/, async request => {
+  // Hold the search chunk back while the reader types into the mounted dialog.
+  await page.route(/\/search-index-[^/]*\.js$/, async request => {
     await new Promise(resolve => setTimeout(resolve, 600))
     await request.fallback()
   })
@@ -200,7 +204,7 @@ test("an agent can open search, query it and run a result through the Agent Brid
   expect(opened.ok, opened.error?.message).toBe(true)
   await expect(page.getByRole("combobox", { name: "Search query" })).toBeVisible()
   const labels = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.snapshot().map(entry => [entry.component, entry.label]))
-  expect(labels).toEqual([["dialog", "Documentation search"], ["command", "Search query"]])
+  expect(labels).toEqual(expect.arrayContaining([["dialog", "Documentation search"], ["command", "Search query"]]))
   const queried = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [
     { ref: "Search query", action: "setQuery", args: ["filter components by framework"] }] }))
   expect(queried.ok, queried.error?.message).toBe(true)
@@ -315,6 +319,21 @@ test.describe("without JavaScript", () => {
   })
 })
 
+test("authored accordions use the SDK keyboard navigation and single selection", async ({ page, browserName }) => {
+  await openSite(page, "", "/guide/authoring/")
+  const first = page.getByRole("button", { name: "How do I keep only one answer open?" })
+  const second = page.getByRole("button", { name: "What will a Markdown reader see?" })
+  await first.press("Enter")
+  await expect(first).toHaveAttribute("aria-expanded", "true")
+  // macOS Safari uses Option-Tab to include buttons in sequential focus navigation.
+  const allControls = browserName === "webkit" && process.platform === "darwin"
+  await first.press(allControls ? "Alt+Tab" : "Tab")
+  await expect(second).toBeFocused()
+  await second.press("Space")
+  await expect(second).toHaveAttribute("aria-expanded", "true")
+  await expect(first).toHaveAttribute("aria-expanded", "false")
+})
+
 test("authored single accordions support keyboard disclosure without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
@@ -378,16 +397,17 @@ test("reader appearance follows the OS, persists overrides and returns to system
   await page.emulateMedia({ colorScheme: "dark" })
   await openSite(page, "", "/guide/overview/")
   const select = page.getByRole("combobox", { name: "Appearance" })
-  await expect(select).toHaveValue("system")
+  await expect(select).toHaveText("System")
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 20, 20)")
   await select.focus()
-  await select.press("l")
-  await select.press("Tab")
-  await expect(select).toHaveValue("light")
+  await select.press("Enter")
+  await page.getByRole("option", { name: "Light" }).click()
+  await expect(select).toHaveText("Light")
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
   await page.goto("http://localhost/guide/deploy/")
-  await expect(select).toHaveValue("light")
-  await select.selectOption("system")
+  await expect(select).toHaveText("Light")
+  await select.press("Enter")
+  await page.getByRole("option", { name: "System" }).click()
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 20, 20)")
   await page.emulateMedia({ colorScheme: "light" })
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")

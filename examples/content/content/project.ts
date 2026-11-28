@@ -1,7 +1,7 @@
 import { registerCollection } from "@docs-sdk-dev/cli"
 import { defineCollection, defineTemplate, type Contract, type ContentProvider, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
-import { composeView, projectContent } from "@docs-sdk-dev/core/content"
-import { document, extensions, helpContributions, helpReader } from "../src/help.js"
+import { projectContent } from "@docs-sdk-dev/core/content"
+import { helpContributions, helpReader, signInView } from "../src/help.js"
 
 // Run the default Site against this example with docs build --root examples/content.
 export const providers: ContentProvider[] = [{ id: "help", revision: "2",
@@ -38,7 +38,7 @@ export const collections = (_read: ReadSource, entities: readonly EntityInput[])
   const template = defineTemplate({
     id: "help", source: "content/project.ts", sections: [{
       id: "instructions", build() {
-        const view = composeView({ id: "guide/en", document, context: { locale: "en" } }, reader, extensions)
+        const view = signInView(reader, "guide/en", "en")
         return { markdown: projectContent(view.content).markdown, losses: view.content.losses, derivedFrom: view.dependencies.map(read => read.entity) }
       },
     }],

@@ -16,7 +16,7 @@ test("the published site navigates, searches and renders examples beneath its de
     await writeFile(resolve(root, "public/images/icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" />')
     const guide = resolve(root, "content/pages/guide/getting-started.md")
     await writeFile(guide, (await readFile(guide, "utf8")) + "\n![Mounted icon](/images/icon.svg)\n")
-    const config = resolve(root, "content/project.ts")
+    const config = resolve(root, "content/settings.ts")
     await writeFile(config, (await readFile(config, "utf8")).replace("https://docs-sdk.dev", "https://docs.example.com/products/sdk/"))
     const dev = await serveDev(root, { port: 0, host: "127.0.0.1" })
     try {
@@ -38,7 +38,7 @@ test("the published site navigates, searches and renders examples beneath its de
       await expect(page).toHaveURL(site + "guide/getting-started/")
       await page.goto(site + "components/version/v1/locale/en/disclosure/")
       await page.getByRole("button", { name: "Run Disclosure example" }).click()
-      await expect(page.locator(".example-body summary")).toHaveText("Advanced options")
+      await expect(page.locator(".example-body [data-slot=collapsible-trigger]")).toHaveText("Advanced options")
       await page.getByRole("button", { name: /^Search/ }).click()
       await page.getByRole("combobox", { name: "Search query" }).fill("filter components by framework")
       await page.getByRole("dialog").getByRole("option", { name: /List components/ }).first().click()

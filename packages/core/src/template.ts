@@ -3,6 +3,22 @@ import { DocsError, type Collection, type Content, type Contents, type Document,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig } from "./model.js"
 import { documentKey } from "./reader.js"
 
+export interface PageInput {
+  id: string
+  scope: string
+  title: string
+  file: string
+  description?: string
+  dimensions?: Record<string, string>
+  slug?: string
+  meta?: Document["meta"]
+  references?: Document["references"]
+  translation?: Document["translation"]
+  git?: Provenance["git"]
+  /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
+  text?: string
+}
+
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
 
 /**
@@ -181,10 +197,7 @@ export function createCompiler(read: ReadSource,
   }
 
   return {
-    async page(page: { git?: Provenance["git"]; id: string; scope: string; title: string; description?: string; translation?: Document["translation"];
-      dimensions?: Record<string, string>; file: string; slug?: string; meta?: Document["meta"]; references?: Document["references"];
-      /** The file's text prepared for compiling, such as a discovered page's with frontmatter and title blanked. */
-      text?: string }): Promise<Document> {
+    async page(page: PageInput): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
       const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
       if (page.git) for (const item of body.provenance) Object.assign(item, { git: page.git })
