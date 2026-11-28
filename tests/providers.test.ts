@@ -154,6 +154,38 @@ test("cached providers see imported JSON changes even when they declare no sourc
   }
 })
 
+test("lazy provider imports match the snapshot before outputs enter the cache", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/provider-lazy-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await mkdir(join(root, "shared"))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
+  await writeFile(join(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const providers = [{ id: "lazy", revision: "1", inputs: [], async collect() {
+      const { default: settings } = await import("../shared/settings.json", { with: { type: "json" } })
+      return { entities: [{ id: "api:value", type: "api", data: settings.value, provenance: [] }] }
+    } }]
+  `)
+  const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  const settings = join(root, "shared/settings.json")
+  await writeFile(settings, '{"value":"first"}')
+  await assert.rejects(loadProject(root, await capture(root), undefined, cache),
+    { code: "DOCS_SNAPSHOT_INPUT", location: { source: "shared/settings.json" } })
+  assert.equal(cache.size, 0)
+  await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":["shared"]}')
+  const first = await capture(root)
+  await writeFile(settings, '{"value":"changed"}')
+  await assert.rejects(loadProject(root, first, undefined, cache), { code: "DOCS_PLAN_STALE" })
+  assert.equal(cache.size, 0)
+  await writeFile(settings, '{"value":"first"}')
+  assert.equal((await loadProject(root, first, undefined, cache)).entities?.[0]?.data, "first")
+  await writeFile(settings, '{"value":"changed"}')
+  assert.equal((await loadProject(root, await capture(root), undefined, cache)).entities?.[0]?.data, "changed")
+})
+
 test("an asynchronous cache completes its write before the next independent reader can reuse it", async () => {
   const entries: import("@docs-sdk-dev/core").ProviderCache = new Map()
   let calls = 0
