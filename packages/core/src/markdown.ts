@@ -586,8 +586,72 @@ export function parseContentMarkdown(source: string) {
   return { source, ranges, content: { schemaVersion: 1 as const, blocks } }
 }
 
-function nodeRange(node: Node) {
+function nodeRange(node: MarkdownBlockNode) {
   return { start: node.position!.start.offset!, end: node.position!.end.offset! }
+}
+
+type MarkdownBlockNode = Node | Extract<Node, { type: "list" }>["children"][number]
+
+function nestedBlocks(node: MarkdownBlockNode): readonly MarkdownBlockNode[] {
+  return node.type === "list" || node.type === "listItem" || node.type === "blockquote" ? node.children : []
+}
+
+/** Child indices start at the document root. A list item occupies one level between its list and its blocks. */
+export function inspectMarkdownBlocks(source: string) {
+  const result: { path: number[]; type: Node["type"]; start: number; end: number }[] = []
+  function visit(nodes: readonly MarkdownBlockNode[], prefix: number[]) {
+    nodes.forEach((node, index) => {
+      const path = [...prefix, index]
+      if (node.type !== "listItem") result.push({ path, type: node.type, ...nodeRange(node) })
+      const children = nestedBlocks(node)
+      if (children.length) visit(children, path)
+    })
+  }
+  visit(parser.parse(source).children, [])
+  return result
+}
+
+export interface MarkdownBlockEdit {
+  type: "markdown.block"
+  start: number
+  expected: string
+  replacement: string
+  /** From inspectMarkdownBlocks. Omit to address a top-level block by its start offset. */
+  path?: readonly number[]
+}
+
+export function editMarkdownBlock(source: string, edit: MarkdownBlockEdit) {
+  const before = parser.parse(source)
+  const path = edit.path ?? [before.children.findIndex(node => nodeRange(node).start === edit.start)]
+  const invalid = (message: string): never => { throw new DocsError("DOCS_EDIT_INVALID", message) }
+  if (!path.length || !path.every(index => Number.isSafeInteger(index) && index >= 0))
+    return invalid("Invalid Markdown block path.")
+  let nodes: readonly MarkdownBlockNode[] = before.children
+  let selected: MarkdownBlockNode | undefined
+  for (const index of path) {
+    selected = nodes[index]
+    if (!selected) return invalid("The selected Markdown block is missing.")
+    nodes = nestedBlocks(selected)
+  }
+  if (!selected || selected.type === "listItem") return invalid("Select a Markdown block within the item.")
+  const { start, end } = nodeRange(selected)
+  if (start !== edit.start || source.slice(start, end) !== edit.expected)
+    return invalid("The selected Markdown block differs from the reviewed source.")
+  const next = source.slice(0, start) + edit.replacement + source.slice(end)
+  const delta = edit.replacement.length - edit.expected.length
+  let original: readonly MarkdownBlockNode[] = before.children
+  let candidate: readonly MarkdownBlockNode[] = parser.parse(next).children
+  for (const [depth, index] of path.entries()) {
+    if (original.length !== candidate.length || original.some((node, i) => {
+      const after = candidate[i]!
+      const a = nodeRange(node), b = nodeRange(after)
+      return b.start !== a.start + (i > index ? delta : 0) || b.end !== a.end + (i >= index ? delta : 0)
+        || (i !== index || depth + 1 < path.length) && node.type !== after.type
+    })) return invalid("The replacement must occupy one block and preserve adjacent block boundaries.")
+    original = nestedBlocks(original[index]!)
+    candidate = nestedBlocks(candidate[index]!)
+  }
+  return next
 }
 
 /** Read semantic MDX as portable content. Aliases name built-in projections and never execute a component. */
@@ -667,18 +731,8 @@ function portableInlines(nodes: MarkdownInline[]): Inline[] | undefined {
 function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefined {
   const items: ListBlock["items"] = []
   for (const item of node.children) {
-    const blocks: ListBlock["items"][number]["blocks"] = []
-    for (const child of item.children) {
-      if (child.type === "list") {
-        const nested = portableList(child)
-        if (!nested) return
-        blocks.push(nested)
-      } else if (child.type === "paragraph") {
-        const children = portableInlines(child.children)
-        if (!children) return
-        blocks.push({ type: "paragraph", children })
-      } else return
-    }
+    const blocks = item.children.map(structuredBlock)
+    if (!blocks.every(block => block !== undefined)) return
     items.push({ blocks, ...(item.checked != null && { checked: item.checked }), ...(item.spread && { spread: true }) })
   }
   return { type: "list", ordered: !!node.ordered, ...(node.start != null && node.start !== 1 && { start: node.start }),
@@ -696,7 +750,7 @@ export function stringifyContentBlocks(blocks: readonly LiteralBlock[]): string 
   const toList = (list: ListBlock): Extract<Node, { type: "list" }> => ({
     type: "list", ordered: list.ordered, start: list.start ?? (list.ordered ? 1 : null), spread: list.spread ?? false,
     children: list.items.map(item => ({ type: "listItem", checked: item.checked ?? null, spread: item.spread ?? false,
-      children: item.blocks.map(child => child.type === "list" ? toList(child) : { type: "paragraph", children: child.children.map(toInline) }) })),
+      children: item.blocks.map(toNode) })),
   })
   function toNode(block: Exclude<LiteralBlock, { type: "markdown" }>): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
     if (block.type === "blockquote") return { type: "blockquote", children: block.blocks.map(toNode) }

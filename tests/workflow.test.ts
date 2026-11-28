@@ -81,8 +81,8 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     await writeFile(component, (await readFile(component, "utf8")).replace("defaultOpen?: boolean",
       "defaultOpen?: boolean\n  /** Called when the disclosure opens or closes. */\n  onToggle?: (open: boolean) => void"))
     const report = await impact(fixture)
-    assert.deepEqual([report.mode, report.coverage, report.recommendation], ["semantic", "complete", "rebuild-affected"])
-    assert.deepEqual(report.changes.map(change => [change.path, change.attribution]), [["site/disclosure.tsx", "dependants"]])
+    assert.deepEqual([report.mode, report.coverage, report.recommendation], ["semantic", "complete", "rebuild-all"], "the component also feeds the bundled example")
+    assert.deepEqual(report.changes.map(change => [change.path, change.attribution]), [["site/disclosure.tsx", "projection"]])
     assert.ok(report.mode === "semantic")
     assert.deepEqual(report.documents.map(document => [document.route, document.sections.map(section => section.id)]), [
       ["/components/version/v1/locale/en/disclosure/", ["props"]],
@@ -95,7 +95,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.ok(againstBase.mode === "semantic")
     assert.deepEqual(againstBase.documents.map(document => document.variant), report.documents.map(document => document.variant))
     assert.deepEqual(againstBase.changes.map(change => change.path), ["site/disclosure.tsx"])
-    assert.ok("unchecked" in againstBase && againstBase.unchecked!.includes("site/style.css"))
+    assert.ok("unchecked" in againstBase && !againstBase.unchecked!.includes("site/style.css"))
     await assert.rejects(impact(fixture, { against: "base", mode: "files" }), { code: "DOCS_OPERATION_INPUT" })
     await rm(resolve(fixture, "base"), { recursive: true })
     const byFile = await impact(fixture, { mode: "files" })

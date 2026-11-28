@@ -263,6 +263,18 @@ test("structured lists retain nested tasks, start numbers, loose paragraphs and 
     assert.equal(isContentTree({ schemaVersion: 1, blocks: [{ ...list, ...invalid }] }), false)
 })
 
+test("a procedure keeps structured headings, quotes, code and tables inside the same list item", () => {
+  const source = "2. ## Check access\n\n   > Read carefully.\n\n   ```sh\n   gate status\n   ```\n\n   | Gate | Status |\n   | --- | --- |\n   | East | Open |"
+  const { content } = parseContentMarkdown(source)
+  const list = content.blocks[0]!
+  assert.ok(list.type === "list")
+  assert.deepEqual(list.items[0]!.blocks.map(block => block.type), ["heading", "blockquote", "codeBlock", "table"])
+  assert.ok(isContentTree(JSON.parse(JSON.stringify(content))))
+  const output = projectContent(content)
+  assert.deepEqual(parseContentMarkdown(output.markdown).content, content)
+  assert.match(output.html, /<li>[\s\S]*<table>[\s\S]*<\/table>[\s\S]*<\/li>/)
+})
+
 test("direct links and images retain titles and nested marks across Markdown, JSON and sanitized HTML", () => {
   const source = '[See **guide** and ![map](/map.svg "Map")](/help "Help")'
   const parsed = parseContentMarkdown(source).content

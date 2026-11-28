@@ -38,7 +38,7 @@ export interface Manifest {
    * Added in M3. The project snapshot the build was made from. `toolchain` is the lockfile revision; `roles` names
    * files whose change is attributed to the whole build rather than to entities.
    */
-  snapshot?: { schemaVersion: 1; revision: string; sourceMapRevision?: string; environmentRevision?: string; presentationRevision?: string; toolchain?: string; lockfiles?: Record<string, string>; roles: Record<string, SourceRole> }
+  snapshot?: { schemaVersion: 1; revision: string; sourceMapRevision?: string; environmentRevision?: string; presentationRevision?: string; projectionInputs?: Record<string, string | null>; toolchain?: string; lockfiles?: Record<string, string>; roles: Record<string, SourceRole> }
   /** Added in M3. Source path → dependent entity variants, for impact analysis. */
   dependencies?: { path: string; revision: string }
   /** Added in M4. Section-edition search index, ranked with BM25 by `createSearch`. */

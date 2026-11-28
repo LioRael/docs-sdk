@@ -104,6 +104,25 @@ The replacement must parse as one complete block at the reviewed position. An ed
 
 The authentication example nests a checklist inside numbered steps. Read `items` on a list block to inspect its paragraphs and nested lists. Each task exposes `checked`, including an explicit `false` for unfinished work. The Markdown reader preserves ordered starts and loose paragraphs. If any nested item uses unsupported syntax, it retains the source of the entire list.
 
+### Review a command inside a Markdown procedure
+
+A source editor can list blocks inside list items and quotations with `inspectMarkdownBlocks`. Each entry includes its Markdown node type, child-index path and UTF-16 range. The range includes continuation prefixes between lines. Keep those prefixes when editing a fenced command in a quotation or numbered step.
+
+```ts
+import { inspectMarkdownBlocks, patchContent } from "@docs-sdk-dev/core/edit"
+
+const command = inspectMarkdownBlocks(source).find(block => block.type === "code")
+if (command) {
+  const expected = source.slice(command.start, command.end)
+  const draft = patchContent({ format: "markdown", source }, {
+    type: "markdown.block", path: command.path, start: command.start, expected,
+    replacement: expected.replace("gate status", "gate open"),
+  })
+}
+```
+
+Review the listing against the source revision held by the edit session. Saving checks the selected path, original slice and surrounding block boundaries. Committing the session also checks the store revision.
+
 ### Locate a nested native block
 
 Run `docs block inspect '{"file":"content/article.json"}'` to list authored blocks in source order. The listing follows quotations, list items, slot fallbacks and include overrides in this file. Each entry includes the top-level selector, its nested `path`, and the UTF-16 offsets `start` and `end`. Custom attributes remain user data. For longer listings, pass `nextOffset` as `offset` and the returned `sourceRevision` as `expectedSourceRevision`.

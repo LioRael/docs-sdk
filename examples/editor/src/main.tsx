@@ -31,7 +31,7 @@ const extensions = new Map<string, BlockProjection>([["editor.note", {
 const legacy: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the [**garden** map](/map 'Visitor map'). ![Map legend](/legend.svg)").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
   ...parseContentMarkdown("> From the visitor book:\n>\n> > Visit **early**.\n>\n> - East gate\n> - West gate").content.blocks.map(block => ({ ...block, blockId: "visitor-note" })),
   { type: "codeBlock", blockId: "directions", language: "text", value: "North gate" },
-  ...parseContentMarkdown("3. Prepare the gate\n   - [x] Inspect the **lock**.\n   - [ ] Open the gate.\n4. Welcome visitors").content.blocks.map(block => ({ ...block, blockId: "opening" })),
+  ...parseContentMarkdown("3. Prepare the gate\n   - [x] Inspect the **lock**.\n   - [ ] Open the gate.\n4. Welcome visitors\n\n   > Ask for the visitor pass.\n\n   ```text\n   gate open\n   ```").content.blocks.map(block => ({ ...block, blockId: "opening" })),
   ...parseContentMarkdown("| Gate | Opens |\n| :--- | ---: |\n| **East** | 09:00 |\n| West | |").content.blocks.map(block => ({ ...block, blockId: "schedule" })),
   { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: "Bring a water bottle." } }] }
 const created = await store.commitBatch([
