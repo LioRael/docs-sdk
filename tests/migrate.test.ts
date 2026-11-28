@@ -228,6 +228,27 @@ test("images: site paths must be copied into public/, relative images are errors
   }
 })
 
+test("review counts writable pages and redirects after following blocked dependencies", async t => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const root = await mkdtemp(join(tmpdir(), "docs-ready-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = "docs"
+  await mkdir(join(root, source))
+  for (const [name, body] of Object.entries({
+    index: "[Next](/docs/middle)", middle: "[Home](/docs) and [Demo](/docs/demo)",
+    demo: "<CustomDemo />", ready: "[Self](/docs/ready)",
+  })) await writeFile(join(root, source, name + ".mdx"), `---\ntitle: ${name}\n---\n${body}\n`)
+  const plan = await migrateFumadocs(root, { source })
+  assert.deepEqual([plan.summary.pages, plan.summary.ready, plan.summary.needsWork], [4, 1, 3])
+  assert.deepEqual(plan.redirects, [])
+  const applied = await applyFumadocs(root, { source, expectedPlan: plan.planRevision })
+  assert.deepEqual(applied.skipped, plan.skipped)
+  assert.deepEqual(plan.skipped.map(item => item.file), ["docs/demo.mdx", "docs/middle.mdx", "docs/index.mdx"])
+  assert.deepEqual(applied.written.filter(path => path.endsWith(".mdx")), ["content/pages/docs/ready.mdx"])
+})
+
 test("meta.json problems are located diagnostics, and pages still migrate", async () => {
   const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
   const { join, relative } = await import("node:path")
