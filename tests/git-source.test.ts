@@ -246,10 +246,11 @@ test("smart HTTP synchronizes a named ref and restores its old commit after the 
   assert.equal((await updateGitSource(project, "museum", "sync")).commit, advanced.commit)
 })
 
-test("fresh CLI builds replay a locked upstream OpenAPI file and binary asset with the repository offline", async t => {
+test("fresh CLI builds compose selective Git inputs into reference pages, independent models and a binary asset offline", async t => {
   const { execFile } = await import("node:child_process")
   const { promisify } = await import("node:util")
   const { execute } = await import("../packages/cli/src/operations.ts")
+  const { capture } = await import("../packages/cli/src/project.ts")
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/git-provider-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -258,8 +259,19 @@ test("fresh CLI builds replay a locked upstream OpenAPI file and binary asset wi
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=Docs", "-c", "user.email=docs@example.test",
     "-c", "commit.gpgsign=false", ...args], { stdio: "pipe" })
   git("init", "-q")
-  const spec = await readFile("examples/content/content/sources/sessions.openapi.json")
+  const api = JSON.parse(await readFile("examples/content/content/sources/sessions.openapi.json", "utf8"))
+  api.paths["/session"].post.responses["400"] = { description: "Invalid request",
+    content: { "application/json": { schema: { $ref: "./models.json#/components/schemas/Problem" } } } }
+  const spec = Buffer.from(JSON.stringify(api))
+  const model = JSON.stringify({ components: { schemas: { Problem: { type: "object", properties: { detail: { type: "string" } } } } } })
+  const catalog = JSON.stringify({ openapi: "3.1.0", info: { title: "Shared models", version: "1" },
+    components: { schemas: { Problem: { $ref: "./models.json#/components/schemas/Problem" } } } })
+  const unused = '{"owner":"upstream"}'
   await writeFile(join(repo, "api.json"), spec)
+  await writeFile(join(repo, "models.json"), model)
+  await writeFile(join(repo, "catalog.json"), catalog)
+  await writeFile(join(repo, "internal.json"), unused)
+  await writeFile(join(repo, "help.md"), "# Upstream help")
   await writeFile(join(repo, "logo.bin"), Uint8Array.of(255, 0, 5))
   git("add", ".")
   git("commit", "-qm", "first")
@@ -267,42 +279,71 @@ test("fresh CLI builds replay a locked upstream OpenAPI file and binary asset wi
   await mkdir(join(project, "content/pages/guide"), { recursive: true })
   await writeFile(join(project, "content/pages/guide/intro.md"), "# Sessions\n\nCall POST /session to sign in.")
   await writeFile(join(project, "package.json"), '{"type":"module"}')
-  await writeFile(join(project, "docs.sources.json"), JSON.stringify({ schemaVersion: 1, sources: {
-    sessions: { repository: "../upstream", ref: "HEAD", providerInputs: true },
-  } }))
-  await writeFile(join(project, "content/project.ts"), `import { extractOpenApi, apiEntities } from "@docs-sdk-dev/openapi"
-    export const collections = () => ({})
+  const settings = { schemaVersion: 1, sources: {
+    sessions: { repository: "../upstream", ref: "HEAD", providerInputs: ["api.json", "models.json", "logo.bin"], mount: { scope: "handbook" } },
+    archive: { repository: "../upstream", ref: "HEAD", providerInputs: ["catalog.json", "models.json"] },
+  } }
+  const config = join(project, "docs.sources.json")
+  await writeFile(config, JSON.stringify(settings))
+  await cp("examples/content/src/git-api.ts", join(project, "content/git-api.ts"))
+  await writeFile(join(project, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/cli/config"
+    import { pinnedGitApi } from "./content/git-api.ts"
+    const sessions = pinnedGitApi({ source: "sessions", scope: "sessions", entry: "api.json", dependencies: ["models.json"] })
+    const archive = pinnedGitApi({ source: "archive", scope: "archive", entry: "catalog.json", dependencies: ["models.json"] })
     const spec = "content/sources/sessions/api.json", logo = "content/sources/sessions/logo.bin"
-    export const providers = [{ id: "api", revision: "1", inputs: [spec, logo], async collect(read) {
-      const api = await extractOpenApi(read, spec)
-      return { entities: api.operations.flatMap(op => apiEntities(api, op, { scope: "sessions" }).entities),
+    const assets = { id: "assets", revision: "1", inputs: [spec, logo], async collect(read) {
+      return { entities: [],
         relations: [{ source: "section:guide/intro#body", target: "api:sessions/signIn", type: "derivedFrom",
-          provenance: [{ source: spec, revision: api.revision, git: (await read(spec)).git }] }],
+          provenance: [{ source: spec, revision: (await read(spec)).revision, git: (await read(spec)).git }] }],
         assets: [{ path: "logo.bin", bytes: (await read(logo)).bytes() }] }
-    } }]`)
+    } }
+    export default defineConfig({ providers: [sessions.provider, archive.provider, assets],
+      collections: read => [sessions.reference(read)] })`)
   const request = { input: { name: "sessions" }, operation: "sources.sync" }
   assert.equal((await execute(project, request)).status, "ok")
+  assert.equal((await execute(project, { ...request, input: { name: "archive" } })).status, "ok")
+  const paths = (await capture(project)).files
+  assert.equal(paths.has("content/sources/sessions/help.md"), false)
+  assert.equal(paths.has("content/sources/archive/logo.bin"), false)
+  assert.equal(paths.has("content/pages/handbook/help.md"), true)
+  await writeFile(config, JSON.stringify({ ...settings, sources: { ...settings.sources,
+    sessions: { ...settings.sources.sessions, providerInputs: true } } }))
+  assert.equal((await capture(project)).files.get("content/sources/sessions/internal.json")?.text, unused)
+  await writeFile(config, JSON.stringify(settings))
   await cp(project, fresh, { recursive: true, filter: path => path !== join(project, ".docs-sdk") })
   await writeFile(join(repo, "api.json"), spec.toString().replace("signIn", "otherOperation"))
   git("commit", "-qam", "updated")
   assert.equal((await execute(fresh, { ...request, operation: "sources.restore" })).status, "ok")
+  assert.equal((await execute(fresh, { operation: "sources.restore", input: { name: "archive" } })).status, "ok")
   await rename(repo, join(root, "offline"))
+  for (const dir of [fresh, project]) await rm(join(dir, ".docs-sdk/git", digest(unused)))
   async function build(dir: string) {
     const { stdout } = await promisify(execFile)(process.execPath, [join(process.cwd(), "packages/cli/dist/cli.js"), "build", "--root", dir])
     const report = JSON.parse(stdout)
     const site = join(dir, "dist/site")
     const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
-    assert.deepEqual(manifest.providers[0].inputs[0], { source: "content/sources/sessions/api.json", revision: digest(spec),
+    const receipt = manifest.providers.find((item: { id: string }) => item.id === "sessions")
+    assert.deepEqual(receipt.inputs[0], { source: "content/sources/sessions/api.json", revision: digest(spec),
       git: { source: "sessions", commit, path: "api.json", ownership: "upstream" } })
+    assert.deepEqual(receipt.inputs[1], { source: "content/sources/sessions/models.json", revision: digest(model),
+      git: { source: "sessions", commit, path: "models.json", ownership: "upstream" } })
     assert.deepEqual([...await readFile(join(site, "logo.bin"))], [255, 0, 5])
-    const entity = await execute(dir, { operation: "semantic.entity", input: { id: "api:sessions/signIn" } })
-    assert.match(JSON.stringify(entity.result), /signIn/)
+    assert.match(await readFile(join(site, "sessions/sign-in/index.html"), "utf8"), /Invalid request/)
+    assert.match(await readFile(join(site, "handbook/help/index.html"), "utf8"), /Upstream help/)
+    assert.equal(manifest.documents.some((document: { identity: { scope: string } }) => document.identity.scope === "archive"), false)
+    const entity = await execute(dir, { operation: "semantic.entity", input: { id: "schema:archive/Problem" } })
+    assert.equal(entity.status, "ok")
+    assert.match(JSON.stringify(entity.result), /content\/sources\/archive\/models\.json/)
     assert.ok(JSON.stringify(entity.result).includes(commit))
     return [manifest.snapshot.revision, report.buildRevision, report.inventoryRevision]
   }
   assert.deepEqual(await build(fresh), await build(project))
   await mkdir(join(fresh, "content/sources/sessions"), { recursive: true })
   await writeFile(join(fresh, "content/sources/sessions/api.json"), "local")
-  const { capture } = await import("../packages/cli/src/project.ts")
   await assert.rejects(capture(fresh), { code: "DOCS_GIT_SOURCE", location: { source: "content/sources/sessions/api.json" } })
+  for (const [providerInputs, source] of [[["api.json", "api.json"], "sessions"], [["missing.json"], "missing.json"]] as const) {
+    await writeFile(config, JSON.stringify({ ...settings, sources: { ...settings.sources,
+      sessions: { ...settings.sources.sessions, providerInputs } } }))
+    await assert.rejects(capture(project), { code: "DOCS_GIT_SOURCE", location: { source } })
+  }
 })
