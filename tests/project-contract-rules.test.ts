@@ -57,3 +57,30 @@ test("changed checks compare and validate the same graph from a live provider", 
   const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
   assert.equal(manifest.buildRevision, baseline.buildRevision)
 })
+
+test("changed-only checks detect removed waivers and enabled rules without fact changes", async t => {
+  const parent = resolve(".docs-sdk")
+  await mkdir(parent, { recursive: true })
+  const root = await mkdtemp(resolve(parent, "contract-policy-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content"))
+  const entity = "field:items/Item#name"
+  const configure = (rule: object) => writeFile(resolve(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const providers = [{ id: "fields", revision: "1", collect() {
+      return { entities: [{ id: "${entity}", type: "field", data: { name: "name" }, provenance: [] }] }
+    } }]
+    export const contracts = { "field-has-description": ${JSON.stringify(rule)} }
+  `)
+  const enabled = { severity: "error" }
+  for (const rule of [{ ...enabled, exceptions: [{ entity, reason: "Review in progress." }] }, { severity: "off" }]) {
+    await configure(rule)
+    await buildSite(root)
+    assert.equal((await check(root, { changed: true })).scope.mode, "changed")
+    await configure(enabled)
+    const report = await check(root, { changed: true })
+    assert.deepEqual(report.scope, { mode: "all", reason: "Documentation contract configuration changed." })
+    assert.equal(report.status, "fail")
+    assert.deepEqual(report.findings.map(finding => [finding.entity, finding.waived]), [[entity, undefined]])
+  }
+})
