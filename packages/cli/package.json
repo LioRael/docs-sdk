@@ -21,7 +21,8 @@
     "llms.txt",
     "docs",
     "skills",
-    "config-format.mjs"
+    "config-format.mjs",
+    "config-inputs.mjs"
   ],
   "bin": {
     "docs": "./dist/cli.js"

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
 
@@ -51,6 +51,28 @@ for (const scoped of [false, true]) test(`a restored project revision cannot reu
   const snapshot = await capture(root)
   await writeFile(helper, 'export const title = "Transient"')
   await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE" })
+  await writeFile(helper, original)
+  assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+})
+
+test("a configuration helper cannot supply stale exports by restoring the file during evaluation", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/transient-module-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "docs.config.ts"), 'import { title } from "./content/settings.mts"; export default { site: { title } }')
+  const helper = join(root, "content/settings.mts")
+  const original = 'export const title = "Captured"'
+  await writeFile(helper, original)
+  const snapshot = await capture(root)
+  const changed = `
+    import { writeFileSync } from "node:fs"
+    writeFileSync(new URL("./settings.mts", import.meta.url), ${JSON.stringify(original)})
+    export const title = "Transient"
+  `
+  await writeFile(helper, changed)
+  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/settings.mts" } })
+  assert.equal(await readFile(helper, "utf8"), changed)
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
 })
