@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { DatabaseSync } from "node:sqlite"
-import { verifyAtomicContentStore, verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
+import { verifyStoreCapabilities } from "@docs-sdk-dev/core/testing"
 import { createAudienceFeed } from "../../examples/content/src/audience-feed.ts"
 import { sqlitePublicationStore } from "../../examples/content/src/sqlite-store.ts"
 import { createFetchServer } from "../../examples/react/src/node-server.ts"
@@ -10,10 +10,15 @@ const db = new DatabaseSync(file!)
 const store = sqlitePublicationStore(db)
 try {
   if (action === "prepare") {
-    for (const verify of [verifyContentStore, verifyPublicationStore, verifyAtomicContentStore]) {
-      const fresh = new DatabaseSync(":memory:")
-      try { await verify(() => sqlitePublicationStore(fresh)) } finally { fresh.close() }
-    }
+    const fixtures: DatabaseSync[] = []
+    try {
+      const verified = await verifyStoreCapabilities(() => {
+        const fresh = new DatabaseSync(":memory:")
+        fixtures.push(fresh)
+        return sqlitePublicationStore(fresh)
+      })
+      assert.deepEqual(verified, { drafts: true, atomicDrafts: true, publication: true })
+    } finally { for (const fixture of fixtures) fixture.close() }
     const first = await store.commit("guide", null, { format: "markdown", source: "Original guide" })
     const secret = await store.commit("staff", null, { format: "markdown", source: "Staff only" })
     store.publish(null, { guide: first.revision, staff: secret.revision })
