@@ -7,7 +7,7 @@ import { resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/core/coll
 import { parseContentMarkdown, projectContent, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import { parseContentJson } from "@docs-sdk-dev/core/content-json"
 
-type Post = { title: string; published?: string; category: string; author: string; tags: string[]; html: string; draft: boolean }
+type Post = { title: string; published?: string; category: string; author: string; tags: string[]; html: string; draft: boolean; references: { id: string; field: string }[] }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex")
 
 function isPublicationDate(value: unknown): value is string {
@@ -16,22 +16,24 @@ function isPublicationDate(value: unknown): value is string {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-function decode(name: string, text: string, source: string) {
+const articlePath = (id: string) => "posts/" + encodeURIComponent(id) + "/"
+
+function decode(name: string, text: string, source: string, base?: URL) {
   if (name.endsWith(".md")) {
     const page = readPage(source, text, source)
-    return { id: page.id, meta: { ...page.meta, title: page.title } as Record<string, unknown>, blocks: parseContentMarkdown(page.text).content.blocks }
+    return { references: [], id: page.id, meta: { ...page.meta, title: page.title } as Record<string, unknown>, blocks: parseContentMarkdown(page.text).content.blocks }
   }
-  if (name.endsWith(".portable.json")) return readPortablePost(text, source)
+  if (name.endsWith(".portable.json")) return readPortablePost(text, source, id => base ? new URL(articlePath(id), base).href : "../" + encodeURIComponent(id) + "/")
   const { content } = parseContentJson(text, source)
   const blocks = content.blocks.map((block): LiteralBlock => {
     if (block.type === "custom" || block.type === "reference" || block.type === "include" || block.type === "slot")
       throw new Error(`The blog requires literal content in ${source}.`)
     return block
   })
-  return { id: name.slice(0, -5), meta: JSON.parse(text).post as Record<string, unknown> | undefined, blocks }
+  return { references: [], id: name.slice(0, -5), meta: JSON.parse(text).post as Record<string, unknown> | undefined, blocks }
 }
 
-export async function blogArchive(root = new URL("../", import.meta.url)) {
+export async function blogArchive(root = new URL("../", import.meta.url), base?: URL) {
   const directory = new URL("posts/", root)
   const records: CollectionRecord<Post>[] = []
   let pattern: Promise<string> | undefined
@@ -39,7 +41,7 @@ export async function blogArchive(root = new URL("../", import.meta.url)) {
     if (!name.endsWith(".md") && !name.endsWith(".json")) continue
     const source = `posts/${name}`
     const text = await readFile(new URL(name, directory), "utf8")
-    const { id, meta, blocks } = decode(name, text, source)
+    const { id, meta, blocks, references } = decode(name, text, source, base)
     const { title, published, category, author, tags = [], draft, fieldNote } = meta ?? {}
     if (typeof title !== "string" || typeof category !== "string" || typeof author !== "string"
       || published !== undefined && !isPublicationDate(published)
@@ -57,12 +59,19 @@ export async function blogArchive(root = new URL("../", import.meta.url)) {
     const warning = output.losses.find(loss => loss.severity === "warning")
     if (name.endsWith(".portable.json") && warning) throw new DocsError("BLOG_PORTABLE_TEXT", warning.message, { source })
     records.push({ id, revision: provenance.length === 1 ? provenance[0]!.revision : digest(JSON.stringify(provenance)), provenance,
-      value: { title, published, category, author, tags, draft: draft === true, html: output.html } })
+      value: { title, published, category, author, tags, references, draft: draft === true, html: output.html } })
   }
   const { selection: visible, navigation, content } = resolveQueryView<Post>({
-    id: "published-posts", route: "/", link: item => ({ href: "posts/" + encodeURIComponent(item.id) + "/", title: item.value.title }),
+    id: "published-posts", route: "/", link: item => ({ href: articlePath(item.id), title: item.value.title }),
     query: { filter: post => !post.draft && !!post.published,
       compare: (a, b) => b.published!.localeCompare(a.published!), groupBy: post => post.category } }, records)
+  const publishedIds = new Set(visible.items.map(item => item.id))
+  for (const item of visible.items) {
+    for (const ref of item.value.references) {
+      if (!publishedIds.has(ref.id)) throw new DocsError("BLOG_POST_REFERENCE", `Post ${ref.id} is unavailable in the published archive.`,
+        { source: item.provenance[0]!.source, field: ref.field })
+    }
+  }
   return { indexHtml: projectContent(content).html, archive: visible.groups.map(group => ({ category: group.key, posts: group.items.map(item => item.value.title) })),
     articles: visible.items.map(({ id, revision, provenance, value }, index) => ({
       href: navigation[index]!.href,
