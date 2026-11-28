@@ -132,6 +132,22 @@ const templatePlanOutput: JsonSchema = {
   ],
 }
 
+const searchResults: JsonSchema = { type: "array", items: {
+  type: "object", required: ["section", "document", "route", "title", "context", "sources", "snippet", "score"],
+  properties: { section: text, document: text, route: text, title: { type: "string" }, heading: { type: "string" },
+    subheading: { type: "string" }, context, sources: paths, snippet: { type: "string" }, score: { type: "number" } },
+} }
+
+const retrievalQuestions: JsonSchema = { type: "array", items: {
+  type: "object", required: ["id", "rank", "hit", "top"],
+  properties: { id: text, rank: { type: ["integer", "null"], minimum: 1 }, hit: { type: "boolean" },
+    cited: { type: "boolean" }, top: paths },
+  oneOf: [
+    { properties: { hit: { enum: [true] }, rank: { type: "integer" } } },
+    { properties: { hit: { enum: [false] }, rank: { type: "null" }, cited: { enum: [false] } } },
+  ],
+} }
+
 const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {
   schemaVersion: { enum: [1] }, k: { type: "integer" }, minimumRecall: { type: "number" },
   questions: { type: "array", items: { type: "object", required: ["id", "question", "expect"], additionalProperties: false, properties: {
@@ -503,7 +519,8 @@ export const operations = [
       query: { ...text, description: "Words to look for, in any language the documentation uses." },
       context: { ...context, description: "Edition, such as { \"locale\": \"fr\" }. Pages without editions always match." },
       limit: { type: "integer", description: "Maximum results, 1 to 20. Default 5." } } },
-    output: { type: "object", required: ["query", "results", "indexRevision", "buildRevision"], properties: { indexRevision: sha256, buildRevision: text } },
+    output: { type: "object", required: ["query", "terms", "results", "indexRevision", "buildRevision"],
+      properties: { query: text, terms: paths, results: searchResults, indexRevision: sha256, buildRevision: text } },
     async run({ query, context, limit }: { query: string; context?: Context; limit?: number }, { root }: Host) {
       if (limit !== undefined && (limit < 1 || limit > 20)) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
       const { search, indexRevision, buildRevision } = await searchIndex(root)
@@ -518,8 +535,12 @@ export const operations = [
       dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." },
       expectedDatasetRevision: { ...sha256, description: "Require these exact dataset bytes." },
       expectedIndexRevision: { ...sha256, description: "Require this published search index." } } },
-    output: { type: "object", required: ["status", "recall", "mrr", "questions", "dataset", "datasetRevision", "indexRevision", "buildRevision"],
-      properties: { dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text } },
+    output: { type: "object", required: ["schemaVersion", "status", "k", "minimumRecall", "recall", "mrr", "citations",
+      "questions", "dataset", "datasetRevision", "indexRevision", "buildRevision"], properties: {
+      schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, k: { type: "integer" }, minimumRecall: { type: "number" },
+      recall: { type: "number", minimum: 0, maximum: 1 }, mrr: { type: "number", minimum: 0, maximum: 1 },
+      citations: { type: "object", required: ["checked", "correct"], properties: { checked: offset, correct: offset } },
+      questions: retrievalQuestions, dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text } },
     async run({ dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision }: {
       dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string }, { root }: Host) {
       const path = resolve(root, dataset)
