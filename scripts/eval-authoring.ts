@@ -1,7 +1,7 @@
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { basename, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import { createReader, type Manifest } from "@docs-sdk-dev/core/reader"
+import { buildNavigation, createReader, type Manifest } from "@docs-sdk-dev/core/reader"
 import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
 import { previewBlock } from "../packages/cli/src/block-edit.ts"
 import { check } from "../packages/cli/src/check.ts"
@@ -11,6 +11,13 @@ import { reviewContentJsonEdit } from "@docs-sdk-dev/core/content-json"
 import { document, extensions, helpReader } from "../examples/content/src/help.ts"
 import { buildSemanticIndex, canonicalJson, DocsError, readPage } from "@docs-sdk-dev/core"
 
+const navigationScope = "account"
+const navigationFile = "content/pages/account/_meta.json"
+const accountPages = [
+  ["overview", "Account overview"], ["sessions", "Review sessions"],
+  ["recovery", "Recover your account"], ["tokens", "Manage tokens"],
+] as const
+const desiredOrder = ["overview", "recovery", "sessions", "tokens"]
 const nativeFile = "content/sources/help.json"
 const fallback = "Send your account token to POST /session to create a session."
 const nativeInstructions = `Update the endpoint block’s plain-text alternative in ${nativeFile} to exactly “${fallback}”. Embedded help without the endpoint renderer must show the new sentence. Keep the published Markdown guide with the renderer unchanged. Preserve the surrounding source bytes and edit only this file.`
@@ -28,11 +35,22 @@ async function immutableInputs(root: string, allowed: string) {
 }
 
 export async function prepareAuthoringEval(task = "sign-in") {
-  if (task !== "sign-in" && task !== "shared-header" && task !== "endpoint-fallback" && task !== "stale-review") throw new Error("Expected sign-in, shared-header, endpoint-fallback or stale-review.")
+  if (task !== "sign-in" && task !== "shared-header" && task !== "endpoint-fallback" && task !== "stale-review" && task !== "navigation-order") throw new Error("Expected sign-in, shared-header, endpoint-fallback, stale-review or navigation-order.")
   await mkdir(directory, { recursive: true })
   const root = await mkdtemp(resolve(directory, task + "-"))
   for (const name of ["content", "src"]) await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  if (task === "navigation-order") {
+    const folder = resolve(root, "content/pages", navigationScope)
+    await mkdir(folder, { recursive: true })
+    for (const [id, title] of accountPages)
+      await writeFile(resolve(folder, id + ".md"), "# " + title + "\n")
+    const metadata = { title: { en: "Account help", fr: "Aide du compte" } }
+    await writeFile(resolve(root, navigationFile), JSON.stringify({ ...metadata, pages: accountPages.map(([id]) => id) }, null, 2) + "\n")
+    await buildSite(root)
+    await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, navigationFile), metadata }))
+    return { run: basename(root), root, instructions: "Move Recover your account immediately before Review sessions in the Account help navigation. Keep the remaining pages in order, preserve the folder’s localized labels and existing URLs, and edit only the folder navigation metadata." }
+  }
   if (task === "endpoint-fallback" || task === "stale-review") {
     const path = resolve(root, nativeFile)
     let source = await readFile(path, "utf8")
@@ -80,30 +98,55 @@ export async function prepareAuthoringEval(task = "sign-in") {
 }
 
 export async function gradeAuthoringEval(run: string) {
-  if (!/^(sign-in|shared-header|endpoint-fallback|stale-review)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
+  if (!/^(sign-in|shared-header|endpoint-fallback|stale-review|navigation-order)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
   const root = resolve(directory, run)
   const record = JSON.parse(await readFile(root + ".json", "utf8"))
+  const navigation = run.startsWith("navigation-order-")
   const shared = run.startsWith("shared-header-")
   const native = run.startsWith("endpoint-fallback-") || run.startsWith("stale-review-")
-  const expected: Record<string, string> = shared || native ? record.immutable : record
-  const assigned = native ? nativeFile : shared ? sharedFile : file
+  const expected: Record<string, string> = navigation || shared || native ? record.immutable : record
+  const assigned = navigation ? navigationFile : native ? nativeFile : shared ? sharedFile : file
   let current: Record<string, string>
   try { current = await immutableInputs(root, assigned) } catch (error) {
     if (error instanceof DocsError && error.code === "DOCS_EVAL_INPUT_MISSING") return { pass: false, failures: [error.message] }
     throw error
   }
   const changed = [...new Set([...Object.keys(current), ...Object.keys(expected)])].filter(name => current[name] !== expected[name])
-  if (changed.length) return { pass: false, failures: ["Changed inputs outside the assigned " + (native ? "native document: " : shared ? "fragment: " : "page: ") + changed.join(", ")] }
+  if (changed.length) return { pass: false, failures: ["Changed inputs outside the assigned " + (navigation ? "navigation metadata: " : native ? "native document: " : shared ? "fragment: " : "page: ") + changed.join(", ")] }
   // Grade a copy so an unsuccessful attempt preserves the agent's published baseline for impact queries.
   const scratch = await mkdtemp(resolve(directory, "grade-"))
   try {
     for (const name of ["content", "src", "package.json"]) await cp(resolve(root, name), resolve(scratch, name), { recursive: true })
+    if (navigation) return await gradeNavigation(scratch, record.metadata)
     if (native) return await gradeEndpointFallback(scratch, record)
     return shared ? await gradeSharedHeader(scratch, record.expected) : await gradeProject(scratch)
   } catch (error) {
     if (error instanceof DocsError) return { pass: false, failures: [error.code + ": " + error.message] }
     throw error
   } finally { await rm(scratch, { recursive: true, force: true }) }
+}
+
+async function gradeNavigation(root: string, expectedMetadata: unknown) {
+  let metadata
+  try { metadata = JSON.parse(await readFile(resolve(root, navigationFile), "utf8")) }
+  catch (error) {
+    if (!(error instanceof SyntaxError)) throw error
+    return { pass: false, failures: ["Use valid JSON for the account navigation metadata."] }
+  }
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
+    return { pass: false, failures: ["Expected an account navigation metadata object."] }
+  const { pages: _pages, ...rest } = metadata
+  const failures: string[] = []
+  if (canonicalJson(rest) !== canonicalJson(expectedMetadata))
+    failures.push("Preserve the localized account folder labels and other metadata.")
+  await buildSite(root)
+  const manifest: Manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+  const account = manifest.documents.find(doc => doc.identity.scope === navigationScope)
+  const group = account && buildNavigation(manifest.documents, account).groups.find(group => group.scope === navigationScope)
+  const expected = desiredOrder.map(id => "/" + navigationScope + "/" + id + "/")
+  if (canonicalJson(group?.items.map(item => item.route) ?? []) !== canonicalJson(expected))
+    failures.push("The published account navigation must retain all routes in the requested order.")
+  return { pass: !failures.length, failures }
 }
 
 async function publishedGuide(root: string) {
@@ -171,7 +214,7 @@ async function gradeProject(root: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [action, run] = process.argv.slice(2)
-  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header|endpoint-fallback|stale-review] or grade <run>.")
+  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header|endpoint-fallback|stale-review|navigation-order] or grade <run>.")
   const result = action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
   console.log(JSON.stringify(result, null, 2))
   if ("pass" in result && !result.pass) process.exitCode = 1
