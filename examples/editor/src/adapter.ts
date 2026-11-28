@@ -10,11 +10,11 @@ import { keymap } from "prosemirror-keymap"
 import { isContentTree, type ContentBlock, type ContentTree, type Inline, type ListBlock, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import type { ContentPatch } from "@docs-sdk-dev/core/edit"
 
-const addressAttrs = { blockId: { default: null } }
+const blockAttrs = { blockId: { default: null }, losses: { default: null } }
 const domAddress = (node: EditorNode) => node.attrs.blockId ? { "data-block-id": node.attrs.blockId } : {}
 
 function embeddedSpec(structured: boolean): NodeSpec {
-  return { group: "block", atom: true, selectable: true, attrs: { ...addressAttrs, block: {} },
+  return { group: "block", atom: true, selectable: true, attrs: { ...blockAttrs, block: {} },
     parseDOM: [{ tag: "div[data-docs-block]", getAttrs(element) {
       try {
         const block = JSON.parse(element.getAttribute("data-docs-block")!)
@@ -35,7 +35,7 @@ function readSpread(element: HTMLElement) {
 
 function listSpec(ordered: boolean): NodeSpec {
   const tag = ordered ? "ol" : "ul"
-  return { group: "block", content: "listItem+", attrs: { ...addressAttrs, start: { default: null }, spread: { default: null } },
+  return { group: "block", content: "listItem+", attrs: { ...blockAttrs, start: { default: null }, spread: { default: null } },
     parseDOM: [{ tag, getAttrs: element => {
       const raw = ordered ? element.getAttribute("start") : null
       const start = raw !== null && /^\d{1,9}$/.test(raw) ? Number(raw) : null
@@ -47,12 +47,12 @@ const structuredChildren = "(paragraph | heading | codeBlock | blockquote | bull
 
 const schema = new Schema({
   nodes: {
-    doc: { content: "block*" },
-    paragraph: { group: "block", content: "inline*", attrs: addressAttrs, toDOM: node => ["p", domAddress(node), 0], parseDOM: [{ tag: "p" }] },
-    heading: { group: "block", content: "inline*", attrs: { ...addressAttrs, depth: { default: 2 } },
+    doc: { content: "block*", attrs: { parameters: { default: null } } },
+    paragraph: { group: "block", content: "inline*", attrs: blockAttrs, toDOM: node => ["p", domAddress(node), 0], parseDOM: [{ tag: "p" }] },
+    heading: { group: "block", content: "inline*", attrs: { ...blockAttrs, depth: { default: 2 } },
       toDOM: node => ["h" + node.attrs.depth, domAddress(node), 0], parseDOM: [1, 2, 3, 4, 5, 6].map(depth => ({ tag: "h" + depth, attrs: { depth } })) },
     codeBlock: { group: "block", content: "text*", marks: "", code: true, defining: true,
-      attrs: { ...addressAttrs, language: { default: null }, meta: { default: null } },
+      attrs: { ...blockAttrs, language: { default: null }, meta: { default: null } },
       toDOM: node => ["pre", { ...domAddress(node), "data-language": node.attrs.language, "data-meta": node.attrs.meta }, ["code", 0]],
       parseDOM: [{ tag: "pre", preserveWhitespace: "full", getAttrs: el => {
         const language = el.getAttribute("data-language")
@@ -61,9 +61,9 @@ const schema = new Schema({
         return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { language, meta } : {}
       } }] },
     blockquote: { group: "block", defining: true, content: structuredChildren,
-      attrs: addressAttrs, toDOM: node => ["blockquote", domAddress(node), 0], parseDOM: [{ tag: "blockquote" }] },
+      attrs: blockAttrs, toDOM: node => ["blockquote", domAddress(node), 0], parseDOM: [{ tag: "blockquote" }] },
     ...tables,
-    table: { ...tables.table, attrs: addressAttrs, toDOM: node => ["table", domAddress(node), ["tbody", 0]] },
+    table: { ...tables.table, attrs: blockAttrs, toDOM: node => ["table", domAddress(node), ["tbody", 0]] },
     orderedList: listSpec(true),
     bulletList: listSpec(false),
     listItem: { content: structuredChildren, defining: true, selectable: false,
@@ -99,18 +99,18 @@ const schema = new Schema({
 })
 
 function toEditor(block: ContentBlock): EditorNode {
-  if (block.type === "table") return schema.node("table", { blockId: block.blockId }, block.rows.map((row, index) =>
+  if (block.type === "table") return schema.node("table", block, block.rows.map((row, index) =>
     schema.node("table_row", null, row.map((cell, column) => schema.node(index === 0 ? "table_header" : "table_cell",
       { align: block.align[column] }, schema.node("paragraph", null, editorInlines(cell)))))))
   if (block.type === "list") return schema.node(block.ordered ? "orderedList" : "bulletList", block,
     block.items.map(item => schema.node("listItem", item, item.blocks.map(toEditor))))
-  if (block.type === "blockquote") return schema.node("blockquote", { blockId: block.blockId }, block.blocks.map(toEditor))
+  if (block.type === "blockquote") return schema.node("blockquote", block, block.blocks.map(toEditor))
   if (block.type === "codeBlock") return schema.node("codeBlock", block, block.value ? schema.text(block.value) : undefined)
   if (block.type !== "paragraph" && block.type !== "heading") {
     const { blockId, ...data } = block
     return schema.node("embedded", { block: data, blockId })
   }
-  return schema.node(block.type, { blockId: block.blockId, ...(block.type === "heading" && { depth: block.depth }) }, editorInlines(block.children))
+  return schema.node(block.type, block, editorInlines(block.children))
 }
 
 function editorInlines(children: Inline[], marks: readonly Mark[] = []): EditorNode[] {
@@ -171,35 +171,36 @@ function contentList(node: EditorNode): ListBlock {
 }
 
 function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" }> {
-  if (node.type.name === "orderedList" || node.type.name === "bulletList") return contentList(node)
+  const evidence = node.attrs.losses == null ? {} : { losses: node.attrs.losses }
+  if (node.type.name === "orderedList" || node.type.name === "bulletList") return { ...contentList(node), ...evidence }
   if (node.type.name === "table") {
     const align = node.child(0).content.content.map(cell => cell.attrs.align)
     const rows = node.content.content.map(row => row.content.content.map(cell => contentInlines(cell.child(0))))
-    return { type: "table", align, rows }
+    return { type: "table", align, rows, ...evidence }
   }
   if (node.type.name === "structuredAtom") return node.attrs.block
   if (node.type.name === "blockquote") {
     const blocks: Extract<LiteralBlock, { type: "blockquote" }>["blocks"] = []
     node.forEach(child => blocks.push(structuredBlock(child)))
-    return { type: "blockquote", blocks }
+    return { type: "blockquote", blocks, ...evidence }
   }
   if (node.type.name === "codeBlock") {
     const { language, meta } = node.attrs
-    return { type: "codeBlock", value: node.textContent, ...(language && { language }), ...(meta && { meta }) }
+    return { type: "codeBlock", value: node.textContent, ...evidence, ...(language && { language }), ...(meta && { meta }) }
   }
   const children = contentInlines(node)
-  return node.type.name === "heading" ? { type: "heading", depth: node.attrs.depth, children } : { type: "paragraph", children }
+  return node.type.name === "heading" ? { type: "heading", depth: node.attrs.depth, children, ...evidence } : { type: "paragraph", children, ...evidence }
 }
 
 /** Bind ProseMirror transactions to revision-local top-level splices. Unchanged blocks retain original JSON. */
 export function editorDocument(content: ContentTree) {
-  return schema.node("doc", null, content.blocks.map(toEditor))
+  return schema.node("doc", { parameters: content.parameters }, content.blocks.map(toEditor))
 }
 
 export function portableDocument(doc: EditorNode): ContentTree {
   const blocks: ContentBlock[] = []
   doc.forEach(node => blocks.push(fromEditor(node)))
-  const tree: ContentTree = { schemaVersion: 1, blocks }
+  const tree: ContentTree = { schemaVersion: 1, blocks, ...(doc.attrs.parameters != null && { parameters: doc.attrs.parameters }) }
   if (!isContentTree(tree)) throw new Error("The document contains unsupported content.")
   return tree
 }

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { createServer, type ViteDevServer } from "vite"
+import { parseContentMdx } from "@docs-sdk-dev/core/content"
 import { platform } from "node:os"
 import { resolve } from "node:path"
 
@@ -221,6 +222,12 @@ test("independent browsers rebase offline edits and recover a lost acknowledgeme
   const other = await browser.newContext()
   try {
     const peer = await other.newPage()
+    const endpoint = new URL("/draft", url).href
+    const opening = await (await page.request.get(endpoint)).json()
+    const { losses } = parseContentMdx("# Visitor notice\n\n<Callout>\n\nThe garden is open.\n\n</Callout>", { file: "visitor.mdx" })
+    const imported = await page.request.post(endpoint, { data: { epoch: opening.epoch, version: opening.version, client: "importer",
+      steps: [{ stepType: "attr", pos: 0, attr: "losses", value: losses }] } })
+    expect(imported.ok()).toBe(true)
     const address = new URL("/network.html", url).href
     await Promise.all([page.goto(address), peer.goto(address)])
     const first = page.getByRole("textbox"), second = peer.getByRole("textbox")
@@ -251,10 +258,11 @@ test("independent browsers rebase offline edits and recover a lost acknowledgeme
     await expect(page.locator("#status")).toHaveText("Synced")
     const merged = "The garden is open. Come early. Bring water."
     for (const editor of [first, second]) await expect(editor.locator('[data-block-id="notice"]')).toHaveText(merged)
-    const endpoint = new URL("/draft", url).href
     const confirmed = await (await page.request.get(endpoint)).json()
+    expect(confirmed.content.blocks[0].losses).toEqual(losses)
     const send = (epoch: string, steps: unknown[]) => page.request.post(endpoint, { data: { epoch, version: confirmed.version, client: "reviewer", steps } })
     expect((await send("expired", [])).status()).toBe(409)
+    expect((await send(confirmed.epoch, [{ stepType: "attr", pos: 0, attr: "losses", value: [{ ...losses[0], line: 0 }] }])).status()).toBe(400)
     expect((await send(confirmed.epoch, [{ stepType: "replace", from: 1, to: 2 }, { stepType: "unknown" }])).status()).toBe(400)
     expect(await (await page.request.get(endpoint)).json()).toEqual(confirmed)
     await peer.reload()
