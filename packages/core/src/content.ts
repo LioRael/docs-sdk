@@ -1,4 +1,4 @@
-import { compileMarkdown, parseContentMarkdown, stringifyContentBlocks } from "./markdown.js"
+import { parseContentMarkdown, projectContentBlocks } from "./markdown.js"
 import { DocsError, type Provenance, type ProjectionLoss, type ViewPlacement } from "./model.js"
 import type { createSemanticReader } from "./reader.js"
 import type { Context, EntityVariant } from "./semantic.js"
@@ -6,6 +6,7 @@ import type { Context, EntityVariant } from "./semantic.js"
 import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type AttributeSchema, type FragmentInclude, type CustomBlockSchema,
   type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
 
+export { isMediaBlock, type MediaBlock } from "./content-schema.js"
 export { isContentTree, parseContentMarkdown, upgradeCustomBlock }
 export { parseContentMdx } from "./markdown.js"
 export { upgradeContentBlocks } from "./content-schema.js"
@@ -148,7 +149,6 @@ export interface AnnotationProjection {
 export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] },
   options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string } = {}) {
   const losses: ProjectionLoss[] = []
-  const markdown = stringifyContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses)
-  const result = compileMarkdown(markdown, "content.md")
+  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses)
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }

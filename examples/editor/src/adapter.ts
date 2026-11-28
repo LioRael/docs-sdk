@@ -23,7 +23,7 @@ function embeddedSpec(structured: boolean): NodeSpec {
       } catch { return false }
     } }], toDOM(node) {
       const block: ContentBlock = node.attrs.block
-      const label = block.type === "reference" ? block.label : block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
+      const label = block.type === "media" ? block.title : block.type === "reference" ? block.label : block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
       return ["div", { ...domAddress(node), class: "embedded", contenteditable: "false", "data-docs-block": JSON.stringify(block) }, label]
     } }
 }
@@ -183,7 +183,7 @@ function contentList(node: EditorNode): ListBlock {
     ...(start != null && { start }), ...(spread != null && { spread }) }
 }
 
-function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" }> {
+function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" | "media" }> {
   const evidence = node.attrs.losses == null ? {} : { losses: node.attrs.losses }
   if (node.type.name === "orderedList" || node.type.name === "bulletList") return { ...contentList(node), ...evidence }
   if (node.type.name === "table") {

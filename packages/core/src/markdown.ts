@@ -1,6 +1,6 @@
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
-import { extensionAttributes } from "./content-schema.js"
+import { extensionAttributes, isMediaBlock, type MediaBlock } from "./content-schema.js"
 import type { AnnotationProjection, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import { markdownParser } from "./markdown-parser.js"
@@ -35,8 +35,8 @@ const html = unified()
     return title ? { type: "element", tagName: "figure", properties: {}, children: [
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
-  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time"],
-    attributes: { ...defaultSchema.attributes, time: ["dateTime"], div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
+  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time", "audio", "video"],
+    attributes: { ...defaultSchema.attributes, audio: ["controls", "preload", "src", "ariaLabel"], video: ["controls", "preload", "src", "ariaLabel"], time: ["dateTime"], div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -553,6 +553,11 @@ export interface SiteLink { url: string; line?: number; image?: true }
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
   const isMdx = source.endsWith(".mdx")
   const tree = (isMdx ? mdx : parser).parse(text)
+  return compileTree(text, source, tree, section, headingLevel, resolveLink)
+}
+
+function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
+  const isMdx = source.endsWith(".mdx")
   let changed = isMdx
   const losses: ProjectionLoss[] = []
   if (isMdx) {
@@ -754,7 +759,7 @@ function portableBlock(node: Node, fallback: () => string): LiteralBlock {
   return structuredBlock(node) ?? { type: "markdown", value: fallback() }
 }
 
-function structuredBlock(node: Node): Exclude<LiteralBlock, { type: "markdown" }> | undefined {
+function structuredBlock(node: Node): Exclude<LiteralBlock, { type: "markdown" | "media" }> | undefined {
   if (node.type === "html" && isBreakTag(node.value)) return { type: "paragraph", children: [{ type: "hardBreak" }] }
   if (node.type === "blockquote") {
     const blocks = node.children.map(structuredBlock)
@@ -811,8 +816,8 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
     ...(node.spread && { spread: true }), items }
 }
 
-export function stringifyContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
-  source: string, losses: ProjectionLoss[]): string {
+export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[]) {
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
@@ -840,7 +845,7 @@ export function stringifyContentBlocks(blocks: readonly LiteralBlock[], annotati
     children: list.items.map(item => ({ type: "listItem", checked: item.checked ?? null, spread: item.spread ?? false,
       children: item.blocks.map(toNode) })),
   })
-  function toNode(block: Exclude<LiteralBlock, { type: "markdown" }>): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
+  function toNode(block: Exclude<LiteralBlock, { type: "markdown" | "media" }>): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
     if (block.type === "blockquote") return { type: "blockquote", children: block.blocks.map(toNode) }
     if (block.type === "codeBlock") return { type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null }
     if (block.type === "list") return toList(block)
@@ -849,6 +854,7 @@ export function stringifyContentBlocks(blocks: readonly LiteralBlock[], annotati
     })) }
     return { ...block, children: inlines(block.children) }
   }
+  const mediaParts = new Map<number, MediaBlock>()
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
   function flush() {
@@ -860,10 +866,39 @@ export function stringifyContentBlocks(blocks: readonly LiteralBlock[], annotati
     if (block.type === "markdown") {
       flush()
       parts.push(block.value)
+    } else if (block.type === "media") {
+      if (!isMediaBlock(block)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
+      flush()
+      mediaParts.set(parts.length, block)
+      const link: MarkdownInline = { type: "link", url: new URL(block.url).href, children: [{ type: "text", value: block.title }] }
+      parts.push(blockPrinter.stringify({ type: "root", children: [{ type: "paragraph", children: [link] }] }).trimEnd())
+      losses.push({ target: "markdown", kind: "media-player", severity: "info", source, message: `Rendered the ${block.kind} player as a file link.` })
     } else children.push(toNode(block))
   }
   flush()
-  return parts.join("\n\n")
+  const markdown = parts.join("\n\n")
+  const tree = parser.parse(markdown)
+  if (mediaParts.size) {
+    const roots = new Map(tree.children.map(node => [node.position?.start.offset, node]))
+    let offset = 0
+    for (const [index, part] of parts.entries()) {
+      const media = mediaParts.get(index)
+      if (media) {
+        const node = roots.get(offset)
+        if (node?.type !== "paragraph" || node.position?.end.offset !== offset + part.length || node.children[0]?.type !== "link")
+          throw new DocsError("DOCS_CONTENT_INVALID", "Surrounding Markdown prevents rendering the media block.", { source })
+        const url = new URL(media.url).href
+        node.data = { hName: "figure", hChildren: [
+          { type: "element", tagName: media.kind, properties: { controls: true, preload: "none", ariaLabel: media.title, src: url }, children: [] },
+          { type: "element", tagName: "figcaption", properties: {}, children: [
+            { type: "element", tagName: "a", properties: { href: url }, children: [{ type: "text", value: media.title }] },
+          ] },
+        ] }
+      }
+      offset += part.length + 2
+    }
+  }
+  return compileTree(markdown, "content.md", tree)
 }
 
 export interface MdxAttributeEdit {

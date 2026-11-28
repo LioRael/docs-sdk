@@ -15,7 +15,16 @@ export interface ListBlock {
   spread?: boolean
   items: { checked?: boolean; spread?: boolean; blocks: StructuredBlock[] }[]
 }
-export type LiteralBlock = { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock
+export interface MediaBlock { type: "media"; kind: "audio" | "video"; url: string; title: string; losses?: ProjectionLoss[] }
+
+export function isMediaBlock(value: unknown): value is MediaBlock {
+  if (!record(value) || value.type !== "media" || (value.kind !== "audio" && value.kind !== "video")
+    || typeof value.title !== "string" || !value.title.trim() || typeof value.url !== "string" || !URL.canParse(value.url)) return false
+  const url = new URL(value.url)
+  return url.protocol === "http:" || url.protocol === "https:"
+}
+
+export type LiteralBlock = MediaBlock | { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock
 type StructuredBlock = (
   | ParagraphBlock
   | ListBlock
@@ -209,7 +218,7 @@ function validStructuredBlocks(blocks: unknown): boolean {
 function projectionLoss(value: unknown): value is ProjectionLoss {
   return record(value) && (value.target === "web" || value.target === "markdown")
     && (value.severity === "warning" || value.severity === "info")
-    && ["raw-html", "interactive-example", "mdx-component", "custom-block", "custom-mark"].some(kind => kind === value.kind)
+    && ["raw-html", "interactive-example", "mdx-component", "custom-block", "custom-mark", "media-player"].some(kind => kind === value.kind)
     && typeof value.source === "string" && typeof value.message === "string"
     && (value.line === undefined || typeof value.line === "number" && Number.isSafeInteger(value.line) && value.line >= 1)
 }
@@ -241,6 +250,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
       case "codeBlock": return typeof block.value === "string"
         && (block.language === undefined || typeof block.language === "string" && /^\S+$/u.test(block.language))
         && (block.meta === undefined || !!block.language && typeof block.meta === "string" && !!block.meta.trim() && !/[\r\n]/.test(block.meta))
+      case "media": return isMediaBlock(block)
       case "markdown": return typeof block.value === "string"
       case "heading":
       case "paragraph":

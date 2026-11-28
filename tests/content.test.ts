@@ -643,3 +643,24 @@ test("block source policy follows the owner through includes, slot overrides, pl
   assert.match(projectContent(help.content).markdown, /Use the sign-in endpoint/)
   assert.ok(!help.dependencies.some(dep => dep.entity === "api:sessions/signIn"))
 })
+
+test("only native media receives a player and surrounding Markdown keeps document-wide definitions", async () => {
+  const url = "https://assets.example.org/gate.wav"
+  const media = { type: "media" as const, kind: "audio" as const, title: "Gate", url }
+  const tree = { schemaVersion: 1 as const, blocks: [
+    { type: "markdown" as const, value: "# Notes\n\n[Gate](" + url + ")\n\n[Details][guide]" },
+    media, { type: "markdown" as const, value: "# Notes\n\n[guide]: /details" },
+  ] }
+  assert.ok(isContentTree(tree))
+  const { editorDocument, portableDocument } = await import("../examples/editor/src/adapter.ts")
+  assert.deepEqual(portableDocument(editorDocument(JSON.parse(JSON.stringify(tree)))), tree)
+  const output = projectContent(tree)
+  assert.equal(output.html.match(/<audio /g)?.length, 1)
+  assert.equal(output.html.match(/>Gate<\/a>/g)?.length, 2)
+  assert.match(output.html, /href="\/details">Details/)
+  assert.match(output.html, /id="notes-1"/)
+  for (const bad of [{ ...media, url: "data:text/plain,missing" }, { ...media, title: "" }]) {
+    assert.equal(isContentTree({ schemaVersion: 1, blocks: [bad] }), false)
+    assert.throws(() => projectContent({ schemaVersion: 1, blocks: [bad] }), { code: "DOCS_CONTENT_INVALID" })
+  }
+})
