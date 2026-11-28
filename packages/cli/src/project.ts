@@ -132,9 +132,26 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       old.loader.unregister()
     }
   }
+  const currentScope = scope
+  async function verifyImports() {
+    for (const source of currentScope.imports) {
+      const captured = snapshot.files.get(source)
+      if (!captured && snapshot.files.has(inputConfig))
+        throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
+      if (!captured || digest(await readFile(resolve(root, source))) !== captured.revision)
+        throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
+    }
+  }
+  async function discardLoader() {
+    // ESM caches module exports and import failures by URL, even after the source bytes are restored.
+    if (loaders.get(key) === currentScope) {
+      loaders.delete(key)
+      await currentScope.loader.unregister()
+    }
+  }
   let definition: ProjectDefinition
   try {
-    const importFile = (path: string) => scope.loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
+    const importFile = (path: string) => currentScope.loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
       definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
@@ -145,30 +162,34 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       if (typeof definition?.collections !== "function")
         throw new DocsError("DOCS_PROJECT_INVALID", "configureProject must return a project with a collections function.", { source: entry, field: "configureProject" })
     } else definition = module
-    for (const source of scope.imports) {
-      const captured = snapshot.files.get(source)
-      if (!captured && snapshot.files.has(inputConfig))
-        throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
-      if (!captured || digest(await readFile(resolve(root, source))) !== captured.revision)
-        throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
-    }
+    await verifyImports()
   } catch (error) {
-    // ESM caches module exports and import failures by URL, even after the source bytes are restored.
-    if (loaders.get(key) === scope) {
-      loaders.delete(key)
-      await scope.loader.unregister()
-    }
+    await discardLoader()
     throw error
   }
-  // Local imports, project code, compiler settings and package locks affect source-backed generators.
-  const imported = scope.imports
+  // Include importable local files even before a provider's first lazy import in this namespace.
+  // Project code can declare other inputs through the provider read contract.
+  const imported = currentScope.imports
   const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...(snapshot.environment ? [snapshot.environment.revision] : []), ...[...snapshot.files]
-    .filter(([path]) => imported.has(path) || /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(?:-lock)?\.json|bun\.lockb?|pnpm-lock\.yaml|yarn\.lock|tsconfig[^/]*\.json)$/.test(path))
+    .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
   if (hostRevision) collectionHostRevision.set(definition, hostRevision)
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
-  const { entities, relations, receipts, assets } = await runProviders(definition.providers, async path => {
+  const providers = definition.providers.map(provider => ({
+    id: provider.id, revision: provider.revision, inputs: provider.inputs,
+    async collect(read: ReadSource) {
+      try {
+        const output = await provider.collect(read)
+        await verifyImports()
+        return output
+      } catch (error) {
+        await discardLoader()
+        throw error
+      }
+    },
+  }))
+  const { entities, relations, receipts, assets } = await runProviders(providers, async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })

@@ -185,6 +185,8 @@ The Solid adapter compiles ordinary project JavaScript, TypeScript and JSON impo
 
 ### Capture deployment inputs for project configuration
 
+Local project modules imported during a provider’s `collect` must also be in the snapshot. The host checks these imports before it caches the provider output. Captured code, JSON modules and WebAssembly files contribute to the cache key even if a provider loads them lazily. Use the provider’s declared inputs for content read through its source reader.
+
 A host can opt into named environment inputs in `docs.inputs.json`. Use this for public deployment settings such as the audience of a help site.
 
 ```json
