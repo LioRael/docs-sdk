@@ -75,6 +75,8 @@ function editorInlines(children: Inline[], marks: readonly Mark[] = []): EditorN
 
 function contentInlines(parent: EditorNode): Inline[] {
   const children: Inline[] = []
+  type Format = "strong" | "emphasis" | "strikethrough"
+  const open: { type: Format; children: Inline[] }[] = []
   parent.forEach(child => {
     const { url, alt, title } = child.attrs
     let value: Inline
@@ -82,10 +84,19 @@ function contentInlines(parent: EditorNode): Inline[] {
     else if (child.type.name === "image") value = { type: "image", url, alt, ...(title != null && { title }) }
     else if (child.type.name === "link") value = { type: "link", url, children: contentInlines(child), ...(title != null && { title }) }
     else value = { type: child.marks.some(mark => mark.type.name === "code") ? "code" : "text", value: child.text! }
-    for (const mark of [...child.marks].reverse()) {
-      if (mark.type.name === "strong" || mark.type.name === "emphasis" || mark.type.name === "strikethrough") value = { type: mark.type.name, children: [value] }
+    const formats = child.marks.map(mark => mark.type.name).filter((name): name is Format =>
+      name === "strong" || name === "emphasis" || name === "strikethrough")
+    let shared = 0
+    while (shared < open.length && open[shared]!.type === formats[shared]) shared++
+    open.length = shared
+    let target = open.at(-1)?.children ?? children
+    for (const type of formats.slice(shared)) {
+      const wrapper = { type, children: [] as Inline[] }
+      target.push(wrapper)
+      open.push(wrapper)
+      target = wrapper.children
     }
-    children.push(value)
+    target.push(value)
   })
   return children
 }
