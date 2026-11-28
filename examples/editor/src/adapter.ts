@@ -80,7 +80,7 @@ const schema = new Schema({
       } },
     embedded: embeddedSpec(false),
     structuredAtom: embeddedSpec(true),
-    link: { inline: true, group: "inline", content: "(text | image | hardBreak)*", attrs: { url: {}, title: { default: null } },
+    link: { inline: true, isolating: true, group: "inline", content: "(text | image | hardBreak)*", attrs: { url: {}, title: { default: null } },
       toDOM: node => ["span", { "data-docs-link": node.attrs.url, title: node.attrs.title }, 0],
       parseDOM: [{ tag: "span[data-docs-link]", getAttrs: el => ({ url: el.getAttribute("data-docs-link"), title: el.getAttribute("title") }) },
         { tag: "a[href]", getAttrs: el => ({ url: el.getAttribute("href"), title: el.getAttribute("title") }) }] },
