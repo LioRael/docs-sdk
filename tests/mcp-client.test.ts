@@ -172,7 +172,11 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     export const providers = [{ id: "catalog", revision: "1", collect() {
       const entities = Array.from({ length: 27 }, (_, i) => ({ type: "record", id: "record:entry-" + i,
         data: i, provenance: [], relations: [{ type: "references", target: "record:catalog", order: i }] }))
-      return { entities: [...entities, { type: "record", id: "record:catalog", data: {}, provenance: [] }] }
+      return { entities: [...entities,
+        { type: "record", id: "record:catalog", data: { title: "Catalog" }, provenance: [{ source: "content/pages/guide/index.md" }] },
+        { type: "record", id: "record:localized", context: { locale: "en" }, data: "English", provenance: [] },
+        { type: "record", id: "record:localized", context: { version: "v1" }, data: "Version one", provenance: [] },
+      ] }
     } }]
   `)
   await buildSite(root)
@@ -185,7 +189,12 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
   const client = new Client({ name: "catalog-reader", version: "1" })
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
-    await client.listTools()
+    const { tools } = await client.listTools()
+    const entityTool = tools.find(tool => tool.name === "semantic_entity")!
+    const relationOption = entityTool.inputSchema.properties?.includeRelations
+    assert.ok(relationOption && "type" in relationOption)
+    assert.equal(relationOption.type, "boolean")
+    assert.ok(entityTool.outputSchema?.properties?.resolution)
     const discovery = { subjectPrefix: "entry-", type: "record" }
     const listed = JSON.parse(execFileSync(process.execPath, [cli, "entities", JSON.stringify(discovery), "--root", root], { encoding: "utf8" }))
     const discover = (args: Record<string, unknown>) => client.callTool({ name: "semantic_entities", arguments: { ...discovery, cursor: listed.nextCursor, ...args } })
@@ -219,13 +228,36 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
       assert.equal(result.isError, false)
       assert.equal((result.structuredContent as { revision: string }).revision, first.revision)
     }
+    const legacy = (await pinned("entity")).structuredContent as {
+      relations: { in: unknown[] }
+      resolution: { value: { data: unknown; provenance: unknown[] } }
+    }
+    assert.equal(legacy.relations.in.length, 27)
+    const compact = JSON.parse(execFileSync(process.execPath, [cli, "entity", id, "--no-relations", "--root", root], { encoding: "utf8" }))
+    const { relations: _relations, ...fact } = legacy
+    assert.deepEqual(compact, fact)
+    assert.deepEqual(compact.resolution.value.data, { title: "Catalog" })
+    assert.deepEqual(compact.resolution.value.provenance, [{ source: "content/pages/guide/index.md" }])
+    assert.deepEqual((await pinned("entity", { includeRelations: false })).structuredContent, compact)
+    const invalid = await pinned("entity", { includeRelations: "false" })
+    assert.equal(invalid.isError, true)
+    assert.match(JSON.stringify(invalid.content), /DOCS_OPERATION_INPUT/)
+    const locale = { locale: "en" }, edition = { version: "v1" }
+    for (const [context, expected] of [
+      [{ locale: "fr" }, { status: "unsupported-context", available: [locale, edition] }],
+      [{ ...locale, ...edition }, { status: "ambiguous", candidates: [locale, edition] }],
+    ] as const) {
+      const result = await pinned("entity", { id: "record:localized", context, includeRelations: false })
+      assert.equal(result.isError, false)
+      assert.deepEqual((result.structuredContent as { resolution: unknown }).resolution, expected)
+    }
     const missing = await pinned("entity", { id: "record:absent" })
     assert.deepEqual(missing.structuredContent, { id: "record:absent", status: "not-found", revision: first.revision })
     await writeFile(source, "# Catalog\n\nUpdated publication.")
     await buildSite(root)
     assert.match(JSON.stringify((await discover({})).content), /DOCS_ENTITY_CURSOR/)
     for (const name of ["entities", "entity", "relations", "trace"]) {
-      const result = await pinned(name)
+      const result = await pinned(name, name === "entity" ? { includeRelations: false } : {})
       assert.equal(result.isError, true)
       assert.match(JSON.stringify(result.content), /DOCS_SEMANTIC_REVISION/)
     }

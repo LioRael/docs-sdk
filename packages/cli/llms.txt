@@ -482,7 +482,7 @@ Input:
 
 ### semantic.entity (MCP `semantic_entity`)
 
-Resolve an entity variant for a context and list its relations.
+Resolve an entity variant for a context, with optional inline relations.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
@@ -493,6 +493,7 @@ Input:
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
 - `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
+- `includeRelations` (boolean): Return incoming and outgoing relations inline. Defaults to true. Set false to read relations separately with semantic.relations.
 
 ### semantic.relations (MCP `semantic_relations`)
 

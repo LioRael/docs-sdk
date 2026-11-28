@@ -54,6 +54,37 @@ const semanticRevision: JsonSchema = { ...text, description: "Require this seman
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context, expectedRevision: semanticRevision } }
 
+const evidence: JsonSchema = { enum: ["declared", "extracted", "inferred"] }
+const provenance: JsonSchema = { type: "array", items: { type: "object", required: ["source"], properties: {
+  source: { type: "string" }, revision: { type: "string" }, symbol: { type: "string" }, evidence,
+  layer: { enum: ["template", "collection", "entry"] }, position: { enum: ["before", "body", "after"] },
+  range: { type: "object", required: ["start", "end"], properties: { start: { type: "integer" }, end: { type: "integer" } } },
+  extractor: { type: "object", required: ["name", "version"], properties: { name: { type: "string" }, version: { type: "string" } } },
+  git: { type: "object", required: ["source", "commit", "path", "ownership"],
+    properties: { source: { type: "string" }, commit: { type: "string" }, path: { type: "string" }, ownership: { enum: ["upstream"] } } },
+} } }
+const variant: JsonSchema = { type: "object", required: ["variantId", "context", "revision", "provenance"], properties: {
+  variantId: text, context, revision: text, factRevision: text, provenanceRevision: text, provenance,
+  data: { description: "The provider's facts for this variant." },
+  externalReferences: { type: "array", items: { type: "object", required: ["project", "inventoryRevision", "entity"],
+    properties: { project: text, inventoryRevision: text, entity: text, context } } },
+} }
+const contexts: JsonSchema = { type: "array", items: context }
+const entityResolution: JsonSchema = { type: "object", required: ["status"], properties: {
+  status: { enum: ["exact", "unsupported-context", "ambiguous", "not-found"] }, value: variant, available: contexts, candidates: contexts,
+}, oneOf: [
+  { properties: { status: { enum: ["exact"] } }, required: ["value"] },
+  { properties: { status: { enum: ["unsupported-context"] } }, required: ["available"] },
+  { properties: { status: { enum: ["ambiguous"] } }, required: ["candidates"] },
+  { properties: { status: { enum: ["not-found"] } } },
+] }
+const relationList: JsonSchema = { type: "array", items: { type: "object",
+  required: ["id", "type", "source", "target", "evidence", "provenance"], properties: {
+    id: text, type: { enum: relationTypes }, source: text, target: text, evidence,
+    context, targetContext: context, order: { type: "number" }, factRevision: text, provenanceRevision: text, provenance,
+  },
+} }
+
 const documentIdentity: JsonSchema = { type: "object", required: ["scope", "id"], additionalProperties: false,
   description: "A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.",
   properties: { scope: { ...text, description: "Path before the last slash, such as components." },
@@ -503,15 +534,25 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "semantic.entity", version: 1, reads: ["output"], projectCode: "none", summary: "Resolve an entity variant for a context and list its relations.",
-    effect: "read", changes: [], idempotent: true, input: entityInput,
-    output: { type: "object", required: ["id", "status", "revision"], properties: { revision: text, status: { enum: ["found", "not-found"] } } },
-    async run({ id, context = {}, expectedRevision }: { id: string; context?: Context; expectedRevision?: string }, { root }: Host) {
+    id: "semantic.entity", version: 1, reads: ["output"], projectCode: "none", summary: "Resolve an entity variant for a context, with optional inline relations.",
+    effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
+      includeRelations: { type: "boolean", description: "Return incoming and outgoing relations inline. Defaults to true. Set false to read relations separately with semantic.relations." },
+    } },
+    output: { type: "object", required: ["id", "status", "revision"], properties: {
+      id: text, revision: text, status: { enum: ["found", "not-found"] }, type: text, resolution: entityResolution,
+      relations: { type: "object", required: ["out", "in"], properties: { out: relationList, in: relationList } },
+    }, oneOf: [
+      { properties: { status: { enum: ["found"] } }, required: ["type", "resolution"] },
+      { properties: { status: { enum: ["not-found"] } } },
+    ] },
+    async run({ id, context = {}, expectedRevision, includeRelations = true }: {
+      id: string; context?: Context; expectedRevision?: string; includeRelations?: boolean
+    }, { root }: Host) {
       const reader = await semantic(root, expectedRevision)
       const entity = await reader.entity(id)
       if (!entity) return { id, status: "not-found" as const, revision: reader.revision }
       return { id, status: "found" as const, revision: reader.revision, type: entity.type, resolution: await reader.resolve(id, context),
-        relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }
+        ...(includeRelations && { relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }) }
     },
   }),
   defineOperation({
@@ -520,7 +561,7 @@ export const operations = [
       direction: { enum: ["out", "in"] }, type: { enum: relationTypes },
       limit: { type: "integer", minimum: 1, maximum: 100, description: "Relations per page. Default 25." }, cursor: text } },
     output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
-      revision: text, id: text, status: { enum: ["found", "not-found"] }, relations: { type: "array" },
+      revision: text, id: text, status: { enum: ["found", "not-found"] }, relations: relationList,
       total: { type: "integer", minimum: 0 }, nextCursor: text } },
     async run({ id, context = {}, direction = "out", type, limit = 25, cursor, expectedRevision }: {
       id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string; expectedRevision?: string
