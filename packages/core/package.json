@@ -40,6 +40,10 @@
       "types": "./dist/collection-view.d.ts",
       "default": "./dist/collection-view.js"
     },
+    "./sitemap": {
+      "types": "./dist/sitemap.d.ts",
+      "default": "./dist/sitemap.js"
+    },
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"

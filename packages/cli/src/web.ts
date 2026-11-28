@@ -1,3 +1,4 @@
+import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
@@ -86,16 +87,12 @@ export function siteRoot(url: string) {
  */
 export function sitemap(url: string, documents: readonly Document[]) {
   const root = siteRoot(url)
-  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
   const alternates = localeAlternates(documents)
   const seen = new Set<string>()
-  const urls = documents.filter(document => !seen.has(document.route) && seen.add(document.route)).map(document => {
-    const links = (alternates.get(document.key) ?? []).map(link =>
-      `<xhtml:link rel="alternate" hreflang="${escape(link.locale)}" href="${escape(root + link.route)}"/>`)
-    return `  <url><loc>${escape(root + document.route)}</loc>${links.join("")}</url>`
-  })
-  return ['<?xml version="1.0" encoding="UTF-8"?>', `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${alternates.size
-    ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>`, ...urls, "</urlset>", ""].join("\n")
+  return sitemapXml(documents.filter(document => !seen.has(document.route) && seen.add(document.route)).map(document => ({
+    url: root + document.route,
+    alternates: alternates.get(document.key)?.map(link => ({ locale: link.locale, url: root + link.route })),
+  })))
 }
 
 /**
