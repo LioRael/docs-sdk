@@ -23,3 +23,11 @@ Run `node --import tsx examples/blog/src/archive.ts --review-tag-upgrade example
 To give the native Seedlings article durable edit addresses, pass its original JSON text to `upgradeContentJsonDocument` from `@docs-sdk-dev/core/content-json`. Review the returned `source` before saving. Version 2 requires a unique `blockId` on each top-level block. The migration keeps existing IDs and assigns unused IDs to anonymous roots. Nested content, post metadata and whitespace retain their original bytes. Repeating the migration returns the same text.
 
 Both native file versions decode to the portable v1 content tree. Use `sourceVersion` to identify the file format and the returned source text for subsequent source edits. The browser integration migrates the existing tag annotation, upgrades the file, edits the addressed block and publishes the resulting article.
+
+A published article can attach one recording through its post metadata. The native JSON format uses `post.recording`, and a Portable Text export uses a top-level `recording`. For example:
+
+```json
+{ "title": "Greenhouse sounds", "url": "https://media.example.org/greenhouse.mp3", "type": "audio/mpeg", "length": 216038, "transcript": "https://media.example.org/greenhouse.txt" }
+```
+
+The host renders a labeled audio or video player with a direct file link. RSS readers receive the same file as an enclosure, including its MIME type and size in bytes. An optional transcript link appears both on the page and in the feed description. The publisher supplies the media file and its metadata.

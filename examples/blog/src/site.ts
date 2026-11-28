@@ -45,11 +45,26 @@ export async function blogSite(base: URL, root?: URL, help?: ReturnType<typeof h
   ] as const) {
     for (const { key, items } of groups) listing(archivePath(kind, key), key, items)
   }
+  function recordingLinks(post: typeof articles[number]) {
+    const media = post.recording
+    if (!media) return ""
+    const transcript = media.transcript ? ` · <a href="${escape(media.transcript)}">Transcript</a>` : ""
+    return `<a href="${escape(media.url)}">${escape(media.title)}</a>${transcript}`
+  }
+  function recordingPlayer(post: typeof articles[number]) {
+    const media = post.recording
+    if (!media) return ""
+    const tag = media.type.startsWith("audio/") ? "audio" : "video"
+    return `<figure><${tag} controls preload="none" aria-label="${escape(media.title)}"><source src="${escape(media.url)}" type="${escape(media.type)}"></${tag}><figcaption>${recordingLinks(post)}</figcaption></figure>`
+  }
   for (const post of articles) page(post.href, post.title,
-    `<p>${link("authors", post.author)} · <time datetime="${post.published}">${post.published}</time> · ${[link("categories", post.category), ...post.tags.map(tag => link("tags", tag))].join(" · ")}</p>${post.html}`)
+    `<p>${link("authors", post.author)} · <time datetime="${post.published}">${post.published}</time> · ${[link("categories", post.category), ...post.tags.map(tag => link("tags", tag))].join(" · ")}</p>${post.html}${recordingPlayer(post)}`)
   const items = articles.map(post => {
     const link = escape(url(post.href).href)
-    return `<item><guid isPermaLink="true">${link}</guid><link>${link}</link><title>${escape(post.title)}</title><pubDate>${new Date(post.published).toUTCString()}</pubDate><category>${escape(post.category)}</category><description>${escape(post.html)}</description></item>`
+    const media = post.recording
+    const enclosure = media ? `<enclosure url="${escape(media.url)}" type="${escape(media.type)}" length="${media.length}"/>` : ""
+    const description = media ? post.html + "<p>" + recordingLinks(post) + "</p>" : post.html
+    return `<item><guid isPermaLink="true">${link}</guid><link>${link}</link><title>${escape(post.title)}</title><pubDate>${new Date(post.published).toUTCString()}</pubDate><category>${escape(post.category)}</category>${enclosure}<description>${escape(description)}</description></item>`
   }).join("")
   const rss = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Field notebook</title><link>${escape(base.href)}</link><description>Notes from the garden.</description>${items}</channel></rss>`
   const sitemap = sitemapXml([...pages.keys()].map(path => {
