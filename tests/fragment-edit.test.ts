@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import { digest } from "../packages/cli/src/project.ts"
 import { applyFragment, previewFragment } from "../packages/cli/src/fragment-edit.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 
@@ -43,5 +44,12 @@ test("review the shared Markdown authority and commit only the edition and bytes
   request.expectedSnapshot = (await previewFragment(root, input)).snapshot
   assert.equal((await applyFragment(root, request)).status, "applied")
   assert.equal((await applyFragment(root, request)).status, "already_current")
+  assert.equal(await readFile(resolve(root, file), "utf8"), input.markdown)
+  await writeFile(resolve(root, "content/project.ts"), 'throw new Error("The project can no longer load")')
+  const retry = await execute(root, { operation: "fragment.apply", input: request }, ["write"])
+  assert.deepEqual(retry.result, { status: "already_current", sourceApplied: false })
+  const different = "Do not write against a stale review."
+  await assert.rejects(applyFragment(root, { ...request, markdown: different, candidateRevision: digest(different) }),
+    { code: "DOCS_PLAN_STALE" })
   assert.equal(await readFile(resolve(root, file), "utf8"), input.markdown)
 })
