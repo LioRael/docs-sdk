@@ -369,6 +369,13 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     assert.ok(relationOption && "type" in relationOption)
     assert.equal(relationOption.type, "boolean")
     assert.ok(entityTool.outputSchema?.properties?.resolution)
+    const discoverySchema = tools.find(tool => tool.name === "semantic_entities")?.outputSchema
+    const summarySchema = discoverySchema?.properties?.entities as { items: { required: string[] } }
+    assert.deepEqual(summarySchema?.items?.required, ["id", "type", "contexts"])
+    const traceSchema = tools.find(tool => tool.name === "semantic_trace")?.outputSchema
+    const stepSchema = traceSchema?.properties?.value as { items: { required: string[]; properties: { via: { required: string[] } } } }
+    assert.deepEqual(stepSchema?.items?.required, ["entity", "type", "variant", "provenance"])
+    assert.deepEqual(stepSchema.items.properties.via.required, ["relation", "type", "from"])
     const discovery = { subjectPrefix: "entry-", type: "record" }
     const listed = JSON.parse(execFileSync(process.execPath, [cli, "entities", JSON.stringify(discovery), "--root", root], { encoding: "utf8" }))
     const discover = (args: Record<string, unknown>) => client.callTool({ name: "semantic_entities", arguments: { ...discovery, cursor: listed.nextCursor, ...args } })
@@ -413,6 +420,13 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     assert.deepEqual(compact.resolution.value.data, { title: "Catalog" })
     assert.deepEqual(compact.resolution.value.provenance, [{ source: "content/pages/guide/index.md" }])
     assert.deepEqual((await pinned("entity", { includeRelations: false })).structuredContent, compact)
+    const trace = await pinned("trace", { id: "document:guide/index" })
+    assert.equal(trace.isError, false)
+    const traced = trace.structuredContent as { status: string; value: { entity: string; via?: { from: string; type: string }; provenance: { source: string }[] }[] }
+    assert.equal(traced.status, "exact")
+    assert.equal(traced.value[0]?.entity, "document:guide/index")
+    assert.ok(traced.value.some(step => step.via?.from === "document:guide/index" && step.via.type === "contains"
+      && step.provenance.some(source => source.source === "content/pages/guide/index.md")))
     const expectedInventoryRevision = createHash("sha256").update(await readFile(resolve(root, "dist/site/artifacts.json"))).digest("hex")
     const pinnedList = JSON.parse(execFileSync(process.execPath, [cli, "entities",
       JSON.stringify({ ...discovery, expectedInventoryRevision }), "--root", root], { encoding: "utf8" }))
@@ -452,9 +466,16 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
       const result = await pinned("entity", { id: "record:localized", context, includeRelations: false })
       assert.equal(result.isError, false)
       assert.deepEqual((result.structuredContent as { resolution: unknown }).resolution, expected)
+      const traceMiss = await pinned("trace", { id: "record:localized", context })
+      assert.equal(traceMiss.isError, false)
+      assert.deepEqual(traceMiss.structuredContent, {
+        id: "record:localized", revision: first.revision, shardsRead: 1, ...expected,
+      })
     }
     const missing = await pinned("entity", { id: "record:absent" })
     assert.deepEqual(missing.structuredContent, { id: "record:absent", status: "not-found", revision: first.revision })
+    assert.deepEqual((await pinned("trace", { id: "record:absent" })).structuredContent,
+      { id: "record:absent", status: "not-found", revision: first.revision, shardsRead: 0 })
     await writeFile(source, "# Catalog\n\nUpdated publication.")
     await buildSite(root)
     assert.match(JSON.stringify((await discover({})).content), /DOCS_ENTITY_CURSOR/)
