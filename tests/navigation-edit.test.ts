@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { applyNavigation, previewNavigation } from "../packages/cli/src/navigation-edit.ts"
+import { digest } from "../packages/cli/src/project.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 
 test("review and apply nested navigation without project code, preserving titles, bytes and repeatability", async t => {
@@ -32,6 +33,14 @@ test("review and apply nested navigation without project code, preserving titles
   const updated = await readFile(join(root, file), "utf8")
   assert.match(updated, /"title": \{"fr":"Guides"\},\r\n/)
   assert.deepEqual(JSON.parse(updated).pages, ["b", "nested"])
+  await writeFile(join(dir, "b.md"), "---\norder: [\n---\n# Invalid")
+  await assert.rejects(previewNavigation(root, request), { code: "DOCS_PAGE_INVALID" })
+  assert.deepEqual((await execute(root, { operation: "navigation.apply", input: next }, ["write"], false)).result,
+    { status: "already_current", sourceApplied: false })
+  const alternative = { ...next, pages: ["nested", "b"], candidateRevision: digest(updated.replace('"b", "nested"', '"nested", "b"')) }
+  await assert.rejects(applyNavigation(root, alternative), { code: "DOCS_PLAN_STALE" })
+  assert.equal(await readFile(join(root, file), "utf8"), updated)
+  await writeFile(join(dir, "b.md"), "# Changed")
   await assert.rejects(previewNavigation(root, { file, pages: ["missing"] }), { code: "DOCS_PAGE_INVALID" })
   await assert.rejects(previewNavigation(root, { file: "package.json", pages: [] }), { code: "DOCS_PAGE_INVALID" })
 })

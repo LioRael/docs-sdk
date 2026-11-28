@@ -49,7 +49,7 @@ A folder is ordered by its `_meta.json`, which can also name it in the navigatio
 
 Run `docs nav preview '{"file":"content/pages/guide/_meta.json","pages":["overview","getting-started"]}'` to review the ordered source paths, including nested folders. Unlisted pages follow in their usual order. The preview reads the folder metadata and pages directly.
 
-Pass the same file and page list to `docs nav apply` with the returned `snapshot` as `expectedSnapshot` and the returned `candidateRevision`. Apply checks both values under the source lock before writing the metadata. Rebuild to publish the new order.
+Pass the same file and page list to `docs nav apply` with the returned `snapshot` as `expectedSnapshot` and the returned `candidateRevision`. Apply checks both values under the source lock before writing the metadata. Repeating the request returns `already_current` when the local metadata already contains the reviewed bytes, even if later page edits prevent discovery. Rebuild to publish the new order.
 
 ## Shared structure
 
