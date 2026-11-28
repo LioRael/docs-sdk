@@ -77,14 +77,26 @@ const variant: JsonSchema = { type: "object", required: ["variantId", "context",
   externalReferences: { type: "array", items: externalReference },
 } }
 const contexts: JsonSchema = { type: "array", items: context }
-const entityResolution: JsonSchema = { type: "object", required: ["status"], properties: {
-  status: { enum: ["exact", "unsupported-context", "ambiguous", "not-found"] }, value: variant, available: contexts, candidates: contexts,
-}, oneOf: [
-  { properties: { status: { enum: ["exact"] } }, required: ["value"] },
-  { properties: { status: { enum: ["unsupported-context"] } }, required: ["available"] },
-  { properties: { status: { enum: ["ambiguous"] } }, required: ["candidates"] },
-  { properties: { status: { enum: ["not-found"] } } },
-] }
+const resolutionSchema = (value: JsonSchema): JsonSchema => ({
+  type: "object", required: ["status"], properties: {
+    status: { enum: ["exact", "unsupported-context", "ambiguous", "not-found"] }, value, available: contexts, candidates: contexts,
+  }, oneOf: [
+    { properties: { status: { enum: ["exact"] } }, required: ["value"] },
+    { properties: { status: { enum: ["unsupported-context"] } }, required: ["available"] },
+    { properties: { status: { enum: ["ambiguous"] } }, required: ["candidates"] },
+    { properties: { status: { enum: ["not-found"] } } },
+  ],
+})
+const entityResolution = resolutionSchema(variant)
+const traceResolution = resolutionSchema({ type: "array", items: { type: "object",
+  required: ["entity", "type", "variant", "provenance"], properties: {
+    entity: text, type: text, variant: text, provenance,
+    data: { description: "The resolved variant's facts." },
+    via: { type: "object", required: ["relation", "type", "from"], properties: {
+      relation: text, type: { enum: relationTypes }, from: text, fromVariant: text,
+    } },
+  },
+} })
 const relationList: JsonSchema = { type: "array", items: { type: "object",
   required: ["id", "type", "source", "target", "evidence", "provenance"], properties: {
     id: text, type: { enum: relationTypes }, source: text, target: text, evidence,
@@ -568,7 +580,9 @@ export const operations = [
     effect: "read", changes: [], idempotent: true, input: { type: "object", additionalProperties: false, properties: {
       subjectPrefix: text, type: text, ...semanticPins, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
     output: { type: "object", required: ["revision", "entities"], properties: {
-      revision: text, inventoryRevision: sha256, entities: { type: "array" }, nextCursor: text } },
+      revision: text, inventoryRevision: sha256, nextCursor: text,
+      entities: { type: "array", items: { type: "object", required: ["id", "type", "contexts"], properties: { id: text, type: text, contexts } } },
+    } },
     async run({ subjectPrefix = "", type, limit = 25, cursor, ...pins }: SemanticPins & {
       subjectPrefix?: string; type?: string; limit?: number; cursor?: string
     }, { root }: Host) {
@@ -645,7 +659,9 @@ export const operations = [
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
       includeEditions: { type: "boolean", description: "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition." },
       maxSteps: { type: "integer", minimum: 1, description: "Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT." } } },
-    output: { type: "object", required: ["id", "status", "shardsRead", "revision"], properties: { revision: text, inventoryRevision: sha256 } },
+    output: { ...traceResolution, required: ["id", "status", "shardsRead", "revision"], properties: {
+      ...traceResolution.properties, id: text, shardsRead: offset, revision: text, inventoryRevision: sha256,
+    } },
     async run({ id, context = {}, maxSteps, includeEditions, ...pins }: SemanticPins & {
       id: string; context?: Context; maxSteps?: number; includeEditions?: boolean
     }, { root }: Host) {
