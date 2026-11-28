@@ -172,7 +172,7 @@ export default {
 } satisfies SiteTheme
 ```
 
-The default header hosts UI SDK search, and the footer hosts the appearance picker. A replacement that omits its children also removes that region's controls. CSS-only customization can target `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer` through `data-slot`. Mobile navigation stays within Sidebar. Code blocks, tabs and callouts follow the document's content projection. Document Views select and organize content independently of the theme, so Guide, API and Component Reference pages can share one configuration.
+The default header hosts UI SDK search, and the footer hosts the appearance picker. A replacement that omits its children also removes that region's controls. CSS-only customization can target `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer` through `data-slot`. A custom Sidebar can use `navigation.groups` to render the same links for desktop and mobile. Put the desktop list in `.nav-desktop` and the mobile list inside `<details class="nav-mobile">` with a named summary. The summary works with scripts disabled. Its inline markup, accessible name and description carry over to the enhanced menu button. A summary containing a link or form control keeps its native disclosure so the nested control remains usable. Use `item.route` for each link and `aria-current="page"` when `item.current` is true. Code blocks, tabs and callouts follow the document's content projection. Document Views select and organize content independently of the theme, so Guide, API and Component Reference pages can share one configuration.
 
 ## Limit project snapshot discovery
 
