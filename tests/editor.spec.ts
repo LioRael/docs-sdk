@@ -8,7 +8,7 @@ const endOfLine = platform() === "darwin" ? "Meta+ArrowRight" : "End"
 let server: ViteDevServer
 let url: string
 test.beforeAll(async () => {
-  server = await createServer({ root: resolve("examples/editor"), configFile: false,
+  server = await createServer({ root: resolve("examples/editor"), configFile: resolve("examples/editor/vite.config.ts"),
     server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
   await server.listen()
   url = server.resolvedUrls!.local[0]!
@@ -185,6 +185,49 @@ test("two editors rebase concurrent changes, preserve block identity and publish
   await expect(left).toHaveText("The garden is open. Come early.")
   await expect(right).toHaveText("The garden is open. Come early.")
   await expect(page.locator("#published")).toHaveText(merged)
+})
+
+test("independent browsers rebase offline edits and recover a lost acknowledgement without duplicating text", async ({ browser, page }) => {
+  const other = await browser.newContext()
+  try {
+    const peer = await other.newPage()
+    const address = new URL("/network.html", url).href
+    await Promise.all([page.goto(address), peer.goto(address)])
+    const first = page.getByRole("textbox"), second = peer.getByRole("textbox")
+    await expect(first).toHaveText("The garden is open.")
+    await expect(second).toHaveText("The garden is open.")
+    await other.route("**/draft", route => route.abort("internetdisconnected"))
+    await second.click()
+    await peer.keyboard.press(endOfLine)
+    await peer.keyboard.type(" Bring water.")
+    await peer.getByRole("button", { name: "Sync draft" }).click()
+    await expect(peer.getByRole("status")).toContainText("Failed to fetch")
+    await first.click()
+    await page.keyboard.press(endOfLine)
+    await page.keyboard.type(" Come early.")
+    // The server commits this request, but its acknowledgement never reaches the editor.
+    await page.route("**/draft", async route => {
+      expect((await route.fetch()).status()).toBe(200)
+      await route.abort("failed")
+    }, { times: 1 })
+    await page.getByRole("button", { name: "Sync draft" }).click()
+    await expect(page.getByRole("status")).toContainText("Failed to fetch")
+    await other.unroute("**/draft")
+    await peer.getByRole("button", { name: "Sync draft" }).click()
+    await expect(peer.getByRole("status")).toHaveText("Synced")
+    await page.getByRole("button", { name: "Sync draft" }).click()
+    await expect(page.getByRole("status")).toHaveText("Synced")
+    const merged = "The garden is open. Come early. Bring water."
+    for (const editor of [first, second]) await expect(editor.locator('[data-block-id="notice"]')).toHaveText(merged)
+    const endpoint = new URL("/draft", url).href
+    const confirmed = await (await page.request.get(endpoint)).json()
+    const send = (epoch: string, steps: unknown[]) => page.request.post(endpoint, { data: { epoch, version: confirmed.version, client: "reviewer", steps } })
+    expect((await send("expired", [])).status()).toBe(409)
+    expect((await send(confirmed.epoch, [{ stepType: "replace", from: 1, to: 2 }, { stepType: "unknown" }])).status()).toBe(400)
+    expect(await (await page.request.get(endpoint)).json()).toEqual(confirmed)
+    await peer.reload()
+    await expect(second.locator('[data-block-id="notice"]')).toHaveText(merged)
+  } finally { await other.close() }
 })
 
 test("strike out wording in an addressed paragraph and publish it", async ({ page }) => {

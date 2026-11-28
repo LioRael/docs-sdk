@@ -191,10 +191,22 @@ function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markd
 }
 
 /** Bind ProseMirror transactions to revision-local top-level splices. Unchanged blocks retain original JSON. */
+export function editorDocument(content: ContentTree) {
+  return schema.node("doc", null, content.blocks.map(toEditor))
+}
+
+export function portableDocument(doc: EditorNode): ContentTree {
+  const blocks: ContentBlock[] = []
+  doc.forEach(node => blocks.push(fromEditor(node)))
+  const tree: ContentTree = { schemaVersion: 1, blocks }
+  if (!isContentTree(tree)) throw new Error("The document contains unsupported content.")
+  return tree
+}
+
 export function mountEditor(element: HTMLElement, content: ContentTree, apply: (patch: ContentPatch) => void,
   select: (block: ContentBlock | null) => void = () => {}, plugins: readonly Plugin[] = [],
   report: (message: string) => void = () => {}) {
-  const state = EditorState.create({ doc: schema.node("doc", null, content.blocks.map(toEditor)), plugins: [...plugins, history(), portableTables(report), new Plugin({
+  const state = EditorState.create({ doc: editorDocument(content), plugins: [...plugins, history(), portableTables(report), new Plugin({
     appendTransaction(transactions, _old, state) {
       if (!transactions.some(tr => tr.docChanged)) return null
       const seen = new Set<string>()
