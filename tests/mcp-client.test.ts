@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -76,12 +77,33 @@ test("official MCP client discovers and validates tools, searches a site and rea
       const changed = await chunk({ cursor: first.nextCursor, ...args })
       assert.match(JSON.stringify(changed.content), /DOCS_READ_CURSOR/)
     }
+    const dataset = "questions.json"
+    const datasetPath = resolve(root, dataset)
+    const questionBytes = JSON.stringify({ schemaVersion: 1, questions: [
+      { id: "pruning", question: "pear", expect: { section: "section:guide/orchard#body" } },
+    ] }) + "\n"
+    await writeFile(datasetPath, questionBytes)
+    const evalTool = (pins: Record<string, string>) => client.callTool({ name: "docs_eval", arguments: { dataset, ...pins } })
+    const score = JSON.parse(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "eval", dataset, "--root", root], { encoding: "utf8" }))
+    const pins = { expectedDatasetRevision: score.datasetRevision, expectedIndexRevision: score.indexRevision }
+    assert.equal(score.datasetRevision, createHash("sha256").update(questionBytes).digest("hex"))
+    assert.equal(score.status, "pass")
+    assert.equal(score.indexRevision, (found.structuredContent as { indexRevision: string }).indexRevision)
+    assert.deepEqual((await evalTool(pins)).structuredContent, score)
+    await writeFile(datasetPath, questionBytes + "\n")
+    assert.match(JSON.stringify((await evalTool(pins)).content), /DOCS_EVAL_REVISION[\s\S]*questions\.json/)
+    await writeFile(datasetPath, questionBytes)
     const searchFile = resolve(root, "dist/site/search.json")
     const previousIndex = await readFile(searchFile)
     await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nUpdated.")
     await buildSite(root)
     assert.match(JSON.stringify((await chunk({ cursor: first.nextCursor })).content), /DOCS_READ_CURSOR/)
 
+    assert.match(JSON.stringify((await evalTool(pins)).content), /DOCS_EVAL_REVISION[\s\S]*search\.json/)
+    const fresh = (await evalTool({ expectedDatasetRevision: score.datasetRevision })).structuredContent as typeof score
+    assert.equal(fresh.status, "fail")
+    assert.notEqual(fresh.indexRevision, score.indexRevision)
+    assert.notEqual(fresh.buildRevision, score.buildRevision)
     const currentIndex = await readFile(searchFile)
     assert.notDeepEqual(previousIndex, currentIndex)
     await writeFile(searchFile, previousIndex)

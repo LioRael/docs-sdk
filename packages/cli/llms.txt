@@ -480,6 +480,8 @@ Reads: sources, output.
 Input:
 
 - `dataset` (string): Project-relative dataset path. Default content/evals/retrieval.json.
+- `expectedDatasetRevision` (string): Require these exact dataset bytes.
+- `expectedIndexRevision` (string): Require this published search index.
 
 ### docs.migrate (MCP `docs_migrate`)
 

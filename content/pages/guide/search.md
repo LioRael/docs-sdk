@@ -50,6 +50,8 @@ bun run build
 bun run docs eval
 ```
 
+The report includes the SHA-256 of the exact dataset file (`datasetRevision`), the verified search index revision (`indexRevision`), and the publication that supplied it (`buildRevision`). To repeat a comparison with fixed inputs, pass the first two revisions to `docs op docs.eval` or the MCP tool `docs_eval`. Either pin can be used on its own. For example, pin just the dataset when comparing two indexes. A mismatch returns `DOCS_EVAL_REVISION` with the affected path.
+
 ## Reading a failure
 
 A question that misses usually means the answer is there but uses different words from the question. The sample set's first run missed a question about keyboard use because the component's accessibility notes never said "keyboard"; the fix was in the content, not the search.
