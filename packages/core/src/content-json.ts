@@ -94,8 +94,8 @@ export interface ContentJsonEdit {
 
 export type PositionalContentJsonEdit = Omit<ContentJsonEdit, "blockId"> & { blockIndex: number }
 
-/** Preview the exact current slice and validate the candidate while preserving the block's identity. */
-export function reviewContentJsonEdit(source: string, edit: (ContentJsonEdit | PositionalContentJsonEdit) & { expected?: string }, file?: string) {
+/** Resolve the exact source range of a native block or nested JSON value. */
+export function locateContentJsonValue(source: string, edit: Omit<ContentJsonEdit, "replacement"> | Omit<PositionalContentJsonEdit, "replacement">, file?: string) {
   const { parsed, blocks } = decode(source, file)
   if (("blockId" in edit) === ("blockIndex" in edit) || ("blockId" in edit && typeof edit.blockId !== "string"))
     throw new DocsError("DOCS_EDIT_INVALID", "Choose exactly one block ID or block index.", { source: file })
@@ -106,15 +106,20 @@ export function reviewContentJsonEdit(source: string, edit: (ContentJsonEdit | P
   const block = blocks.children?.[index]
   const target = block && findNodeAtLocation(block, [...edit.path ?? []])
   if (!target) throw new DocsError("DOCS_EDIT_INVALID", "The addressed JSON value is missing.", { source: file })
-  const end = target.offset + target.length
-  const before = source.slice(target.offset, end)
+  return { index, blockId, start: target.offset, end: target.offset + target.length }
+}
+
+/** Preview the exact current slice and validate the candidate while preserving the block's identity. */
+export function reviewContentJsonEdit(source: string, edit: (ContentJsonEdit | PositionalContentJsonEdit) & { expected?: string }, file?: string) {
+  const { index, blockId, start, end } = locateContentJsonValue(source, edit, file)
+  const before = source.slice(start, end)
   if (edit.expected !== undefined && before !== edit.expected)
     throw new DocsError("DOCS_EDIT_INVALID", "The addressed JSON value differs from the reviewed source.", { source: file })
   let value: unknown
   try { value = JSON.parse(edit.replacement) } catch { throw new DocsError("DOCS_EDIT_INVALID", "Expected one JSON value.", { source: file }) }
   if (!edit.path?.length && blockId !== undefined && (!value || typeof value !== "object" || !("blockId" in value) || value.blockId !== blockId))
     throw new DocsError("DOCS_EDIT_INVALID", "The replacement must retain the block ID.", { source: file })
-  const next = parseContentJson(source.slice(0, target.offset) + edit.replacement + source.slice(end), file)
+  const next = parseContentJson(source.slice(0, start) + edit.replacement + source.slice(end), file)
   if (next.content.blocks[index]?.blockId !== blockId)
     throw new DocsError("DOCS_EDIT_INVALID", "The replacement must retain the block ID.", { source: file })
   return { before, candidate: next }

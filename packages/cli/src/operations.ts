@@ -6,7 +6,7 @@ import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperat
 import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
-import { applyBlock, inspectBlocks, previewBlock, replaceContentJson } from "./block-edit.js"
+import { applyBlock, inspectBlocks, previewBlock, readBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
@@ -115,6 +115,16 @@ export const operations = [
         properties: { blockId: text, blockIndex: blockAddress.blockIndex, type: text, path: blockPath,
           start: { type: "integer", minimum: 0 }, end: { type: "integer", minimum: 1 } } } } } },
     run: (input: Parameters<typeof inspectBlocks>[1], { root }: Host) => inspectBlocks(root, input),
+  }),
+  defineOperation({
+    id: "block.read", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Read the exact authored Markdown block or native JSON value before editing. Repeat the selector with nextCursor to concatenate bounded UTF-8 chunks.",
+    input: { type: "object", ...blockSelector, required: ["file"], additionalProperties: false,
+      properties: { file: text, ...blockAddress, path: blockPath, cursor: text, maxBytes: { type: "integer", minimum: 4, maximum: 65536 } } },
+    output: { type: "object", required: ["file", "sourceRevision", "start", "end", "text"], properties: {
+      file: text, sourceRevision: text, start: { type: "integer", minimum: 0 }, end: { type: "integer", minimum: 0 },
+      text: { type: "string" }, nextCursor: text } },
+    run: (input: Parameters<typeof readBlock>[1], { root }: Host) => readBlock(root, input),
   }),
   defineOperation({
     id: "block.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
@@ -269,7 +279,7 @@ export const operations = [
     id: "docs.read", version: 1, projectCode: "none", summary: "Read the Markdown of an exact document edition, or one section of it. Null when absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
-      identity: documentIdentity,
+      identity: { ...documentIdentity, description: documentIdentity.description + ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.' },
       section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
       heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
     output: { type: ["object", "null"], properties: { markdown: { type: "string" } } },

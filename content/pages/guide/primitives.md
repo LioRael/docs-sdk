@@ -127,7 +127,9 @@ if (command) {
 
 Review the listing against the source revision held by the edit session. Saving checks the selected path, original slice and surrounding block boundaries. Committing the session also checks the store revision.
 
-The CLI and MCP expose the same workflow for locally owned `.md` sources under `content/`. Run `docs block inspect '{"file":"content/pages/guide/gates.md"}'` to obtain the top-level `blockIndex`, numeric child `path`, and `sourceRevision`. Page listings begin after YAML frontmatter and report offsets into the original file. Other Markdown sources use the entire file. Use the returned selector and revision with `block.preview`:
+The CLI and MCP expose the same workflow for locally owned `.md` sources under `content/`. Run `docs block inspect '{"file":"content/pages/guide/gates.md"}'` to obtain the top-level `blockIndex`, numeric child `path`, and `sourceRevision`. Page listings begin after YAML frontmatter and report offsets into the original file. Other Markdown sources use the entire file. To retrieve the original text before editing, call `docs block read` or the read-only MCP tool `block_read` with that selector and revision. The response includes the exact source `text`. For long blocks, repeat the request with `cursor` set to `nextCursor` and concatenate the chunks. The default limit is 8,192 UTF-8 bytes. Set `maxBytes` between 4 and 65,536 to change it. For native JSON the same operation also accepts a block ID and a path to a nested value, retaining the original quoting and whitespace.
+
+Use the resulting text to prepare a replacement, then pass the selector and revision to `block.preview`:
 
 ```sh
 docs block preview '{"file":"content/pages/guide/gates.md","blockIndex":0,"path":[0,0],"expectedSourceRevision":"<sourceRevision>","replacement":"Open the east gate."}'
