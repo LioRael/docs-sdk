@@ -1,10 +1,11 @@
 import { Fragment, Schema, Slice, type Mark, type NodeSpec, type Node as EditorNode } from "prosemirror-model"
 import { EditorState, NodeSelection, Plugin } from "prosemirror-state"
 import { EditorView } from "prosemirror-view"
+import { splitListItem, liftListItem, sinkListItem } from "prosemirror-schema-list"
 import { baseKeymap, toggleMark } from "prosemirror-commands"
 import { history, undo, redo } from "prosemirror-history"
 import { keymap } from "prosemirror-keymap"
-import { isContentTree, type ContentBlock, type ContentTree, type Inline, type LiteralBlock } from "@docs-sdk-dev/core/content"
+import { isContentTree, type ContentBlock, type ContentTree, type Inline, type ListBlock, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import type { ContentPatch } from "@docs-sdk-dev/core/edit"
 
 const addressAttrs = { blockId: { default: null } }
@@ -25,6 +26,21 @@ function embeddedSpec(structured: boolean): NodeSpec {
     } }
 }
 
+function readSpread(element: HTMLElement) {
+  const value = element.getAttribute("data-spread")
+  return value === "true" ? true : value === "false" ? false : null
+}
+
+function listSpec(ordered: boolean): NodeSpec {
+  const tag = ordered ? "ol" : "ul"
+  return { group: "block", content: "listItem+", attrs: { ...addressAttrs, start: { default: null }, spread: { default: null } },
+    parseDOM: [{ tag, getAttrs: element => {
+      const raw = ordered ? element.getAttribute("start") : null
+      const start = raw !== null && /^\d{1,9}$/.test(raw) ? Number(raw) : null
+      return { start, spread: readSpread(element) }
+    } }], toDOM: node => [tag, { ...domAddress(node), start: node.attrs.start, "data-spread": node.attrs.spread }, 0] }
+}
+
 const schema = new Schema({
   nodes: {
     doc: { content: "block*" },
@@ -40,8 +56,22 @@ const schema = new Schema({
         const block = { type: "codeBlock", value: "", ...(language && { language }), ...(meta && { meta }) }
         return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { language, meta } : {}
       } }] },
-    blockquote: { group: "block", defining: true, content: "(paragraph | heading | codeBlock | blockquote | structuredAtom)*",
+    blockquote: { group: "block", defining: true, content: "(paragraph | heading | codeBlock | blockquote | bulletList | orderedList | structuredAtom)*",
       attrs: addressAttrs, toDOM: node => ["blockquote", domAddress(node), 0], parseDOM: [{ tag: "blockquote" }] },
+    orderedList: listSpec(true),
+    bulletList: listSpec(false),
+    listItem: { content: "(paragraph | bulletList | orderedList)*", defining: true, selectable: false,
+      attrs: { checked: { default: null }, spread: { default: null } },
+      parseDOM: [{ tag: "li", getAttrs: el => ({
+        checked: el.querySelector<HTMLInputElement>(":scope > input[type=checkbox], :scope > p:first-child > input[type=checkbox]:first-child")?.checked ?? null,
+        spread: readSpread(el),
+      }) }],
+      toDOM(node) {
+        const { checked, spread } = node.attrs
+        const attrs = { "data-spread": spread }
+        if (checked == null) return ["li", attrs, 0]
+        return ["li", attrs, ["input", { type: "checkbox", "aria-label": "Task complete", contenteditable: "false", ...(checked && { checked: "" }) }], ["div", 0]]
+      } },
     embedded: embeddedSpec(false),
     structuredAtom: embeddedSpec(true),
     link: { inline: true, group: "inline", content: "(text | image | hardBreak)*", attrs: { url: {}, title: { default: null } },
@@ -63,11 +93,13 @@ const schema = new Schema({
 })
 
 function toEditor(block: ContentBlock): EditorNode {
+  if (block.type === "list") return schema.node(block.ordered ? "orderedList" : "bulletList", block,
+    block.items.map(item => schema.node("listItem", item, item.blocks.map(toEditor))))
   if (block.type === "blockquote") return schema.node("blockquote", { blockId: block.blockId }, block.blocks.map(toEditor))
   if (block.type === "codeBlock") return schema.node("codeBlock", block, block.value ? schema.text(block.value) : undefined)
   if (block.type !== "paragraph" && block.type !== "heading") {
     const { blockId, ...data } = block
-    return schema.node(block.type === "table" || block.type === "list" ? "structuredAtom" : "embedded", { block: data, blockId })
+    return schema.node(block.type === "table" ? "structuredAtom" : "embedded", { block: data, blockId })
   }
   return schema.node(block.type, { blockId: block.blockId, ...(block.type === "heading" && { depth: block.depth }) }, editorInlines(block.children))
 }
@@ -116,7 +148,22 @@ function fromEditor(node: EditorNode): ContentBlock {
   return { ...structuredBlock(node), ...address }
 }
 
+function contentList(node: EditorNode): ListBlock {
+  const { start, spread } = node.attrs
+  const items: ListBlock["items"] = []
+  node.forEach(item => {
+    const blocks: ListBlock["items"][number]["blocks"] = []
+    item.forEach(child => blocks.push(child.type.name === "paragraph"
+      ? { type: "paragraph", children: contentInlines(child) } : contentList(child)))
+    items.push({ blocks, ...(item.attrs.checked != null && { checked: item.attrs.checked }),
+      ...(item.attrs.spread != null && { spread: item.attrs.spread }) })
+  })
+  return { type: "list", ordered: node.type.name === "orderedList", items,
+    ...(start != null && { start }), ...(spread != null && { spread }) }
+}
+
 function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" }> {
+  if (node.type.name === "orderedList" || node.type.name === "bulletList") return contentList(node)
   if (node.type.name === "structuredAtom") return node.attrs.block
   if (node.type.name === "blockquote") {
     const blocks: Extract<LiteralBlock, { type: "blockquote" }>["blocks"] = []
@@ -148,6 +195,12 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
       return tr.docChanged ? tr : null
     },
   }), keymap({
+    Enter: (state, dispatch) => {
+      const { $from } = state.selection
+      const task = $from.depth >= 2 && $from.node(-1).attrs.checked != null
+      return splitListItem(schema.nodes.listItem!, task ? { checked: false } : undefined)(state, dispatch)
+    },
+    "Mod-[": liftListItem(schema.nodes.listItem!), "Mod-]": sinkListItem(schema.nodes.listItem!),
     "Shift-Enter": (state, dispatch) => {
       const parent = state.selection.$from.parent
       if (!parent.inlineContent) return false
@@ -162,6 +215,20 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
   }), keymap(baseKeymap)] })
   const view: EditorView = new EditorView(element, { state,
     attributes: { role: "textbox", "aria-label": "Article content", "aria-multiline": "true" },
+    handleDOMEvents: { mousedown(_view, event) {
+      return event.target instanceof HTMLInputElement && event.target.type === "checkbox"
+    }, click(view, event) {
+      const input = event.target
+      if (!(input instanceof HTMLInputElement) || input.type !== "checkbox") return false
+      const item = input.closest("li")
+      if (!item?.parentNode) return false
+      const pos = view.posAtDOM(item.parentNode, Array.from(item.parentNode.childNodes).indexOf(item))
+      const node = view.state.doc.nodeAt(pos)
+      if (node?.type !== schema.nodes.listItem || node.attrs.checked == null) return false
+      event.preventDefault()
+      view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, checked: !node.attrs.checked }))
+      return true
+    } },
     transformPasted(slice) {
       const nodes: EditorNode[] = []
       slice.content.forEach(node => nodes.push(node.attrs.blockId
