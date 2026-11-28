@@ -7,7 +7,9 @@ description: Work on documentation built with Docs SDK - answer from it, write a
 
 Docs SDK keeps documentation as structure: pages, sections and the facts they are built from, each with a stable ID and the file and line it came from. Work from that structure, not from guesses or the rendered website.
 
-For project configuration, look for a root `docs.config.ts` first, then the legacy `content/project.ts`. A Markdown-only project can omit both. Site users run `docs-site`; the CLI also exposes `docs`.
+For project configuration, look for a root `docs.config.ts` first, then the legacy `content/project.ts`. A Markdown-only project can omit both. Site users run `docs-site`; the CLI also exposes `docs`. An active legacy configuration produces an informational migration diagnostic from `docs validate`.
+
+For embedded Solid hosts, use `@docs-sdk-dev/framework-solid` for document parts and search. Hosts using UI SDK can import `SectionSearch` from its optional `/search-ui` entry and supply their navigation action.
 
 ## Read first
 

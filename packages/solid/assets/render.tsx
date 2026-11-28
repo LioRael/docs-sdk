@@ -157,9 +157,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             href={firstRoute(section)}>{section.label}</a>)}
         </nav>
         <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
-          data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? "/search/all/"} hidden>
-          <button type="button">{labels.search}</button>
-        </div>
+          data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? "/search/all/"} hidden />
       </header></Header>
       <div class="layout" data-layout={home ? "home" : undefined}>
         <Sidebar {...region}><nav data-slot="docs-sidebar" class="sidebar" aria-label={labels.documentationNavigation}>
