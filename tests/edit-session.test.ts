@@ -170,7 +170,7 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "content/project.ts"), 'throw new Error("Project code must stay unloaded")')
   const file = "content/pages/guide/intro.mdx", path = join(root, file)
-  const original = "# Intro\r\n\r\n<Callout type='info'>\r\n\r\nStay safe.\r\n\r\n</Callout>\r\n"
+  const original = "  --- \r\ndescription: 'Read {this} 📚'\r\n ---\r\n\r\n# Intro\r\n\r\n<Callout type='info'>\r\n\r\nStay safe.\r\n\r\n</Callout>\r\n"
   await writeFile(path, original)
   const { revision, elements } = await previewMdx(root, { file })
   const edit = { type: "mdx.attribute" as const, offset: elements[0]!.offset, component: "Callout", name: "type", expected: "info", value: "warn" }
@@ -208,7 +208,7 @@ test("CLI and read-only MCP page through MDX elements pinned to the inspected so
   const file = "content/pages/guide/intro.mdx"
   const first = "<Callout type='info'>\r\n\r\nFirst\r\n\r\n</Callout>"
   const second = "<Callout title=\"Second\">\r\n\r\nSecond\r\n\r\n</Callout>"
-  const original = "---\r\ndescription: 'Read {this} 📚'\r\n---\r\n\r\n# Intro\r\n\r\n" + first + "\r\n\r\n" + second
+  const original = "  --- \r\ndescription: 'Read {this} 📚'\r\n ---\r\n\r\n# Intro\r\n\r\n" + first + "\r\n\r\n" + second
   await writeFile(join(root, file), original)
   const cli = fileURLToPath(new URL("../packages/cli/dist/cli.js", import.meta.url))
   const listing = JSON.parse(execFileSync(process.execPath, [cli, "mdx-inspect", JSON.stringify({ file, limit: 1 }), "--root", root], { encoding: "utf8" }))

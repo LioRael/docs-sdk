@@ -1,5 +1,5 @@
 import { DocsError, createCompiler, readPage } from "@docs-sdk-dev/core"
-import { editableMdxElements, patchContent, type MdxAttributeEdit } from "@docs-sdk-dev/core/edit"
+import { editableMdxElements, editMdxAttribute, type MdxAttributeEdit } from "@docs-sdk-dev/core/edit"
 import { capture, digest, projectPath } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 
@@ -21,7 +21,7 @@ export async function inspectMdx(root: string, { file, offset = 0, limit = 50, e
   const source = await mdxSource(root, file)
   if ((offset > 0 || expectedRevision !== undefined) && expectedRevision !== source.revision)
     throw new DocsError("DOCS_PLAN_STALE", "Read the current page revision before continuing the listing.", { source: file })
-  const elements = editableMdxElements(source.text)
+  const elements = editableMdxElements(source.text, { file, page: true })
   return { file, revision: source.revision, ownership: source.git ? "upstream" : "local", total: elements.length,
     elements: elements.slice(offset, offset + limit), ...(offset + limit < elements.length && { nextOffset: offset + limit }) }
 }
@@ -29,10 +29,8 @@ export async function inspectMdx(root: string, { file, offset = 0, limit = 50, e
 async function review(input: MdxPreview, source: Awaited<ReturnType<typeof mdxSource>>) {
   if ((input.edit || input.expectedRevision !== undefined) && input.expectedRevision !== source.revision)
     throw new DocsError("DOCS_PLAN_STALE", "Inspect the current page revision before planning a property edit.", { source: input.file })
-  const authored = { format: "markdown" as const, source: source.text }
-  const value = input.edit ? patchContent(authored, input.edit) : authored
-  if (value.format !== "markdown") throw new DocsError("DOCS_EDIT_INVALID", "Expected authored MDX.")
-  const candidate = value.source
+  const options = { file: input.file, page: true }
+  const candidate = input.edit ? editMdxAttribute(source.text, input.edit, options) : source.text
   if (Buffer.from(candidate).toString("utf8") !== candidate)
     throw new DocsError("DOCS_EDIT_INVALID", "The candidate must round-trip through UTF-8.", { source: input.file })
   const revision = digest(candidate)
@@ -40,7 +38,7 @@ async function review(input: MdxPreview, source: Awaited<ReturnType<typeof mdxSo
   const document = await createCompiler(async () => ({ text: candidate, revision })).page(page)
   const body = document.sections[0]!.artifacts[0]!
   return { file: input.file, revision: source.revision, candidateRevision: revision, ownership: source.git ? "upstream" : "local",
-    elements: editableMdxElements(candidate), ...(input.edit && { candidate }), preview: { title: document.title, html: body.html, markdown: body.markdown } }
+    elements: editableMdxElements(candidate, options), ...(input.edit && { candidate }), preview: { title: document.title, html: body.html, markdown: body.markdown } }
 }
 
 
