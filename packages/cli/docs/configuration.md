@@ -86,7 +86,7 @@ Each build writes a redirect page at every `from` that works on any static host,
 
 ## Compose the Site layout
 
-Export a Solid theme from `site/theme.tsx` to customize server-rendered regions. Each part receives the current document, locale, site title, navigation model and the default region as children.
+Export a Solid theme from `site/theme.tsx` to customize server-rendered regions. Import a stylesheet from the theme module to load it after the site stylesheet on each page. Relative image and font URLs in the theme stylesheet work under a deployment subpath. Each part receives the current document, locale, site title, navigation model and the default region as children.
 
 ```tsx
 import type { SiteTheme } from "@docs-sdk-dev/solid"

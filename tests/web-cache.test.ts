@@ -267,7 +267,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(join(root, "site/pixel.png"), Buffer.from([0x80, 0xff]))
   const note = join(root, "site/note.txt")
   await writeFile(note, 'First "quoted" line\nSecond line')
-  await writeFile(theme, `import note from "/site/note.txt?raw"
+  await writeFile(join(root, "site/footer.css"), "footer { --edition: summer }")
+  await writeFile(theme, `import "./footer.css"
+    import note from "/site/note.txt?raw"
     import poster from "./poster.png"
     import inlinePoster from "./poster.png?inline"
     import emittedPixel from "./pixel.png?no-inline"
@@ -297,6 +299,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
       const forcedUrl = /<img src="(\/assets\/pixel-[^"]+\.png)"/.exec(html)?.[1]
       assert.ok(forcedUrl)
       assert.deepEqual(await readFile(join(web.output, forcedUrl)), Buffer.from([0x80, 0xff]))
+      const themeSheet = web.assets.styles.at(-1)!
+      assert.ok(html.includes(`href="${themeSheet}"`))
+      assert.match(await readFile(join(web.output, themeSheet), "utf8"), /--edition:summer/)
       status = web.cache
     })
     return status

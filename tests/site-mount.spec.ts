@@ -14,6 +14,10 @@ test("the published site navigates, searches and renders examples beneath its de
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     await mkdir(resolve(root, "public/images"), { recursive: true })
     await writeFile(resolve(root, "public/images/icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" />')
+    await writeFile(resolve(root, "site/theme.tsx"), 'import "./region.css"; export default {}')
+    await writeFile(resolve(root, "site/region.css"), 'h1 { color: rgb(13, 47, 83); background-image: url("./tile.svg?no-inline") }')
+    const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+    await writeFile(resolve(root, "site/tile.svg"), tile)
     const guide = resolve(root, "content/pages/guide/getting-started.md")
     await writeFile(guide, (await readFile(guide, "utf8")) + "\n![Mounted icon](/images/icon.svg)\n")
     const config = resolve(root, "content/settings.ts")
@@ -21,9 +25,14 @@ test("the published site navigates, searches and renders examples beneath its de
     const dev = await serveDev(root, { port: 0, host: "127.0.0.1" })
     try {
       const site = new URL("products/sdk/", dev.url).href
+      const themeImage = page.waitForResponse(response => response.url().startsWith(site + "assets/tile-"))
       await page.goto(dev.url)
       await expect(page).toHaveURL(site)
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(13, 47, 83)")
+      const image = await themeImage
+      expect(image.ok()).toBe(true)
+      expect(await image.text()).toBe(tile)
       await page.getByRole("link", { name: "Get started", exact: true }).first().click()
       await expect(page).toHaveURL(site + "guide/getting-started/")
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs.example.com/products/sdk/guide/getting-started/")

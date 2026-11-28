@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
@@ -272,20 +272,26 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     }
     const source = options.moduleSource
     const inputPlugin = capturedModules(source && ((file, phase) => source(projectPath(file), phase)), captured, probes, stage, staged, projectPath)
-    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
-      outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
+    const ssr = await build({ ...common,
+      // The static host mounts HTML URLs. CSS resources resolve relative to their emitted stylesheet.
+      experimental: { renderBuiltUrl(file, { hostType }) {
+        if (hostType === "css") return "./" + posix.relative("assets", file)
+      } },
+      ssr: { noExternal: ["katex"] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+      outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
-    if (staged.size) {
-      for (const bundle of Array.isArray(ssr) ? ssr : [ssr]) {
-        if (!("output" in bundle)) continue
-        for (const asset of bundle.output) {
-          if (asset.type === "asset" && asset.originalFileNames.some(name => staged.has(resolve(common.root, name))))
-            await cp(join(server, asset.fileName), join(output, asset.fileName))
-        }
+    // Theme styles, fonts and images are emitted by the server build alongside the private renderer.
+    for (const bundle of Array.isArray(ssr) ? ssr : [ssr]) {
+      if (!("output" in bundle)) continue
+      for (const asset of bundle.output) {
+        if (asset.type === "asset" && asset.fileName.startsWith("assets/"))
+          await cp(join(server, asset.fileName), join(output, asset.fileName))
       }
+    }
+    if (staged.size) {
       // Keep the manifest and build identity independent of the temporary directory.
       const path = join(output, ".vite/manifest.json")
       const manifest: Manifest = JSON.parse(await readFile(path, "utf8"))
@@ -351,11 +357,23 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       await writeFile(join(output, diagramScript), bytes)
     }
   }
+  const serverManifest: Manifest = JSON.parse(await readFile(join(server, ".vite/manifest.json"), "utf8"))
+  const stylesheets = new Set([style])
+  const visited = new Set<string>()
+  function addRendererStyles(key: string) {
+    if (visited.has(key)) return
+    visited.add(key)
+    const chunk = serverManifest[key]!
+    for (const dependency of chunk.imports ?? []) addRendererStyles(dependency)
+    for (const file of chunk.css ?? []) stylesheets.add("/" + file)
+    for (const dependency of chunk.dynamicImports ?? []) addRendererStyles(dependency)
+  }
+  for (const [key, chunk] of Object.entries(serverManifest)) if (chunk.isEntry) addRendererStyles(key)
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
-  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, hash, diagramScript]))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style], diagramScript }, examples: built, cache: status, identity,
+  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, [...stylesheets], diagramScript]))
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...stylesheets], diagramScript }, examples: built, cache: status, identity,
     capturedInputs: inputs, search: searchFiles }
 }
 
