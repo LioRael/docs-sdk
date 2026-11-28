@@ -16,6 +16,8 @@ The box reads a static index that is split into shards, under `search/<locale>/`
 
 Each build also writes `search.json`, a BM25 index over every section edition, which `docs search`, the `docs_search` MCP tool and the evaluation rank with. It stays whole, so agent results and the evaluation baseline do not depend on how the site's index is split.
 
+Use `docs search "install" --limit 10` to request ten results. Page size defaults to five and accepts up to 20. When the response includes `nextCursor`, pass it as `--cursor <cursor>` with the same query and edition context. The MCP tool accepts `limit` and `cursor` directly. A different query, context, search index or published build invalidates the cursor with `DOCS_SEARCH_CURSOR`. To require a known build on the first page, pass `expectedBuildRevision` through `docs op docs.search` or MCP.
+
 Both indexes rank whole sections. When a heading inside a section shares the most words with the query, the result links to that heading's anchor and names it, so a reader lands on the part that answers rather than the top of a long section. Some rules to write for:
 
 - Question words do not count: a query leaves out the function words of its language, such as "how", "do" and "the" in English or "comment" and "la" in French. Negations and "have" stay, since they change the meaning.

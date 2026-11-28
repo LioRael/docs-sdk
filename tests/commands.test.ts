@@ -41,7 +41,7 @@ test("the site's CLI reference is generated from the table and the registry", as
   const documents = [...await compiler.collection(cli, await cli.load(), { definitionRevision: "d" }),
     ...await compiler.collection(cliCommands, await cliCommands.load(), { definitionRevision: "d" })]
   const page = (id: string) => documentMarkdown(documents.find(document => document.identity.id === id)!)
-  assert.match(page("docs-search"), /docs search <query> \[context-json\]\ndocs op docs\.search '<json>'/)
+  assert.match(page("docs-search"), /docs search <query> \[context-json\] \[--limit <count>\] \[--cursor <cursor>\]\ndocs op docs\.search '<json>'/)
   assert.match(page("docs-search"), /As an MCP tool: `docs_search`\./)
   assert.match(page("docs-search"), /\| `query` \| string \| Yes \|/)
   assert.match(page("docs-build"), /An MCP server offers it only when started with `--allow read,write`\./)

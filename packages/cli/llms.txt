@@ -558,7 +558,9 @@ Input:
 
 - `query` (string, required): Words to look for, in any language the documentation uses.
 - `context` (object): Edition, such as { "locale": "fr" }. Pages without editions always match.
-- `limit` (integer): Maximum results, 1 to 20. Default 5.
+- `limit` (integer): Results per page, 1 to 20. Default 5.
+- `cursor` (string): Continue the same query and context using nextCursor from the previous page.
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 
 ### docs.eval (MCP `docs_eval`)
 

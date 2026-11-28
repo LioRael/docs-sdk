@@ -160,6 +160,57 @@ test("official MCP client discovers and validates tools, searches a site and rea
   } finally { await client.close() }
 })
 
+test("CLI and MCP search pages pin the query, context, search index and active build", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/search-pages-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  for (const id of ["apple", "pear", "quince", "plum"])
+    await writeFile(resolve(root, `content/pages/guide/${id}.md`), `# ${id}\n\nOrchard guide.\n`)
+  await buildSite(root)
+  const cli = resolve("packages/cli/dist/cli.js")
+  const context = { locale: "en", version: "v1" }
+  const query = "orchard"
+  const run = (...flags: string[]) => JSON.parse(execFileSync(process.execPath,
+    [cli, "search", query, JSON.stringify(context), ...flags, "--root", root], { encoding: "utf8" }))
+  const all = run()
+  assert.equal(all.results.length, 4)
+  const first = run("--limit", "1")
+  assert.equal(first.results.length, 1)
+  assert.ok(first.nextCursor)
+  const client = new Client({ name: "search-reader", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.listTools()
+    const search = (args: Record<string, unknown>) => client.callTool({ name: "docs_search", arguments: { query, context, ...args } })
+    const second = await search({ cursor: first.nextCursor, context: { version: "v1", locale: "en" }, limit: 1 })
+    assert.equal(second.isError, false)
+    const page = second.structuredContent as { results: unknown[]; nextCursor: string }
+    const last = run("--cursor", page.nextCursor)
+    assert.deepEqual([...first.results, ...page.results, ...last.results], all.results)
+    assert.equal(last.nextCursor, undefined)
+    for (const changed of [{ query: "pear" }, { context: { locale: "fr", version: "v1" } }]) {
+      const stale = await search({ cursor: first.nextCursor, ...changed })
+      assert.equal(stale.isError, true)
+      assert.match(JSON.stringify(stale.content), /DOCS_SEARCH_CURSOR/)
+    }
+
+    await mkdir(resolve(root, "public"))
+    await writeFile(resolve(root, "public/download.txt"), "A new download")
+    await buildSite(root)
+    const updated = run()
+    assert.notEqual(updated.buildRevision, first.buildRevision)
+    assert.equal(updated.indexRevision, first.indexRevision)
+    assert.deepEqual(updated.results, all.results)
+    const stale = await search({ cursor: first.nextCursor })
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_SEARCH_CURSOR/)
+    const pinned = await search({ expectedBuildRevision: first.buildRevision })
+    assert.equal(pinned.isError, true)
+    assert.match(JSON.stringify(pinned.content), /DOCS_BUILD_REVISION/)
+  } finally { await client.close() }
+})
+
 test("bounded CLI and MCP relation reads share cursors pinned to the published graph and query", async t => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/relation-pages-"))

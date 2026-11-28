@@ -269,7 +269,7 @@ export function createSearch(index: SearchIndex) {
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(text: string, options: { context?: Context; limit?: number } = {}) {
+    query(text: string, options: { context?: Context; limit?: number; offset?: number } = {}) {
       const terms = queryTerms(text, options.context?.locale)
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text)) for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -323,7 +323,8 @@ export function createSearch(index: SearchIndex) {
       }
       scored.sort((left, right) => right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1))
       // Only the returned results need their subheading chosen and their fields copied.
-      const results: SearchResult[] = scored.slice(0, options.limit ?? 5).map(({ entry, score }) => {
+      const offset = options.offset ?? 0
+      const results: SearchResult[] = scored.slice(offset, offset + (options.limit ?? 5)).map(({ entry, score }) => {
         const { terms: _terms, length: _length, subheadings, ...rest } = entry
         const best = closest(subheadings, expanded, entry.context.locale)
         return { ...rest, ...(best ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text } : {}), score }
