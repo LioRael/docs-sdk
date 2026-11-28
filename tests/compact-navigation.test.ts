@@ -135,11 +135,45 @@ test("window navigation reaches every section and sibling folder through bounded
   assert.deepEqual(reached, new Set([...sections, ...folders].map(scope => "/" + scope + "/entry/")))
 })
 
-test("site.navigation is checked: sidebar accepts all, section and window", async () => {
+test("auto navigation switches at 101 distinct pages and retains reachability", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/auto-sidebar-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(resolve(pages, "@locale=fr"), { recursive: true })
+  await writeFile(resolve(root, "content/project.ts"),
+    'export const collections = () => ({})\nexport const site = { navigation: { sidebar: "auto" } }')
+  for (let n = 0; n < 100; n++) await writeFile(resolve(pages, `page-${n}.md`), `# Page ${n}\n`)
+  await writeFile(resolve(pages, "@locale=fr/page-0.md"), "# Première page\n")
+  const first = "/guide/page-0/"
+  async function sidebar(route: string) {
+    const html = await readFile(resolve(root, "dist/site", "." + route, "index.html"), "utf8")
+    const desktop = html.split('<div class="nav-desktop">')[1]!.split('<details class="nav-mobile">')[0]!
+    const mobile = html.split('<details class="nav-mobile">')[1]!.split("</nav>")[0]!
+    const routes = (menu: string) => Array.from(menu.matchAll(/href="([^"]+)"/g), match => match[1]!)
+    assert.deepEqual(routes(mobile), routes(desktop))
+    return routes(desktop)
+  }
+  await buildSite(root)
+  assert.equal((await sidebar(first)).length, 100)
+  await writeFile(resolve(pages, "page-100.md"), "# Page 100\n")
+  await buildSite(root)
+  const translated = "/guide/locale/fr/page-0/"
+  const visited = new Set([first, translated])
+  for (const route of visited) {
+    const links = await sidebar(route)
+    assert.ok(links.includes(route))
+    assert.ok(links.length <= 24)
+    for (const link of links) visited.add(link)
+  }
+  assert.deepEqual(visited, new Set([translated, ...Array.from({ length: 101 }, (_, n) => `/guide/page-${n}/`)]))
+})
+
+test("site.navigation is checked: sidebar accepts all, section, window and auto", async () => {
   const { siteSidebar } = await import("../packages/cli/src/web.ts")
   assert.deepEqual([siteSidebar(undefined), siteSidebar({ navigation: {} }), siteSidebar({ navigation: { sidebar: "section" } })], ["all", "all", "section"])
   for (const navigation of [{ sidebar: "folders" }, { side: "all" }, "section", null])
-    assert.throws(() => siteSidebar({ navigation }), { code: "DOCS_SITE_INVALID", message: /sidebar: "all", "section" or "window"/ }, JSON.stringify(navigation))
+    assert.throws(() => siteSidebar({ navigation }), { code: "DOCS_SITE_INVALID", message: /sidebar: "all", "section", "window" or "auto"/ }, JSON.stringify(navigation))
 })
 
 test("site.navigation.titles names scopes in the navigation and llms.txt", async () => {

@@ -52,7 +52,7 @@ function firstRoute(node: NavigationNode): string | undefined {
 }
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -76,7 +76,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const editions = editionParts(editionModel.state(document), editionText(labels), site.dimensions)
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
-  const compact = site.sidebar === "section" || site.sidebar === "window"
+  const windowed = site.sidebar === "window" || site.sidebar === "auto" &&
+    navigation.groups.reduce((total, group) => total + group.items.length, 0) > 100
+  const compact = site.sidebar === "section" || windowed
   // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
   const home = document.meta?.layout === "home"
@@ -90,7 +92,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const link = (item: NavigationItem) => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>
   function siblings<T>(items: readonly T[], active: (item: T) => boolean, render: (item: T) => JSX.Element) {
     const size = 20
-    if (site.sidebar !== "window" || items.length <= size) return items.map(render)
+    if (!windowed || items.length <= size) return items.map(render)
     const current = Math.max(0, items.findIndex(active))
     const start = current - current % size
     const end = Math.min(start + size, items.length)
