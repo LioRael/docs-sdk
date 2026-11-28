@@ -156,8 +156,7 @@ function checkPublic(files: readonly string[], documents: readonly Document[], r
 export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, Uint8Array>) {
   if (!snapshot && !providers?.size) return undefined
   const files = [...snapshot?.publicAssets.keys() ?? []]
-  if (!providers?.size) return files
-  for (const path of providers.keys()) {
+  for (const path of providers?.keys() ?? []) {
     if (!isProviderAssetPath(path)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative provider asset path.", { source: path })
     files.push("public/" + path)
   }

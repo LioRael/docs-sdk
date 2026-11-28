@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { DocsError, type Provenance } from "@docs-sdk-dev/core"
+import { DocsError, isProviderAssetPath, type Provenance } from "@docs-sdk-dev/core"
 import { openGitSource, pinGitSource, restoreGitSource, withFetchedGitSource, type GitSourceLock } from "./git-source.js"
 
 async function readLock(path: string) {
@@ -60,27 +60,40 @@ export async function updateGitSource(root: string, name: string, action: "sync"
 }
 
 /** Mount verified upstream pages and provider inputs into the project snapshot. The cache and upstream working tree stay read-only. */
-export async function mountGitSources(root: string, files: Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>) {
+export async function mountGitSources(root: string, files: Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>,
+  publicAssets: Map<string, Uint8Array>) {
   const configuration = files.get("docs.sources.json")
   if (!configuration) return
   const settings = JSON.parse(configuration.text)
   if (settings?.schemaVersion !== 1 || !settings.sources || typeof settings.sources !== "object" || Array.isArray(settings.sources))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a version 1 sources object.", { source: "docs.sources.json" })
-  for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; providerInputs?: boolean; mount?: { scope: string; dimensions?: Record<string, string> }; directory?: string }][]) {
+  for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; providerInputs?: boolean; mount?: {
+    scope: string; dimensions?: Record<string, string>; assets?: string[]
+  }; directory?: string }][]) {
     if (spec?.providerInputs !== undefined && typeof spec.providerInputs !== "boolean")
       throw new DocsError("DOCS_GIT_SOURCE", "Expected a boolean providerInputs setting.", { source: name })
     if (!spec?.mount && !spec?.providerInputs) continue
-    const { scope, dimensions = {} } = spec.mount ?? {}
+    const { scope, dimensions = {}, assets = [] } = spec.mount ?? {}
     if (!sourceName.test(name) || (spec.mount && (typeof scope !== "string" || !scope.split("/").every(part => sourceName.test(part))))
       || !dimensions || typeof dimensions !== "object" || Array.isArray(dimensions) || Object.entries(dimensions).some(([key, value]) =>
         !sourceName.test(key) || typeof value !== "string" || !/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/.test(value)))
       throw new DocsError("DOCS_GIT_SOURCE", "Invalid source name, mount scope or dimension.", { source: name })
+    if (!Array.isArray(assets) || assets.some(path => !isProviderAssetPath(path)) || new Set(assets).size !== assets.length)
+      throw new DocsError("DOCS_GIT_SOURCE", "Expected unique locked paths in mount.assets.", { source: name })
     const file = name + ".git-lock.json"
     const tracked = files.get(file)
     if (!tracked) throw new DocsError("DOCS_GIT_SOURCE", "Sync the mounted source before building.", { source: file })
     const lock: GitSourceLock = JSON.parse(tracked.text)
     const mount = openGitSource(join(root, ".docs-sdk/git"), lock)
     if (lock.source !== name || lock.directory !== (spec.directory ?? "") || lock.remote !== remoteRepository(spec.repository)?.href) throw new DocsError("DOCS_GIT_SOURCE", "The source mount differs from its lock.", { source: file })
+    for (const path of [...assets].sort()) {
+      const target = `public/source-assets/${name}/${path}`
+      if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted asset would replace another project input.", { source: target })
+      const bytes = await mount.readBytes(path)
+      publicAssets.set(target, bytes)
+      files.set(target, { get text() { return bytes.toString("utf8") }, bytes: () => new Uint8Array(bytes),
+        revision: lock.files[path]!.sha256, git: mount.provenance(path).git })
+    }
     const prefix = ["content/pages", scope, ...Object.keys(dimensions).sort().map(key => "@" + key + "=" + dimensions[key])].join("/")
     for (const path of Object.keys(lock.files).sort()) {
       const git = mount.provenance(path).git
