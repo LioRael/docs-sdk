@@ -88,6 +88,8 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.equal(JSON.parse((whole.content as { text: string }[])[0]!.text).buildRevision, expectedBuildRevision)
     const inventory = await readFile(resolve(root, "dist/site/artifacts.json"))
     const expectedInventoryRevision = createHash("sha256").update(inventory).digest("hex")
+    const pinnedUri = resources[0]!.uri + "?inventoryRevision=" + expectedInventoryRevision
+    assert.deepEqual((await client.readResource({ uri: pinnedUri })).contents, [{ ...content, uri: pinnedUri }])
     const verifiedChunk = { identity, section: "body", expectedInventoryRevision, maxBytes: 4 }
     const verifiedFirst = JSON.parse(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "read-chunk",
       JSON.stringify(verifiedChunk), "--root", root], { encoding: "utf8" }))
@@ -120,7 +122,13 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.deepEqual(cliPinned.result, pinnedBody)
     const manifestFile = resolve(root, "dist/site/manifest.json")
     const manifestText = await readFile(manifestFile, "utf8")
-    const sectionFile = resolve(root, "dist/site", JSON.parse(manifestText).documents[0].sections[0].markdown)
+    const document = JSON.parse(manifestText).documents[0]
+    const wholeFile = resolve(root, "dist/site", document.markdown)
+    const wholeBytes = await readFile(wholeFile)
+    await writeFile(wholeFile, Buffer.concat([wholeBytes, Buffer.from("\n")]))
+    await assert.rejects(client.readResource({ uri: pinnedUri }), { code: -32603, message: /publication verification failed/ })
+    await writeFile(wholeFile, wholeBytes)
+    const sectionFile = resolve(root, "dist/site", document.sections[0].markdown)
     const markdownBytes = await readFile(sectionFile)
     const changedBytes = Buffer.from(markdownBytes)
     changedBytes[0] = changedBytes[0]! ^ 1
@@ -175,6 +183,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
     await writeFile(searchFile, previousIndex)
     await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nUpdated.")
     await buildSite(root)
+    await assert.rejects(client.readResource({ uri: pinnedUri }), { code: -32603, message: /publication verification failed/ })
     assert.match(JSON.stringify((await chunk({ cursor: first.nextCursor })).content), /DOCS_READ_CURSOR/)
     const replacedChunk = await chunk({ ...verifiedChunk, cursor: verifiedFirst.nextCursor })
     assert.equal(replacedChunk.isError, true)
@@ -499,9 +508,18 @@ test("a resources-only MCP consumer can attach verified facts in a publication w
     assert.equal(graph.relations[0].target, "record:catalog/1")
     await assert.rejects(client.readResource({ uri: "docs://semantic/missing" }), { code: -32002 })
     const site = resolve(root, "dist/site")
+    const inventory = createHash("sha256").update(await readFile(resolve(site, "artifacts.json"))).digest("hex")
+    const pinnedUri = uri + "?inventoryRevision=" + inventory
+    assert.deepEqual((await client.readResource({ uri: pinnedUri })).contents, [{ ...content, uri: pinnedUri }])
+    await assert.rejects(client.readResource({ uri: "docs://semantic/missing?inventoryRevision=" + inventory }), { code: -32002 })
     const { semantic } = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))
     assert.equal(graph.revision, semantic.revision)
-    await writeFile(resolve(site, semantic.shards["catalog/0"].path), "{}")
+    const graphFile = resolve(site, semantic.shards["catalog/0"].path)
+    const graphText = await readFile(graphFile, "utf8")
+    await writeFile(graphFile, graphText + "\n")
+    assert.deepEqual((await client.readResource({ uri })).contents, [content])
+    await assert.rejects(client.readResource({ uri: pinnedUri }), { code: -32603, message: /publication verification failed/ })
+    await writeFile(graphFile, "{}")
     await assert.rejects(client.readResource({ uri }), { code: -32603 })
   } finally { await client.close() }
 })

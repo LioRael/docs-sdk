@@ -16,6 +16,8 @@ A Markdown-only Site needs only content/pages. Configure the complete Site with 
 
 `docs mcp` also lists every published edition as a read-only `text/markdown` resource, `docs://site/<markdown path>` (for example `docs://site/content/guide/getting-started/index.md`), titled with its edition. Attach one to read a whole page; use `docs.read` with `section` or `heading` when only part of it is needed. Each semantic subject also has an application/json resource at docs://semantic/<encoded subject> with its facts, sources and relations. The list is empty until the site is built.
 
+Append `?inventoryRevision=<sha256>` to a listed URI to verify the active publication against a digest retained from `docs verify`. The server checks the manifest and selected resource bytes before returning the attachment.
+
 ## Workflows
 
 1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; cite that route, and pass its anchor as `heading` (with `section`) to `docs.read` to read only that part.
