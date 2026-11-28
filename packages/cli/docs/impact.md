@@ -54,6 +54,10 @@ The semantic report's `documents` list describes direct changes to published doc
 
 Run `docs diff <baseline-dir>` to compare the current `dist/site` with another published site. The operation verifies both inventories before reporting byte changes, page route moves by document identity, redirect additions/removals/retargets, semantic facts, evidence and transitive document consumers. The JSON response includes both publication digests. Supply `--baseline-pin <sha256>` and `--current-pin <sha256>` to require releases you recorded previously. This comparison reads finished builds and needs no project configuration.
 
+For a large report, read one section with `docs diff-page '{"against":"dist/previous","section":"dependants","limit":25}'` or the read-only MCP tool `docs_diff_page`. Choose `artifacts`, `pages`, `redirects`, `documents`, `dependants`, `entities`, `relations`, `evidence` or `externalReferences`. The response includes the verified inventory revisions, the section total and up to 100 rows. A row keeps all of its details, such as its affected sections or causes.
+
+Pass `nextCursor` as `cursor` with the same section and publications to continue. If either inventory or the section changes, restart at the first page after `DOCS_DIFF_CURSOR`. Optional `baselinePin` and `currentPin` require known inventory digests on the first page as well. The artifact and route sections verify both published directories without decoding semantic shards.
+
 Public files participate in impact even when no page links to them. For a comparison with `--against`, the CLI compares current file digests with the baseline publication’s artifact inventory. When an older publication has no inventory, it reads the copied public files to compare their bytes.
 
 The semantic report lists changed provider IDs in `providerReceipts`. A provider can change its published diagnostics or source evidence while producing identical facts and asset bytes. Rebuilding refreshes that provider’s entry in the manifest.

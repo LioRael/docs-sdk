@@ -11,7 +11,7 @@ import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
-import { diffPublications } from "./publication-diff.js"
+import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
@@ -63,11 +63,12 @@ const provenance: JsonSchema = { type: "array", items: { type: "object", require
   git: { type: "object", required: ["source", "commit", "path", "ownership"],
     properties: { source: { type: "string" }, commit: { type: "string" }, path: { type: "string" }, ownership: { enum: ["upstream"] } } },
 } } }
+const externalReference: JsonSchema = { type: "object", required: ["project", "inventoryRevision", "entity"],
+  properties: { project: text, inventoryRevision: text, entity: text, context } }
 const variant: JsonSchema = { type: "object", required: ["variantId", "context", "revision", "provenance"], properties: {
   variantId: text, context, revision: text, factRevision: text, provenanceRevision: text, provenance,
   data: { description: "The provider's facts for this variant." },
-  externalReferences: { type: "array", items: { type: "object", required: ["project", "inventoryRevision", "entity"],
-    properties: { project: text, inventoryRevision: text, entity: text, context } } },
+  externalReferences: { type: "array", items: externalReference },
 } }
 const contexts: JsonSchema = { type: "array", items: context }
 const entityResolution: JsonSchema = { type: "object", required: ["status"], properties: {
@@ -137,6 +138,31 @@ async function searchIndex(root: string) {
 }
 
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
+const diffInputs = { against: text, baselinePin: sha256, currentPin: sha256 }
+const diffReceipt: JsonSchema = { type: "object", required: ["buildRevision", "inventoryRevision"],
+  properties: { buildRevision: text, inventoryRevision: sha256 } }
+const diffRoute: JsonSchema = { type: "object", required: ["key", "before", "after"],
+  properties: { key: text, before: { type: ["string", "null"] }, after: { type: ["string", "null"] } } }
+const changeKind: JsonSchema = { enum: ["added", "modified", "removed"] }
+const diffRows = {
+  artifacts: { type: "object", required: ["path", "change"], properties: { path: text, change: changeKind } },
+  pages: diffRoute,
+  redirects: diffRoute,
+  documents: { type: "object", required: ["entity", "variant", "context", "change", "sections", "causes"], properties: {
+    entity: text, variant: text, context, title: { type: "string" }, route: { type: "string" }, change: changeKind, causes: paths,
+    sections: { type: "array", items: { type: "object", required: ["id", "change"], properties: { id: text, change: changeKind } } },
+  } },
+  dependants: { type: "object", required: ["document", "causes"], properties: { document: text, causes: paths } },
+  entities: { type: "object", required: ["type", "variant", "change", "causes"],
+    properties: { type: text, variant: text, change: changeKind, causes: paths } },
+  relations: { type: "object", required: ["id", "source", "target", "change", "causes"],
+    properties: { id: text, source: text, target: text, change: changeKind, causes: paths } },
+  evidence: { type: "object", required: ["kind", "id", "causes"],
+    properties: { kind: { enum: ["entity", "relation"] }, id: text, causes: paths } },
+  externalReferences: { type: "object", required: ["source", "target", "change"],
+    properties: { source: text, target: externalReference, change: { enum: ["added", "removed"] } } },
+} satisfies Record<PublicationDiffSection, JsonSchema>
+const diffSection: JsonSchema = { enum: Object.keys(diffRows), description: "Select one kind of publication change." }
 
 const planImpactRows: JsonSchema = { type: "array", items: {
   type: "object", required: ["key", "identity", "route", "changed", "reason", "before", "after"],
@@ -354,10 +380,24 @@ export const operations = [
   defineOperation({
     id: "docs.diff", version: 1, reads: ["output"], projectCode: "none", summary: "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", required: ["against"], additionalProperties: false, properties: { against: text,
-      baselinePin: { type: "string", pattern: "^[0-9a-f]{64}$" }, currentPin: { type: "string", pattern: "^[0-9a-f]{64}$" } } },
+    input: { type: "object", required: ["against"], additionalProperties: false, properties: diffInputs },
     output: { type: "object", required: ["baseline", "current", "artifacts", "routes", "semantic"] },
     run: (input: Parameters<typeof diffPublications>[1], { root }: Host) => diffPublications(root, input),
+  }),
+  defineOperation({
+    id: "docs.diff.page", version: 1, reads: ["output"], projectCode: "none",
+    summary: "Read one page of publication changes. A continuation pins both verified inventories and the selected section.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["against", "section"], additionalProperties: false, properties: {
+      ...diffInputs, section: diffSection, limit: { type: "integer", minimum: 1, maximum: 100, description: "Rows per page. Default 25." }, cursor: text,
+    } },
+    output: { type: "object", required: ["baseline", "current", "section", "total", "items"], properties: {
+      baseline: diffReceipt, current: diffReceipt, section: diffSection, total: offset,
+      items: { type: "array" }, navigation: { type: "boolean" }, nextCursor: text,
+    }, oneOf: Object.entries(diffRows).map(([section, items]) => ({
+      properties: { section: { enum: [section] }, items: { type: "array", items } },
+    })) },
+    run: (input: Parameters<typeof diffPublicationPage>[1], { root }: Host) => diffPublicationPage(root, input),
   }),
   defineOperation({
     id: "docs.history", version: 1, reads: ["output", "host-state"], projectCode: "none",
