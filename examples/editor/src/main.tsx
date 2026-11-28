@@ -84,11 +84,13 @@ async function saveHours() {
   }
 }
 const [noteText, setNoteText] = createSignal<string | null>(null)
+const [blockPosition, setBlockPosition] = createSignal<{ index: number | undefined; count: number }>({ index: 0, count: initial.blocks.length })
 const editor = mountEditor(element("editor"), initial, patch => {
   session.apply([patch])
   preview()
   element("status").textContent = "Unsaved changes"
-}, block => {
+}, (block, index, count) => {
+  setBlockPosition({ index, count })
   const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
   setNoteText(note ? String(block.attrs) : null)
 }, [], message => { element("status").textContent = message })
@@ -122,6 +124,12 @@ preview()
 
 render(() => <><Button onClick={save}>Save draft</Button><Button id="publish" onClick={publish}>Publish</Button></>, element("actions"))
 render(() => <>
+  <div class="actions">
+    <Button disabled={(blockPosition().index ?? 0) <= 0} onClick={() => editor.editActiveBlock("up")}>Move block up</Button>
+    <Button disabled={(blockPosition().index ?? Infinity) >= blockPosition().count - 1} onClick={() => editor.editActiveBlock("down")}>Move block down</Button>
+    <Button disabled={blockPosition().index === undefined} onClick={() => editor.editActiveBlock("duplicate")}>Duplicate block</Button>
+    <Button disabled={blockPosition().index === undefined} onClick={() => editor.editActiveBlock("delete")}>Delete block</Button>
+  </div>
   <Collapsible><CollapsibleTrigger>Browse shared fragments</CollapsibleTrigger><CollapsiblePanel>
     <Select value={selectedId()} onValueChange={value => { if (value) setSelectedId(value) }}>
       <SelectLabel>Fragment</SelectLabel><SelectTrigger><SelectValue /></SelectTrigger>
