@@ -16,6 +16,14 @@ const endpoint: BlockProjection = {
 export const extensions = new Map([["example.endpoint", endpoint]])
 export const document = "article:sign-in"
 
-export function signInView(reader: Parameters<typeof composeView>[1], placement: string, locale: string) {
-  return composeView({ id: placement, document, context: { locale } }, reader, extensions)
+export const placements = ["guide", "help-panel", "api-reference", "blog"] as const
+type Placement = typeof placements[number]
+
+export function signInPlacement(placement: Placement, locale: string) {
+  return { id: `${placement}/${locale}`, document: placement === "api-reference" ? "fragment:authentication" : document,
+    context: { locale }, ...(placement === "help-panel" && { arguments: { endpointLabel: "API" } }) }
+}
+
+export function signInView(reader: Parameters<typeof composeView>[1], placement: Placement, locale: string) {
+  return composeView(signInPlacement(placement, locale), reader, extensions)
 }

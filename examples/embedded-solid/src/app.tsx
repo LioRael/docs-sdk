@@ -4,7 +4,7 @@ import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { projectContent } from "@docs-sdk-dev/core/content"
 import { useComposedView } from "@docs-sdk-dev/framework-solid/composition"
-import { document as signInDocument, extensions } from "../../content/src/sign-in.ts"
+import { signInPlacement, extensions } from "../../content/src/sign-in.ts"
 import accountIndex from "virtual:product-help"
 import { ProductHelp } from "./help.tsx"
 
@@ -17,7 +17,7 @@ const readText = async (path: string) => {
 const manifest: Manifest = JSON.parse(await readText("manifest.json"))
 const accountReader = createSemanticReader(accountIndex)
 function AccountHelp(props: { locale: string }) {
-  const view = useComposedView(() => ({ id: "product-help", document: signInDocument, context: { locale: props.locale } }), () => accountReader, extensions)
+  const view = useComposedView(() => signInPlacement("help-panel", props.locale), () => accountReader, extensions)
   return <article><pre>{projectContent(view().content).markdown}</pre></article>
 }
 const route = () => ({ scope: "guide", id: location.hash.slice(1) || "getting-started" })

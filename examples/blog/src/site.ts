@@ -8,7 +8,7 @@ import { createFetchServer } from "../../react/src/node-server.js"
 const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 
 /** Build the article, archive and feed responses from a single selection of published records. */
-export async function blogSite(base: URL, root?: URL) {
+export async function blogSite(base: URL, root?: URL, help?: ReturnType<typeof helpReader>) {
   const { articles, indexHtml } = await blogArchive(root)
   const pages = new Map<string, string>()
   const url = (path: string) => new URL(path, base)
@@ -18,10 +18,10 @@ export async function blogSite(base: URL, root?: URL) {
   function listing(path: string, title: string, posts: typeof articles) {
     page(path, title, "<ul>" + posts.map(post => `<li><a href="${escape(url(post.href).pathname)}">${escape(post.title)}</a></li>`).join("") + "</ul>")
   }
-  const help = helpReader(await helpContributions())
+  const reader = help ?? helpReader(await helpContributions())
   for (const locale of ["en", "zh"]) {
     const path = "help/" + locale + "/"
-    const view = signInView(help, path, locale)
+    const view = signInView(reader, "blog", locale)
     page(path, locale === "en" ? "Sign in" : "登录", projectContent(view.content).html, locale)
   }
   page("", "Field notebook", indexHtml + '<footer><a href="help/en/">Sign in</a> · <a href="help/zh/" lang="zh">登录</a></footer>')
