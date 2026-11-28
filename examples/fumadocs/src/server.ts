@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url"
 import { createElement as h } from "react"
+import { createStaticHandler, createStaticRouter, isRouteErrorResponse, StaticRouterProvider, useLoaderData, useRouteError, type LoaderFunctionArgs } from "react-router"
 import { renderToStaticMarkup } from "react-dom/server"
 import { flattenTree } from "fumadocs-core/page-tree"
 import { loader, type MetaData, type StaticSource } from "fumadocs-core/source"
@@ -21,10 +22,14 @@ export async function handbook(faqFile: string, specFile: string) {
     throw new Error(`Duplicate operationId in ${specFile}`)
   const source = loader({ help, api }, { baseUrl: "/handbook" })
   const links = flattenTree(source.getPageTree().children).map(item => h("li", { key: item.url }, h("a", { href: item.url }, item.name)))
-  return async (request: Request) => {
+  function loadPage({ request }: LoaderFunctionArgs) {
     const path = new URL(request.url).pathname
     const page = source.getPageByHref(path)?.page
-    if (!page && path !== "/handbook") return new Response(null, { status: 404 })
+    if (!page && path !== "/handbook") throw new Response("Page not found", { status: 404 })
+    return page ?? null
+  }
+  function HandbookPage() {
+    const page = useLoaderData<typeof loadPage>()
     const title = page?.data.title ?? "Handbook"
     let body
     if (page?.type === "api") {
@@ -36,9 +41,21 @@ export async function handbook(faqFile: string, specFile: string) {
       const { html } = faqFragment(page.data.file, page.data.markdown)
       body = h("article", { dangerouslySetInnerHTML: { __html: html } })
     }
-    const html = renderToStaticMarkup(h("html", { lang: "en" }, h("head", null, h("meta", { charSet: "utf-8" }), h("title", null, title)),
-      h("body", null, h("nav", { "aria-label": "Handbook" }, h("ul", null, links)), h("main", null, h("h1", null, title), body))))
-    return new Response(request.method === "HEAD" ? null : "<!doctype html>" + html, { headers: { "Content-Type": "text/html; charset=utf-8" } })
+    return h("html", { lang: "en" }, h("head", null, h("meta", { charSet: "utf-8" }), h("title", null, title)),
+      h("body", null, h("nav", { "aria-label": "Handbook" }, h("ul", null, links)), h("main", null, h("h1", null, title), body)))
+  }
+  function HandbookError() {
+    const error = useRouteError()
+    const message = isRouteErrorResponse(error) && error.status === 404 ? "Page not found" : "Unable to load handbook"
+    return h("html", { lang: "en" }, h("head", null, h("title", null, message)), h("body", null, h("main", null, h("h1", null, message))))
+  }
+  const handler = createStaticHandler([{ path: "/handbook/*", loader: loadPage, Component: HandbookPage, ErrorBoundary: HandbookError }])
+  return async (request: Request) => {
+    const context = await handler.query(request)
+    if (context instanceof Response) return context
+    const router = createStaticRouter(handler.dataRoutes, context)
+    const html = request.method === "HEAD" ? null : "<!doctype html>" + renderToStaticMarkup(h(StaticRouterProvider, { router, context, hydrate: false }))
+    return new Response(html, { status: context.statusCode, headers: { "Content-Type": "text/html; charset=utf-8" } })
   }
 }
 
