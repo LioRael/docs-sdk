@@ -1,0 +1,29 @@
+.changeset/document-read-pins.md
+  s_34df4e8eda88a6::t_79d8799e07e290 1-5
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_bdd62f5c34b064 115-116
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_2438dd54fea5b4 54-56,61-64,326,329-332,335-337,345,349-352
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_f117c11f7c7753 80-91,119-123
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_6a78b6626b6e3e 111-112
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_5183f13737b382 377,397
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "272293741b4e3c5453c487f5c565184d8becb969",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
