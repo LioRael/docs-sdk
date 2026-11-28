@@ -1,7 +1,7 @@
 import { isContentTree, type ContentBlock, type ContentTree } from "./content.js"
-import { editMdxAttribute, parseContentMarkdown, type MdxAttributeEdit } from "./markdown.js"
+import { editMdxAttribute, editMarkdownBlock, type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
 export { supportsAtomicDrafts, supportsPublication } from "./store-capabilities.js"
-export { editableMdxElements, type MdxAttributeEdit } from "./markdown.js"
+export { editableMdxElements, inspectMarkdownBlocks, type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
 import { DocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
 
@@ -26,7 +26,7 @@ export interface AtomicContentStore extends ContentStore {
 }
 export type ContentPatch =
   | MdxAttributeEdit
-  | { type: "markdown.block"; start: number; expected: string; replacement: string }
+  | MarkdownBlockEdit
   | { type: "source.replace"; start: number; end: number; expected: string; text: string }
   | { type: "block.replace"; blockId: string; block: ContentBlock }
   | { type: "blocks.splice"; index: number; remove: number; insert: ContentBlock[] }
@@ -39,19 +39,7 @@ function offset(value: number, max: number) { return Number.isSafeInteger(value)
 export function patchContent(value: AuthoredContent, patch: ContentPatch): AuthoredContent {
   if (patch.type === "markdown.block") {
     if (value.format !== "markdown") return invalid("A Markdown block edit requires authored source.")
-    const { source } = value
-    const { ranges } = parseContentMarkdown(source)
-    const index = ranges.findIndex(range => range.start === patch.start)
-    const range = ranges[index]
-    if (!range || source.slice(range.start, range.end) !== patch.expected)
-      return invalid("The selected Markdown block differs from the reviewed source.")
-    const next = source.slice(0, range.start) + patch.replacement + source.slice(range.end)
-    const after = parseContentMarkdown(next).ranges
-    const delta = patch.replacement.length - patch.expected.length
-    if (after.length !== ranges.length || ranges.some((original, i) =>
-      after[i]!.start !== original.start + (i > index ? delta : 0) || after[i]!.end !== original.end + (i >= index ? delta : 0)))
-      return invalid("The replacement must occupy one block and preserve adjacent block boundaries.")
-    return { format: "markdown", source: next }
+    return { format: "markdown", source: editMarkdownBlock(value.source, patch) }
   }
   if (patch.type === "mdx.attribute") {
     if (value.format !== "markdown") return invalid("An MDX property edit requires authored source.")

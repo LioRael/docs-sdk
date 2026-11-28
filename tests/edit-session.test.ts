@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { createMemoryContentStore, createEditSession, patchContent } from "@docs-sdk-dev/core/edit"
+import { createMemoryContentStore, createEditSession, inspectMarkdownBlocks, patchContent } from "@docs-sdk-dev/core/edit"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -131,4 +131,30 @@ test("reviewed Markdown block replacement preserves other source and rejects par
   editor.apply([edit])
   assert.throws(() => editor.apply([edit]), { code: "DOCS_EDIT_INVALID" })
   assert.deepEqual((await editor.commit()).value, { format: "markdown", source: source.replace(expected, edit.replacement) })
+})
+
+test("review a nested Markdown procedure, commit only the selected bytes and publish the pinned draft", async () => {
+  const db = store()
+  const source = "# Gate 🔑\r\n\r\n2. Inspect\r\n\r\n   > Before.\r\n   >\r\n   > ````sh\r\n   > gate status\r\n   > ````\r\n   >\r\n   > After.\r\n\r\n3. Keep  spacing.\r\n"
+  const listing = inspectMarkdownBlocks(source)
+  const selected = listing.find(block => block.type === "code")!
+  const expected = source.slice(selected.start, selected.end)
+  assert.deepEqual(selected.path, [1, 0, 1, 1])
+  assert.equal(expected, "````sh\r\n   > gate status\r\n   > ````")
+  const base = await db.commit("procedure", null, { format: "markdown", source })
+  const session = createEditSession(base, db)
+  const patch = { type: "markdown.block" as const, path: selected.path, start: selected.start, expected,
+    replacement: expected.replace("gate status", "gate open") }
+  for (const invalid of [{ ...patch, path: [1, 1] }, { ...patch, start: selected.start - 1 },
+    { ...patch, replacement: "First.\r\n   >\r\n   > Second." }, { ...patch, replacement: "````sh" },
+    { ...patch, replacement: "Command.\r\n\r\nOutside." }]) {
+    assert.throws(() => session.apply([invalid]), { code: "DOCS_EDIT_INVALID" })
+    assert.deepEqual(session.preview(), base.value)
+  }
+  session.apply([patch])
+  assert.throws(() => session.apply([patch]), { code: "DOCS_EDIT_INVALID" })
+  const saved = await session.commit()
+  const release = db.publish(null, { procedure: saved.revision })
+  assert.deepEqual(db.readPublished("procedure", release.revision)?.value,
+    { format: "markdown", source: source.replace("gate status", "gate open") })
 })
