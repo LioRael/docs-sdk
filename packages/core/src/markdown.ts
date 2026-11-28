@@ -10,6 +10,7 @@ import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
+import { pageBodyOffset } from "./pages.js"
 
 const parser = markdownParser().use(remarkStringify)
 const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
@@ -736,10 +737,17 @@ export function reviewMarkdownBlock(source: string, edit: MarkdownBlockEdit | { 
   return { before: expected, candidate: next }
 }
 
-/** Read semantic MDX as portable content. Aliases name built-in projections and never execute a component. */
-export function parseContentMdx(source: string, options: { file?: string; aliases?: ReadonlyMap<string, typeof semanticComponents[number]> } = {}) {
+/** Read semantic MDX as portable content. Set page for authored files with optional YAML frontmatter. */
+export function parseContentMdx(source: string, options: {
+  file?: string
+  page?: boolean
+  aliases?: ReadonlyMap<string, typeof semanticComponents[number]>
+} = {}) {
   const file = options.file ?? "content.mdx"
-  const tree = mdx.parse(source)
+  const offset = options.page ? pageBodyOffset(source, file) : 0
+  // Keep original lines and UTF-16 offsets for diagnostics, losses and source slices.
+  const body = offset ? source.slice(0, offset).replace(/[^\r\n]/g, " ") + source.slice(offset) : source
+  const tree = mdx.parse(body)
   const ranges = tree.children.map(nodeRange)
   const losses: ProjectionLoss[] = []
   const names = new WeakMap<object, string>()
