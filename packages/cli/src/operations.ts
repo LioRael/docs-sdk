@@ -3,7 +3,7 @@ import { appendFile, mkdir, open, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
 import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
+import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
@@ -95,15 +95,19 @@ const documentIdentity: JsonSchema = { type: "object", required: ["scope", "id"]
     id: { ...text, description: "Last path segment, such as disclosure." },
     dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } }
 
-export async function published(root: string, expectedBuildRevision?: string) {
+export async function published(root: string, expectedBuildRevision?: string, expectedInventoryRevision?: string) {
   const directory = await realpath(resolve(root, "dist/site")).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error
     throw new DocsError("DOCS_BUILD_MISSING", "Build the project before reading it.")
   })
-  const manifest = JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest
+  const readText = (file: string) => readFile(resolve(directory, file), "utf8")
+  const publication = expectedInventoryRevision === undefined
+    ? { manifest: JSON.parse(await readText("manifest.json")) as Manifest, readText }
+    : await openPinnedReader(expectedInventoryRevision, { sha256: digest, readBytes: file => readFile(resolve(directory, file)) })
+  const { manifest } = publication
   if (expectedBuildRevision !== undefined && manifest.buildRevision !== expectedBuildRevision)
     throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
-  return { directory, manifest }
+  return { directory, ...publication }
 }
 async function semantic(root: string, { expectedRevision, expectedBuildRevision }: SemanticPins) {
   const { directory, manifest } = await published(root, expectedBuildRevision)
@@ -494,17 +498,21 @@ export const operations = [
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
       identity: { ...documentIdentity, description: documentIdentity.description + ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.' },
       expectedBuildRevision: buildRevisionPin,
+      expectedInventoryRevision: { ...sha256, description: "Verify the manifest and selected Markdown against this retained artifact inventory SHA-256." },
       section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
       heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
-    output: { type: ["object", "null"], required: ["markdown", "buildRevision"], properties: { markdown: { type: "string" }, buildRevision: text } },
-    async run({ identity, section, heading, expectedBuildRevision }: {
-      identity: Identity; section?: string; heading?: string; expectedBuildRevision?: string
+    output: { type: ["object", "null"], required: ["markdown", "buildRevision"], properties: {
+      markdown: { type: "string" }, buildRevision: text, inventoryRevision: sha256 } },
+    async run({ identity, section, heading, expectedBuildRevision, expectedInventoryRevision }: {
+      identity: Identity; section?: string; heading?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
     }, { root }: Host) {
       if (heading !== undefined && section === undefined)
         throw new DocsError("DOCS_OPERATION_INPUT", "A heading is read within a section; pass section too.", { field: "input.heading" })
-      const { directory, manifest } = await published(root, expectedBuildRevision)
-      const result = await createReader(manifest, file => readFile(resolve(directory, file), "utf8")).read(identity, section, heading)
-      return result && { ...result, buildRevision: manifest.buildRevision }
+      const publication = await published(root, expectedBuildRevision, expectedInventoryRevision)
+      const reader = "reader" in publication ? publication.reader : createReader(publication.manifest, publication.readText)
+      const result = await reader.read(identity, section, heading)
+      return result && { ...result, buildRevision: publication.manifest.buildRevision, ...(expectedInventoryRevision !== undefined && {
+        inventoryRevision: expectedInventoryRevision }) }
     },
   }),
   defineOperation({

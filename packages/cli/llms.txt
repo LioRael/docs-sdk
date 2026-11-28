@@ -459,6 +459,7 @@ Input:
 - `identity.id` (string, required): Last path segment, such as disclosure.
 - `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
 - `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
+- `expectedInventoryRevision` (string): Verify the manifest and selected Markdown against this retained artifact inventory SHA-256.
 - `section` (string): Section ID, the part after # in section:<scope>/<id>#<section>, such as props.
 - `heading` (string): A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section.
 
