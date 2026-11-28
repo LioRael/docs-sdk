@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import { buildSemanticIndex, createCompiler, canonicalJson, contextKey, encodeSemanticShards, type EntityInput } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, detachFragment, isContentTree, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, detachFragment, isContentTree, parseContentMarkdown, parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"
+import { parseContentJson, upgradeContentJsonDocument } from "@docs-sdk-dev/core/content-json"
 import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/core/reader"
 import { helpExample } from "../examples/content/src/help.ts"
 
@@ -12,6 +14,35 @@ const fragment = (id: string, blocks: unknown[], context = {}): EntityInput => (
 })
 const view = { id: "guide", document: "fragment:a", context: { locale: "zh", version: "v1" } }
 const reader = (...entities: EntityInput[]) => createSemanticReader(buildSemanticIndex([], { entities, digest }).index)
+
+test("the authored MDX guide keeps source evidence and both projections through native JSON", async () => {
+  const file = "content/pages/guide/authoring.mdx"
+  const source = await readFile(new URL("../" + file, import.meta.url), "utf8")
+  // Exercise line endings and UTF-16 positions in frontmatter without changing the guide on disk.
+  const page = source.replace("Write guides", "📝 Write guides").replace(/\r?\n/g, "\r\n")
+  const parsed = parseContentMdx(page, { file, page: true })
+  assert.equal(parsed.source, page)
+  assert.equal(parsed.content.blocks[0]?.type, "heading")
+  const start = page.indexOf("<Callout>\r\n")
+  const end = page.indexOf("</Callout>", start) + "</Callout>".length
+  assert.ok(start > 0)
+  assert.ok(parsed.ranges.some(range => range.start === start && range.end === end))
+  const line = page.slice(0, start).split("\n").length
+  assert.ok(parsed.losses.some(loss => "source" in loss && loss.source === file && "line" in loss && loss.line === line))
+  const upgraded = upgradeContentJsonDocument(JSON.stringify(parsed.content), "authoring.json")
+  const restored = parseContentJson(upgraded.source, "authoring.json")
+  assert.equal(restored.sourceVersion, 2)
+  assert.equal(new Set(restored.content.blocks.map(block => block.blockId)).size, parsed.content.blocks.length)
+  const projected = projectContent(composeView(view, reader(fragment(view.document, restored.content.blocks))).content)
+  assert.deepEqual(projected, projectContent(parsed.content))
+  assert.deepEqual(projected.losses, parsed.losses)
+  assert.match(projected.markdown, /^# Authoring\b/)
+  assert.match(projected.markdown, /\[Getting started\]\(\.\/getting-started\.md\)/)
+  assert.match(projected.markdown, /Open the generated Markdown file in a text editor\./)
+  assert.match(projected.html, /Keep section IDs stable/)
+  assert.match(projected.html, /Open the published route in a browser\./)
+  assert.match(projected.html, /Added offline walking directions\./)
+})
 
 test("source ranges address original bytes decoded as UTF-16; GFM task lists and typed inline content survive projection", () => {
   const source = "📚\r\n===\r\n\r\nUse **a** and `b`.\r\n\r\n- [x] done\r\n\r\n<div>hidden</div>\r\n"
