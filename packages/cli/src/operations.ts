@@ -108,7 +108,7 @@ export async function buildSite(root: string, projections?: ProjectionCache, pro
 
 export const operations = [
   ...(["sync", "restore"] as const).map(action => defineOperation({
-    id: "sources." + action, version: 1, projectCode: "required",
+    id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",
     summary: action === "sync" ? "Resolve a registered Git source and save its selected commit and content lock." : "Restore a registered Git source cache from its tracked lock.",
     effect: "write", changes: action === "sync" ? ["sources", "host-state"] : ["host-state"], idempotent: action === "restore",
     input: { type: "object", required: ["name"], additionalProperties: false, properties: { name: text } },
@@ -116,7 +116,7 @@ export const operations = [
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
   defineOperation({
-    id: "block.inspect", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "block.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Locate authored blocks and nested paths in local Markdown or native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.",
     input: { type: "object", required: ["file"], additionalProperties: false, properties: { file: text,
       offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 100 }, expectedSourceRevision: text } },
@@ -128,7 +128,7 @@ export const operations = [
     run: (input: Parameters<typeof inspectBlocks>[1], { root }: Host) => inspectBlocks(root, input),
   }),
   defineOperation({
-    id: "block.read", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "block.read", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Read the exact authored Markdown block or native JSON value before editing. Repeat the selector with nextCursor to concatenate bounded UTF-8 chunks.",
     input: { type: "object", ...blockSelector, required: ["file"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, cursor: text, maxBytes: { type: "integer", minimum: 4, maximum: 65536 } } },
@@ -138,7 +138,7 @@ export const operations = [
     run: (input: Parameters<typeof readBlock>[1], { root }: Host) => readBlock(root, input),
   }),
   defineOperation({
-    id: "block.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "block.preview", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Preview exact source bytes for a block by revision-pinned position in local Markdown or native JSON. JSON also accepts block IDs.",
     input: { type: "object", ...blockSelector, required: ["file", "replacement"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, replacement: text } },
@@ -147,7 +147,7 @@ export const operations = [
     run: (input: Parameters<typeof previewBlock>[1], { root }: Host) => previewBlock(root, input),
   }),
   defineOperation({
-    id: "block.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    id: "block.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
     summary: "Apply a reviewed Markdown or native JSON block replacement under the project source lock.",
     input: { type: "object", ...blockSelector, required: ["file", "replacement", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { file: text, ...blockAddress, path: blockPath, replacement: text, expectedSnapshot: text, candidateRevision: text } },
@@ -155,7 +155,7 @@ export const operations = [
     run: (input: Parameters<typeof applyBlock>[1], { root }: Host) => applyBlock(root, input),
   }),
   defineOperation({
-    id: "content.replace", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    id: "content.replace", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
     summary: "Replace a locally owned native JSON document with reviewed UTF-8 text. Supply SHA-256 digests of the original and candidate bytes.",
     input: { type: "object", required: ["file", "candidate", "expectedSourceRevision", "candidateRevision"], additionalProperties: false,
       properties: { file: text, candidate: text, expectedSourceRevision: text, candidateRevision: text } },
@@ -163,7 +163,7 @@ export const operations = [
     run: (input: Parameters<typeof replaceContentJson>[1], { root }: Host) => replaceContentJson(root, input),
   }),
   defineOperation({
-    id: "fragment.preview", version: 1, projectCode: "required", effect: "read", changes: [], idempotent: true,
+    id: "fragment.preview", version: 1, reads: ["sources", "host-state"], projectCode: "required", effect: "read", changes: [], idempotent: true,
     summary: "Preview replacement Markdown for a single-source local fragment and compare compiled project pages.",
     input: { type: "object", required: ["id", "file", "markdown"], additionalProperties: false,
       properties: { id: text, context, file: text, markdown: { type: "string" } } },
@@ -172,7 +172,7 @@ export const operations = [
     run: (input: Parameters<typeof previewFragment>[1], { root }: Host) => previewFragment(root, input),
   }),
   defineOperation({
-    id: "fragment.apply", version: 1, projectCode: "required", effect: "write", changes: ["sources"], idempotent: true,
+    id: "fragment.apply", version: 1, reads: ["sources", "host-state"], projectCode: "required", effect: "write", changes: ["sources"], idempotent: true,
     summary: "Commit reviewed shared Markdown against its project snapshot and candidate digest.",
     input: { type: "object", required: ["id", "file", "markdown", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { id: text, context, file: text, markdown: { type: "string" }, expectedSnapshot: text, candidateRevision: text } },
@@ -180,7 +180,7 @@ export const operations = [
     run: (input: Parameters<typeof applyFragment>[1], { root }: Host) => applyFragment(root, input),
   }),
   defineOperation({
-    id: "navigation.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "navigation.preview", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Review the discovered page order for a local folder navigation edit.",
     input: { type: "object", required: ["file", "pages"], additionalProperties: false, properties: { file: text, pages: { type: "array", items: text } } },
     output: { type: "object", required: ["file", "before", "after", "snapshot", "sourceRevision", "candidateRevision"],
@@ -188,7 +188,7 @@ export const operations = [
     run: (input: Parameters<typeof previewNavigation>[1], { root }: Host) => previewNavigation(root, input),
   }),
   defineOperation({
-    id: "navigation.apply", version: 1, projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    id: "navigation.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
     summary: "Apply reviewed navigation bytes under the source lock, checking the project revision.",
     input: { type: "object", required: ["file", "pages", "expectedSnapshot", "candidateRevision"], additionalProperties: false,
       properties: { file: text, pages: { type: "array", items: text }, expectedSnapshot: text, candidateRevision: text } },
@@ -196,7 +196,7 @@ export const operations = [
     run: (input: Parameters<typeof applyNavigation>[1], { root }: Host) => applyNavigation(root, input),
   }),
   defineOperation({
-    id: "content.mdx.preview", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "content.mdx.preview", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.",
     input: { type: "object", required: ["file"], additionalProperties: false, properties: { file: text, expectedRevision: text,
       edit: { type: "object", required: ["type", "offset", "component", "name", "expected", "value"], additionalProperties: false,
@@ -213,13 +213,13 @@ export const operations = [
     run: (input: Parameters<typeof previewMdx>[1], { root }: Host) => previewMdx(root, input),
   }),
   defineOperation({
-    id: "docs.build", version: 1, projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
+    id: "docs.build", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
     effect: "write", changes: ["output", "host-state"], idempotent: false, input: none,
     output: { type: "object", required: ["buildRevision", "documents", "directory"] },
     run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
   }),
   defineOperation({
-    id: "docs.diff", version: 1, projectCode: "none", summary: "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
+    id: "docs.diff", version: 1, reads: ["output"], projectCode: "none", summary: "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["against"], additionalProperties: false, properties: { against: text,
       baselinePin: { type: "string", pattern: "^[0-9a-f]{64}$" }, currentPin: { type: "string", pattern: "^[0-9a-f]{64}$" } } },
@@ -227,7 +227,7 @@ export const operations = [
     run: (input: Parameters<typeof diffPublications>[1], { root }: Host) => diffPublications(root, input),
   }),
   defineOperation({
-    id: "docs.history", version: 1, projectCode: "none", summary: "List locally recorded static publications, the active revision and the recorded lock owner when a publication lock exists.",
+    id: "docs.history", version: 1, reads: ["output", "host-state"], projectCode: "none", summary: "List locally recorded static publications, the active revision and the recorded lock owner when a publication lock exists.",
     effect: "read", changes: [], idempotent: true, input: none, output: { type: "object", required: ["active", "revisions"], properties: {
       active: { type: ["string", "null"] }, revisions: { type: "array", items: text },
       writer: { type: ["object", "null"], required: ["host", "pid"], properties: { host: text, pid: { type: "integer", minimum: 1 } },
@@ -235,7 +235,7 @@ export const operations = [
     run: (_input: Record<string, never>, { root }: Host) => publicationHistory(root),
   }),
   defineOperation({
-    id: "docs.rollback", version: 1, projectCode: "none", summary: "Verify and activate a stored static publication with an expected-current revision.",
+    id: "docs.rollback", version: 1, reads: ["output", "host-state"], projectCode: "none", summary: "Verify and activate a stored static publication with an expected-current revision.",
     effect: "write", changes: ["output", "host-state"], idempotent: true,
     input: { type: "object", required: ["revision", "expectedCurrent"], additionalProperties: false, properties: {
       revision: { type: "string", pattern: "^[0-9a-f]{64}$" }, expectedCurrent: { type: "string", pattern: "^[0-9a-f]{64}$" },
@@ -243,14 +243,14 @@ export const operations = [
     run: (input: Parameters<typeof rollbackPublication>[1], { root }: Host) => rollbackPublication(root, input),
   }),
   defineOperation({
-    id: "docs.verify", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "docs.verify", version: 1, reads: ["output"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.",
     input: { type: "object", additionalProperties: false, properties: { expectedRevision: { type: "string", pattern: "^[0-9a-f]{64}$" }, against: text } },
     output: { type: "object", required: ["buildRevision", "inventoryRevision", "files"] },
     run: (input: Parameters<typeof verifySite>[1], { root }: Host) => verifySite(root, input),
   }),
   defineOperation({
-    id: "docs.validate", version: 1, projectCode: "required", summary: "Compile the project without writing output.",
+    id: "docs.validate", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Compile the project without writing output.",
     effect: "read", changes: [], idempotent: true, input: none,
     output: { type: "object", required: ["valid", "documents"] },
     async run(_input: Record<string, never>, { root }: Host) {
@@ -266,14 +266,14 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "template.inspect", version: 1, projectCode: "required", summary: "Describe a template binding: sections, effective order, editable schema and consumers.",
+    id: "template.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Describe a template binding: sections, effective order, editable schema and consumers.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["binding"], additionalProperties: false, properties: { binding: text } },
     output: { type: "object", required: ["schemaVersion", "binding", "snapshot", "template"] },
     run: ({ binding }: { binding: string }, { root }: Host) => inspect(root, binding),
   }),
   defineOperation({
-    id: "template.plan", version: 1, projectCode: "required",
+    id: "template.plan", version: 1, reads: ["sources", "host-state"], projectCode: "required",
     summary: "Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.",
     effect: "write", changes: ["host-state"], idempotent: false,
     input: { type: "object", required: ["schemaVersion", "binding", "expectedSnapshot", "operation"], additionalProperties: false,
@@ -284,14 +284,14 @@ export const operations = [
     run: (input: Parameters<typeof plan>[1], { root }: Host) => plan(root, input),
   }),
   defineOperation({
-    id: "template.preview", version: 1, projectCode: "none", summary: "Read a page of the saved document impact for a reviewed plan, including shared bindings.",
+    id: "template.preview", version: 1, reads: ["host-state"], projectCode: "none", summary: "Read a page of the saved document impact for a reviewed plan, including shared bindings.",
     effect: "read", changes: [], idempotent: true,
     input: planPageInput,
     output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"] },
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => preview(root, planId, offset, limit),
   }),
   defineOperation({
-    id: "template.inputs", version: 1, projectCode: "none", effect: "read", changes: [], idempotent: true,
+    id: "template.inputs", version: 1, reads: ["host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present.",
     input: planPageInput,
     output: { type: "object", required: ["planId", "snapshot", "total", "offset", "rows", "nextOffset"], properties: {
@@ -300,7 +300,7 @@ export const operations = [
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => planInputs(root, planId, offset, limit),
   }),
   defineOperation({
-    id: "template.apply", version: 1, projectCode: "required", summary: "Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.",
+    id: "template.apply", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.",
     effect: "write", changes: ["sources"], idempotent: true,
     input: { type: "object", required: ["planId"], additionalProperties: false,
       properties: { planId: { type: "string", pattern: "^[a-f0-9]{64}$" } } },
@@ -308,7 +308,7 @@ export const operations = [
     run: ({ planId }: { planId: string }, { root }: Host) => apply(root, planId),
   }),
   defineOperation({
-    id: "docs.read", version: 1, projectCode: "none", summary: "Read the Markdown of an exact document edition, or one section of it. Null when absent.",
+    id: "docs.read", version: 1, reads: ["output"], projectCode: "none", summary: "Read the Markdown of an exact document edition, or one section of it. Null when absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
       identity: { ...documentIdentity, description: documentIdentity.description + ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.' },
@@ -323,7 +323,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.read.chunk", version: 1, projectCode: "none",
+    id: "docs.read.chunk", version: 1, reads: ["output"], projectCode: "none",
     summary: "Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
@@ -366,7 +366,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "semantic.entities", version: 1, projectCode: "none", summary: "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
+    id: "semantic.entities", version: 1, reads: ["output"], projectCode: "none", summary: "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
     effect: "read", changes: [], idempotent: true, input: { type: "object", additionalProperties: false, properties: {
       subjectPrefix: text, type: text, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
     output: { type: "object", required: ["revision", "entities"], properties: { revision: text, entities: { type: "array" }, nextCursor: text } },
@@ -386,7 +386,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "semantic.entity", version: 1, projectCode: "none", summary: "Resolve an entity variant for a context and list its relations.",
+    id: "semantic.entity", version: 1, reads: ["output"], projectCode: "none", summary: "Resolve an entity variant for a context and list its relations.",
     effect: "read", changes: [], idempotent: true, input: entityInput,
     output: { type: "object", required: ["id", "status"], properties: { status: { enum: ["found", "not-found"] } } },
     async run({ id, context = {} }: { id: string; context?: Context }, { root }: Host) {
@@ -398,7 +398,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "semantic.relations", version: 1, projectCode: "none", summary: "Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.",
+    id: "semantic.relations", version: 1, reads: ["output"], projectCode: "none", summary: "Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.",
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
       direction: { enum: ["out", "in"] }, type: { enum: relationTypes },
       limit: { type: "integer", minimum: 1, maximum: 100, description: "Relations per page. Default 25." }, cursor: text } },
@@ -427,7 +427,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "semantic.trace", version: 1, projectCode: "none",
+    id: "semantic.trace", version: 1, reads: ["output"], projectCode: "none",
     summary: "Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).",
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
       includeEditions: { type: "boolean", description: "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition." },
@@ -439,7 +439,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.search", version: 1, projectCode: "none",
+    id: "docs.search", version: 1, reads: ["output"], projectCode: "none",
     summary: "Find the sections that answer a question, ranked by BM25, in the editions the context allows. Use it when you do not know an entity ID; results include section and document IDs for docs_read and semantic_trace.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["query"], additionalProperties: false, properties: {
@@ -453,7 +453,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.eval", version: 1, projectCode: "none",
+    id: "docs.eval", version: 1, reads: ["sources", "output"], projectCode: "none",
     summary: "Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
@@ -471,7 +471,7 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.migrate", version: 1, projectCode: "none",
+    id: "docs.migrate", version: 1, reads: ["sources"], projectCode: "none",
     summary: "Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
@@ -483,7 +483,7 @@ export const operations = [
     run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
   }),
   defineOperation({
-    id: "docs.migrate.apply", version: 1, projectCode: "none",
+    id: "docs.migrate.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none",
     summary: "Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.",
     effect: "write", changes: ["sources"], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
@@ -496,7 +496,7 @@ export const operations = [
     run: (input: Parameters<typeof applyFumadocs>[1], { root }: Host) => applyFumadocs(root, input),
   }),
   defineOperation({
-    id: "docs.impact", version: 1, projectCode: "required",
+    id: "docs.impact", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
     summary: "Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
@@ -506,14 +506,14 @@ export const operations = [
     run: ({ mode, against }: { mode?: "semantic" | "files"; against?: string }, { root }: Host) => impact(root, { mode, against }),
   }),
   defineOperation({
-    id: "contracts.check", version: 1, projectCode: "required", summary: "Check documentation contracts, optionally only for what changed since the last build.",
+    id: "contracts.check", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Check documentation contracts, optionally only for what changed since the last build.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: { changed: { type: "boolean" } } },
     output: { type: "object", required: ["status", "checked", "summary", "findings"] },
     run: ({ changed }: { changed?: boolean }, { root }: Host) => check(root, { changed }),
   }),
   defineOperation({
-    id: "docs.translations", version: 1, projectCode: "required",
+    id: "docs.translations", version: 1, reads: ["sources", "host-state"], projectCode: "required",
     summary: "Report every translation the project should have: each original in the default locale against each other offered locale, as missing, untracked, stale or current, with the revision to record as translatedFrom.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {

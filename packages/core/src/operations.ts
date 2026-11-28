@@ -33,6 +33,9 @@ export interface Operation<Input = any, Output = any, Host = unknown> {
   summary: string
   effect: OperationEffect
   changes: readonly OperationState[]
+  /** SDK state the operation may consult across supported inputs. Omission means undeclared.
+   * Upstream includes a repository outside the project. User code and runtime dependencies are outside this inventory. */
+  reads?: readonly (OperationState | "upstream")[]
   /** Whether the operation can evaluate user-owned project modules. Unspecified operations require trust. */
   projectCode?: "none" | "required"
   /** Repeating the same request cannot change state twice. */

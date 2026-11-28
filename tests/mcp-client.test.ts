@@ -23,7 +23,9 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.equal(client.getServerVersion()?.name, "docs-sdk")
     await client.ping()
     const { tools } = await client.listTools()
-    assert.ok(tools.find(tool => tool.name === "docs_search")?.outputSchema)
+    const publicationTools = tools.filter(tool => JSON.stringify(tool._meta?.["docs-sdk.dev/reads"]) === '["output"]')
+    assert.ok(publicationTools.find(tool => tool.name === "docs_search")?.outputSchema)
+    assert.ok(!publicationTools.some(tool => tool.name === "docs_eval" || tool.name === "block_inspect"))
     assert.ok(!tools.some(tool => tool.name === "fragment_apply" || tool.name === "fragment_preview"))
     const file = "content/pages/guide/orchard.md"
     const inspected = await client.callTool({ name: "block_inspect", arguments: { file } })

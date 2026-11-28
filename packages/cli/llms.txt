@@ -38,6 +38,8 @@ Resolve a registered Git source and save its selected commit and content lock.
 
 Effect `write`; changes `sources`, `host-state`; not safe to repeat; version 1. Project code: required.
 
+Reads: sources, host-state, upstream.
+
 Input:
 
 - `name` (string, required)
@@ -48,6 +50,8 @@ Restore a registered Git source cache from its tracked lock.
 
 Effect `write`; changes `host-state`; safe to repeat; version 1. Project code: required.
 
+Reads: sources, host-state, upstream.
+
 Input:
 
 - `name` (string, required)
@@ -57,6 +61,8 @@ Input:
 Locate authored blocks and nested paths in local Markdown or native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -70,6 +76,8 @@ Input:
 Read the exact authored Markdown block or native JSON value before editing. Repeat the selector with nextCursor to concatenate bounded UTF-8 chunks.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -87,6 +95,8 @@ Preview exact source bytes for a block by revision-pinned position in local Mark
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: sources, host-state.
+
 Input:
 
 - `file` (string, required)
@@ -101,6 +111,8 @@ Input:
 Apply a reviewed Markdown or native JSON block replacement under the project source lock.
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -119,6 +131,8 @@ Replace a locally owned native JSON document with reviewed UTF-8 text. Supply SH
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
 
+Reads: sources, host-state.
+
 Input:
 
 - `file` (string, required)
@@ -132,6 +146,8 @@ Preview replacement Markdown for a single-source local fragment and compare comp
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
+Reads: sources, host-state.
+
 Input:
 
 - `id` (string, required)
@@ -144,6 +160,8 @@ Input:
 Commit reviewed shared Markdown against its project snapshot and candidate digest.
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: required.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -160,6 +178,8 @@ Review the discovered page order for a local folder navigation edit.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: sources, host-state.
+
 Input:
 
 - `file` (string, required)
@@ -170,6 +190,8 @@ Input:
 Apply reviewed navigation bytes under the source lock, checking the project revision.
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -183,6 +205,8 @@ Input:
 Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -202,6 +226,8 @@ Compile the project and publish HTML, Markdown, manifest and indexes atomically.
 
 Effect `write`; changes `output`, `host-state`; not safe to repeat; version 1. Project code: required.
 
+Reads: sources, output, host-state.
+
 Input: none.
 
 ### docs.diff (MCP `docs_diff`)
@@ -209,6 +235,8 @@ Input: none.
 Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: output.
 
 Input:
 
@@ -222,6 +250,8 @@ List locally recorded static publications, the active revision and the recorded 
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: output, host-state.
+
 Input: none.
 
 ### docs.rollback (MCP `docs_rollback`)
@@ -229,6 +259,8 @@ Input: none.
 Verify and activate a stored static publication with an expected-current revision.
 
 Effect `write`; changes `output`, `host-state`; safe to repeat; version 1. Project code: none.
+
+Reads: output, host-state.
 
 Input:
 
@@ -241,6 +273,8 @@ Verify every published artifact byte, optionally pin the inventory digest or com
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: output.
+
 Input:
 
 - `expectedRevision` (string)
@@ -252,6 +286,8 @@ Compile the project without writing output.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
+Reads: sources, host-state.
+
 Input: none.
 
 ### template.inspect (MCP `template_inspect`)
@@ -259,6 +295,8 @@ Input: none.
 Describe a template binding: sections, effective order, editable schema and consumers.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -269,6 +307,8 @@ Input:
 Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.
 
 Effect `write`; changes `host-state`; not safe to repeat; version 1. Project code: required.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -286,6 +326,8 @@ Read a page of the saved document impact for a reviewed plan, including shared b
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: host-state.
+
 Input:
 
 - `planId` (string, required)
@@ -297,6 +339,8 @@ Input:
 Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: host-state.
 
 Input:
 
@@ -310,6 +354,8 @@ Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebui
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: required.
 
+Reads: sources, host-state.
+
 Input:
 
 - `planId` (string, required)
@@ -319,6 +365,8 @@ Input:
 Read the Markdown of an exact document edition, or one section of it. Null when absent.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: output.
 
 Input:
 
@@ -334,6 +382,8 @@ Input:
 Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: output.
 
 Input:
 
@@ -351,6 +401,8 @@ Discover published entity IDs, types and contexts by subject prefix or type. Rea
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: output.
+
 Input:
 
 - `subjectPrefix` (string)
@@ -364,6 +416,8 @@ Resolve an entity variant for a context and list its relations.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: output.
+
 Input:
 
 - `id` (string, required): Entity ID, such as component:components/button.
@@ -374,6 +428,8 @@ Input:
 Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: output.
 
 Input:
 
@@ -390,6 +446,8 @@ Follow derivedFrom and contains from an entity to the facts it is built from. Ea
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: output.
+
 Input:
 
 - `id` (string, required): Entity ID, such as component:components/button.
@@ -403,6 +461,8 @@ Find the sections that answer a question, ranked by BM25, in the editions the co
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: output.
+
 Input:
 
 - `query` (string, required): Words to look for, in any language the documentation uses.
@@ -415,6 +475,8 @@ Run the retrieval evaluation: does search find the expected section, in the aske
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
+Reads: sources, output.
+
 Input:
 
 - `dataset` (string): Project-relative dataset path. Default content/evals/retrieval.json.
@@ -424,6 +486,8 @@ Input:
 Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: sources.
 
 Input:
 
@@ -437,6 +501,8 @@ Input:
 Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.
 
 Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
 
 Input:
 
@@ -452,6 +518,8 @@ Explain which documents, sections and entities changed since the last local buil
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
+Reads: sources, output, host-state.
+
 Input:
 
 - `mode` ("semantic" | "files"): semantic (default) compiles the project and compares facts; files uses file attribution only.
@@ -463,6 +531,8 @@ Check documentation contracts, optionally only for what changed since the last b
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 
+Reads: sources, output, host-state.
+
 Input:
 
 - `changed` (boolean)
@@ -472,6 +542,8 @@ Input:
 Report every translation the project should have: each original in the default locale against each other offered locale, as missing, untracked, stale or current, with the revision to record as translatedFrom.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
+
+Reads: sources, host-state.
 
 Input:
 
