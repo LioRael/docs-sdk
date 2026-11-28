@@ -39,7 +39,7 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 
 - `"all"`, the default, lists every section.
 - `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
-- `"window"` also collapses folders outside the current path. Inside a large folder it shows the current group of 20 pages, links into the previous and next groups, and the first and last pages. These static links work with JavaScript disabled.
+- `"window"` also collapses folders outside the current path. For large lists of pages, sibling folders or top-level sections, it shows the group of 20 around the active item, links into the previous and next groups, and the first and last items. The primary navigation uses the same section window. These static links work with JavaScript disabled.
 
 `navigation.titles` names sections and folders by scope, such as `{ reference: "API", "reference/api": "Endpoints" }`, in the navigation and `llms.txt`. A title can also give one text per language, such as `{ reference: { en: "API", fr: "Référence" } }`. Without one, a scope is named from its last path segment.
 

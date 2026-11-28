@@ -43,7 +43,13 @@ const EditionPart = (props: { part: EditionPart }) => props.part.element === "a"
   ? <a {...props.part.attrs}>{props.part.text}</a> : <span {...props.part.attrs}>{props.part.text}</span>
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
-const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
+function firstRoute(node: NavigationNode): string | undefined {
+  if (node.items.length) return node.items[0]!.route
+  for (const child of node.children) {
+    const route = firstRoute(child)
+    if (route) return route
+  }
+}
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
@@ -82,42 +88,44 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find(group => group.scope === document.identity.scope)?.label
   const link = (item: NavigationItem) => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>
-  const links = (items: readonly NavigationItem[]) => {
+  function siblings<T>(items: readonly T[], active: (item: T) => boolean, render: (item: T) => JSX.Element) {
     const size = 20
-    if (site.sidebar !== "window" || items.length <= size) return items.map(link)
-    const current = Math.max(0, items.findIndex(item => item.current))
+    if (site.sidebar !== "window" || items.length <= size) return items.map(render)
+    const current = Math.max(0, items.findIndex(active))
     const start = current - current % size
     const end = Math.min(start + size, items.length)
     const result: JSX.Element[] = []
     if (start > 0) {
-      if (start > 1) result.push(link(items[0]!), <span aria-hidden="true">…</span>)
-      result.push(link(items[start - 1]!))
+      if (start > 1) result.push(render(items[0]!), <span aria-hidden="true">…</span>)
+      result.push(render(items[start - 1]!))
     }
-    result.push(...items.slice(start, end).map(link))
+    result.push(...items.slice(start, end).map(render))
     if (end < items.length) {
-      result.push(link(items[end]!))
+      result.push(render(items[end]!))
       if (end < items.length - 1) {
         if (end < items.length - 2) result.push(<span aria-hidden="true">…</span>)
-        result.push(link(items[items.length - 1]!))
+        result.push(render(items[items.length - 1]!))
       }
     }
     return result
   }
+  const links = (items: readonly NavigationItem[]) => siblings(items, item => !!item.current, link)
+  const activeNode = (node: NavigationNode) => node.active
   // As in Lenso Docs, a nested scope is a folder, open only on the current page's path, so deep trees stay short and
   // still open without JavaScript.
   const folder = (node: NavigationNode): JSX.Element => compact && !node.active
     // On a large site a folder off the current path is one link, like another section, rather than all its pages.
     ? <div class="nav-folder" data-collapsed><a href={firstRoute(node)}>{node.label}</a></div>
     : <details class="nav-folder" open={node.active || undefined}>
-      <summary>{node.label}</summary>{links(node.items)}{node.children.map(folder)}
+      <summary>{node.label}</summary>{links(node.items)}{siblings(node.children, activeNode, folder)}
     </details>
   const groups = () => <div class="nav-groups">
-    {navigation.sections.map(section => compact && !section.active
+    {siblings(navigation.sections, activeNode, section => compact && !section.active
       // A large site lists only the current section's pages; another section is one link to its first page.
       ? <div class="nav-group" data-collapsed><p><a href={firstRoute(section)}>{section.label}</a></p></div>
       : <div class="nav-group">
         <p>{section.label}</p>
-        {links(section.items)}{section.children.map(folder)}
+        {links(section.items)}{siblings(section.children, activeNode, folder)}
       </div>)}
   </div>
   const fallback = (props: ThemeRegionProps) => props.children
@@ -158,7 +166,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       <Header {...region}><header class="bar" data-slot="docs-header">
         <a class="brand" href="/">{site.title}</a>
         <nav aria-label={labels.primaryNavigation}>
-          {navigation.sections.map(section => <a aria-current={section.active ? "true" : undefined}
+          {siblings(navigation.sections, activeNode, section => <a aria-current={section.active ? "true" : undefined}
             href={firstRoute(section)}>{section.label}</a>)}
         </nav>
         <div class="search" data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
