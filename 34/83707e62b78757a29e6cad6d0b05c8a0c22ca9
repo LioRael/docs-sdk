@@ -1,0 +1,31 @@
+.changeset/explain-stale-plans.md
+  s_34df4e8eda88a6::t_a3b94f521c9e7c 1-5
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_5ec0b10d821bb6 75
+packages/cli/src/templates.ts
+  s_34df4e8eda88a6::t_1ec38767b08971 5,165-184,190,192-193,196
+scripts/test-pack.ts
+  s_34df4e8eda88a6::t_50a00b80e22317 108-110
+tests/apply-safety.test.ts
+  s_34df4e8eda88a6::t_6aee65bc89f90b 57-59
+tests/workflow.test.ts
+  s_34df4e8eda88a6::t_9e21f92ace76a0 37,176,187-209
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_31113ece0201a9 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3483707e62b78757a29e6cad6d0b05c8a0c22ca9",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
