@@ -132,7 +132,7 @@ async function trackModuleInputs(namespace: string, root: string, files: Readonl
   // Match tsx's hook order when a TypeScript preload forces its asynchronous loader.
   if (Number(process.versions.node.split(".")[0]) >= 26 && nodeModule.registerHooks && !hasTypeScriptPreload()) {
     if (!syncInputHookInstalled) {
-      nodeModule.registerHooks({ load: (url, context, next) => readModuleInput(url, context) ?? next(url, context) })
+      nodeModule.registerHooks({ load: (url, context, next) => readModuleInput(url, context, true) ?? next(url, context) })
       syncInputHookInstalled = true
     }
     setModuleInputs(namespace, inputs)

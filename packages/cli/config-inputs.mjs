@@ -27,12 +27,13 @@ export function load(url, context, next) {
   return readModuleInput(url, context) ?? next(url, context)
 }
 
-export function readModuleInput(url, { format, importAttributes }) {
+export function readModuleInput(url, { format, importAttributes }, synchronous = false) {
   if (!url.startsWith("file:")) return
+  const address = new URL(url)
+  const commonjs = format === "commonjs" && address.pathname.endsWith(".cjs")
   const attributes = Object.keys(importAttributes ?? {})
   if (format === "json" ? importAttributes?.type !== "json" || attributes.length !== 1
-    : (format !== "module" && format !== "module-typescript") || attributes.length) return
-  const address = new URL(url)
+    : (!commonjs && format !== "module" && format !== "module-typescript") || attributes.length) return
   const project = projects.get(address.searchParams.get("tsx-namespace"))
   if (!project) return
   const path = relative(project.root, fileURLToPath(address)).split(sep).join("/")
@@ -51,5 +52,7 @@ export function readModuleInput(url, { format, importAttributes }) {
     throw Object.assign(new Error("A project module changed after the snapshot was captured."),
       { code: "DOCS_PLAN_STALE", docsModuleSource: path })
   }
+  // Giving source to the asynchronous hook would limit the native CommonJS require APIs.
+  if (commonjs && !synchronous) return
   return { format, source, shortCircuit: true }
 }
