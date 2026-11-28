@@ -193,3 +193,49 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
   assert.deepEqual(await call(["write"]), { status: "already_current", sourceApplied: false })
   assert.equal(await readFile(path, "utf8"), original.replace("type='info'", "type='warn'"))
 })
+
+test("CLI and read-only MCP page through MDX elements pinned to the inspected source", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { join } = await import("node:path")
+  const { tmpdir } = await import("node:os")
+  const { fileURLToPath } = await import("node:url")
+  const { createMcpServer } = await import("../packages/cli/src/mcp.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-mdx-inspect-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/project.ts"), 'throw new Error("Project code must stay unloaded")')
+  const file = "content/pages/guide/intro.mdx"
+  const first = "<Callout type='info'>\r\n\r\nFirst\r\n\r\n</Callout>"
+  const second = "<Callout title=\"Second\">\r\n\r\nSecond\r\n\r\n</Callout>"
+  const original = "---\r\ndescription: 'Read {this} 📚'\r\n---\r\n\r\n# Intro\r\n\r\n" + first + "\r\n\r\n" + second
+  await writeFile(join(root, file), original)
+  const cli = fileURLToPath(new URL("../packages/cli/dist/cli.js", import.meta.url))
+  const listing = JSON.parse(execFileSync(process.execPath, [cli, "mdx-inspect", JSON.stringify({ file, limit: 1 }), "--root", root], { encoding: "utf8" }))
+  assert.equal(listing.total, 2)
+  assert.equal(listing.nextOffset, 1)
+  assert.equal(listing.ownership, "local")
+  assert.equal(listing.revision, digest(original))
+  assert.equal(listing.elements[0].offset, original.indexOf(first))
+  assert.equal(listing.elements.length, 1)
+  assert.ok(!("preview" in listing))
+
+  const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+  await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+  const call = async (expectedRevision?: string) => {
+    const result = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
+      params: { name: "content_mdx_inspect", arguments: { file, offset: listing.nextOffset, limit: 1,
+        ...(expectedRevision !== undefined && { expectedRevision }) } } }) as
+      { result: { isError: boolean; content: { text: string }[] } }
+    return JSON.parse(result.result.content[0]!.text)
+  }
+  assert.equal((await call()).diagnostics[0].code, "DOCS_PLAN_STALE")
+  const last = await call(listing.revision)
+  assert.equal(last.nextOffset, undefined)
+  assert.equal(last.elements.length, 1)
+  assert.equal(last.elements[0].offset, original.indexOf(second))
+  const [title] = last.elements[0].attributes
+  assert.equal(original.slice(title.start, title.end), 'title="Second"')
+  await writeFile(join(root, file), original + "\r\n\r\nConcurrent change.")
+  assert.equal((await call(listing.revision)).diagnostics[0].code, "DOCS_PLAN_STALE")
+})

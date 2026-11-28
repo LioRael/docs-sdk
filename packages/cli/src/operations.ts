@@ -8,7 +8,7 @@ import { createReader, documentKey, createSearch, createSemanticLoader, evaluate
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, inspectBlocks, previewBlock, readBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
-import { applyMdx, previewMdx } from "./mdx-preview.js"
+import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
 import { diffPublications } from "./publication-diff.js"
@@ -32,6 +32,10 @@ const blockSelector = { oneOf: [{ required: ["blockId"] }, { required: ["blockIn
 const reviewedSource = { file: text, snapshot: text, sourceRevision: text, candidateRevision: text }
 const paths: JsonSchema = { type: "array", items: text }
 const offset: JsonSchema = { type: "integer", minimum: 0 }
+const mdxElements: JsonSchema = { type: "array", items: { type: "object", required: ["component", "offset", "attributes"], properties: {
+  component: { type: "string" }, offset, attributes: { type: "array", items: { type: "object",
+    required: ["name", "value", "start", "end"], properties: {
+      name: text, value: { type: "string" }, start: offset, end: offset } } } } } }
 const sourceWriteResult: JsonSchema = { type: "object", required: ["status", "sourceApplied"],
   properties: { status: { enum: ["applied", "already_current"] }, sourceApplied: { type: "boolean" } },
   oneOf: [
@@ -262,6 +266,16 @@ export const operations = [
     run: (input: Parameters<typeof applyNavigation>[1], { root }: Host) => applyNavigation(root, input),
   }),
   defineOperation({
+    id: "content.mdx.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "List a page of editable MDX elements and their source positions without rendering the page. Continue with nextOffset and expectedRevision.",
+    input: { type: "object", required: ["file"], additionalProperties: false, properties: {
+      file: text, offset, limit: { type: "integer", minimum: 1, maximum: 100 }, expectedRevision: sha256 } },
+    output: { type: "object", required: ["file", "revision", "ownership", "total", "elements"], properties: {
+      file: text, revision: sha256, ownership: { enum: ["local", "upstream"] }, total: offset,
+      elements: mdxElements, nextOffset: { type: "integer", minimum: 1 } } },
+    run: (input: Parameters<typeof inspectMdx>[1], { root }: Host) => inspectMdx(root, input),
+  }),
+  defineOperation({
     id: "content.mdx.preview", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.",
     input: { type: "object", required: ["file"], additionalProperties: false,
@@ -269,9 +283,7 @@ export const operations = [
     output: { type: "object", required: ["file", "revision", "candidateRevision", "ownership", "elements", "preview"],
       properties: {
         file: text, revision: text, candidateRevision: text, ownership: { enum: ["local", "upstream"] }, candidate: { type: "string" },
-        elements: { type: "array", items: { type: "object", required: ["component", "offset", "attributes"], properties: {
-          component: { type: "string" }, offset, attributes: { type: "array", items: { type: "object",
-            required: ["name", "value", "start", "end"], properties: { name: text, value: { type: "string" }, start: offset, end: offset } } } } } },
+        elements: mdxElements,
         preview: { type: "object", required: ["title", "html", "markdown"], properties: {
           title: { type: "string" }, html: { type: "string" }, markdown: { type: "string" } } } } },
     run: (input: Parameters<typeof previewMdx>[1], { root }: Host) => previewMdx(root, input),
