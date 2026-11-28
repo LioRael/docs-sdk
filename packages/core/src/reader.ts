@@ -104,6 +104,9 @@ export type RelationQuery = { type?: RelationType; direction?: "out" | "in"; con
 
 const applies = (required?: Context, context?: Context) => !context || !required
   || Object.entries(required).every(([key, value]) => context[key] === value)
+const relationOrder = (left: Relation, right: Relation) => (left.order ?? Infinity) - (right.order ?? Infinity)
+const traceOrder = (left: Relation, right: Relation) => relationOrder(left, right)
+  || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
 
 /** Mutable lookup tables shared by the in-memory reader and the shard loader. */
 function createStore() {
@@ -126,42 +129,52 @@ function createStore() {
   }
   const resolve = (id: string, context: Context = {}): Resolution<EntityVariant> =>
     resolveContext(entities.get(id)?.variants ?? [], context)
-  function relationsOf(id: string, options: RelationQuery = {}) {
+  function matchingRelations(id: string, options: RelationQuery) {
     const list = options.direction === "in" ? incoming.get(id) ?? [] : outgoing.get(id) ?? []
     return list.filter(relation => (!options.type || relation.type === options.type) && applies(options.direction === "in" ? relation.targetContext ?? relation.context : relation.context, options.context))
-      .sort((left, right) => (left.order ?? Infinity) - (right.order ?? Infinity))
   }
-  /** Breadth-first dependency walk, optionally crossing edition edges with an explicit target context. */
-  function trace(id: string, context: Context = {}, { maxSteps, includeEditions }: TraceOptions = {}): Resolution<TraceStep[]> {
+  function relationsOf(id: string, options: RelationQuery = {}) {
+    return matchingRelations(id, options).sort(relationOrder)
+  }
+  /** Yield missing entities one frontier at a time so the shard reader can load them before resolving the layer. */
+  function* trace(id: string, context: Context = {}, { maxSteps, includeEditions }: TraceOptions = {}): Generator<string[], Resolution<TraceStep[]>> {
     if (maxSteps !== undefined && (!Number.isSafeInteger(maxSteps) || maxSteps < 1))
       throw new DocsError("DOCS_TRACE_LIMIT", "maxSteps must be a positive safe integer.", { field: "maxSteps" })
-    const start = resolve(id, context)
-    if (start.status !== "exact") return start
-    const steps: (TraceStep & { context: Context; expand: boolean })[] = [{ entity: id, type: entities.get(id)!.type, variant: start.value.variantId,
-      data: start.value.data, provenance: start.value.provenance, context, expand: true }]
+    const steps: TraceStep[] = []
     const visitKey = (entity: string, edition: Context) => includeEditions ? canonicalJson([entity, edition]) : entity
     const seen = new Set([visitKey(id, context)])
-    for (let cursor = 0; cursor < steps.length; cursor++) {
-      const step = steps[cursor]!
-      if (!step.expand) continue
-      for (const relation of relationsOf(step.entity, { context: step.context })) {
-        const pinned = includeEditions && relation.targetContext !== undefined && ["localizedFrom", "variantOf", "supersedes"].includes(relation.type)
-        if (!pinned && relation.type !== "derivedFrom" && relation.type !== "contains") continue
-        const nextContext = pinned ? relation.targetContext! : step.context
-        const key = visitKey(relation.target, nextContext)
-        if (seen.has(key)) continue
-        if (steps.length === maxSteps)
-          throw new DocsError("DOCS_TRACE_LIMIT", `Trace exceeds the requested limit of ${maxSteps} entities.`, { field: "maxSteps" })
-        seen.add(key)
-        const target = resolve(relation.target, nextContext)
-        steps.push({ entity: relation.target, type: entities.get(relation.target)?.type ?? "unknown",
-          variant: target.status === "exact" ? target.value.variantId : relation.target,
-          via: { relation: relation.id, type: relation.type, from: step.entity, ...(includeEditions && { fromVariant: step.variant }) },
-          ...(target.status === "exact" ? { data: target.value.data } : {}),
-          context: nextContext, provenance: target.status === "exact" ? target.value.provenance : [], expand: target.status === "exact" })
+    type PendingStep = Pick<TraceStep, "entity" | "via"> & { context: Context }
+    let frontier: PendingStep[] = [{ entity: id, context }]
+    while (frontier.length) {
+      const missing = frontier.filter(step => !entities.has(step.entity)).map(step => step.entity)
+      if (missing.length) yield missing
+      const next: PendingStep[] = []
+      for (const step of frontier) {
+        const found = entities.get(step.entity)
+        const resolution = resolveContext(found?.variants ?? [], step.context)
+        if (resolution.status !== "exact") {
+          if (!step.via) return resolution
+          steps.push({ entity: step.entity, type: found?.type ?? "unknown", variant: step.entity, via: step.via, provenance: [] })
+          continue
+        }
+        const { variantId, data, provenance } = resolution.value
+        steps.push({ entity: step.entity, type: found!.type, variant: variantId, ...(step.via && { via: step.via }), data, provenance })
+        for (const relation of matchingRelations(step.entity, { context: step.context }).sort(traceOrder)) {
+          const pinned = includeEditions && relation.targetContext !== undefined && ["localizedFrom", "variantOf", "supersedes"].includes(relation.type)
+          if (!pinned && relation.type !== "derivedFrom" && relation.type !== "contains") continue
+          const nextContext = pinned ? relation.targetContext! : step.context
+          const key = visitKey(relation.target, nextContext)
+          if (seen.has(key)) continue
+          if (seen.size === maxSteps)
+            throw new DocsError("DOCS_TRACE_LIMIT", `Trace exceeds the requested limit of ${maxSteps} entities.`, { field: "maxSteps" })
+          seen.add(key)
+          next.push({ entity: relation.target, context: nextContext,
+            via: { relation: relation.id, type: relation.type, from: step.entity, ...(includeEditions && { fromVariant: variantId }) } })
+        }
       }
+      frontier = next
     }
-    return { status: "exact", value: steps.map(({ expand: _expand, context: _context, ...step }) => step) }
+    return { status: "exact", value: steps }
   }
   return { entities, all: () => [...relations.values()], add, resolve, relations: relationsOf, trace }
 }
@@ -179,7 +192,12 @@ export function createSemanticReader(index: SemanticIndex) {
      * Follow derivedFrom and contains edges from an entity to the facts it is built from, breadth first, and report each
      * step's provenance. Entities with no variant for the context are reported once and not expanded.
      */
-    trace: store.trace,
+    trace(id: string, context: Context = {}, options: TraceOptions = {}) {
+      const walk = store.trace(id, context, options)
+      let current = walk.next()
+      while (!current.done) current = walk.next()
+      return current.value
+    },
   }
 }
 
@@ -257,15 +275,13 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     async resolve(id: string, context: Context = {}) { await load(id); return store.resolve(id, context) },
     async relations(id: string, options: RelationQuery = {}) { await load(id); return store.relations(id, options) },
     async trace(id: string, context: Context = {}, options: TraceOptions = {}) {
-      await load(id)
-      for (;;) {
-        const result = store.trace(id, context, options)
-        if (result.status !== "exact") return result
-        const missing = result.value.filter(step => !store.entities.has(step.entity) && !loads.has(shardKey(step.entity))
-          && Object.hasOwn(pointer.shards, shardKey(step.entity)))
-        if (!missing.length) return result
-        await Promise.all(missing.map(step => load(step.entity)))
+      const walk = store.trace(id, context, options)
+      let current = walk.next()
+      while (!current.done) {
+        await Promise.all(current.value.map(load))
+        current = walk.next()
       }
+      return current.value
     },
     /** Read every shard, for full scans such as listing all entities of a type. */
     async loadAll(): Promise<SemanticIndex> {

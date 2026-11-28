@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
+import { setImmediate } from "node:timers/promises"
 import { buildSemanticIndex, canonicalJson, createCompiler, encodeSemanticShards, shardKey, createManifest, defineCollection, defineTemplate, markdown,
   type Document, type EntityInput } from "@docs-sdk-dev/core"
 import { buildSourceIndex, createReader, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/core/reader"
@@ -304,6 +305,43 @@ test("independent relation claims require a source edition and keep edge evidenc
   assert.equal(build([{ ...claim, sourceContext: { locale: "de" } }]).diagnostics.at(-1)?.code, "DOCS_RELATION_CONTEXT")
   assert.equal(build([{ ...claim, target: "article:absent" }]).diagnostics.at(-1)?.code, "DOCS_RELATION_UNKNOWN")
   assert.ok(buildSemanticIndex([], { digest, entities, relations: [claim, { ...claim, order: 1 }] }).diagnostics.some(issue => issue.code === "DOCS_RELATION_CONFLICT"))
+})
+
+test("concurrent traces wait for shared dependency shards and retain breadth-first evidence", { timeout: 10_000 }, async () => {
+  const start = "fragment:root", left = "fragment:left", right = "fragment:right", leaf = "fragment:leaf", other = "fragment:other"
+  const entity = (id: string, targets: string[]): EntityInput => ({
+    id, type: "fragment", data: id, provenance: [{ source: id + ".md" }],
+    relations: targets.map(target => ({ type: "contains", target })),
+  })
+  const { index, diagnostics } = buildSemanticIndex([], { digest, entities: [
+    entity(start, [left, right]), entity(left, [leaf, other]), entity(right, [leaf]), entity(leaf, []), entity(other, []),
+  ] })
+  assert.deepEqual(diagnostics, [])
+  const { pointer, files } = encodeSemanticShards(index, { digest })
+  const byPath = new Map(files.map(file => [file.path, file.text]))
+  let signal!: () => void, release!: () => void
+  const arrived = new Promise<void>(resolve => { signal = resolve })
+  const resume = new Promise<void>(resolve => { release = resolve })
+  const reads: string[] = []
+  const loader = createSemanticLoader(pointer, async path => {
+    reads.push(path)
+    if (path === pointer.shards.left!.path) {
+      signal()
+      await resume
+    }
+    return byPath.get(path)!
+  }, { digest })
+  await loader.entity(other)
+  const first = loader.trace(start, {}, { maxSteps: 5 })
+  await arrived
+  const second = loader.trace(start, {}, { maxSteps: 5 })
+  await setImmediate()
+  release()
+  const expected = createSemanticReader(index).trace(start, {}, { maxSteps: 5 })
+  assert.equal(expected.status, "exact")
+  assert.deepEqual(expected.value.map(step => step.entity), [start, left, right, leaf, other])
+  assert.deepEqual(await Promise.all([first, second]), [expected, expected])
+  assert.equal(reads.length, 5)
 })
 
 test("edition traces follow pinned variants, carry their context to dependencies and stop at cycles", async () => {
