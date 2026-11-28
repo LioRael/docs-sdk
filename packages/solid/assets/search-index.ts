@@ -1,7 +1,7 @@
 import { closestSubheading, queryTerms } from "@docs-sdk-dev/core/reader"
 import { createStaticSearchClient, type StaticSearchClient } from "@zbsearch/static"
 /** What a search record stores for a result; the index is built from these (see searchFiles). */
-type Hit = { title: string; heading?: string; route: string; snippet: string; context: Partial<{ [key: string]: string }>;
+type Hit = { document?: string; title: string; heading?: string; route: string; snippet: string; context: Partial<{ [key: string]: string }>;
   subheadings?: { anchor: string; text: string }[] }
 export type SearchResult = { title: string; heading?: string; subheading?: string; route: string; snippet: string }
 
@@ -20,11 +20,12 @@ const load = (baseUrl: string) => client ??= (async () => {
 const compatible = (record: Hit["context"], context: { [key: string]: string }) =>
   Object.entries(context).every(([key, value]) => !(key in record) || record[key] === value)
 
-export async function search(text: string, context: Record<string, string>, baseUrl: string) {
+export async function search(text: string, context: Record<string, string>, baseUrl: string, scope?: string) {
   // The words that carry the question, as agent search ranks them: "how do I" and "the" do not count.
   const term = queryTerms(text, context.locale).join(" ")
-  const hits = (await (await load(baseUrl)).search<Hit>({ term, properties: fields, boost, limit: 40 })).hits
-  return hits.map(hit => hit.document).filter(record => compatible(record.context, context)).slice(0, 8)
+  const hits = (await (await load(baseUrl)).search<Hit>({ term, properties: fields, boost, limit: scope ? 100 : 40 })).hits
+  return hits.map(hit => hit.document).filter(record =>
+    compatible(record.context, context) && (!scope || record.document?.startsWith(`document:${scope}/`))).slice(0, 8)
     .map((record): SearchResult => {
       const subheading = closestSubheading(record.subheadings, text, context.locale)
       return { title: record.title, ...(record.heading ? { heading: record.heading } : {}), snippet: record.snippet,

@@ -26,6 +26,7 @@ test("the published site navigates, searches and renders examples beneath its de
     try {
       const site = new URL("products/sdk/", dev.url).href
       const themeImage = page.waitForResponse(response => response.url().startsWith(site + "assets/tile-"))
+      const geist = page.waitForResponse(response => response.url().startsWith(site + "assets/Geist-") && response.url().endsWith(".woff2"))
       await page.goto(dev.url)
       await expect(page).toHaveURL(site)
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
@@ -33,6 +34,11 @@ test("the published site navigates, searches and renders examples beneath its de
       const image = await themeImage
       expect(image.ok()).toBe(true)
       expect(await image.text()).toBe(tile)
+      expect((await geist).ok()).toBe(true)
+      expect(await page.evaluate(async () => {
+        await document.fonts.ready
+        return [...document.fonts].some(font => font.family === "Geist" && font.status === "loaded")
+      })).toBe(true)
       await page.getByRole("link", { name: "Get started", exact: true }).first().click()
       await expect(page).toHaveURL(site + "guide/getting-started/")
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs.example.com/products/sdk/guide/getting-started/")

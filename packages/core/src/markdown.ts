@@ -40,7 +40,17 @@ const html = unified()
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time", "audio", "video"],
-    attributes: { ...defaultSchema.attributes, audio: ["controls", "preload", "src", "ariaLabel"], video: ["controls", "preload", "src", "ariaLabel"], time: ["dateTime"], div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]] } })
+    attributes: {
+      ...defaultSchema.attributes,
+      audio: ["controls", "preload", "src", "ariaLabel"],
+      video: ["controls", "preload", "src", "ariaLabel"],
+      time: ["dateTime"],
+      blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
+      ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]],
+      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsCards"],
+      details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
+    } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -381,7 +391,9 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
       return { type: "listItem", spread: content.length > 0, children: [label, ...content],
         ...(disclosure && { data: { hName: "details", hProperties: { ...(group && { name: group }), ...(values.id && { dataDocsAnchor: values.id }) } } }) }
     })
-    const projected = { type: "list", ...(disclosure && { data: { hName: "div", hProperties: { dataDocsAccordions: group ? "single" : "multiple" } } }), ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
+    const data = disclosure ? { hName: "div", hProperties: { dataDocsAccordions: group ? "single" : "multiple" } }
+      : list.item === "Card" ? { hProperties: { dataDocsCards: "" } } : undefined
+    const projected = { type: "list", ...(data && { data }), ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
     assertProjectedTree(projected, source, section)
     return projected
   }
@@ -403,7 +415,8 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
     const children = (node as { children: Node[] }).children.map(project)
     const label = values.title ?? (values.type ? calloutLabels[values.type] : undefined)
     const heading = label ? [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: label }] }] } as unknown as Node] : []
-    if (children.every(isBlock)) return { type: "blockquote", children: [...heading, ...children] as Block[], position: node.position }
+    if (children.every(isBlock)) return { type: "blockquote", data: { hProperties: { dataDocsCallout: "", role: "note" } },
+      children: [...heading, ...children] as Block[], position: node.position }
   }
   if (supported(element) && element.name === "Steps") {
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => stepsOf(child)!).map(step => {
@@ -412,7 +425,8 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
         : (step.children as Node[]).map(project)
       return { type: "listItem", spread: false, children: content }
     })
-    const list = { type: "list", ordered: true, start: 1, spread: false, children: items, position: node.position } as unknown as Node
+    const list = { type: "list", data: { hProperties: { dataDocsSteps: "" } },
+      ordered: true, start: 1, spread: false, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list
   }
