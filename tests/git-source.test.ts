@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/cli/git-source"
@@ -162,7 +162,16 @@ test("smart HTTP synchronizes a named ref and restores its old commit after the 
   assert.equal((await updateGitSource(project, "museum", "restore")).commit, first.commit)
   assert.equal((await openGitSource(cache, JSON.parse(lock)).read("help.md")).text, "Original")
   assert.equal(await readFile(path, "utf8"), lock)
-  assert.notEqual((await updateGitSource(project, "museum", "sync")).commit, first.commit)
+  const advanced = await updateGitSource(project, "museum", "sync")
+  assert.notEqual(advanced.commit, first.commit)
+  const advancedLock = await readFile(path, "utf8")
+  const missing = { ...spec, ref: "refs/heads/missing" }
+  await writeFile(config, JSON.stringify({ schemaVersion: 1, sources: { museum: missing } }))
+  await assert.rejects(updateGitSource(project, "museum", "sync"), /refs\/heads\/missing/)
+  assert.equal(await readFile(path, "utf8"), advancedLock)
+  assert.deepEqual((await readdir(join(project, ".docs-sdk"))).filter(name => name.startsWith("git-fetch-") || name.endsWith(".git-source.lock")), [])
+  await writeFile(config, JSON.stringify({ schemaVersion: 1, sources: { museum: spec } }))
+  assert.equal((await updateGitSource(project, "museum", "sync")).commit, advanced.commit)
 })
 
 test("fresh CLI builds replay a locked upstream OpenAPI file and binary asset with the repository offline", async t => {

@@ -33,7 +33,8 @@ export async function withFetchedGitSource<T>(url: URL, ref: string, commit: str
   const repo = await mkdtemp(join(state, "git-fetch-"))
   try {
     await git(repo, ["init", "--bare", "--quiet"])
-    const fetch = (revision: string, shallow: boolean) => execute("git", ["-C", repo, "-c", "http.followRedirects=false", "fetch", "--quiet", "--no-tags", ...(shallow ? ["--depth=1"] : []), "--", url.href, revision],
+    // Detached maintenance could still be writing when this single-use repository is removed.
+    const fetch = (revision: string, shallow: boolean) => execute("git", ["-C", repo, "-c", "http.followRedirects=false", "fetch", "--quiet", "--no-auto-gc", "--no-tags", ...(shallow ? ["--depth=1"] : []), "--", url.href, revision],
       { env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ALLOW_PROTOCOL: url.protocol.slice(0, -1) }, timeout: 120_000 })
     try { await fetch(commit ?? ref, true) }
     catch (error) {
@@ -42,7 +43,7 @@ export async function withFetchedGitSource<T>(url: URL, ref: string, commit: str
       await fetch(ref, false)
     }
     return await read(repo)
-  } finally { await rm(repo, { recursive: true, force: true }) }
+  } finally { await rm(repo, { recursive: true, force: true, maxRetries: 4 }) }
 }
 async function tree(repository: string, commit: string, directory: string) {
   const object = directory ? commit + ":" + directory : commit
