@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { build } from "vite"
 import { join, resolve } from "node:path"
 
-async function appendText(page: Page, text: string) {
+async function focusAtEnd(page: Page) {
   const editor = page.getByRole("textbox")
   await editor.focus()
   await editor.evaluate(element => {
@@ -15,10 +15,14 @@ async function appendText(page: Page, text: string) {
     selection.selectAllChildren(element)
     selection.collapseToEnd()
   })
+}
+
+async function appendText(page: Page, text: string) {
+  await focusAtEnd(page)
   await page.keyboard.insertText(text)
 }
 
-test("built editors recover after a host restart and isolate pending steps in a new window", async ({ browser }) => {
+test("built editors recover committed Chinese input after a host restart and isolate pending steps in a new window", async ({ browser }) => {
   test.setTimeout(60000)
   const dir = await mkdtemp(join(tmpdir(), "docs-sdk-reconnect-"))
   const output = join(dir, "web")
@@ -72,7 +76,21 @@ test("built editors recover after a host restart and isolate pending steps in a 
     await expect(page.getByRole("status")).toHaveText("Ready")
     await expect(peer.getByRole("status")).toHaveText("Ready")
     const editor = page.getByRole("textbox")
-    await appendText(page, " First edit.")
+    const opening = "The garden is open."
+    const composed = opening + " 時間"
+    await focusAtEnd(page)
+    const ime = await page.context().newCDPSession(page)
+    const compose = (text: string) => ime.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length })
+    try {
+      await compose(" shijian")
+      await compose(" 時間")
+      await expect(editor).toHaveText(composed)
+      await ime.send("Input.insertText", { text: " 時間" })
+      await compose("候選")
+      await expect(editor).toContainText("候選")
+      await compose("")
+      await expect(editor).toHaveText(composed)
+    } finally { await ime.detach() }
     const sync = page.getByRole("button", { name: "Sync draft" })
     dropAcknowledgement = true
     const originalPost = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/draft"))
@@ -89,7 +107,7 @@ test("built editors recover after a host restart and isolate pending steps in a 
     try {
       expect(await popup.evaluate(() => !!window.opener)).toBe(true)
       await expect(popup.getByRole("status")).toHaveText("Ready")
-      await expect(popup.getByRole("textbox")).toHaveText("The garden is open. First edit.")
+      await expect(popup.getByRole("textbox")).toHaveText(composed)
       await appendText(popup, " Separate tab.")
       await popup.reload()
       await expect(popup.getByRole("status")).toHaveText("Recovered local edits")
@@ -97,7 +115,7 @@ test("built editors recover after a host restart and isolate pending steps in a 
       await popup.getByRole("button", { name: "Sync draft" }).click()
       expect((await popupPost).postDataJSON().client).not.toBe(originalClient)
       await expect(popup.getByRole("status")).toHaveText("Synced")
-      await expect(editor).toHaveText("The garden is open. First edit. Offline.")
+      await expect(editor).toHaveText(composed + " Offline.")
     } finally { await popup.close() }
     await page.evaluate(() => {
       // Previous builds saved checkpoints without a version or history marker.
@@ -110,7 +128,7 @@ test("built editors recover after a host restart and isolate pending steps in a 
     await page.route("**/draft", route => route.abort("internetdisconnected"))
     await page.reload()
     await expect(page.getByRole("status")).toHaveText("Recovered local edits")
-    await expect(editor).toHaveText("The garden is open. First edit. Offline.")
+    await expect(editor).toHaveText(composed + " Offline.")
     await page.unroute("**/draft")
     await sync.click()
     await expect(page.getByRole("status")).toHaveText("Synced")
@@ -122,7 +140,7 @@ test("built editors recover after a host restart and isolate pending steps in a 
     await expect(peer.getByRole("status")).toHaveText("Synced")
     await page.reload()
     await expect(page.getByRole("status")).toHaveText("Ready")
-    await expect(editor).toHaveText("The garden is open. First edit. Separate tab. Offline. Second edit.")
+    await expect(editor).toHaveText(composed + " Separate tab. Offline. Second edit.")
   } finally {
     await Promise.all([peer.close(), page.close()])
     proxy.closeAllConnections()
