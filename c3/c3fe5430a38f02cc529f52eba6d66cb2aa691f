@@ -1,0 +1,29 @@
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_709db69b608a9c 40
+  s_34df4e8eda88a6::t_354989fd166034 4,45-62,75,92
+tests/impact-fallback.test.ts
+  s_34df4e8eda88a6::t_709db69b608a9c 59
+  s_34df4e8eda88a6::t_354989fd166034 41-58,60-70
+.changeset/impact-public-files.md
+  s_34df4e8eda88a6::t_709db69b608a9c 1-5
+content/pages/guide/impact.md
+  s_34df4e8eda88a6::t_709db69b608a9c 54-55
+packages/cli/docs/impact.md
+  s_34df4e8eda88a6::t_709db69b608a9c 50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c3c3fe5430a38f02cc529f52eba6d66cb2aa691f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
