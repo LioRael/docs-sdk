@@ -14,13 +14,16 @@ export interface Field { name: string; type: string; schemaReferences?: string[]
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
 export interface Schema { name: string; aliases?: RequiredSource[]; schemaReferences?: string[]; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 /** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
-interface NamedValue { name: string; type: string; schemaReferences?: string[]; contentType?: string; examples?: Example[]; required: boolean; description: string; deprecated?: true }
+interface NamedValue extends Examples { name: string; type: string; schemaReferences?: string[]; contentType?: string; required: boolean; description: string; deprecated?: true }
 export interface Parameter extends NamedValue { in: string }
 /** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
 export interface Example { name: string; summary?: string; value: unknown }
-export interface MediaType { contentType: string; schema: string; schemaReferences?: string[]; examples?: Example[] }
+/** A payload URI and the project-relative document against which a relative URI is resolved. */
+export interface ExternalExample { name: string; summary?: string; externalValue: string; source: string }
+interface Examples { examples?: Example[]; externalExamples?: ExternalExample[] }
+export interface MediaType extends Examples { contentType: string; schema: string; schemaReferences?: string[] }
 export type ResponseHeader = NamedValue
-export interface Response { status: string; description: string; contentType?: string; schema?: string; schemaReferences?: string[]; examples?: Example[]; alternatives?: MediaType[]; headers?: ResponseHeader[] }
+export interface Response extends Examples { status: string; description: string; contentType?: string; schema?: string; schemaReferences?: string[]; alternatives?: MediaType[]; headers?: ResponseHeader[] }
 /** A security scheme an operation requires. `label` describes it for readers, e.g. "HTTP bearer" or "API key in header `X-Key`". */
 export interface SecurityScheme { name: string; type: string; label: string; scopes: string[] }
 export interface ApiOperation {
@@ -387,17 +390,17 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     })
   }
 
-  /**
-   * A media type's examples: `example`, then each of `examples` in order (references to `#/components/examples/<Name>`
-   * followed). Examples that only name an `externalValue` are left out; the provider reads project files, not URLs.
-   */
-  function examplesOf(media: Json, pointer: string, file: Loaded): { examples?: Example[] } {
+  function examplesOf(media: Json, pointer: string, file: Loaded): Examples {
     const examples: Example[] = "example" in media ? [{ name: "example", value: media.example }] : []
+    const externalExamples: ExternalExample[] = []
     for (const [name, value] of Object.entries<Json>(media.examples ?? {})) {
-      const { value: example } = component(value, `${pointer}/examples/${escapeKey(name)}`, file, "examples")
-      if ("value" in example) examples.push({ name, ...typeof example.summary === "string" ? { summary: example.summary } : {}, value: example.value })
+      const { value: example, file: declaration } = component(value, `${pointer}/examples/${escapeKey(name)}`, file, "examples")
+      const label = { name, ...(typeof example.summary === "string" && { summary: example.summary }) }
+      if ("value" in example) examples.push({ ...label, value: example.value })
+      else if (typeof example.externalValue === "string")
+        externalExamples.push({ ...label, externalValue: example.externalValue, source: declaration.source })
     }
-    return examples.length ? { examples } : {}
+    return { ...(examples.length && { examples }), ...(externalExamples.length && { externalExamples }) }
   }
 
   function mediaTypes(owner: Located) {
@@ -425,7 +428,8 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       throw new DocsError("DOCS_OPENAPI_INVALID", `A content ${kind} must declare one media type and omit schema.`, { source: file.source, line: rangeIn(file, pointer + "/content").start })
     const media = mediaTypes(located)[0]!
     const references = mediaReferences(media)
-    return { ...base, type: media.schema, ...(references.length && { schemaReferences: references }), contentType: media.contentType, ...(media.examples && { examples: media.examples }) }
+    const { schema, schemaReferences: _, ...representation } = media
+    return { ...base, type: schema, ...(references.length && { schemaReferences: references }), ...representation }
   }
 
   function responseHeaders(response: Located): ResponseHeader[] {
@@ -697,9 +701,15 @@ function codeBlock(code: string, language: string) {
   const fence = "`".repeat(Math.max(3, ...[...code.matchAll(/`+/g)].map(match => match[0].length + 1)))
   return `${fence}${language}\n${code}\n${fence}`
 }
-const exampleBlocks = (examples: Example[] | undefined, text: ApiText, status?: string) => (examples ?? []).flatMap(example => [
-  `${text.example}${status ? ` ${inlineCode(status)}` : ""}${example.name === "example" ? "" : ` ${inlineCode(example.name)}`}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}:`,
-  typeof example.value === "string" ? codeBlock(example.value, "text") : codeBlock(JSON.stringify(example.value, null, 2), "json")])
+function exampleBlocks({ examples, externalExamples }: Examples, text: ApiText, status?: string) {
+  const label = (example: Pick<Example, "name" | "summary">) =>
+    `${text.example}${status ? ` ${inlineCode(status)}` : ""}${example.name === "example" ? "" : ` ${inlineCode(example.name)}`}${example.summary ? ` (${example.summary.replace(/\.$/, "")})` : ""}`
+  return [
+    ...(examples ?? []).flatMap(example => [label(example) + ":",
+      typeof example.value === "string" ? codeBlock(example.value, "text") : codeBlock(JSON.stringify(example.value, null, 2), "json")]),
+    ...(externalExamples ?? []).map(example => label(example) + " — " + inlineCode(example.externalValue)),
+  ]
+}
 
 /** "Authentication: `a` (HTTP bearer) and `b` (…), or `c` (…)." An empty alternative means the call may also be anonymous. */
 function authentication(security: SecurityScheme[][], text: ApiText) {
@@ -722,7 +732,7 @@ const template = defineTemplate<Page>({
       ...markdown([table([text.name, text.in, text.type, text.required, text.description], operation.parameters.map(parameter =>
         [inlineCode(parameter.name), parameter.in, [parameter.type, parameter.contentType].filter((item): item is string => !!item).map(inlineCode).join(" · "),
           parameter.required ? text.yes : text.no, describe(parameter, text)])),
-        ...operation.parameters.flatMap(parameter => exampleBlocks(parameter.examples, text, parameter.in + " " + parameter.name))].join("\n\n"), spec.source),
+        ...operation.parameters.flatMap(parameter => exampleBlocks(parameter, text, parameter.in + " " + parameter.name))].join("\n\n"), spec.source),
       derivedFrom: [api, ...new Set(operation.parameters.flatMap(parameter => (parameter.schemaReferences ?? []).map(name => `schema:${scope}/${name}`)))] } : null },
     { id: "request", title: "Request body", build: ({ data }) => {
       const body = data.operation.requestBody
@@ -733,14 +743,14 @@ const template = defineTemplate<Page>({
         for (const schema of schemas) sources.add(`schema:${data.scope}/${schema.name}`)
         return [`${inlineCode(media.contentType)}, ${body.required ? data.text.requiredBody : data.text.optionalBody}: ${inlineCode(media.schema)}.`,
           ...schemas.flatMap(schema => modelDetails(schema, data.text, !!media.schemaReferences)),
-          ...exampleBlocks(media.examples, data.text)]
+          ...exampleBlocks(media, data.text)]
       })
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [...sources] }
     } },
     { id: "responses", title: "Responses", required: true, build: ({ data }) => {
       // Each response body schema with fields gets one table, in first-use order, so readers see what a response holds.
       const rows = data.operation.responses.flatMap(response => [response, ...response.alternatives ?? []].map(media => ({
-        status: response.status, description: response.description, schema: media.schema, schemaReferences: media.schemaReferences, contentType: media.contentType, examples: media.examples, multiple: !!response.alternatives?.length,
+        ...media, status: response.status, description: response.description, multiple: !!response.alternatives?.length,
       })))
       const bodies = [...new Set(rows.flatMap(row => mediaSchemas(data.spec, row)))]
       const text = data.text
@@ -755,9 +765,9 @@ const template = defineTemplate<Page>({
         ...markdown([table([data.text.status, data.text.description, data.text.body], rows.map(row =>
           [inlineCode(row.status), row.description, [row.schema, row.contentType].filter((value): value is string => !!value).map(inlineCode).join(" · ")])),
           ...models.flatMap(schema => modelDetails(schema, text, true)),
-          ...rows.flatMap(row => exampleBlocks(row.examples, text, row.multiple ? row.status + " " + row.contentType : row.status)),
+          ...rows.flatMap(row => exampleBlocks(row, text, row.multiple ? row.status + " " + row.contentType : row.status)),
           ...(headerRows.length ? [table([text.status, text.name, text.type, text.required, text.description], headerRows)] : []),
-          ...headers.flatMap(({ status, header }) => exampleBlocks(header.examples, text, `${status} ${header.name}`))].join("\n\n"), data.spec.source),
+          ...headers.flatMap(({ status, header }) => exampleBlocks(header, text, `${status} ${header.name}`))].join("\n\n"), data.spec.source),
         derivedFrom: [data.api, ...models.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
   ],

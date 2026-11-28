@@ -288,28 +288,51 @@ test("deprecated operations, parameters and fields are marked in their data and 
   assert.match(markdown, /\| `dryRun` \| query \| `boolean` \| No \|  \|/)
 })
 
-test("request and response examples carry into the data and print as code blocks", async () => {
-  files.set("ex/shared.json", JSON.stringify({ components: { examples: { Small: { summary: "A small order.", value: { qty: 1 } } } } }))
+test("OpenAPI preserves inline examples and external example addresses without opening the payloads", async () => {
+  files.set("ex/shared.json", JSON.stringify({ components: { examples: {
+    Small: { summary: "A small order.", value: { qty: 1 } },
+    History: { summary: "A sample order history.", externalValue: "./samples/history.ndjson" },
+  } } }))
   files.set("ex/api.json", JSON.stringify({ openapi: "3.1.0", info: { title: "Ex", version: "1" }, paths: { "/orders": { post: {
-    operationId: "createOrder", requestBody: { content: { "application/json": { schema: { type: "object" }, examples: {
+    operationId: "createOrder", parameters: [{ name: "filter", in: "query", content: { "application/json": {
+      schema: { type: "object" }, examples: { filter: { externalValue: "./samples/filter.json" } },
+    } } }],
+    requestBody: { content: { "application/json": { schema: { type: "object" }, examples: {
       small: { $ref: "shared.json#/components/examples/Small" }, remote: { externalValue: "https://example.com/big.json" },
       tricky: { value: { note: "has ``` inside" } } } } } },
-    responses: { "201": { description: "Created.", content: { "application/json": { schema: { type: "object" }, example: { id: "o1" } } } },
+    responses: { "201": { description: "Created.", headers: { "X-Receipt": { schema: { type: "string" },
+      examples: { receipt: { externalValue: "./samples/receipt.txt" } } } },
+      content: { "application/json": { schema: { type: "object" }, example: { id: "o1" } },
+        "application/x-ndjson": { examples: { history: { $ref: "shared.json#/components/examples/History" } } } } },
       "400": { description: "Bad.", content: { "text/plain": { schema: { type: "string" }, example: "qty must be positive" } } } } } } } }, null, 2))
-  const api = await extractOpenApi(read, "ex/api.json")
+  const opened: string[] = []
+  const api = await extractOpenApi(path => {
+    opened.push(path)
+    return read(path)
+  }, "ex/api.json")
+  assert.deepEqual(opened, ["ex/api.json", "ex/shared.json"])
   const [operation] = api.operations
   assert.deepEqual(operation!.requestBody!.examples, [{ name: "small", summary: "A small order.", value: { qty: 1 } },
     { name: "tricky", value: { note: "has ``` inside" } }])
+  const example = { name: "history", summary: "A sample order history.", externalValue: "./samples/history.ndjson", source: "ex/shared.json" }
+  assert.deepEqual(operation!.requestBody!.externalExamples, [{ name: "remote", externalValue: "https://example.com/big.json", source: "ex/api.json" }])
+  assert.deepEqual(operation!.parameters[0]!.externalExamples, [{ name: "filter", externalValue: "./samples/filter.json", source: "ex/api.json" }])
+  assert.deepEqual(operation!.responses[0]!.headers![0]!.externalExamples, [{ name: "receipt", externalValue: "./samples/receipt.txt", source: "ex/api.json" }])
   assert.deepEqual(operation!.responses.map(response => response.examples), [[{ name: "example", value: { id: "o1" } }],
     [{ name: "example", value: "qty must be positive" }]])
-  assert.deepEqual(operation!.components.map(item => `${item.source}#${item.pointer}`), ["ex/shared.json#/components/examples/Small"])
+  const facts = openApiEntities(api, { scope: "ex" })
+  assert.deepEqual((facts[0]!.data as { responses: typeof operation.responses }).responses[0]!.alternatives![0]!.externalExamples, [example])
+  assert.ok(facts[0]!.provenance.some(source => source.source === "ex/shared.json" && source.symbol === "#/components/examples/History"))
   const collection = apiReference({ id: "api", scope: "ex", spec: "ex/api.json" }, read)
   const markdown = documentMarkdown((await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" }))[0]!)
   assert.match(markdown, /Example `small` \(A small order\):\n\n```json\n\{\n  "qty": 1\n\}\n```/)
   assert.match(markdown, /````json\n\{\n  "note": "has ``` inside"\n\}\n````/)
-  assert.match(markdown, /Example `201`:\n\n```json\n\{\n  "id": "o1"\n\}\n```/)
+  assert.match(markdown, /Example `201 application\/json`:\n\n```json\n\{\n  "id": "o1"\n\}\n```/)
   assert.match(markdown, /Example `400`:\n\n```text\nqty must be positive\n```/)
-  assert.doesNotMatch(markdown, /remote/)
+  assert.match(markdown, /Example `remote` — `https:\/\/example\.com\/big\.json`/)
+  assert.match(markdown, /Example `201 application\/x-ndjson` `history` \(A sample order history\) — `\.\/samples\/history\.ndjson`/)
+  assert.match(markdown, /Example `query filter` `filter` — `\.\/samples\/filter\.json`/)
+  assert.match(markdown, /Example `201 X-Receipt` `receipt` — `\.\/samples\/receipt\.txt`/)
 })
 
 test("security requirements resolve their schemes, defaulting to the document's", async () => {
