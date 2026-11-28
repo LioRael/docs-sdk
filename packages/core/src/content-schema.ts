@@ -12,7 +12,7 @@ export interface ListBlock {
   ordered: boolean
   start?: number
   spread?: boolean
-  items: { checked?: boolean; spread?: boolean; blocks: (ParagraphBlock | ListBlock)[] }[]
+  items: { checked?: boolean; spread?: boolean; blocks: StructuredBlock[] }[]
 }
 export type LiteralBlock = { type: "markdown"; value: string } | StructuredBlock
 type StructuredBlock =
@@ -148,8 +148,13 @@ function validList(block: Record<string, unknown>): boolean {
     && (block.start === undefined || block.ordered && typeof block.start === "number" && Number.isInteger(block.start) && block.start >= 0 && block.start <= 999999999)
     && Array.isArray(block.items) && block.items.length > 0 && block.items.every(item => record(item)
       && (item.checked === undefined || typeof item.checked === "boolean") && (item.spread === undefined || typeof item.spread === "boolean")
-      && Array.isArray(item.blocks) && item.blocks.every(child => record(child) && (child.type === "list" ? validList(child)
-        : child.type === "paragraph" && Array.isArray(child.children) && child.children.every(inline))))
+      && validStructuredBlocks(item.blocks))
+}
+
+function validStructuredBlocks(blocks: unknown): boolean {
+  return Array.isArray(blocks) && blocks.every(child => record(child)
+    && typeof child.type === "string" && ["paragraph", "heading", "codeBlock", "list", "table", "blockquote"].includes(child.type))
+    && validBlocks(blocks, false)
 }
 
 function validBlocks(value: unknown, allowSlots: boolean): boolean {
@@ -166,8 +171,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
       case "custom": return typeof block.name === "string" && json(block.attrs)
         && (block.fallbackText === undefined || typeof block.fallbackText === "string" && !!block.fallbackText.trim()) && (block.version === undefined || validVersion(block.version))
-      case "blockquote": return Array.isArray(block.blocks) && block.blocks.every(child => record(child)
-        && typeof child.type === "string" && ["paragraph", "heading", "codeBlock", "list", "table", "blockquote"].includes(child.type)) && validBlocks(block.blocks, false)
+      case "blockquote": return validStructuredBlocks(block.blocks)
       case "list": return validList(block)
       case "table": {
         const { align, rows } = block
