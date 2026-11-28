@@ -311,12 +311,17 @@ export const operations = [
     run: (input: Parameters<typeof diffPublications>[1], { root }: Host) => diffPublications(root, input),
   }),
   defineOperation({
-    id: "docs.history", version: 1, reads: ["output", "host-state"], projectCode: "none", summary: "List locally recorded static publications, the active revision and the recorded lock owner when a publication lock exists.",
-    effect: "read", changes: [], idempotent: true, input: none, output: { type: "object", required: ["active", "revisions"], properties: {
+    id: "docs.history", version: 1, reads: ["output", "host-state"], projectCode: "none",
+    summary: "List locally recorded static publications, the active revision and any recorded lock owner. For a bounded page, supply limit and continue with nextOffset and expectedHistoryRevision.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, properties: {
+      offset, limit: { type: "integer", minimum: 1, maximum: 100 }, expectedHistoryRevision: sha256 } },
+    output: { type: "object", required: ["active", "revisions"], properties: {
       active: { type: ["string", "null"] }, revisions: { type: "array", items: text },
+      historyRevision: sha256, total: offset, nextOffset: { type: "integer", minimum: 1 },
       writer: { type: ["object", "null"], required: ["host", "pid"], properties: { host: text, pid: { type: "integer", minimum: 1 } },
         description: "Recorded lock owner. Null means the owner is unknown. Omitted when no lock was observed." } } },
-    run: (_input: Record<string, never>, { root }: Host) => publicationHistory(root),
+    run: (input: NonNullable<Parameters<typeof publicationHistory>[1]>, { root }: Host) => publicationHistory(root, input),
   }),
   defineOperation({
     id: "docs.rollback", version: 1, reads: ["output", "host-state"], projectCode: "none", summary: "Verify and activate a stored static publication with an expected-current revision.",

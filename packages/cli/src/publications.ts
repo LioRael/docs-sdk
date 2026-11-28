@@ -76,12 +76,23 @@ async function publicationWriter(root: string): Promise<{ host: string; pid: num
   return null
 }
 
-export async function publicationHistory(root: string) {
+export async function publicationHistory(root: string, { offset, limit, expectedHistoryRevision }: {
+  offset?: number; limit?: number; expectedHistoryRevision?: string
+} = {}) {
   const current = await active(root)
   const names = await readdir(records(root)).catch(error => { if (!missing(error)) throw error; return [] })
   const revisions = names.filter(name => /^[0-9a-f]{64}\.json$/.test(name)).map(name => name.slice(0, -5)).sort()
   const writer = await publicationWriter(root)
-  return { active: current, revisions, ...(writer !== undefined && { writer }) }
+  const status = { active: current, ...(writer !== undefined && { writer }) }
+  if (offset === undefined && limit === undefined && expectedHistoryRevision === undefined) return { ...status, revisions }
+  // The writer is a live observation and need not stay unchanged while a reader pages through history.
+  const historyRevision = createHash("sha256").update(JSON.stringify([current, revisions])).digest("hex")
+  const start = offset ?? 0
+  if ((start > 0 || expectedHistoryRevision !== undefined) && expectedHistoryRevision !== historyRevision)
+    throw new DocsError("DOCS_PLAN_STALE", "Read the current publication history before continuing the listing.")
+  const end = start + (limit ?? 50)
+  return { ...status, revisions: revisions.slice(start, end), historyRevision, total: revisions.length,
+    ...(end < revisions.length && { nextOffset: end }) }
 }
 
 export async function withPublicationLock<T>(root: string, run: () => Promise<T>) {
