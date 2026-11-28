@@ -705,3 +705,61 @@ test("dictionary shorthand respects booleans, nested values, nullable types and 
   files.set(source, JSON.stringify({ openapi: "3.1.1", paths: {}, components: { schemas: { Invalid: { additionalProperties: "integer" } } } }, null, 2))
   await assert.rejects(extractOpenApi(read, source), { code: "DOCS_OPENAPI_INVALID", location: { source, line: 7 } })
 })
+
+test("a split Path Item publishes the mounted URL and operation evidence from the declaration file", async t => {
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const parent = resolve(".docs-sdk")
+  await mkdir(parent, { recursive: true })
+  const root = await mkdtemp(resolve(parent, "openapi-path-items-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/api/split"), { recursive: true })
+  const spec = "content/api/api.yaml", endpoint = "content/api/split/stock.yaml"
+  const entry = {
+    openapi: "3.1.0", info: { title: "Inventory", version: "1" },
+    paths: { "/v1/stock/{sku}": { $ref: "#/components/pathItems/Stock", description: "Stock by SKU" } },
+    components: { pathItems: { Stock: { $ref: "./split/stock.yaml" } } },
+  }
+  const content = [
+    "parameters:", "  - name: sku", "    in: path", "    required: true", "    schema: { type: string }",
+    "get:", "  operationId: getStock", "  summary: Read stock",
+    "  responses:", "    '200':", "      description: Available stock", "      content:",
+    "        application/json:", "          schema: { $ref: './Count.yaml' }", "",
+  ].join("\n")
+  await writeFile(resolve(root, spec), stringify(entry))
+  await writeFile(resolve(root, endpoint), content)
+  await writeFile(resolve(root, "content/api/split/Count.yaml"), "type: integer\n")
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/site/config"
+    import { apiReference } from "@docs-sdk-dev/openapi"
+    export default defineConfig({ collections: read => [apiReference({ id: "inventory", scope: "inventory", spec: "${spec}" }, read)] })`)
+  await buildSite(root)
+  const artifact = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
+  const manifest = JSON.parse(await artifact("manifest.json"))
+  const doc = manifest.documents.find((document: { route: string }) => document.route === "/inventory/get-stock/")
+  assert.ok(doc)
+  const markdown = await artifact(doc.markdown)
+  assert.match(markdown, /GET \/v1\/stock\/\{sku\}/)
+  assert.match(markdown, /Available stock/)
+  assert.match(markdown, /sku.*path.*string/)
+  const reader = createSemanticLoader(manifest.semantic, artifact, { digest })
+  const operation = await reader.resolve("api:inventory/getStock")
+  assert.equal(operation.status, "exact")
+  if (operation.status !== "exact") throw new Error("Missing API entity")
+  assert.deepEqual(operation.value.provenance.map(item => [item.source, item.range!.start]),
+    [[endpoint, 6], [spec, 6], [spec, 11], [endpoint, 1]])
+  assert.ok((await reader.relations("api:inventory/getStock")).some(edge => edge.target === "schema:inventory/Count"))
+
+  const readLocal = async (path: string) => {
+    const text = await readFile(resolve(root, path), "utf8")
+    return { text, revision: digest(text) }
+  }
+  const mount = entry.paths["/v1/stock/{sku}"]
+  mount.$ref = "#/components/pathItems/Missing"
+  await writeFile(resolve(root, spec), stringify(entry))
+  await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Unknown Path Item/ })
+  mount.$ref = "#/components/pathItems/Stock"
+  await writeFile(resolve(root, spec), stringify(entry))
+  await writeFile(resolve(root, endpoint), content + "description: Conflicting description\n")
+  await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Conflicting Path Item field description/ })
+  await writeFile(resolve(root, endpoint), "$ref: '../api.yaml#/components/pathItems/Stock'\n")
+  await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Circular/ })
+})
