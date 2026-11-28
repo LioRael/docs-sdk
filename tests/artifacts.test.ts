@@ -182,11 +182,14 @@ test("a portal resolves colliding external IDs only from the selected project, r
   const { renderApiReference, renderReferenceSources } = await import("../examples/react/src/references.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-portal-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  async function publish(project: string, endpoint: string, externalReferences: import("@docs-sdk-dev/core/reader").ExternalReference[] = []) {
+  type EntityInput = import("@docs-sdk-dev/core").EntityInput
+  async function publish(project: string, endpoint: string, externalReferences: import("@docs-sdk-dev/core/reader").ExternalReference[] = [],
+    variant: Partial<Pick<EntityInput, "data" | "context" | "provenance">> = {}) {
     const dir = join(root, endpoint)
     await mkdir(join(dir, "semantic"), { recursive: true })
     const { index } = buildSemanticIndex([], { digest, entities: [{
       id: "api:status", type: "api", externalReferences, context: { locale: "en" }, data: { method: "GET", path: "/" + endpoint }, provenance: [{ source: "spec.json" }],
+      ...variant,
     }] })
     const shards = encodeSemanticShards(index, { digest })
     for (const file of shards.files) await writeFile(join(dir, file.path), file.text)
@@ -225,10 +228,39 @@ test("a portal resolves colliding external IDs only from the selected project, r
   assert.ok(report.status === "exact")
   assert.deepEqual(report.consumers.map(match => match.path.map(item => item.project)), [["portal", "manual", "accounts"]])
   assert.deepEqual(report.unchecked, [])
+  const data = { method: "GET", path: "/accounts" }
+  const revisedEvidence = await publish("accounts", "accounts-evidence", [], { data, provenance: [{ source: "spec.json", range: { start: 2, end: 4 } }] })
+  const unchanged = await publish("accounts", "accounts-no-change", [], { data })
+  const edition = await publish("accounts", "accounts-web", [], { data, context: { locale: "en", platform: "web" } })
+  const references = await publish("accounts", "accounts-references", [{ ...ref, project: b.project, inventoryRevision: b.inventoryRevision }], { data })
+  const unavailable = await publish("accounts", "accounts-fr", [], { data, context: { locale: "fr" } })
+  const reviewer = createReferenceReader([docs, a, b, outer, next, revisedEvidence, unchanged, edition, references, unavailable])
+  const requested = { ...ref, context: { locale: "en", platform: "web" } }
+  for (const [candidate, changed] of [[next, "facts"], [revisedEvidence, "provenance"], [unchanged, null],
+    [edition, "variant"], [references, "externalReferences"]] as const) {
+    const review = await reviewer.review(requested, candidate.inventoryRevision, [portalRoot, newEdition])
+    assert.equal(review.status, "exact")
+    assert.deepEqual(Object.entries(review.changes).filter(([, value]) => value).map(([name]) => name), changed ? [changed] : [])
+    assert.deepEqual(review.consumers, report.consumers)
+    assert.deepEqual(review.unchecked, [])
+  }
+  for (const [candidate, status] of [[unavailable, "unsupported-context"], [b, "unknown-publication"]] as const) {
+    const review = await reviewer.review(requested, candidate.inventoryRevision, [portalRoot])
+    assert.equal(review.status, "candidate-unavailable")
+    assert.equal(review.after.status, status)
+    assert.deepEqual(review.consumers, report.consumers)
+  }
+  const unknown = await reviewer.review({ ...requested, project: "missing" }, next.inventoryRevision, [portalRoot])
+  assert.equal(unknown.status, "baseline-unavailable")
+  assert.equal(unknown.before.status, "unknown-project")
+  assert.equal(await renderApiReference(reviewer, ref), one)
   const partial = await createReferenceReader([outer, a]).consumers(ref, [portalRoot])
   assert.ok(partial.status === "exact")
   assert.deepEqual(partial.consumers, [])
   assert.deepEqual(partial.unchecked.map(item => [item.reference.project, item.reason]), [["manual", "unknown-project"]])
+  const partialReview = await createReferenceReader([outer, a, next]).review(ref, next.inventoryRevision, [portalRoot])
+  assert.equal(partialReview.status, "exact")
+  assert.deepEqual(partialReview.unchecked, partial.unchecked)
   assert.equal((await createReferenceReader([docs]).trace(rootRef))[1]?.result.status, "unknown-project")
   await assert.rejects(portal.trace(rootRef, 2), { code: "DOCS_TRACE_LIMIT" })
   assert.throws(() => createReferenceReader([a, a]), { code: "DOCS_REFERENCE_INVALID" })
