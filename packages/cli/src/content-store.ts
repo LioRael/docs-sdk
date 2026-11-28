@@ -76,6 +76,20 @@ export function createFileContentStore(directory: string) {
     const documents = JSON.parse(bytes) as Record<string, string>
     return { revision, documents }
   }
+  async function readPublishedBatch(ids: readonly string[], pinned?: string) {
+    const selected = await release(pinned)
+    const result: (ContentRevision | null)[] = []
+    // Limit concurrent file reads for large, authorized exports.
+    const parallel = 16
+    for (let offset = 0; offset < ids.length; offset += parallel) {
+      const batch = ids.slice(offset, offset + parallel)
+      result.push(...await Promise.all(batch.map(async id => {
+        if (!selected || !Object.hasOwn(selected.documents, id)) return null
+        return await read(id, selected.documents[id]) ?? corrupt(id)
+      })))
+    }
+    return result
+  }
   return {
     ...store, release,
     async publish(expectedLive: string | null, selected: Readonly<Record<string, string>>) {
@@ -103,10 +117,9 @@ export function createFileContentStore(directory: string) {
       })
     },
     async readPublished(id: string, pinned?: string) {
-      const selected = await release(pinned)
-      if (!selected || !Object.hasOwn(selected.documents, id)) return null
-      return await read(id, selected.documents[id]) ?? corrupt(id)
+      return (await readPublishedBatch([id], pinned))[0] ?? null
     },
+    readPublishedBatch,
   }
 }
 

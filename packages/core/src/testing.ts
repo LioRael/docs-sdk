@@ -51,6 +51,11 @@ export async function verifyPublicationStore(create: Fixture<PublicationStore>) 
   const latest = await store.publish(initial.revision, { [id]: next.revision })
   expect((await store.readPublished(id))?.revision === next.revision, "publishing advances the live document")
   expect((await store.readPublished(id, initial.revision))?.revision === first.revision, "pinned publications remain readable")
+  if (store.readPublishedBatch) {
+    const records = await store.readPublishedBatch([hidden.id, id, id], initial.revision)
+    expect(records.length === 3 && records[0] === null && records[1]?.id === id && records[1].revision === first.revision
+      && records[2]?.id === id && records[2].revision === first.revision, "pinned batches preserve requested order, missing members and duplicates")
+  }
   await rejects(() => store.rollback(initial.revision, initial.revision), "rollback checks the expected live revision")
   await store.rollback(latest.revision, initial.revision)
   expect((await store.readPublished(id))?.revision === first.revision && (await store.read(id))?.revision === next.revision,

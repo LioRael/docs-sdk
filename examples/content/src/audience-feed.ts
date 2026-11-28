@@ -1,7 +1,7 @@
 import { createPublishedView, type PublicationStore } from "@docs-sdk-dev/core/edit"
 
 /** A private JSON feed. The host authenticates each request and supplies the document IDs the caller may read. */
-export function createAudienceFeed(store: Pick<PublicationStore, "release" | "readPublished">,
+export function createAudienceFeed(store: Pick<PublicationStore, "release" | "readPublished" | "readPublishedBatch">,
   authorize: (request: Request) => Promise<readonly string[] | null>) {
   return async (request: Request) => {
     const privateHeaders = { "Cache-Control": "private, no-store" }

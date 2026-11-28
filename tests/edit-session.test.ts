@@ -116,6 +116,11 @@ test("audience views pin the reviewed release and scope exports, reads and cache
   assert.deepEqual(await viewer.exportDocuments(), [guide])
   const corrupt = createPublishedView({ readPublished: () => revised }, { revision: first.revision, documents: { guide: guide.revision } }, ["guide"])
   await assert.rejects(corrupt.exportDocuments(), { code: "DOCS_STORE_INTEGRITY" })
+  const pinned = { revision: first.revision, documents: { guide: guide.revision } }
+  for (const batch of [[], [notes], [revised], [guide, notes]]) {
+    const invalid = createPublishedView({ readPublished: store.readPublished, readPublishedBatch: () => batch }, pinned, ["guide"])
+    await assert.rejects(invalid.exportDocuments(), { code: "DOCS_STORE_INTEGRITY" })
+  }
 })
 
 test("reviewed Markdown block replacement preserves other source and rejects parser boundary changes", async () => {
