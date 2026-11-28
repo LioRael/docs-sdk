@@ -1,6 +1,8 @@
 import { Fragment, Schema, Slice, type Mark, type NodeSpec, type Node as EditorNode } from "prosemirror-model"
 import { EditorState, NodeSelection, Plugin } from "prosemirror-state"
 import { EditorView } from "prosemirror-view"
+import { tableEditing } from "prosemirror-tables"
+import { tables, portableTables } from "./tables.js"
 import { splitListItem, liftListItem, sinkListItem } from "prosemirror-schema-list"
 import { baseKeymap, toggleMark } from "prosemirror-commands"
 import { history, undo, redo } from "prosemirror-history"
@@ -56,8 +58,10 @@ const schema = new Schema({
         const block = { type: "codeBlock", value: "", ...(language && { language }), ...(meta && { meta }) }
         return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { language, meta } : {}
       } }] },
-    blockquote: { group: "block", defining: true, content: "(paragraph | heading | codeBlock | blockquote | bulletList | orderedList | structuredAtom)*",
+    blockquote: { group: "block", defining: true, content: "(paragraph | heading | codeBlock | blockquote | bulletList | orderedList | table | structuredAtom)*",
       attrs: addressAttrs, toDOM: node => ["blockquote", domAddress(node), 0], parseDOM: [{ tag: "blockquote" }] },
+    ...tables,
+    table: { ...tables.table, attrs: addressAttrs, toDOM: node => ["table", domAddress(node), ["tbody", 0]] },
     orderedList: listSpec(true),
     bulletList: listSpec(false),
     listItem: { content: "(paragraph | bulletList | orderedList)*", defining: true, selectable: false,
@@ -93,13 +97,16 @@ const schema = new Schema({
 })
 
 function toEditor(block: ContentBlock): EditorNode {
+  if (block.type === "table") return schema.node("table", { blockId: block.blockId }, block.rows.map((row, index) =>
+    schema.node("table_row", null, row.map((cell, column) => schema.node(index === 0 ? "table_header" : "table_cell",
+      { align: block.align[column] }, schema.node("paragraph", null, editorInlines(cell)))))))
   if (block.type === "list") return schema.node(block.ordered ? "orderedList" : "bulletList", block,
     block.items.map(item => schema.node("listItem", item, item.blocks.map(toEditor))))
   if (block.type === "blockquote") return schema.node("blockquote", { blockId: block.blockId }, block.blocks.map(toEditor))
   if (block.type === "codeBlock") return schema.node("codeBlock", block, block.value ? schema.text(block.value) : undefined)
   if (block.type !== "paragraph" && block.type !== "heading") {
     const { blockId, ...data } = block
-    return schema.node(block.type === "table" ? "structuredAtom" : "embedded", { block: data, blockId })
+    return schema.node("embedded", { block: data, blockId })
   }
   return schema.node(block.type, { blockId: block.blockId, ...(block.type === "heading" && { depth: block.depth }) }, editorInlines(block.children))
 }
@@ -164,6 +171,11 @@ function contentList(node: EditorNode): ListBlock {
 
 function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" }> {
   if (node.type.name === "orderedList" || node.type.name === "bulletList") return contentList(node)
+  if (node.type.name === "table") {
+    const align = node.child(0).content.content.map(cell => cell.attrs.align)
+    const rows = node.content.content.map(row => row.content.content.map(cell => contentInlines(cell.child(0))))
+    return { type: "table", align, rows }
+  }
   if (node.type.name === "structuredAtom") return node.attrs.block
   if (node.type.name === "blockquote") {
     const blocks: Extract<LiteralBlock, { type: "blockquote" }>["blocks"] = []
@@ -180,8 +192,9 @@ function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markd
 
 /** Bind ProseMirror transactions to revision-local top-level splices. Unchanged blocks retain original JSON. */
 export function mountEditor(element: HTMLElement, content: ContentTree, apply: (patch: ContentPatch) => void,
-  select: (block: ContentBlock | null) => void = () => {}, plugins: readonly Plugin[] = []) {
-  const state = EditorState.create({ doc: schema.node("doc", null, content.blocks.map(toEditor)), plugins: [...plugins, history(), new Plugin({
+  select: (block: ContentBlock | null) => void = () => {}, plugins: readonly Plugin[] = [],
+  report: (message: string) => void = () => {}) {
+  const state = EditorState.create({ doc: schema.node("doc", null, content.blocks.map(toEditor)), plugins: [...plugins, history(), portableTables(report), new Plugin({
     appendTransaction(transactions, _old, state) {
       if (!transactions.some(tr => tr.docChanged)) return null
       const seen = new Set<string>()
@@ -212,7 +225,7 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
     },
     "Mod-z": undo, "Mod-y": redo, "Mod-Shift-z": redo, "Mod-b": toggleMark(schema.marks.strong!),
     "Mod-i": toggleMark(schema.marks.emphasis!), "Mod-Shift-x": toggleMark(schema.marks.strikethrough!),
-  }), keymap(baseKeymap)] })
+  }), keymap(baseKeymap), tableEditing()] })
   const view: EditorView = new EditorView(element, { state,
     attributes: { role: "textbox", "aria-label": "Article content", "aria-multiline": "true" },
     handleDOMEvents: { mousedown(_view, event) {

@@ -24,6 +24,7 @@ const legacy: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown
   ...parseContentMarkdown("> From the visitor book:\n>\n> > Visit **early**.\n>\n> - East gate\n> - West gate").content.blocks.map(block => ({ ...block, blockId: "visitor-note" })),
   { type: "codeBlock", blockId: "directions", language: "text", value: "North gate" },
   ...parseContentMarkdown("3. Prepare the gate\n   - [x] Inspect the **lock**.\n   - [ ] Open the gate.\n4. Welcome visitors").content.blocks.map(block => ({ ...block, blockId: "opening" })),
+  ...parseContentMarkdown("| Gate | Opens |\n| :--- | ---: |\n| **East** | 09:00 |\n| West | |").content.blocks.map(block => ({ ...block, blockId: "schedule" })),
   { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: "Bring a water bottle." } }] }
 const created = await store.commitBatch([
   { id: shared.id, expected: null, value: { format: "markdown", source: "Open Monday through Friday." } },
@@ -73,7 +74,7 @@ const editor = mountEditor(element("editor"), initial, patch => {
   const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
   element("note-panel").hidden = !note
   if (note) noteText.value = String(block.attrs)
-})
+}, [], message => { element("status").textContent = message })
 element("note-apply").onclick = () => {
   const block = editor.selectedBlock()
   if (block?.type === "custom" && block.name === "editor.note") editor.replaceSelected([{ ...block, attrs: noteText.value }])
