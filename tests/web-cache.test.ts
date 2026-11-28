@@ -49,13 +49,18 @@ test("the web build cache reuses identical builds and misses on any bundled sour
 
     const card = resolve(fixture, "site/card.tsx")
     const original = await readFile(card, "utf8")
+    const icon = join(fixture, "site/cover.png")
+    const oldCover = Buffer.alloc(5000, 0xa1)
+    await writeFile(icon, oldCover)
     const sign = join(fixture, "site/sign.json")
     await writeFile(sign, '{"label":"CAPTURED_JSON", "detail":"spaced raw value"}')
     await writeFile(card, `import { label } from "./sign.json"
       import raw from "./sign.json?raw"
-      ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-revision="CAPTURED_EXAMPLE">')}`)
+      import cover from "./cover.png?url"
+      ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-cover={cover} data-revision="CAPTURED_EXAMPLE">')}`)
     const captured = await capture(fixture)
     await writeFile(sign, '{"label":"LATER_JSON"}')
+    await writeFile(icon, Buffer.alloc(5000, 0xb2))
     const pages = await project(captured, await loadProject(fixture, captured)).compile()
     await writeFile(card, original.replace("<strong>", '<strong data-revision="LATER_EXAMPLE">'))
     await withWeb(fixture, captured, pages, async web => {
@@ -66,6 +71,10 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       assert.doesNotMatch(chunks, /LATER_EXAMPLE|LATER_JSON/)
       assert.match(chunks, /CAPTURED_JSON/)
       assert.match(chunks, /spaced raw value/)
+      const manifest = JSON.parse(await readFile(join(web.output, ".vite/manifest.json"), "utf8"))
+      const asset = manifest["site/cover.png"].file
+      assert.ok(chunks.includes(asset.split("/").pop()))
+      assert.deepEqual(await readFile(join(web.output, asset)), oldCover)
     })
     await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
     const edited = await build()
@@ -148,12 +157,19 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(join(root, "content/pages/guide/about.md"), "# About")
   const theme = join(root, "site/theme.tsx"), label = join(root, "site/label.ts")
   await writeFile(label, 'export const label = "Visitor centre"')
+  const poster = join(root, "site/poster.png")
+  const capturedPoster = Buffer.alloc(5000, 0xca)
+  const latestPoster = Buffer.alloc(5000, 0xfb)
+  await writeFile(poster, capturedPoster)
+  await writeFile(join(root, "site/pixel.png"), Buffer.from([0x80, 0xff]))
   const note = join(root, "site/note.txt")
   await writeFile(note, 'First "quoted" line\nSecond line')
   await writeFile(theme, `import note from "./note.txt?raw"
+    import poster from "./poster.png?url"
+    import pixel from "./pixel.png?url"
     import { label } from "./label"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
-      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside></div> }`)
+      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><img src={poster}/><img src={pixel}/></div> }`)
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const build = async () => {
     const result = await buildSite(root)
@@ -167,10 +183,15 @@ test("a project-owned Solid theme composes default regions and updates on an imp
       const html = web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" })
       assert.match(html, /data-brand="en">Visitor centre/)
       assert.match(html, /First "quoted" line\nSecond line/)
+      const url = /<img src="(\/assets\/poster-[^"]+\.png)"/.exec(html)?.[1]
+      assert.ok(url)
+      assert.deepEqual(await readFile(join(web.output, url)), capturedPoster)
+      assert.ok(html.includes("data:image/png;base64,gP8="))
       status = web.cache
     })
     return status
   }
+  await writeFile(poster, latestPoster)
   await writeFile(note, 'Updated note')
   await writeFile(label, 'export const label = "Later disk edit"')
   assert.equal(await preview(), "miss", "a cold preview compiles the captured module bytes")
@@ -178,6 +199,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   const later = await build()
   assert.match(later.html, /data-brand="en">Later disk edit/)
   assert.match(later.html, /Updated note/)
+  const publishedPoster = /<img src="(\/assets\/poster-[^"]+\.png)"/.exec(later.html)?.[1]
+  assert.ok(publishedPoster)
+  assert.deepEqual(await readFile(join(root, "dist/site", publishedPoster)), latestPoster)
   await writeFile(note, "Only the note changed")
   const noteOnly = await build()
   assert.equal(noteOnly.webCache, "miss")
