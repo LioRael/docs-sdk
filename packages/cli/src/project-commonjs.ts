@@ -10,6 +10,12 @@ const unverified = new WeakSet<NodeModule>()
 const pending = new Map<string, Promise<void>>()
 const evaluating = new AsyncLocalStorage<ReadonlySet<string>>()
 
+export class StaleCommonJsModule extends DocsError {
+  constructor(source: string) {
+    super("DOCS_PLAN_STALE", "A cached CommonJS module belongs to an earlier snapshot. Start a fresh Docs host.", { source })
+  }
+}
+
 export function createCommonJsScope(root: string, files: ReadonlyMap<string, string>, imports: Set<string>) {
   const prefix = root.endsWith(sep) ? root : root + sep
 
@@ -30,7 +36,7 @@ export function createCommonJsScope(root: string, files: ReadonlyMap<string, str
         const known = revisions.get(module)
         const revision = files.get(path)
         if (unverified.has(module) || (known !== undefined && known !== revision))
-          throw new DocsError("DOCS_PLAN_STALE", "A cached CommonJS module belongs to an earlier snapshot. Start a fresh Docs host.", { source: path })
+          throw new StaleCommonJsModule(path)
         if (known === undefined) revisionsToRecord.set(module, revision)
         for (const child of module.children) modules.add(child)
       }

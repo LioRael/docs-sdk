@@ -1,0 +1,39 @@
+import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
+import { buildSite } from "./operations.js"
+import { digest, createPageAssemblyCache } from "./project.js"
+import { StaleCommonJsModule } from "./project-commonjs.js"
+import type { DevEvent, DevMessage } from "./dev.js"
+
+export type DevBuildReply =
+  | { event: Omit<DevEvent, "ms">; basePath: string }
+  | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
+
+export function createDevBuilder(root: string) {
+  const semantic = createSemanticShardEncoder({ digest })
+  const search = createSearchRecordBuilder()
+  const assemblies = createPageAssemblyCache()
+  const projections = createProjectionCache()
+  const providers: ProviderCache = new Map()
+  return async function build(): Promise<DevBuildReply> {
+    const previousPages = assemblies.stats()
+    const previousCollections = assemblies.collectionStats()
+    const before = projections.stats()
+    try {
+      const result = await buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode })
+      const after = projections.stats()
+      return { basePath: result.basePath ?? "", event: { type: "built", documents: result.documents, webCache: result.webCache,
+        collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },
+        pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
+        projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } } }
+    } catch (error) {
+      return { event: devBuildFailure(error), refreshCommonJs: error instanceof StaleCommonJsModule }
+    }
+  }
+}
+
+export function devBuildFailure(error: unknown): Extract<DevMessage, { type: "failed" }> {
+  const location = error instanceof DocsError ? error.location : {}
+  return { type: "failed", code: error instanceof DocsError ? error.code : "DOCS_BUILD_FAILED",
+    message: error instanceof Error ? error.message : String(error),
+    ...(location.source ? { source: location.source } : {}), ...(location.line ? { line: location.line } : {}) }
+}

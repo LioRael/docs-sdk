@@ -124,6 +124,60 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
   }
 })
 
+test("dev refreshes native CommonJS configuration without moving the site URL", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dev-commonjs-"))
+  let close: (() => Promise<void>) | undefined
+  t.after(async () => { await close?.(); await rm(root, { recursive: true, force: true }) })
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(resolve(root, "docs.config.ts"), 'import site from "./site-title.cjs"; export default { site }')
+  const helper = resolve(root, "site-title.cjs")
+  const title = (value: string) => writeFile(helper, 'module.exports = { title: ' + JSON.stringify(value) + ' }')
+  await title("First title")
+  const page = resolve(pages, "overview.md")
+  await writeFile(page, "# Overview\n\nOriginal.")
+  await writeFile(resolve(pages, "install.md"), "# Install\n\nUnchanged.")
+  const server = await serveDev(root, { port: 0, log() {} })
+  close = server.close
+  const events = await listen(server.url)
+  close = async () => { events.close(); await server.close() }
+  const url = new URL("/guide/overview/", server.url)
+  const read = async () => (await fetch(url)).text()
+  assert.match(await read(), /<title>Overview · First title<\/title>/)
+
+  let next = server.next()
+  await title("Second title")
+  assert.equal((await next).type, "built")
+  await server.settled()
+  assert.match(await read(), /<title>Overview · Second title<\/title>/)
+  assert.equal(events.messages.at(-1)?.type, "built")
+
+  next = server.next()
+  await writeFile(page, "# Overview\n\n[Broken link](/guide/absent/)")
+  const failed = await next
+  assert.ok(failed.type === "failed" && failed.code === "DOCS_REFERENCE_UNKNOWN")
+  await server.settled()
+  assert.match(await read(), /<title>Overview · Second title<\/title>[^]*Original\./)
+  assert.equal(events.messages.at(-1)?.type, "failed")
+
+  next = server.next()
+  await writeFile(page, "# Overview\n\nEdited in the same builder.")
+  const edited = await next
+  assert.equal(edited.type, "built")
+  assert.ok(edited.type === "built" && (edited.pages?.reused ?? 0) > 0)
+  await server.settled()
+  assert.match(await read(), /Edited in the same builder/)
+
+  next = server.next()
+  await title("Third title")
+  assert.equal((await next).type, "built")
+  await server.settled()
+  assert.match(await read(), /<title>Overview · Third title<\/title>/)
+  assert.equal(events.messages.at(-1)?.type, "built")
+})
+
 test("a Markdown-only Site serves and builds with no configuration", async t => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })

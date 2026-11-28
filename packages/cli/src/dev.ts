@@ -1,11 +1,12 @@
-import { digest, createPageAssemblyCache } from "./project.js"
 import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
-import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
+import { fork } from "node:child_process"
+import { fileURLToPath } from "node:url"
+import { DocsError } from "@docs-sdk-dev/core"
 import { snapshotSelection } from "./snapshot-inputs.js"
-import { buildSite } from "./operations.js"
+import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
 
 /**
  * `docs dev`: build, serve the site, rebuild when a project file changes, and reload open pages. Each rebuild is the
@@ -32,6 +33,42 @@ const types: Record<string, string> = {
   ".json": "application/json; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
   ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".map": "application/json",
+}
+
+function workerBuilder(root: string) {
+  // The packaged CLI and the TypeScript source entry both use the compiled worker.
+  const worker = fork(fileURLToPath(new URL("../dist/dev-build-worker.js", import.meta.url)), [root], { execArgv: [] })
+  let pending: { resolve: (reply: DevBuildReply) => void; reject: (error: Error) => void } | undefined
+  let stopped: Error | undefined
+  function stop(error: Error) {
+    stopped ??= error
+    pending?.reject(stopped)
+    pending = undefined
+  }
+  const exited = new Promise<void>(done => {
+    worker.on("error", error => {
+      stop(error)
+      if (worker.pid === undefined) done()
+    })
+    worker.once("exit", code => {
+      stop(new Error(`The dev build worker exited with code ${code}.`))
+      done()
+    })
+  })
+  worker.on("message", (reply: DevBuildReply) => {
+    pending?.resolve(reply)
+    pending = undefined
+  })
+  return {
+    build: () => stopped ? Promise.reject(stopped) : new Promise<DevBuildReply>((resolve, reject) => {
+      pending = { resolve, reject }
+      worker.send("build", error => { if (error) stop(error) })
+    }),
+    close: () => {
+      if (worker.connected) worker.disconnect()
+      return exited
+    },
+  }
 }
 
 /** The script dev adds to every page: reload after a build, show a build error until the next one succeeds. */
@@ -71,39 +108,43 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   let basePath = ""
   let running: Promise<void> | undefined
   let queued = false
-  const semantic = createSemanticShardEncoder({ digest })
-  const search = createSearchRecordBuilder()
-  const assemblies = createPageAssemblyCache()
-  const projections = createProjectionCache()
-  const providers: ProviderCache = new Map()
+  const buildLocal = createDevBuilder(root)
+  let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
   const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
   let closed = false
   const watches = (path: string) => !ignored(path) && (!selection || selection.includes(path.split(sep).join("/")))
+  async function nextBuild() {
+    try {
+      const reply = await (worker ? worker.build() : buildLocal())
+      if (!("refreshCommonJs" in reply) || !reply.refreshCommonJs) return reply
+      await worker?.close()
+      worker = workerBuilder(root)
+      return await worker.build()
+    } catch (error) {
+      await worker?.close()
+      worker = undefined
+      throw error
+    }
+  }
   async function build() {
     const start = performance.now()
     try {
       selection = await snapshotSelection(root)
       if (watchers.size && !closed) refreshWatchers()
-      const previousPages = assemblies.stats()
-      const previousCollections = assemblies.collectionStats()
-      const before = projections.stats()
-      const result = await buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode })
-      basePath = result.basePath ?? ""
-      const after = projections.stats()
+      const reply = await nextBuild()
+      if (!("basePath" in reply)) return reportFailure(reply.event)
+      basePath = reply.basePath
       const ms = Math.round(performance.now() - start)
-      log(`Built ${result.documents} pages in ${ms} ms${result.webCache === "hit" ? " (cached Web build)" : ""}.`)
-      send({ type: "built", documents: result.documents, ms, webCache: result.webCache,
-        collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },
-        pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
-        projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } })
+      log(`Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`)
+      send({ ...reply.event, ms })
     } catch (error) {
-      const located = error instanceof DocsError ? error.location : {}
-      const code = error instanceof DocsError ? error.code : "DOCS_BUILD_FAILED"
-      const message = error instanceof Error ? error.message : String(error)
-      log(`Build failed: ${code} ${message}${located.source ? ` (${located.source}${located.line ? `:${located.line}` : ""})` : ""}`)
-      send({ type: "failed", code, message, ...located.source ? { source: located.source } : {}, ...located.line ? { line: located.line } : {} })
+      reportFailure(devBuildFailure(error))
     }
+  }
+  function reportFailure(event: Extract<DevMessage, { type: "failed" }>) {
+    log(`Build failed: ${event.code} ${event.message}${event.source ? ` (${event.source}${event.line ? `:${event.line}` : ""})` : ""}`)
+    send(event)
   }
   function schedule() {
     if (running) {
@@ -114,13 +155,15 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       do {
         queued = false
         await build()
-      } while (queued)
+      } while (queued && !closed)
     })().finally(() => { running = undefined })
   }
 
   await build()
-  if (last?.type === "failed" && !(await stat(resolve(root, "dist/site")).catch(() => null)))
+  if (last?.type === "failed" && !(await stat(resolve(root, "dist/site")).catch(() => null))) {
+    await worker?.close()
     throw new DocsError(last.code, `The first build failed, so there is nothing to serve: ${last.message}`, { source: last.source, line: last.line })
+  }
 
   let timer: NodeJS.Timeout | undefined
   // Native recursive watching on Linux can race the publisher deleting private staging folders.
@@ -206,10 +249,22 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       response.end(String(error))
     })
   })
-  await new Promise<void>((done, fail) => {
-    server.once("error", fail)
-    server.listen(options.port ?? 4173, options.host ?? "localhost", () => done())
-  })
+  function stopWatching() {
+    clearTimeout(timer)
+    closed = true
+    for (const { watcher } of watchers.values()) watcher.close()
+  }
+  try {
+    await new Promise<void>((done, fail) => {
+      server.once("error", fail)
+      server.listen(options.port ?? 4173, options.host ?? "localhost", () => done())
+    })
+  } catch (error) {
+    stopWatching()
+    await running
+    await worker?.close()
+    throw error
+  }
   const address = server.address()
   const url = `http://${options.host ?? "localhost"}:${typeof address === "object" && address ? address.port : options.port}/`
   log(`Serving ${relative(process.cwd(), site) || site} at ${url}. Watching for changes.`)
@@ -222,11 +277,11 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       while (running) await running
     },
     async close() {
-      clearTimeout(timer)
-      closed = true
-      for (const { watcher } of watchers.values()) watcher.close()
+      stopWatching()
       for (const response of clients) response.end()
       await new Promise<void>(done => server.close(() => done()))
+      await running
+      await worker?.close()
     },
   }
 }
