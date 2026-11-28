@@ -10,7 +10,7 @@ const samples: Record<string, string[]> = {
   "content.replace": ["{}"], "block.inspect": ["inspect", "{}"], "block.read": ["read", "{}"], "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],
   "navigation.preview": ["preview", "{}"], "navigation.apply": ["apply", "{}"],
-  "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.inputs": ["plan", "1", "2"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
+  "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.apply": ["{}"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.inputs": ["plan", "1", "2"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
   "docs.read.chunk": ['{"identity":{"scope":"guide","id":"overview"}}'], "docs.read": ['{"scope":"guide","id":"overview"}', "body"], "semantic.entity": ["document:guide/overview"],
   "semantic.entities": [], "semantic.relations": ["document:guide/overview"], "semantic.trace": ["document:guide/overview", "{}"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"],
   "contracts.check": ["--changed"], "docs.translations": ["--locale", "fr"], "docs.migrate": ["fumadocs"], "docs.migrate.apply": ["fumadocs", "--write"],
@@ -23,6 +23,8 @@ test("every command in the table parses to the operation it names, and every ope
     assert.equal(parseCommand(command.name, samples[command.operation]!)?.operation, command.operation, `docs ${command.name} ${command.arguments}`)
   }
   assert.deepEqual([...ids].filter(id => !commands.some(command => command.operation === id)), [])
+  assert.deepEqual(parseCommand("mdx", ["content/pages/a.mdx", "--no-project-code"]),
+    { operation: "content.mdx.preview", input: { file: "content/pages/a.mdx" } })
   assert.equal(parseCommand("nope", []), null)
   assert.ok(utilityCommands.every(command => !commands.some(other => other.name === command.name)))
 })

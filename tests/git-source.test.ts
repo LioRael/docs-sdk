@@ -101,6 +101,7 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   } } }))
   await writeFile(join(repo, "manual/intro.md"), "# Welcome\n\n[Hours](./hours.md)")
   await writeFile(join(repo, "manual/hours.md"), "# Hours\n\nWeekdays.")
+  await writeFile(join(repo, "manual/notice.mdx"), '# Notice\n\n<Callout type="info">\n\nCall ahead.\n\n</Callout>\n')
   await writeFile(join(repo, "manual/_meta.json"), JSON.stringify({ title: "Visitor handbook", pages: ["intro", "hours"] }))
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=Docs", "-c", "user.email=docs@example.test", "-c", "commit.gpgsign=false", ...args], { stdio: "pipe" })
   git("init", "-q")
@@ -119,6 +120,19 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   const html = await readFile(join(out, intro.route, "index.html"), "utf8")
   assert.match(html, /href="\/handbook\/locale\/en\/hours\/"/)
   assert.doesNotMatch(html, /example\.test\/edit\//)
+  const file = "content/pages/handbook/@locale=en/notice.mdx"
+  const { previewMdx } = await import("../packages/cli/src/mdx-preview.ts")
+  const inspected = await previewMdx(project, { file })
+  const edit = { type: "mdx.attribute" as const, component: "Callout", offset: inspected.elements[0]!.offset,
+    name: "type", expected: "info", value: "warn" }
+  const input = { file, edit, expectedRevision: inspected.revision }
+  const preview = await previewMdx(project, input)
+  assert.equal(preview.ownership, "upstream")
+  const rejected = await execute(project, { operation: "content.mdx.apply", input: {
+    ...input, candidateRevision: preview.candidateRevision,
+  } }, ["write"], false)
+  assert.equal(rejected.diagnostics[0]?.code, "DOCS_EDIT_INVALID")
+  assert.equal((await previewMdx(project, { file })).revision, inspected.revision)
   const target = join(project, "content/pages/handbook/@locale=en")
   await mkdir(target, { recursive: true })
   await writeFile(join(target, "intro.md"), "# My page")
