@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import test from "node:test"
 import { sealArtifacts, verifyArtifacts, verifySite } from "../packages/cli/src/artifacts.ts"
 
@@ -25,6 +26,42 @@ test("verification compares pinned publications by path and bytes", async t => {
   await assert.rejects(verifyArtifacts(current, baseline.revision), { code: "DOCS_ARTIFACT_INTEGRITY" })
   await symlink(join(current, "new"), join(current, "link"))
   await assert.rejects(verifyArtifacts(current), { code: "DOCS_ARTIFACT_INTEGRITY", message: /regular artifact/ })
+})
+
+test("verification parses the manifest bytes it hashed even if the file changes after the read", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-artifact-manifest-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const manifest = (revision: string) => JSON.stringify({ buildRevision: "sample", snapshot: { revision } })
+  const path = join(root, "manifest.json")
+  await writeFile(path, manifest("sealed"))
+  const { revision } = await sealArtifacts(root, "sample")
+  const child = `
+    import fs from "node:fs"
+    import files from "node:fs/promises"
+    import { syncBuiltinESMExports } from "node:module"
+    import { pathToFileURL } from "node:url"
+    const [modulePath, root, pin, replacement] = process.argv.slice(1)
+    const manifestPath = await files.realpath(root + "/manifest.json")
+    const afterRead = path => {
+      if (path === manifestPath) fs.writeFileSync(path, replacement)
+    }
+    const stream = fs.createReadStream
+    const readFile = files.readFile
+    fs.createReadStream = (path, ...args) => stream(path, ...args).once("end", () => afterRead(path))
+    files.readFile = async (path, ...args) => {
+      const bytes = await readFile(path, ...args)
+      afterRead(path)
+      return bytes
+    }
+    syncBuiltinESMExports()
+    const { verifyArtifacts } = await import(pathToFileURL(modulePath).href)
+    console.log(JSON.stringify((await verifyArtifacts(root, pin)).snapshot))
+  `
+  const result = execFileSync(process.execPath, ["--input-type=module", "-e", child,
+    resolve("packages/cli/dist/artifacts.js"), root, revision, manifest("later")], { encoding: "utf8" })
+  assert.deepEqual(JSON.parse(result), { revision: "sealed" })
+  assert.equal(await readFile(path, "utf8"), manifest("later"))
+  await assert.rejects(verifyArtifacts(root, revision), { code: "DOCS_ARTIFACT_INTEGRITY" })
 })
 
 test("a portable reader pins on open and verifies individual reads across a deployment switch", async t => {
