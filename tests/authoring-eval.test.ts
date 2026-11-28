@@ -53,3 +53,32 @@ test("shared authoring eval checks the published and embedded views, source owne
   await writeFile(resolve(root, "content/sources/auth/zh.md"), "X-Account-Token")
   assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned fragment/)
 })
+
+test("native authoring eval grades a reviewed fallback edit while preserving the rendered guide and adjacent source bytes", async t => {
+  const { execute } = await import("../packages/cli/src/operations.ts")
+  const { root, run, instructions } = await prepareAuthoringEval("endpoint-fallback")
+  t.after(async () => { await rm(root, { recursive: true, force: true }); await rm(root + ".json", { force: true }) })
+  const file = "content/sources/help.json"
+  const path = resolve(root, file)
+  const baseline = await readlink(resolve(root, "dist/site"))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /requested sentence/)
+  const sentence = /exactly “([^”]+)”/.exec(instructions)![1]!
+  const input = { file, blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(sentence) }
+  const preview = await execute(root, { operation: "block.preview", input }, ["read"], false)
+  assert.equal(preview.status, "ok")
+  const { snapshot, candidateRevision } = preview.result as { snapshot: string; candidateRevision: string }
+  const applied = await execute(root, { operation: "block.apply", input: { ...input, expectedSnapshot: snapshot, candidateRevision } }, ["read", "write"], false)
+  assert.equal(applied.status, "ok")
+  assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
+  const updated = await readFile(path, "utf8")
+  await writeFile(path, updated.replace('"schemaVersion": 1', '"schemaVersion":  1'))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /original bytes/)
+  await writeFile(path, updated.replace('"default": ""', '"default": "Changed label"'))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /published English guide/)
+  await rm(path)
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /Missing assigned source/)
+  await writeFile(path, updated)
+  await writeFile(resolve(root, "content/project.ts"), 'throw new Error("Modified project executed")')
+  assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned native document/)
+  assert.equal(await readlink(resolve(root, "dist/site")), baseline)
+})

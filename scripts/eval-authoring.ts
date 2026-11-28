@@ -6,9 +6,13 @@ import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
 import { check } from "../packages/cli/src/check.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { composeView, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+import { reviewContentJsonEdit } from "@docs-sdk-dev/core/content-json"
 import { document, extensions, helpReader } from "../examples/content/src/help.ts"
 import { buildSemanticIndex, canonicalJson, DocsError, readPage } from "@docs-sdk-dev/core"
 
+const nativeFile = "content/sources/help.json"
+const fallback = "Send your account token to POST /session to create a session."
+const nativeInstructions = `Update the endpoint block’s plain-text alternative in ${nativeFile} to exactly “${fallback}”. Embedded help without the endpoint renderer must show the new sentence. Keep the published Markdown guide with the renderer unchanged. Preserve the surrounding source bytes and edit only this file.`
 const sharedFile = "content/sources/auth/en.md"
 const sharedInstructions = "The English sign-in instructions now use the X-Account-Token request header. Update the shared source so the published guide and embedded help both show the new header. Preserve the English steps, token value and other instructions, and leave the Chinese edition unchanged."
 const file = "content/pages/tasks/sign-in.md"
@@ -18,15 +22,24 @@ const instructions = "The sign-in endpoint moved. Use the contract report and th
 
 async function immutableInputs(root: string, allowed: string) {
   const snapshot = await capture(root)
+  if (!snapshot.files.has(allowed)) throw new DocsError("DOCS_EVAL_INPUT_MISSING", "Missing assigned source " + allowed + ".", { source: allowed })
   return Object.fromEntries([...snapshot.files].filter(([name]) => name !== allowed).map(([name, input]) => [name, input.revision]))
 }
 
 export async function prepareAuthoringEval(task = "sign-in") {
-  if (task !== "sign-in" && task !== "shared-header") throw new Error("Expected sign-in or shared-header.")
+  if (task !== "sign-in" && task !== "shared-header" && task !== "endpoint-fallback") throw new Error("Expected sign-in, shared-header or endpoint-fallback.")
   await mkdir(directory, { recursive: true })
   const root = await mkdtemp(resolve(directory, task + "-"))
   for (const name of ["content", "src"]) await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  if (task === "endpoint-fallback") {
+    await buildSite(root)
+    const source = await readFile(resolve(root, nativeFile), "utf8")
+    const { candidate } = reviewContentJsonEdit(source, { blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) })
+    await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, nativeFile),
+      expectedSource: digest(candidate.source), guide: await publishedGuide(root) }))
+    return { run: basename(root), root, instructions: nativeInstructions }
+  }
   if (task === "shared-header") {
     await buildSite(root)
     const original = await readFile(resolve(root, sharedFile), "utf8")
@@ -53,23 +66,56 @@ export async function prepareAuthoringEval(task = "sign-in") {
 }
 
 export async function gradeAuthoringEval(run: string) {
-  if (!/^(sign-in|shared-header)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
+  if (!/^(sign-in|shared-header|endpoint-fallback)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
   const root = resolve(directory, run)
   const record = JSON.parse(await readFile(root + ".json", "utf8"))
   const shared = run.startsWith("shared-header-")
-  const expected: Record<string, string> = shared ? record.immutable : record
-  const current = await immutableInputs(root, shared ? sharedFile : file)
+  const native = run.startsWith("endpoint-fallback-")
+  const expected: Record<string, string> = shared || native ? record.immutable : record
+  const assigned = native ? nativeFile : shared ? sharedFile : file
+  let current: Record<string, string>
+  try { current = await immutableInputs(root, assigned) } catch (error) {
+    if (error instanceof DocsError && error.code === "DOCS_EVAL_INPUT_MISSING") return { pass: false, failures: [error.message] }
+    throw error
+  }
   const changed = [...new Set([...Object.keys(current), ...Object.keys(expected)])].filter(name => current[name] !== expected[name])
-  if (changed.length) return { pass: false, failures: ["Changed inputs outside the assigned " + (shared ? "fragment: " : "page: ") + changed.join(", ")] }
+  if (changed.length) return { pass: false, failures: ["Changed inputs outside the assigned " + (native ? "native document: " : shared ? "fragment: " : "page: ") + changed.join(", ")] }
   // Grade a copy so an unsuccessful attempt preserves the agent's published baseline for impact queries.
   const scratch = await mkdtemp(resolve(directory, "grade-"))
   try {
     for (const name of ["content", "src", "package.json"]) await cp(resolve(root, name), resolve(scratch, name), { recursive: true })
+    if (native) return await gradeEndpointFallback(scratch, record)
     return shared ? await gradeSharedHeader(scratch, record.expected) : await gradeProject(scratch)
   } catch (error) {
     if (error instanceof DocsError) return { pass: false, failures: [error.code + ": " + error.message] }
     throw error
   } finally { await rm(scratch, { recursive: true, force: true }) }
+}
+
+async function publishedGuide(root: string) {
+  const output = resolve(root, "dist/site")
+  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+  const reader = createReader(manifest, path => readFile(resolve(output, path), "utf8"))
+  const guide = await reader.read({ scope: "guide", id: "help", dimensions: { locale: "en" } })
+  if (!guide) throw new DocsError("DOCS_EVAL_INVALID", "Missing published English guide.")
+  return guide.markdown
+}
+
+async function gradeEndpointFallback(root: string, record: { expectedSource: string; guide: string }) {
+  const failures: string[] = []
+  const source = await readFile(resolve(root, nativeFile), "utf8")
+  // Normalize just the string literal so an equivalent JSON escape is accepted.
+  const normalized = reviewContentJsonEdit(source, { blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) })
+  if (digest(normalized.candidate.source) !== record.expectedSource)
+    failures.push("Preserve the original bytes outside the endpoint text alternative.")
+  const definition = await loadProject(root, await capture(root))
+  const view = composeView({ id: "plain-help", document, context: { locale: "en" } }, helpReader(definition.entities ?? []))
+  const output = projectContent(view.content)
+  if (JSON.parse(normalized.before) !== fallback || !output.markdown.includes(fallback) || !output.html.includes(fallback))
+    failures.push("The endpoint block must supply the requested sentence in plain-help Markdown and HTML.")
+  await buildSite(root)
+  if (await publishedGuide(root) !== record.guide) failures.push("Preserve the published English guide with the endpoint renderer.")
+  return { pass: !failures.length, failures }
 }
 
 async function gradeSharedHeader(root: string, expected: unknown) {
@@ -86,11 +132,7 @@ async function gradeSharedHeader(root: string, expected: unknown) {
       issues.push("The embedded " + locale + " edition has the wrong header.")
   }
   await buildSite(root)
-  const output = resolve(root, "dist/site")
-  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
-  const published = createReader(manifest, path => readFile(resolve(output, path), "utf8"))
-  const guide = await published.read({ scope: "guide", id: "help", dimensions: { locale: "en" } })
-  if (!guide || !header.test(guide.markdown)) issues.push("The published English guide needs the new header.")
+  if (!header.test(await publishedGuide(root))) issues.push("The published English guide needs the new header.")
   return { pass: !issues.length, failures: issues }
 }
 
@@ -115,7 +157,7 @@ async function gradeProject(root: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [action, run] = process.argv.slice(2)
-  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header] or grade <run>.")
+  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header|endpoint-fallback] or grade <run>.")
   const result = action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
   console.log(JSON.stringify(result, null, 2))
   if ("pass" in result && !result.pass) process.exitCode = 1
