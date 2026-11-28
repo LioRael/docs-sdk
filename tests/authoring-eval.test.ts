@@ -162,6 +162,14 @@ test("navigation task grades the published route order and preserved folder labe
     [resolve("packages/cli/dist/cli.js"), "nav", action, JSON.stringify(input), "--root", root, "--no-project-code"], { encoding: "utf8" }))
   const review = nav("preview", request)
   assert.equal(nav("apply", { ...request, expectedSnapshot: review.snapshot, candidateRevision: review.candidateRevision }).status, "applied")
+  for (const flags of [["--against", "dist/site"], []]) {
+    const impact = JSON.parse(execFileSync(process.execPath,
+      [resolve("packages/cli/dist/cli.js"), "impact", "--root", root, ...flags], { encoding: "utf8" }))
+    assert.equal(impact.mode, "semantic")
+    assert.equal(impact.navigation, true)
+    assert.equal(impact.recommendation, "rebuild-all")
+    assert.deepEqual(impact.removedRoutes, [])
+  }
   assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
   const valid = await readFile(path, "utf8")
   await writeFile(path, JSON.stringify({ pages: request.pages }))
