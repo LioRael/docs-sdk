@@ -1,0 +1,35 @@
+.changeset/accordion-deep-links.md
+  s_34df4e8eda88a6::t_be13f2a7844f52 1-6
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_97329122637794 78-79,81,84
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_793678897f3f28 39,53,55,59-66,80,178,362,378,639-640
+packages/core/src/model.ts
+  s_34df4e8eda88a6::t_878efb3ee7c64a 134-135
+packages/core/src/outputs.ts
+  s_34df4e8eda88a6::t_4f50207bef2576 108-111,113,120
+packages/solid/assets/accordions.tsx
+  s_34df4e8eda88a6::t_c88267690b4ba3 19-34
+tests/projection.test.ts
+  s_34df4e8eda88a6::t_9dfbba08e41e7f 89-96,100
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_aa19780f847a7d 337-347,352-353
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_d7ba1d867fca10 72-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a4c1592c28fd7e294ad00745375b2ad731e74da",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
