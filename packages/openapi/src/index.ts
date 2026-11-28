@@ -304,9 +304,21 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if (Array.isArray(schema.anyOf) && schema.anyOf.length) return members("anyOf").join(" | ")
     if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum.map(value => JSON.stringify(value)).join(" | ")
     if ("const" in schema) return JSON.stringify(schema.const)
-    const format = (name: string) => name === "array" ? `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]` : name
+    const format = (name: string) => {
+      if (name === "array") return `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
+      const values = schema.additionalProperties
+      if (name !== "object" || values === undefined || Object.keys(schema.properties ?? {}).length ||
+        Object.keys(schema.patternProperties ?? {}).length) return name
+      const at = pointer + "/additionalProperties"
+      if (!schemaValue(values)) throw new DocsError("DOCS_OPENAPI_INVALID", "additionalProperties must be a schema or a boolean.",
+        { source: file.source, line: rangeIn(file, at).start })
+      // OpenAPI 3.0 allows boolean additionalProperties even though it disallows standalone boolean schemas.
+      const valueType = values === false ? "never" : values === true || mapping(values) && !Object.keys(values).length
+        ? "any" : typeOf(values, at, file)
+      return `Record<string, ${valueType}>`
+    }
     if (Array.isArray(schema.type)) return schema.type.map(format).join(" | ")
-    if (typeof schema.type !== "string") return "object"
+    if (typeof schema.type !== "string") return format("object")
     const type = format(schema.type)
     return openApi30 && schema.nullable === true && type !== "null" ? `${type} | null` : type
   }
@@ -601,6 +613,12 @@ const describe = (item: { description: string; deprecated?: true }, text: ApiTex
 const fieldTable = (schema: Schema, text: ApiText) => table([text.field, text.type, text.required, text.description], schema.fields.map(field =>
   [inlineCode(field.name), inlineCode(field.type), field.required ? text.yes : text.no, describe(field, text)]))
 
+function modelDetails(schema: Schema, text: ApiText, labelFields: boolean): string[] {
+  if (schema.fields.length) return [...(labelFields ? [inlineCode(schema.name) + ":"] : []), fieldTable(schema, text)]
+  if (schema.type === "object" || schema.type === "unknown") return []
+  return [inlineCode(schema.name) + " = " + inlineCode(schema.type)]
+}
+
 /** A fenced block longer than any backtick run inside it. JSON values print as JSON; strings print as written. */
 function codeBlock(code: string, language: string) {
   const fence = "`".repeat(Math.max(3, ...[...code.matchAll(/`+/g)].map(match => match[0].length + 1)))
@@ -641,8 +659,7 @@ const template = defineTemplate<Page>({
         const schemas = mediaSchemas(data.spec, media)
         for (const schema of schemas) sources.add(`schema:${data.scope}/${schema.name}`)
         return [`${inlineCode(media.contentType)}, ${body.required ? data.text.requiredBody : data.text.optionalBody}: ${inlineCode(media.schema)}.`,
-          ...schemas.filter(schema => schema.fields.length).flatMap(schema => media.schemaReferences
-            ? [inlineCode(schema.name) + ":", fieldTable(schema, data.text)] : [fieldTable(schema, data.text)]),
+          ...schemas.flatMap(schema => modelDetails(schema, data.text, !!media.schemaReferences)),
           ...exampleBlocks(media.examples, data.text)]
       })
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [...sources] }
@@ -656,7 +673,7 @@ const template = defineTemplate<Page>({
       return {
         ...markdown([table([data.text.status, data.text.description, data.text.body], rows.map(row =>
           [inlineCode(row.status), row.description, [row.schema, row.contentType].filter((value): value is string => !!value).map(inlineCode).join(" · ")])),
-          ...bodies.filter(schema => schema.fields.length).flatMap(schema => [`${inlineCode(schema.name)}:`, fieldTable(schema, data.text)]),
+          ...bodies.flatMap(schema => modelDetails(schema, data.text, true)),
           ...rows.flatMap(row => exampleBlocks(row.examples, data.text, row.multiple ? row.status + " " + row.contentType : row.status))].join("\n\n"), data.spec.source),
         derivedFrom: [data.api, ...bodies.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
