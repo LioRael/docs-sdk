@@ -1,18 +1,33 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { createServer, request } from "node:http"
 import { fork } from "node:child_process"
 import { once } from "node:events"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { build } from "vite"
+import { join, resolve } from "node:path"
 
-test("two editors sync again after the SQLite host restarts on their HTTP origin", async ({ browser }) => {
+async function appendText(page: Page, text: string) {
+  const editor = page.getByRole("textbox")
+  await editor.focus()
+  await editor.evaluate(element => {
+    const selection = window.getSelection()!
+    selection.selectAllChildren(element)
+    selection.collapseToEnd()
+  })
+  await page.keyboard.insertText(text)
+}
+
+test("two built editors recover their SQLite draft after a preview host restarts", async ({ browser }) => {
   test.setTimeout(60000)
   const dir = await mkdtemp(join(tmpdir(), "docs-sdk-reconnect-"))
+  const output = join(dir, "web")
+  await build({ root: resolve("examples/editor"), configFile: resolve("examples/editor/vite.config.ts"),
+    build: { outDir: output }, logLevel: "error" })
   let stop: (() => Promise<void>) | undefined
   async function start() {
     const child = fork("tests/fixtures/editor-room-server.mjs", [], { execArgv: ["--experimental-sqlite"],
-      env: { ...process.env, DOCS_EDITOR_DRAFT_DB: join(dir, "draft.sqlite") }, stdio: ["ignore", "ignore", "inherit", "ipc"] })
+      env: { ...process.env, DOCS_EDITOR_DRAFT_DB: join(dir, "draft.sqlite"), DOCS_EDITOR_PREVIEW_DIR: output }, stdio: ["ignore", "ignore", "inherit", "ipc"] })
     const exited = once(child, "exit")
     stop = async () => { child.kill("SIGKILL"); await exited }
     const url = await Promise.race([once(child, "message").then(([url]) => new URL(String(url))),
@@ -51,32 +66,27 @@ test("two editors sync again after the SQLite host restarts on their HTTP origin
   try {
     const address = "http://editor.test/network.html"
     const [response] = await Promise.all([page.goto(address), peer.goto(address)])
+    expect(await response?.text()).toMatch(/src="\/assets\/network-[^"]+\.js"/)
     expect(response?.status(), await page.locator("body").innerText()).toBe(200)
     expect(await page.evaluate(() => window.isSecureContext)).toBe(false)
     await expect(page.getByRole("status")).toHaveText("Ready")
     await expect(peer.getByRole("status")).toHaveText("Ready")
     const editor = page.getByRole("textbox")
-    await editor.click()
-    await page.keyboard.press("End")
-    await page.keyboard.insertText(" First edit.")
+    await appendText(page, " First edit.")
     const sync = page.getByRole("button", { name: "Sync draft" })
     dropAcknowledgement = true
     await sync.click()
     await expect(page.getByRole("status")).toHaveText("Draft update failed.")
     expect(dropAcknowledgement).toBe(false)
     await stop!()
-    await editor.click()
-    await page.keyboard.press("End")
-    await page.keyboard.insertText(" Offline.")
+    await appendText(page, " Offline.")
     port = await start()
     await sync.click()
     await expect(page.getByRole("status")).toHaveText("Synced")
     const peerSync = peer.getByRole("button", { name: "Sync draft" })
     await peerSync.click()
     await expect(peer.getByRole("textbox")).toHaveText(await editor.innerText())
-    await peer.getByRole("textbox").click()
-    await peer.keyboard.press("End")
-    await peer.keyboard.insertText(" Second edit.")
+    await appendText(peer, " Second edit.")
     await peerSync.click()
     await expect(peer.getByRole("status")).toHaveText("Synced")
     await page.reload()
