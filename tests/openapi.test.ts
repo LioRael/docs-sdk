@@ -3,8 +3,8 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { stringify } from "yaml"
-import { buildSemanticIndex, createCompiler, DocsError, documentMarkdown } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { buildSemanticIndex, createCompiler, DocsError, documentMarkdown, encodeSemanticShards } from "@docs-sdk-dev/core"
+import { checkContracts, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, apiReference, apiTextFor, extractOpenApi } from "../packages/openapi/src/index.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -516,4 +516,50 @@ test("composed and inline media keep their actual model references in the reader
   assert.deepEqual(reader.relations("api:media/upload").filter(edge => edge.target.startsWith("schema:"))
     .map(edge => [edge.type, edge.target]).sort(), ["Clip", "Metadata", "Photo"].map(name => ["references", "schema:media/" + name]))
   assert.equal(reader.entity("field:media/Metadata#rating")!.variants[0]!.provenance[0]!.source, "transport/models.yaml")
+})
+
+test("published operation graphs reach nested external and recursive models through the declaring fields", async () => {
+  const source = "graph/api.json"
+  const ref = ($ref: string) => ({ $ref })
+  files.set(source, JSON.stringify({ openapi: "3.1.0", paths: { "/trees": { get: { operationId: "trees",
+    responses: { "200": { description: "Tree", content: { "application/json": { schema: ref("#/components/schemas/Tree") } } } } } } },
+    components: { schemas: { Tree: ref("Tree.yaml"), Unused: { type: "string" } } } }, null, 2))
+  files.set("graph/Tree.yaml", stringify({ type: "object", properties: {
+    branches: { type: "array", items: ref("models.yaml#/components/schemas/Branch") },
+    byName: { additionalProperties: ref("models.yaml#/components/schemas/Branch") } } }))
+  files.set("graph/models.yaml", stringify({ components: { schemas: { Branch: {
+    oneOf: [ref("#/components/schemas/Leaf"), ref("Tree.yaml")],
+    properties: { next: ref("#/components/schemas/Branch") } }, Leaf: { properties: { label: { type: "string" } } } } } }))
+  const collection = apiReference({ id: "trees", scope: "graph", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const shards = encodeSemanticShards(index, { digest })
+  const reader = createSemanticLoader(shards.pointer, async path => shards.files.find(file => file.path === path)!.text, { digest })
+  const targets = async (id: string, relation: string) => (await reader.relations(id))
+    .filter(edge => edge.source === id && edge.type === relation).map(edge => edge.target).sort()
+  assert.deepEqual(await targets("api:graph/trees", "references"), ["schema:graph/Tree"])
+  for (const field of ["branches", "byName"])
+    assert.deepEqual(await targets("field:graph/Tree#" + field, "references"), ["schema:graph/Branch"])
+  assert.deepEqual(await targets("schema:graph/Branch", "references"), ["schema:graph/Leaf", "schema:graph/Tree"])
+  assert.deepEqual(await targets("field:graph/Branch#next", "references"), ["schema:graph/Branch"])
+  assert.deepEqual((await reader.entity("schema:graph/Tree"))!.variants[0]!.provenance.map(site => site.source).sort(), [source, "graph/Tree.yaml"].sort())
+  const label = (await reader.entity("field:graph/Leaf#label"))!.variants[0]!.provenance[0]!
+  assert.equal(label.source, "graph/models.yaml")
+  assert.match(files.get(label.source)!.split("\n")[label.range!.start - 1]!, /label:/)
+  assert.ok(!await reader.entity("schema:graph/Unused"))
+  assert.equal(index.entities.filter(entity => entity.id === "schema:graph/Branch").length, 1)
+})
+
+test("schema reference siblings contribute model relations according to the OpenAPI version", async () => {
+  const docs = (openapi: string) => ({ openapi, paths: { "/record": { get: { operationId: "record", responses: {
+    "200": { description: "Record", content: { "application/json": { schema: { $ref: "#/components/schemas/Base",
+      properties: { extra: { $ref: "#/components/schemas/Extra" } } } } } } } } } },
+    components: { schemas: { Base: { type: "object" }, Extra: { type: "string" } } } })
+  for (const [version, expected] of [["3.0.3", ["Base"]], ["3.1.1", ["Base", "Extra"]]] as const) {
+    const source = "graph/record-" + version + ".json"
+    files.set(source, JSON.stringify(docs(version)))
+    const spec = await extractOpenApi(read, source)
+    assert.deepEqual(apiEntities(spec, spec.operations[0]!, { scope: "graph" }).schemas, expected.map(name => "schema:graph/" + name))
+  }
 })

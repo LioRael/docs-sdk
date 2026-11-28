@@ -50,3 +50,5 @@ References resolve within the file, to a pointer in another project file such as
 ## Facts
 
 Operations are `api:` entities, schemas `schema:` and fields `field:`, and every section is derived from them. `trace`, `impact` and the `api-documented` and `field-has-description` contracts work on them as they do on components.
+
+A model-valued field has an outgoing `references` relation. For example, if `Pet.tags` is an array of `Tag`, read the relations of `field:pets/Pet#tags` to find `schema:pets/Tag`. Follow the schema’s ordered `contains` relations to its fields and inspect their provenance for the declaration file and line. Named unions, arrays and dictionaries can also reference other schemas. Recursive models retain their back-references, and each reachable model is emitted once per operation. A component that re-exports a same-named file through a single `$ref` shares its model identity and cites both declarations.
