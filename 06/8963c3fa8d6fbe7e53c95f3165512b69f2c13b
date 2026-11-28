@@ -1,0 +1,21 @@
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_0779ede3db6d2e 282
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_0779ede3db6d2e 313
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "068963c3fa8d6fbe7e53c95f3165512b69f2c13b",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
