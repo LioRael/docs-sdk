@@ -340,7 +340,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   }
 
   /**
-   * A schema's fields: those inherited through `allOf` members (references followed, in order), then its own, each
+   * A schema's fields: those inherited through references and `allOf` members, then its own, each
    * followed by the fields of an inline object it holds. A later declaration of the same name replaces an earlier one in
    * place; a field is required if any level requires it, and a nested field if its own object requires it.
    */
@@ -352,17 +352,17 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         typeOf(schema, pointer, file)
         return
       }
-      if (openApi30 && typeof schema.$ref === "string") return
-      if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
+      if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "Schema field inheritance nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
+      if (typeof schema.$ref === "string") {
+        typeOf(schema, pointer, file)
+        const { target, fragment } = follow(schema.$ref, file, pointer)
+        collect(valueAt(target, fragment) as Json | boolean, fragment, target, prefix, depth + 1)
+        if (openApi30) return
+      }
       for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
         const at = `${pointer}/allOf/${index}`
-        if (typeof member.$ref === "string") {
-          typeOf(member, at, file)
-          const { target, fragment } = follow(member.$ref, file, at)
-          collect(valueAt(target, fragment) as Json | boolean, fragment, target, prefix, depth + 1)
-          if (openApi30) continue
-        }
-        collect(member, at, file, prefix, depth + 1)
+        // A referenced member advances the depth when it follows its target.
+        collect(member, at, file, prefix, typeof member.$ref === "string" ? depth : depth + 1)
       }
       for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
         const at = `${pointer}/properties/${escapeKey(name)}`

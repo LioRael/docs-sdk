@@ -561,8 +561,9 @@ test("content parameters retain the negotiated encoding, examples and referenced
   }
 })
 
-test("allOf requirements survive redeclarations and cite constraints independently from field definitions", async () => {
-  const source = "orders/api.yaml", constraints = "orders/policy.yaml"
+test("allOf inherits fields through cross-file aliases and cites the original constraints", async () => {
+  const source = "orders/api.yaml", constraints = "orders/policy.yaml", alias = "orders/alias.yaml"
+  files.set(alias, stringify({ components: { schemas: { PolicyAlias: { $ref: "./policy.yaml#/components/schemas/Policy" } } } }))
   files.set(constraints, stringify({ components: { schemas: { Policy: { required: ["id", "owner"],
     properties: { items: { type: "array", items: { required: ["sku"] } } } } } } }))
   files.set(source, stringify({ openapi: "3.1.0", info: { title: "Orders", version: "1" }, paths: { "/orders": { post: {
@@ -570,7 +571,7 @@ test("allOf requirements survive redeclarations and cite constraints independent
     responses: { "204": { description: "Accepted." } },
   } } }, components: { schemas: { Order: { allOf: [
     { properties: { id: { type: "string" }, owner: { type: "string" } } },
-    { $ref: "policy.yaml#/components/schemas/Policy", required: ["region"], properties: {
+    { $ref: "alias.yaml#/components/schemas/PolicyAlias", required: ["region"], properties: {
       channel: { type: "string", description: "Originating channel." },
     } },
   ], properties: { id: { type: "string", description: "Stable identifier." },
@@ -606,6 +607,10 @@ test("allOf requirements survive redeclarations and cite constraints independent
   assert.equal(legacy.fields.find(field => field.name === "region")?.required, false)
   assert.equal(legacy.fields.some(field => field.name === "channel"), false)
   assert.equal(legacy.fields.find(field => field.name === "owner")?.required, true)
+  const aliasModel = (await extractOpenApi(read, source)).schemas.find(schema => schema.name === "PolicyAlias")!
+  assert.equal(aliasModel.fields.find(field => field.name === "items")?.source, constraints)
+  files.set(alias, stringify({ components: { schemas: { PolicyAlias: { $ref: "./api.yaml#/components/schemas/Order" } } } }))
+  await assert.rejects(extractOpenApi(read, source), { code: "DOCS_OPENAPI_REF", message: /field inheritance nests/ })
 })
 
 test("composed and inline media keep their actual model references in the reader and in each reference section", async () => {

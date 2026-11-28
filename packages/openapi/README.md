@@ -14,6 +14,8 @@ References accept percent-encoded JSON Pointer fragments. For example, `models.y
 
 A field stays required when any applicable `allOf` member lists its name, including a member that declares only the constraint. For nested objects and array items the constraint applies at that location. Field provenance includes the property declaration and the source lines of the matching `required` entries.
 
+An alias to another model inherits that model's fields through the reference chain, including when the alias is used in `allOf`. The original field and constraint locations remain available on the resulting field entities.
+
 In OpenAPI 3.1, `properties` and `required` beside a Schema Object's `$ref` in an `allOf` member contribute fields and constraints from that member. Their provenance points to the declaration beside the reference, while inherited fields retain evidence from the referenced model.
 
 OpenAPI 3.1 boolean schemas display as `any` for `true` and `never` for `false`. Named models can reference a JSON or YAML file containing just a boolean. The model retains that file as evidence.
