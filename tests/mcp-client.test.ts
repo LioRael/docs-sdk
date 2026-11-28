@@ -14,7 +14,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
-  await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nPrune dormant pear trees.\n")
+  await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nPrune dormant pear trees. 果樹🍐。\n")
   await buildSite(root)
   const client = new Client({ name: "docs-consumer", version: "1.0.0" })
   const transport = new StdioClientTransport({ command: process.execPath, args: [resolve("packages/cli/dist/cli.js"), "mcp", "--root", root, "--no-project-code"] })
@@ -35,6 +35,36 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.match(content.text, /Prune dormant pear trees/)
     const denied = await client.callTool({ name: "fragment_apply", arguments: {} })
     assert.equal(denied.isError, true)
+
+    const identity = { scope: "guide", id: "orchard" }
+    const chunk = (args: Record<string, unknown>) => client.callTool({ name: "docs_read_chunk", arguments: { identity, ...args } })
+    const first = JSON.parse(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "op", "docs.read.chunk",
+      JSON.stringify({ identity, maxBytes: 5 }), "--root", root], { encoding: "utf8" })).result
+    assert.equal(first.status, "found")
+    let cursor = first.nextCursor
+    assert.ok(cursor)
+    let markdown = first.markdown
+    while (cursor) {
+      const call = await chunk({ cursor, maxBytes: 4 })
+      assert.ok(!call.isError)
+      const page = call.structuredContent as { markdown: string; revision: string; nextCursor?: string }
+      assert.equal(page.revision, first.revision)
+      assert.ok(Buffer.byteLength(page.markdown) > 0 && Buffer.byteLength(page.markdown) <= 4)
+      markdown += page.markdown
+      cursor = page.nextCursor
+    }
+    assert.equal(markdown, content.text)
+    const section = (await chunk({ section: "body" })).structuredContent as { markdown: string; nextCursor?: string }
+    assert.match(String(section?.markdown), /果樹🍐。/)
+    assert.equal(section?.nextCursor, undefined)
+    assert.equal(((await chunk({ section: "missing" })).structuredContent as { status: string }).status, "not-found")
+    for (const args of [{ section: "body" }, { identity: { ...identity, dimensions: { locale: "fr" } } }]) {
+      const changed = await chunk({ cursor: first.nextCursor, ...args })
+      assert.match(JSON.stringify(changed.content), /DOCS_READ_CURSOR/)
+    }
+    await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nUpdated.")
+    await buildSite(root)
+    assert.match(JSON.stringify((await chunk({ cursor: first.nextCursor })).content), /DOCS_READ_CURSOR/)
 
     // The directory is published, but its manifest can no longer be decoded.
     await writeFile(resolve(root, "dist/site/manifest.json"), "{")

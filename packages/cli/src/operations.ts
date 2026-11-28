@@ -1,8 +1,8 @@
-import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
+import { appendFile, mkdir, open, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
 import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { createReader, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
+import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, inspectBlocks, previewBlock, replaceContentJson } from "./block-edit.js"
@@ -31,6 +31,12 @@ const blockSelector = { oneOf: [{ required: ["blockId"] }, { required: ["blockIn
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context } }
+
+const documentIdentity: JsonSchema = { type: "object", required: ["scope", "id"], additionalProperties: false,
+  description: "A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.",
+  properties: { scope: { ...text, description: "Path before the last slash, such as components." },
+    id: { ...text, description: "Last path segment, such as disclosure." },
+    dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } }
 
 export async function published(root: string) {
   const directory = await realpath(resolve(root, "dist/site")).catch((error: NodeJS.ErrnoException) => {
@@ -241,11 +247,7 @@ export const operations = [
     id: "docs.read", version: 1, projectCode: "none", summary: "Read the Markdown of an exact document edition, or one section of it. Null when absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
-      identity: { type: "object", required: ["scope", "id"], additionalProperties: false,
-        description: "A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.",
-        properties: { scope: { ...text, description: "Path before the last slash, such as components." },
-          id: { ...text, description: "Last path segment, such as disclosure." },
-          dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } },
+      identity: documentIdentity,
       section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
       heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
     output: { type: ["object", "null"], properties: { markdown: { type: "string" } } },
@@ -254,6 +256,49 @@ export const operations = [
         throw new DocsError("DOCS_OPERATION_INPUT", "A heading is read within a section; pass section too.", { field: "input.heading" })
       const { directory, manifest } = await published(root)
       return createReader(manifest, file => readFile(resolve(directory, file), "utf8")).read(identity, section, heading)
+    },
+  }),
+  defineOperation({
+    id: "docs.read.chunk", version: 1, projectCode: "none",
+    summary: "Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
+      identity: documentIdentity, section: text, cursor: text,
+      maxBytes: { type: "integer", minimum: 4, maximum: 65536, description: "Maximum UTF-8 bytes of Markdown per response. Default 8192." } } },
+    output: { type: "object", required: ["revision", "status"], properties: {
+      revision: text, status: { enum: ["found", "not-found"] }, markdown: { type: "string" }, nextCursor: text } },
+    async run({ identity, section, cursor, maxBytes = 8192 }: { identity: Identity; section?: string; cursor?: string; maxBytes?: number }, { root }: Host) {
+      const { directory, manifest } = await published(root)
+      const revision = manifest.buildRevision
+      const scope = digest(canonicalJson([revision, identity.scope, identity.id, identity.dimensions ?? {}, section ?? null]))
+      const invalidCursor = () => new DocsError("DOCS_READ_CURSOR", "Invalid or stale Markdown cursor. Restart the read.", { field: "input.cursor" })
+      let offset = 0
+      if (cursor !== undefined) {
+        const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
+        if (!match || match[1] !== scope) throw invalidCursor()
+        offset = Number(match[2])
+      }
+      const key = documentKey(identity)
+      const doc = manifest.documents.find(doc => doc.key === key)
+      const target = section === undefined ? doc : doc?.sections.find(item => item.id === section)
+      if (!target) return { revision, status: "not-found" }
+      const file = await open(resolve(directory, target.markdown), "r")
+      try {
+        // One lookahead byte distinguishes EOF and identifies a partially read UTF-8 character.
+        const bytes = Buffer.alloc(maxBytes + 1)
+        let length = 0
+        while (length < bytes.length) {
+          const { bytesRead } = await file.read(bytes, length, bytes.length - length, offset + length)
+          if (!bytesRead) break
+          length += bytesRead
+        }
+        if (offset && (!length || (bytes[0]! & 0xc0) === 0x80)) throw invalidCursor()
+        let end = Math.min(length, maxBytes)
+        if (end < length) while (end && (bytes[end]! & 0xc0) === 0x80) end--
+        if (length && !end) throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid UTF-8 Markdown.", { source: target.markdown })
+        const markdown = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, end))
+        return { revision, status: "found", markdown, ...(end < length && { nextCursor: scope + ":" + (offset + end) }) }
+      } finally { await file.close() }
     },
   }),
   defineOperation({

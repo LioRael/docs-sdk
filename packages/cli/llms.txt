@@ -299,6 +299,22 @@ Input:
 - `section` (string): Section ID, the part after # in section:<scope>/<id>#<section>, such as props.
 - `heading` (string): A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section.
 
+### docs.read.chunk (MCP `docs_read_chunk`)
+
+Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `identity` (object, required): A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.
+- `identity.scope` (string, required): Path before the last slash, such as components.
+- `identity.id` (string, required): Last path segment, such as disclosure.
+- `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
+- `section` (string)
+- `cursor` (string)
+- `maxBytes` (integer): Maximum UTF-8 bytes of Markdown per response. Default 8192.
+
 ### semantic.entity (MCP `semantic_entity`)
 
 Resolve an entity variant for a context and list its relations.
