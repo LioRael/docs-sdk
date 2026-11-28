@@ -7,6 +7,8 @@ import { join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
+type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
+
 const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
@@ -147,7 +149,11 @@ try {
   assert.match(board[0].html, /Vérifiez le <strong>liquide de refroidissement<\/strong>/)
   assert.equal(board[0].markdown.trim(), "Vérifiez le **liquide de refroidissement**.")
   assert.deepEqual(board[0].losses, [])
-  run("bun", ["build", "--target=browser", "--minify", "handoff.mjs", "--outfile=handoff-bundle.js"], headless)
+  run("bun", ["build", "--target=browser", "--minify", "handoff.mjs", "--outfile=handoff-bundle.js", "--metafile=handoff-build.json"], headless)
+  const handoffChunks: Record<string, Chunk> = JSON.parse(await readFile(join(headless, "handoff-build.json"), "utf8")).outputs
+  assert.ok(!Object.values(handoffChunks).some(chunk => Object.entries(chunk.inputs).some(([path, input]) =>
+    input.bytesInOutput > 0 && /node_modules\/(?:acorn(?:-jsx)?|remark-mdx|micromark-extension-mdx[^/]*)\//.test(path))),
+    "a Markdown-only consumer must not bundle the MDX parser")
   const handoffBundle = await readFile(join(headless, "handoff-bundle.js"))
   console.log(JSON.stringify({
     recipe: "shift-handoff", sourceLines: handoff.trimEnd().split("\n").length, coreInstallMs, runMs: handoffRunMs,
@@ -162,8 +168,12 @@ try {
   run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "-p", "tsconfig.theme.json"], headless)
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
+    import { parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"
     import { resolveTheme } from "@docs-sdk-dev/core/theme"
     assert.equal(resolveTheme().preset, "default")
+    const mdx = parseContentMdx("<Callout>\\nRead the notice.\\n</Callout>")
+    assert.match(projectContent(mdx.content).markdown, /Read the notice/)
+    assert.equal(mdx.losses[0].kind, "mdx-component")
     for (const id of ["solid-js", "@ui-sdk/core", "@docs-sdk-dev/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"])
       assert.throws(() => import.meta.resolve(id), { code: "ERR_MODULE_NOT_FOUND" })
   `], headless)
@@ -175,7 +185,6 @@ try {
     "native JSON decoding must not load the Markdown compiler")
   await writeFile(join(headless, "pinned.mjs"), 'export { openPinnedReader } from "@docs-sdk-dev/core/document-reader"')
   run("bun", ["build", "--target=browser", "--minify", "--splitting", "pinned.mjs", "--outdir=pinned", "--metafile=pinned.json"], headless)
-  type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
   const chunks: Record<string, Chunk> = JSON.parse(await readFile(join(headless, "pinned.json"), "utf8")).outputs
   const initialChunks = new Set<string>()
   function collectStatic(path: string) {
