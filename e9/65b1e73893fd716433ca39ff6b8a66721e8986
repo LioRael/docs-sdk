@@ -1,0 +1,29 @@
+.changeset/package-install-panels.md
+  s_34df4e8eda88a6::t_eb9ddc73ec07fb 1-6
+AGENTS.md
+  s_34df4e8eda88a6::t_9adba763442b5e 79
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_907d7ad9a12fcb 136-141
+packages/core/src/markdown.ts
+  s_34df4e8eda88a6::t_863ae26b91395e 126,295-308,335,431
+tests/core.test.ts
+  s_34df4e8eda88a6::t_1c52223f0827b7 135-154
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_5244f6f218f313 382-384,388-389,394
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e965b1e73893fd716433ca39ff6b8a66721e8986",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
