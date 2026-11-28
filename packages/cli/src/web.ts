@@ -209,7 +209,7 @@ export function siteImage(site: { image?: unknown } | undefined, root: string | 
   return image
 }
 
-const navigationError = 'site.navigation takes sidebar: "all", "section" or "window", and titles: an object from scope to its name, or to its name per locale.'
+const navigationError = 'site.navigation takes sidebar: "all", "section", "window" or "auto", and titles: an object from scope to its name, or to its name per locale.'
 function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
@@ -220,11 +220,11 @@ function siteNavigation(site?: { navigation?: unknown }) {
 }
 
 /** How much navigation each page lists, from site.navigation.sidebar. The default is "all". */
-export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" | "window" {
+export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" | "window" | "auto" {
   const { sidebar } = siteNavigation(site)
-  if (sidebar !== undefined && sidebar !== "all" && sidebar !== "section" && sidebar !== "window")
+  if (sidebar !== undefined && sidebar !== "all" && sidebar !== "section" && sidebar !== "window" && sidebar !== "auto")
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.sidebar" })
-  return (sidebar as "all" | "section" | "window" | undefined) ?? "all"
+  return (sidebar as "all" | "section" | "window" | "auto" | undefined) ?? "all"
 }
 
 /**

@@ -38,6 +38,7 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 `navigation.sidebar` sets how much each page lists:
 
 - `"all"`, the default, lists every section.
+- `"auto"` lists the full directory through 100 distinct pages and uses `"window"` above that size. Locales and versions of the same page count once.
 - `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
 - `"window"` also collapses folders outside the current path. For large lists of pages, sibling folders or top-level sections, it shows the group of 20 around the active item, links into the previous and next groups, and the first and last items. The primary navigation uses the same section window. These static links work with JavaScript disabled.
 
