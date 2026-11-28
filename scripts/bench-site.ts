@@ -31,7 +31,7 @@ for (const size of sizes) {
         "## Example", "", "```ts", `configure({ feature: ${index}, enabled: true })`, "```", "",
       ].join("\n"))
     }
-    const definition = resolve(root, "content/project.ts")
+    const definition = resolve(root, "content/settings.ts")
     // A large site lists only the current section in its sidebar, as it would in production.
     await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
 

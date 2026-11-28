@@ -40,9 +40,11 @@ async function start() {
   const diagrams = document.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
   if (diagrams) void import("./diagrams.ts").then(module => module.mount(diagrams))
   if (agentMode) (await import("./agent.ts")).connect()
+  if (document.querySelector("details.nav-mobile, details.nav-folder, details[data-slot=edition-list]"))
+    (await import("./navigation.tsx")).mount()
   if (document.querySelector("ul[data-docs-tabs]")) (await import("./tabs.tsx")).mount()
   if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
-  if (document.querySelector(".prose pre")) (await import("./copy.ts")).mount()
+  if (document.querySelector(".prose pre")) (await import("./copy.tsx")).mount()
   if (!container) return
   container.hidden = false
   let loading: Promise<void> | undefined
@@ -65,33 +67,7 @@ async function start() {
   container.querySelector("button")?.addEventListener("click", request, { once: true })
 }
 
-function connectAppearance() {
-  if (!CSS.supports("color", "light-dark(white, black)")) return
-  const key = "docs-sdk:appearance"
-  const label = document.querySelector<HTMLElement>("[data-docs-appearance]")
-  const select = label?.querySelector("select")
-  function apply(value: string | null) {
-    const theme = value === "dark" || value === "light" ? value : "system"
-    if (theme === "system") delete document.documentElement.dataset.docsTheme
-    else document.documentElement.dataset.docsTheme = theme
-    if (select) select.value = theme
-  }
-  try { apply(localStorage.getItem(key)) } catch { apply(null) }
-  window.addEventListener("storage", event => {
-    if (event.key === key || event.key === null) {
-      try { if (event.storageArea === localStorage) apply(event.newValue) } catch { /* Storage is unavailable. */ }
-    }
-  })
-  if (!label || !select) return
-  label.hidden = false
-  select.addEventListener("change", () => {
-    apply(select.value)
-    try {
-      if (select.value === "system") localStorage.removeItem(key)
-      else localStorage.setItem(key, select.value)
-    } catch { /* A private reader can still change this page's appearance. */ }
-  })
-}
-
-connectAppearance()
+const appearance = document.querySelector<HTMLElement>("[data-docs-appearance]")
+if (appearance && CSS.supports("color", "light-dark(white, black)"))
+  void import("./appearance.tsx").then(module => module.mount(appearance))
 void start()

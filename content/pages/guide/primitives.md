@@ -186,3 +186,11 @@ if (release) {
 ```
 
 The content revision changes with visible document identities and revisions. A host serving personalized HTML must also account for its authorization policy, renderer and response headers in its cache.
+
+## Place a query in an application
+
+`resolveQueryView` from `@docs-sdk-dev/core/collection` accepts a placement ID, an optional host route, a typed collection query and a function mapping each selected record to its title and link. Its selection retains each record's variant, revision and provenance. Render its navigation with your router or pass its content to `projectContent` for HTML and Markdown. The blog example uses the same selection for its archive, article routes and RSS feed.
+
+For a document or fragment tree, pass its entity identity, placement ID and context to `composeView`. Set `factRevision` to require a particular root fact. The result records reads from nested fragments and custom projections. Use `affectedViews` for composed documents. Re-run a collection query against the next set of records and compare selections with `diffCollectionViews` to detect new matches.
+
+For static output, select records from the publication being built. A request-time host supplies only records the current reader can access and keeps the result within that request.

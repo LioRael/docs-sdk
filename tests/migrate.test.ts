@@ -118,7 +118,7 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
     assert.deepEqual((await readdir(resolve(root, ".docs-sdk"))).filter(name => name.startsWith("migrate-")), [], "no staging left")
     await assert.rejects(applyFumadocs(root, { source }), { code: "DOCS_WRITE_CONFLICT" })
 
-    const definition = resolve(root, "content/project.ts")
+    const definition = resolve(root, "content/settings.ts")
     const text = await readFile(definition, "utf8")
     // Pages need no registration; only the redirects are wired in.
     await writeFile(definition, `import { migratedRedirects } from "./pages/docs/redirects.ts"\n${text

@@ -96,7 +96,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
       assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT", message: inside })
 
     // docs validate checks site settings too, so a bad one fails before a build would.
-    const settings = resolve(root, "content/project.ts")
+    const settings = resolve(root, "content/settings.ts")
     const original = await readFile(settings, "utf8")
     const validate = async () => (await execute(root, { operation: "docs.validate", input: {} }, ["read"]))
     assert.equal((await validate()).status, "ok")

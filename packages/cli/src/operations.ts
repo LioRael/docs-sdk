@@ -87,8 +87,11 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
 export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
   const snapshot = await capture(root)
   const definition = await loadProject(root, snapshot, undefined, providers)
-  return publish(root, snapshot, await project(snapshot, definition, undefined, projections, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
+  const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions }, builders)
+  if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
+    return { ...result, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
+  return result
 }
 
 export const operations = [

@@ -101,7 +101,7 @@ export function labelsFor(locale: string, overrides: Record<string, Partial<Reco
 export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
-export const clientLabelKeys = ["search", "searchTitle", "searchQuery", "searchPlaceholder", "searchHint", "searchNoResults",
+export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchTitle", "searchQuery", "searchPlaceholder", "searchHint", "searchNoResults",
   "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
 export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
 export function readClientLabels(): ClientLabels {

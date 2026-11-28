@@ -10,7 +10,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["core", "typescript", "openapi", "cli", "solid"]
+const packages = ["core", "typescript", "openapi", "cli", "solid", "site", "framework-solid"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -43,19 +43,33 @@ try {
     "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!)], root,
   )
 
+  const embedded = join(scratch, "embedded")
+  await createProject(embedded)
+  install(embedded, ["core", "framework-solid"])
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { createDocsRuntime } from "@docs-sdk-dev/framework-solid"
+    const runtime = createDocsRuntime({ documents: [] }, () => Promise.resolve(""))
+    assert.equal(runtime.reader.route("/").status, "not-found")
+    for (const dependency of ["@ui-sdk/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"]) {
+      assert.throws(() => import.meta.resolve(dependency), { code: "ERR_MODULE_NOT_FOUND" })
+    }
+  `], embedded)
+
   await createProject(app)
   install(app, packages)
   for (const name of packages) {
     const installed = join(app, "node_modules", "@docs-sdk-dev", name)
     assert.equal(await realpath(installed), join(await realpath(app), "node_modules", "@docs-sdk-dev", name))
   }
+  await cp(join(checkout, "starter/docs.config.ts"), join(app, "docs.config.ts"))
   await cp(join(checkout, "starter/content"), join(app, "content"), { recursive: true })
   await cp(join(checkout, "site"), join(app, "site"), { recursive: true })
   await cp(join(checkout, "content/templates"), join(app, "content/templates"), { recursive: true })
   // A file under content/pages is a page without registration.
   await writeFile(join(app, "content/pages/guide/deploy.md"), "# Deploy\n\nServe the generated static files.\n")
   run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
-    "--module", "NodeNext", "--target", "ES2023", "content/project.ts"], app)
+    "--module", "NodeNext", "--target", "ES2023", "docs.config.ts"], app)
 
   const before = docs(app, "build")
   assert.equal(before.documents, 4)
@@ -221,17 +235,28 @@ try {
   await createProject(creating)
   run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
   const created = join(scratch, "created-docs")
-  assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs dev/)
+  assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs-site dev/)
   const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as { dependencies: Record<string, string> }
-  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/cli", "@docs-sdk-dev/solid"])
-  install(created, packages)
+  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/site"])
+  // Resolve unreleased transitive SDK packages from their tarballs as a registry would.
+  await writeFile(join(created, "package.json"), JSON.stringify({ ...createdPackage, dependencies: {
+    "@docs-sdk-dev/site": "file:" + tarballs.get("site"),
+  }, overrides: Object.fromEntries([...tarballs].filter(([name]) => name !== "site")
+    .map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) }))
+  run("npm", ["install", "--no-audit", "--no-fund"], created)
   assert.deepEqual(docs(created, "validate"), { valid: true, documents: 2 })
   assert.equal(docs(created, "check").status, "pass")
   assert.equal(docs(created, "build").documents, 2)
   assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
+  const markdownOnly = join(scratch, "markdown-only")
+  await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
+  const siteCommand = join(created, "node_modules/.bin/docs-site")
+  const plain = JSON.parse(run(siteCommand, ["build", "--root", markdownOnly], created))
+  assert.equal(plain.documents, 2)
+  assert.match(await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"), /Introduction · Documentation/)
   assert.match(await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/, "AGENTS.md's paths exist")
 
-  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
+  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Framework, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

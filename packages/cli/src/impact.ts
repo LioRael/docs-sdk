@@ -170,7 +170,7 @@ export function impactMarkdown(report: Report) {
   if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
   if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")
   if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
-    + "are now neither a page nor a redirect. Add a redirect for each in `content/project.ts`:", "",
+    + "are now neither a page nor a redirect. Add a redirect for each in the project configuration:", "",
     ...report.removedRoutes.map(route => `- \`${route}\``), "")
   if (!report.documents.length) lines.push("No documentation content changed.", "")
   else {

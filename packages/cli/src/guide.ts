@@ -61,7 +61,7 @@ export function agentGuide() {
       + "the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.",
     "5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.",
     "6. Move or remove a page: after changing an ID or slug, `docs.impact` lists `removedRoutes`, the URLs that would break. Add each to "
-      + "the `redirects` export of `content/project.ts` (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
+      + "`redirects` in `docs.config.ts` (legacy: the export in `content/project.ts`) (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
       + "for any content link to a path that is neither a page nor a redirect, or to a `#fragment` the page lacks.",
     "7. Keep translations current: a finding from `translation-current` names the source edition that changed and the revision to set. "
       + "Compare the two editions with `docs.read`, update the translation, then set `translation.revision` to that value.", "",

@@ -4,16 +4,11 @@ Docs SDK turns shared document structure into a static Solid 2 site, Markdown, a
 
 ## Start a project
 
-Create a project with the published starter on Node 22.12 or later.
+The published 0.0.3 starter is available with `npm create docs-sdk@0.0.3 my-docs`. The architecture refactor in this checkout adds three installation paths.
 
-```sh
-npm create docs-sdk@0.0.3 my-docs
-cd my-docs
-npm install
-npx docs dev
-```
-
-`create-docs-sdk` writes `content/project.ts`, two guide pages under `content/pages`, an `AGENTS.md` that points agents at the installed version's docs and skill, and a `package.json` depending on `@docs-sdk-dev/cli` and `@docs-sdk-dev/solid` of the same release. It writes only into a new or empty folder. `bun run test:pack` runs its packed binary, installs the packed packages into the project it makes, and checks that it validates, checks clean and builds.
+- **Docs Site** uses `@docs-sdk-dev/site`. Add Markdown under `content/pages` and run `docs-site dev` or `docs-site build`. The creator on this branch writes a typed root config, two pages and project instructions.
+- **Solid Framework** uses `@docs-sdk-dev/framework-solid` with an application's own reader, router and layout. See [the embedded help example](examples/embedded-solid/src/help.tsx).
+- **Foundation** uses `@docs-sdk-dev/core` for reading, composition and queries. A query view selects records in context and supplies placement-specific navigation with source receipts on the selected records.
 
 To use the implementation on this branch, generate a project from the checkout in an empty or new directory.
 
@@ -40,7 +35,7 @@ The six packages ship ESM JavaScript and TypeScript declarations. They use the s
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
 | `create-docs-sdk` | The project creator: `bunx create-docs-sdk my-docs` or `npm create docs-sdk my-docs`. |
 
-An installed site uses an ESM `package.json`, keeps its pages as Markdown files under `content/pages`, and exports `collections` (and optionally `site`, `redirects`, `contracts` and hand-declared `pages`) from `content/project.ts`. The [starter project definition](starter/content/project.ts) shows the package imports. Keep the project's Bun, npm, pnpm or Yarn lockfile for planning. If several root lockfiles are present, each contributes to the toolchain revision. Use `npm exec -- docs build` and `npm exec -- docs read …` from the project root.
+Pages are discovered under `content/pages`. The [starter configuration](starter/docs.config.ts) shows a Solid component reference collection. For migration from named exports in `content/project.ts`, see the [configuration guide](content/pages/guide/configuration.md). Keep the project's Bun, npm, pnpm or Yarn lockfile for planning. If several root lockfiles are present, each contributes to the toolchain revision. Use `npm exec -- docs build` and `npm exec -- docs read …` from the project root.
 
 Build and test the installable packages with `bun run test:pack`. To retain the tarballs, run `bun run build:packages` and pack into an existing output directory:
 
@@ -94,7 +89,7 @@ bun run dev
 
 The build generates ten documents. The component reference uses real TypeScript interfaces and runnable examples. Disclosure has English and French editions; the sidebar lists it once in the reader's edition, and the page links to its other editions. Callout overrides its section order. Embedded help replaces the complete template body. The release note uses the same template API with different data. Three API reference pages come from `content/api/components.openapi.json`. Guides use Markdown or semantic MDX.
 
-- `content/project.ts` declares the sample project, release template and contract settings, and imports the component reference preset.
+- `docs.config.ts` combines the collections from `content/reference-collections.ts` with the policies in `content/settings.ts`. The legacy reference entry reuses both modules.
 - `site` contains the sample components and examples. The Solid adapter renders static HTML and bundles exactly the examples documents declare, each loaded on demand through UI SDK Collapsible; file names follow no convention. On localhost, `?agent=1` enables the UI SDK Agent Bridge for examples. When an example is one element of its component with literal props, the preview also gets a props playground: controls generated from the prop facts (UI SDK Switch, Field and Input, Select) that start from the example's values (`exampleProps` in `@docs-sdk-dev/typescript`), render the component again on each change, and reset; the component module is bundled next to the example.
 - `dist/site` points to one completed revision containing HTML, Markdown, Manifest and the example assets.
 

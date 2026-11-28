@@ -24,7 +24,7 @@ test("with sidebar \"section\", a page lists only its own section's pages and li
       for (let index = 0; index < count; index++)
         await writeFile(resolve(root, `content/pages/generated-${group}/page-${index}.md`), `# ${group.toUpperCase()} ${index}\n\nPage ${index} of ${group}.\n`)
     }
-    const definition = resolve(root, "content/project.ts")
+    const definition = resolve(root, "content/settings.ts")
     await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)

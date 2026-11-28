@@ -1,0 +1,11 @@
+{
+  "name": "@docs-sdk-dev/example-embedded-solid",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@docs-sdk-dev/core": "workspace:*",
+    "@docs-sdk-dev/framework-solid": "workspace:*",
+    "@solidjs/web": "2.0.3",
+    "solid-js": "2.0.3"
+  }
+}

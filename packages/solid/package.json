@@ -41,7 +41,8 @@
     "@zbsearch/static": "4.0.4",
     "katex": "0.19.1",
     "solid-js": "2.0.3",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "@docs-sdk-dev/framework-solid": "0.0.3"
   },
   "peerDependencies": {
     "mermaid": "12.4.0"

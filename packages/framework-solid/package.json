@@ -1,0 +1,34 @@
+{
+  "name": "@docs-sdk-dev/framework-solid",
+  "version": "0.0.3",
+  "description": "Embed published documentation in an existing Solid application",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/framework-solid"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@docs-sdk-dev/core": "0.0.3"
+  },
+  "peerDependencies": {
+    "solid-js": "2.0.3"
+  }
+}
