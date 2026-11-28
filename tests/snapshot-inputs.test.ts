@@ -79,6 +79,42 @@ test("a configuration helper cannot supply stale exports by restoring the file d
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
 })
 
+function freshSiteTitle(root: string) {
+  return execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
+    import { capture, loadProject } from "./packages/cli/src/project.ts"
+    const root = process.argv[1]
+    process.stdout.write((await loadProject(root, await capture(root))).site.title)
+  `, root], { encoding: "utf8" })
+}
+
+test("a TypeScript CommonJS helper is verified before tsx runs it", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/cts-config-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "docs.config.ts"), 'import settings from "./content/settings.cts"; export default { site: settings }')
+  const helper = join(root, "content/settings.cts")
+  const original = 'const title: string = "Captured"; module.exports = { title }'
+  await writeFile(helper, original)
+  const snapshot = await capture(root)
+  const changed = `
+    require("node:fs").writeFileSync(__filename, ${JSON.stringify(original)})
+    const title: string = "Transient"
+    module.exports = { title }
+  `
+  await writeFile(helper, changed)
+  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/settings.cts" } })
+  assert.equal(await readFile(helper, "utf8"), changed)
+  await writeFile(helper, original)
+  assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+  await writeFile(helper, original.replace("Captured", "Updated"))
+  await assert.rejects(loadProject(root, await capture(root)), {
+    code: "DOCS_PLAN_STALE", location: { source: "content/settings.cts" }, message: /Start a fresh Docs host/,
+  })
+  assert.equal(freshSiteTitle(root), "Updated")
+})
+
 test("a CommonJS configuration import keeps its exports and native require APIs", async t => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/commonjs-config-"))
@@ -117,12 +153,7 @@ test("a CommonJS configuration import keeps its exports and native require APIs"
   await assert.rejects(loadProject(root, await capture(root)), {
     code: "DOCS_PLAN_STALE", location: { source: "content/settings.cjs" }, message: /Start a fresh Docs host/,
   })
-  const fresh = execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
-    import { capture, loadProject } from "./packages/cli/src/project.ts"
-    const root = process.argv[1]
-    process.stdout.write((await loadProject(root, await capture(root))).site.title)
-  `, root], { encoding: "utf8" })
-  assert.equal(fresh, "Updated directly")
+  assert.equal(freshSiteTitle(root), "Updated directly")
 })
 
 test("captured deployment inputs drive configuration, Provider reuse and published impact", async t => {

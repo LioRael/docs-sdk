@@ -156,7 +156,7 @@ async function trackModuleInputs(namespace: string, root: string, files: Readonl
 
 function createLoaderScope(key: string, namespace: string, moduleRoot: string, files: ReadonlyMap<string, string>): LoaderScope {
   const imports = new Set<string>()
-  const commonJs = [...files.keys()].some(path => path.endsWith(".cjs")) ? createCommonJsScope(moduleRoot, files, imports) : undefined
+  const commonJs = [...files.keys()].some(path => /\.c[jt]s$/.test(path)) ? createCommonJsScope(moduleRoot, files, imports) : undefined
   let loader: Promise<NamespacedUnregister> | undefined
   let active = 0
   let rejected: { error: unknown } | undefined
