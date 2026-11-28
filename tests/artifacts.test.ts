@@ -161,6 +161,10 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
     await writeFile(join(root, scope + ".md"), "# Hello\n\nFrom **" + scope + "**.\n")
     documents.push({ identity, key: documentKey(identity), title: "Welcome", route, markdown: scope + ".md", sections: [] })
   }
+  const translated = { scope: "help", id: "welcome", dimensions: { locale: "fr" } }
+  await writeFile(join(root, "french.md"), "# Bienvenue")
+  documents.push({ identity: translated, key: documentKey(translated), title: "Bienvenue",
+    route: "/help/fr/welcome/", markdown: "french.md", sections: [] })
   await writeFile(join(root, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: "one", documents,
     redirects: [{ from: "/old/", to: "/help/welcome/#hello" }] }))
   const { revision } = await sealArtifacts(root, "one")
@@ -201,7 +205,12 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
   const mountedPortal = createPortalHandler(mountedPublication, { renderOnRequest: scope => scope === "help", serveAsset: async () => new Response("host asset") })
   const fetchMounted = (path: string) => mountedPortal(new Request("https://portal.example" + path))
   assert.equal((await fetchMounted("/products/docs/old?q=1")).headers.get("location"), "https://portal.example/products/docs/help/welcome/?q=1#hello")
-  assert.match(await (await fetchMounted("/products/docs/help/welcome/")).text(), /<strong>help<\/strong>/)
+  const dynamicHtml = await (await fetchMounted("/products/docs/help/welcome/?from=search")).text()
+  assert.match(dynamicHtml, /<strong>help<\/strong>/)
+  assert.ok(dynamicHtml.includes('<link rel="canonical" href="https://portal.example/products/docs/help/welcome/"/>'))
+  assert.ok(dynamicHtml.includes('<link rel="alternate" hrefLang="fr" href="https://portal.example/products/docs/help/fr/welcome/"/>'))
+  const french = await (await fetchMounted("/products/docs/help/fr/welcome/")).text()
+  assert.ok(french.includes('<link rel="alternate" hrefLang="en" href="https://portal.example/products/docs/help/welcome/"/>'))
   assert.equal(await (await fetchMounted("/products/docs/guide/welcome/")).text(), "Static guide")
   assert.equal(await (await fetchMounted("/help/welcome/")).text(), "host asset")
   await writeFile(join(root, "help.md"), "unreviewed")

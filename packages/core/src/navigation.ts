@@ -1,3 +1,4 @@
+import { documentKey } from "./document-reader.js"
 import type { EditionPolicy } from "./editions.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
 /** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
@@ -174,7 +175,7 @@ export function localeAlternates(documents: readonly NavigableDocument[]) {
   for (const document of documents) {
     if (!document.identity.dimensions.locale) continue
     const { locale: _locale, ...rest } = document.identity.dimensions
-    const key = `${entityKey(document)}@${editionLabel(rest)}|${Object.keys(rest).sort().join(",")}`
+    const key = documentKey({ ...document.identity, dimensions: rest })
     const group = groups.get(key)
     if (group) group.push(document)
     else groups.set(key, [document])
