@@ -108,3 +108,19 @@ test("review the blog's legacy tag annotation without touching its publication m
     .replace('"afternoon shade" }] }', '"afternoon shade" }], "version": 2 }'))
   assert.equal(reviewTagUpgrade(next.source, file).source, next.source)
 })
+
+test("whole-document migration adds durable root addresses while preserving other source bytes", async () => {
+  const { projectContent } = await import("@docs-sdk-dev/core/content")
+  const { upgradeContentJsonDocument } = await import("@docs-sdk-dev/core/content-json")
+  const original = '{"blocks":[{"type":"markdown","value":"Spring 🌱"},\r\n {"blockId":"block-1","type":"markdown","value":"Later"}],"schemaVersion":1.0,"host":1e2}'
+  const next = upgradeContentJsonDocument(original)
+  assert.equal(next.source, original.replace('{"type"', '{"blockId":"block-2","type"').replace('"schemaVersion":1.0', '"schemaVersion":2'))
+  assert.equal(upgradeContentJsonDocument(next.source).source, next.source)
+  assert.throws(() => parseContentJson(original.replace("1.0,", "2,"), "spring.json"), { code: "DOCS_CONTENT_JSON", location: { source: "spring.json", line: 1 } })
+  for (const source of [original, next.source]) {
+    const blocks = parseContentJson(source).content.blocks.filter(block => block.type === "markdown")
+    const projected = projectContent({ schemaVersion: 1, blocks })
+    assert.equal(projected.markdown, "Spring 🌱\n\nLater")
+    assert.match(projected.html, /<p>Spring 🌱<\/p>\n<p>Later<\/p>/)
+  }
+})

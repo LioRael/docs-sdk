@@ -44,7 +44,8 @@ test("the help host commits reviewed migration bytes through the write operation
   await mkdir(join(root, "content"))
   const original = await readFile("examples/content/content/sources/help.json", "utf8")
   await writeFile(path, original)
-  const candidate = reviewHelpUpgrade(original).source
+  const { upgradeContentJsonDocument } = await import("@docs-sdk-dev/core/content-json")
+  const candidate = upgradeContentJsonDocument(reviewHelpUpgrade(original).source, file).source
   const input = { file, candidate, expectedSourceRevision: digest(original), candidateRevision: digest(candidate) }
   const run = (values = input) => execute(root, { operation: "content.replace", input: values }, ["write"], false)
   assert.equal((await execute(root, { operation: "content.replace", input }, ["read"], false)).status, "denied")

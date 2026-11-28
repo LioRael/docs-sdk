@@ -19,3 +19,7 @@ A Portable Text `postReference` annotation carries a CMS reference in `post._ref
 The native Seedlings post uses a `notebook.tag` inline annotation. The host checks the tag against the article’s tags and renders its label as a link to the corresponding archive.
 
 Run `node --import tsx examples/blog/src/archive.ts --review-tag-upgrade examples/blog/posts/seedlings.json` from the repository root to print the upgraded candidate. Version 2 stores `{ "tag": "Shade" }` and accepts an optional link title. The checked-in example exercises the version-1 read path.
+
+To give the native Seedlings article durable edit addresses, pass its original JSON text to `upgradeContentJsonDocument` from `@docs-sdk-dev/core/content-json`. Review the returned `source` before saving. Version 2 requires a unique `blockId` on each top-level block. The migration keeps existing IDs and assigns unused IDs to anonymous roots. Nested content, post metadata and whitespace retain their original bytes. Repeating the migration returns the same text.
+
+Both native file versions decode to the portable v1 content tree. Use `sourceVersion` to identify the file format and the returned source text for subsequent source edits. The browser integration migrates the existing tag annotation, upgrades the file, edits the addressed block and publishes the resulting article.

@@ -1,5 +1,5 @@
 import { findNodeAtLocation, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser"
-import { isContentTree, extensionAttributes, visitContentExtensions, type ContentBlock, type ContentExtensionSchemas, type JsonValue } from "./content-schema.js"
+import { record, isContentTree, extensionAttributes, visitContentExtensions, type ContentBlock, type ContentExtensionSchemas, type JsonValue } from "./content-schema.js"
 import { DocsError } from "./model.js"
 
 function decode(source: string, file?: string) {
@@ -27,12 +27,15 @@ function decode(source: string, file?: string) {
   uniqueKeys(root)
   let content: unknown
   try { content = JSON.parse(source) } catch { return invalid("Expected strict JSON.", 0) }
+  const version = findNodeAtLocation(root, ["schemaVersion"])
+  if (!version) return invalid("Missing content schemaVersion.", root.offset)
+  if (version.type !== "number" || (version.value !== 1 && version.value !== 2))
+    return invalid("Unsupported content schemaVersion " + (version.type === "number" ? version.value : version.type) + "; expected 1 or 2.", version.offset)
+  const sourceVersion: 1 | 2 = version.value
+  // Both native file formats decode to the same portable model.
+  if (sourceVersion === 2 && record(content)) content = { ...content, schemaVersion: 1 }
   const blocks = findNodeAtLocation(root, ["blocks"])
   if (!isContentTree(content) || blocks?.type !== "array") {
-    const version = findNodeAtLocation(root, ["schemaVersion"])
-    if (!version) return invalid("Missing content schemaVersion.", root.offset)
-    if (version.type !== "number" || version.value !== 1)
-      return invalid("Unsupported content schemaVersion " + (version.type === "number" ? version.value : version.type) + "; expected 1.", version.offset)
     if (blocks?.type !== "array") return invalid("Expected an array of content blocks.", blocks?.offset ?? root.offset)
     // Inspect individual nodes only on a failed decode. The canonical schema still decides what is valid.
     const tree = content as { blocks: unknown[] }
@@ -49,12 +52,33 @@ function decode(source: string, file?: string) {
     return invalid("Invalid content parameters.", findNodeAtLocation(root, ["parameters"])?.offset ?? root.offset)
   }
   const ranges = (blocks.children ?? []).map(node => ({ start: node.offset, end: node.offset + node.length }))
-  return { parsed: { source, content, ranges }, blocks }
+  if (sourceVersion === 2) {
+    const missing = content.blocks.findIndex(block => block.blockId === undefined)
+    if (missing >= 0) return invalid(`Missing block ID at blocks[${missing}] in version 2.`, ranges[missing]!.start)
+  }
+  return { parsed: { source, sourceVersion, content, ranges }, blocks, version }
 }
 
 /** Decode native content with exact UTF-16 source ranges for the top-level blocks. */
 export function parseContentJson(source: string, file?: string) {
   return decode(source, file).parsed
+}
+
+/** Preview migration to native JSON v2, where every top-level block has a durable edit address. */
+export function upgradeContentJsonDocument(source: string, file?: string) {
+  const { parsed, blocks, version } = decode(source, file)
+  if (parsed.sourceVersion === 2) return parsed
+  const reserved = new Set(parsed.content.blocks.map(block => block.blockId))
+  const edits = [{ start: version.offset, end: version.offset + version.length, text: "2" }]
+  let sequence = 1
+  for (const [i, block] of parsed.content.blocks.entries()) {
+    if (block.blockId !== undefined) continue
+    while (reserved.has("block-" + sequence)) sequence++
+    const id = "block-" + sequence++
+    const start = blocks.children![i]!.offset + 1
+    edits.push({ start, end: start, text: '"blockId":' + JSON.stringify(id) + ',' })
+  }
+  return applySourceEdits(source, edits, file)
 }
 
 /** Enumerate authored blocks in source order, including locally owned nested blocks. Ranges use UTF-16 offsets. */
@@ -153,7 +177,10 @@ export function upgradeContentJson(source: string, schemas: ContentExtensionSche
       edits.push({ start: end, end, text: `, "version": ${schema.version}` })
     }
   })
-  if (!edits.length) return parsed
+  return edits.length ? applySourceEdits(source, edits, file) : parsed
+}
+
+function applySourceEdits(source: string, edits: { start: number; end: number; text: string }[], file?: string) {
   let cursor = 0
   const parts: string[] = []
   for (const edit of edits.sort((a, b) => a.start - b.start)) {
