@@ -93,6 +93,15 @@ try {
   const lockfile = await readFile(lockPath)
   assert.equal(plan.preconditions.toolchainRevision, createHash("sha256").update(lockfile).digest("hex"))
   await writeFile(lockPath, Buffer.concat([lockfile, Buffer.from("\n")]))
+  const rows: { path: string; revision: string }[] = []
+  let nextOffset: number | null = 0
+  do {
+    const page = docs(app, "plan-inputs", plan.planId, String(nextOffset), "10", "--no-project-code")
+    assert.equal(page.snapshot, initial.snapshot)
+    rows.push(...page.rows)
+    nextOffset = page.nextOffset
+  } while (nextOffset !== null)
+  assert.equal(rows.find(row => row.path === "package-lock.json")?.revision, plan.preconditions.toolchainRevision)
   const apply = () => docs(app, "apply", plan.planId)
   const stale = spawnSync(join(app, "node_modules/.bin/docs"), ["apply", plan.planId], { cwd: app, encoding: "utf8" })
   assert.equal(stale.status, 1)

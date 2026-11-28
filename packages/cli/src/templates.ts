@@ -9,7 +9,8 @@ import { withWeb, writeOutputs } from "./web.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
   operation: { type: "section.move"; section: string; before: string } }
-type Plan = { binding: string; file: string; beforeRevision: string; afterRevision: string; snapshot: string; candidate: string; impact?: ImpactRow[] }
+type Plan = { binding: string; file: string; beforeRevision: string; afterRevision: string; snapshot: string; candidate: string; impact?: ImpactRow[];
+  inputs?: { path: string; revision: string }[]; environmentRevision?: string }
 type ImpactRow = { key: string; identity: Document["identity"]; route: string; changed: boolean; reason: string; before: string[]; after: string[] }
 
 export async function inspect(root: string, id: string) {
@@ -96,7 +97,9 @@ export async function plan(root: string, request: Request) {
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,
-      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, impact }
+      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, impact,
+      inputs: Array.from(snapshot.files, ([path, file]) => ({ path, revision: file.revision })),
+      ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }) }
     const serialized = JSON.stringify(payload)
     const id = digest(serialized)
     const directory = resolve(root, ".docs-sdk/plans")
@@ -135,13 +138,28 @@ async function readPlan(root: string, id: string) {
   return JSON.parse(serialized) as Plan
 }
 
-export async function preview(root: string, id: string, offset = 0, limit = 25) {
+function checkPage(offset: number, limit: number) {
   if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
     throw new DocsError("DOCS_OPERATION_INPUT", "Expected a nonnegative offset and a limit from 1 to 100.")
+}
+
+export async function preview(root: string, id: string, offset = 0, limit = 25) {
+  checkPage(offset, limit)
   const { impact } = await readPlan(root, id)
   if (!impact) throw new DocsError("DOCS_PLAN_INCOMPLETE", "This older plan has no saved preview. Generate a new plan to review its impact.")
-  const rows = impact.slice(offset, offset + limit)
-  return { planId: id, total: impact.length, offset, rows, nextOffset: offset + rows.length < impact.length ? offset + rows.length : null }
+  return planPage(id, impact, offset, limit)
+}
+
+function planPage<T>(id: string, entries: T[], offset: number, limit: number) {
+  const rows = entries.slice(offset, offset + limit)
+  return { planId: id, total: entries.length, offset, rows, nextOffset: offset + rows.length < entries.length ? offset + rows.length : null }
+}
+
+export async function planInputs(root: string, id: string, offset = 0, limit = 25) {
+  checkPage(offset, limit)
+  const { inputs, snapshot, environmentRevision } = await readPlan(root, id)
+  if (!inputs) throw new DocsError("DOCS_PLAN_INCOMPLETE", "This plan predates saved input revisions. Generate a new plan to inspect its inputs.")
+  return { ...planPage(id, inputs, offset, limit), snapshot, ...(environmentRevision && { environmentRevision }) }
 }
 
 export async function apply(root: string, id: string) {

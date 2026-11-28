@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 import { check } from "../packages/cli/src/check.ts"
@@ -173,6 +173,8 @@ test("a saved plan pages every collection sharing its editable config", async ()
         registerCollection(defineCollection({ id, scope: id, template, ...(id !== "conditional" && { templateConfig: "content/order.json" }),
           load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
     `)
+    await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["LANG"] }))
+    const captured = await capture(root)
     const proposed = await plan(root, { schemaVersion: 1, binding: "help", expectedSnapshot: (await inspect(root, "help")).snapshot,
       operation: { type: "section.move", section: "b", before: "a" } })
     assert.ok(proposed.status === "ready" && proposed.planId, JSON.stringify(proposed))
@@ -183,6 +185,24 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.deepEqual(first.rows, proposed.impact.preview)
     assert.equal(first.nextOffset, 25)
     await writeFile(resolve(root, "content/order.json"), '{"order":["b","a"]}')
+    const { planInputs } = await import("../packages/cli/src/templates.ts")
+    const agent = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+    await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const rows: { path: string; revision: string }[] = []
+    let offset: number | null = 0
+    do {
+      const response = await agent.handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: {
+        name: "template_inputs", arguments: { planId: proposed.planId, offset, limit: 2 } } }) as { result: any }
+      assert.equal(response.result.isError, false)
+      const page = response.result.structuredContent
+      assert.equal(page.snapshot, captured.revision)
+      assert.equal(page.environmentRevision, captured.environment!.revision)
+      assert.equal(page.total, captured.files.size)
+      assert.ok(page.rows.length <= 2)
+      rows.push(...page.rows)
+      offset = page.nextOffset
+    } while (offset !== null)
+    assert.deepEqual(rows, Array.from(captured.files, ([path, file]) => ({ path, revision: file.revision })))
     const last = await preview(root, proposed.planId, first.nextOffset!)
     assert.equal(last.rows.length, 7)
     assert.equal(last.nextOffset, null)
@@ -191,6 +211,14 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.deepEqual((await preview(root, proposed.planId, 33)).rows, [])
     await assert.rejects(preview(root, proposed.planId, 0, 101), { code: "DOCS_OPERATION_INPUT" })
     const saved = resolve(root, ".docs-sdk/plans", proposed.planId + ".json")
+    const legacy = JSON.parse(await readFile(saved, "utf8"))
+    delete legacy.inputs
+    delete legacy.environmentRevision
+    const oldBytes = JSON.stringify(legacy)
+    const oldId = digest(oldBytes)
+    await writeFile(resolve(root, ".docs-sdk/plans", oldId + ".json"), oldBytes)
+    await assert.rejects(planInputs(root, oldId), { code: "DOCS_PLAN_INCOMPLETE" })
+    assert.deepEqual((await preview(root, oldId)).rows, first.rows)
     await writeFile(saved, (await readFile(saved, "utf8")) + " ")
     await assert.rejects(preview(root, proposed.planId), { code: "DOCS_PLAN_UNKNOWN" })
   } finally {

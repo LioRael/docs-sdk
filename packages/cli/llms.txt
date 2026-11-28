@@ -21,7 +21,7 @@ A Markdown-only Site needs only content/pages. Configure the complete Site with 
 1. Answer a question: `docs.search` with the question and the reader's context, then `docs.read` or `semantic.trace` on a returned ID. Ask in the language of the edition. A result's `route` names the heading the question matches (`subheading`) when one does; cite that route, and pass its anchor as `heading` (with `section`) to `docs.read` to read only that part.
 2. Explain a fact: `semantic.trace` returns each fact the entity is built from with its data and source file, revision and lines.
 3. Before and after changing source: `docs.impact` lists the documents and sections a change affects, and `contracts.check` with `{ "changed": true }` checks only those. A `conservative` impact means rebuild and check everything.
-4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, `template.preview` to page through all affected documents, then `template.apply` with the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.
+4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, `template.preview` to page through all affected documents, `template.inputs` for captured input revisions, then `template.apply` with the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.
 5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.
 6. Move or remove a page: after changing an ID or slug, `docs.impact` lists `removedRoutes`, the URLs that would break. Add each to `redirects` in `docs.config.ts` (legacy: the export in `content/project.ts`) (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) for any content link to a path that is neither a page nor a redirect, or to a `#fragment` the page lacks.
 7. Keep translations current: a finding from `translation-current` names the source edition that changed and the revision to set. Compare the two editions with `docs.read`, update the translation, then set `translation.revision` to that value.
@@ -290,7 +290,19 @@ Input:
 
 - `planId` (string, required)
 - `offset` (integer)
-- `limit` (integer): Up to 100 rows.
+- `limit` (integer)
+
+### template.inputs (MCP `template_inputs`)
+
+Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `planId` (string, required)
+- `offset` (integer)
+- `limit` (integer)
 
 ### template.apply (MCP `template_apply`)
 
