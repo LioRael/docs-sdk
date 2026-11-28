@@ -35,7 +35,7 @@ An unwaived error fails the build with `DOCS_CONTRACT_FAILED` and the source lin
 bun run docs check
 ```
 
-`check` runs every contract on the current project without building the site. `--changed` checks only facts edited since the last build, plus the translations of the pages it reaches. If the policy changes, such as removing an exception or enabling a rule, `--changed` checks the full graph. The same applies to baselines built before contract configuration revisions were recorded. Both exit with status 1 on a failure. In code, `checkContracts(index, reader, { contracts, config, only })` runs the same checks, and custom ones.
+`check` runs every contract on the current project without building the site. `--changed` checks only facts edited since the last build, plus the translations of the pages it reaches. If the policy changes, such as removing an exception or enabling a rule, `--changed` checks the full graph. The same applies to baselines built before contract configuration revisions were recorded. When a changed edition shares an exception with other editions, the check considers all covered editions before marking the exception stale. Both exit with status 1 on a failure. In code, `checkContracts(index, reader, { contracts, config, only })` runs the same checks, and custom ones.
 
 ## Keep translations current
 
