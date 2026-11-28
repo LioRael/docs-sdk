@@ -52,6 +52,9 @@ test("read-only servers list only tools that change nothing, with annotations fr
   const all = (await writer.handle(request(2, "tools/list")) as Result).result.tools as any[]
   assert.equal(all.length, operations.length)
   assert.equal(all.find(tool => tool.name === "template_apply").annotations.readOnlyHint, false)
+  for (const name of ["docs_build", "template_plan"])
+    assert.equal(all.find(tool => tool.name === name).annotations.idempotentHint, false, name)
+  assert.equal(all.find(tool => tool.name === "template_apply").annotations.idempotentHint, true)
   assert.ok(all.every(tool => tool.outputSchema === undefined), "older protocols get no output schemas")
 })
 
