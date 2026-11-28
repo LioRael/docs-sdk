@@ -10,9 +10,9 @@ export const extractor = { name: metadata.name, version }
 export interface LineRange { start: number; end: number }
 interface RequiredSource { source: string; revision: string; pointer: string; range: LineRange }
 /** `source` and `revision` name the file the field is declared in: a field inherited through `allOf` may come from another file. */
-export interface Field { name: string; type: string; required: boolean; requiredSources?: RequiredSource[]; description: string; deprecated?: true; source: string; revision: string; range: LineRange }
+export interface Field { name: string; type: string; schemaReferences?: string[]; required: boolean; requiredSources?: RequiredSource[]; description: string; deprecated?: true; source: string; revision: string; range: LineRange }
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
-export interface Schema { name: string; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
+export interface Schema { name: string; aliases?: RequiredSource[]; schemaReferences?: string[]; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 /** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
 export interface Parameter { name: string; in: string; type: string; schemaReferences?: string[]; contentType?: string; examples?: Example[]; required: boolean; description: string; deprecated?: true }
 /** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
@@ -177,16 +177,6 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
 
   const named = new Map<string, { file: Loaded; pointer: string }>()
   const order: string[] = []
-  const register = (name: string, file: Loaded, pointer: string, at: { source: string; line: number }) => {
-    const existing = named.get(name)
-    if (!existing) { named.set(name, { file, pointer }); order.push(name) }
-    else if (existing.file !== file || existing.pointer !== pointer)
-      throw new DocsError("DOCS_OPENAPI_REF", `Two different schemas are named ${name}: ${existing.file.source}#${existing.pointer} `
-        + `and ${file.source}#${pointer}.`, at)
-    return name
-  }
-  for (const name of Object.keys(spec.components?.schemas ?? {}))
-    register(name, root, `/components/schemas/${escapeKey(name)}`, { source, line: 1 })
   const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
   const at = (pointer: string) => rangeIn(root, pointer)
 
@@ -227,36 +217,83 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return { value, pointer, file }
   }
 
-  function typeOf(schema: Json | undefined, pointer: string, file = root, references?: Set<string>): string {
-    if (!schema) return "unknown"
-    if (typeof schema.$ref === "string") {
-      const ref = schema.$ref
-      const { target, path, fragment, location } = follow(ref, file, pointer)
-      const match = /^\/components\/schemas\/([^/]+)$/.exec(fragment)
-      if (!match && (fragment || !path))
-        throw new DocsError("DOCS_OPENAPI_REF", `Only schema references (#/components/schemas/<Name>, or a whole file) are supported, not ${ref}.`, location)
-      const value = valueAt(target, fragment)
-      if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
-      const name = match ? unescapeKey(match[1]!) : target.source.replace(/\/+$/, "").split("/").at(-1)!.replace(/\.(?:json|ya?ml)$/i, "")
-      references?.add(name)
-      return register(name, target, fragment, location)
+  const aliases = new Map<string, RequiredSource[]>()
+  function register(name: string, file: Loaded, pointer: string, at: { source: string; line: number }) {
+    // A component often re-exports a whole file of the same name. Give both addresses one model identity
+    // only when the declaration is a pure reference. Preserve both declarations as evidence.
+    const visited = new Set<string>()
+    let value = valueAt(file, pointer)
+    while (value && typeof value === "object" && "$ref" in value && typeof value.$ref === "string" && Object.keys(value).length === 1) {
+      const next = follow(value.$ref, file, pointer)
+      if (referenceName(next.target, next.path, next.fragment) !== name) break
+      const key = JSON.stringify([file.source, pointer])
+      if (visited.has(key)) throw new DocsError("DOCS_OPENAPI_REF", `Circular schema alias ${name}.`, next.location)
+      visited.add(key)
+      const sites = aliases.get(name) ?? []
+      if (!sites.some(site => site.source === file.source && site.pointer === pointer))
+        sites.push({ source: file.source, revision: file.revision, pointer, range: rangeIn(file, pointer) })
+      aliases.set(name, sites)
+      file = next.target
+      pointer = next.fragment
+      value = valueAt(file, pointer)
+      if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${name}.`, next.location)
     }
+    const existing = named.get(name)
+    if (!existing) { named.set(name, { file, pointer }); order.push(name) }
+    else if (existing.file !== file || existing.pointer !== pointer)
+      throw new DocsError("DOCS_OPENAPI_REF", `Two different schemas are named ${name}: ${existing.file.source}#${existing.pointer} and ${file.source}#${pointer}.`, at)
+    return name
+  }
+
+  function referenceName(target: Loaded, path: string, fragment: string) {
+    const match = /^\/components\/schemas\/([^/]+)$/.exec(fragment)
+    return match ? unescapeKey(match[1]!) : !fragment && path ? target.source.split("/").at(-1)!.replace(/\.(?:json|ya?ml)$/i, "") : undefined
+  }
+
+  for (const name of Object.keys(spec.components?.schemas ?? {}))
+    register(name, root, `/components/schemas/${escapeKey(name)}`, { source, line: 1 })
+
+  function schemaName(ref: string, pointer: string, file: Loaded) {
+    const { target, path, fragment, location } = follow(ref, file, pointer)
+    const name = referenceName(target, path, fragment)
+    if (name === undefined)
+      throw new DocsError("DOCS_OPENAPI_REF", `Only schema references (#/components/schemas/<Name>, or a whole file) are supported, not ${ref}.`, location)
+    const value = valueAt(target, fragment)
+    if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
+    return register(name, target, fragment, location)
+  }
+
+  // Keep reference discovery independent of the shorthand type shown in tables. Several schema keywords can
+  // apply together, and "object" alone says nothing about the models used by its properties or dictionary values.
+  function referencesOf(schema: Json | undefined, pointer: string, file: Loaded, includeProperties = true) {
+    const names = new Set<string>()
+    function visit(value: Json | undefined, at: string, properties: boolean) {
+      if (!value || typeof value !== "object") return
+      if (typeof value.$ref === "string") names.add(schemaName(value.$ref, at, file))
+      for (const key of ["allOf", "oneOf", "anyOf"])
+        if (Array.isArray(value[key])) value[key].forEach((member: Json, i: number) => visit(member, at + "/" + key + "/" + i, true))
+      visit(value.items, at + "/items", true)
+      if (properties) for (const [name, property] of Object.entries<Json>(value.properties ?? {}))
+        visit(property, at + "/properties/" + escapeKey(name), true)
+      visit(value.additionalProperties, at + "/additionalProperties", true)
+    }
+    visit(schema, pointer, includeProperties)
+    return [...names]
+  }
+
+  function typeOf(schema: Json | undefined, pointer: string, file = root): string {
+    if (!schema) return "unknown"
+    if (typeof schema.$ref === "string") return schemaName(schema.$ref, pointer, file)
     const wrap = (type: string) => /[ |&]/.test(type) ? `(${type})` : type
-    const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file, references)))
+    const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file)))
     let type: string
     if (Array.isArray(schema.allOf) && schema.allOf.length) type = members("allOf").join(" & ")
     else if (Array.isArray(schema.oneOf) && schema.oneOf.length) type = members("oneOf").join(" | ")
     else if (Array.isArray(schema.anyOf) && schema.anyOf.length) type = members("anyOf").join(" | ")
     else if (Array.isArray(schema.enum) && schema.enum.length) type = schema.enum.map(value => JSON.stringify(value)).join(" | ")
     else if ("const" in schema) type = JSON.stringify(schema.const)
-    else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file, references))}[]`
+    else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
     else type = typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
-    if (references) {
-      for (const [key, child] of Object.entries<Json>(schema.properties ?? {}))
-        if (child && typeof child === "object") typeOf(child, pointer + "/properties/" + escapeKey(key), file, references)
-      if (schema.additionalProperties && typeof schema.additionalProperties === "object")
-        typeOf(schema.additionalProperties, pointer + "/additionalProperties", file, references)
-    }
     // OpenAPI 3.0 marks optional null with `nullable`; 3.1 lists "null" in `type`, which the line above already shows.
     return schema.nullable === true && !/(^|\| )null($| \|)/.test(type) ? `${type} | null` : type
   }
@@ -285,7 +322,8 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
         const at = `${pointer}/properties/${escapeKey(name)}`
         const fieldName = prefix + name
-        fields.set(fieldName, { name: fieldName, type: typeOf(property, at, file), required: false, description: property.description ?? "",
+        const references = referencesOf(property, at, file)
+        fields.set(fieldName, { name: fieldName, type: typeOf(property, at, file), ...(references.length && { schemaReferences: references }), required: false, description: property.description ?? "",
           ...deprecated(property), source: file.source, revision: file.revision, range: rangeIn(file, at) })
         // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
         // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
@@ -327,30 +365,29 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   function mediaTypes(owner: Located) {
     return Object.entries<Json>(owner.value.content ?? {}).map(([contentType, media]): MediaType => {
       const pointer = owner.pointer + "/content/" + escapeKey(contentType)
-      const references = new Set<string>()
-      const schema = typeOf(media.schema, pointer + "/schema", owner.file, references)
+      const references = referencesOf(media.schema, pointer + "/schema", owner.file)
+      const schema = typeOf(media.schema, pointer + "/schema", owner.file)
       // A direct named type (including arrays) already identifies its sole target in the original wire format.
-      const direct = references.size === 1 && references.has(elementType(schema)) && isDirectSchema(media.schema)
-      return { contentType, schema, ...(!direct && { schemaReferences: [...references] }), ...examplesOf(media, pointer, owner.file) }
+      const direct = references.length === 1 && references[0] === elementType(schema) && isDirectSchema(media.schema)
+      return { contentType, schema, ...(!direct && { schemaReferences: references }), ...examplesOf(media, pointer, owner.file) }
     })
   }
 
   function parameterOf(located: Located): Parameter {
     const { value, pointer, file } = located
     const base = { name: value.name, in: value.in, required: value.required === true, description: value.description ?? "", ...deprecated(value) }
-    const references = new Set<string>()
-    const schemaReferences = () => references.size ? { schemaReferences: [...references] } : {}
     if (!("content" in value)) {
-      const type = typeOf(value.schema, pointer + "/schema", file, references)
-      return { ...base, type, ...schemaReferences(), ...examplesOf(value, pointer, file) }
+      const references = referencesOf(value.schema, pointer + "/schema", file)
+      const type = typeOf(value.schema, pointer + "/schema", file)
+      return { ...base, type, ...(references.length && { schemaReferences: references }), ...examplesOf(value, pointer, file) }
     }
     const content = value.content
     if ("schema" in value || !content || typeof content !== "object" || Array.isArray(content)
       || Object.keys(content).length !== 1 || !Object.values(content).every(entry => entry && typeof entry === "object" && !Array.isArray(entry)))
       throw new DocsError("DOCS_OPENAPI_INVALID", "A content parameter must declare one media type and omit schema.", { source: file.source, line: rangeIn(file, pointer + "/content").start })
     const media = mediaTypes(located)[0]!
-    for (const name of mediaReferences(media)) references.add(name)
-    return { ...base, type: media.schema, ...schemaReferences(), contentType: media.contentType, ...(media.examples && { examples: media.examples }) }
+    const references = mediaReferences(media)
+    return { ...base, type: media.schema, ...(references.length && { schemaReferences: references }), contentType: media.contentType, ...(media.examples && { examples: media.examples }) }
   }
 
   /** Security requirements, with each scheme looked up in `components.securitySchemes` (references followed). */
@@ -424,8 +461,13 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const { file, pointer } = named.get(name)!
     const schema = valueAt(file, pointer) as Json
     // A schema composed with allOf is the object its members describe together; its fields say what that object holds.
-    const type = Array.isArray(schema.allOf) && schema.allOf.length ? "object" : typeOf({ ...schema, $ref: undefined }, pointer, file)
-    schemas.push({ name, source: file.source, revision: file.revision, type, range: rangeIn(file, pointer), fields: fieldsOf(schema, pointer, file) })
+    const type = Array.isArray(schema.allOf) && schema.allOf.length ? "object" : typeOf(schema, pointer, file)
+    const references = referencesOf(schema, pointer, file, false)
+    schemas.push({ name, ...(references.length && { schemaReferences: references }), source: file.source, revision: file.revision, type, range: rangeIn(file, pointer), fields: fieldsOf(schema, pointer, file) })
+  }
+  for (const schema of schemas) {
+    const sites = aliases.get(schema.name)
+    if (sites) schema.aliases = sites
   }
   return { source, revision: root.revision, ...(gitSources.size && { gitSources: Object.fromEntries(gitSources) }), title: spec.info?.title ?? source, version: spec.info?.version ?? "", operations, schemas }
 }
@@ -464,14 +506,22 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
     relations: used.map(name => ({ type: name === requiredSchema ? "requires" : "references", target: schemaId(name), evidence: "extracted" })),
 
   }]
-  for (const name of used) {
+  const reachable = new Set(used)
+  function modelEdges(names: readonly string[] = []) {
+    return names.map(name => {
+      reachable.add(name)
+      return { type: "references" as const, target: schemaId(name), evidence: "extracted" as const }
+    })
+  }
+  // A model may refer back to one already visited. Keep operation edges direct and emit each reachable model once.
+  for (const name of reachable) {
     const schema = known.get(name)!
-    entities.push({ id: schemaId(name), type: "schema", context, provenance: [at(schema.range, name, schema)],
+    entities.push({ id: schemaId(name), type: "schema", context, provenance: [at(schema.range, name, schema), ...(schema.aliases ?? []).map(site => at(site.range, "#" + site.pointer, site))],
       data: { name, type: schema.type, required: schema.fields.filter(field => field.required).map(field => field.name) },
-      relations: schema.fields.map((field, order) => ({ type: "contains" as const, target: `field:${options.scope}/${name}#${field.name}`,
-        evidence: "extracted" as const, order })) })
-    for (const { range: fieldRange, source, revision, requiredSources = [], ...field } of schema.fields)
-      entities.push({ id: `field:${options.scope}/${name}#${field.name}`, type: "field", context, data: field,
+      relations: [...modelEdges(schema.schemaReferences), ...schema.fields.map((field, order) => ({ type: "contains" as const, target: `field:${options.scope}/${name}#${field.name}`,
+        evidence: "extracted" as const, order }))] })
+    for (const { range: fieldRange, source, revision, requiredSources = [], schemaReferences, ...field } of schema.fields)
+      entities.push({ id: `field:${options.scope}/${name}#${field.name}`, type: "field", context, data: field, ...(schemaReferences?.length && { relations: modelEdges(schemaReferences) }),
         provenance: [at(fieldRange, `${name}.${field.name}`, { source, revision }), ...requiredSources.map(item => at(item.range, "#" + item.pointer, item))] })
   }
   return { id, schemas: used.map(schemaId), entities }
