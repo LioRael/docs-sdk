@@ -4,7 +4,22 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { sealArtifacts, verifyArtifacts, verifySite } from "../packages/cli/src/artifacts.ts"
+import { readArtifactRange, sealArtifacts, verifyArtifacts, verifySite } from "../packages/cli/src/artifacts.ts"
+
+test("a verified artifact range can span stream chunks while checking the rest of the file", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "docs-artifact-range-"))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const path = "document.md"
+  const edge = 64 * 1024
+  const buffer = Buffer.from("a".repeat(edge - 1) + "梨🍐" + "b".repeat(edge))
+  await writeFile(join(directory, path), buffer)
+  const { inventory } = await sealArtifacts(directory, "sample")
+  const expected = inventory.files[path]!
+  assert.deepEqual(await readArtifactRange(directory, path, edge - 1, 7, expected), Buffer.from("梨🍐"))
+  buffer[buffer.length - 1] = 0
+  await writeFile(join(directory, path), buffer)
+  await assert.rejects(readArtifactRange(directory, path, edge - 1, 7, expected), { code: "DOCS_ARTIFACT_INTEGRITY" })
+})
 
 test("verification compares pinned publications by path and bytes", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-artifacts-"))

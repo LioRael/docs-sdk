@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
-import { lstat, readFile, readdir, realpath, writeFile } from "node:fs/promises"
+import { lstat, open, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { decodeArtifactInventory, diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
@@ -8,6 +8,39 @@ import { decodeArtifactInventory, diffArtifacts, type ArtifactInventory } from "
 export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const invalid = (message: string, source = inventoryPath) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
+
+export async function readArtifactRange(directory: string, path: string, offset: number, length: number, expected?: ArtifactInventory["files"][string]) {
+  const filename = resolve(directory, path)
+  if (!expected) {
+    const file = await open(filename, "r")
+    try {
+      const bytes = Buffer.alloc(length)
+      let total = 0
+      while (total < length) {
+        const { bytesRead } = await file.read(bytes, total, length - total, offset + total)
+        if (!bytesRead) break
+        total += bytesRead
+      }
+      return bytes.subarray(0, total)
+    } finally { await file.close() }
+  }
+
+  const selected = Buffer.alloc(Math.min(length, Math.max(0, expected.bytes - offset)))
+  const hash = createHash("sha256")
+  const mismatch = () => invalid("Artifact bytes differ from the pinned publication.", path)
+  let position = 0
+  for await (const chunk of createReadStream(filename)) {
+    const end = position + chunk.length
+    if (end > expected.bytes) throw mismatch()
+    hash.update(chunk)
+    const start = Math.max(position, offset)
+    const stop = Math.min(end, offset + selected.length)
+    if (start < stop) chunk.copy(selected, start - offset, start - position, stop - position)
+    position = end
+  }
+  if (position !== expected.bytes || hash.digest("hex") !== expected.sha256) throw mismatch()
+  return selected
+}
 
 async function scan(directory: string, buildRevision: string, captureManifest = false) {
   const files: ArtifactInventory["files"] = Object.create(null)

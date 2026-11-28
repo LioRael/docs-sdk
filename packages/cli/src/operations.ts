@@ -1,5 +1,5 @@
 import { configMigration } from "./load-config.js"
-import { appendFile, mkdir, open, readFile, realpath } from "node:fs/promises"
+import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
 import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
@@ -13,7 +13,7 @@ import { updateGitSource } from "./source-operations.js"
 import { check, translations } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
-import { verifySite } from "./artifacts.js"
+import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs } from "./migrate.js"
 import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
@@ -51,6 +51,7 @@ const mdxAttributeEdit: JsonSchema = {
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
+const markdownInventoryPin = { ...sha256, description: "Verify the manifest and selected Markdown against this retained artifact inventory SHA-256." }
 const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
 const semanticRevision: JsonSchema = { ...text, description: "Require this semantic index revision, as returned by semantic queries." }
 const semanticPins = { expectedRevision: semanticRevision, expectedBuildRevision: buildRevisionPin,
@@ -505,7 +506,7 @@ export const operations = [
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
       identity: { ...documentIdentity, description: documentIdentity.description + ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.' },
       expectedBuildRevision: buildRevisionPin,
-      expectedInventoryRevision: { ...sha256, description: "Verify the manifest and selected Markdown against this retained artifact inventory SHA-256." },
+      expectedInventoryRevision: markdownInventoryPin,
       section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
       heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
     output: { type: ["object", "null"], required: ["markdown", "buildRevision"], properties: {
@@ -527,16 +528,19 @@ export const operations = [
     summary: "Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
-      identity: documentIdentity, section: text, cursor: text, expectedBuildRevision: buildRevisionPin,
+      identity: documentIdentity, section: text, cursor: text, expectedBuildRevision: buildRevisionPin, expectedInventoryRevision: markdownInventoryPin,
       maxBytes: { type: "integer", minimum: 4, maximum: 65536, description: "Maximum UTF-8 bytes of Markdown per response. Default 8192." } } },
     output: { type: "object", required: ["revision", "status"], properties: {
-      revision: text, status: { enum: ["found", "not-found"] }, markdown: { type: "string" }, nextCursor: text } },
-    async run({ identity, section, cursor, maxBytes = 8192, expectedBuildRevision }: {
-      identity: Identity; section?: string; cursor?: string; maxBytes?: number; expectedBuildRevision?: string
+      revision: text, inventoryRevision: sha256, status: { enum: ["found", "not-found"] }, markdown: { type: "string" }, nextCursor: text } },
+    async run({ identity, section, cursor, maxBytes = 8192, expectedBuildRevision, expectedInventoryRevision }: {
+      identity: Identity; section?: string; cursor?: string; maxBytes?: number; expectedBuildRevision?: string; expectedInventoryRevision?: string
     }, { root }: Host) {
-      const { directory, manifest } = await published(root, expectedBuildRevision)
+      const publication = await published(root, expectedBuildRevision, expectedInventoryRevision)
+      const { directory, manifest } = publication
       const revision = manifest.buildRevision
-      const scope = digest(canonicalJson([revision, identity.scope, identity.id, identity.dimensions ?? {}, section ?? null]))
+      const receipt = { revision, ...(expectedInventoryRevision !== undefined && { inventoryRevision: expectedInventoryRevision }) }
+      const scope = digest(canonicalJson([revision, identity.scope, identity.id, identity.dimensions ?? {}, section ?? null,
+        ...(expectedInventoryRevision === undefined ? [] : [expectedInventoryRevision])]))
       const invalidCursor = () => new DocsError("DOCS_READ_CURSOR", "Invalid or stale Markdown cursor. Restart the read.", { field: "input.cursor" })
       let offset = 0
       if (cursor !== undefined) {
@@ -547,24 +551,16 @@ export const operations = [
       const key = documentKey(identity)
       const doc = manifest.documents.find(doc => doc.key === key)
       const target = section === undefined ? doc : doc?.sections.find(item => item.id === section)
-      if (!target) return { revision, status: "not-found" }
-      const file = await open(resolve(directory, target.markdown), "r")
-      try {
-        // One lookahead byte distinguishes EOF and identifies a partially read UTF-8 character.
-        const bytes = Buffer.alloc(maxBytes + 1)
-        let length = 0
-        while (length < bytes.length) {
-          const { bytesRead } = await file.read(bytes, length, bytes.length - length, offset + length)
-          if (!bytesRead) break
-          length += bytesRead
-        }
-        if (offset && (!length || (bytes[0]! & 0xc0) === 0x80)) throw invalidCursor()
-        let end = Math.min(length, maxBytes)
-        if (end < length) while (end && (bytes[end]! & 0xc0) === 0x80) end--
-        if (length && !end) throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid UTF-8 Markdown.", { source: target.markdown })
-        const markdown = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, end))
-        return { revision, status: "found", markdown, ...(end < length && { nextCursor: scope + ":" + (offset + end) }) }
-      } finally { await file.close() }
+      if (!target) return { ...receipt, status: "not-found" }
+      const expected = "artifact" in publication ? publication.artifact(target.markdown) : undefined
+      // One lookahead byte distinguishes EOF and identifies a partially read UTF-8 character.
+      const bytes = await readArtifactRange(directory, target.markdown, offset, maxBytes + 1, expected)
+      if (offset && (!bytes.length || (bytes[0]! & 0xc0) === 0x80)) throw invalidCursor()
+      let end = Math.min(bytes.length, maxBytes)
+      if (end < bytes.length) while (end && (bytes[end]! & 0xc0) === 0x80) end--
+      if (bytes.length && !end) throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid UTF-8 Markdown.", { source: target.markdown })
+      const markdown = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, end))
+      return { ...receipt, status: "found", markdown, ...(end < bytes.length && { nextCursor: scope + ":" + (offset + end) }) }
     },
   }),
   defineOperation({

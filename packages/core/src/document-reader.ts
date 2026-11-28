@@ -121,15 +121,18 @@ async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost)
   const bytes = await host.readBytes("artifacts.json")
   if (await host.sha256(bytes) !== inventoryRevision) throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
   const inventory = decodeArtifactInventory(bytes)
-  async function readBytes(path: string) {
+  function artifact(path: string) {
     if (!Object.hasOwn(inventory.files, path)) throw invalid(path, "Artifact is absent from the pinned publication.")
-    const expected = inventory.files[path]!
+    return { ...inventory.files[path]! }
+  }
+  async function readBytes(path: string) {
+    const expected = artifact(path)
     const content = await host.readBytes(path)
     if (content.byteLength !== expected.bytes || await host.sha256(content) !== expected.sha256)
       throw invalid(path, "Artifact bytes differ from the pinned publication.")
     return content
   }
-  return { files: inventory.files, inventoryBytes: bytes, buildRevision: inventory.buildRevision, readBytes }
+  return { files: inventory.files, inventoryBytes: bytes, buildRevision: inventory.buildRevision, readBytes, artifact }
 }
 
 /** Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy. */
@@ -153,8 +156,8 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
 export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
-  const { readBytes, buildRevision } = await pinnedArtifacts(inventoryRevision, host)
+  const { readBytes, buildRevision, artifact } = await pinnedArtifacts(inventoryRevision, host)
   const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
-  return { buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
+  return { buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText, artifact }
 }
