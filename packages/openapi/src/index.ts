@@ -293,9 +293,13 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       }
       for (const key of ["allOf", "oneOf", "anyOf"])
         if (Array.isArray(value[key])) value[key].forEach((member: Json, i: number) => visit(member, at + "/" + key + "/" + i, true))
+      if (!openApi30 && Array.isArray(value.prefixItems)) value.prefixItems.forEach((member: Json | boolean, i: number) =>
+        visit(member, at + "/prefixItems/" + i, true))
       visit(value.items, at + "/items", true)
       if (properties) for (const [name, property] of Object.entries<Json>(value.properties ?? {}))
         visit(property, at + "/properties/" + escapeKey(name), true)
+      if (!openApi30) for (const [pattern, property] of Object.entries<Json | boolean>(value.patternProperties ?? {}))
+        visit(property, at + "/patternProperties/" + escapeKey(pattern), true)
       visit(value.additionalProperties, at + "/additionalProperties", true)
     }
     visit(schema, pointer, includeProperties)
@@ -321,7 +325,15 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum.map(value => JSON.stringify(value)).join(" | ")
     if ("const" in schema) return JSON.stringify(schema.const)
     const format = (name: string) => {
-      if (name === "array") return `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
+      if (name === "array") {
+        if (!openApi30 && Array.isArray(schema.prefixItems) && schema.prefixItems.length) {
+          const positions = schema.prefixItems.map((item: Json | boolean, index: number) =>
+            wrap(typeOf(item, `${pointer}/prefixItems/${index}`, file)) + (index < (schema.minItems ?? 0) ? "" : "?"))
+          if (schema.items !== false) positions.push(`...${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`)
+          return `[${positions.join(", ")}]`
+        }
+        return `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
+      }
       const values = schema.additionalProperties
       if (name !== "object" || values === undefined || Object.keys(schema.properties ?? {}).length ||
         Object.keys(schema.patternProperties ?? {}).length) return name
