@@ -31,3 +31,29 @@ test("project graph contracts inspect outgoing relation types and gate the candi
   await writeFile(config, source.replace('id: "help-cites-api"', 'id: "reference-current"'))
   await assert.rejects(check(root), { code: "DOCS_CONTRACT_CONFIG" })
 })
+
+test("changed checks compare and validate the same graph from a live provider", async t => {
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "live-contract-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content"))
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(resolve(root, "content/project.ts"), `
+    let calls = 0
+    export const collections = () => ({})
+    export const providers = [{ id: "live", revision: "1", collect() {
+      const description = ++calls % 2 === 0 ? "" : "The item name."
+      return { entities: [{ id: "field:items/Item#name", type: "field", data: { name: "name", description }, provenance: [] }] }
+    } }]
+    export const contracts = { "field-has-description": { severity: "error" } }
+  `)
+  const baseline = await buildSite(root)
+  const report = await check(root, { changed: true })
+  assert.equal(report.scope.mode, "changed")
+  assert.equal(report.status, "fail")
+  assert.deepEqual(report.findings.map(finding => [finding.contract, finding.entity]), [["field-has-description", "field:items/Item#name"]])
+  assert.equal((await check(root, { changed: true })).status, "pass")
+  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+  assert.equal(manifest.buildRevision, baseline.buildRevision)
+})

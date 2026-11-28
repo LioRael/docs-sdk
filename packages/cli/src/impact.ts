@@ -1,9 +1,16 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
+import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
 import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
-import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState } from "./project.js"
+import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
+
+type CompiledProject = {
+  snapshot: Snapshot
+  definition: Awaited<ReturnType<typeof loadProject>>
+  documents: readonly Document[]
+  index: SemanticIndex
+}
 
 function changedKeys(previous: Map<string, string | undefined>, current: Map<string, string | undefined>) {
   return [...new Set([...previous.keys(), ...current.keys()])].filter(key =>
@@ -22,7 +29,7 @@ function changedKeys(previous: Map<string, string | undefined>, current: Map<str
  * to it, saying why, when the project does not compile. It also lists `removedRoutes`: URLs the baseline served, as a
  * page or a redirect, that the current project serves as neither, so links to them would break.
  */
-export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string; baselinePin?: string } = {}) {
+export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string; baselinePin?: string } = {}, compiled?: CompiledProject) {
   if (options.baselinePin && !options.against)
     throw new DocsError("DOCS_OPERATION_INPUT", "A baseline inventory pin requires an explicit build directory.", { field: "input.baselinePin" })
   if (options.against && options.mode === "files")
@@ -43,7 +50,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   if (!manifest.snapshot || !manifest.dependencies || manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SNAPSHOT_MISSING", "This build records no snapshot or dependencies. Rebuild with this version.")
   const sources = JSON.parse(await readBaseline(manifest.dependencies.path)) as SourceIndex
-  const current = await capture(root)
+  const current = compiled?.snapshot ?? await capture(root)
   const changes: FileChange[] = []
   let baseline: { revision: string; buildRevision?: string; directory?: string }
   let unchecked: string[] = []
@@ -127,19 +134,22 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   let changedReceipts: string[]
   let removed: string[]
   try {
-    const definition = await loadProject(root, current)
+    const definition = compiled?.definition ?? await loadProject(root, current)
     const assets = (providers: Manifest["providers"]) => new Map((providers ?? []).flatMap(provider =>
       (provider.assets ?? []).map(asset => [asset.path, asset.revision] as const)))
     const receipts = (providers: Manifest["providers"]) => new Map((providers ?? []).map(item => [item.id, canonicalJson(item)]))
     changedAssets = changedKeys(assets(manifest.providers), assets(definition.providerReceipts))
     changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
-    const documents = await project(current, definition).compile()
-    const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
-    if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
-    const contracts = checkContracts(index, createSemanticReader(index), { config: definition.contracts, additionalContracts: definition.contractRules })
+    const documents = compiled?.documents ?? await project(current, definition).compile()
+    if (compiled) after = compiled.index
+    else {
+      const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
+      if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
+      after = index
+    }
+    const contracts = checkContracts(after, createSemanticReader(after), { config: definition.contracts, additionalContracts: definition.contractRules })
     contractsChanged = !manifest.contracts || canonicalJson(contracts) !==
       canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path)))
-    after = index
     const routes = documents.map(document => document.route)
     const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions)
     currentPresentation = presentationRevision(definition.site, redirects, definition.dimensions, definition.editions, pageTitles(current))
