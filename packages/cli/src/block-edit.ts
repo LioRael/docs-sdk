@@ -113,10 +113,10 @@ export function applyBlock(root: string, request: BlockEdit & { expectedSnapshot
   return withSourceLock(root, async () => {
     const { path, report, candidate } = await review(root, request, request.candidateRevision)
     if (report.candidateRevision !== request.candidateRevision)
-      throw new DocsError("DOCS_WRITE_CONFLICT", "The resulting file differs from the reviewed candidate.")
+      throw new DocsError("DOCS_WRITE_CONFLICT", "The resulting file differs from the reviewed candidate. Inspect the current block and review a new preview before applying.", { source: request.file })
     if (report.sourceRevision === report.candidateRevision) return { status: "already_current", sourceApplied: false }
     if (report.snapshot !== request.expectedSnapshot)
-      throw new DocsError("DOCS_PLAN_STALE", "Project inputs changed after block review.")
+      throw new DocsError("DOCS_PLAN_STALE", "Project inputs changed after block review. Review a new preview before applying.", { source: request.file })
     await replaceSource(path, request.file, report.sourceRevision, candidate)
     return { status: "applied", sourceApplied: true }
   })
