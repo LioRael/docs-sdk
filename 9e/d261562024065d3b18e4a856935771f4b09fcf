@@ -1,0 +1,27 @@
+.changeset/navigation-apply-retry.md
+  s_34df4e8eda88a6::t_90ef177ab9af37 1-5
+content/pages/guide/authoring.mdx
+  s_34df4e8eda88a6::t_64bfa35c6e0a32 52
+packages/cli/docs/authoring.md
+  s_34df4e8eda88a6::t_dbf546b3703ff5 46
+packages/cli/src/navigation-edit.ts
+  s_34df4e8eda88a6::t_436647d1a6c3dc 7,14-20,27,30-32,36-37,39-46
+tests/navigation-edit.test.ts
+  s_34df4e8eda88a6::t_7388c1c92fd8dc 7,36-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ed261562024065d3b18e4a856935771f4b09fcf",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
