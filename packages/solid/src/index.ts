@@ -69,11 +69,14 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
   return {
     name: "docs-sdk-captured-modules", enforce: "pre",
     load(id) {
-      if (!source || !isAbsolute(id) || !/\.[cm]?[jt]sx?$/.test(id) || id.includes("?")) return
-      const file = source(id, "load")
+      if (!source || !isAbsolute(id)) return
+      const query = id.indexOf("?")
+      const raw = query >= 0 && id.slice(query) === "?raw"
+      if (!raw && (query >= 0 || !/\.(?:[cm]?[jt]sx?|json)$/.test(id))) return
+      const file = source(raw ? id.slice(0, query) : id, "load")
       if (file) {
         revisions.set(id, file.revision)
-        return file.text
+        return raw ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" } : file.text
       }
     },
   }
@@ -116,7 +119,7 @@ async function lookup(directory: string, source?: ModuleSource) {
   for (const name of await readdir(directory).catch(() => [] as string[])) {
     if (!/^[0-9a-f]{64}$/.test(name)) continue
     const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string>; captured: Record<string, string> }, () => null)
-    if (meta && Object.entries(meta.captured).every(([file, revision]) => source?.(file, "cache")?.revision === revision) && await unchanged(meta.modules)) return join(directory, name)
+    if (meta && Object.entries(meta.captured).every(([id, revision]) => source?.(id.split("?")[0]!, "cache")?.revision === revision) && await unchanged(meta.modules)) return join(directory, name)
   }
   return null
 }
