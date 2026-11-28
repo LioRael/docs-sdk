@@ -223,8 +223,9 @@ export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex,
     let document = documents.get(id)
     if (!document) {
       const data = entry.variant.data as { title?: string; route?: string }
-      documents.set(id, document = { entity: entry.entity.id, variant: id, context: entry.variant.context, title: data.title,
-        route: data.route, change: "modified", sections: [], causes: [] })
+      documents.set(id, document = { entity: entry.entity.id, variant: id, context: entry.variant.context,
+        ...(data.title !== undefined && { title: data.title }), ...(data.route !== undefined && { route: data.route }),
+        change: "modified", sections: [], causes: [] })
     }
     return document
   }

@@ -169,6 +169,9 @@ const diffReceipt: JsonSchema = { type: "object", required: ["buildRevision", "i
 const diffRoute: JsonSchema = { type: "object", required: ["key", "before", "after"],
   properties: { key: text, before: { type: ["string", "null"] }, after: { type: ["string", "null"] } } }
 const changeKind: JsonSchema = { enum: ["added", "modified", "removed"] }
+const artifactChanges: JsonSchema = { type: "object", required: ["added", "modified", "removed"],
+  properties: { added: paths, modified: paths, removed: paths } }
+const entityChange = { variant: text, change: changeKind, causes: paths }
 const diffRows = {
   artifacts: { type: "object", required: ["path", "change"], properties: { path: text, change: changeKind } },
   pages: diffRoute,
@@ -179,7 +182,7 @@ const diffRows = {
   } },
   dependants: { type: "object", required: ["document", "causes"], properties: { document: text, causes: paths } },
   entities: { type: "object", required: ["type", "variant", "change", "causes"],
-    properties: { type: text, variant: text, change: changeKind, causes: paths } },
+    properties: { type: text, ...entityChange } },
   relations: { type: "object", required: ["id", "source", "target", "change", "causes"],
     properties: { id: text, source: text, target: text, change: changeKind, causes: paths } },
   evidence: { type: "object", required: ["kind", "id", "causes"],
@@ -188,6 +191,29 @@ const diffRows = {
     properties: { source: text, target: externalReference, change: { enum: ["added", "removed"] } } },
 } satisfies Record<PublicationDiffSection, JsonSchema>
 const diffSection: JsonSchema = { enum: Object.keys(diffRows), description: "Select one kind of publication change." }
+const publicationDiffOutput: JsonSchema = {
+  type: "object", required: ["baseline", "current", "artifacts", "routes", "semantic"],
+  properties: {
+    baseline: diffReceipt,
+    current: diffReceipt,
+    artifacts: artifactChanges,
+    routes: { type: "object", required: ["pages", "redirects"], properties: {
+      pages: { type: "array", items: diffRows.pages },
+      redirects: { type: "array", items: diffRows.redirects },
+    } },
+    semantic: { type: "object", required: ["documents", "dependants", "entities", "relations", "evidence", "navigation"], properties: {
+      documents: { type: "array", items: diffRows.documents },
+      dependants: { type: "array", items: diffRows.dependants },
+      entities: { type: "object", additionalProperties: { type: "array", items: {
+        type: "object", required: ["variant", "change", "causes"], properties: entityChange,
+      } } },
+      relations: { type: "array", items: diffRows.relations },
+      evidence: { type: "array", items: diffRows.evidence },
+      externalReferences: { type: "array", items: diffRows.externalReferences },
+      navigation: { type: "boolean" },
+    } },
+  },
+}
 
 const planImpactRows: JsonSchema = { type: "array", items: {
   type: "object", required: ["key", "identity", "route", "changed", "reason", "before", "after"],
@@ -406,7 +432,7 @@ export const operations = [
     id: "docs.diff", version: 1, reads: ["output"], projectCode: "none", summary: "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["against"], additionalProperties: false, properties: diffInputs },
-    output: { type: "object", required: ["baseline", "current", "artifacts", "routes", "semantic"] },
+    output: publicationDiffOutput,
     run: (input: Parameters<typeof diffPublications>[1], { root }: Host) => diffPublications(root, input),
   }),
   defineOperation({
@@ -448,8 +474,9 @@ export const operations = [
   defineOperation({
     id: "docs.verify", version: 1, reads: ["output"], projectCode: "none", effect: "read", changes: [], idempotent: true,
     summary: "Verify every published artifact byte, optionally pin the inventory digest or compare a verified build directory.",
-    input: { type: "object", additionalProperties: false, properties: { expectedRevision: { type: "string", pattern: "^[0-9a-f]{64}$" }, against: text } },
-    output: { type: "object", required: ["buildRevision", "inventoryRevision", "files"] },
+    input: { type: "object", additionalProperties: false, properties: { expectedRevision: sha256, against: text } },
+    output: { type: "object", required: ["buildRevision", "inventoryRevision", "files"],
+      properties: { ...diffReceipt.properties, files: offset, against: sha256, changes: artifactChanges } },
     run: (input: Parameters<typeof verifySite>[1], { root }: Host) => verifySite(root, input),
   }),
   defineOperation({
