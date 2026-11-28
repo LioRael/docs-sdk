@@ -24,6 +24,7 @@
     "bench": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts",
     "eval:authoring": "tsc -b tsconfig.packages.json && node --import tsx scripts/eval-authoring.ts",
     "bench:site": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts",
+    "bench:markdown": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-markdown.ts",
     "bench:search": "tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts",
     "release:version": "changeset version && bun install --lockfile-only && bun run guide && bun run docs:package",
     "docs:package": "tsc -b tsconfig.packages.json && node --import tsx scripts/package-docs.ts"
