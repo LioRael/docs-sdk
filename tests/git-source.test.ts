@@ -156,6 +156,27 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   } }, ["write"], false)
   assert.equal(rejected.diagnostics[0]?.code, "DOCS_EDIT_INVALID")
   assert.equal((await previewMdx(project, { file })).revision, inspected.revision)
+  const offline = join(root, "offline")
+  await rename(offline, repo)
+  await writeFile(join(repo, "manual", asset), svg.replace("M0 0L10 10", "M0 0L5 5"))
+  await writeFile(join(repo, "manual/hours.md"), "# Hours\n\n[Staff notes](./figures/working-notes.txt)")
+  git("commit", "-qam", "refresh map and add staff notes")
+  config.sources.upstream.mount.assets.push("figures/working-notes.txt")
+  await writeFile(sourceConfig, JSON.stringify(config))
+  assert.equal((await execute(project, { operation: "sources.sync", input: { name: "upstream" } }, ["write"])).status, "ok")
+  await rename(repo, offline)
+  const { impact, impactMarkdown } = await import("../packages/cli/src/impact.ts")
+  const expected = [{ path: "public/source-assets/upstream/" + asset, change: "modified",
+    documents: [{ route: intro.route, sections: ["body"] }] }]
+  const files = await impact(project, { mode: "files" })
+  assert.deepEqual("assetDependants" in files && files.assetDependants, expected)
+  const report = await impact(project, { against: out, baselinePin: inventoryRevision })
+  assert.equal(report.mode, "semantic")
+  assert.deepEqual("assetDependants" in report && report.assetDependants, [...expected, {
+    path: "public/source-assets/upstream/figures/working-notes.txt", change: "added",
+    documents: [{ route: "/handbook/locale/en/hours/", sections: ["body"] }],
+  }])
+  assert.match(impactMarkdown(report), /Pages that link to changed public assets:/)
   const target = join(project, "content/pages/handbook/@locale=en")
   await mkdir(target, { recursive: true })
   await writeFile(join(target, "intro.md"), "# My page")

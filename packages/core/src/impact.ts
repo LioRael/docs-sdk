@@ -6,6 +6,8 @@ import { canonicalJson, variantId } from "./semantic.js"
 export interface SourceIndex {
   schemaVersion: 1
   sources: Record<string, { revisions: string[]; variants: string[] }>
+  /** Site-local public files referenced by recorded document links. Older builds omit this field. */
+  publicAssets?: Record<string, { route: string; sections: string[] }[]>
 }
 
 /**
