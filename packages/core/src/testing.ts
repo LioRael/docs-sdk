@@ -1,3 +1,4 @@
+import { supportsAtomicDrafts, supportsPublication } from "./store-capabilities.js"
 import type { AtomicContentStore, AuthoredContent, ContentStore, PublicationStore } from "./edit.js"
 
 type Fixture<T> = () => T | Promise<T>
@@ -73,4 +74,23 @@ export async function verifyAtomicContentStore(create: Fixture<AtomicContentStor
   const left = await store.read(id), right = await store.read(secondId)
   expect(left?.value.format === "markdown" && right?.value.format === "markdown" && left.value.source === right.value.source
     && ["left", "right"].includes(left.value.source), "both drafts came from the same winning batch")
+}
+
+/** Exercise each supported contract on a fresh disposable fixture. Return the contracts that passed. */
+export async function verifyStoreCapabilities(create: Fixture<ContentStore>) {
+  const drafts = await create()
+  const atomicDrafts = supportsAtomicDrafts(drafts)
+  const publication = supportsPublication(drafts)
+  await verifyContentStore(() => drafts)
+  if (atomicDrafts) {
+    const store = await create()
+    expect(supportsAtomicDrafts(store), "each fixture must offer the same atomic draft capability")
+    await verifyAtomicContentStore(() => store)
+  }
+  if (publication) {
+    const store = await create()
+    expect(supportsPublication(store), "each fixture must offer the same publication capability")
+    await verifyPublicationStore(() => store)
+  }
+  return { drafts: true, atomicDrafts, publication }
 }

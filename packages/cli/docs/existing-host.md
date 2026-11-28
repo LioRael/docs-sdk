@@ -70,6 +70,10 @@ await store.commitBatch([
 
 Every draft revision must match. If either write fails, both drafts keep their previous values. A successful result contains the saved revisions in input order. Publishing them is a separate choice. A host that only offers single-document commits can omit this capability. Adapter authors can run `verifyAtomicContentStore` from `@docs-sdk-dev/core/testing` against a disposable store.
 
+For an adapter supplied at runtime, `supportsAtomicDrafts(store)` and `supportsPublication(store)` from `@docs-sdk-dev/core/edit` narrow its TypeScript type without reading or changing stored content. The editorial FAQ example saves the preview as a draft on a basic adapter. When the adapter also supports publication, it publishes the reviewed revision and can restore the previous release.
+
+Use `verifyStoreCapabilities(createDisposableStore)` from `@docs-sdk-dev/core/testing` to exercise revision checks, competing writes and any supported batch or publication contract. The factory must create an empty, isolated store each time. The result reports which contracts passed. For example, the file adapter reports `{ drafts: true, atomicDrafts: false, publication: true }`.
+
 ## Reuse a provider across process restarts
 
 Pass `{ cache, hostRevision }` as the fourth argument to `runProviders`. Supply a private cache per project. Set `hostRevision` to the deployment ID that covers the provider code, dependencies and configuration. Each provider opts in by declaring its complete `inputs` and implementation `revision`. The host must capture external data used by that provider as versioned inputs.

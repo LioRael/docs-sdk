@@ -114,12 +114,11 @@ try {
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
-    import { verifyContentStore, verifyPublicationStore } from "@docs-sdk-dev/core/testing"
+    import { verifyStoreCapabilities } from "@docs-sdk-dev/core/testing"
     import { createMemoryContentStore } from "@docs-sdk-dev/core/edit"
     import { createHash } from "node:crypto"
     const fixture = () => createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
-    await verifyContentStore(fixture)
-    await verifyPublicationStore(fixture)
+    assert.deepEqual(await verifyStoreCapabilities(fixture), { drafts: true, atomicDrafts: true, publication: true })
     import { parseContentJson } from "@docs-sdk-dev/core/content-json"
     assert.deepEqual(parseContentJson('{"schemaVersion":1,"blocks":[]}').ranges, [])
     import { parseContentMarkdown, parseContentMdx, projectContent, upgradeContentBlocks } from "@docs-sdk-dev/core/content"
