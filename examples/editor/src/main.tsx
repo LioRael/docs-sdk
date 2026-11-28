@@ -9,14 +9,16 @@ import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectVa
 import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
 import { composeView, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
+import hoursSource from "../content/hours.md?raw"
+import accessSource from "../content/access.md?raw"
 import { mountEditor } from "./adapter.js"
 
 // A synchronous content key for this ephemeral example. Persistent hosts supply a cryptographic digest.
 const store = createMemoryContentStore(value => value)
 const id = "article:welcome"
-const shared = { id: "fragment:hours", title: "Visitor hours", file: "hours.md", placement: "kiosk", markdown: "Open Monday through Friday." }
-const library = [shared, { id: "fragment:access", title: "Accessible entrance", file: "access.md", placement: "entrance",
-  markdown: "Use the level entrance on Garden Street." }]
+const shared = { id: "fragment:hours", title: "Visitor hours", file: "content/hours.md", placement: "kiosk", markdown: hoursSource }
+const library = [shared, { id: "fragment:access", title: "Accessible entrance", file: "content/access.md", placement: "entrance",
+  markdown: accessSource }]
 const links = Object.fromEntries(library.map(item => [item.id, "#" + item.placement]))
 const noteSchema: CustomBlockSchema = { version: 2, validate: attrs => typeof attrs === "string",
   migrations: new Map([[1, attrs => {
