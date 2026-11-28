@@ -737,17 +737,23 @@ export function reviewMarkdownBlock(source: string, edit: MarkdownBlockEdit | { 
   return { before: expected, candidate: next }
 }
 
-/** Read semantic MDX as portable content. Set page for authored files with optional YAML frontmatter. */
-export function parseContentMdx(source: string, options: {
+interface MdxSourceOptions {
   file?: string
   page?: boolean
+}
+
+function maskMdxFrontmatter(source: string, file: string) {
+  const offset = pageBodyOffset(source, file)
+  // Keep original lines and UTF-16 offsets for diagnostics, losses and source slices.
+  return offset ? source.slice(0, offset).replace(/[^\r\n]/g, " ") + source.slice(offset) : source
+}
+
+/** Read semantic MDX as portable content. Set page for authored files with optional YAML frontmatter. */
+export function parseContentMdx(source: string, options: MdxSourceOptions & {
   aliases?: ReadonlyMap<string, typeof semanticComponents[number]>
 } = {}) {
   const file = options.file ?? "content.mdx"
-  const offset = options.page ? pageBodyOffset(source, file) : 0
-  // Keep original lines and UTF-16 offsets for diagnostics, losses and source slices.
-  const body = offset ? source.slice(0, offset).replace(/[^\r\n]/g, " ") + source.slice(offset) : source
-  const tree = mdx.parse(body)
+  const tree = mdx.parse(options.page ? maskMdxFrontmatter(source, file) : source)
   const ranges = tree.children.map(nodeRange)
   const losses: ProjectionLoss[] = []
   const names = new WeakMap<object, string>()
@@ -929,11 +935,12 @@ export interface MdxAttributeEdit {
 }
 
 /** Locate elements and literal properties in supported semantic MDX, keeping offsets into the original source. */
-export function editableMdxElements(source: string) {
-  // YAML belongs to the page reader. Mask its UTF-16 units without shifting any MDX node or source line.
-  const body = source.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/, header => header.replace(/[^\r\n]/g, " "))
+export function editableMdxElements(source: string, options: MdxSourceOptions = {}) {
+  const body = options.page ? maskMdxFrontmatter(source, options.file ?? "content.mdx")
+    : source.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/, header => header.replace(/[^\r\n]/g, " "))
   const unsupported = inspectMdx(body).find(node => !node.supported)
-  if (unsupported) throw new DocsError("DOCS_EDIT_INVALID", "Cannot edit unsupported semantic MDX.", { line: unsupported.line })
+  if (unsupported) throw new DocsError("DOCS_EDIT_INVALID", "Cannot edit unsupported semantic MDX.", {
+    ...(options.file && { source: options.file }), line: unsupported.line })
   type Element = { offset: number; component: string; attributes: { name: string; value: string; start: number; end: number }[] }
   const elements: Element[] = []
   function visit(node: ReturnType<typeof mdx.parse> | Node) {
@@ -948,10 +955,11 @@ export function editableMdxElements(source: string) {
   return elements
 }
 
-export function editMdxAttribute(source: string, edit: MdxAttributeEdit) {
+/** Replace one literal MDX property, preserving all other source bytes. */
+export function editMdxAttribute(source: string, edit: MdxAttributeEdit, options: MdxSourceOptions = {}) {
   const invalid = (reason: string): never => { throw new DocsError("DOCS_EDIT_INVALID", reason, { field: edit.name }) }
   if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(edit.name)) return invalid("Invalid property name.")
-  const locate = (text: string) => editableMdxElements(text).find(element => element.offset === edit.offset && element.component === edit.component)
+  const locate = (text: string) => editableMdxElements(text, options).find(element => element.offset === edit.offset && element.component === edit.component)
   const element = locate(source)
   if (!element) return invalid("The addressed component has moved or changed.")
   const matches = element.attributes.filter(attribute => attribute.name === edit.name)

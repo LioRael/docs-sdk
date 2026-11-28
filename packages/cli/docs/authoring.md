@@ -99,6 +99,8 @@ To write a local page, pass the same file, edit and expected revision plus the p
 
 A content-store host can apply the same patch to an edit session and commit against its base revision. The edit preserves the surrounding source and existing quote style. Use a null value to remove a literal property.
 
+When an SDK host reads or edits a complete page, pass `{ page: true, file }` to `editableMdxElements` and `editMdxAttribute` from `@docs-sdk-dev/core/edit`. Element offsets refer to the original page, including its frontmatter.
+
 ## Read a built page
 
 * **Markdown**
