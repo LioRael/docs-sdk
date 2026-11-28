@@ -708,6 +708,64 @@ test("GitHub's repository languages endpoint retains byte-count types, examples 
   assert.match(lines.slice(evidence.range!.start - 1, evidence.range!.end).join("\n"), /"additionalProperties": \{\s*"type": "integer"/)
 })
 
+test("GitHub's automation pagination header is published as a response fact with an example", async () => {
+  const source = "tests/fixtures/github-openapi/automation-pagination.json"
+  const collection = apiReference({ id: "github", scope: "github", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const api = createSemanticReader(index).entity("api:github/agent-automations/list-automations")!.variants[0]!
+  const operation = api.data as { responses: { status: string; headers: { name: string; examples: { value: string }[] }[] }[] }
+  assert.equal(operation.responses[0]!.status, "200")
+  const [header] = operation.responses[0]!.headers
+  assert.equal(header!.name, "Link")
+  assert.match(header!.examples[0]!.value, /per_page=1&type=personal>; rel="next"/)
+  const response = docs[0]!.sections.find(section => section.id === "responses")!.artifacts[0]!.markdown
+  assert.ok(response.includes('| `200` | `Link` | `string` | No | Pagination links |'))
+  assert.ok(response.includes(header!.examples[0]!.value))
+})
+
+test("response headers resolve split components and bind their model and evidence to the response section", async () => {
+  const source = "response-headers.yaml"
+  const component = "result-headers.yaml"
+  files.set(source, stringify({
+    openapi: "3.1.1",
+    paths: { "/job": { post: { operationId: "startJob", responses: {
+      "202": { description: "Accepted", headers: { "CoNtEnT-TyPe": { $ref: "#/ignored" }, "X-Job": { $ref: "./result-headers.yaml#/components/headers/Job" } } },
+      "204": { description: "Nothing to do" },
+    } } } },
+  }))
+  files.set(component, stringify({ components: {
+    headers: { Job: { required: true, deprecated: true, description: "Job state", content: { "application/json": {
+      schema: { $ref: "#/components/schemas/State" }, example: { ready: true },
+    } } } },
+    schemas: { State: { type: "object", properties: { ready: { type: "boolean" } } } },
+  } }))
+
+  const collection = apiReference({ id: "jobs", scope: "jobs", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const reader = createSemanticReader(index)
+  const id = "api:jobs/startJob"
+  const api = reader.entity(id)!.variants[0]!
+  assert.deepEqual((api.data as { responses: unknown[] }).responses, [
+    { status: "202", description: "Accepted", headers: [{
+      name: "X-Job", type: "State", schemaReferences: ["State"], required: true, deprecated: true, description: "Job state",
+      contentType: "application/json", examples: [{ name: "example", value: { ready: true } }],
+    }] },
+    { status: "204", description: "Nothing to do" },
+  ])
+  assert.ok(reader.relations(id).some(edge => edge.type === "references" && edge.target === "schema:jobs/State"))
+  const headerEvidence = api.provenance.find(item => item.symbol === "#/components/headers/Job")!
+  assert.equal(headerEvidence.source, component)
+  assert.match(files.get(component)!.split("\n")[headerEvidence.range!.start - 1]!, /^\s*Job:/)
+  const response = docs[0]!.sections.find(section => section.id === "responses")!.artifacts[0]!.markdown
+  assert.ok(response.includes('| `202` | `X-Job` | `State` · `application/json` | Yes | **Deprecated.** Job state |'))
+  assert.ok(response.includes('| `ready` | `boolean` | No |'))
+  assert.ok(reader.relations("section:jobs/start-job#responses").some(edge => edge.type === "derivedFrom" && edge.target === "schema:jobs/State"))
+})
+
 test("dictionary shorthand respects booleans, nested values, nullable types and named fields", async () => {
   const source = "dictionary.json"
   const schemas = { Open: { type: "object", additionalProperties: true }, Closed: { type: "object", additionalProperties: false },

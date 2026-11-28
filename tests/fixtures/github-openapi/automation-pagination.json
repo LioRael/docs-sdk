@@ -1,0 +1,29 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "GitHub v3 REST API",
+    "version": "1.1.4"
+  },
+  "paths": {
+    "/agents/automations": {
+      "get": {
+        "summary": "List automations for user",
+        "operationId": "agent-automations/list-automations",
+        "responses": {
+          "200": {
+            "description": "Automations retrieved successfully",
+            "headers": {
+              "Link": {
+                "description": "Pagination links",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "<https://api.github.com/agents/automations?page=2&per_page=1&type=personal>; rel=\"next\", <https://api.github.com/agents/automations?page=1&per_page=1&type=personal>; rel=\"first\""
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

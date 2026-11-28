@@ -14,11 +14,13 @@ export interface Field { name: string; type: string; schemaReferences?: string[]
 /** `source` and `revision` name the file the schema is declared in, which may be another file the spec refers to. */
 export interface Schema { name: string; aliases?: RequiredSource[]; schemaReferences?: string[]; source: string; revision: string; type: string; fields: Field[]; range: LineRange }
 /** `deprecated` is present only when the spec marks it, so unmarked facts keep their data and revisions. */
-export interface Parameter { name: string; in: string; type: string; schemaReferences?: string[]; contentType?: string; examples?: Example[]; required: boolean; description: string; deprecated?: true }
+interface NamedValue { name: string; type: string; schemaReferences?: string[]; contentType?: string; examples?: Example[]; required: boolean; description: string; deprecated?: true }
+export interface Parameter extends NamedValue { in: string }
 /** A named example payload. `name` is the key in `examples`, or `example` for the single `example` field. */
 export interface Example { name: string; summary?: string; value: unknown }
 export interface MediaType { contentType: string; schema: string; schemaReferences?: string[]; examples?: Example[] }
-export interface Response { status: string; description: string; contentType?: string; schema?: string; schemaReferences?: string[]; examples?: Example[]; alternatives?: MediaType[] }
+export type ResponseHeader = NamedValue
+export interface Response { status: string; description: string; contentType?: string; schema?: string; schemaReferences?: string[]; examples?: Example[]; alternatives?: MediaType[]; headers?: ResponseHeader[] }
 /** A security scheme an operation requires. `label` describes it for readers, e.g. "HTTP bearer" or "API key in header `X-Key`". */
 export interface SecurityScheme { name: string; type: string; label: string; scopes: string[] }
 export interface ApiOperation {
@@ -136,7 +138,7 @@ function referencedFile(from: string, path: string) {
  * another project file (`schemas.yaml#/components/schemas/<Name>`), or a whole file that is one schema
  * (`schemas/Pet.yaml`, named after the file). Paths are relative to the file holding the reference, and each schema
  * records the file it came from. Parameters, responses and request bodies may likewise refer to
- * `#/components/{parameters,responses,requestBodies}/<Name>`, here or in another file, or to standalone component files. Two different schemas with one
+ * `#/components/{parameters,responses,requestBodies,headers}/<Name>`, here or in another file, or to standalone component files. Two different schemas with one
  * name, and other references, are reported rather than guessed.
  */
 export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
@@ -409,9 +411,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     })
   }
 
-  function parameterOf(located: Located): Parameter {
+  function namedValue(located: Located, name: string, kind: "parameter" | "header"): NamedValue {
     const { value, pointer, file } = located
-    const base = { name: value.name, in: value.in, required: value.required === true, description: value.description ?? "", ...deprecated(value) }
+    const base = { name, required: value.required === true, description: value.description ?? "", ...deprecated(value) }
     if (!("content" in value)) {
       const references = referencesOf(value.schema, pointer + "/schema", file)
       const type = typeOf(value.schema, pointer + "/schema", file)
@@ -420,10 +422,27 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const content = value.content
     if ("schema" in value || !content || typeof content !== "object" || Array.isArray(content)
       || Object.keys(content).length !== 1 || !Object.values(content).every(entry => entry && typeof entry === "object" && !Array.isArray(entry)))
-      throw new DocsError("DOCS_OPENAPI_INVALID", "A content parameter must declare one media type and omit schema.", { source: file.source, line: rangeIn(file, pointer + "/content").start })
+      throw new DocsError("DOCS_OPENAPI_INVALID", `A content ${kind} must declare one media type and omit schema.`, { source: file.source, line: rangeIn(file, pointer + "/content").start })
     const media = mediaTypes(located)[0]!
     const references = mediaReferences(media)
     return { ...base, type: media.schema, ...(references.length && { schemaReferences: references }), contentType: media.contentType, ...(media.examples && { examples: media.examples }) }
+  }
+
+  function responseHeaders(response: Located): ResponseHeader[] {
+    const { value, pointer, file } = response
+    if (value.headers === undefined) return []
+    const at = pointer + "/headers"
+    if (!mapping(value.headers))
+      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a response header map.", { source: file.source, line: rangeIn(file, at).start })
+    const headers: ResponseHeader[] = []
+    for (const [name, entry] of Object.entries(value.headers)) {
+      if (name.toLowerCase() === "content-type") continue
+      const header = component(entry, at + "/" + escapeKey(name), file, "headers")
+      if (!mapping(header.value))
+        throw new DocsError("DOCS_OPENAPI_INVALID", "Expected a Header Object.", { source: header.file.source, line: rangeIn(header.file, header.pointer).start })
+      headers.push(namedValue(header, name, "header"))
+    }
+    return headers
   }
 
   /** Security requirements, with each scheme looked up in `components.securitySchemes` (references followed). */
@@ -523,12 +542,13 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         ...Array.isArray(operation.tags) && operation.tags.length ? { tags: operation.tags.map(String) } : {},
         ...("security" in operation ? { security: securityOf(operation.security, `${pointer}/security`, file) }
           : "security" in spec ? { security: securityOf(spec.security, "/security") } : {}),
-        parameters: [...parameters.values()].map(parameterOf),
+        parameters: [...parameters.values()].map(parameter => ({ ...namedValue(parameter, parameter.value.name, "parameter"), in: parameter.value.in })),
         ...(body && first ? { requestBody: { required: body.value.required === true, ...first, ...(alternatives.length && { alternatives }) } } : {}),
         responses: Object.entries<Json>(operation.responses ?? {}).map(([status, value]) => {
           const response = component(value, `${pointer}/responses/${escapeKey(status)}`, file, "responses")
           const [primary, ...alternatives] = mediaTypes(response)
-          return { status, description: response.value.description ?? "", ...primary, ...(alternatives.length && { alternatives }) }
+          const headers = responseHeaders(response)
+          return { status, description: response.value.description ?? "", ...primary, ...(alternatives.length && { alternatives }), ...(headers.length && { headers }) }
         }),
         range: rangeIn(file, pointer),
         ...(file !== root && { declaration: { source: file.source, revision: file.revision } }),
@@ -568,6 +588,7 @@ function mediaReferences(media: { schema?: string; schemaReferences?: string[] }
 export const schemasOf = (operation: ApiOperation) => [...new Set([
   ...(operation.requestBody ? [operation.requestBody, ...operation.requestBody.alternatives ?? []].flatMap(mediaReferences) : []),
   ...operation.responses.flatMap(response => [response, ...response.alternatives ?? []].flatMap(mediaReferences)),
+  ...operation.responses.flatMap(response => (response.headers ?? []).flatMap(header => header.schemaReferences ?? [])),
   ...operation.parameters.flatMap(parameter => parameter.schemaReferences ?? []),
 ])]
 
@@ -722,12 +743,22 @@ const template = defineTemplate<Page>({
         status: response.status, description: response.description, schema: media.schema, schemaReferences: media.schemaReferences, contentType: media.contentType, examples: media.examples, multiple: !!response.alternatives?.length,
       })))
       const bodies = [...new Set(rows.flatMap(row => mediaSchemas(data.spec, row)))]
+      const text = data.text
+      const headers = data.operation.responses.flatMap(response => (response.headers ?? []).map(header => ({ status: response.status, header })))
+      const headerRows = headers.map(({ status, header }) => [
+        inlineCode(status), inlineCode(header.name), header.contentType ? `${inlineCode(header.type)} · ${inlineCode(header.contentType)}` : inlineCode(header.type),
+        header.required ? text.yes : text.no, describe(header, text),
+      ])
+      const headerModels = headers.flatMap(({ header }) => mediaSchemas(data.spec, header))
+      const models = [...new Set([...bodies, ...headerModels])]
       return {
         ...markdown([table([data.text.status, data.text.description, data.text.body], rows.map(row =>
           [inlineCode(row.status), row.description, [row.schema, row.contentType].filter((value): value is string => !!value).map(inlineCode).join(" · ")])),
-          ...bodies.flatMap(schema => modelDetails(schema, data.text, true)),
-          ...rows.flatMap(row => exampleBlocks(row.examples, data.text, row.multiple ? row.status + " " + row.contentType : row.status))].join("\n\n"), data.spec.source),
-        derivedFrom: [data.api, ...bodies.map(schema => `schema:${data.scope}/${schema.name}`)] }
+          ...models.flatMap(schema => modelDetails(schema, text, true)),
+          ...rows.flatMap(row => exampleBlocks(row.examples, text, row.multiple ? row.status + " " + row.contentType : row.status)),
+          ...(headerRows.length ? [table([text.status, text.name, text.type, text.required, text.description], headerRows)] : []),
+          ...headers.flatMap(({ status, header }) => exampleBlocks(header.examples, text, `${status} ${header.name}`))].join("\n\n"), data.spec.source),
+        derivedFrom: [data.api, ...models.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
   ],
 })
