@@ -1,6 +1,6 @@
 import { DocsError } from "./model.js"
 
-type Kind = "color" | "length" | "font" | "ratio" | "weight" | "duration" | "easing" | "breakpoint" | "tracking" | "elevation"
+type Kind = "color" | "length" | "font" | "ratio" | "weight" | "duration" | "easing" | "breakpoint" | "tracking" | "elevation" | "syntax" | "visibility" | "fluidSize"
 interface Token<K extends Kind = Kind> { kind: K; light: string; dark: string }
 const token = <K extends Kind>(kind: K, light: string, dark = light): Token<K> => ({ kind, light, dark })
 const color = (light: string, dark: string) => token("color", light, dark)
@@ -16,13 +16,18 @@ const schema = {
   },
   typography: { body: token("font", "system-ui,sans-serif"), heading: token("font", "inherit"), code: token("font", "monospace"),
     bodySize: length("15px"), bodyLineHeight: token("ratio", "1.65"), labelWeight: token("weight", "650"),
-    sectionSize: length("1.4rem"), titleTracking: token("tracking", "-.055em") },
+    captionSize: length("12px"), smallSize: length("13px"), controlSize: length("14px"), inputSize: length("16px"),
+    brandSize: length("17px"), codeSize: length(".89em"), leadSize: length("1.2rem"),
+    titleSize: token("fluidSize", "clamp(2rem,5vw,3.1rem)"), displaySize: token("fluidSize", "clamp(2.6rem,6vw,4rem)"),
+    mobileDisplaySize: length("2.4rem"), sectionSize: length("1.4rem"), heading3Size: length("1.17em"),
+    heading4Size: length("1em"), heading5Size: length(".83em"), heading6Size: length(".67em"), titleTracking: token("tracking", "-.055em") },
   layout: { contentWidth: length("760px"), sidebarWidth: length("220px"), outlineWidth: length("180px"),
-    headerHeight: length("64px"), columnGap: length("3rem"), readingMeasure: length("38rem"), scrollOffset: length("1rem"),
+    headerHeight: length("64px"), columnGap: length("3rem"), readingMeasure: length("38rem"), scrollOffset: length("1rem"), stickyOffset: length("0px"),
     mobileBreakpoint: token("breakpoint", "560px"), narrowBreakpoint: token("breakpoint", "900px") },
-  spacing: { pageInset: length("2rem"), sectionGap: length("2rem"), navigationInset: length(".22rem"), codeInset: length("1rem") },
+  spacing: { pageInset: length("2rem"), paragraphGap: length("1em"), sectionGap: length("2rem"), navigationInset: length(".22rem"), codeInset: length("1rem") },
   shape: { panelRadius: length("8px"), dividerWidth: length("1px"), elevation: token("elevation", "raised") },
-  code: { background: color("#f3f3f3", "#212121"), border: color("#e5e5e5", "#353535"), header: color("#fcfcfc", "#141414") },
+  code: { syntax: token("syntax", "github"), lineNumbers: token("visibility", "hidden"),
+    background: color("#f3f3f3", "#212121"), border: color("#e5e5e5", "#353535"), header: color("#fcfcfc", "#141414") },
   motion: { duration: token("duration", "150ms"), easing: token("easing", "ease") },
 }
 type Schema = typeof schema
@@ -30,11 +35,13 @@ type Scheme = "light" | "dark"
 export type Appearance = Scheme | "system"
 export type Density = "comfortable" | "compact"
 export type Contrast = "standard" | "increased"
-type Values = { [D in keyof Schema]: { [K in keyof Schema[D]]: string } }
-type Override<T> = T extends Token<"color"> ? string | Partial<Record<Scheme, string>>
+export type SyntaxPalette = "github" | "github-high-contrast" | "ayu"
+type Scalar<T> = T extends Token<"syntax"> ? SyntaxPalette : T extends Token<"visibility"> ? "visible" | "hidden" : string
+type Values = { [D in keyof Schema]: { [K in keyof Schema[D]]: Scalar<Schema[D][K]> } }
+type Override<T> = T extends Token<"color" | "syntax"> ? Scalar<T> | Partial<Record<Scheme, Scalar<T>>>
   : T extends Token<"elevation"> ? "flat" | "raised"
   : T extends Token<"easing"> ? "ease" | "linear" | "ease-in" | "ease-out" | "ease-in-out"
-  : string
+  : Scalar<T>
 export type ThemeTokens = { [D in keyof Schema]?: { [K in keyof Schema[D]]?: Override<Schema[D][K]> } }
 export interface ThemePreset { id: string; title: string; tokens?: ThemeTokens }
 export interface ThemeConfig {
@@ -70,9 +77,13 @@ function choice<T extends string>(value: T | undefined, values: readonly T[], fi
   return value
 }
 
+const dimension = String.raw`(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|ch|%|vw|vh))`
 const formats: Record<Kind, RegExp> = {
   color: /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i,
-  length: /^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|ch|%|vw|vh))$/,
+  length: new RegExp(`^${dimension}$`),
+  fluidSize: new RegExp(String.raw`^(?:${dimension}|clamp\(\s*${dimension}\s*,\s*${dimension}\s*,\s*${dimension}\s*\))$`),
+  syntax: /^(?:github|github-high-contrast|ayu)$/,
+  visibility: /^(?:visible|hidden)$/,
   breakpoint: /^[1-9]\d{0,4}px$/,
   tracking: /^(?:0|-?(?:\d+(?:\.\d+)?|\.\d+)(?:em|px))$/,
   elevation: /^(?:flat|raised)$/,
@@ -96,7 +107,7 @@ function validateTokens(tokens: ThemeTokens | undefined, field: string) {
         if (typeof v !== "string" || !formats[kind].test(v))
           invalid(name, "expected " + (kind === "color" ? "a hex color" : kind))
       }
-      if (kind === "color" && typeof value !== "string") {
+      if ((kind === "color" || kind === "syntax") && typeof value !== "string") {
         checkFields(value, path + "." + key, ["light", "dark"])
         for (const [scheme, v] of Object.entries(value)) check(v, path + "." + key + "." + scheme)
       } else check(value, path + "." + key)

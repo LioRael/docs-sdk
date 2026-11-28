@@ -1,4 +1,12 @@
-import type { ResolvedTheme } from "@docs-sdk-dev/core/theme"
+import type { ResolvedTheme, SyntaxPalette } from "@docs-sdk-dev/core/theme"
+
+export interface CodePresentation {
+  light: SyntaxPalette
+  dark: SyntaxPalette
+  lineNumbers: boolean
+}
+
+export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
 
 export function themeStyles(theme: ResolvedTheme, components: string) {
   const declarations = (scheme: "light" | "dark") => Object.entries(theme[scheme]).flatMap(([domain, tokens]) =>

@@ -6,14 +6,17 @@ import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
   const preset = defineTheme({ id: "manual", title: "Manual", tokens: {
-    colors: { accent: "#abc", text: { dark: "#eee" } }, layout: { sidebarWidth: "18rem" },
+    code: { syntax: "ayu" }, colors: { accent: "#abc", text: { dark: "#eee" } }, layout: { sidebarWidth: "18rem" },
   } })
   const config = defineConfig({ site: { theme: { presets: [preset], preset: "manual", density: "compact", contrast: "increased",
-    tokens: { colors: { accent: { light: "#345" } } } } } })
+    tokens: { code: { syntax: { dark: "github-high-contrast" } }, colors: { accent: { light: "#345" } } } } } })
   const base = resolveTheme()
   const result = resolveTheme(config.site!.theme)
   assert.deepEqual([base.preset, base.appearance, base.density, base.contrast, base.cssMode], ["default", "system", "comfortable", "standard", "extend"])
   assert.deepEqual([result.light.colors.accent, result.dark.colors.accent], ["#345", "#abc"])
+  assert.equal(result.light.code.syntax, "ayu")
+  assert.equal(result.dark.code.syntax, "github-high-contrast")
+  assert.equal(result.dark.code.lineNumbers, "hidden")
   assert.equal(result.dark.colors.text, "#eee")
   assert.equal(result.light.colors.text, base.light.colors.text)
   assert.equal(result.dark.layout.sidebarWidth, "18rem")
@@ -28,6 +31,7 @@ test("invalid themes identify the configuration field, including unused registra
   for (const [input, field] of [
     [{ preset: "unknown" }, "preset"], [{ presets: [p, p] }, "presets"], [{ presets: {} }, "presets"],
     [{ presets: [{ id: "default", title: "X" }] }, "id"], [{ presets: [{ ...p, tokens: { other: {} } }] }, "other"],
+    [{ tokens: { code: { syntax: { dark: "missing" } } } }, "syntax.dark"], [{ tokens: { code: { lineNumbers: "yes" } } }, "lineNumbers"],
     [{ density: "dark" }, "density"], [{ contrast: null }, "contrast"], [{ appearance: "auto" }, "appearance"],
     [{ cssMode: "add" }, "cssMode"], [{ tokens: { colors: [] } }, "colors"], [{ tokens: { colors: { accent: { dim: "#fff" } } } }, "dim"],
     [{ tokens: { colors: { accent: "red; color: green" } } }, "accent"], [{ tokens: { layout: { sidebarWidth: -1 } } }, "sidebarWidth"],

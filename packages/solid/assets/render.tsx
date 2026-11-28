@@ -1,10 +1,9 @@
 import { createDocumentPresenter } from "@docs-sdk-dev/framework-solid"
 import { renderToString, type JSX } from "@solidjs/web"
-import type { ResolvedTheme } from "@docs-sdk-dev/core/theme"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
-import type { ThemeRegionProps } from "@docs-sdk-dev/solid"
+import type { ThemeRegionProps, SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
 import { highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
@@ -46,7 +45,7 @@ const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
-export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset">; script?: string; styles: string[]; diagramScript?: string },
+export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
   site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
@@ -200,7 +199,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
               {section.artifacts.map((artifact, index) => <>
-                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath), labels.table)}></div>
+                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code), labels.table)}></div>
                 {artifact.example && <div class="example" data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}
                   data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}></div>}
               </>)}

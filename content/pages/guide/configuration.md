@@ -120,7 +120,9 @@ export default defineConfig({ site: { theme: {
   appearance: "system", density: "comfortable", contrast: "standard",
   tokens: {
     typography: { body: "Inter, sans-serif", code: '"JetBrains Mono", monospace' },
-    layout: { contentWidth: "760px", sidebarWidth: "240px" },
+    layout: { contentWidth: "760px", sidebarWidth: "240px", stickyOffset: "12px" },
+    spacing: { paragraphGap: "1.1em" },
+    code: { syntax: { light: "ayu", dark: "github-high-contrast" }, lineNumbers: "visible" },
   },
 } } })
 ```
@@ -135,11 +137,12 @@ Each row lists the keys accepted under `site.theme.tokens`. The full resolved li
 | --- | --- |
 | colors | `canvas` page background, `surface` subtle fills, `elevated` search dialog, `text` body, `muted` secondary text, `border` dividers, `control` control edges, `accent` links and active items, `onAccent` primary action text, `focus` focus rings, `selection` and `selectionText` selected text. |
 | colors | `success`, `warning`, `danger`, `info` supply foregrounds for custom regions with a matching `data-docs-tone` attribute. |
-| typography | `body`, `heading`, `code` font families, `bodySize`, `sectionSize`, `bodyLineHeight`, `labelWeight`, `titleTracking` (main heading letter spacing). |
-| layout | `contentWidth`, `sidebarWidth`, `outlineWidth` size the wide layout. `headerHeight`, `columnGap`, `scrollOffset` control header and section geometry. `readingMeasure` caps the home lead. `mobileBreakpoint` and `narrowBreakpoint` switch navigation and column layouts. |
-| spacing | `pageInset` horizontal desktop inset, `sectionGap` space before section headings, `navigationInset` vertical link padding, `codeInset` block padding. Compact density tightens these defaults. |
+| typography | `body`, `heading`, `code` font families, `bodyLineHeight`, `labelWeight`, `titleTracking` (main heading letter spacing). |
+| typography | `captionSize` (shortcuts and copy), `smallSize` (sidebar, outline and captions), `controlSize` (navigation and buttons), `inputSize`, `brandSize`, `codeSize`, `bodySize`, `leadSize`, `sectionSize` (h2), `heading3Size` through `heading6Size` (nested prose headings), `titleSize` (article title), `displaySize` and `mobileDisplaySize` (home title). Title and display sizes also accept `clamp(min, preferred, max)` with three lengths. |
+| layout | `contentWidth`, `sidebarWidth`, `outlineWidth` size the wide layout. `headerHeight`, `columnGap`, `scrollOffset` control header height, column spacing and anchor scroll margin. `stickyOffset` sets the top inset of the sticky sidebar and reduces its available height. `readingMeasure` caps the home lead. `mobileBreakpoint` and `narrowBreakpoint` switch navigation and column layouts. |
+| spacing | `pageInset` horizontal desktop inset, `paragraphGap` prose paragraph margins, `sectionGap` space before section headings, `navigationInset` vertical link padding, `codeInset` block padding. Compact density tightens page, section, navigation and code spacing. |
 | shape | `panelRadius` panel corners, `dividerWidth` line thickness and `elevation` (raised or flat) for dialog and menu shadows. |
-| code | `background`, `border`, `header` color the code block and its caption. Syntax highlighting retains the adapter's light and dark palettes. |
+| code | `background`, `border`, `header` color the code block and its caption. `syntax` selects `github` (default), `github-high-contrast` or `ayu`. Use one palette for both appearances or override `light` and `dark` separately. `lineNumbers` accepts `hidden` (default) or `visible`. Static code fences show numbers without scripts. Copy and Markdown output preserve the original source. |
 | motion | `duration` and `easing` control switch travel. Reduced-motion preferences suppress this transition. |
 
 Colors accept three-, four-, six- or eight-digit hex. Selection also accepts the browser defaults `Highlight` and `HighlightText` for its background and foreground respectively. Lengths accept zero or nonnegative px, rem, em, ch, %, vw and vh values. Breakpoints take positive whole pixels, with mobile smaller than narrow. Tracking accepts signed em or px. Line height is a positive unitless number written as a string, and weight is an integer string from 1 to 1000. Fonts accept comma-separated family names. Duration uses ms or s. Easing accepts linear, ease, ease-in, ease-out and ease-in-out.
@@ -153,7 +156,7 @@ Put local rules in `site/style.css`. Dev and production link the generated theme
 [data-slot="docs-sidebar"] a:hover { text-decoration: underline; }
 ```
 
-The Solid adapter maps token names to kebab-case properties such as `--docs-typography-body`, `--docs-layout-content-width` and `--docs-color-accent` (the colors prefix is singular). Configure breakpoints and elevation through tokens since they generate media queries and shadows at build time.
+The Solid adapter maps token names to kebab-case properties such as `--docs-typography-body`, `--docs-layout-content-width` and `--docs-color-accent` (the colors prefix is singular). Configure syntax palettes, line numbers, breakpoints and elevation through tokens since the build generates the highlighted HTML, gutters, media queries and shadows.
 
 **Migrating an existing stylesheet.** Earlier versions used `site/style.css` as the entire stylesheet. To keep that behavior on upgrade, set `site.theme.cssMode` to `"replace"` and keep your file. Replacement omits the generated theme stylesheet and keeps theme-module imports after the user stylesheet, so it must supply its own reset, tokens, responsive styles and appearance rules. To adopt the additive default, remove copied base styles and retain your overrides. Use `data-docs-theme="light"` and `data-docs-theme="dark"` on the root for explicit reader choices, and a system color-scheme media query for system mode.
 

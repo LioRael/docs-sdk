@@ -1,5 +1,5 @@
 import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
-import { themeStyles } from "./theme.js"
+import { themeStyles, type SiteRenderTheme } from "./theme.js"
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -18,7 +18,8 @@ export interface ThemeRegionProps {
 }
 export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
 
-type Assets = { theme?: Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset">; script: string; styles: string[]; diagramScript?: string }
+export type { SiteRenderTheme, CodePresentation } from "./theme.js"
+type Assets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string }
 /**
  * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
  * slash; with it, pages name absolute canonical and hreflang links.
@@ -356,7 +357,9 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     await stylesheet(themeStyles(design, await readFile(new URL("../assets/style.css", import.meta.url), "utf8")))
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset } = design
-  const theme = { appearance, density, contrast, preset }
+  const theme: SiteRenderTheme = { appearance, density, contrast, preset, code: {
+    light: design.light.code.syntax, dark: design.dark.code.syntax, lineNumbers: design.light.code.lineNumbers === "visible",
+  } }
   let diagramScript: string | undefined
   if (options.diagrams) {
     const host = createRequire(join(root, "package.json"))

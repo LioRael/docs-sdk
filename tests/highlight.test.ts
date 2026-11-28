@@ -34,3 +34,25 @@ test("invalid display TeX stays readable in its original escaped fence", () => {
   assert.match(highlightHtml(fraction, renderMath), /<mfrac>/)
   assert.equal(highlightHtml(fraction), fraction)
 })
+
+test("palette choices are independent and cached code keeps its original whitespace with line numbers", () => {
+  const block = '<pre><code class="language-ts">const value = "demo"\n\n  value\n</code></pre>'
+  const standard = highlightHtml(block)
+  const mixed = highlightHtml(block, undefined, { light: "ayu", dark: "github", lineNumbers: true })
+  const contrast = highlightHtml(block, undefined, { light: "ayu", dark: "github-high-contrast", lineNumbers: false })
+  const colors = (html: string, scheme: string) => Array.from(html.matchAll(new RegExp("--docs-token-" + scheme + ':([^;"]+)', "g")), match => match[1])
+  assert.notDeepEqual(colors(mixed, "light"), colors(standard, "light"))
+  assert.deepEqual(colors(mixed, "dark"), colors(standard, "dark"))
+  assert.notDeepEqual(colors(mixed, "dark"), colors(contrast, "dark"))
+  assert.deepEqual(colors(mixed, "light"), colors(contrast, "light"))
+  assert.deepEqual(Array.from(mixed.matchAll(/data-docs-line="(\d+)"/g), m => m[1]), ["1", "2", "3"])
+  assert.equal(text(mixed), text(block))
+  assert.equal(highlightHtml(block), standard)
+  for (const label of ["", ' class="language-unknown"']) {
+    const plain = '<pre><code' + label + '>a &lt; b\n\n</code></pre>'
+    const numbered = highlightHtml(plain, undefined, { light: "github", dark: "github", lineNumbers: true })
+    assert.equal(text(numbered), text(plain))
+    assert.match(numbered, /data-docs-line="2"/)
+    assert.doesNotMatch(numbered, /data-highlighted/)
+  }
+})
