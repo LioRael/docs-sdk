@@ -28,11 +28,13 @@ test("edition folders publish editions of one document at named URLs, in the pro
     const files: Record<string, string> = {
       "content/pages/tool/@version=v2/@locale=en/install.md": "# Install\n\nRun the installer, then [configure](./configure.md).\n",
       "content/pages/tool/@version=v2/@locale=en/configure.md": "# Configure\n\nSet the options.\n",
-      "content/pages/tool/@version=v2/@locale=fr/installer.md": "---\nid: install\n---\n\n# Installer\n\nLancez l'installateur, puis [configurez](./configurer.md).\n",
-      "content/pages/tool/@version=v2/@locale=fr/configurer.md": "---\nid: configure\n---\n\n# Configurer\n\nRéglez les options.\n",
+      "content/pages/tool/@version=v2/@locale=fr/installer.md": "---\nid: install\n---\n\n# Installer\n\nLancez l'installateur, puis [configurez](../../../../handbook/R%C3%A9glages%20avanc%C3%A9s.md?preview=1#options).\n",
+      "content/handbook/Réglages avancés.md": "## Options\n\nRéglez les options.\n",
       "content/pages/tool/@version=v1/@locale=en/install.md": "# Install\n\nThe v1 installer.\n",
     }
     files["content/pages/tool/_meta.json"] = JSON.stringify({ title: { en: "Tool", fr: "Outil" } })
+    const definition = resolve(root, "content/project.ts")
+    await writeFile(definition, (await readFile(definition, "utf8")) + '\nexport const pages = [{ scope: "tool", id: "configure", title: "Configurer", file: "content/handbook/Réglages avancés.md", dimensions: { locale: "fr", version: "v2" } }]\n')
     for (const [path, text] of Object.entries(files)) {
       await mkdir(dirname(resolve(root, path)), { recursive: true })
       await writeFile(resolve(root, path), text)
@@ -54,7 +56,9 @@ test("edition folders publish editions of one document at named URLs, in the pro
     assert.match(french, /<p class="scope">Outil<\/p>/, "a French page names its section in French")
     assert.match(french, /<div class="nav-group"><p>Outil<\/p>/)
     assert.match(await readFile(resolve(root, "dist/site/tool/version/v2/locale/en/install/index.html"), "utf8"), /<p class="scope">Tool<\/p>/)
-    assert.match(french, /href="\/tool\/version\/v2\/locale\/fr\/configure\/">configurez<\/a>/, "a relative link stays in its edition")
+    assert.match(french, /href="\/tool\/version\/v2\/locale\/fr\/configure\/\?preview=1#options">configurez<\/a>/)
+    const frenchMarkdown = await readFile(resolve(root, "dist/site/content/tool/version/v2/locale/fr/install/index.md"), "utf8")
+    assert.match(frenchMarkdown, /\[configurez\]\(\/tool\/version\/v2\/locale\/fr\/configure\/\?preview=1#options\)/)
     assert.match(french, /<link rel="alternate" hreflang="en" href="https:\/\/docs-sdk\.dev\/tool\/version\/v2\/locale\/en\/install\/">/)
     assert.match(french, /href="\/tool\/version\/v1\/locale\/en\/install\/"/, "the other editions are linked")
     // Parts in any attribute order: each choice as [dimension, element, text, href, current, via, unavailable].
@@ -68,7 +72,6 @@ test("edition folders publish editions of one document at named URLs, in the pro
 
     // With a policy, default editions answer at shorter URLs, German falls back to English, and a page missing from
     // v1 sends the version switcher to v1's home.
-    const definition = resolve(root, "content/project.ts")
     const original = await readFile(definition, "utf8")
     await writeFile(definition, `${original}\nexport const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true }\n`)
     await mkdir(resolve(root, "content/pages/tool/@version=v1/@locale=fr"), { recursive: true })

@@ -325,13 +325,16 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
-    const absolute = posix.normalize(posix.join(posix.dirname(source), path))
-    let route = authorRoutes.get(absolute)
+    const sourceDirectory = posix.dirname(source)
+    let route = authorRoutes.get(posix.join(sourceDirectory, path))
     const git = snapshot.files.get(source)?.git
-    if (!route && git && !/%(?:2f|5c)/i.test(path)) {
+    if (!route && !/%(?:2f|5c)/i.test(path)) {
       let decoded: string | undefined
       try { decoded = decodeURIComponent(path) } catch { /* Report an unresolved file link below. */ }
-      if (decoded !== undefined) route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
+      if (decoded !== undefined) {
+        route = authorRoutes.get(posix.join(sourceDirectory, decoded))
+        if (!route && git) route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
+      }
     }
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
