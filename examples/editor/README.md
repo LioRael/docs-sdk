@@ -17,3 +17,5 @@ Open `/network.html` in two browser windows on the local Vite server to edit the
 The editor creates its initial article and both shared fragments with one `commitBatch`. All three revisions become visible together. An adapter with single-document writes can still be used by a single-document edit session.
 
 The network draft retains document parameter declarations and block projection losses during step replay. A published copy can still bind the declared parameters and report the source file and line of an imported MDX component.
+
+Paste a formatted link or linked image from HTML into the article. The editor preserves the original URL, label formatting, image alternative text and optional titles when publishing the draft.
