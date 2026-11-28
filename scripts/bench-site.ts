@@ -1,5 +1,6 @@
 import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "../packages/cli/src/operations.ts"
+import { parseArgs } from "node:util"
 import { performance } from "node:perf_hooks"
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
@@ -10,7 +11,15 @@ import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
  * Site build benchmark: copies the sample project, adds N generated Markdown guides, and times each phase of a real
  * build. It reports build phases and the work reused after one source edit.
  */
-const sizes = process.argv.slice(2).map(Number)
+const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+  sidebar: { type: "string", default: "section" },
+  "group-size": { type: "string", default: "100" },
+} })
+const sidebar = values.sidebar
+if (sidebar !== "section" && sidebar !== "all") throw new Error("Use --sidebar section or --sidebar all.")
+const groupSize = Number(values["group-size"])
+if (!Number.isSafeInteger(groupSize) || groupSize < 1) throw new Error("Use a positive integer for --group-size.")
+const sizes = positionals.map(Number)
 if (!sizes.length || sizes.some(size => !Number.isSafeInteger(size) || size < 0 || size > 5000)) throw new Error("Use page counts from 0 to 5000.")
 const checkout = process.cwd()
 await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
@@ -18,12 +27,11 @@ await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
 for (const size of sizes) {
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/bench-site-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["docs.config.ts", "content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     for (let index = 0; index < size; index++) {
-      // A hundred pages per navigation group, as large sites are organized, rather than one group of every page.
-      const folder = resolve(root, `content/pages/generated/part-${Math.floor(index / 100)}`)
-      if (index % 100 === 0) await mkdir(folder, { recursive: true })
+      const folder = resolve(root, `content/pages/generated/part-${Math.floor(index / groupSize)}`)
+      if (index % groupSize === 0) await mkdir(folder, { recursive: true })
       await writeFile(resolve(folder, `page-${index}.md`), [
         `# Feature ${index}`, "", `Page ${index} explains how to configure feature ${index} for a production deployment.`, "",
         "## Options", "", "| Option | Default | Description |", "| --- | --- | --- |",
@@ -32,8 +40,7 @@ for (const size of sizes) {
       ].join("\n"))
     }
     const definition = resolve(root, "content/settings.ts")
-    // A large site lists only the current section in its sidebar, as it would in production.
-    await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "section", titles:'))
+    await appendFile(definition, `\nObject.assign(site.navigation, { sidebar: ${JSON.stringify(sidebar)} });\n`)
 
     const phases: Record<string, number> = {}
     const time = async <T>(label: string, run: () => Promise<T>) => {
@@ -55,6 +62,17 @@ for (const size of sizes) {
     phases["vite builds"] = Number((phases["vite builds + outputs (no publish)"]! - phases["render, index and write outputs"]!).toFixed(1))
     delete phases["vite builds + outputs (no publish)"]
     await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts, site: loaded.site }))
+    // Measure the published HTML of the same document set as the timed build, including both responsive menu copies.
+    let htmlBytes = 0, sidebarBytes = 0, largestSidebarBytes = 0
+    for (const document of documents) {
+      const html = await readFile(resolve(root, "dist/site", "." + document.route, "index.html"), "utf8")
+      const menu = /<nav\b[^>]* data-slot="docs-sidebar"[^>]*>[\s\S]*?<\/nav>/.exec(html)
+      if (!menu) throw new Error(`Missing default sidebar at ${document.route}`)
+      const bytes = Buffer.byteLength(menu[0])
+      htmlBytes += Buffer.byteLength(html)
+      sidebarBytes += bytes
+      largestSidebarBytes = Math.max(largestSidebarBytes, bytes)
+    }
     const providers: ProviderCache = new Map()
     async function rebuild(label: string) {
       const beforeShards = semantic.stats()
@@ -72,7 +90,7 @@ for (const size of sizes) {
       await appendFile(resolve(root, "content/pages/generated/part-0/page-0.md"), "\nUpdated benchmark instructions.\n")
       changed = await rebuild("one-page rebuild")
     }
-    console.log(JSON.stringify({ pages: size, documents: documents.length, ms: phases, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
+    console.log(JSON.stringify({ pages: size, groupSize, sidebar, documents: documents.length, htmlBytes, sidebarBytes, largestSidebarBytes, ms: phases, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
   } finally {
     await rm(root, { recursive: true, force: true })
   }
