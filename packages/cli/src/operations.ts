@@ -279,7 +279,7 @@ export const operations = [
     id: "docs.read", version: 1, projectCode: "none", summary: "Read the Markdown of an exact document edition, or one section of it. Null when absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
-      identity: documentIdentity,
+      identity: { ...documentIdentity, description: documentIdentity.description + ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.' },
       section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
       heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
     output: { type: ["object", "null"], properties: { markdown: { type: "string" } } },

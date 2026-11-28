@@ -310,7 +310,7 @@ Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
-- `identity` (object, required): A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly.
+- `identity` (object, required): A document entity document:<scope>/<id> is read as { scope, id }. dimensions select the edition and must match it exactly. To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.
 - `identity.scope` (string, required): Path before the last slash, such as components.
 - `identity.id` (string, required): Last path segment, such as disclosure.
 - `identity.dimensions` (object): The edition, such as { "locale": "fr", "version": "v1" }. Omit for pages without editions.
