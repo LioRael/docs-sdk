@@ -11,8 +11,10 @@ bun run docs migrate fumadocs content/docs --scope docs
 The plan lists:
 
 - **Pages** in the order Fumadocs shows them, from each folder's `meta.json`, including nested entries such as `kernel/define-a-primitive`, with section separators, `...rest` and excluded items. Each page gets a scope, ID, title, its old URL and its new route.
-- **Redirects** for every URL that moves, such as `/docs` to `/docs/index/`.
+- **Redirects** for pages that will be written and whose URL moves, such as `/docs` to `/docs/index/`.
 - **Diagnostics** with file and line for anything that cannot carry over: MDX elements without a projection, such as a project-specific `<ProductDemo>`, imports and expressions, frontmatter beyond `title` and `description`, and links that must name the source file, with the target to use.
+
+The summary counts a page as ready only when it and all pages it links to can be written. For each skipped page, the plan identifies a direct error or a link to another skipped page.
 
 MDX is checked with the same rule the compiler uses, so a page the plan calls ready will compile. Imports of only built-in Fumadocs UI elements are removed for you.
 

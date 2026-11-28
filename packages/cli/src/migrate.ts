@@ -278,14 +278,10 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
       message: `${page.file} and ${ids.get(key)} both become ${key}.` })
     else ids.set(key, page.file)
   }
-  const needsWork = new Set(diagnostics.filter(item => item.severity === "error").map(item => item.source))
   const order = { error: 0, warning: 1, info: 2 }
   return {
     from: "fumadocs" as const, source,
-    summary: { pages: pages.length, ready: pages.filter(page => !needsWork.has(page.file)).length, needsWork: pages.filter(page => needsWork.has(page.file)).length,
-      errors: diagnostics.filter(item => item.severity === "error").length, warnings: diagnostics.filter(item => item.severity === "warning").length },
     pages,
-    redirects: pages.filter(page => page.oldUrl + "/" !== page.route).map(page => ({ from: page.oldUrl, to: page.route })),
     diagnostics: diagnostics.sort((left, right) => order[left.severity] - order[right.severity]
       || (left.source < right.source ? -1 : left.source > right.source ? 1 : (left.line ?? 0) - (right.line ?? 0))),
   }
@@ -295,35 +291,45 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
 async function prepareMigration(root: string, options: MigrationOptions) {
   const texts = new Map<string, string>()
   const assets = new Map<string, string>()
-  const plan = await inspectMigration(root, options, texts, assets)
+  const inspection = await inspectMigration(root, options, texts, assets)
   const base = options.scope ?? "docs"
   const expected = `content/pages/${base}`
   const target = posix.normalize(options.target ?? expected).replace(/\/$/, "")
   if (target !== expected)
     throw new DocsError("DOCS_OPERATION_INPUT", `Migrated pages are found by their folder, so write them to ${expected} (the scope's folder under content/pages).`,
       { field: "input.target" })
-  const failing = new Set(plan.diagnostics.filter(item => item.severity === "error").map(item => item.source))
-  const fixes = (file: string) => plan.diagnostics.filter(item => item.source === file && item.fix).map(item => item.fix!)
-  const linked = (file: string) => plan.diagnostics.filter(item => item.source === file && item.code === "MIGRATE_LINK" && item.fix)
-    .map(item => posix.normalize(posix.join(posix.dirname(file), item.fix!.to.replace(/[?#].*$/, ""))))
-  let ready = plan.pages.filter(page => !failing.has(page.file))
-  const skipped = plan.pages.filter(page => failing.has(page.file)).map(page => ({ file: page.file, reason: "has errors" }))
-  for (let changed = true; changed;) {
-    changed = false
-    const files = new Set(ready.map(page => page.file))
-    for (const page of ready) {
-      const missing = linked(page.file).find(file => !files.has(file))
-      if (missing) {
-        skipped.push({ file: page.file, reason: `links to ${missing}, which is not migrated` })
-        ready = ready.filter(item => item !== page)
-        changed = true
-        break
-      }
+  const { diagnostics, pages } = inspection
+  const failing = new Set(diagnostics.filter(item => item.severity === "error").map(item => item.source))
+  const fixes = new Map<string, NonNullable<MigrationDiagnostic["fix"]>[]>()
+  const dependents = new Map<string, string[]>()
+  for (const { source, code, fix } of diagnostics) {
+    if (!fix) continue
+    const edits = fixes.get(source) ?? []
+    edits.push(fix)
+    fixes.set(source, edits)
+    if (code === "MIGRATE_LINK") {
+      const destination = posix.join(posix.dirname(source), fix.to.replace(/[?#].*$/, ""))
+      const sources = dependents.get(destination) ?? []
+      sources.push(source)
+      dependents.set(destination, sources)
     }
   }
-
-  // Fumadocs URLs have no trailing slash; Docs SDK routes do, so a redirect is only needed when the path changed.
-  const redirects = plan.redirects.filter(redirect => ready.some(page => page.route === redirect.to))
+  const skipped = pages.filter(page => failing.has(page.file)).map(page => ({ file: page.file, reason: "has errors" }))
+  for (const { file } of skipped) {
+    for (const source of dependents.get(file) ?? []) {
+      if (failing.has(source)) continue
+      failing.add(source)
+      skipped.push({ file: source, reason: `links to ${file}, which is not migrated` })
+    }
+  }
+  const ready = pages.filter(page => !failing.has(page.file))
+  const plan = {
+    ...inspection,
+    summary: { pages: pages.length, ready: ready.length, needsWork: skipped.length,
+      errors: diagnostics.filter(item => item.severity === "error").length, warnings: diagnostics.filter(item => item.severity === "warning").length },
+    redirects: ready.filter(page => page.oldUrl + "/" !== page.route).map(page => ({ from: page.oldUrl, to: page.route })),
+  }
+  const redirects = plan.redirects
     .map(redirect => ({ from: redirect.from.endsWith("/") ? redirect.from : `${redirect.from}/`, to: redirect.to }))
     .filter(redirect => redirect.from !== redirect.to)
   /** Where a page is written, relative to the target: its scope below the base, then its ID. */
@@ -347,7 +353,7 @@ async function prepareMigration(root: string, options: MigrationOptions) {
   }
   for (const page of ready) {
     let source = texts.get(page.file)!
-    const edits = fixes(page.file)
+    const edits = fixes.get(page.file) ?? []
     for (const fix of edits.filter(fix => fix.range).sort((a, b) => b.range!.start - a.range!.start)) {
       const { start, end } = fix.range!
       source = source.slice(0, start) + retarget(page, fix.to) + source.slice(end)
