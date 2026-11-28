@@ -40,7 +40,7 @@ export async function capture(root: string) {
     }
   }
   await walk("")
-  await mountGitSources(root, files)
+  await mountGitSources(root, files, publicAssets)
   const inputs = [...files].map(([path, file]) => [path, file.revision])
   const revision = digest(JSON.stringify(environment ? [inputs, environment.revision] : inputs))
   return { files, publicAssets, revision, ...(environment && { environment }) }
@@ -284,12 +284,23 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
-  const linkRevision = digest(JSON.stringify([...authorRoutes]))
+  const mountedAssets = new Map<string, string>()
+  for (const path of snapshot.publicAssets.keys()) {
+    const git = snapshot.files.get(path)?.git
+    if (git) mountedAssets.set(`${git.source}:${git.path}`, path.slice("public".length).split("/").map(encodeURIComponent).join("/"))
+  }
+  const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets]]))
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const absolute = posix.normalize(posix.join(posix.dirname(source), path))
-    const route = authorRoutes.get(absolute)
+    let route = authorRoutes.get(absolute)
+    const git = snapshot.files.get(source)?.git
+    if (!route && git && !/%(?:2f|5c)/i.test(path)) {
+      let decoded: string | undefined
+      try { decoded = decodeURIComponent(path) } catch { /* Report an unresolved file link below. */ }
+      if (decoded !== undefined) route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
+    }
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix

@@ -93,13 +93,19 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 4 }))
   const project = join(root, "project"), repo = join(root, "upstream")
   await mkdir(join(project, "content"), { recursive: true })
-  await mkdir(join(repo, "manual"), { recursive: true })
+  await mkdir(join(repo, "manual/figures"), { recursive: true })
   await writeFile(join(project, "package.json"), '{"type":"module"}')
-  await writeFile(join(project, "content/project.ts"), 'export const collections = () => ({})\nexport const site = { editUrl: "https://example.test/edit/{path}" }')
-  await writeFile(join(project, "docs.sources.json"), JSON.stringify({ schemaVersion: 1, sources: { upstream: {
-    repository: "../upstream", ref: "HEAD", directory: "manual", mount: { scope: "handbook", dimensions: { locale: "en" } },
-  } } }))
-  await writeFile(join(repo, "manual/intro.md"), "# Welcome\n\n[Hours](./hours.md)")
+  await writeFile(join(project, "content/project.ts"), 'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb", editUrl: "https://example.test/edit/{path}" }')
+  const asset = "figures/Visitor Map.svg"
+  const config = { schemaVersion: 1, sources: { upstream: {
+    repository: "../upstream", ref: "HEAD", directory: "manual", mount: { scope: "handbook", dimensions: { locale: "en" }, assets: [asset] },
+  } } }
+  const sourceConfig = join(project, "docs.sources.json")
+  await writeFile(sourceConfig, JSON.stringify(config))
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path id="map" d="M0 0L10 10"/></svg>'
+  await writeFile(join(repo, "manual", asset), svg)
+  await writeFile(join(repo, "manual/figures/working-notes.txt"), "Unpublished asset.")
+  await writeFile(join(repo, "manual/intro.md"), "# Welcome\n\n[Hours](./hours.md)\n\n![Visitor map](./figures/Visitor%20Map.svg?v=1#map)\n\n[Download](./figures/Visitor%20Map.svg)")
   await writeFile(join(repo, "manual/hours.md"), "# Hours\n\nWeekdays.")
   await writeFile(join(repo, "manual/notice.mdx"), '# Notice\n\n<Callout type="info">\n\nCall ahead.\n\n</Callout>\n')
   await writeFile(join(repo, "manual/_meta.json"), JSON.stringify({ title: "Visitor handbook", pages: ["intro", "hours"] }))
@@ -111,14 +117,31 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   assert.equal(synced.status, "ok")
   const commit = git("rev-parse", "HEAD").toString().trim()
   await rename(repo, join(root, "offline"))
-  await buildSite(project)
+  const { inventoryRevision } = await buildSite(project)
   const out = join(project, "dist/site")
   const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
   const intro = manifest.documents.find((item: { title: string }) => item.title === "Welcome")
   assert.equal(intro.route, "/handbook/locale/en/intro/")
   assert.deepEqual(intro.provenance[0].git, { source: "upstream", commit, path: "manual/intro.md", ownership: "upstream" })
   const html = await readFile(join(out, intro.route, "index.html"), "utf8")
-  assert.match(html, /href="\/handbook\/locale\/en\/hours\/"/)
+  assert.match(html, /href="\/kb\/handbook\/locale\/en\/hours\/"/)
+  assert.match(html, /src="\/kb\/source-assets\/upstream\/figures\/Visitor%20Map.svg\?v=1#map"/)
+  assert.match(html, /href="\/kb\/source-assets\/upstream\/figures\/Visitor%20Map.svg"/)
+  const { openPinnedReader } = await import("@docs-sdk-dev/core/document-reader")
+  const publication = await openPinnedReader(inventoryRevision, { sha256: digest, readBytes: path => readFile(join(out, path)) })
+  assert.equal(await publication.readText("source-assets/upstream/" + asset), svg)
+  assert.match((await publication.reader.read(intro.identity))!.markdown, /\/source-assets\/upstream\/figures\/Visitor%20Map.svg\?v=1#map/)
+  await assert.rejects(readFile(join(out, "source-assets/upstream/figures/working-notes.txt")), { code: "ENOENT" })
+  config.sources.upstream.mount.assets = []
+  await writeFile(sourceConfig, JSON.stringify(config))
+  await assert.rejects(buildSite(project), { code: "DOCS_REFERENCE_UNKNOWN" })
+  config.sources.upstream.mount.assets = [asset]
+  await writeFile(sourceConfig, JSON.stringify(config))
+  const parentCollision = join(project, "public/source-assets/upstream")
+  await mkdir(join(project, "public/source-assets"), { recursive: true })
+  await writeFile(parentCollision, "Local file")
+  await assert.rejects(buildSite(project), { code: "DOCS_PUBLIC_CONFLICT" })
+  await rm(parentCollision)
   assert.doesNotMatch(html, /example\.test\/edit\//)
   const file = "content/pages/handbook/@locale=en/notice.mdx"
   const { previewMdx } = await import("../packages/cli/src/mdx-preview.ts")
