@@ -1,6 +1,4 @@
 import { readFileSync } from "node:fs"
-import { readFile } from "node:fs/promises"
-import { resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { canonicalJson, DocsError, documentEntityId, editionLabel, variantId, type Manifest, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
 import { createSemanticLoader } from "@docs-sdk-dev/core/reader"
@@ -35,9 +33,9 @@ function resource(document: Manifest["documents"][number]) {
     ...(document.description ? { description: document.description } : {}) }
 }
 
-async function resourcePublication(root: string) {
+async function resourcePublication(root: string, inventoryRevision?: string) {
   try {
-    return await published(root)
+    return await published(root, undefined, inventoryRevision)
   } catch (error) {
     if (error instanceof DocsError && error.code === "DOCS_BUILD_MISSING") return undefined
     throw error
@@ -154,20 +152,28 @@ export function createMcpServer(options: McpOptions) {
       }
       case "resources/read": {
         const uri = String(params.uri ?? "")
-        const site = await resourcePublication(options.root)
-        // Only URIs the list offers resolve, so no path from the client reaches the file system.
-        const pointer = site?.manifest.semantic
-        if (site && pointer?.schemaVersion === 2 && uri.startsWith("docs://semantic/")) {
-          const subject = Object.keys(pointer.shards).find(key => subjectUri(key) === uri)
-          if (subject !== undefined) {
-            const reader = createSemanticLoader(pointer, path => readFile(resolve(site.directory, path), "utf8"), { digest })
-            const graph = await reader.subject(subject)
-            return reply(id, { contents: [{ uri, mimeType: "application/json", text: JSON.stringify({ subject, revision: reader.revision, ...graph }) }] })
+        const pin = /^(.+)\?inventoryRevision=([a-f0-9]{64})$/.exec(uri)
+        const resource = pin?.[1] ?? uri
+        try {
+          const site = await resourcePublication(options.root, pin?.[2])
+          // Resolve only recorded resource URIs, including for pinned reads.
+          const pointer = site?.manifest.semantic
+          if (site && pointer?.schemaVersion === 2 && resource.startsWith("docs://semantic/")) {
+            const subject = Object.keys(pointer.shards).find(key => subjectUri(key) === resource)
+            if (subject !== undefined) {
+              const reader = createSemanticLoader(pointer, site.readText, { digest })
+              const graph = await reader.subject(subject)
+              return reply(id, { contents: [{ uri, mimeType: "application/json", text: JSON.stringify({ subject, revision: reader.revision, ...graph }) }] })
+            }
           }
+          const document = site?.manifest.documents.find(item => resourceUri(item) === resource)
+          if (!site || !document) return fail(id, -32002, `Resource not found: ${uri}`, { uri })
+          return reply(id, { contents: [{ uri, mimeType: "text/markdown", text: await site.readText(document.markdown) }] })
+        } catch (error) {
+          if (pin && error instanceof DocsError && error.code === "DOCS_ARTIFACT_INTEGRITY")
+            return fail(id, -32603, "Resource publication verification failed.", { uri, ...error.diagnostic() })
+          throw error
         }
-        const document = site?.manifest.documents.find(item => resourceUri(item) === uri)
-        if (!site || !document) return fail(id, -32002, `Resource not found: ${uri}`, { uri })
-        return reply(id, { contents: [{ uri, mimeType: "text/markdown", text: await readFile(resolve(site.directory, document.markdown), "utf8") }] })
       }
       default: return fail(id, -32601, `Method ${message.method} is not supported.`)
     }

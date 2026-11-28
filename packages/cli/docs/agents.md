@@ -46,6 +46,8 @@ A context that matches no edition returns the editions that exist instead of a g
 }
 ```
 
+For an attachment from an exact publication, append `?inventoryRevision=<sha256>` to a listed URI using the digest retained from `docs verify`. For example, use `docs://semantic/guide%2Foverview?inventoryRevision=<sha256>`. The server verifies the manifest and the selected Markdown or semantic shard. If the active release differs, the attachment fails and reports the verification error.
+
 The MCP server starts in read-only mode. To let an agent apply edits, start it with `docs mcp --allow read,write`. The agent can then plan, apply and build. Every request that would change state, including refused ones, is recorded in `.docs-sdk/audit.jsonl`.
 
 ## Read without a browser
