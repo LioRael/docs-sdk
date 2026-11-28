@@ -1,0 +1,27 @@
+examples/editor/README.md
+  s_34df4e8eda88a6::t_47ad1adf1e7b94 23-24
+examples/editor/src/network.tsx
+  s_34df4e8eda88a6::t_73492423ab8e09 11,13,30-33,35-36,63-69
+  s_34df4e8eda88a6::t_47ad1adf1e7b94 27-28,34
+tests/editor-reconnect.spec.ts
+  s_34df4e8eda88a6::t_3ffa9d61cbe454 21,86-95,97,99-101,125
+  s_34df4e8eda88a6::t_47ad1adf1e7b94 78,80,96,98,102-109
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_2b998db2546eb2 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "52f875621b43d851f71db275747fb71096e2821f",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
