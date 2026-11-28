@@ -12,6 +12,8 @@ Each operation becomes a page with Overview, Parameters, Request body and Respon
 
 A field stays required when any applicable `allOf` member lists its name, including a member that declares only the constraint. For nested objects and array items the constraint applies at that location. Field provenance includes the property declaration and the source lines of the matching `required` entries.
 
+OpenAPI 3.1 boolean schemas display as `any` for `true` and `never` for `false`. Named models can reference a JSON or YAML file containing just a boolean. The model retains that file as evidence.
+
 In OpenAPI 3.1, a type list such as `["array", "null"]` retains its item type. An array of `Delivery` appears as `Delivery[] | null`, and inline object items retain their field paths, such as `stops[].name`. In 3.0, `nullable: true` extends an explicit type. An enum still lists only its declared values.
 
 Request bodies and responses retain the first declared media type in `contentType`, `schema` and `examples`. When a spec declares multiple representations, `alternatives` lists the remaining media types in source order. The reference preset documents each representation, and the semantic index links the operation to each named schema. For example, a JSON body whose array items use `oneOf` to select `Photo` or `Clip` records references to both models. Its reference section shows the model name above each field table. Inline properties and dictionary values can also introduce model references. Content negotiation belongs to the API consumer.

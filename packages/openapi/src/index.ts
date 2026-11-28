@@ -47,6 +47,8 @@ export interface ApiSpec { gitSources?: Record<string, NonNullable<Provenance["g
 const deprecated = (value: Json) => value.deprecated === true ? { deprecated: true as const } : {}
 const methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"]
 type Json = Record<string, any>
+const mapping = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value)
+const schemaValue = (value: unknown): value is Json | boolean => typeof value === "boolean" || mapping(value)
 
 const escapeKey = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
 
@@ -87,7 +89,7 @@ function yamlRanges(root: YamlNode | null, counter: LineCounter) {
 }
 
 /** `.yaml` and `.yml` sources are YAML; everything else is JSON. */
-function parseSpec(source: string, text: string): { spec: Json; lines: Map<string, LineRange> } {
+function parseSpec(source: string, text: string): { spec: unknown; lines: Map<string, LineRange> } {
   if (/\.ya?ml$/i.test(source)) {
     const counter = new LineCounter()
     const document = parseDocument(text, { lineCounter: counter, prettyErrors: false, uniqueKeys: true })
@@ -95,18 +97,16 @@ function parseSpec(source: string, text: string): { spec: Json; lines: Map<strin
     if (error) throw new DocsError("DOCS_OPENAPI_INVALID", `Expected an OpenAPI document in YAML: ${error.message}`,
       { source, line: counter.linePos(error.pos[0]).line })
     const spec = document.toJS({ maxAliasCount: 100 }) as unknown
-    if (!spec || typeof spec !== "object" || Array.isArray(spec))
-      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected an OpenAPI document: the YAML root is not a mapping.", { source })
-    return { spec: spec as Json, lines: yamlRanges(document.contents, counter) }
+    return { spec, lines: yamlRanges(document.contents, counter) }
   }
-  let spec: Json
+  let spec: unknown
   try { spec = JSON.parse(text) } catch (error) {
     throw new DocsError("DOCS_OPENAPI_INVALID", `Expected an OpenAPI document in JSON: ${(error as Error).message}`, { source })
   }
   return { spec, lines: jsonRanges(source, text) }
 }
 
-type Loaded = { source: string; revision: string; spec: Json; lines: Map<string, LineRange> }
+type Loaded = { source: string; revision: string; spec: unknown; lines: Map<string, LineRange> }
 const unescapeKey = (key: string) => key.replaceAll("~1", "/").replaceAll("~0", "~")
 const valueAt = (file: Loaded, pointer: string) =>
   pointer.split("/").slice(1).map(unescapeKey).reduce<unknown>((value, key) => (value as Json | undefined)?.[key], file.spec)
@@ -149,9 +149,10 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return file
   }
   const root = await load(source)
-  const spec = root.spec
-  if (typeof spec.openapi !== "string" || !spec.openapi.startsWith("3."))
+  if (!mapping(root.spec) || typeof root.spec.openapi !== "string" || !root.spec.openapi.startsWith("3."))
     throw new DocsError("DOCS_OPENAPI_INVALID", "Expected an OpenAPI 3 document with an openapi version field.", { source })
+
+  const spec = root.spec
 
   // Load every project file the documents refer to, transitively, so resolution below stays synchronous. A file that
   // cannot be loaded is reported only if a schema reference actually reaches it.
@@ -237,7 +238,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       file = next.target
       pointer = next.fragment
       value = valueAt(file, pointer)
-      if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${name}.`, next.location)
+      if (!schemaValue(value)) throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${name}.`, next.location)
     }
     const existing = named.get(name)
     if (!existing) { named.set(name, { file, pointer }); order.push(name) }
@@ -260,15 +261,15 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if (name === undefined)
       throw new DocsError("DOCS_OPENAPI_REF", `Only schema references (#/components/schemas/<Name>, or a whole file) are supported, not ${ref}.`, location)
     const value = valueAt(target, fragment)
-    if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
+    if (!schemaValue(value)) throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
     return register(name, target, fragment, location)
   }
 
   // Keep reference discovery independent of the shorthand type shown in tables. Several schema keywords can
   // apply together, and "object" alone says nothing about the models used by its properties or dictionary values.
-  function referencesOf(schema: Json | undefined, pointer: string, file: Loaded, includeProperties = true) {
+  function referencesOf(schema: Json | boolean | undefined, pointer: string, file: Loaded, includeProperties = true) {
     const names = new Set<string>()
-    function visit(value: Json | undefined, at: string, properties: boolean) {
+    function visit(value: Json | boolean | undefined, at: string, properties: boolean) {
       if (!value || typeof value !== "object") return
       if (typeof value.$ref === "string") {
         names.add(schemaName(value.$ref, at, file))
@@ -285,12 +286,20 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return [...names]
   }
 
-  function typeOf(schema: Json | undefined, pointer: string, file = root): string {
+  function typeOf(schema: Json | boolean | undefined, pointer: string, file = root): string {
+    if (typeof schema === "boolean") {
+      if (openApi30) throw new DocsError("DOCS_OPENAPI_INVALID", "Boolean schemas require OpenAPI 3.1 or later.", { source: file.source, line: rangeIn(file, pointer).start })
+      return schema ? "any" : "never"
+    }
     if (!schema) return "unknown"
     if (typeof schema.$ref === "string") return schemaName(schema.$ref, pointer, file)
     const wrap = (type: string) => /[ |&]/.test(type) ? `(${type})` : type
     const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file)))
-    if (Array.isArray(schema.allOf) && schema.allOf.length) return members("allOf").join(" & ")
+    if (Array.isArray(schema.allOf) && schema.allOf.length) {
+      const types = members("allOf")
+      if (schema.allOf.includes(false)) return "never"
+      return types.filter((_, index) => schema.allOf[index] !== true).join(" & ") || "any"
+    }
     if (Array.isArray(schema.oneOf) && schema.oneOf.length) return members("oneOf").join(" | ")
     if (Array.isArray(schema.anyOf) && schema.anyOf.length) return members("anyOf").join(" | ")
     if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum.map(value => JSON.stringify(value)).join(" | ")
@@ -310,7 +319,11 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   function fieldsOf(schema: Json, pointer: string, file: Loaded): Field[] {
     const fields = new Map<string, Field>()
     const required = new Map<string, RequiredSource[]>()
-    function collect(schema: Json, pointer: string, file: Loaded, prefix: string, depth: number) {
+    function collect(schema: Json | boolean, pointer: string, file: Loaded, prefix: string, depth: number) {
+      if (typeof schema === "boolean") {
+        typeOf(schema, pointer, file)
+        return
+      }
       if (openApi30 && typeof schema.$ref === "string") return
       if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
       for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
@@ -464,11 +477,13 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
   for (let index = 0; index < order.length; index++) {
     const name = order[index]!
     const { file, pointer } = named.get(name)!
-    const schema = valueAt(file, pointer) as Json
-    // A schema composed with allOf is the object its members describe together; its fields say what that object holds.
-    const type = Array.isArray(schema.allOf) && schema.allOf.length ? "object" : typeOf(schema, pointer, file)
+    const schema = valueAt(file, pointer)
+    if (!schemaValue(schema)) throw new DocsError("DOCS_OPENAPI_INVALID", `Invalid schema ${name}.`, { source: file.source, line: rangeIn(file, pointer).start })
+    const allOf = mapping(schema) && Array.isArray(schema.allOf) ? schema.allOf : []
+    const objectComposition = allOf.length > 0 && allOf.every(member => mapping(member))
+    const type = objectComposition ? "object" : typeOf(schema, pointer, file)
     const references = referencesOf(schema, pointer, file, false)
-    schemas.push({ name, ...(references.length && { schemaReferences: references }), source: file.source, revision: file.revision, type, range: rangeIn(file, pointer), fields: fieldsOf(schema, pointer, file) })
+    schemas.push({ name, ...(references.length && { schemaReferences: references }), source: file.source, revision: file.revision, type, range: rangeIn(file, pointer), fields: mapping(schema) ? fieldsOf(schema, pointer, file) : [] })
   }
   for (const schema of schemas) {
     const sites = aliases.get(schema.name)
