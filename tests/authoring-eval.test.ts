@@ -118,3 +118,28 @@ test("an MCP author can recover a stale review handoff without losing a concurre
   await writeFile(path, JSON.stringify(updated, null, 2) + "\n")
   assert.match((await gradeAuthoringEval(task.run)).failures.join(" "), /published English guide/)
 })
+
+test("navigation task grades the published route order and preserved folder labels", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { root, run } = await prepareAuthoringEval("navigation-order")
+  t.after(async () => { await rm(root, { recursive: true, force: true }); await rm(root + ".json", { force: true }) })
+  const baseline = await readlink(resolve(root, "dist/site"))
+  const file = "content/pages/account/_meta.json"
+  const path = resolve(root, file)
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /route|order/)
+  const request = { file, pages: ["overview", "recovery", "sessions", "tokens"] }
+  const nav = (action: string, input: object) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), "nav", action, JSON.stringify(input), "--root", root, "--no-project-code"], { encoding: "utf8" }))
+  const review = nav("preview", request)
+  assert.equal(nav("apply", { ...request, expectedSnapshot: review.snapshot, candidateRevision: review.candidateRevision }).status, "applied")
+  assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
+  const valid = await readFile(path, "utf8")
+  await writeFile(path, JSON.stringify({ pages: request.pages }))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /localized/)
+  await writeFile(path, "{")
+  assert.equal((await gradeAuthoringEval(run)).pass, false)
+  await writeFile(path, valid)
+  await writeFile(resolve(root, "content/pages/account/overview.md"), "# Rewritten")
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /outside the assigned navigation/)
+  assert.equal(await readlink(resolve(root, "dist/site")), baseline)
+})
