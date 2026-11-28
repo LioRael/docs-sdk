@@ -18,8 +18,9 @@ export function mount(script: HTMLScriptElement, signal: AbortSignal) {
     for (const code of document.querySelectorAll(".prose pre > code.language-mermaid")) {
       if (signal.aborted) break
       const block = code.parentElement!
+      const sourceBlock = block.closest("[data-docs-code-frame]") ?? block
       const scratch = document.createElement("div")
-      block.after(scratch)
+      sourceBlock.after(scratch)
       let url: string | undefined
       try {
         const { svg } = await mermaid.render(`docs-mermaid-${nextDiagramId++}`, code.textContent ?? "", scratch)
@@ -33,8 +34,8 @@ export function mount(script: HTMLScriptElement, signal: AbortSignal) {
         const source = document.createElement("details")
         const summary = document.createElement("summary")
         summary.textContent = label
-        block.before(img, source)
-        source.append(summary, block)
+        sourceBlock.before(img, source)
+        source.append(summary, sourceBlock)
       } catch { /* Keep the original fence readable when rendering fails. */ }
       finally {
         scratch.remove()

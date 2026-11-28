@@ -244,13 +244,27 @@ main h2:not(:has(> *))::after {
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
 }
 main .prose { color: color-mix(in srgb, var(--fg) 75%, var(--bg)); }
-.prose p { margin-block: 16px; }
+.prose p { margin-block: 16px; line-height: 1.65; }
+.prose strong { color: var(--fg); font-weight: 500; }
 .prose h3 { margin-block: 40px 12px; font-size: 1em; font-weight: 500; line-height: 1.375; color: var(--fg); }
+.prose h4 { margin-block: 32px 8px; color: var(--fg); font-weight: 500; }
+.prose :is(ul, ol):not([data-docs-cards], [data-docs-tabs], [data-docs-steps]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: 16px;
+  padding-inline-start: 20px;
+  line-height: 1.65;
+}
+.prose :is(ul, ol):not([data-docs-cards], [data-docs-tabs], [data-docs-steps]) > li { padding-inline-start: 4px; }
+.prose :is(ul, ol):not([data-docs-cards], [data-docs-tabs], [data-docs-steps]) > li > p { margin-block: 0; }
+.prose ul:not([data-docs-cards], [data-docs-tabs]) > li::marker { color: color-mix(in srgb, var(--fg) 25%, transparent); }
+.prose ol:not([data-docs-steps]) > li::marker { color: color-mix(in srgb, var(--fg) 40%, transparent); }
 .prose a { text-decoration-color: color-mix(in srgb, var(--fg) 25%, transparent); text-underline-offset: 3px; }
 .prose a:hover { text-decoration-color: var(--fg); }
 .prose blockquote:not([data-docs-callout]) {
   margin: 1.25rem 0;
-  border-inline-start: 2px solid var(--line);
+  border-inline-start: 2px solid color-mix(in srgb, var(--fg) 15%, transparent);
   padding-inline-start: 1rem;
   color: color-mix(in srgb, var(--fg) 70%, var(--bg));
 }
@@ -260,7 +274,12 @@ main .prose { color: color-mix(in srgb, var(--fg) 75%, var(--bg)); }
   border-radius: var(--docs-shape-panel-radius);
   background: var(--docs-color-surface);
 }
-.prose [data-docs-callout] { margin: 1.5rem 0; padding: .75rem 1rem; }
+.prose :is([data-docs-callout], .table-scroll) {
+  background: light-dark(var(--docs-color-elevated), color-mix(in srgb, var(--fg) 3%, var(--bg)));
+}
+.prose [data-docs-callout] { margin: 24px 0; padding: 12px 16px; }
+.prose [data-docs-callout] > ul:not([data-docs-cards], [data-docs-tabs]) { margin-block: 6px 0; gap: 2px; }
+.prose hr { margin-block: 40px; border: 0; border-block-start: 1px solid var(--docs-rail-line); }
 .prose [data-docs-callout] > :first-child { margin-block-start: 0; }
 .prose [data-docs-callout] > :last-child { margin-block-end: 0; }
 .prose [data-docs-steps] {
@@ -299,10 +318,10 @@ main .prose { color: color-mix(in srgb, var(--fg) 75%, var(--bg)); }
   &:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--fg) 30%, var(--line)); }
   & > a:only-child::after, & > p:only-child > a:only-child::after { content: ""; position: absolute; inset: 0; }
 }
-.prose .table-scroll { margin-block: 1.5rem; }
+.prose .table-scroll { margin-block: 24px; }
 .prose .table-scroll > table { border-collapse: collapse; border: 0; }
-.prose .table-scroll th, .prose .table-scroll td { padding: .625rem 1rem; text-align: start; }
-.prose .table-scroll th { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.prose .table-scroll th, .prose .table-scroll td { padding: 10px 16px; text-align: start; }
+.prose .table-scroll th { color: var(--muted); font-size: 13px; font-weight: 400; vertical-align: bottom; white-space: nowrap; }
 .prose .table-scroll td { vertical-align: top; }
 .prose .table-scroll td code { white-space: nowrap; }
 .prose [data-docs-accordions] { margin-block: 1.25rem; }
@@ -340,50 +359,112 @@ main .prose { color: color-mix(in srgb, var(--fg) 75%, var(--bg)); }
 @media (prefers-reduced-motion: no-preference) {
   .prose [data-docs-accordions] :is([data-slot="accordion-trigger"], details > summary)::after { transition: transform 200ms ease; }
 }
-main .prose figcaption {
-  border-color: var(--docs-code-border);
-  border-radius: var(--docs-shape-panel-radius) var(--docs-shape-panel-radius) 0 0;
+.prose [data-docs-code-frame] {
+  --docs-code-block-padding: max(8px, calc(var(--docs-spacing-code-inset) - 2px));
+  position: relative;
+  min-inline-size: 0;
+  overflow: hidden;
+  margin-block: 20px;
+  border-radius: var(--docs-shape-panel-radius);
+  background: var(--docs-code-background);
+  box-shadow: 0 0 0 var(--docs-shape-divider-width) var(--docs-code-border);
 }
-.prose pre { font-size: var(--docs-typography-code-size); line-height: 1.65; }
-.prose pre code { font-size: inherit; }
-.prose pre.has-copy { padding-block-start: 2.75rem; }
-.prose figure:has(> figcaption + pre.has-copy) { position: relative; }
-.prose figure:has(> figcaption + pre.has-copy) > figcaption {
-  display: flex;
-  align-items: center;
-  min-block-size: 48px;
-  padding-block: 8px;
-  padding-inline-end: 7rem;
+.prose [data-docs-code-frame] > pre {
+  margin: 0;
+  padding: var(--docs-code-block-padding) 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--fg);
+  background: transparent;
+  font-size: var(--docs-typography-code-size);
+  line-height: 1.7;
+  max-block-size: calc(20lh + 2 * var(--docs-code-block-padding));
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.prose [data-docs-code-frame] > pre:focus-visible {
+  outline: 2px solid var(--docs-color-focus);
+  outline-offset: -2px;
+}
+[data-docs-code-frame] > pre code {
+  display: block;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  padding-inline: var(--docs-spacing-code-inset);
+  font-size: inherit;
+}
+[data-docs-code-frame] > pre[data-docs-code-text] code {
+  inline-size: auto;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.prose figure > figcaption + pre.has-copy {
-  position: static;
-  padding-block-start: var(--docs-spacing-code-inset);
+[data-docs-code-frame] > pre:has([data-docs-line]) code { padding-inline-start: 0; }
+[data-docs-code-frame] [data-docs-line] {
+  position: sticky;
+  inset-inline-start: 0;
 }
-.prose figure > figcaption + pre.has-copy .copy { inset-block-start: 8px; inset-inline-end: 8px; }
-.prose figure > figcaption + pre.has-copy .copy:not(.copy-icon) {
+[data-docs-code-frame] [data-docs-line]::before {
+  box-sizing: border-box;
+  min-inline-size: calc(var(--docs-spacing-code-inset) + max(2ch, var(--docs-line-digits)) + 20px);
+  margin: 0;
+  padding-inline: var(--docs-spacing-code-inset) 20px;
+  color: color-mix(in srgb, var(--muted) 72%, var(--docs-code-background));
+  background: var(--docs-code-background);
+}
+.prose [data-docs-code-frame] > figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 48px;
+  padding: 8px 8px 8px var(--docs-spacing-code-inset);
+  border: 0;
+  border-block-end: 1px solid var(--docs-rail-line);
+  border-radius: 0;
+  font: 12px var(--docs-typography-code);
+  color: var(--muted);
+  background: var(--docs-code-header);
+  overflow-wrap: anywhere;
+}
+.code-copy-caption { flex: none; margin-inline-start: auto; }
+.code-copy-float {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  padding-block: 8px 0;
+  padding-inline: 16px 8px;
+  background: linear-gradient(to left, var(--docs-code-background) calc(100% - 16px), transparent);
+}
+.code-copy-float:dir(rtl) {
+  background: linear-gradient(to right, var(--docs-code-background) calc(100% - 16px), transparent);
+}
+[data-docs-code-frame]:has(> .code-copy-float) > pre code {
+  padding-inline-end: calc(var(--docs-spacing-code-inset) + 40px);
+}
+.prose [data-docs-code-frame] .copy {
+  position: static;
+  display: grid;
+  place-items: center;
+  min-inline-size: 32px;
   block-size: 32px;
   padding-inline: 10px;
   border: 0;
-  background: var(--subtle);
-  font-size: 13px;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  font: 13px var(--docs-typography-body);
 }
-.prose pre .copy-icon {
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  padding: 0;
-  border: 0;
-  color: var(--muted);
-  background: var(--docs-code-background);
+.prose [data-docs-code-frame] .copy-icon { padding: 0; color: var(--muted); background: transparent; }
+.prose [data-docs-code-frame] .copy:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
-.prose pre .copy-icon:hover { background: var(--subtle); color: var(--fg); }
-.prose figcaption + pre code.language-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 main .prose :not(pre) > code {
   overflow-wrap: anywhere;
-  padding: .1em .25em;
-  background: var(--subtle);
+  padding: .15em .3em;
+  border-radius: var(--docs-shape-panel-radius);
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 5.5%, transparent);
+  font-size: .85em;
 }
 .ui-outline-rail {
   min-inline-size: 0;
@@ -409,7 +490,7 @@ main .prose :not(pre) > code {
 .outline [data-docs-toc] a[data-level="2"] { padding-inline-start: 36px; }
 .outline [data-docs-toc] a[aria-current="location"] { border-inline-start-color: var(--fg); }
 @media (prefers-reduced-motion: no-preference) {
-  .outline [data-docs-toc] a, .prose pre .copy-icon { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+  .outline [data-docs-toc] a, .prose [data-docs-code-frame] .copy { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
 }
 .outline [data-docs-toc] + .outline-actions {
   margin-block-start: 1rem;
@@ -564,4 +645,5 @@ main .prose :not(pre) > code {
   .search-icon { inline-size: 20px; block-size: 20px; }
   .search-label { display: none; }
   main .prose, .article-lead { font-size: 17px; }
+  .prose [data-docs-code-frame] > pre { font-size: calc(var(--docs-typography-code-size) + 1px); }
 }

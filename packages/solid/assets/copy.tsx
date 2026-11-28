@@ -14,8 +14,11 @@ export function mount(signal: AbortSignal) {
   signal.addEventListener("abort", () => status.remove(), { once: true })
   for (const block of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
     const code = block.querySelector("code")?.textContent ?? block.textContent
-    const titled = block.previousElementSibling?.matches("figcaption")
-    const icon = preset === "default" && (!titled || !block.querySelector(".language-text"))
+    const caption = block.previousElementSibling
+    const titled = caption?.matches("figcaption")
+    const frame = block.parentElement
+    const uiFrame = frame?.hasAttribute("data-docs-code-frame")
+    const icon = preset === "default" && (!titled || !block.hasAttribute("data-docs-code-text"))
     const host = document.createElement("span")
     if (fumadocs) {
       host.className = "fumadocs-code-controls"
@@ -23,6 +26,10 @@ export function mount(signal: AbortSignal) {
       frame.className = "fumadocs-code"
       block.replaceWith(frame)
       frame.append(block, host)
+    } else if (frame && uiFrame) {
+      host.className = titled ? "code-copy-caption" : "code-copy-float"
+      const container = titled && caption ? caption : frame
+      container.append(host)
     } else {
       block.append(host)
       block.classList.add("has-copy")
@@ -38,7 +45,7 @@ export function mount(signal: AbortSignal) {
         status.textContent = message
         setLabel(message)
         clearTimeout(timer)
-        timer = setTimeout(() => setLabel(labels.copyCode), 2000)
+        timer = setTimeout(() => setLabel(labels.copyCode), uiFrame ? 1500 : 2000)
       }
       return <Button class={fumadocs ? "copy-button" : icon ? "copy copy-icon" : "copy"}
         aria-label={fumadocs ? labels.copyCode : icon ? label() : undefined}

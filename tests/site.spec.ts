@@ -263,7 +263,7 @@ test("a code block's Copy button copies its code and says so", async ({ page, co
   await openSite(page, "", "/guide/getting-started/")
   const block = page.locator(".prose pre").first()
   // The button's name changes from "Copy" to "Copied", so hold it by its place, not its name.
-  const button = block.locator("button.copy")
+  const button = page.locator("[data-docs-code-frame]").first().locator("button.copy")
   await expect(button).toHaveAccessibleName("Copy")
   await button.click()
   await expect(button).toHaveText("Copied")
@@ -283,13 +283,37 @@ test("on a phone, a wide table scrolls in its own named, focusable box instead o
   await expect.poll(() => box.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
 })
 
-test("on a phone, a code block's Copy button sits above the code instead of covering it", async ({ page }) => {
+test("on a phone, an untitled code frame scrolls independently of its floating Copy button", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.setViewportSize({ width: 375, height: 812 })
   await openSite(page, "", "/guide/getting-started/")
-  const block = page.locator(".prose pre").first()
-  await expect(block.locator("button.copy")).toBeVisible()
-  const [button, code] = await Promise.all([block.locator("button.copy").boundingBox(), block.locator("code").boundingBox()])
-  expect(button!.y + button!.height).toBeLessThanOrEqual(code!.y)
+  const frames = page.locator(".prose [data-docs-code-frame]")
+  const titled = frames.filter({ has: page.locator("figcaption") }).first()
+  await expect(titled.locator("figcaption button.copy")).toBeVisible()
+  const frame = frames.filter({ hasNot: page.locator("figcaption") }).filter({
+    has: page.locator("code", { hasText: 'bun run docs read' }),
+  }).first()
+  const block = frame.locator("pre")
+  const code = block.locator("code")
+  const button = frame.locator(".code-copy-float button.copy")
+  await expect(button).toBeVisible()
+  await expect(block).toHaveCSS("padding-top", "14px")
+  await expect(block).toHaveCSS("font-size", "14px")
+  await expect(block).toHaveAttribute("tabindex", "0")
+  await expect(code.locator("[data-docs-line]")).toHaveCount(0)
+  await block.scrollIntoViewIfNeeded()
+  await block.focus()
+  const before = await button.boundingBox()
+  await page.keyboard.press("ArrowRight")
+  await expect.poll(() => block.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+  expect(await button.boundingBox()).toEqual(before)
+  await button.click()
+  await expect(button).toHaveAccessibleName("Copied")
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await code.textContent())
+  const multiline = frames.filter({ has: page.locator("code", { hasText: 'bun install --frozen-lockfile' }) }).first()
+  const lineNumbers = multiline.locator("[data-docs-line]")
+  await expect(lineNumbers).toHaveCount(2)
+  expect(await lineNumbers.first().evaluate(line => getComputedStyle(line, "::before").boxSizing)).toBe("border-box")
 })
 
 test("a phone can close search on a page with long inline commands", async ({ browser }) => {

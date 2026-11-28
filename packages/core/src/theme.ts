@@ -73,14 +73,14 @@ const builtInPresets = new Map<string, ThemeTokens>([
     },
     typography: {
       body: "Geist,ui-sans-serif,system-ui,sans-serif", code: "Geist Mono,ui-monospace,monospace",
-      brandSize: "20px", titleSize: "28px", titleTracking: "-.02em", sectionSize: "18px", leadSize: "1rem",
+      brandSize: "20px", codeSize: "13px", titleSize: "28px", titleTracking: "-.02em", sectionSize: "18px", leadSize: "1rem",
     },
     layout: { headerHeight: "70px", sidebarWidth: "256px", contentWidth: "592px", outlineWidth: "252px",
       columnGap: "0px", mobileBreakpoint: "1023px", narrowBreakpoint: "1279px", scrollOffset: "1.5rem" },
-    spacing: { pageInset: "40px", sectionGap: "3.5rem", navigationInset: ".1875rem", paragraphGap: "1.125rem" },
+    spacing: { pageInset: "40px", sectionGap: "3.5rem", navigationInset: ".1875rem", paragraphGap: "1.125rem", codeInset: "16px" },
     shape: { panelRadius: "0px" },
-    code: { background: { light: "#fcfcfc", dark: "#171717" }, border: { light: "#dedede", dark: "#282828" },
-      header: { light: "#fcfcfc", dark: "#171717" } },
+    code: { lineNumbers: "visible", background: { light: "#ffffff", dark: "#181818" },
+      border: { light: "#d2d2d2", dark: "#2e2e2e" }, header: { light: "#ffffff", dark: "#181818" } },
   }],
   ["fumadocs", {
     colors: {

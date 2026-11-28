@@ -5,7 +5,7 @@ import { createEditions, editionParts, editSource, englishEditionText, localeAlt
 import theme from "virtual:docs-theme"
 import type { ThemeRegionProps, SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
-import { highlightHtml } from "./highlight.ts"
+import { frameCodeHtml, highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
@@ -376,7 +376,11 @@ export function htmlPage(document: Document, documents: Document[], revision: st
               class={fumadocs && section.artifacts.some(artifact => artifact.example) ? "doc-preview" : undefined}>
               {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
               {section.artifacts.map((artifact, index) => <>
-                <div class="prose" innerHTML={scrollableTables(highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code), labels.table)}></div>
+                <div class="prose" innerHTML={(() => {
+                  const html = highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
+                    `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
+                  return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
+                })()}></div>
                 {artifact.example && <>
                   <div class={fumadocs ? "doc-preview-surface" : "example"}
                     data-slot={fumadocs ? "docs-preview-surface" : undefined}
