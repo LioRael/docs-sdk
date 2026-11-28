@@ -58,12 +58,14 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       import raw from "./sign.json?raw"
       import cover from "./cover.png"
       ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-cover={cover} data-revision="CAPTURED_EXAMPLE">')}`)
+    const exampleEntry = join(fixture, "site/examples/callout.tsx")
+    const exampleSource = await readFile(exampleEntry, "utf8")
+    await writeFile(exampleEntry, exampleSource.replace("../card.tsx", "../card.js"))
     const captured = await capture(fixture)
     await rm(sign)
     await rename(icon, icon + '.moved')
     const pages = await project(captured, await loadProject(fixture, captured)).compile()
     await writeFile(card, original.replace("<strong>", '<strong data-revision="LATER_EXAMPLE">'))
-    const exampleEntry = join(fixture, "site/examples/callout.tsx")
     await rename(exampleEntry, exampleEntry + ".moved")
     await withWeb(fixture, captured, pages, async web => {
       const assets = join(web.output, "assets")
@@ -79,6 +81,7 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       assert.deepEqual(await readFile(join(web.output, asset)), oldCover)
     })
     await rename(exampleEntry + ".moved", exampleEntry)
+    await writeFile(exampleEntry, exampleSource)
     await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
     const edited = await build()
     assert.equal(edited.cache, "miss", "card.tsx is only imported by an example, and still invalidates")
@@ -163,6 +166,10 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await mkdir(branding)
   await writeFile(join(branding, "index.ts"), 'export const label = "Visitor centre"')
   await writeFile(label, 'export { label } from "./branding"')
+  await writeFile(join(branding, "edition.tsx"), 'export { edition } from "./caption.mjs"')
+  await writeFile(join(branding, "caption.mts"), 'export { edition } from "./text.jsx"')
+  await writeFile(join(branding, "text.tsx"), 'import text from "./value.cjs"; export const edition = text')
+  await writeFile(join(branding, "value.cts"), 'module.exports = "Captured caption"')
   const poster = join(root, "site/poster.png")
   const capturedPoster = Buffer.alloc(5000, 0xca)
   const latestPoster = Buffer.alloc(5000, 0xfb)
@@ -175,9 +182,10 @@ test("a project-owned Solid theme composes default regions and updates on an imp
     import inlinePoster from "./poster.png?inline"
     import emittedPixel from "./pixel.png?no-inline"
     import pixel from "./pixel.png?url"
+    import { edition } from "./branding/edition.js"
     import { label } from "./label"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
-      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`)
+      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><small>{edition}</small><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`)
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const build = async () => {
     const result = await buildSite(root)
@@ -207,8 +215,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
     let result
     await withWeb(root, snapshot, docs, async web => {
       assert.equal(web.cache, "miss")
-      result = { identity: web.identity, html: web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" }),
-        files: await tree(web.output) }
+      const html = web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" })
+      assert.match(html, /<small>Captured caption/)
+      result = { identity: web.identity, html, files: await tree(web.output) }
     })
     return result
   }
@@ -242,6 +251,21 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   assert.match(first.html, /href="\/manifest.json"/)
   assert.doesNotMatch(first.html, /class="bar"/)
   assert.equal((await build()).webCache, "hit")
+  const typed = join(branding, "edition.ts")
+  const emitted = join(branding, "edition.js")
+  await writeFile(typed, 'export const edition = "TS caption"')
+  const tsChoice = await build()
+  assert.equal(tsChoice.webCache, "miss")
+  assert.match(tsChoice.html, /<small>TS caption/)
+  await writeFile(emitted, 'export const edition = "JS caption"')
+  const jsChoice = await build()
+  assert.equal(jsChoice.webCache, "miss")
+  assert.match(jsChoice.html, /<small>JS caption/)
+  await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
+  assert.deepEqual(await outputs(), baseline, "an older snapshot still resolves the TSX and MTS sources")
+  await rm(typed)
+  await rm(emitted)
+  await build()
   const preferred = join(root, "site/label.js")
   await writeFile(preferred, 'export const label = "JavaScript edition"')
   const preferredBuild = await build()
