@@ -131,7 +131,16 @@ export async function rollbackPublication(root: string, input: { revision: strin
     const checked = await verifyLocalPublication(join(root, "dist/revisions", record.buildRevision), record.inventoryRevision)
     if (checked.inventory.buildRevision !== record.buildRevision) throw new DocsError("DOCS_PUBLICATION_INVALID", "The verified inventory names another revision.")
     verifyPublicationInputs(record, checked.snapshot)
-    await activatePublication(root, record)
-    return { buildRevision: record.buildRevision, inventoryRevision: record.inventoryRevision, alreadyCurrent: current === input.revision }
+    const alreadyCurrent = current === input.revision
+    if (alreadyCurrent) {
+      // A writer may have switched the pointer and exited before updating the compatibility copy.
+      const path = join(root, ".docs-sdk/snapshot.json")
+      const expected = JSON.stringify(record) + "\n"
+      const existing = await readFile(path).catch(error => { if (!missing(error)) throw error })
+      if (!existing?.equals(Buffer.from(expected))) await replaceFile(path, expected)
+    } else {
+      await activatePublication(root, record)
+    }
+    return { buildRevision: record.buildRevision, inventoryRevision: record.inventoryRevision, alreadyCurrent }
   })
 }

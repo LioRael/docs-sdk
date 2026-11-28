@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { promisify } from "node:util"
 import { execFile, fork } from "node:child_process"
 import { once } from "node:events"
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { hostname } from "node:os"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
@@ -81,8 +81,22 @@ test("history identifies an interrupted rollback writer and readers use the acti
   await verifySite(root, { expectedRevision: original.inventoryRevision })
   const lock = resolve(root, ".docs-sdk/publication.lock")
   await rm(lock)
-  assert.equal((await cli("rollback", input.revision, input.expectedCurrent)).alreadyCurrent, true)
+  const pointer = resolve(root, "dist/site")
+  const record = resolve(root, ".docs-sdk/publications", original.buildRevision + ".json")
+  const copy = resolve(root, ".docs-sdk/snapshot.json")
+  const identity = async (path: string) => (await lstat(path, { bigint: true })).ino
+  const activated = await Promise.all([identity(pointer), identity(record)])
+  const retry = () => cli("rollback", input.revision, input.expectedCurrent)
+  assert.equal((await retry()).alreadyCurrent, true)
   assert.equal(await baseline(), original.buildRevision)
+  assert.deepEqual(await Promise.all([identity(pointer), identity(record)]), activated)
+  const repaired = await identity(copy)
+  assert.equal((await retry()).alreadyCurrent, true)
+  assert.equal(await identity(copy), repaired)
+  await rm(copy)
+  assert.equal((await retry()).alreadyCurrent, true)
+  assert.equal(await baseline(), original.buildRevision)
+  assert.deepEqual(await Promise.all([identity(pointer), identity(record)]), activated)
   assert.equal(Object.hasOwn(await cli("history"), "writer"), false)
   await writeFile(lock, "")
   assert.equal((await cli("history")).writer, null)
