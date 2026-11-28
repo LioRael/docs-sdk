@@ -1,0 +1,32 @@
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_5d70b7ecc6a80a 15,220-225,227-239,241-254,258-259,519
+  s_34df4e8eda88a6::t_0ac9436de1bcb5 226,466-470
+  s_34df4e8eda88a6::t_0b453d3a6f9d6d 13,256-257,260-286,288,295,325-326,368-369,371-372,380-382,389-390,464-465,509-517,521-524
+  s_34df4e8eda88a6::t_275564ff1e08dc 255
+.changeset/openapi-model-graph.md
+  s_34df4e8eda88a6::t_985bbb4ad96ebf 1-6
+content/pages/guide/api-reference.md
+  s_34df4e8eda88a6::t_65e631ccdf10ef 53-54
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_44766c0a9f5d82 45
+packages/cli/docs/api-reference.md
+  s_34df4e8eda88a6::t_09b2e5d283ff57 49-50
+tests/openapi.test.ts
+  s_34df4e8eda88a6::t_743ecb739ee783 6-7,520-552
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "600e0e5d95d1c00a116e4e8baa7dca518cae57bd",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
