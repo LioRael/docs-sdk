@@ -175,7 +175,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     }
   }
 
-  const referenceOnly = spec.openapi.startsWith("3.0.")
+  const openApi30 = spec.openapi.startsWith("3.0.")
   const named = new Map<string, { file: Loaded; pointer: string }>()
   const order: string[] = []
   const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
@@ -224,7 +224,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     // only when the declaration is a pure reference. Preserve both declarations as evidence.
     const visited = new Set<string>()
     let value = valueAt(file, pointer)
-    while (value && typeof value === "object" && "$ref" in value && typeof value.$ref === "string" && (referenceOnly || Object.keys(value).length === 1)) {
+    while (value && typeof value === "object" && "$ref" in value && typeof value.$ref === "string" && (openApi30 || Object.keys(value).length === 1)) {
       const next = follow(value.$ref, file, pointer)
       if (referenceName(next.target, next.path, next.fragment) !== name) break
       const key = JSON.stringify([file.source, pointer])
@@ -272,7 +272,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       if (!value || typeof value !== "object") return
       if (typeof value.$ref === "string") {
         names.add(schemaName(value.$ref, at, file))
-        if (referenceOnly) return
+        if (openApi30) return
       }
       for (const key of ["allOf", "oneOf", "anyOf"])
         if (Array.isArray(value[key])) value[key].forEach((member: Json, i: number) => visit(member, at + "/" + key + "/" + i, true))
@@ -290,16 +290,16 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     if (typeof schema.$ref === "string") return schemaName(schema.$ref, pointer, file)
     const wrap = (type: string) => /[ |&]/.test(type) ? `(${type})` : type
     const members = (key: string) => (schema[key] as Json[]).map((member, index) => wrap(typeOf(member, `${pointer}/${key}/${index}`, file)))
-    let type: string
-    if (Array.isArray(schema.allOf) && schema.allOf.length) type = members("allOf").join(" & ")
-    else if (Array.isArray(schema.oneOf) && schema.oneOf.length) type = members("oneOf").join(" | ")
-    else if (Array.isArray(schema.anyOf) && schema.anyOf.length) type = members("anyOf").join(" | ")
-    else if (Array.isArray(schema.enum) && schema.enum.length) type = schema.enum.map(value => JSON.stringify(value)).join(" | ")
-    else if ("const" in schema) type = JSON.stringify(schema.const)
-    else if (schema.type === "array") type = `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]`
-    else type = typeof schema.type === "string" ? schema.type : Array.isArray(schema.type) ? schema.type.join(" | ") : "object"
-    // OpenAPI 3.0 marks optional null with `nullable`; 3.1 lists "null" in `type`, which the line above already shows.
-    return schema.nullable === true && !/(^|\| )null($| \|)/.test(type) ? `${type} | null` : type
+    if (Array.isArray(schema.allOf) && schema.allOf.length) return members("allOf").join(" & ")
+    if (Array.isArray(schema.oneOf) && schema.oneOf.length) return members("oneOf").join(" | ")
+    if (Array.isArray(schema.anyOf) && schema.anyOf.length) return members("anyOf").join(" | ")
+    if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum.map(value => JSON.stringify(value)).join(" | ")
+    if ("const" in schema) return JSON.stringify(schema.const)
+    const format = (name: string) => name === "array" ? `${wrap(typeOf(schema.items, `${pointer}/items`, file))}[]` : name
+    if (Array.isArray(schema.type)) return schema.type.map(format).join(" | ")
+    if (typeof schema.type !== "string") return "object"
+    const type = format(schema.type)
+    return openApi30 && schema.nullable === true && type !== "null" ? `${type} | null` : type
   }
 
   /**
@@ -311,7 +311,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const fields = new Map<string, Field>()
     const required = new Map<string, RequiredSource[]>()
     function collect(schema: Json, pointer: string, file: Loaded, prefix: string, depth: number) {
-      if (referenceOnly && typeof schema.$ref === "string") return
+      if (openApi30 && typeof schema.$ref === "string") return
       if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
       for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
         let value = member, at = `${pointer}/allOf/${index}`, from = file
@@ -333,9 +333,9 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         // An inline object has no schema page of its own, so its fields follow the parent as `name.inner`, or
         // `name[].inner` for an array of inline objects. Referenced schemas keep their own entity and table instead.
         const inline = (value: Json | undefined) => !!value && typeof value.$ref !== "string" && (!!value.properties || !!value.allOf || !!value.required)
-        const nested = inline(property) ? { value: property, at, prefix: `${fieldName}.` }
-          : property.type === "array" && inline(property.items) ? { value: property.items as Json, at: `${at}/items`, prefix: `${fieldName}[].` } : undefined
-        if (nested) collect(nested.value, nested.at, file, nested.prefix, depth + 1)
+        if (inline(property)) collect(property, at, file, fieldName + ".", depth + 1)
+        const array = property.type === "array" || Array.isArray(property.type) && property.type.includes("array")
+        if (array && inline(property.items)) collect(property.items, at + "/items", file, fieldName + "[].", depth + 1)
       }
       if (schema.required !== undefined && (!Array.isArray(schema.required) || !schema.required.every((name: unknown) => typeof name === "string")))
         throw new DocsError("DOCS_OPENAPI_INVALID", "Expected required to list property names.", { source: file.source, line: rangeIn(file, pointer + "/required").start })
