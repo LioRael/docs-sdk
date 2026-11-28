@@ -63,7 +63,23 @@ const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes
 const adapterRevision = digest(await readFile(new URL(import.meta.url)))
 
 /** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
-function modulesPlugin(modules: Set<string>): Plugin {
+type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: string; revision: string } | undefined
+
+function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>): Plugin {
+  return {
+    name: "docs-sdk-captured-modules", enforce: "pre",
+    load(id) {
+      if (!source || !isAbsolute(id) || !/\.[cm]?[jt]sx?$/.test(id) || id.includes("?")) return
+      const file = source(id, "load")
+      if (file) {
+        revisions.set(id, file.revision)
+        return file.text
+      }
+    },
+  }
+}
+
+function modulesPlugin(modules: Set<string>, captured: Map<string, string>): Plugin {
   return {
     name: "docs-sdk-modules",
     generateBundle(_options, bundle) {
@@ -72,7 +88,7 @@ function modulesPlugin(modules: Set<string>): Plugin {
         for (const id of output.moduleIds) {
           const file = id.split("?")[0]!
           // Linked workspaces and locally patched installed packages may change without a lockfile edit.
-          if (isAbsolute(file)) modules.add(file)
+          if (isAbsolute(file) && !captured.has(id)) modules.add(file)
         }
       }
     },
@@ -96,11 +112,11 @@ async function prune(directory: string, keep: number) {
 }
 
 /** Entries under one key differ only by source contents; return the first whose recorded modules all still match. */
-async function lookup(directory: string) {
+async function lookup(directory: string, source?: ModuleSource) {
   for (const name of await readdir(directory).catch(() => [] as string[])) {
     if (!/^[0-9a-f]{64}$/.test(name)) continue
-    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string> }, () => null)
-    if (meta && await unchanged(meta.modules)) return join(directory, name)
+    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string>; captured: Record<string, string> }, () => null)
+    if (meta && Object.entries(meta.captured).every(([file, revision]) => source?.(file, "cache")?.revision === revision) && await unchanged(meta.modules)) return join(directory, name)
   }
   return null
 }
@@ -111,7 +127,7 @@ async function lookup(directory: string) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean; diagrams?: boolean } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -119,12 +135,12 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv("production", root)
-  const key = cache && digest(JSON.stringify({ format: 2, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
+  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
-  const found = slot ? await lookup(slot) : null
+  const found = slot ? await lookup(slot, options.moduleSource) : null
   if (found) {
     await cp(join(found, "server"), server, { recursive: true })
     await cp(join(found, "public"), output, { recursive: true })
@@ -133,10 +149,12 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const { build } = vite
     const { default: solid } = await import("@solidjs/vite-plugin")
     const modules = new Set<string>()
-    await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules)], build: {
+    const captured = new Map<string, string>()
+    const inputs = capturedModules(options.moduleSource, captured)
+    await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured)], build: {
       outDir: server, ssr: renderer, minify: false,
     } })
-    await build({ ...common, base: "./", plugins: [solid(), examplesPlugin(examples), modulesPlugin(modules)], build: {
+    await build({ ...common, base: "./", plugins: [inputs, solid(), examplesPlugin(examples), modulesPlugin(modules, captured)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (slot && cache) {
@@ -148,8 +166,9 @@ export async function buildSite(root: string, stage: string, css?: string, examp
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
         const recorded = Object.fromEntries(await Promise.all([...modules].sort().map(async file => [file, digest(await readFile(file))])))
-        await writeFile(join(temporary, "meta.json"), JSON.stringify({ modules: recorded }))
-        const entry = join(slot, digest(JSON.stringify(recorded)))
+        const metadata = JSON.stringify({ modules: recorded, captured: Object.fromEntries([...captured].sort(([a], [b]) => a.localeCompare(b))) })
+        await writeFile(join(temporary, "meta.json"), metadata)
+        const entry = join(slot, digest(metadata))
         await mkdir(slot, { recursive: true })
         await rm(entry, { recursive: true, force: true })
         await rename(temporary, entry)

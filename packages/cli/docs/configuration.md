@@ -99,6 +99,8 @@ In a larger repository, add `docs.inputs.json` to keep unrelated work out of the
 
 The CLI captures the content, site and public directories, project and Git source configuration, root package manifests, lockfiles, TypeScript configs and production Vite environment files. The include list adds exact project-relative file or directory paths. A project without this file retains full discovery. In both modes, local modules observed while loading the project definition must match the captured revisions. A scoped project must include those files. If a file changes after capture, restore it or start a new build. A retry loads fresh module exports after a rejected load. Project code and plugins remain trusted host code, including any direct filesystem or environment access.
 
+The Solid adapter compiles ordinary project JavaScript and TypeScript imports in themes and browser examples from the captured module text. For example, if `site/theme.tsx` imports `../shared/brand.ts`, include `shared/brand.ts` or `shared` in a scoped project. Previewing an earlier snapshot uses the captured brand, even after its file has been edited. Vite resolves module paths on the host filesystem. Installed dependencies, asset imports and imports with Vite query flags follow their host loaders.
+
 ### Capture deployment inputs for project configuration
 
 A host can opt into named environment inputs in `docs.inputs.json`. Use this for public deployment settings such as the audience of a help site.
