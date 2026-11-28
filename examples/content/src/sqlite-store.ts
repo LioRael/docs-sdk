@@ -42,9 +42,11 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     if (!isAuthoredContent(value)) throw new DocsError("DOCS_STORE_INTEGRITY", `Invalid content for ${id}.`)
     return { id, revision, value }
   }
-  function release(revision = live()): ContentRelease | null {
+  function release(pinned?: string): ContentRelease | null {
+    const revision = pinned ?? live()
     if (revision === undefined) return null
     const row = db.prepare("SELECT json FROM content_releases WHERE revision = ?").get(revision)
+    if (!row && pinned === undefined) throw new DocsError("DOCS_STORE_INTEGRITY", "Missing live release " + revision + ".")
     return row ? { revision, documents: verified(row.json, revision) } : null
   }
   const select = db.prepare("INSERT OR REPLACE INTO content_live VALUES (1, ?)")
@@ -65,7 +67,13 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     })
   }
   return {
-    async read(id: string, revision?: string) { return content(id, revision ?? head(id)) },
+    async read(id: string, pinned?: string) {
+      const revision = pinned ?? head(id)
+      const record = content(id, revision)
+      if (!record && revision !== undefined && pinned === undefined)
+        throw new DocsError("DOCS_STORE_INTEGRITY", `Missing draft content for ${id}.`)
+      return record
+    },
     async commit(id, expected, value) { return (await commitBatch([{ id, expected, value }]))[0]! },
     commitBatch,
     release,
@@ -96,7 +104,10 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     },
     readPublished(id: string, pinned?: string) {
       const selected = release(pinned)
-      return selected && Object.hasOwn(selected.documents, id) ? content(id, selected.documents[id]) : null
+      if (!selected || !Object.hasOwn(selected.documents, id)) return null
+      const record = content(id, selected.documents[id])
+      if (!record) throw new DocsError("DOCS_STORE_INTEGRITY", `Missing published content for ${id}.`)
+      return record
     },
   } satisfies PublicationStore & AtomicContentStore
 }
