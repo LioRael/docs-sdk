@@ -37,7 +37,8 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 
 `navigation.sidebar` sets how much each page lists:
 
-- `"all"`, the default, lists every section.
+- By default, the UI SDK and Fumadocs presets show the current section in the sidebar. The header or mobile menu links to the other sections.
+- `"all"` lists every section. This is the default for custom presets.
 - `"auto"` lists the full directory through 100 distinct pages and uses `"window"` above that size. Locales and versions of the same page count once.
 - `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
 - `"window"` also collapses folders outside the current path. For large lists of pages, sibling folders or top-level sections, it shows the group of 20 around the active item, links into the previous and next groups, and the first and last items. The primary navigation uses the same section window. These static links work with JavaScript disabled.
@@ -87,7 +88,15 @@ Each build writes a redirect page at every `from` that works on any static host,
 
 ## Configure the site theme
 
-With no `site.theme`, the Site uses its compatibility preset, system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
+The built-in `default` preset uses the UI SDK documentation style, with bundled Geist fonts, a centered reading column and fine dividers. Set `site.theme.preset` to `"fumadocs"` for the Lenso Docs port of Fumadocs. It groups pages by section in a collapsible desktop sidebar and a mobile drawer, with a section picker for navigating between them. To show all sections in the sidebar at once, set `site.navigation.sidebar` to `"all"`. The appearance controls are available in the sidebar and drawer. The table of contents follows the current headings and respects the browser’s reduced-motion preference.
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ site: { theme: { preset: "fumadocs" } } })
+```
+
+Both presets start with system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
 
 To change just the accent for both appearances, use one token.
 
@@ -97,7 +106,7 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { theme: { tokens: { colors: { accent: "#7366d9" } } } } })
 ```
 
-For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Every preset inherits the compatibility defaults. Registration is local to the config, so two sites can register different presets in the same process.
+For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default` and `fumadocs` are reserved.
 
 ```ts title="manual.ts"
 import { defineTheme } from "@docs-sdk-dev/site/config"
@@ -124,7 +133,7 @@ export default defineConfig({ site: { theme: {
 } } })
 ```
 
-Supply font files through your own CSS if readers do not have them installed. The resolver applies compatibility defaults, compact or increased-contrast adjustments, the selected preset, then site token overrides. Each named leaf overrides independently. A color string sets both appearances. An object with only `dark` preserves the previous light value. The preset list registers definitions by unique lowercase ID. Arrays have no merge semantics inside tokens. Unknown IDs, duplicate registrations, unknown fields and malformed values produce `DOCS_SITE_INVALID` diagnostics.
+Supply font files through your own CSS if readers do not have them installed. The resolver starts with base tokens and applies the built-in preset, density and contrast, any custom preset, then site token overrides. Each named leaf overrides independently. A color string sets both appearances. An object with only `dark` preserves the previous light value. The preset list registers definitions by unique lowercase ID. Arrays have no merge semantics inside tokens. Unknown IDs, duplicate registrations, unknown fields and malformed values produce `DOCS_SITE_INVALID` diagnostics.
 
 ## Semantic token reference
 

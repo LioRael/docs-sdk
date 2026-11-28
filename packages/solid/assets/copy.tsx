@@ -5,15 +5,27 @@ import { readClientLabels } from "./labels.ts"
 
 export function mount() {
   const labels = readClientLabels()
+  const preset = document.documentElement.dataset.docsPreset
+  const fumadocs = preset === "fumadocs"
   const status = document.createElement("span")
   status.className = "visually-hidden"
   status.setAttribute("role", "status")
   document.body.append(status)
   for (const block of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
     const code = block.querySelector("code")?.textContent ?? block.textContent
+    const titled = block.previousElementSibling?.matches("figcaption")
+    const icon = preset === "default" && (!titled || !block.querySelector(".language-text"))
     const host = document.createElement("span")
-    block.append(host)
-    block.classList.add("has-copy")
+    if (fumadocs) {
+      host.className = "fumadocs-code-controls"
+      const frame = document.createElement("div")
+      frame.className = "fumadocs-code"
+      block.replaceWith(frame)
+      frame.append(block, host)
+    } else {
+      block.append(host)
+      block.classList.add("has-copy")
+    }
     render(() => {
       const [label, setLabel] = createSignal(labels.copyCode)
       let timer: ReturnType<typeof setTimeout>
@@ -25,7 +37,15 @@ export function mount() {
         clearTimeout(timer)
         timer = setTimeout(() => setLabel(labels.copyCode), 2000)
       }
-      return <Button class="copy" onClick={copy}>{label()}</Button>
+      return <Button class={fumadocs ? "copy-button" : icon ? "copy copy-icon" : "copy"}
+        aria-label={fumadocs ? labels.copyCode : icon ? label() : undefined}
+        data-copy-idle={fumadocs && label() === labels.copyCode ? "" : undefined} onClick={copy}>
+        {icon ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          {label() === labels.copied ? <path d="m20 6-11 11-5-5" />
+            : <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2" /></>}
+        </svg> : label()}
+      </Button>
     }, host)
   }
 }

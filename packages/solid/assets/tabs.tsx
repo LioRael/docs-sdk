@@ -20,6 +20,7 @@ function enhance(list: HTMLUListElement) {
     return target && panels.find(panel => (containers.get(panel.value) ?? panel.item).contains(target))
   }
   const host = document.createElement("div")
+  const fumadocs = document.documentElement.dataset.docsPreset === "fumadocs"
   host.className = "docs-tabs"
   list.before(host)
   render(() => {
@@ -32,7 +33,7 @@ function enhance(list: HTMLUListElement) {
       }
     })
     return <Tabs value={value()} onValueChange={setValue} hiddenUntilFound>
-      <TabsList aria-label={panels.map(panel => panel.label).join(" / ")}>
+      <TabsList class={fumadocs ? "code-group-tabs" : undefined} aria-label={panels.map(panel => panel.label).join(" / ")}>
         {panels.map(panel => <TabsTab value={panel.value}>{panel.label}</TabsTab>)}
       </TabsList>
       {panels.map(panel => <TabsPanel value={panel.value}>

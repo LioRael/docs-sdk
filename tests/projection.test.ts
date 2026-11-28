@@ -59,7 +59,7 @@ test("typed Callouts and Steps project to every target; other forms stay unsuppo
   const page = async (text: string) => createCompiler(async () => ({ text, revision: "r" })).page({ scope: "guide", id: "p", title: "P", file: "p.mdx" })
   const document = await page("<Steps>\n<Step>Pick colors.</Step>\n<Step>\nSet the **variables**.\n</Step>\n</Steps>\n\n<Callout type=\"warn\">\nRestart.\n</Callout>\n\n<Callout title=\"Heads up\">\nRead.\n</Callout>\n")
   assert.equal(documentMarkdown(document), "# P\n\n1. Pick colors.\n2. Set the **variables**.\n\n> **Warning**\n>\n> Restart.\n\n> **Heads up**\n>\n> Read.\n")
-  assert.match(document.sections[0]!.artifacts[0]!.html, /<ol>\n<li>Pick colors\.<\/li>\n<li>Set the <strong>variables<\/strong>\.<\/li>\n<\/ol>/)
+  assert.match(document.sections[0]!.artifacts[0]!.html, /<ol data-docs-steps="">\n<li>Pick colors\.<\/li>\n<li>Set the <strong>variables<\/strong>\.<\/li>\n<\/ol>/)
   const adjacent = await page("<Steps>\n<Step>One.</Step>\n<Step>Two.</Step>\n</Steps>\n")
   assert.equal(documentMarkdown(adjacent), "# P\n\n1. One.\n2. Two.\n", "one-line steps on adjacent lines")
   for (const text of ["<Callout type=\"weird\">\nNo.\n</Callout>\n", "<Callout type={kind}>\nNo.\n</Callout>\n", "<Steps>\n<Other />\n</Steps>\n"])
@@ -159,7 +159,7 @@ test("nested MDX follows the migration rule and locates static reductions in the
   const page = (text: string) => createCompiler(async () => ({ text, revision: digest(text) })).page({ scope: "guide", id: "gates", title: "Gates", file })
   const document = await page(source)
   const artifact = document.sections[0]!.artifacts[0]!
-  assert.match(artifact.html, /<ol start="2">[\s\S]*<blockquote>[\s\S]*data-docs-tabs="panels"[\s\S]*gate open/)
+  assert.match(artifact.html, /<ol start="2">[\s\S]*<blockquote data-docs-callout="" role="note">[\s\S]*data-docs-tabs="panels"[\s\S]*gate open/)
   assert.match(artifact.html, /data-footnotes[\s\S]*<strong>number<\/strong>/)
   const entries = createManifest([document], "release").documents[0]!.losses!
   assert.deepEqual(entries.map(item => [item.source, item.line, item.kind, item.severity]), [3, 5, 17].map(line => [file, line, "mdx-component", "info"]))

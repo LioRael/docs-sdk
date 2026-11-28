@@ -59,11 +59,19 @@ test("published sidebars preserve reachability with full, section and window nav
     }
     assert.equal(reached.size, 130)
 
-    // Without the setting nothing is collapsed, however many links: the project chooses, not a threshold.
+    // The built-in theme keeps the current section and links to the other sections in primary navigation.
     await writeFile(definition, (await readFile(definition, "utf8")).replace('sidebar: "window", ', ""))
     const plain = await capture(root)
     const unset = await loadProject(root, plain)
     await publish(root, plain, await project(plain, unset).compile(), { site: unset.site, redirects: unset.redirects })
+    const scoped = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
+    assert.deepEqual([links(scoped, "a"), links(scoped, "b")], [130, 0])
+    assert.match(scoped, /<nav aria-label="Primary">[^]*?href="\/generated-b\/page-0\/"/)
+
+    await writeFile(definition, (await readFile(definition, "utf8")).replace("navigation: { titles:", 'navigation: { sidebar: "all", titles:'))
+    const allSnapshot = await capture(root)
+    const allProject = await loadProject(root, allSnapshot)
+    await publish(root, allSnapshot, await project(allSnapshot, allProject).compile(), { site: allProject.site, redirects: allProject.redirects })
     const everything = await readFile(resolve(root, "dist/site/generated-a/page-5/index.html"), "utf8")
     assert.deepEqual([links(everything, "a"), links(everything, "b")], [130, 130])
   } finally {

@@ -14,6 +14,12 @@ async function start() {
   }
   if (document.querySelector("details.nav-mobile, details.nav-folder, details[data-slot=edition-list]"))
     (await import("./navigation.tsx")).mount()
+  if (document.querySelector("[data-docs-toc]")) (await import("./outline.ts")).mount()
+  if (document.querySelector("[data-fumadocs-toc]")) {
+    void import("./fumadocs-toc.ts").then(module => module.mount()).catch(error => {
+      if (document.visibilityState === "visible") console.error("Could not enhance the Fumadocs outline.", error)
+    })
+  }
   if (document.querySelector("[data-docs-accordions]")) (await import("./accordions.tsx")).mount()
   if (document.querySelector("ul[data-docs-tabs]")) (await import("./tabs.tsx")).mount()
   if (document.querySelector("[data-docs-example]")) (await import("./examples.tsx")).mount()
@@ -21,7 +27,9 @@ async function start() {
 }
 
 syncAppearance()
-const appearance = document.querySelector<HTMLElement>("[data-docs-appearance]")
-if (appearance && CSS.supports("color", "light-dark(white, black)"))
-  void import("./appearance.tsx").then(module => module.mount(appearance))
-void start()
+const appearance = document.querySelectorAll<HTMLElement>("[data-docs-appearance]")
+if (appearance.length && CSS.supports("color", "light-dark(white, black)"))
+  void import("./appearance.tsx").then(module => appearance.forEach(module.mount))
+void start().catch(error => {
+  if (document.visibilityState === "visible") console.error("Could not enhance the documentation page.", error)
+})

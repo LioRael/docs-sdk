@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises"
+import { join } from "node:path"
 import type { ResolvedTheme, SyntaxPalette } from "@docs-sdk-dev/core/theme"
 
 export interface CodePresentation {
@@ -8,7 +10,22 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
 
-export function themeStyles(theme: ResolvedTheme, components: string) {
+export async function themeStyles(theme: ResolvedTheme, output: string, digest: (value: Uint8Array) => string) {
+  const readAsset = (file: string) => readFile(new URL(`../assets/${file}`, import.meta.url), "utf8")
+  const presetAsset = theme.preset === "default" ? "ui-sdk.css" : theme.preset === "fumadocs" ? "fumadocs.css" : undefined
+  const fumadocs = theme.preset === "fumadocs"
+  const [components, presetStyles, upstream, license] = await Promise.all([
+    readAsset("style.css"), presetAsset ? readAsset(presetAsset) : "",
+    fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
+    fumadocs ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(files => files.join("\n")) : "",
+  ])
+  const fonts = theme.preset === "default" ? await Promise.all(["Geist", "Geist-Mono"].map(async name => {
+    const font = await readFile(new URL(`../assets/fonts/${name}.woff2`, import.meta.url))
+    const file = `${name}-${digest(font).slice(0, 12)}.woff2`
+    await writeFile(join(output, "assets", file), font)
+    return `@font-face { font-family: "${name.replace("-", " ")}"; src: url("./${file}") format("woff2"); font-weight: 100 900; font-display: swap; }`
+  })) : []
+  const notice = fonts.length ? await readAsset("fonts/Geist-OFL.txt") : license
   const declarations = (scheme: "light" | "dark") => Object.entries(theme[scheme]).flatMap(([domain, tokens]) =>
     Object.entries(tokens).filter(([key, value]) => scheme === "light" ||
       (theme.light[domain as keyof typeof theme.light] as Record<string, string>)[key] !== value).map(([key, value]) => {
@@ -16,9 +33,20 @@ export function themeStyles(theme: ResolvedTheme, components: string) {
       return `--docs-${domain === "colors" ? "color" : domain}-${name}: ${value};`
     })).join("\n")
   const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
-  const responsive = components.replaceAll("/* mobile */560px", mobileBreakpoint).replaceAll("/* narrow */900px", narrowBreakpoint)
+  const lensoStyles = upstream.join("\n")
+    .replaceAll("48rem <= width < 80rem", `width > ${mobileBreakpoint}) and (width <= ${narrowBreakpoint}`)
+    .replaceAll(/width (?:>= 48rem|> 43rem)/g, `width > ${mobileBreakpoint}`)
+    .replaceAll(/(?:width < 48rem|max-width: 43rem)/g, `width <= ${mobileBreakpoint}`)
+    .replaceAll("width >= 80rem", `width > ${narrowBreakpoint}`)
+    .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
+  const styles = fumadocs ? `@layer shared, lenso-docs, lenso-theme, adapter;
+@layer shared { ${components} }
+${lensoStyles}
+@layer adapter { ${presetStyles} }` : components + presetStyles
+  const responsive = styles.replaceAll("/* mobile */560px", mobileBreakpoint).replaceAll("/* narrow */900px", narrowBreakpoint)
   const shadows = theme.light.shape.elevation === "raised"
-  return `@layer docs.tokens, docs.components;
+  return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
+${fonts.join("\n")}
 @layer docs.tokens {
   :root { ${declarations("light")}
     --docs-dialog-shadow: ${shadows ? "0 20px 50px rgb(0 0 0 / .25)" : "none"};

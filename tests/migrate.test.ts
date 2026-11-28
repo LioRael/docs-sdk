@@ -162,7 +162,7 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
     assert.deepEqual(await readFile(resolve(root, "dist/site/downloads/kit #1")), bytes)
     assert.match(index, /Requires Node 22 or newer/)
     assert.match(index, /<meta name="description" content="What the toolkit does and who it is for\.">/, "the description carries over")
-    assert.match(await readFile(resolve(root, "dist/site/docs/guides/theming/index.html"), "utf8"), /<ol>\s*<li>Pick colors\.<\/li>/)
+    assert.match(await readFile(resolve(root, "dist/site/docs/guides/theming/index.html"), "utf8"), /<ol data-docs-steps="">\s*<li>Pick colors\.<\/li>/)
     const install = await readFile(resolve(root, "dist/site/docs/guides/install/index.html"), "utf8")
     assert.match(install, /<strong>npm<\/strong>[\s\S]*npm install toolkit[\s\S]*<strong>bun<\/strong>/, "Tabs become labelled panels")
     assert.match(install, /<strong>Warning<\/strong>/)

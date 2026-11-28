@@ -1,0 +1,118 @@
+/* Bind Docs SDK tokens and UI SDK parts to the Lenso Docs 1d42008 styles in fumadocs/. */
+:root[data-lenso-docs] {
+  --paper: var(--docs-color-canvas);
+  --rail: var(--docs-color-surface);
+  --text: var(--docs-color-text);
+  --muted: var(--docs-color-muted);
+  --line: var(--docs-color-border);
+  --accent: var(--docs-color-accent);
+  --code-bg: var(--docs-code-background);
+  --header: var(--docs-layout-header-height);
+  --fumadocs-sidebar: var(--docs-layout-sidebar-width);
+  --fumadocs-toc: var(--docs-layout-outline-width);
+  font: var(--docs-typography-body-size)/var(--docs-typography-body-line-height) var(--docs-typography-body);
+}
+:root[data-lenso-docs][data-docs-theme="light"] { color-scheme: light; }
+:root[data-lenso-docs][data-docs-theme="dark"] { color-scheme: dark; }
+[data-lenso-docs] body { background: var(--paper); color: var(--text); }
+[data-lenso-docs] .topbar-controls { margin: 0; }
+[data-lenso-docs] .topbar-controls[hidden] { display: none; }
+[data-lenso-docs] .brand { min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--docs-typography-brand-size); }
+[data-lenso-docs] .rail-toggle { cursor: pointer; }
+[data-lenso-docs] #docs-fumadocs-sidebar { position: static; max-block-size: none; padding: 0; border: none; }
+[data-lenso-docs] .fumadocs-theme-controls[hidden] { display: none; }
+[data-lenso-docs] .fumadocs-drawer-header .rail-appearance { margin: 0; }
+[data-lenso-docs] .fumadocs-drawer-panel { padding: 0; }
+
+[data-lenso-docs] .search-trigger { min-width: 0; }
+[data-lenso-docs] .search-dialog { transform: none; background: var(--docs-color-elevated); }
+[data-lenso-docs] .search-heading input { text-align: start; }
+[data-lenso-docs] .search-heading:has(.search-clear:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+[data-lenso-docs] .search-clear {
+  grid-area: 1 / 3;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.875rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+[data-lenso-docs] .search-clear:not([hidden]) { display: grid; }
+[data-lenso-docs] .search-heading:has(.search-clear:not([hidden])) .close-search { grid-column: 4; }
+[data-lenso-docs] .search-status:empty { display: none; }
+[data-lenso-docs] .search-results [data-search="title"] { font-size: inherit; font-weight: 500; }
+[data-lenso-docs] .search-results [data-slot="command-item"] {
+  position: relative;
+  gap: 0;
+  padding: .5rem .625rem;
+  font-size: .875rem;
+  line-height: 1.25rem;
+}
+[data-lenso-docs] .search-results [data-highlighted] { background: var(--accent-bg); }
+[data-lenso-docs] .search-results [data-slot="command-item"]:has([data-search="heading"]) { padding-inline-start: 2.625rem; }
+[data-lenso-docs] .search-results [data-slot="command-item"]:has([data-search="heading"])::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: .75rem;
+  border-inline-start: 1px solid var(--line);
+}
+[data-lenso-docs] .search-results [data-slot="command-item"]:has([data-search="heading"])::after {
+  content: "#" / "";
+  position: absolute;
+  inset-block-start: .5rem;
+  inset-inline-start: 1.5rem;
+  color: var(--muted);
+}
+[data-lenso-docs] .search-results [data-search="snippet"] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
+[data-lenso-docs] .docs-grid > main { min-inline-size: 0; max-width: var(--docs-layout-content-width); }
+[data-lenso-docs] .article-head h1 { font-size: var(--docs-typography-title-size); letter-spacing: var(--docs-typography-title-tracking); }
+[data-lenso-docs] .article-head .intro { font-size: var(--docs-typography-lead-size); }
+[data-lenso-docs] main > section > h2 { font-size: var(--docs-typography-section-size); letter-spacing: normal; }
+[data-lenso-docs] main > section[id], [data-lenso-docs] main > section > h2[id] { scroll-margin-top: var(--docs-layout-scroll-offset); }
+[data-lenso-docs] .outline nav .fumadocs-toc-scroll { flex: 1; }
+[data-lenso-docs] .source-links a { text-decoration: underline; }
+[data-lenso-docs] .prose .table-scroll { margin-block: 1rem; }
+[data-lenso-docs] .prose .table-scroll table { display: table; margin: 0; }
+[data-lenso-docs] .prose .fumadocs-code { position: relative; margin-block: 1rem; }
+[data-lenso-docs] .prose .fumadocs-code-controls { display: contents; }
+[data-lenso-docs] .prose .fumadocs-code > pre { margin: 0; padding-inline-end: 2.5rem; }
+[data-lenso-docs] .prose figcaption:has(+ :is(pre, .fumadocs-code)) {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+[data-lenso-docs] .prose figcaption + :is(pre, .fumadocs-code) { margin-block: .35rem 0; }
+[data-lenso-docs] .prose figcaption + pre { border-radius: .75rem; }
+[data-lenso-docs] .prose .copy-button { z-index: 1; cursor: pointer; }
+[data-lenso-docs] .preview-control[data-kind="boolean"] { display: flex; align-items: center; }
+[data-lenso-docs] .preview-controls [data-slot="select-trigger"] { padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--rail); }
+[data-lenso-docs] .doc-preview-surface .example-body { padding: 0; }
+[data-lenso-docs] .docs-tabs .code-group-tabs { border: 0; }
+@media (width > /* mobile */560px) {
+  [data-lenso-docs] .fumadocs-rail { top: var(--docs-layout-sticky-offset); }
+}
+@media (width > /* narrow */900px) {
+  [data-lenso-docs] .docs-grid > main { padding-inline: var(--docs-spacing-page-inset); }
+}
+@media (width <= /* mobile */560px) {
+  [data-lenso-docs] .docs-grid > main > .source-links { column-gap: .875rem; row-gap: .5rem; }
+  [data-lenso-docs] .fumadocs-rail .sidebar-mobile > summary::after { position: absolute; inset: 0; margin: auto; }
+  [data-lenso-docs] .fumadocs-drawer-header .scope-sidebar-switchers[data-viewport="mobile"] { display: grid; }
+  [data-lenso-docs] main > section[id], [data-lenso-docs] main > section > h2[id] {
+    scroll-margin-top: calc(var(--header) + var(--docs-layout-scroll-offset));
+  }
+}

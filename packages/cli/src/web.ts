@@ -255,12 +255,16 @@ export function siteTitle(site?: { title?: unknown }) {
  * checks them when it renders.
  */
 export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[], hasStylesheet?: boolean) {
-  if (resolveTheme(site?.theme).cssMode === "replace" && hasStylesheet === false)
+  const theme = resolveTheme(site?.theme)
+  if (theme.cssMode === "replace" && hasStylesheet === false)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.", { field: "site.theme.cssMode" })
   if (site?.searchCode !== undefined && site.searchCode !== "include" && site.searchCode !== "exclude")
     throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", { field: "site.searchCode" })
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
-  return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles), sidebar: siteSidebar(site),
+  const sidebar = siteSidebar(site)
+  const scopedByDefault = (theme.preset === "default" || theme.preset === "fumadocs") && siteNavigation(site).sidebar === undefined
+  return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles),
+    sidebar: scopedByDefault ? undefined : sidebar,
     titles: siteNavigationTitles(site) }
 }
 
@@ -421,8 +425,9 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const { providerAssets, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
+    const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
     revision = digest(canonicalJson(["artifact-inventory-v8", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
-      { ...settings, ...(providerAssets?.size && { assetDigests }) }]))
+      { ...settings, ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(web.output, revision)
     inventoryRevision = sealed.revision
