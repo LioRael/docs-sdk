@@ -27,11 +27,11 @@ test("source ranges address original bytes decoded as UTF-16; GFM task lists and
   assert.equal(output.losses[0]?.kind, "raw-html")
 })
 
-test("two placements read one document, independent OpenAPI facts and only their own locale fragment", async () => {
+test("four host placements track only their own authentication fragment edition", async () => {
   const { views, outputs, affected, textOnly } = await helpExample()
   assert.match(textOnly.markdown, /Use the sign-in endpoint/)
   assert.deepEqual(textOnly.losses.map(loss => loss.kind), ["custom-block", "custom-block"])
-  assert.deepEqual(affected, ["guide/zh", "help-panel/zh"])
+  assert.deepEqual(affected, ["guide/zh", "help-panel/zh", "api-reference/zh", "blog/zh"])
   assert.match(outputs[0]!.markdown, /POST \/session/)
   assert.match(outputs[3]!.html, /令牌/)
   assert.equal(views[0]!.view.document, views[3]!.view.document)
@@ -72,7 +72,7 @@ test("independent facts merge evidence deterministically, survive shards and rej
   assert.notEqual(contextKey({ a: "v,b=x" }), contextKey({ a: "v", b: "x" }))
 })
 
-test("the Site compiles a composed view and publishes its provider fact without a reference page", async () => {
+test("the Site and blog publish the shared sign-in content alongside generated operation references", async () => {
   const { mkdir, mkdtemp, readFile, writeFile, cp, rm } = await import("node:fs/promises")
   const { resolve } = await import("node:path")
   const { buildSite, execute } = await import("../packages/cli/src/operations.ts")
@@ -93,12 +93,14 @@ test("the Site compiles a composed view and publishes its provider fact without 
     const base = new URL("https://example.test/notebook/")
     const blog = await blogSite(base)
     const blogHelp = await (await blog(new Request(new URL("help/en/", base)))).text()
-    const siteHelp = await file(manifest.documents[0].route.slice(1) + "index.html")
+    const guide = manifest.documents.find((doc: { key: string; route: string }) => doc.route === "/guide/locale/en/help/")
+    assert.ok(guide)
+    const siteHelp = await file(guide.route.slice(1) + "index.html")
     for (const published of [blogHelp, siteHelp]) {
       assert.match(published, /POST \/session/)
       assert.match(published, /account token/)
     }
-    assert.equal(manifest.documents.length, 1)
+    assert.equal(manifest.documents.length, 4)
     const spec = await file("downloads/sessions.openapi.json")
     assert.equal(spec, await readFile(resolve(root, "content/sources/sessions.openapi.json"), "utf8"))
     assert.equal(manifest.providers[0].assets[0].revision, digest(spec))
@@ -107,7 +109,7 @@ test("the Site compiles a composed view and publishes its provider fact without 
     assert.deepEqual(manifest.providers[0].inputs.map((item: { source: string }) => item.source), [
       "content/sources/auth/en.md", "content/sources/auth/zh.md", "content/sources/help.json", "content/sources/sessions.openapi.json",
     ])
-    assert.match(await file(manifest.documents[0].route.slice(1) + "index.html"), /<strong>account token<\/strong>/)
+    assert.match(siteHelp, /<strong>account token<\/strong>/)
     const loader = createSemanticLoader(manifest.semantic, file)
     const relatedHelp = await loader.relations("api:sessions/signIn", { type: "references", context: { locale: "en" } })
     assert.deepEqual(relatedHelp.map(edge => [edge.target, edge.provenance[0]?.source]), [["document:guide/help", "content/sources/related-help.json"]])
@@ -520,4 +522,50 @@ test("explicit line breaks survive editing and Markdown projection in paragraphs
   assert.deepEqual(parseContentMarkdown(out.markdown).content, content)
   assert.deepEqual(parseContentMarkdown("North\nGate").content.blocks[0], { type: "paragraph", children: [{ type: "text", value: "North\nGate" }] })
   assert.ok(projectContent(parseContentMarkdown("North<br class=x>Gate").content).losses.some(loss => loss.kind === "raw-html"))
+})
+
+test("a pinned sign-in publication keeps four placements on their selected edition across a shared source edit", async t => {
+  const { cp, mkdir, mkdtemp, readFile, rm, writeFile } = await import("node:fs/promises")
+  const { resolve } = await import("node:path")
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const { impact } = await import("../packages/cli/src/impact.ts")
+  const { createSemanticLoader, openPinnedReader } = await import("@docs-sdk-dev/core/reader")
+  const { placements, signInView } = await import("../examples/content/src/sign-in.ts")
+  const { blogSite } = await import("../examples/blog/src/site.ts")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/sign-in-placements-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const name of ["content", "src"]) await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
+  await writeFile(resolve(root, "package.json"), JSON.stringify({ type: "module" }))
+  async function publish() {
+    const build = await buildSite(root)
+    const release = await openPinnedReader(build.inventoryRevision, {
+      readBytes: path => readFile(resolve(root, "dist/revisions", build.buildRevision, path)),
+      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+    })
+    const graph = createSemanticReader(await createSemanticLoader(release.manifest.semantic!, release.readText, { digest }).loadAll())
+    const views = placements.flatMap(placement => ["en", "zh"].map(locale => signInView(graph, placement, locale)))
+    const blog = await blogSite(new URL("https://notebook.example/"), undefined, graph)
+    return { release, graph, views, blog }
+  }
+  const original = await publish()
+  const path = resolve(root, "content/sources/auth/zh.md")
+  await writeFile(path, (await readFile(path, "utf8")).replaceAll("帐户令牌", "短期令牌"))
+  const report = await impact(root)
+  assert.deepEqual(report.documents.map(doc => doc.variant).sort(), ["document:api/sign-in@locale=zh", "document:guide/help@locale=zh"])
+  const updated = await publish()
+  assert.deepEqual(affectedViews(original.views, updated.graph), placements.map(placement => placement + "/zh"))
+  for (const [publication, expected] of [[original, "帐户令牌"], [updated, "短期令牌"]] as const) {
+    for (const [scope, id] of [["guide", "help"], ["api", "sign-in"]] as const) {
+      const page = await publication.release.reader.read({ scope, id, dimensions: { locale: "zh" } })
+      assert.ok(page)
+      assert.ok(page.markdown.includes(expected))
+      assert.ok(page.markdown.includes("POST /session"))
+    }
+    const help = publication.views.find(result => result.view.id === "help-panel/zh")!
+    assert.ok(projectContent(help.content).markdown.includes(expected))
+    const response = await publication.blog(new Request("https://notebook.example/help/zh/"))
+    assert.equal(response.status, 200)
+    assert.ok((await response.text()).includes(expected))
+  }
 })

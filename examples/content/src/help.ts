@@ -1,4 +1,4 @@
-import { document, extensions } from "./sign-in.js"
+import { document, extensions, placements, signInView } from "./sign-in.js"
 export { document, extensions, signInView } from "./sign-in.js"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
@@ -43,8 +43,7 @@ export function reviewHelpUpgrade(source: string) {
 
 export async function helpExample() {
   const reader = helpReader(await helpContributions())
-  const views = ["guide", "help-panel"].flatMap(placement => ["en", "zh"].map(locale =>
-    composeView({ id: `${placement}/${locale}`, document, context: { locale }, arguments: { endpointLabel: placement === "help-panel" ? "API" : "" } }, reader, extensions)))
+  const views = placements.flatMap(placement => ["en", "zh"].map(locale => signInView(reader, placement, locale)))
   const next = helpReader(await helpContributions("使用**新的帐户令牌**登录。"))
   const textOnly = projectContent(composeView({ id: "plain-help", document, context: { locale: "en" } }, reader).content)
   return { views, textOnly, outputs: views.map(result => projectContent(result.content)), affected: affectedViews(views, next) }

@@ -1,3 +1,4 @@
+import { apiReference } from "@docs-sdk-dev/openapi"
 import { registerCollection } from "@docs-sdk-dev/cli"
 import { defineCollection, defineTemplate, type Contract, type ContentProvider, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
 import { projectContent } from "@docs-sdk-dev/core/content"
@@ -33,19 +34,34 @@ export const contractRules: Contract[] = [{
   },
 }]
 
-export const collections = (_read: ReadSource, entities: readonly EntityInput[]) => {
+export const collections = (read: ReadSource, entities: readonly EntityInput[]) => {
   const reader = helpReader(entities)
-  const template = defineTemplate({
+  function fragment(placement: "guide" | "api-reference", locale: string) {
+    const view = signInView(reader, placement, locale)
+    return { markdown: projectContent(view.content).markdown, losses: view.content.losses, derivedFrom: view.dependencies.map(dep => dep.entity) }
+  }
+  const template = defineTemplate<{ locale: string }>({
     id: "help", source: "content/project.ts", sections: [{
-      id: "instructions", build() {
-        const view = signInView(reader, "guide/en", "en")
-        return { markdown: projectContent(view.content).markdown, losses: view.content.losses, derivedFrom: view.dependencies.map(read => read.entity) }
-      },
+      id: "instructions", build: ({ data }) => fragment("guide", data.locale),
     }],
+  })
+  const locales = ["en", "zh"]
+  const references = locales.map(locale => {
+    const collection = apiReference({ id: "sessions-" + locale, scope: "api", spec: "content/sources/sessions.openapi.json",
+      entityScope: "sessions", context: { locale } }, read)
+    return [collection.id, registerCollection({ ...collection,
+      template: { ...collection.template, sections: [...collection.template.sections,
+        { id: "authentication", title: locale === "en" ? "Authentication" : "身份验证", build: () => fragment("api-reference", locale) }] },
+      async load() {
+        // The independent provider contributes the operation facts once for both page editions.
+        return (await collection.load()).map(entry => ({ ...entry, entities: [] }))
+      },
+    })] as const
   })
   return {
     guide: registerCollection(defineCollection({ id: "guide", scope: "guide", template,
-      load: () => [{ id: "help", title: "Sign in", dimensions: { locale: "en" }, data: {} }],
+      load: () => locales.map(locale => ({ id: "help", title: locale === "en" ? "Sign in" : "登录", dimensions: { locale }, data: { locale } })),
     })),
+    ...Object.fromEntries(references),
   }
 }
