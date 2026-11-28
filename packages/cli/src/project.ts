@@ -1,12 +1,13 @@
 import * as nodeModule from "node:module"
 import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
 export { registerCollection, type ProjectFactory } from "./load-config.js"
-import { lockfiles, ignoredInput, inputConfig, snapshotSelection } from "./snapshot-inputs.js"
+import { lockfiles, ignoredInput, inputConfig, reservedInputs, snapshotSelection } from "./snapshot-inputs.js"
 import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { MessageChannel, type MessagePort } from "node:worker_threads"
+import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { canonicalJson, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -117,8 +118,26 @@ interface LoaderScope {
 
 const loaders = new Map<string, LoaderScope>()
 let inputHook: MessagePort | undefined
+let syncInputHookInstalled = false
+
+function hasTypeScriptPreload() {
+  const imports = process.execArgv.flatMap((flag, index) => flag === "--import" ? [process.execArgv[index + 1] ?? ""]
+    : flag.startsWith("--import=") ? [flag.slice("--import=".length)] : [])
+  for (const match of (process.env.NODE_OPTIONS ?? "").matchAll(/(?:^|\s)--import(?:=|\s+)(\S+)/g)) imports.push(match[1]!)
+  return imports.some(file => /\.(?:[cm]?ts|tsx)(?:[?#].*)?$/.test(file))
+}
 
 async function trackModuleInputs(namespace: string, root: string, files: ReadonlyMap<string, string>) {
+  const inputs = { root, files, scoped: files.has(inputConfig), ignored: reservedInputs }
+  // Match tsx's hook order when a TypeScript preload forces its asynchronous loader.
+  if (Number(process.versions.node.split(".")[0]) >= 26 && nodeModule.registerHooks && !hasTypeScriptPreload()) {
+    if (!syncInputHookInstalled) {
+      nodeModule.registerHooks({ load: (url, context, next) => readModuleInput(url, context) ?? next(url, context) })
+      syncInputHookInstalled = true
+    }
+    setModuleInputs(namespace, inputs)
+    return
+  }
   if (!inputHook) {
     const { port1, port2 } = new MessageChannel()
     // Register under tsx so the hook sees the source before TypeScript transformation.
@@ -130,7 +149,7 @@ async function trackModuleInputs(namespace: string, root: string, files: Readonl
   const { port1, port2 } = new MessageChannel()
   await new Promise<void>(done => {
     port1.once("message", () => { port1.close(); done() })
-    hook.postMessage({ namespace, root, files, ready: port2 }, [port2])
+    hook.postMessage({ namespace, inputs, ready: port2 }, [port2])
   })
 }
 
@@ -158,9 +177,9 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
         check()
         return result
       } catch (error) {
-        if (error instanceof Error && "code" in error && error.code === "DOCS_PLAN_STALE"
+        if (error instanceof Error && "code" in error && (error.code === "DOCS_PLAN_STALE" || error.code === "DOCS_SNAPSHOT_INPUT")
           && "docsModuleSource" in error && typeof error.docsModuleSource === "string")
-          error = new DocsError("DOCS_PLAN_STALE", error.message, { source: error.docsModuleSource })
+          error = new DocsError(error.code, error.message, { source: error.docsModuleSource })
         // Node can cache exports and import failures even after the original source bytes are restored.
         rejected ??= { error }
         if (loaders.get(key) === scope) loaders.delete(key)
@@ -175,6 +194,7 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
       const idle = loader
       loader = undefined
       if (idle) {
+        forgetModuleInputs(namespace)
         inputHook?.postMessage({ namespace })
         await idle.then(current => current.unregister(), () => undefined)
       }

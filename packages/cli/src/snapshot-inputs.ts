@@ -3,10 +3,10 @@ import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
 
 export const inputConfig = "docs.inputs.json"
-const reserved = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
+export const reservedInputs: ReadonlySet<string> = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-results", "playwright-report"])
 export const lockfiles = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"] as const
 const standard = ["docs.config.ts", "content", "site", "public", inputConfig, "docs.sources.json", "package.json", ...lockfiles]
-export const ignoredInput = (name: string) => reserved.has(name)
+export const ignoredInput = (name: string) => reservedInputs.has(name)
 export const webEnvironmentInput = (path: string) => /^\.env(?:\.production)?(?:\.local)?$/.test(path)
 
 export async function snapshotSelection(root: string) {
@@ -20,7 +20,7 @@ export async function snapshotSelection(root: string) {
   try { value = JSON.parse(bytes.toString("utf8")) } catch { throw invalid() }
   if (value?.schemaVersion !== 1 || !Array.isArray(value.include) || Object.keys(value).some(key => !["schemaVersion", "include", "environment"].includes(key))
     || value.include.some((item: unknown) => typeof item !== "string" || /[\\:*?\[\]\x00-\x1f]/.test(item)
-      || item.split("/").some(part => !part || part === "." || part === ".." || reserved.has(part)))) throw invalid()
+      || item.split("/").some(part => !part || part === "." || part === ".." || ignoredInput(part)))) throw invalid()
   const environment: unknown = value.environment
   if (environment !== undefined && (!Array.isArray(environment) || new Set(environment).size !== environment.length ||
     environment.some(name => typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))))
