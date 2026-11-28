@@ -91,6 +91,27 @@ test("only limits the check to the given variants; custom contracts use the same
   assert.equal(checkContracts(index, view, { contracts: [named] }).status, "pass")
 })
 
+test("scoped checks keep an edition-wide exception active while another edition still violates it", () => {
+  const id = "field:catalog/Stock#label"
+  const reasons = { "field-has-description": { exceptions: [{ entity: id, reason: "Older edition pending." }] } }
+  const scoped = (olderDescription: string, only: string[]) => {
+    const { index } = buildSemanticIndex([], { digest, entities: [
+      { id, type: "field", context: { version: "v1" }, data: { description: olderDescription }, provenance: [] },
+      { id, type: "field", context: { version: "v2" }, data: { description: "Label shown to users." }, provenance: [] },
+    ] })
+    return checkContracts(index, createSemanticReader(index), { config: reasons, only: new Set(only) })
+  }
+  const second = scoped("", [id + "@version=v2"])
+  assert.equal(second.checked, 1)
+  assert.deepEqual(second.findings, [])
+  assert.deepEqual(scoped("", []).findings, [], "an unrelated check reports no stale exception")
+  const first = scoped("", [id + "@version=v1"])
+  assert.equal(first.findings[0]?.waived, "Older edition pending.")
+  const resolved = scoped("Label shown to users.", [id + "@version=v2"])
+  assert.equal(resolved.findings[0]?.entity, id)
+  assert.match(resolved.findings[0]!.message, /waives nothing/)
+})
+
 const english = "document:components/disclosure@locale=en,version=v1"
 const authored = (index: Awaited<ReturnType<typeof build>>["index"]) =>
   (index.entities.find(entity => entity.id === "document:components/disclosure")!.variants

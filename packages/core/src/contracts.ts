@@ -163,8 +163,9 @@ export const builtInContracts: readonly Contract[] = [
 
 /**
  * Check contracts against a semantic index. `only` limits the check to the given variant IDs, for changed-only runs.
- * Configuration mistakes (unknown contract, exception without reason) throw, since a silently ignored rule is worse
- * than a failed check.
+ * Stale exception diagnostics are scoped to changed targets. When an exception spans editions, its status also
+ * considers matching violations in editions outside the selected set.
+ * Configuration errors throw.
  */
 export function checkContracts(index: SemanticIndex, view: ContractView, options: {
   contracts?: readonly Contract[]; additionalContracts?: readonly Contract[]; config?: ContractConfig; only?: ReadonlySet<string>
@@ -180,6 +181,8 @@ export function checkContracts(index: SemanticIndex, view: ContractView, options
         throw new DocsError("DOCS_CONTRACT_CONFIG", `Exception for ${exception.entity} in ${id} needs a reason.`, { field: `${id}.exceptions` })
   }
 
+  const only = options.only
+  const exceptionScope = only && new Set([...only].flatMap(variant => [variant, variant.split("@")[0]!]))
   const findings: ContractFinding[] = []
   let checked = 0
   for (const contract of contracts) {
@@ -187,28 +190,24 @@ export function checkContracts(index: SemanticIndex, view: ContractView, options
     if (settings.severity === "off") continue
     const severity = settings.severity ?? contract.severity
     const exceptions = settings.exceptions ?? []
-    const used = new Set<number>()
+    const waivedViolations = new Set<number>()
     for (const entity of index.entities) {
       if (entity.type !== contract.appliesTo) continue
       for (const variant of entity.variants) {
+        const selected = !only || only.has(variant.variantId)
         const exception = exceptions.findIndex(item => item.entity === entity.id || item.entity === variant.variantId)
-        if (options.only && !options.only.has(variant.variantId)) {
-          if (exception !== -1) used.add(exception)
-          continue
-        }
-        checked++
+        if (!selected && (exception === -1 || !exceptionScope?.has(exceptions[exception]!.entity))) continue
+        if (selected) checked++
         const message = contract.check({ entity, variant }, view)
-        if (exception !== -1) used.add(exception)
         if (!message) continue
-        findings.push({ contract: contract.id, severity, entity: variant.variantId, message, evidence: variant.provenance,
+        if (exception !== -1) waivedViolations.add(exception)
+        if (selected) findings.push({ contract: contract.id, severity, entity: variant.variantId, message, evidence: variant.provenance,
           ...(exception === -1 ? {} : { waived: exceptions[exception]!.reason }) })
       }
     }
-    // An exception that matches no current violation hides nothing today and would hide a future regression.
+    // A stale exception hides nothing today and could hide a future regression.
     for (const [position, exception] of exceptions.entries()) {
-      const matching = findings.some(finding => finding.contract === contract.id && finding.waived !== undefined
-        && (finding.entity === exception.entity || finding.entity.split("@")[0] === exception.entity))
-      if ((!options.only || used.has(position)) && !matching) findings.push({ contract: contract.id, severity: "warning",
+      if ((!exceptionScope || exceptionScope.has(exception.entity)) && !waivedViolations.has(position)) findings.push({ contract: contract.id, severity: "warning",
         entity: exception.entity, message: `The exception for ${exception.entity} waives nothing. Remove it.`, evidence: [] })
     }
   }
