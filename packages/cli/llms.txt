@@ -218,7 +218,7 @@ Input:
 
 ### docs.history (MCP `docs_history`)
 
-List locally recorded static publications and the active revision.
+List locally recorded static publications, the active revision and the recorded lock owner when a publication lock exists.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 

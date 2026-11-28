@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto"
 import { lstat, mkdir, open, readFile, readdir, readlink, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { hostname } from "node:os"
 import { join } from "node:path"
 import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
 import { verifyArtifacts } from "./artifacts.js"
@@ -61,20 +62,39 @@ export function verifyPublicationInputs(record: Pick<PublicationRecord, "revisio
   if (!valid) throw invalid()
 }
 
+const publicationLock = (root: string) => join(root, ".docs-sdk/publication.lock")
+
+async function publicationWriter(root: string): Promise<{ host: string; pid: number } | null | undefined> {
+  const text = await readFile(publicationLock(root), "utf8").catch(error => { if (!missing(error)) throw error })
+  if (text === undefined) return undefined
+  // Older locks were empty. An interrupted write can also leave incomplete owner information.
+  try {
+    const owner = JSON.parse(text)
+    if (typeof owner?.host === "string" && owner.host && Number.isSafeInteger(owner.pid) && owner.pid > 0)
+      return { host: owner.host, pid: owner.pid }
+  } catch (error) { if (!(error instanceof SyntaxError)) throw error }
+  return null
+}
+
 export async function publicationHistory(root: string) {
+  const current = await active(root)
   const names = await readdir(records(root)).catch(error => { if (!missing(error)) throw error; return [] })
   const revisions = names.filter(name => /^[0-9a-f]{64}\.json$/.test(name)).map(name => name.slice(0, -5)).sort()
-  return { active: await active(root), revisions }
+  const writer = await publicationWriter(root)
+  return { active: current, revisions, ...(writer !== undefined && { writer }) }
 }
 
 export async function withPublicationLock<T>(root: string, run: () => Promise<T>) {
   await mkdir(records(root), { recursive: true })
-  const path = join(root, ".docs-sdk/publication.lock")
+  const path = publicationLock(root)
   const handle = await open(path, "wx").catch(error => {
     if (error.code === "EEXIST") throw new DocsError("DOCS_WRITE_CONFLICT", "Another writer holds the publication lock.")
     throw error
   })
-  try { return await run() } finally { await handle.close(); await rm(path, { force: true }) }
+  try {
+    await handle.writeFile(JSON.stringify({ host: hostname(), pid: process.pid }) + "\n")
+    return await run()
+  } finally { await handle.close(); await rm(path, { force: true }) }
 }
 
 async function replaceFile(path: string, contents: string) {

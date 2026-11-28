@@ -206,8 +206,11 @@ export const operations = [
     run: (input: Parameters<typeof diffPublications>[1], { root }: Host) => diffPublications(root, input),
   }),
   defineOperation({
-    id: "docs.history", version: 1, projectCode: "none", summary: "List locally recorded static publications and the active revision.",
-    effect: "read", changes: [], idempotent: true, input: none, output: { type: "object", required: ["active", "revisions"] },
+    id: "docs.history", version: 1, projectCode: "none", summary: "List locally recorded static publications, the active revision and the recorded lock owner when a publication lock exists.",
+    effect: "read", changes: [], idempotent: true, input: none, output: { type: "object", required: ["active", "revisions"], properties: {
+      active: { type: ["string", "null"] }, revisions: { type: "array", items: text },
+      writer: { type: ["object", "null"], required: ["host", "pid"], properties: { host: text, pid: { type: "integer", minimum: 1 } },
+        description: "Recorded lock owner. Null means the owner is unknown. Omitted when no lock was observed." } } },
     run: (_input: Record<string, never>, { root }: Host) => publicationHistory(root),
   }),
   defineOperation({
