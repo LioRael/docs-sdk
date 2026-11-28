@@ -140,6 +140,6 @@ export function projectContent(content: { schemaVersion: 1; blocks: readonly Lit
   options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string } = {}) {
   const losses: ProjectionLoss[] = []
   const markdown = stringifyContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses)
-  const result = compileMarkdown(markdown, options.source ?? "content.md")
+  const result = compileMarkdown(markdown, "content.md")
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }
