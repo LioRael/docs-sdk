@@ -11,6 +11,15 @@ import { reviewContentJsonEdit } from "@docs-sdk-dev/core/content-json"
 import { document, extensions, helpReader } from "../examples/content/src/help.ts"
 import { buildSemanticIndex, canonicalJson, DocsError, readPage } from "@docs-sdk-dev/core"
 
+const tasks = ["sign-in", "shared-header", "endpoint-fallback", "stale-review", "navigation-order", "mdx-property"]
+const mdxFile = "content/pages/tasks/maintenance.mdx"
+const mdxTitle = "Scheduled maintenance"
+const mdxBody = "Existing sessions stay open during the upgrade."
+const mdxOriginal = [
+  "---", 'description: "Service availability during upgrades"', "---", "# Maintenance", "",
+  "<Callout type='info' title='Maintenance window'>", "", mdxBody,
+  "", "</Callout>", "", "See the service calendar for dates.", "",
+].join("\r\n")
 const navigationScope = "account"
 const navigationFile = "content/pages/account/_meta.json"
 const accountPages = [
@@ -35,11 +44,21 @@ async function immutableInputs(root: string, allowed: string) {
 }
 
 export async function prepareAuthoringEval(task = "sign-in") {
-  if (task !== "sign-in" && task !== "shared-header" && task !== "endpoint-fallback" && task !== "stale-review" && task !== "navigation-order") throw new Error("Expected sign-in, shared-header, endpoint-fallback, stale-review or navigation-order.")
+  if (!tasks.includes(task)) throw new Error("Expected one of " + tasks.join(", ") + ".")
   await mkdir(directory, { recursive: true })
   const root = await mkdtemp(resolve(directory, task + "-"))
   for (const name of ["content", "src"]) await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  if (task === "mdx-property") {
+    const path = resolve(root, mdxFile)
+    await mkdir(resolve(root, "content/pages/tasks"), { recursive: true })
+    await writeFile(path, mdxOriginal)
+    await buildSite(root)
+    await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, mdxFile),
+      expectedSource: digest(mdxOriginal.replace("title='Maintenance window'", "title='" + mdxTitle + "'")) }))
+    return { run: basename(root), root,
+      instructions: "In the Maintenance page, change the Callout title from Maintenance window to Scheduled maintenance. Preserve the existing quote style, line endings, frontmatter and neighboring text. Edit only " + mdxFile + "." }
+  }
   if (task === "navigation-order") {
     const folder = resolve(root, "content/pages", navigationScope)
     await mkdir(folder, { recursive: true })
@@ -98,14 +117,16 @@ export async function prepareAuthoringEval(task = "sign-in") {
 }
 
 export async function gradeAuthoringEval(run: string) {
-  if (!/^(sign-in|shared-header|endpoint-fallback|stale-review|navigation-order)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
+  const task = tasks.find(name => run.startsWith(name + "-") && /^[a-zA-Z0-9]+$/.test(run.slice(name.length + 1)))
+  if (!task) throw new Error("Expected an authoring evaluation run ID.")
   const root = resolve(directory, run)
   const record = JSON.parse(await readFile(root + ".json", "utf8"))
-  const navigation = run.startsWith("navigation-order-")
-  const shared = run.startsWith("shared-header-")
-  const native = run.startsWith("endpoint-fallback-") || run.startsWith("stale-review-")
-  const expected: Record<string, string> = navigation || shared || native ? record.immutable : record
-  const assigned = navigation ? navigationFile : native ? nativeFile : shared ? sharedFile : file
+  const mdx = task === "mdx-property"
+  const navigation = task === "navigation-order"
+  const shared = task === "shared-header"
+  const native = task === "endpoint-fallback" || task === "stale-review"
+  const expected: Record<string, string> = task !== "sign-in" ? record.immutable : record
+  const assigned = mdx ? mdxFile : navigation ? navigationFile : native ? nativeFile : shared ? sharedFile : file
   let current: Record<string, string>
   try { current = await immutableInputs(root, assigned) } catch (error) {
     if (error instanceof DocsError && error.code === "DOCS_EVAL_INPUT_MISSING") return { pass: false, failures: [error.message] }
@@ -117,6 +138,7 @@ export async function gradeAuthoringEval(run: string) {
   const scratch = await mkdtemp(resolve(directory, "grade-"))
   try {
     for (const name of ["content", "src", "package.json"]) await cp(resolve(root, name), resolve(scratch, name), { recursive: true })
+    if (mdx) return await gradeMdx(scratch, record.expectedSource)
     if (navigation) return await gradeNavigation(scratch, record.metadata)
     if (native) return await gradeEndpointFallback(scratch, record)
     return shared ? await gradeSharedHeader(scratch, record.expected) : await gradeProject(scratch)
@@ -124,6 +146,25 @@ export async function gradeAuthoringEval(run: string) {
     if (error instanceof DocsError) return { pass: false, failures: [error.code + ": " + error.message] }
     throw error
   } finally { await rm(scratch, { recursive: true, force: true }) }
+}
+
+async function gradeMdx(root: string, expectedSource: string) {
+  const failures: string[] = []
+  if (digest(await readFile(resolve(root, mdxFile))) !== expectedSource)
+    failures.push("Replace the Callout title and preserve the surrounding MDX source bytes.")
+  await buildSite(root)
+  const output = resolve(root, "dist/site")
+  const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
+  const read = (path: string) => readFile(resolve(output, path), "utf8")
+  const page = await createReader(manifest, read).read({ scope: "tasks", id: "maintenance", dimensions: {} })
+  const html = await read("tasks/maintenance/index.html").catch(error => {
+    if (error.code !== "ENOENT") throw error
+    return ""
+  })
+  if (!page?.markdown.includes("> **" + mdxTitle + "**") || !page.markdown.includes(mdxBody)
+    || !html.includes("<strong>" + mdxTitle + "</strong>") || !html.includes(mdxBody))
+    failures.push("Publish the new Callout title and the original body in both Markdown and HTML.")
+  return { pass: !failures.length, failures }
 }
 
 async function gradeNavigation(root: string, expectedMetadata: unknown) {
@@ -214,7 +255,7 @@ async function gradeProject(root: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [action, run] = process.argv.slice(2)
-  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header|endpoint-fallback|stale-review|navigation-order] or grade <run>.")
+  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error(`Use prepare [${tasks.join("|")}] or grade <run>.`)
   const result = action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
   console.log(JSON.stringify(result, null, 2))
   if ("pass" in result && !result.pass) process.exitCode = 1
