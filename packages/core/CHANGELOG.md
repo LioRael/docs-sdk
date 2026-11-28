@@ -1,5 +1,16 @@
 # @docs-sdk-dev/core
 
+## 0.2.0
+
+### Minor Changes
+
+- 5fff745: Inspect and edit Markdown blocks inside lists and quotations with reviewed source ranges and child paths. Preserve the surrounding source and reject edits that absorb or split adjacent blocks.
+- 0b12cdf: Preserve headings, quotations, fenced code and tables as structured content inside Markdown list items. Native document and editor hosts can edit and project these blocks within the original procedure.
+
+### Patch Changes
+
+- 672633a: Record captured web dependencies and resolution candidates in the publication so impact reports can detect changes to theme and example inputs across builds.
+
 ## 0.1.0
 
 ### Minor Changes

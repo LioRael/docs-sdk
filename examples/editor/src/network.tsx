@@ -1,9 +1,10 @@
+import { render } from "@solidjs/web"
+import { Button } from "@ui-sdk/solid/button"
 import { collab, getVersion, receiveTransaction, sendableSteps } from "prosemirror-collab"
 import { Step } from "prosemirror-transform"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import { mountEditor } from "./adapter.js"
 
-const sync = document.querySelector<HTMLButtonElement>("#sync")!
 const status = document.querySelector<HTMLOutputElement>("#status")!
 const snapshot = await fetch("/draft")
 if (!snapshot.ok) throw new Error("Unable to open the shared draft.")
@@ -16,11 +17,9 @@ const { view } = mountEditor(document.querySelector("#editor")!, content, patch 
   session.apply([patch])
   status.value = "Edited locally"
 }, undefined, [collab({ clientID: client, version })])
-sync.disabled = false
 status.value = "Ready"
 
-sync.onclick = async () => {
-  sync.disabled = true
+async function syncDraft() {
   status.value = "Syncing"
   try {
     do {
@@ -37,5 +36,7 @@ sync.onclick = async () => {
     status.value = "Synced"
   } catch (error) {
     status.value = error instanceof Error ? error.message : "Draft update failed."
-  } finally { sync.disabled = false }
+  }
 }
+
+render(() => <Button onClick={syncDraft} pendingAnnouncement="Syncing draft">Sync draft</Button>, document.querySelector("#sync")!)

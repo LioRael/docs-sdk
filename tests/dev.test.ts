@@ -123,3 +123,22 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("a Markdown-only Site serves and builds with no configuration", async t => {
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "markdown-site-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Markdown only\n\nHello from a file.")
+  const { serveSite, buildSite } = await import("@docs-sdk-dev/site")
+  const dev = await serveSite(root, { port: 0 })
+  try {
+    const page = await fetch(new URL("/guide/start/", dev.url))
+    assert.equal(page.status, 200)
+    assert.match(await page.text(), /Hello from a file/)
+  } finally { await dev.close() }
+  assert.equal((await buildSite(root)).documents, 1)
+  const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+  assert.equal(manifest.documents[0].identity.id, "start")
+})

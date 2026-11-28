@@ -19,9 +19,9 @@ export default defineConfig({
 
 ## Collections and migration
 
-The host discovers default exports in `content/collections/*.collection.ts` and `content/providers/*.provider.ts`. Use a Core collection or provider in each file. For a collection that reads project sources, return it from `collections: read => [apiReference(options, read)]` in the config. Templates can live in ordinary imported modules.
+The host discovers default exports in `content/collections/*.collection.ts` and `content/providers/*.provider.ts`. Use a Core collection or provider in each file. For a collection that reads project sources, return it from `collections: read => [apiReference(options, read)]` in the config. A definition in the root config overrides a discovered definition with the same ID. Duplicate IDs within either group are errors. Templates can live in ordinary imported modules.
 
-Older projects can keep their named exports in `content/project.ts`. To migrate, export one config object at the root, move the existing site, providers, redirects and contracts into it, and return the underlying collections in an array. Remove the CLI registration wrappers. The root config takes precedence when both files exist. Headless CLI projects can import the same config contract from `@docs-sdk-dev/cli/config`.
+Older projects can keep their named exports in `content/project.ts`. When that file is active, `docs validate` includes a `DOCS_LEGACY_CONFIG` migration note. To migrate, export one config object at the root, move the existing site, providers, redirects and contracts into it, and return the underlying collections in an array. Remove the CLI registration wrappers. The root config takes precedence when both files exist. Headless CLI projects can import the same config contract from `@docs-sdk-dev/cli/config`.
 
 `docs validate` checks these settings before a build does, and reports a mistake as `DOCS_SITE_INVALID` with the field it found it in.
 
