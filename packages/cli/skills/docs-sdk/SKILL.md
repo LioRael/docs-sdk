@@ -34,6 +34,10 @@ These match the installed version; the website may describe a newer one. Run com
 - When a custom block schema changes, prepare a candidate with `upgradeContentBlocks` and commit against the revision read. Referenced fragments have separate owners and revisions.
 - When a view includes a fact or shared fragment, resolve the requested edition and record the dependencies returned by `composeView`. See `node_modules/@docs-sdk-dev/cli/docs/agents.md` for the composition and review workflow and `node_modules/@docs-sdk-dev/cli/docs/primitives.md` for provider input receipts.
 
+## Customize a Site theme
+
+Use `site.theme` for semantic token overrides, presets, appearance, density and contrast. Put additive rules in `site/style.css` and typed region overrides in `site/theme.tsx`. Preserve `children` when wrapping built-in interaction hosts. For an existing full replacement stylesheet, opt into `cssMode: "replace"`. Read the token reference and examples in `node_modules/@docs-sdk-dev/cli/docs/configuration.md`.
+
 ## Change content
 
 - A page is a file: `content/pages/<section>/<id>.md` or `.mdx`, titled by its first `# heading`. Frontmatter is YAML: `description`, `order`, `title`, `id`, `slug`, `dimensions`, `translatedFrom`, `references`; any other field is kept as `meta`. `_meta.json` orders a folder and names it.

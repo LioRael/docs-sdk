@@ -84,22 +84,91 @@ export default defineConfig({ redirects: [{ from: "/guide/start/", to: "/guide/g
 
 Each build writes a redirect page at every `from` that works on any static host, and a `_redirects` file that Netlify and Cloudflare Pages answer with a real 301. A redirect that would hide a page, or point at a route the site does not publish, fails the build. `docs impact` lists the URLs a change would leave without a page or a redirect.
 
+## Configure the site theme
+
+With no `site.theme`, the Site uses its compatibility preset, system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
+
+To change just the accent for both appearances, use one token.
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ site: { theme: { tokens: { colors: { accent: "#7366d9" } } } } })
+```
+
+For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Every preset inherits the compatibility defaults. Registration is local to the config, so two sites can register different presets in the same process.
+
+```ts title="manual.ts"
+import { defineTheme } from "@docs-sdk-dev/site/config"
+
+export const manual = defineTheme({
+  id: "manual", title: "Field manual",
+  tokens: { colors: { accent: { light: "#394c90", dark: "#b7c4ff" } } },
+})
+```
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { manual } from "./manual.ts"
+
+export default defineConfig({ site: { theme: {
+  presets: [manual], preset: "manual",
+  appearance: "system", density: "comfortable", contrast: "standard",
+  tokens: {
+    typography: { body: "Inter, sans-serif", code: '"JetBrains Mono", monospace' },
+    layout: { contentWidth: "760px", sidebarWidth: "240px", stickyOffset: "12px" },
+    spacing: { paragraphGap: "1.1em" },
+    code: { syntax: { light: "ayu", dark: "github-high-contrast" }, lineNumbers: "visible" },
+  },
+} } })
+```
+
+Supply font files through your own CSS if readers do not have them installed. The resolver applies compatibility defaults, compact or increased-contrast adjustments, the selected preset, then site token overrides. Each named leaf overrides independently. A color string sets both appearances. An object with only `dark` preserves the previous light value. The preset list registers definitions by unique lowercase ID. Arrays have no merge semantics inside tokens. Unknown IDs, duplicate registrations, unknown fields and malformed values produce `DOCS_SITE_INVALID` diagnostics.
+
+## Semantic token reference
+
+Each row lists the keys accepted under `site.theme.tokens`. The full resolved light and dark tables, including defaults, are available from `resolveTheme()` in `@docs-sdk-dev/core/theme`. A renderer can use these data tables without loading the Site or Solid.
+
+| Group | Keys and purpose |
+| --- | --- |
+| colors | `canvas` page background, `surface` subtle fills, `elevated` search dialog, `text` body, `muted` secondary text, `border` dividers, `control` control edges, `accent` links and active items, `onAccent` primary action text, `focus` focus rings, `selection` and `selectionText` selected text. |
+| colors | `success`, `warning`, `danger`, `info` supply foregrounds for custom regions with a matching `data-docs-tone` attribute. |
+| typography | `body`, `heading`, `code` font families, `bodyLineHeight`, `labelWeight`, `titleTracking` (main heading letter spacing). |
+| typography | `captionSize` (shortcuts and copy), `smallSize` (sidebar, outline and captions), `controlSize` (navigation and buttons), `inputSize`, `brandSize`, `codeSize`, `bodySize`, `leadSize`, `sectionSize` (h2), `heading3Size` through `heading6Size` (nested prose headings), `titleSize` (article title), `displaySize` and `mobileDisplaySize` (home title). Title and display sizes also accept `clamp(min, preferred, max)` with three lengths. |
+| layout | `contentWidth`, `sidebarWidth`, `outlineWidth` size the wide layout. `headerHeight`, `columnGap`, `scrollOffset` control header height, column spacing and anchor scroll margin. `stickyOffset` sets the top inset of the sticky sidebar and reduces its available height. `readingMeasure` caps the home lead. `mobileBreakpoint` and `narrowBreakpoint` switch navigation and column layouts. |
+| spacing | `pageInset` horizontal desktop inset, `paragraphGap` prose paragraph margins, `sectionGap` space before section headings, `navigationInset` vertical link padding, `codeInset` block padding. Compact density tightens page, section, navigation and code spacing. |
+| shape | `panelRadius` panel corners, `dividerWidth` line thickness and `elevation` (raised or flat) for dialog and menu shadows. |
+| code | `background`, `border`, `header` color the code block and its caption. `syntax` selects `github` (default), `github-high-contrast` or `ayu`. Use one palette for both appearances or override `light` and `dark` separately. `lineNumbers` accepts `hidden` (default) or `visible`. Static code fences show numbers without scripts. Copy and Markdown output preserve the original source. |
+| motion | `duration` and `easing` control switch travel. Reduced-motion preferences suppress this transition. |
+
+Colors accept three-, four-, six- or eight-digit hex. Selection also accepts the browser defaults `Highlight` and `HighlightText` for its background and foreground respectively. Lengths accept zero or nonnegative px, rem, em, ch, %, vw and vh values. Breakpoints take positive whole pixels, with mobile smaller than narrow. Tracking accepts signed em or px. Line height is a positive unitless number written as a string, and weight is an integer string from 1 to 1000. Fonts accept comma-separated family names. Duration uses ms or s. Easing accepts linear, ease, ease-in, ease-out and ease-in-out.
+
+## Extend or replace the CSS
+
+Put local rules in `site/style.css`. Dev and production link the generated theme stylesheet first, styles imported by `site/theme.tsx` next, and your stylesheet last. Relative font and image URLs in imported stylesheets resolve against their emitted CSS file, including under a deployment subpath. Use `@layer docs.components` in reusable component styles to give unlayered consumer overrides priority regardless of selector specificity. The generated rules use the named layers `docs.tokens` and `docs.components`. Ordinary unlayered rules override both, including explicit dark mode.
+
+```css title="site/style.css"
+:root { --docs-color-accent: #7366d9; }
+[data-slot="docs-sidebar"] a:hover { text-decoration: underline; }
+```
+
+The Solid adapter maps token names to kebab-case properties such as `--docs-typography-body`, `--docs-layout-content-width` and `--docs-color-accent` (the colors prefix is singular). Configure syntax palettes, line numbers, breakpoints and elevation through tokens since the build generates the highlighted HTML, gutters, media queries and shadows.
+
+**Migrating an existing stylesheet.** Earlier versions used `site/style.css` as the entire stylesheet. To keep that behavior on upgrade, set `site.theme.cssMode` to `"replace"` and keep your file. Replacement omits the generated theme stylesheet and keeps theme-module imports after the user stylesheet, so it must supply its own reset, tokens, responsive styles and appearance rules. To adopt the additive default, remove copied base styles and retain your overrides. Use `data-docs-theme="light"` and `data-docs-theme="dark"` on the root for explicit reader choices, and a system color-scheme media query for system mode.
+
 ## Compose the Site layout
 
-Export a Solid theme from `site/theme.tsx` to customize server-rendered regions. Import a stylesheet from the theme module to load it after the site stylesheet on each page. Relative image and font URLs in the theme stylesheet work under a deployment subpath. Each part receives the current document, locale, site title, navigation model and the default region as children.
+Export any subset of `SiteTheme` from `site/theme.tsx`. Header, Sidebar, Outline and Footer retain their original props. ArticleHeader wraps the title and introductory content. Pagination wraps previous/next links when present. Each receives the current `document`, `navigation`, `locale`, `siteTitle` and the default region as `children`. Wrap the children to preserve built-in landmarks and interaction hosts.
 
-```tsx
+```tsx title="site/theme.tsx"
 import type { SiteTheme } from "@docs-sdk-dev/solid"
 
 export default {
-  Header: props => <header><a href="/">{props.siteTitle}</a></header>,
-  Footer: props => <div data-section={props.document.identity.scope}>{props.children}</div>,
+  ArticleHeader: props => <header aria-label={props.siteTitle} lang={props.locale}>{props.children}</header>,
 } satisfies SiteTheme
 ```
 
-The default footer lets readers follow their system appearance or save a light or dark preference in browser storage. Without JavaScript, the default stylesheet follows the system. A custom stylesheet can style the explicit choices with `:root[data-docs-theme="light"]` and `:root[data-docs-theme="dark"]`.
-
-The same contract applies to `Sidebar` and `Outline`. For CSS-only changes, target the default regions by their `data-slot` values: `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer`.
+The default header hosts UI SDK search, and the footer hosts the appearance picker. A replacement that omits its children also removes that region's controls. CSS-only customization can target `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer` through `data-slot`. Mobile navigation stays within Sidebar. Code blocks, tabs and callouts follow the document's content projection. Document Views select and organize content independently of the theme, so Guide, API and Component Reference pages can share one configuration.
 
 ## Limit project snapshot discovery
 

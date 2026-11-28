@@ -370,6 +370,10 @@ In code, `execute(root, request, allow)` from `@docs-sdk-dev/cli` runs a host op
 
 `examples/react` renders a documentation page with React 19 (`react-dom/server`) from Docs SDK's published contracts alone: navigation and editions from `createNavigation` over the manifest, and a component's props table from the semantic index through `createSemanticReader`. It depends on `@docs-sdk-dev/core`, `react` and `react-dom`, and on no Solid package, which shows Core does not depend on Solid. It is an example, not a published adapter; a React Docs Framework package would build on the same reader API.
 
+## Site theme
+
+Configure presets, semantic tokens, appearance, density and contrast in `site.theme`. The [configuration guide](content/pages/guide/configuration.md#configure-the-site-theme) includes the token reference and the migration for full replacement stylesheets. Run `bun run docs dev --root tests/fixtures/theme-site` to try a local preset, an article header slot and an additive stylesheet together.
+
 ## Verification
 
 ```sh
@@ -382,6 +386,8 @@ bun run test:browser
 bun run bench 1000
 bun run bench:site 100 1000
 ```
+
+To compare the existing appearance across two static builds, run `bun run test:theme-visual <baseline-site> <candidate-site> <screenshot-directory>`. It compares the desktop home, dark component reference and mobile guide in the same browser and saves both captures for each page.
 
 `bench:site` copies the sample project, adds generated Markdown pages, and times each phase of a real build: capture, project load, compile, Vite builds, rendering with indexes and writes, and a full publish. At 1,000 generated pages on an Apple M2 Pro (10 cores, 16 GB, Node 26), a full publish took 1.7–2.3 s after writes were batched and navigation grouped once per build, down from 4.0–5.9 s; runs vary with machine load, so compare ranges. The `bench` script reports Core compile time, warm fragment-cache reorder time, semantic index build, shard and query time, impact analysis time, exact section-read time, process RSS and built asset sizes. The warm measurement runs within one process. The local CLI builds the whole site and reuses parsed fragments across the before/after candidate compilation.
 

@@ -1,3 +1,5 @@
+import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
+export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
@@ -21,7 +23,7 @@ export interface DocsConfig {
    * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
    * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
    */
-  site?: { url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>;
+  site?: { theme?: ThemeConfig; url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>;
     /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
     editUrl?: string;
     /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
