@@ -49,8 +49,13 @@ test("the web build cache reuses identical builds and misses on any bundled sour
 
     const card = resolve(fixture, "site/card.tsx")
     const original = await readFile(card, "utf8")
-    await writeFile(card, original.replace("<strong>", '<strong data-revision="CAPTURED_EXAMPLE">'))
+    const sign = join(fixture, "site/sign.json")
+    await writeFile(sign, '{"label":"CAPTURED_JSON", "detail":"spaced raw value"}')
+    await writeFile(card, `import { label } from "./sign.json"
+      import raw from "./sign.json?raw"
+      ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-revision="CAPTURED_EXAMPLE">')}`)
     const captured = await capture(fixture)
+    await writeFile(sign, '{"label":"LATER_JSON"}')
     const pages = await project(captured, await loadProject(fixture, captured)).compile()
     await writeFile(card, original.replace("<strong>", '<strong data-revision="LATER_EXAMPLE">'))
     await withWeb(fixture, captured, pages, async web => {
@@ -58,7 +63,9 @@ test("the web build cache reuses identical builds and misses on any bundled sour
       const scripts = (await readdir(assets)).filter(name => name.endsWith(".js"))
       const chunks = (await Promise.all(scripts.map(name => readFile(join(assets, name), "utf8")))).join("\n")
       assert.match(chunks, /CAPTURED_EXAMPLE/)
-      assert.doesNotMatch(chunks, /LATER_EXAMPLE/)
+      assert.doesNotMatch(chunks, /LATER_EXAMPLE|LATER_JSON/)
+      assert.match(chunks, /CAPTURED_JSON/)
+      assert.match(chunks, /spaced raw value/)
     })
     await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
     const edited = await build()
@@ -141,9 +148,12 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(join(root, "content/pages/guide/about.md"), "# About")
   const theme = join(root, "site/theme.tsx"), label = join(root, "site/label.ts")
   await writeFile(label, 'export const label = "Visitor centre"')
-  await writeFile(theme, `import { label } from "./label"
+  const note = join(root, "site/note.txt")
+  await writeFile(note, 'First "quoted" line\nSecond line')
+  await writeFile(theme, `import note from "./note.txt?raw"
+    import { label } from "./label"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
-      Footer: p => <div data-document={p.document.route}>{p.children}</div> }`)
+      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside></div> }`)
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const build = async () => {
     const result = await buildSite(root)
@@ -154,15 +164,25 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   const preview = async () => {
     let status: string | undefined
     await withWeb(root, snapshot, docs, async web => {
-      assert.match(web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" }), /data-brand="en">Visitor centre/)
+      const html = web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" })
+      assert.match(html, /data-brand="en">Visitor centre/)
+      assert.match(html, /First "quoted" line\nSecond line/)
       status = web.cache
     })
     return status
   }
+  await writeFile(note, 'Updated note')
   await writeFile(label, 'export const label = "Later disk edit"')
   assert.equal(await preview(), "miss", "a cold preview compiles the captured module bytes")
   assert.equal(await preview(), "hit", "a warm preview checks the same captured revisions")
-  assert.match((await build()).html, /data-brand="en">Later disk edit/)
+  const later = await build()
+  assert.match(later.html, /data-brand="en">Later disk edit/)
+  assert.match(later.html, /Updated note/)
+  await writeFile(note, "Only the note changed")
+  const noteOnly = await build()
+  assert.equal(noteOnly.webCache, "miss")
+  assert.match(noteOnly.html, /Only the note changed/)
+  assert.equal((await build()).webCache, "hit")
   await writeFile(label, 'export const label = "Visitor centre"')
   const first = await build()
   assert.match(first.html, /data-brand="en">Visitor centre/)
