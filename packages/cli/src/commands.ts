@@ -29,6 +29,7 @@ export const commands: readonly Command[] = [
   { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
   { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
+  { name: "read-chunk", arguments: "<request-json>", operation: "docs.read.chunk" },
   { name: "entity", arguments: "<id> [context-json]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>]", operation: "semantic.trace" },
@@ -77,6 +78,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(against < 0 ? {} : { against: args[against + 1] ?? "" }) } }
     }
     case "validate": return { operation: "docs.validate" }
+    case "read-chunk": return { operation: "docs.read.chunk", input: json(args[0], null) }
     case "content-replace": return { operation: "content.replace", input: json(args[0], null) }
     case "block":
     case "fragment":

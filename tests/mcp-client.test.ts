@@ -38,8 +38,8 @@ test("official MCP client discovers and validates tools, searches a site and rea
 
     const identity = { scope: "guide", id: "orchard" }
     const chunk = (args: Record<string, unknown>) => client.callTool({ name: "docs_read_chunk", arguments: { identity, ...args } })
-    const first = JSON.parse(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "op", "docs.read.chunk",
-      JSON.stringify({ identity, maxBytes: 5 }), "--root", root], { encoding: "utf8" })).result
+    const first = JSON.parse(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "read-chunk",
+      JSON.stringify({ identity, maxBytes: 5 }), "--root", root], { encoding: "utf8" }))
     assert.equal(first.status, "found")
     let cursor = first.nextCursor
     assert.ok(cursor)
