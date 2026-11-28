@@ -1,7 +1,8 @@
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
-import { extensionAttributes, isMediaBlock, type MediaBlock } from "./content-schema.js"
-import type { AnnotationProjection, Inline, ListBlock, LiteralBlock } from "./content.js"
+import { isMediaBlock, type MediaBlock } from "./content-schema.js"
+import { checkInlineLink, projectAnnotation } from "./annotation-projection.js"
+import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import { markdownParser } from "./markdown-parser.js"
 import remarkMdx from "remark-mdx"
@@ -843,24 +844,15 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 }
 
 export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
-  source: string, losses: ProjectionLoss[]) {
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin) {
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
       if ("value" in node) return [{ type: node.type === "text" ? "text" : "inlineCode", value: node.value }]
       if (node.type === "image") return [{ ...node }]
-      let wrapper: ReturnType<AnnotationProjection["project"]>
-      if (node.type === "annotation") {
-        const projection = annotations?.get(node.name)
-        if (!projection) {
-          for (const target of ["web", "markdown"] as const) losses.push({ target, source, kind: "custom-mark", severity: "warning",
-            message: `No projection for annotation ${node.name}. Kept its annotated content.` })
-          return inlines(node.children, insideLink)
-        }
-        wrapper = projection.project(extensionAttributes(node, projection.schema, source))
-      } else wrapper = node
-      if (insideLink && wrapper.type === "link")
-        throw new DocsError("DOCS_CONTENT_MARK", "A projected link cannot contain another link.", { source })
+      const wrapper = node.type === "annotation" ? projectAnnotation(node, annotations?.get(node.name), source, losses, origin) : node
+      if (!wrapper) return inlines(node.children, insideLink)
+      checkInlineLink(wrapper.type, insideLink, source)
       const children = inlines(node.children, insideLink || wrapper.type === "link")
       if (wrapper.type === "link") return [{ ...wrapper, children }]
       return [{ type: wrapper.type === "strikethrough" ? "delete" : wrapper.type, children }]

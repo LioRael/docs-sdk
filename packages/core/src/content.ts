@@ -1,4 +1,5 @@
 import { parseContentMarkdown, projectContentBlocks } from "./markdown.js"
+import { materializeAnnotations } from "./annotation-projection.js"
 import { DocsError, type Provenance, type ProjectionLoss, type ViewPlacement } from "./model.js"
 import type { createSemanticReader } from "./reader.js"
 import type { Context, EntityVariant } from "./semantic.js"
@@ -22,7 +23,7 @@ export interface DocumentView extends ViewPlacement {
 }
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
 type ReadFact = (id: string) => EntityVariant
-/** Owner of a custom block, including the caller that supplied a slot override. */
+/** Owner of content, including the caller that supplied a slot override. */
 export type BlockOrigin = { kind: "placement"; placement: string } |
   { kind: "entity"; entity: string; variant: string; provenance: readonly Provenance[] }
 
@@ -34,6 +35,12 @@ export interface BlockProjection {
   project(attrs: JsonValue, read: ReadFact, parameters?: Arguments): readonly LiteralBlock[]
 }
 
+export interface ContentProjections {
+  blocks?: ReadonlyMap<string, BlockProjection>
+  annotations?: ReadonlyMap<string, AnnotationProjection>
+}
+type Projections = ReadonlyMap<string, BlockProjection> | ContentProjections
+
 export interface ViewDependency {
   entity: string
   variant: string
@@ -43,19 +50,20 @@ export interface ViewDependency {
 }
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
-export function composeView(view: DocumentView, reader: Reader, extensions: ReadonlyMap<string, BlockProjection> = new Map()) {
+export function composeView(view: DocumentView, reader: Reader, extensions: Projections = {}) {
   return { view, ...materialize(view, { type: "include", target: view.document, factRevision: view.factRevision, arguments: view.arguments, overrides: view.overrides }, reader, extensions) }
 }
 
 /** Copy the resolved instance into locally owned literal blocks, retaining a receipt for the original reads. */
 export function detachFragment(instance: FragmentInclude, context: Context, reader: Reader,
-  extensions: ReadonlyMap<string, BlockProjection> = new Map(), links?: DocumentView["links"]) {
+  extensions: Projections = {}, links?: DocumentView["links"]) {
   const resolved = materialize({ id: instance.target, context, links }, instance, reader, extensions)
   return { content: structuredClone(resolved.content), sources: structuredClone(resolved.dependencies) }
 }
 
 function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root: FragmentInclude, reader: Reader,
-  extensions: ReadonlyMap<string, BlockProjection>) {
+  extensions: Projections) {
+  const { blocks: blockProjections, annotations } = "get" in extensions ? { blocks: extensions } : extensions
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
   const path = new Set<string>()
@@ -101,7 +109,7 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       if (typeof url !== "string" || !url.trim()) throw new DocsError("DOCS_CONTENT_PLACEMENT", `Missing link for ${block.target} in ${view.id}.`)
       blocks.push({ type: "paragraph", children: [{ type: "link", url, children: [{ type: "text", value: block.label }] }] })
     } else if (block.type === "custom") {
-      const extension = extensions.get(block.name)
+      const extension = blockProjections?.get(block.name)
       if (!extension || extension.allowsSource && !extension.allowsSource(origin)) {
         const source = origin.kind === "entity" ? origin.provenance[0]?.source ?? origin.entity : origin.placement
         if (extension && !block.fallbackText)
@@ -115,8 +123,11 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       if (!extension.schema && (block.version ?? 1) !== 1)
         throw new DocsError("DOCS_BLOCK_SCHEMA", `No versioned schema registered for ${block.name}.`)
       const attrs = extension.schema ? upgradeCustomBlock(block, extension.schema).attrs : block.attrs
-      blocks.push(...extension.project(attrs, read, parameters))
-    } else blocks.push(block)
+      for (const projected of extension.project(attrs, read, parameters)) append(projected, origin)
+    } else append(block, origin)
+  }
+  function append(block: LiteralBlock, origin: BlockOrigin) {
+    blocks.push(annotations ? materializeAnnotations(block, annotations, origin) : block)
   }
   include(root)
   const losses = blocks.flatMap(blockLosses)
@@ -141,14 +152,16 @@ function blockLosses(block: LiteralBlock): ProjectionLoss[] {
 
 export interface AnnotationProjection {
   schema: AttributeSchema
+  /** Host policy. A restricted projection requires an origin and is checked before running the schema. */
+  allowsSource?(origin: BlockOrigin): boolean
   /** Wrap the annotated children in a portable format. Core retains their text and nested formatting. */
   project(attrs: JsonValue): { type: "link"; url: string; title?: string } | { type: "strong" | "emphasis" | "strikethrough" }
 }
 
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
 export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] },
-  options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string } = {}) {
+  options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string; origin?: BlockOrigin } = {}) {
   const losses: ProjectionLoss[] = []
-  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses)
+  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses, options.origin)
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }

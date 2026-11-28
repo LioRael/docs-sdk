@@ -96,6 +96,8 @@ const page = projectContent({ schemaVersion: 1, blocks: [{
 
 The host supplies trusted projection code. Its wrapper can be a link, strong, emphasis or strikethrough. The schema can migrate older attributes one version at a time on a copy. An unknown name leaves the formatted children visible and adds a warning to both Web and Markdown projection records. Invalid registered attributes and projections that would nest links raise a diagnostic. The original JSON stays available for editing.
 
+An annotation projection can declare `allowsSource(origin)`. A standalone caller supplies the trusted `origin` beside `source` in `projectContent`. For composed content, pass `{ annotations, blocks }` as the projection options to `composeView` or `detachFragment`. The resolver uses the selected entity and provenance or the placement that supplied an override. It evaluates the policy before migration and validation, then converts the mark to a portable wrapper. A decline keeps the formatted children and records projection losses. Detached content preserves that resolved result and its source receipt.
+
 ## Source policy for a custom block
 
 Set `allowsSource(origin)` on a trusted `BlockProjection` when only some content owners should be able to invoke it. An entity origin carries its ID, selected variant ID and provenance records. An override supplied directly by the host view carries the placement ID. A slot default belongs to the entity declaring the slot. A slot override belongs to the entity or placement supplying that override, even when composing or detaching nested includes.
