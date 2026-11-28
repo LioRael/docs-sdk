@@ -35,8 +35,8 @@ const html = unified()
     return title ? { type: "element", tagName: "figure", properties: {}, children: [
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
-  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary"],
-    attributes: { ...defaultSchema.attributes, div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
+  .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time"],
+    attributes: { ...defaultSchema.attributes, time: ["dateTime"], div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -123,7 +123,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "PackageInstall", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "PackageInstall", "Changelog", "Release", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -150,8 +150,15 @@ function accordionOk(node: Jsx) {
   const values = attributes(node)
   return !!values?.title && Object.keys(values).every(key => key === "title" || key === "id" || key === "value")
 }
-/** Containers of string-attribute items: Cards of Card, Accordions (optionally `type`) of Accordion. */
+function releaseOk(node: Jsx) {
+  const values = attributes(node)
+  if (!values?.version?.trim() || node.attributes?.length !== 2 || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(values.date ?? "")) return false
+  const instant = Date.parse(values.date + "T00:00:00Z")
+  return Number.isFinite(instant) && new Date(instant).toISOString().slice(0, 10) === values.date
+}
+
 const lists = {
+  Changelog: { item: "Release", attributes: [], ok: releaseOk },
   Cards: { item: "Card", attributes: [] as string[], ok: cardOk },
   Accordions: { item: "Accordion", attributes: ["type"], ok: accordionOk },
 } as const
@@ -346,9 +353,15 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
     const group = disclosure && attributes(element)?.type === "single" ? "docs-disclosure-" + node.position!.start.offset : undefined
     const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, list.item)!).map(item => {
       const values = attributes(item)!
-      const title = { type: "text", value: values.title! }
-      const head = list.item === "Card" && values.href ? { type: "link", url: values.href, children: [title] } : { type: "strong", children: [title] }
-      const label = { type: "paragraph", ...(disclosure && { data: { hName: "summary" } }), children: [head, ...values.description ? [{ type: "text", value: ` — ${values.description}` }] : []] } as unknown as Node
+      const title = { type: "text" as const, value: (list.item === "Release" ? values.version : values.title)! }
+      const labelParts: Extract<Node, { type: "paragraph" }>["children"] = [list.item === "Card" && values.href
+        ? { type: "link", url: values.href, children: [title] } : { type: "strong", children: [title] }]
+      if (list.item === "Release") {
+        onElement?.(item as unknown as Node, "Release")
+        labelParts.push({ type: "text", value: " — " }, { type: "emphasis", data: { hName: "time", hProperties: { dateTime: values.date } },
+          children: [{ type: "text", value: values.date! }] })
+      } else if (values.description) labelParts.push({ type: "text", value: " — " + values.description })
+      const label = { type: "paragraph", ...(disclosure && { data: { hName: "summary" } }), children: labelParts } as unknown as Node
       const content = item.type === "mdxJsxTextElement"
         ? (item.children as Node[] ?? []).length ? [{ type: "paragraph", children: item.children } as unknown as Node] : []
         : (item.children as Node[]).map(project)

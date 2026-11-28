@@ -149,6 +149,15 @@ Use `<PackageInstall packages="@docs-sdk-dev/core" />` to show the npm, pnpm, Ya
   bun add @docs-sdk-dev/core
   ```
 
+## Write a changelog
+
+Place each release inside `<Changelog>` in the order readers should see it. Give each `<Release>` a version label and a calendar date in `YYYY-MM-DD` format. For example, a map application might publish this entry.
+
+* **Map 1.2** — *2026-02-16*
+
+  * Added offline walking directions.
+  * Preserved saved routes when updating the map.
+
 ## Reuse projections during authoring
 
 The development server keeps the most recently used Markdown projections in memory. Editing a paragraph recompiles its fragment. Changing the table of page routes also invalidates relative-link decisions. Each successful build event reports the numbers of reused and compiled projections.
