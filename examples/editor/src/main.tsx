@@ -6,8 +6,8 @@ import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import { Textarea } from "@ui-sdk/solid/textarea"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
-import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
-import { composeView, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
+import { canonicalJson, buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
+import { affectedViews, composeView, detachFragment, parseContentMarkdown, projectContent, upgradeContentBlocks, type CustomBlockSchema, type ContentTree, type BlockProjection } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import hoursSource from "../content/hours.md?raw"
 import accessSource from "../content/access.md?raw"
@@ -16,8 +16,8 @@ import { mountEditor } from "./adapter.js"
 // A synchronous content key for this ephemeral example. Persistent hosts supply a cryptographic digest.
 const store = createMemoryContentStore(value => value)
 const id = "article:welcome"
-const shared = { id: "fragment:hours", title: "Visitor hours", file: "content/hours.md", placement: "kiosk", markdown: hoursSource }
-const library = [shared, { id: "fragment:access", title: "Accessible entrance", file: "content/access.md", placement: "entrance",
+const shared = { id: "fragment:hours", title: "Visitor hours", file: "content/hours.md", placement: "kiosk", placementTitle: "Kiosk hours", markdown: hoursSource }
+const library = [shared, { id: "fragment:access", title: "Accessible entrance", file: "content/access.md", placement: "entrance", placementTitle: "Accessible entrance",
   markdown: accessSource }]
 const links = Object.fromEntries(library.map(item => [item.id, "#" + item.placement]))
 const noteSchema: CustomBlockSchema = { version: 2, validate: attrs => typeof attrs === "string",
@@ -64,14 +64,39 @@ function resolveContent(published = false, drafts = fragments()) {
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
   return createSemanticReader(index)
 }
+const placements = [
+  { id: "help", document: id, element: "preview", label: "Visitor guide" },
+  ...library.map(item => ({ id: item.placement, document: item.id, element: item.placement,
+    label: item.placementTitle })),
+]
+function composedPlacements(reader: NonNullable<ReturnType<typeof resolveContent>>) {
+  return placements.map(({ id, document }) => composeView({ id, document, context: {}, links }, reader, extensions))
+}
+let draftViews: ReturnType<typeof composedPlacements> = []
+const [hours, setHours] = createSignal(shared.markdown)
+const [affected, setAffected] = createSignal<string[]>([])
+function reviewHours(source: string, drafts = fragments()) {
+  const current = drafts.get(shared.id)!
+  if (current.value.format === "markdown" && source === current.value.source) {
+    setAffected([])
+    return
+  }
+  const value = { format: "markdown" as const, source }
+  const candidate = new Map(drafts).set(shared.id, { ...current, value, revision: canonicalJson(value) })
+  const after = resolveContent(false, candidate)!
+  const changed = affectedViews(draftViews, after)
+  setAffected(placements.filter(placement => changed.includes(placement.id)).map(placement => placement.label))
+}
 function preview(selected = revision(), drafts = fragments()) {
-  const reader = resolveContent(selected === "Published", drafts)
-  element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {}, links }, reader, extensions).content).html : "No published revision."
-  for (const item of library) element(item.placement).innerHTML = reader
-    ? projectContent(composeView({ id: item.placement, document: item.id, context: {}, links }, reader).content).html : "No published revision."
+  draftViews = composedPlacements(resolveContent(false, drafts)!)
+  const published = selected === "Published" ? resolveContent(true) : null
+  const visible = selected === "Draft" ? draftViews : published && composedPlacements(published)
+  placements.forEach(({ element: target }, index) => {
+    element(target).innerHTML = visible ? projectContent(visible[index]!.content).html : "No published revision."
+  })
+  reviewHours(hours(), drafts)
 }
 
-const [hours, setHours] = createSignal(shared.markdown)
 async function saveHours() {
   try {
     const saved = await store.commit(shared.id, fragments().get(shared.id)!.revision, { format: "markdown", source: hours() })
@@ -144,7 +169,9 @@ render(() => <>
     <Input id="note-text" value={noteText() ?? ""} onValueChange={setNoteText} />
   </Field><Button onClick={applyNote}>Apply note</Button></div>
   <Collapsible><CollapsibleTrigger>Edit shared hours</CollapsibleTrigger><CollapsiblePanel>
-    <Field><FieldLabel>Hours in Markdown</FieldLabel><Textarea rows={3} value={hours()} onValueChange={setHours} /></Field>
+    <Field><FieldLabel>Hours in Markdown</FieldLabel><Textarea rows={3} value={hours()} onValueChange={source => { setHours(source); reviewHours(source) }} /></Field>
+    <div aria-live="polite">{affected().length > 0 && <><p>Saving changes these draft views</p>
+      <ul aria-label="Affected draft views">{affected().map(label => <li>{label}</li>)}</ul></>}</div>
     <Button onClick={saveHours}>Save shared hours</Button>
   </CollapsiblePanel></Collapsible>
 </>, element("inspector"))
