@@ -89,3 +89,7 @@ For a local native JSON document, `docs block preview` takes the file, stable bl
 ```
 
 Read the exact `before` slice and the candidate revision. Send the same input to `docs block apply` with the preview’s `snapshot` as `expectedSnapshot` and its `candidateRevision`. The candidate is validated as a complete content tree. Adjacent values and their original formatting stay intact.
+
+## Read relations in pages
+
+Use `docs relations document:guide/overview '{"type":"contains","limit":10}'` to read the first ten outgoing containment edges. For reverse lookups pass `"direction":"in"`. The CLI command and the read-only MCP tool `semantic_relations` return the matching total and a `nextCursor` when another page exists. Repeat the query with that value as `cursor`. A changed index revision, entity, edition context, direction or relation type invalidates the cursor. Restart at the first page if you receive `DOCS_RELATION_CURSOR`.

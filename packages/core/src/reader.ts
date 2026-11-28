@@ -269,8 +269,12 @@ function createStore() {
     for (const relation of index.relations) {
       if (relations.has(relation.id)) continue
       relations.set(relation.id, relation)
-      outgoing.set(relation.source, [...outgoing.get(relation.source) ?? [], relation])
-      incoming.set(relation.target, [...incoming.get(relation.target) ?? [], relation])
+      const out = outgoing.get(relation.source)
+      if (out) out.push(relation)
+      else outgoing.set(relation.source, [relation])
+      const into = incoming.get(relation.target)
+      if (into) into.push(relation)
+      else incoming.set(relation.target, [relation])
     }
   }
   const resolve = (id: string, context: Context = {}): Resolution<EntityVariant> =>
@@ -377,6 +381,7 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     return pending
   }
   return {
+    revision: pointer.revision,
     /** Subjects whose shards have been read, for cost reporting. */
     loaded: () => [...loads.keys()],
     async entity(id: string) { await load(id); return store.entities.get(id) ?? null },
