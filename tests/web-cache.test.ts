@@ -7,6 +7,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile }
 import { join, resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish, withWeb } from "../packages/cli/src/web.ts"
+import { impact } from "../packages/cli/src/impact.ts"
 
 async function tree(directory: string): Promise<Record<string, string>> {
   const files: Record<string, string> = {}
@@ -196,6 +197,48 @@ test("the web build cache reuses identical builds and misses on any bundled sour
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }
+})
+
+test("dotenv changes are attributed to web output without exposing private file revisions", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/env-impact-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/pages/guide/start.md"), "# Start\n")
+  const environment = join(root, ".env.production")
+  const text = "PRIVATE_RELEASE_NOTE=test-only\nVITE_DOCS_IMPACT_VALUE=first\n"
+  await writeFile(environment, text)
+  const snapshot = await capture(root)
+  const documents = await project(snapshot, await loadProject(root, snapshot)).compile()
+  await publish(root, snapshot, documents)
+  assert.equal((await impact(root)).recommendation, "none")
+  const site = join(root, "dist/site")
+  const manifest = await readFile(join(site, "manifest.json"), "utf8")
+  assert.equal(JSON.parse(manifest).snapshot.roles[".env.production"], "projection")
+  assert.ok(!manifest.includes(snapshot.files.get(".env.production")!.revision))
+  assert.ok(!manifest.includes("PRIVATE_RELEASE_NOTE"))
+
+  await writeFile(environment, text.replace("first", "next"))
+  for (const mode of ["files", "semantic"] as const) {
+    const report = await impact(root, { mode })
+    assert.equal(report.recommendation, "rebuild-all")
+    assert.deepEqual(report.changes.map(({ path, change, attribution }) => [path, change, attribution]),
+      [[".env.production", "modified", "projection"]])
+  }
+  const inventory = await readFile(join(site, "artifacts.json"))
+  const against = await impact(root, { against: site, baselinePin: createHash("sha256").update(inventory).digest("hex") })
+  assert.equal(against.coverage, "conservative")
+  assert.equal(against.recommendation, "rebuild-all")
+  assert.ok(against.unchecked?.includes(".env.production"))
+  await rm(environment)
+  const removed = await impact(root)
+  assert.equal(removed.recommendation, "rebuild-all")
+  assert.deepEqual(removed.changes.map(({ path, change, attribution }) => [path, change, attribution]),
+    [[".env.production", "removed", "projection"]])
+  await writeFile(join(root, ".env.local"), "VITE_DOCS_IMPACT_VALUE=local\n")
+  const added = await impact(root)
+  assert.deepEqual(added.changes.map(({ path, change, attribution }) => [path, change, attribution]),
+    [[".env.local", "added", "projection"], [".env.production", "removed", "projection"]])
 })
 
 test("a build's identity covers what it ships, so a changed adapter style or script is a new revision", async () => {

@@ -1,6 +1,6 @@
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
-import { ignoredInput, inputConfig } from "./snapshot-inputs.js"
+import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
@@ -70,7 +70,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const projectionInputs: Record<string, string | null> = Object.create(null)
     for (const [id, revision] of Object.entries(capturedInputs)) {
       const path = relative(projectRoot, id.split("?")[0]!).split(sep).join("/")
-      if (path && path !== ".." && !path.startsWith("../") && !isAbsolute(path) && !path.split("/").some(ignoredInput))
+      if (!webEnvironmentInput(path) && path && path !== ".." && !path.startsWith("../") && !isAbsolute(path) && !path.split("/").some(ignoredInput))
         projectionInputs[path] = revision
     }
     for (const path of ["site/style.css", "site/theme.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
@@ -345,7 +345,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
     presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles),
     projectionInputs: web.projectionInputs,
-    roles: { ...Object.fromEntries(Object.keys(web.projectionInputs).map(path => [path, "projection" as const])), ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
+    roles: { ...Object.fromEntries([...Object.keys(web.projectionInputs), ...snapshot.publicAssets.keys(), ...[...snapshot.files.keys()].filter(webEnvironmentInput)]
+      .map(path => [path, "projection" as const])), ...sourceRoles },
     ...toolchainState(snapshot.files) }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
