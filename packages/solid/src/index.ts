@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto"
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
+import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { isAbsolute, join } from "node:path"
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
@@ -63,26 +63,39 @@ const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes
 const adapterRevision = digest(await readFile(new URL(import.meta.url)))
 
 /** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
-type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: string; revision: string } | undefined
+type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: string; revision: string; bytes?: () => Uint8Array } | undefined
 
-function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>): Plugin {
+function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, stage: string, staged: Map<string, string>): Plugin {
   return {
     name: "docs-sdk-captured-modules", enforce: "pre",
-    load(id) {
+    async load(id) {
       if (!source || !isAbsolute(id)) return
       const query = id.indexOf("?")
       const raw = query >= 0 && id.slice(query) === "?raw"
-      if (!raw && (query >= 0 || !/\.(?:[cm]?[jt]sx?|json)$/.test(id))) return
-      const file = source(raw ? id.slice(0, query) : id, "load")
+      const url = query >= 0 && id.slice(query) === "?url"
+      const path = query >= 0 ? id.slice(0, query) : id
+      if (staged.has(path)) return
+      if (!raw && !url && (query >= 0 || !/\.(?:[cm]?[jt]sx?|json)$/.test(id))) return
+      const file = source(path, "load")
       if (file) {
+        if (url && !file.bytes) return
         revisions.set(id, file.revision)
+        if (url) {
+          // Vite chooses the MIME type, inline encoding or emitted URL from the immutable copy.
+          const folder = join(stage, "url-inputs", digest(path))
+          await mkdir(folder, { recursive: true })
+          const copy = join(await realpath(folder), basename(path))
+          staged.set(copy, path)
+          await writeFile(copy, file.bytes!())
+          return { code: `export { default } from ${JSON.stringify(copy + "?url")}`, moduleType: "js" }
+        }
         return raw ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" } : file.text
       }
     },
   }
 }
 
-function modulesPlugin(modules: Set<string>, captured: Map<string, string>): Plugin {
+function modulesPlugin(modules: Set<string>, captured: Map<string, string>, staged: Map<string, string>): Plugin {
   return {
     name: "docs-sdk-modules",
     generateBundle(_options, bundle) {
@@ -91,7 +104,7 @@ function modulesPlugin(modules: Set<string>, captured: Map<string, string>): Plu
         for (const id of output.moduleIds) {
           const file = id.split("?")[0]!
           // Linked workspaces and locally patched installed packages may change without a lockfile edit.
-          if (isAbsolute(file) && !captured.has(id)) modules.add(file)
+          if (isAbsolute(file) && !captured.has(id) && !staged.has(file)) modules.add(file)
         }
       }
     },
@@ -135,7 +148,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
   const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
-  const common = { root, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
+  const common = { root: await realpath(root), configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv("production", root)
   const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
@@ -153,13 +166,34 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const { default: solid } = await import("@solidjs/vite-plugin")
     const modules = new Set<string>()
     const captured = new Map<string, string>()
-    const inputs = capturedModules(options.moduleSource, captured)
-    await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured)], build: {
-      outDir: server, ssr: renderer, minify: false, rolldownOptions: { output: { entryFileNames: "render.mjs" } },
+    const staged = new Map<string, string>()
+    const inputs = capturedModules(options.moduleSource, captured, stage, staged)
+    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+      outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [inputs, solid(), examplesPlugin(examples), modulesPlugin(modules, captured)], build: {
+    await build({ ...common, base: "./", plugins: [inputs, solid(), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
+    if (staged.size) {
+      for (const bundle of Array.isArray(ssr) ? ssr : [ssr]) {
+        if (!("output" in bundle)) continue
+        for (const asset of bundle.output) {
+          if (asset.type === "asset" && asset.originalFileNames.some(name => staged.has(resolve(common.root, name))))
+            await cp(join(server, asset.fileName), join(output, asset.fileName))
+        }
+      }
+      // Keep the manifest and build identity independent of the temporary directory.
+      const path = join(output, ".vite/manifest.json")
+      const manifest: Manifest = JSON.parse(await readFile(path, "utf8"))
+      for (const [key, entry] of Object.entries(manifest)) {
+        const original = entry.src && staged.get(resolve(common.root, entry.src))
+        if (!original) continue
+        delete manifest[key]
+        entry.src = relative(common.root, original).split(sep).join("/")
+        manifest[entry.src] = entry
+      }
+      await writeFile(path, JSON.stringify(manifest, null, 2))
+    }
     if (slot && cache) {
       // Write a complete entry beside the cache, then rename it into place, so readers never see half an entry.
       // Entries are named by their recorded sources, so reverting an edit or switching branches finds the old build.
