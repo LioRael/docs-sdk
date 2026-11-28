@@ -1,0 +1,39 @@
+README.md
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 353
+packages/cli/src/mcp.ts
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 6,13,30,97,102,134-136,142,147-152,158-165
+  s_34df4e8eda88a6::t_6d5c7c13378ddf 166
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 32
+  s_34df4e8eda88a6::t_d081943b281bb3 163-208
+packages/core/src/reader.ts
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 358,362,377-380,388-389,397-399
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 43
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 39
+.changeset/mcp-semantic-resources.md
+  s_34df4e8eda88a6::t_6b00eb0db4bfe6 1-6
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_1de8185ed41095 44
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_c9e451c7a7752e 15,17
+packages/cli/src/guide.ts
+  s_34df4e8eda88a6::t_b9a7466647a906 52,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c7c97b1943df75de68d8f0a1a64b67d4a0c1913",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
