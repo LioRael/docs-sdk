@@ -128,6 +128,14 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
     await client.listTools()
+    const discovery = { subjectPrefix: "entry-", type: "record" }
+    const listed = JSON.parse(execFileSync(process.execPath, [cli, "entities", JSON.stringify(discovery), "--root", root], { encoding: "utf8" }))
+    const discover = (args: Record<string, unknown>) => client.callTool({ name: "semantic_entities", arguments: { ...discovery, cursor: listed.nextCursor, ...args } })
+    const rest = (await discover({})).structuredContent as { entities: { id: string }[]; nextCursor?: string }
+    assert.equal(rest.nextCursor, undefined)
+    assert.deepEqual([...listed.entities, ...rest.entities], Array.from({ length: 27 }, (_, i) => "record:entry-" + i).sort()
+      .map(id => ({ id, type: "record", contexts: [{}] })))
+    assert.match(JSON.stringify((await discover({ type: "api" })).content), /DOCS_ENTITY_CURSOR/)
     const page = (args: Record<string, unknown>) => client.callTool({ name: "semantic_relations", arguments: { id, ...options, ...args } })
     const second = await page({ cursor: first.nextCursor })
     assert.ok(!second.isError)
@@ -146,6 +154,7 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     assert.match(JSON.stringify(tooLarge.content), /DOCS_OPERATION_INPUT/)
     await writeFile(source, "# Catalog\n\nUpdated publication.")
     await buildSite(root)
+    assert.match(JSON.stringify((await discover({})).content), /DOCS_ENTITY_CURSOR/)
     const stale = await page({ cursor: first.nextCursor })
     assert.equal(stale.isError, true)
     assert.match(JSON.stringify(stale.content), /DOCS_RELATION_CURSOR/)

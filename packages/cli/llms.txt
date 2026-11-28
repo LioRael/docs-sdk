@@ -333,6 +333,19 @@ Input:
 - `cursor` (string)
 - `maxBytes` (integer): Maximum UTF-8 bytes of Markdown per response. Default 8192.
 
+### semantic.entities (MCP `semantic_entities`)
+
+Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `subjectPrefix` (string)
+- `type` (string)
+- `limit` (integer)
+- `cursor` (string)
+
 ### semantic.entity (MCP `semantic_entity`)
 
 Resolve an entity variant for a context and list its relations.

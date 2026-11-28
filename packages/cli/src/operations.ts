@@ -334,6 +334,26 @@ export const operations = [
     },
   }),
   defineOperation({
+    id: "semantic.entities", version: 1, projectCode: "none", summary: "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
+    effect: "read", changes: [], idempotent: true, input: { type: "object", additionalProperties: false, properties: {
+      subjectPrefix: text, type: text, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
+    output: { type: "object", required: ["revision", "entities"], properties: { revision: text, entities: { type: "array" }, nextCursor: text } },
+    async run({ subjectPrefix = "", type, limit = 25, cursor }: { subjectPrefix?: string; type?: string; limit?: number; cursor?: string }, { root }: Host) {
+      const reader = await semantic(root)
+      const cursorFor = (id: string) => digest(canonicalJson([reader.revision, subjectPrefix, type ?? null, id])) + ":" + id
+      const after = cursor?.slice(65)
+      if (cursor !== undefined && (!after || cursor !== cursorFor(after)))
+        throw new DocsError("DOCS_ENTITY_CURSOR", "Invalid or stale entity cursor. Restart the query.", { field: "input.cursor" })
+      const entities = []
+      for await (const entity of reader.entities({ subjectPrefix, type, after })) {
+        if (entities.length === limit)
+          return { revision: reader.revision, entities, nextCursor: cursorFor(entities[limit - 1]!.id) }
+        entities.push({ id: entity.id, type: entity.type, contexts: entity.variants.map(variant => variant.context) })
+      }
+      return { revision: reader.revision, entities }
+    },
+  }),
+  defineOperation({
     id: "semantic.entity", version: 1, projectCode: "none", summary: "Resolve an entity variant for a context and list its relations.",
     effect: "read", changes: [], idempotent: true, input: entityInput,
     output: { type: "object", required: ["id", "status"], properties: { status: { enum: ["found", "not-found"] } } },

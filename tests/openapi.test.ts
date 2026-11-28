@@ -593,6 +593,13 @@ test("a model-only OpenAPI provider publishes a readable inventory with no docum
   assert.deepEqual(manifest.documents, [])
   assert.deepEqual(manifest.providers[0].inputs.map((input: { source: string }) => input.source), [model, spec])
   const reader = createSemanticLoader(manifest.semantic, file, { digest })
+  const discovered = []
+  for await (const entity of reader.entities({ subjectPrefix: "inventory/Stock" })) discovered.push(entity.id)
+  assert.deepEqual(discovered, ["field:inventory/Stock#status", "schema:inventory/Stock"])
+  assert.deepEqual(reader.loaded(), ["inventory/Stock"])
+  const resumed = []
+  for await (const entity of reader.entities({ subjectPrefix: "inventory/Stock", after: discovered[0] })) resumed.push(entity.id)
+  assert.deepEqual(resumed, discovered.slice(1))
   assert.equal((await reader.resolve("schema:inventory/Notes", { version: "v1" })).status, "exact")
   const status = await reader.resolve("schema:inventory/Status", { version: "v1" })
   assert.ok(status.status === "exact")

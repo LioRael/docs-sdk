@@ -73,3 +73,5 @@ const models: ContentProvider = {
 Register `models` in the project’s `providers`, or call `runProviders` in a standalone host. The inventory includes every declared schema, its fields, operations and referenced models. Shared models are emitted once. An operation page can still use `apiEntities(spec, operation, options)` to select only the models it reaches.
 
 When a site publishes only provider data, its root redirects to the manifest.
+
+Discover published models with `docs entities '{"subjectPrefix":"inventory/","type":"schema"}'` or the read-only MCP tool `semantic_entities`. Each result includes the ID and available contexts for an exact read. Pass the returned `nextCursor` with the same filters to continue in subject and ID order. Rebuilds that change the semantic revision require a fresh query.
