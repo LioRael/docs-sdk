@@ -21,7 +21,7 @@ Run `node --import tsx examples/fumadocs/src/coverage.ts` after building the pac
 
 ## Serve the handbook
 
-Run `node --import tsx examples/fumadocs/src/server.ts` and open the printed handbook URL. The Fumadocs loader combines the existing FAQ and the OpenAPI provider’s operations as named sources. React Router serves the handbook through a server-rendered catch-all route. Its loader resolves the requested pathname against Fumadocs, whose page tree supplies navigation. Removing an operation makes its former URL return the router’s 404 page. The host renders FAQ content with its support footer and API pages with the provider’s method, path, description and response statuses. Restart the example to read updated sources.
+Run `node --import tsx examples/fumadocs/src/server.ts` and open the printed handbook URL. The Fumadocs loader combines the existing FAQ and the OpenAPI provider’s operations as named sources. React Router serves the handbook through a server-rendered catch-all route. Its loader resolves the requested pathname against Fumadocs, whose page tree supplies navigation. Removing an operation makes its former URL return the router’s 404 page. The host renders FAQ content with its support footer and API pages with the provider’s method, path, description and response statuses. Follow **Read as Markdown** on the FAQ to fetch the composed article at its Fumadocs URL with `?format=markdown`. The response includes the support footer and the text projection of the host’s MDX component. Restart the example to read updated sources.
 
 Run `bunx playwright test tests/fumadocs-site.spec.ts` to exercise both sources over HTTP and check the navigation and routes after an operation is removed.
 
