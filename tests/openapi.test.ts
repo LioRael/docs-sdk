@@ -484,3 +484,36 @@ test("allOf requirements survive redeclarations and cite constraints independent
     assert.match(files.get(constraints)!.split("\n")[evidence.range!.start - 1]!, new RegExp("- " + name.split(".").at(-1) + "$"))
   }
 })
+
+test("composed and inline media keep their actual model references in the reader and in each reference section", async () => {
+  const source = "transport/api.json"
+  const ref = (name: string) => ({ $ref: "models.yaml#/components/schemas/" + name })
+  const media = (schema: object) => ({ "application/json": { schema } })
+  files.set("transport/models.yaml", stringify({ components: { schemas: {
+    Photo: { properties: { pixels: { type: "integer" } } }, Clip: { properties: { seconds: { type: "number" } } },
+    Metadata: { properties: { rating: { type: "number" } } },
+  } } }))
+  files.set(source, JSON.stringify({ openapi: "3.1.1", paths: { "/media": { post: {
+    operationId: "upload", requestBody: { content: media({ type: "array", items: { oneOf: [ref("Photo"), ref("Clip")] } }) },
+    responses: {
+      "200": { description: "Envelope", content: media({ type: "object", properties: { clip: ref("Clip"),
+        attributes: { type: "object", additionalProperties: ref("Metadata") } } }) },
+      "204": { description: "Acknowledgment", content: media({ type: "string" }) },
+    },
+  } } }, components: { schemas: { string: { properties: { wrongField: { type: "string" } } } } } }))
+  const collection = apiReference({ id: "media", scope: "media", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const request = docs[0]!.sections.find(section => section.id === "request")!.artifacts[0]!
+  const responses = docs[0]!.sections.find(section => section.id === "responses")!.artifacts[0]!
+  assert.deepEqual(request.derivedFrom, ["api:media/upload", "schema:media/Photo", "schema:media/Clip"])
+  assert.deepEqual(responses.derivedFrom, ["api:media/upload", "schema:media/Clip", "schema:media/Metadata"])
+  assert.match(request.markdown, /Photo \| Clip[\s\S]*pixels[\s\S]*seconds/)
+  assert.match(responses.markdown, /seconds[\s\S]*rating/)
+  assert.doesNotMatch(responses.markdown, /wrongField|pixels/)
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const reader = createSemanticReader(index)
+  assert.deepEqual(reader.relations("api:media/upload").filter(edge => edge.target.startsWith("schema:"))
+    .map(edge => [edge.type, edge.target]).sort(), ["Clip", "Metadata", "Photo"].map(name => ["references", "schema:media/" + name]))
+  assert.equal(reader.entity("field:media/Metadata#rating")!.variants[0]!.provenance[0]!.source, "transport/models.yaml")
+})
