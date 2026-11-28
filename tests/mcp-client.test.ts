@@ -25,7 +25,9 @@ test("official MCP client discovers and validates tools, searches a site and rea
     await client.ping()
     const { tools } = await client.listTools()
     const publicationTools = tools.filter(tool => JSON.stringify(tool._meta?.["docs-sdk.dev/reads"]) === '["output"]')
-    assert.ok(publicationTools.find(tool => tool.name === "docs_search")?.outputSchema)
+    const searchSchema = publicationTools.find(tool => tool.name === "docs_search")?.outputSchema
+    assert.ok(searchSchema)
+    assert.equal((searchSchema.properties?.results as { items: { properties: { score: { type: string } } } }).items.properties.score.type, "number")
     assert.ok(!publicationTools.some(tool => tool.name === "docs_eval" || tool.name === "block_inspect"))
     assert.ok(!tools.some(tool => tool.name === "fragment_apply" || tool.name === "fragment_preview"))
     const file = "content/pages/guide/orchard.md"
@@ -92,7 +94,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
     const dataset = "questions.json"
     const datasetPath = resolve(root, dataset)
     const questionBytes = JSON.stringify({ schemaVersion: 1, questions: [
-      { id: "pruning", question: "pear", expect: { section: "section:guide/orchard#body" } },
+      { id: "pruning", question: "pear", expect: { section: "section:guide/orchard#body", source: file } },
     ] }) + "\n"
     await writeFile(datasetPath, questionBytes)
     const evalTool = (pins: Record<string, string>) => client.callTool({ name: "docs_eval", arguments: { dataset, ...pins } })
@@ -100,6 +102,8 @@ test("official MCP client discovers and validates tools, searches a site and rea
     const pins = { expectedDatasetRevision: score.datasetRevision, expectedIndexRevision: score.indexRevision }
     assert.equal(score.datasetRevision, createHash("sha256").update(questionBytes).digest("hex"))
     assert.equal(score.status, "pass")
+    assert.deepEqual(score.citations, { checked: 1, correct: 1 })
+    assert.deepEqual(score.questions[0], { id: "pruning", rank: 1, hit: true, cited: true, top: ["section:guide/orchard#body"] })
     assert.equal(score.indexRevision, (found.structuredContent as { indexRevision: string }).indexRevision)
     assert.deepEqual((await evalTool(pins)).structuredContent, score)
     await writeFile(datasetPath, questionBytes + "\n")
@@ -114,6 +118,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.match(JSON.stringify((await evalTool(pins)).content), /DOCS_EVAL_REVISION[\s\S]*search\.json/)
     const fresh = (await evalTool({ expectedDatasetRevision: score.datasetRevision })).structuredContent as typeof score
     assert.equal(fresh.status, "fail")
+    assert.deepEqual(fresh.questions[0], { id: "pruning", rank: null, hit: false, cited: false, top: [] })
     assert.notEqual(fresh.indexRevision, score.indexRevision)
     assert.notEqual(fresh.buildRevision, score.buildRevision)
     for (const name of ["docs_read", "docs_read_chunk"]) {
