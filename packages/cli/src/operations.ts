@@ -55,7 +55,24 @@ async function semantic(root: string) {
 async function searchIndex(root: string) {
   const { directory, manifest } = await published(root)
   if (!manifest.search) throw new DocsError("DOCS_SEARCH_MISSING", "This build has no search index. Rebuild with this version.")
-  return createSearch(JSON.parse(await readFile(resolve(directory, manifest.search.path), "utf8")) as SearchIndex)
+  const { path, revision, entries } = manifest.search
+  const invalid = (message: string) => new DocsError("DOCS_SEARCH_INVALID", message, { source: path })
+  if (typeof path !== "string" || /[:\\?#%]/.test(path) || path.split("/").some(part => !part || part === "." || part === ".."))
+    throw invalid("Expected a publication-relative search index path.")
+  const bytes = await readFile(resolve(directory, path)).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") throw invalid("Published search index is missing.")
+    throw error
+  })
+  // The publisher hashes the canonical JSON payload, then writes one final line feed.
+  const payload = bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes
+  if (digest(payload) !== revision) throw invalid("Search index revision differs from the manifest.")
+  let index: SearchIndex
+  try { index = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload)) } catch {
+    throw invalid("Invalid published search index JSON.")
+  }
+  if (index?.schemaVersion !== 1 || !Array.isArray(index.entries) || index.entries.length !== entries)
+    throw invalid("Search index schema or entry count differs from the manifest.")
+  return createSearch(index)
 }
 
 const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {

@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
-import { execFileSync } from "node:child_process"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { execFileSync, spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
@@ -62,9 +62,37 @@ test("official MCP client discovers and validates tools, searches a site and rea
       const changed = await chunk({ cursor: first.nextCursor, ...args })
       assert.match(JSON.stringify(changed.content), /DOCS_READ_CURSOR/)
     }
+    const searchFile = resolve(root, "dist/site/search.json")
+    const previousIndex = await readFile(searchFile)
     await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nUpdated.")
     await buildSite(root)
     assert.match(JSON.stringify((await chunk({ cursor: first.nextCursor })).content), /DOCS_READ_CURSOR/)
+
+    const currentIndex = await readFile(searchFile)
+    assert.notDeepEqual(previousIndex, currentIndex)
+    await writeFile(searchFile, previousIndex)
+    const mismatched = await client.callTool({ name: "docs_search", arguments: { query: "pear" } })
+    assert.equal(mismatched.isError, true)
+    assert.match(JSON.stringify(mismatched.content), /DOCS_SEARCH_INVALID/)
+    await writeFile(resolve(root, "questions.json"), JSON.stringify({ schemaVersion: 1, questions: [] }))
+    const evaluation = spawnSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "op", "docs.eval",
+      '{"dataset":"questions.json"}', "--root", root], { encoding: "utf8" })
+    assert.equal(evaluation.status, 1)
+    const diagnostic = JSON.parse(evaluation.stdout).diagnostics[0]
+    assert.equal(diagnostic.code, "DOCS_SEARCH_INVALID")
+    assert.equal(diagnostic.source, "search.json")
+    await writeFile(searchFile, currentIndex)
+    const recovered = await client.callTool({ name: "docs_search", arguments: { query: "Updated" } })
+    assert.ok(!recovered.isError)
+    assert.match(JSON.stringify(recovered.structuredContent), /section:guide\/orchard#body/)
+
+    const manifestFile = resolve(root, "dist/site/manifest.json")
+    const manifest = JSON.parse(await readFile(manifestFile, "utf8"))
+    manifest.search.entries += 1
+    await writeFile(manifestFile, JSON.stringify(manifest))
+    const wrongCount = await client.callTool({ name: "docs_search", arguments: { query: "Updated" } })
+    assert.equal(wrongCount.isError, true)
+    assert.match(JSON.stringify(wrongCount.content), /entry count/)
 
     // The directory is published, but its manifest can no longer be decoded.
     await writeFile(resolve(root, "dist/site/manifest.json"), "{")
