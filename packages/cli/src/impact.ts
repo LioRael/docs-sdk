@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
-import { analyzeImpact, createSemanticLoader, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState } from "./project.js"
 
@@ -37,10 +37,28 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     // Another build (a base branch in CI) publishes its source revisions and lockfile revision, not its file map, so
     // file changes come from those records and everything else is reported as unchecked rather than assumed unchanged.
     for (const [path, entry] of Object.entries(sources.sources)) {
-      if (!entry.revisions.length || path.startsWith("@")) continue
+      if (!entry.revisions.length || path.startsWith("@") || path.startsWith("public/")) continue
       const file = current.files.get(path)
       if (!file) changes.push({ path, change: "removed" })
       else if (!entry.revisions.includes(file.revision)) changes.push({ path, change: "modified" })
+    }
+    const previousPublic = Object.keys(manifest.snapshot.roles).filter(path => path.startsWith("public/"))
+    const publicPaths = new Set([...previousPublic, ...current.publicAssets.keys()])
+    if (publicPaths.size) {
+      const inventory = await readFile(resolve(directory, "artifacts.json")).then(decodeArtifactInventory, error => {
+        if (error.code !== "ENOENT") throw error
+        return undefined
+      })
+      for (const path of publicPaths) {
+        const outputPath = path.slice("public/".length)
+        const file = current.files.get(path)
+        if (!Object.hasOwn(manifest.snapshot.roles, path)) changes.push({ path, change: "added" })
+        else if (!file) changes.push({ path, change: "removed" })
+        else {
+          const previous = inventory?.files[outputPath]?.sha256 ?? digest(await readFile(resolve(directory, outputPath)))
+          if (file.revision !== previous) changes.push({ path, change: "modified" })
+        }
+      }
     }
     if (manifest.snapshot.lockfiles) {
       const before = manifest.snapshot.lockfiles
@@ -54,7 +72,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       if (manifest.snapshot.toolchain && current.files.get(lockfile)?.revision !== manifest.snapshot.toolchain)
         changes.push({ path: lockfile, change: "modified" })
     }
-    unchecked = Object.entries(manifest.snapshot.roles).filter(([, role]) => role === "projection").map(([path]) => path)
+    unchecked = Object.entries(manifest.snapshot.roles).filter(([path, role]) => role === "projection" && !path.startsWith("public/")).map(([path]) => path)
     baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
   } else {
     const local = await publicationRecord(root, manifest.buildRevision) ?? await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")
@@ -71,7 +89,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     baseline = { revision: local.revision, buildRevision: manifest.buildRevision }
   }
   const semantic = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
-  const roles = manifest.snapshot.roles
+  const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }
   const base = { baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
     ...(baseline.directory ? { directory: baseline.directory } : {}) }, current: current.revision,
     ...(options.against ? { unchecked: [...unchecked, "files the baseline build did not record as sources"] } : {}) }
