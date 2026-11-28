@@ -1,0 +1,91 @@
+import { expect, test } from "@playwright/test"
+import { createServer, request } from "node:http"
+import { fork } from "node:child_process"
+import { once } from "node:events"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+test("two editors sync again after the SQLite host restarts on their HTTP origin", async ({ browser }) => {
+  test.setTimeout(60000)
+  const dir = await mkdtemp(join(tmpdir(), "docs-sdk-reconnect-"))
+  let stop: (() => Promise<void>) | undefined
+  async function start() {
+    const child = fork("tests/fixtures/editor-room-server.mjs", [], { execArgv: ["--experimental-sqlite"],
+      env: { ...process.env, DOCS_EDITOR_DRAFT_DB: join(dir, "draft.sqlite") }, stdio: ["ignore", "ignore", "inherit", "ipc"] })
+    const exited = once(child, "exit")
+    stop = async () => { child.kill("SIGKILL"); await exited }
+    const url = await Promise.race([once(child, "message").then(([url]) => new URL(String(url))),
+      exited.then(() => { throw new Error("Editor host exited before listening.") })])
+    return url.port
+  }
+
+  let port = await start()
+  // Keep the HTTP origin off localhost while routing every test request back to the fixture.
+  let dropAcknowledgement = false
+  const proxy = createServer((incoming, outgoing) => {
+    const url = new URL(incoming.url!, "http://editor.test")
+    if (url.hostname !== "editor.test") { outgoing.writeHead(404).end(); return }
+    const upstream = request({ hostname: "127.0.0.1", port, path: url.pathname + url.search, method: incoming.method,
+      headers: { ...incoming.headers, host: "127.0.0.1:" + port } }, response => {
+      if (dropAcknowledgement && incoming.method === "POST" && url.pathname === "/draft" && response.statusCode === 200) {
+        dropAcknowledgement = false
+        response.resume()
+        outgoing.writeHead(502).end()
+        return
+      }
+      outgoing.writeHead(response.statusCode!, response.headers)
+      response.pipe(outgoing)
+    })
+    upstream.on("error", () => outgoing.writeHead(502).end())
+    incoming.pipe(upstream)
+  })
+  const listening = once(proxy, "listening")
+  proxy.listen(0, "127.0.0.1")
+  await listening
+  const endpoint = proxy.address()
+  if (!endpoint || typeof endpoint === "string") throw new Error("Missing proxy port.")
+  const options = { proxy: { server: "http://127.0.0.1:" + endpoint.port } }
+  const page = await browser.newPage(options)
+  const peer = await browser.newPage(options)
+  try {
+    const address = "http://editor.test/network.html"
+    const [response] = await Promise.all([page.goto(address), peer.goto(address)])
+    expect(response?.status(), await page.locator("body").innerText()).toBe(200)
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false)
+    await expect(page.getByRole("status")).toHaveText("Ready")
+    await expect(peer.getByRole("status")).toHaveText("Ready")
+    const editor = page.getByRole("textbox")
+    await editor.click()
+    await page.keyboard.press("End")
+    await page.keyboard.insertText(" First edit.")
+    const sync = page.getByRole("button", { name: "Sync draft" })
+    dropAcknowledgement = true
+    await sync.click()
+    await expect(page.getByRole("status")).toHaveText("Draft update failed.")
+    expect(dropAcknowledgement).toBe(false)
+    await stop!()
+    await editor.click()
+    await page.keyboard.press("End")
+    await page.keyboard.insertText(" Offline.")
+    port = await start()
+    await sync.click()
+    await expect(page.getByRole("status")).toHaveText("Synced")
+    const peerSync = peer.getByRole("button", { name: "Sync draft" })
+    await peerSync.click()
+    await expect(peer.getByRole("textbox")).toHaveText(await editor.innerText())
+    await peer.getByRole("textbox").click()
+    await peer.keyboard.press("End")
+    await peer.keyboard.insertText(" Second edit.")
+    await peerSync.click()
+    await expect(peer.getByRole("status")).toHaveText("Synced")
+    await page.reload()
+    await expect(editor).toHaveText("The garden is open. First edit. Offline. Second edit.")
+  } finally {
+    await Promise.all([peer.close(), page.close()])
+    proxy.closeAllConnections()
+    await new Promise<void>(done => proxy.close(() => done()))
+    await stop?.()
+    await rm(dir, { recursive: true, force: true })
+  }
+})

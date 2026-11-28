@@ -31,3 +31,5 @@ import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 const guide = composeView(file.view, createSemanticReader(file.index))
 const { markdown, losses } = projectContent(guide.content)
 ```
+
+The network editor uses a random client ID on HTTP and HTTPS origins. Run `bunx playwright test tests/editor-reconnect.spec.ts` to exercise two independent browser sessions behind a local HTTP proxy. The proxy loses a successful write acknowledgement, the first host process is killed, and the editor adds text while disconnected. The replacement host opens the same SQLite journal. Both editors converge and a fresh page reads both edits. The test uses loopback transport with a non-localhost browser origin.
