@@ -197,7 +197,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   if (!changes.length && !options.against && !changedReceipts.length && !contractsChanged && !contractPolicyChanged && !removed.length && !navigationOrderChanged &&
     currentPresentation === manifest.snapshot.presentationRevision &&
     encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision)
-    return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
+    return { ...base, mode: "semantic" as const, coverage: "complete" as const,
+      recommendation: environmentChanged ? "rebuild-all" as const : "none" as const,
       changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], providerReceipts: [], contractsChanged, contractPolicyChanged,
       navigation: false, removedRoutes: [], shardsRead: 0, presentationChanged: undefined }
   const diff = diffSemanticIndexes(await semantic.loadAll(), after, changes.map(change => change.path))
@@ -210,13 +211,16 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...diff.relations.flatMap(edge => edge.causes), ...diff.evidence.flatMap(item => item.causes)])
   const pinned = manifest.snapshot.presentationRevision
   const presentationChanged = pinned !== undefined && currentPresentation !== pinned
+  const rebuildAll = pinned === undefined || presentationChanged || rendering || environmentChanged || webEnvironmentUnchecked || navigation
   return { ...base, mode: "semantic" as const, coverage: pinned === undefined || webEnvironmentUnchecked ? "conservative" as const : "complete" as const,
     ...(pinned === undefined || providerAssetLinksUnchecked ? { unchecked: [...base.unchecked ?? [],
       ...(pinned === undefined ? ["site configuration in the older baseline"] : []),
       ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
     ] } : {}),
     ...(presentationChanged && { presentationChanged: true }),
-    recommendation: pinned === undefined || presentationChanged || rendering || webEnvironmentUnchecked || navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+    recommendation: rebuildAll ? "rebuild-all" as const
+      : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length)
+        ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
     ...diff, navigation, ...(assetDependants.length > 0 && { assetDependants }),
