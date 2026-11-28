@@ -302,7 +302,19 @@ export default {
     await expect(preview.getByText("Before publishing", { exact: true })).toBeVisible()
     await staticPage.goto(new URL("/components/callout/", server.url).href)
     await expect(staticPage.getByText("Enable JavaScript to try this example.")).toBeVisible()
-    await page.setViewportSize({ width: 1440, height: 900 })
+    const calloutLink = page.locator(".sidebar-desktop").getByRole("link", { name: "Callout", exact: true })
+    for (const width of [834, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(calloutLink).toBeVisible()
+      const hit = await calloutLink.evaluate(link => {
+        const rail = link.closest<HTMLElement>(".fumadocs-rail")!
+        const nav = link.closest("nav")!
+        const tr = link.getBoundingClientRect()
+        const right = rail.getBoundingClientRect().left + rail.clientWidth - parseFloat(getComputedStyle(nav).paddingInlineEnd)
+        return document.elementFromPoint(right - 2, tr.top + tr.height / 2) === link
+      })
+      expect(hit, "a one-item section reaches the rail's right gutter").toBe(true)
+    }
     await page.goto(new URL("/guide/tools/notes/", server.url).href)
     const nestedLink = page.locator(".sidebar-desktop").getByRole("link", { name: "Tool notes" })
     await expect(nestedLink).toHaveCSS("box-shadow", "none")

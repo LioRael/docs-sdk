@@ -19,7 +19,13 @@
 [data-lenso-docs] .topbar-controls[hidden] { display: none; }
 [data-lenso-docs] .brand { min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--docs-typography-brand-size); }
 [data-lenso-docs] .rail-toggle { cursor: pointer; }
-[data-lenso-docs] #docs-fumadocs-sidebar { position: static; max-block-size: none; padding: 0; border: none; }
+[data-lenso-docs] #docs-fumadocs-sidebar {
+  position: static;
+  align-self: stretch;
+  max-block-size: none;
+  padding: 0;
+  border: none;
+}
 [data-lenso-docs] [data-docs-nav]:is(.sidebar-desktop, .sidebar-mobile-content nav) li {
   align-self: stretch;
   min-inline-size: 0;
