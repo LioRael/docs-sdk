@@ -1,5 +1,18 @@
 # @docs-sdk-dev/framework-solid
 
+## 0.2.0
+
+### Minor Changes
+
+- 95bba61: Expose the optional UI SDK section search used by Docs Site and embedded Solid apps. Report legacy configuration during validation and allow explicit root definitions to override discovered collections and providers.
+
+### Patch Changes
+
+- Updated dependencies [672633a]
+- Updated dependencies [5fff745]
+- Updated dependencies [0b12cdf]
+  - @docs-sdk-dev/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/framework-solid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Embed published documentation in an existing Solid application",
   "license": "MIT",
   "type": "module",
@@ -34,7 +34,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.1.0"
+    "@docs-sdk-dev/core": "0.2.0"
   },
   "peerDependencies": {
     "solid-js": "2.0.3",
