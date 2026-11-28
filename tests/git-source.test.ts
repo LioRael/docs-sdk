@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/cli/git-source"
@@ -39,6 +39,20 @@ test("clones restore pinned upstream help and bytes offline after HEAD moves, an
   assert.equal((await op("sources.restore")).status, "ok")
   assert.equal(await readFile(tracked, "utf8"), originalLock)
   assert.equal((await openGitSource(join(project, ".docs-sdk/git"), JSON.parse(originalLock)).read("help.md")).text, "Bring a ticket.")
+  const projectCache = join(project, ".docs-sdk/git")
+  const help = join(projectCache, lock.files["help.md"]!.sha256)
+  const logo = join(projectCache, lock.files["logo.bin"]!.sha256)
+  const inode = async (path: string) => (await lstat(path, { bigint: true })).ino
+  const before = await Promise.all([inode(help), inode(logo), inode(tracked)])
+  assert.equal((await op("sources.restore")).status, "ok")
+  assert.deepEqual(await Promise.all([inode(help), inode(logo), inode(tracked)]), before)
+  await writeFile(help, "damaged")
+  await rm(logo)
+  assert.equal((await op("sources.restore")).status, "ok")
+  assert.equal(await readFile(help, "utf8"), "Bring a ticket.")
+  assert.deepEqual([...await readFile(logo)], [255, 1, 0])
+  assert.equal(await inode(tracked), before[2])
+  assert.equal(await readFile(tracked, "utf8"), originalLock)
   await writeFile(join(project, ".docs-sdk/museum.git-source.lock"), "")
   assert.equal((await op("sources.sync")).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
   await rm(join(project, ".docs-sdk/museum.git-source.lock"))

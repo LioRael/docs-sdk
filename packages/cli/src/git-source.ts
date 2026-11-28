@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { promisify } from "node:util"
 import { DocsError } from "@docs-sdk-dev/core"
@@ -85,10 +85,20 @@ export async function restoreGitSource(repository: string, cache: string, lock: 
     const expected = lock.files[path]!.sha256
     const bytes = (await git(repository, ["cat-file", "blob", blob])).stdout
     if (digest(bytes) !== expected) throw invalid("Git bytes differ from the locked SHA-256.", path)
+    const target = join(cache, expected)
+    const existing = await lstat(target).catch(error => {
+      if (error.code !== "ENOENT") throw error
+    })
+    if (existing?.isFile()) {
+      const cached = await readFile(target).catch(error => {
+        if (error.code !== "ENOENT") throw error
+      })
+      if (cached?.equals(bytes)) continue
+    }
     const temporary = join(cache, randomUUID())
     try {
       await writeFile(temporary, bytes, { flag: "wx" })
-      await rename(temporary, join(cache, expected))
+      await rename(temporary, target)
     } finally { await rm(temporary, { force: true }) }
   }
 }
