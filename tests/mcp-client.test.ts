@@ -25,6 +25,18 @@ test("official MCP client discovers and validates tools, searches a site and rea
     const { tools } = await client.listTools()
     assert.ok(tools.find(tool => tool.name === "docs_search")?.outputSchema)
     assert.ok(!tools.some(tool => tool.name === "fragment_apply" || tool.name === "fragment_preview"))
+    const file = "content/pages/guide/orchard.md"
+    const inspected = await client.callTool({ name: "block_inspect", arguments: { file } })
+    const { sourceRevision: expectedSourceRevision, blocks } = inspected.structuredContent as {
+      sourceRevision: string; blocks: { type: string; blockIndex: number }[] }
+    const blockIndex = blocks.find(block => block.type === "paragraph")!.blockIndex
+    const preview = await client.callTool({ name: "block_preview", arguments: {
+      file, blockIndex, expectedSourceRevision, replacement: "Prune in winter." } })
+    assert.equal(preview.isError, false)
+    const reviewed = preview.structuredContent as { sourceRevision: string; blockIndex: number; before: string }
+    assert.equal(reviewed.sourceRevision, expectedSourceRevision)
+    assert.equal(reviewed.blockIndex, blockIndex)
+    assert.match(reviewed.before, /Prune dormant pear trees/)
     const found = await client.callTool({ name: "docs_search", arguments: { query: "pear" } })
     assert.ok(!found.isError)
     assert.match(JSON.stringify(found.structuredContent), /section:guide\/orchard#body/)
