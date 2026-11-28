@@ -570,6 +570,7 @@ Input:
 - `limit` (integer): Results per page, 1 to 20. Default 5.
 - `cursor` (string): Continue the same query and context using nextCursor from the previous page.
 - `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
+- `expectedInventoryRevision` (string): Verify the published manifest and search index against this retained artifact inventory SHA-256.
 
 ### docs.eval (MCP `docs_eval`)
 
@@ -584,6 +585,7 @@ Input:
 - `dataset` (string): Project-relative dataset path. Default content/evals/retrieval.json.
 - `expectedDatasetRevision` (string): Require these exact dataset bytes.
 - `expectedIndexRevision` (string): Require this published search index.
+- `expectedInventoryRevision` (string): Verify the published manifest and search index against this retained artifact inventory SHA-256.
 
 ### docs.migrate (MCP `docs_migrate`)
 

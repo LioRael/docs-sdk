@@ -122,14 +122,16 @@ async function semantic(root: string, { expectedRevision, expectedBuildRevision,
   return { reader, receipt }
 }
 
-async function searchIndex(root: string, expectedBuildRevision?: string) {
-  const { directory, manifest } = await published(root, expectedBuildRevision)
+async function searchIndex(root: string, expectedBuildRevision?: string, expectedInventoryRevision?: string) {
+  const publication = await published(root, expectedBuildRevision, expectedInventoryRevision)
+  const { directory, manifest } = publication
   if (!manifest.search) throw new DocsError("DOCS_SEARCH_MISSING", "This build has no search index. Rebuild with this version.")
   const { path, revision, entries } = manifest.search
   const invalid = (message: string) => new DocsError("DOCS_SEARCH_INVALID", message, { source: path })
   if (typeof path !== "string" || /[:\\?#%]/.test(path) || path.split("/").some(part => !part || part === "." || part === ".."))
     throw invalid("Expected a publication-relative search index path.")
-  const bytes = await readFile(resolve(directory, path)).catch((error: NodeJS.ErrnoException) => {
+  const readBytes = "readBytes" in publication ? publication.readBytes(path) : readFile(resolve(directory, path))
+  const bytes = await readBytes.catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") throw invalid("Published search index is missing.")
     throw error
   })
@@ -142,9 +144,12 @@ async function searchIndex(root: string, expectedBuildRevision?: string) {
   }
   if (index?.schemaVersion !== 1 || !Array.isArray(index.entries) || index.entries.length !== entries)
     throw invalid("Search index schema or entry count differs from the manifest.")
-  return { search: createSearch(index), indexRevision: revision, buildRevision: manifest.buildRevision, path }
+  const receipt = { indexRevision: revision, buildRevision: manifest.buildRevision,
+    ...(expectedInventoryRevision !== undefined && { inventoryRevision: expectedInventoryRevision }) }
+  return { search: createSearch(index), receipt, path }
 }
 
+const searchInventoryPin = { ...sha256, description: "Verify the published manifest and search index against this retained artifact inventory SHA-256." }
 const diffInputs = { against: text, baselinePin: sha256, currentPin: sha256 }
 const diffReceipt: JsonSchema = { type: "object", required: ["buildRevision", "inventoryRevision"],
   properties: { buildRevision: text, inventoryRevision: sha256 } }
@@ -661,15 +666,16 @@ export const operations = [
       context: { ...context, description: "Edition, such as { \"locale\": \"fr\" }. Pages without editions always match." },
       limit: { type: "integer", description: "Results per page, 1 to 20. Default 5." },
       cursor: { ...text, description: "Continue the same query and context using nextCursor from the previous page." },
-      expectedBuildRevision: buildRevisionPin } },
+      expectedBuildRevision: buildRevisionPin, expectedInventoryRevision: searchInventoryPin } },
     output: { type: "object", required: ["query", "terms", "results", "indexRevision", "buildRevision"],
-      properties: { query: text, terms: paths, results: searchResults, indexRevision: sha256, buildRevision: text, nextCursor: text } },
-    async run({ query, context, limit = 5, cursor, expectedBuildRevision }: {
-      query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string
+      properties: { query: text, terms: paths, results: searchResults, indexRevision: sha256, buildRevision: text, inventoryRevision: sha256, nextCursor: text } },
+    async run({ query, context, limit = 5, cursor, expectedBuildRevision, expectedInventoryRevision }: {
+      query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
     }, { root }: Host) {
       if (limit < 1 || limit > 20) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      const { search, indexRevision, buildRevision } = await searchIndex(root, expectedBuildRevision)
-      const scope = digest(canonicalJson([buildRevision, indexRevision, query, context ?? {}]))
+      const { search, receipt } = await searchIndex(root, expectedBuildRevision, expectedInventoryRevision)
+      const scope = digest(canonicalJson([receipt.buildRevision, receipt.indexRevision, query, context ?? {},
+        ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
       const invalid = () => new DocsError("DOCS_SEARCH_CURSOR", "Invalid or stale search cursor. Restart the query.", { field: "input.cursor" })
       let offset = 0
       if (cursor !== undefined) {
@@ -679,7 +685,7 @@ export const operations = [
       }
       const found = search.query(query, { context, offset, limit: limit + 1 })
       if (offset && !found.results.length) throw invalid()
-      return { ...found, results: found.results.slice(0, limit), indexRevision, buildRevision,
+      return { ...found, results: found.results.slice(0, limit), ...receipt,
         ...(found.results.length > limit && { nextCursor: scope + ":" + (offset + limit) }) }
     },
   }),
@@ -690,15 +696,15 @@ export const operations = [
     input: { type: "object", additionalProperties: false, properties: {
       dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." },
       expectedDatasetRevision: { ...sha256, description: "Require these exact dataset bytes." },
-      expectedIndexRevision: { ...sha256, description: "Require this published search index." } } },
+      expectedIndexRevision: { ...sha256, description: "Require this published search index." }, expectedInventoryRevision: searchInventoryPin } },
     output: { type: "object", required: ["schemaVersion", "status", "k", "minimumRecall", "recall", "mrr", "citations",
       "questions", "dataset", "datasetRevision", "indexRevision", "buildRevision"], properties: {
       schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, k: { type: "integer" }, minimumRecall: { type: "number" },
       recall: { type: "number", minimum: 0, maximum: 1 }, mrr: { type: "number", minimum: 0, maximum: 1 },
       citations: { type: "object", required: ["checked", "correct"], properties: { checked: offset, correct: offset } },
-      questions: retrievalQuestions, dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text } },
-    async run({ dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision }: {
-      dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string }, { root }: Host) {
+      questions: retrievalQuestions, dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text, inventoryRevision: sha256 } },
+    async run({ dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
+      dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
       const path = resolve(root, dataset)
       const local = relative(resolve(root), path)
       if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
@@ -709,10 +715,10 @@ export const operations = [
       const parsed: unknown = JSON.parse(bytes.toString("utf8"))
       const issues = validateSchema(datasetSchema, parsed, "dataset")
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
-      const { search, indexRevision, buildRevision, path: indexPath } = await searchIndex(root)
-      if (expectedIndexRevision && expectedIndexRevision !== indexRevision)
+      const { search, receipt, path: indexPath } = await searchIndex(root, undefined, expectedInventoryRevision)
+      if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The search index differs from the expected revision.", { source: indexPath })
-      return { dataset, datasetRevision, indexRevision, buildRevision, ...evaluateRetrieval(parsed as RetrievalDataset, search) }
+      return { dataset, datasetRevision, ...receipt, ...evaluateRetrieval(parsed as RetrievalDataset, search) }
     },
   }),
   defineOperation({
