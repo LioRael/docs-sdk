@@ -5,6 +5,7 @@ import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoad
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { changedAssetReaders, assetReaders } from "./asset-impact.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
+import { webEnvironmentInput } from "./snapshot-inputs.js"
 
 type CompiledProject = {
   snapshot: Snapshot
@@ -102,6 +103,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
         changes.push({ path, change: before === null ? "added" : after === null ? "removed" : "modified" })
     }
     unchecked = Object.entries(manifest.snapshot.roles).filter(([path, role]) => role === "projection" && !Object.hasOwn(projectionInputs, path) && !path.startsWith("public/")).map(([path]) => path)
+    for (const path of current.files.keys()) if (webEnvironmentInput(path) && !unchecked.includes(path)) unchecked.push(path)
     baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
   } else {
     const local = await publicationRecord(root, manifest.buildRevision) ?? await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")
@@ -119,6 +121,9 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   }
   const semantic = createSemanticLoader(manifest.semantic, readBaseline, { digest })
   const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }
+  const webEnvironmentChanges = changes.filter(({ path }) => webEnvironmentInput(path))
+  for (const { path } of webEnvironmentChanges) roles[path] = "projection"
+  const webEnvironmentUnchecked = options.against !== undefined && unchecked.some(webEnvironmentInput)
   const environmentChanged = current.environment?.revision !== manifest.snapshot.environmentRevision
   if (!sources.publicAssets && changes.some(change => change.change !== "added" && change.path.startsWith("public/")))
     unchecked.push("public asset links in the older baseline")
@@ -133,7 +138,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
     ...(baselineAssetDependants.length > 0 && { assetDependants: baselineAssetDependants }),
     ...await analyzeImpact({ changes, sources, roles, semantic }),
-    ...(environmentChanged && { coverage: "conservative" as const, recommendation: "rebuild-all" as const }), shardsRead: semantic.loaded().length })
+    ...(environmentChanged && { coverage: "conservative" as const }),
+    ...((environmentChanged || webEnvironmentChanges.length > 0) && { recommendation: "rebuild-all" as const }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
   let after
   let currentPresentation: string
@@ -200,13 +206,13 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     ...diff.relations.flatMap(edge => edge.causes), ...diff.evidence.flatMap(item => item.causes)])
   const pinned = manifest.snapshot.presentationRevision
   const presentationChanged = pinned !== undefined && currentPresentation !== pinned
-  return { ...base, mode: "semantic" as const, coverage: pinned === undefined ? "conservative" as const : "complete" as const,
+  return { ...base, mode: "semantic" as const, coverage: pinned === undefined || webEnvironmentUnchecked ? "conservative" as const : "complete" as const,
     ...(pinned === undefined || providerAssetLinksUnchecked ? { unchecked: [...base.unchecked ?? [],
       ...(pinned === undefined ? ["site configuration in the older baseline"] : []),
       ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
     ] } : {}),
     ...(presentationChanged && { presentationChanged: true }),
-    recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+    recommendation: pinned === undefined || presentationChanged || rendering || webEnvironmentUnchecked || diff.navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
     ...diff, ...(assetDependants.length > 0 && { assetDependants }),

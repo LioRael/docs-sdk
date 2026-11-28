@@ -7,6 +7,7 @@ const reserved = new Set([".git", ".docs-sdk", "dist", "node_modules", "test-res
 export const lockfiles = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"] as const
 const standard = ["docs.config.ts", "content", "site", "public", inputConfig, "docs.sources.json", "package.json", ...lockfiles]
 export const ignoredInput = (name: string) => reserved.has(name)
+export const webEnvironmentInput = (path: string) => /^\.env(?:\.production)?(?:\.local)?$/.test(path)
 
 export async function snapshotSelection(root: string) {
   const path = join(root, inputConfig)
@@ -26,7 +27,7 @@ export async function snapshotSelection(root: string) {
     throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected distinct environment variable names.", { source: inputConfig, field: "environment" })
   const roots = [...standard, ...value.include as string[]]
   return { bytes, environment: environment as string[] | undefined, includes(path: string) {
-    return /^(?:[^/]+\.git-lock\.json|tsconfig[^/]*\.json|\.env(?:\.production)?(?:\.local)?)$/.test(path)
+    return webEnvironmentInput(path) || /^(?:[^/]+\.git-lock\.json|tsconfig[^/]*\.json)$/.test(path)
       || roots.some(root => path === root || path.startsWith(root + "/") || root.startsWith(path + "/"))
   } }
 }
