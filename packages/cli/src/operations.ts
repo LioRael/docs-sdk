@@ -50,10 +50,12 @@ const mdxAttributeEdit: JsonSchema = {
     expected: { type: ["string", "null"] }, value: { type: ["string", "null"] } },
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
+const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
 const semanticRevision: JsonSchema = { ...text, description: "Require this semantic index revision, as returned by semantic queries." }
-const semanticPins = { expectedRevision: semanticRevision, expectedBuildRevision: buildRevisionPin }
-type SemanticPins = { expectedRevision?: string; expectedBuildRevision?: string }
+const semanticPins = { expectedRevision: semanticRevision, expectedBuildRevision: buildRevisionPin,
+  expectedInventoryRevision: { ...sha256, description: "Verify the published manifest and consulted semantic shards against this retained artifact inventory SHA-256." } }
+type SemanticPins = { expectedRevision?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string }
 const entityInput: JsonSchema = { type: "object", required: ["id"], additionalProperties: false,
   properties: { id: { ...text, description: "Entity ID, such as component:components/button." }, context, ...semanticPins } }
 
@@ -109,14 +111,15 @@ export async function published(root: string, expectedBuildRevision?: string, ex
     throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
   return { directory, ...publication }
 }
-async function semantic(root: string, { expectedRevision, expectedBuildRevision }: SemanticPins) {
-  const { directory, manifest } = await published(root, expectedBuildRevision)
+async function semantic(root: string, { expectedRevision, expectedBuildRevision, expectedInventoryRevision }: SemanticPins) {
+  const { manifest, readText } = await published(root, expectedBuildRevision, expectedInventoryRevision)
   if (manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
-  const reader = createSemanticLoader(manifest.semantic, file => readFile(resolve(directory, file), "utf8"), { digest })
+  const reader = createSemanticLoader(manifest.semantic, readText, { digest })
   if (expectedRevision !== undefined && reader.revision !== expectedRevision)
     throw new DocsError("DOCS_SEMANTIC_REVISION", "The published semantic index differs from the expected revision.", { field: "input.expectedRevision" })
-  return reader
+  const receipt = { revision: reader.revision, ...(expectedInventoryRevision !== undefined && { inventoryRevision: expectedInventoryRevision }) }
+  return { reader, receipt }
 }
 
 async function searchIndex(root: string, expectedBuildRevision?: string) {
@@ -142,7 +145,6 @@ async function searchIndex(root: string, expectedBuildRevision?: string) {
   return { search: createSearch(index), indexRevision: revision, buildRevision: manifest.buildRevision, path }
 }
 
-const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 const diffInputs = { against: text, baselinePin: sha256, currentPin: sha256 }
 const diffReceipt: JsonSchema = { type: "object", required: ["buildRevision", "inventoryRevision"],
   properties: { buildRevision: text, inventoryRevision: sha256 } }
@@ -564,22 +566,24 @@ export const operations = [
     id: "semantic.entities", version: 1, reads: ["output"], projectCode: "none", summary: "Discover published entity IDs, types and contexts by subject prefix or type. Read an ID with semantic.entity.",
     effect: "read", changes: [], idempotent: true, input: { type: "object", additionalProperties: false, properties: {
       subjectPrefix: text, type: text, ...semanticPins, limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: text } },
-    output: { type: "object", required: ["revision", "entities"], properties: { revision: text, entities: { type: "array" }, nextCursor: text } },
+    output: { type: "object", required: ["revision", "entities"], properties: {
+      revision: text, inventoryRevision: sha256, entities: { type: "array" }, nextCursor: text } },
     async run({ subjectPrefix = "", type, limit = 25, cursor, ...pins }: SemanticPins & {
       subjectPrefix?: string; type?: string; limit?: number; cursor?: string
     }, { root }: Host) {
-      const reader = await semantic(root, pins)
-      const cursorFor = (id: string) => digest(canonicalJson([reader.revision, subjectPrefix, type ?? null, id])) + ":" + id
+      const { reader, receipt } = await semantic(root, pins)
+      const cursorFor = (id: string) => digest(canonicalJson([receipt.revision, subjectPrefix, type ?? null, id,
+        ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])])) + ":" + id
       const after = cursor?.slice(65)
       if (cursor !== undefined && (!after || cursor !== cursorFor(after)))
         throw new DocsError("DOCS_ENTITY_CURSOR", "Invalid or stale entity cursor. Restart the query.", { field: "input.cursor" })
       const entities = []
       for await (const entity of reader.entities({ subjectPrefix, type, after })) {
         if (entities.length === limit)
-          return { revision: reader.revision, entities, nextCursor: cursorFor(entities[limit - 1]!.id) }
+          return { ...receipt, entities, nextCursor: cursorFor(entities[limit - 1]!.id) }
         entities.push({ id: entity.id, type: entity.type, contexts: entity.variants.map(variant => variant.context) })
       }
-      return { revision: reader.revision, entities }
+      return { ...receipt, entities }
     },
   }),
   defineOperation({
@@ -588,7 +592,7 @@ export const operations = [
       includeRelations: { type: "boolean", description: "Return incoming and outgoing relations inline. Defaults to true. Set false to read relations separately with semantic.relations." },
     } },
     output: { type: "object", required: ["id", "status", "revision"], properties: {
-      id: text, revision: text, status: { enum: ["found", "not-found"] }, type: text, resolution: entityResolution,
+      id: text, revision: text, inventoryRevision: sha256, status: { enum: ["found", "not-found"] }, type: text, resolution: entityResolution,
       relations: { type: "object", required: ["out", "in"], properties: { out: relationList, in: relationList } },
     }, oneOf: [
       { properties: { status: { enum: ["found"] } }, required: ["type", "resolution"] },
@@ -597,10 +601,10 @@ export const operations = [
     async run({ id, context = {}, includeRelations = true, ...pins }: SemanticPins & {
       id: string; context?: Context; includeRelations?: boolean
     }, { root }: Host) {
-      const reader = await semantic(root, pins)
+      const { reader, receipt } = await semantic(root, pins)
       const entity = await reader.entity(id)
-      if (!entity) return { id, status: "not-found" as const, revision: reader.revision }
-      return { id, status: "found" as const, revision: reader.revision, type: entity.type, resolution: await reader.resolve(id, context),
+      if (!entity) return { id, status: "not-found" as const, ...receipt }
+      return { id, status: "found" as const, ...receipt, type: entity.type, resolution: await reader.resolve(id, context),
         ...(includeRelations && { relations: { out: await reader.relations(id, { context }), in: await reader.relations(id, { direction: "in", context }) } }) }
     },
   }),
@@ -610,13 +614,14 @@ export const operations = [
       direction: { enum: ["out", "in"] }, type: { enum: relationTypes },
       limit: { type: "integer", minimum: 1, maximum: 100, description: "Relations per page. Default 25." }, cursor: text } },
     output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
-      revision: text, id: text, status: { enum: ["found", "not-found"] }, relations: relationList,
+      revision: text, inventoryRevision: sha256, id: text, status: { enum: ["found", "not-found"] }, relations: relationList,
       total: { type: "integer", minimum: 0 }, nextCursor: text } },
     async run({ id, context = {}, direction = "out", type, limit = 25, cursor, ...pins }: SemanticPins & {
       id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string
     }, { root }: Host) {
-      const reader = await semantic(root, pins)
-      const scope = digest(canonicalJson([reader.revision, id, context, direction, type ?? null]))
+      const { reader, receipt } = await semantic(root, pins)
+      const scope = digest(canonicalJson([receipt.revision, id, context, direction, type ?? null,
+        ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
       let offset = 0
       if (cursor !== undefined) {
         const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
@@ -629,7 +634,7 @@ export const operations = [
       if (offset && offset >= relations.length)
         throw new DocsError("DOCS_RELATION_CURSOR", "Relation cursor is outside the result set.", { field: "input.cursor" })
       const end = offset + limit
-      return { revision: reader.revision, id, status: entity ? "found" : "not-found", total: relations.length,
+      return { ...receipt, id, status: entity ? "found" : "not-found", total: relations.length,
         relations: relations.slice(offset, end), ...(end < relations.length && { nextCursor: scope + ":" + end }) }
     },
   }),
@@ -639,12 +644,12 @@ export const operations = [
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
       includeEditions: { type: "boolean", description: "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition." },
       maxSteps: { type: "integer", minimum: 1, description: "Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT." } } },
-    output: { type: "object", required: ["id", "status", "shardsRead", "revision"], properties: { revision: text } },
+    output: { type: "object", required: ["id", "status", "shardsRead", "revision"], properties: { revision: text, inventoryRevision: sha256 } },
     async run({ id, context = {}, maxSteps, includeEditions, ...pins }: SemanticPins & {
       id: string; context?: Context; maxSteps?: number; includeEditions?: boolean
     }, { root }: Host) {
-      const reader = await semantic(root, pins)
-      return { id, revision: reader.revision, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
+      const { reader, receipt } = await semantic(root, pins)
+      return { id, ...receipt, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
     },
   }),
   defineOperation({
