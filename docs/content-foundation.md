@@ -85,6 +85,8 @@ The snippet initializes an empty database. Each subsequent edit or publish suppl
 
 ### Native content consumer size
 
+The [ten-line shift handoff board](../packages/core/README.md#run-a-shift-handoff-board) uses collection edition selection and Markdown projection in a standalone host. The pack check extracts the exact snippet from the installed Core README, runs it in a scratch project with only Core as a direct dependency, and verifies the resulting French HTML and Markdown. With Node 26.10.0 and Bun 1.4.4, one local run took about 0.6 seconds for the npm install with the local cache available and 0.1 seconds for the Node process. The minified browser bundle was 563,692 bytes (169,523 gzip). The check prints the current run's metrics, including the tarball size.
+
 With Bun 1.4.4 (`build --target=browser --minify --splitting`), an entry exporting only `openPinnedReader` from the full Reader loaded 159,888 uncompressed bytes across its initial static imports. The document-only subpath loaded 5,674 bytes with the same entry and flags. A heading excerpt adds a 153,555-byte parser chunk. The installed-package check follows static imports from the entry and verifies that Markdown parsing code stays in the deferred graph. These measurements cover the isolated reader export.
 
 With Bun 1.4.4, a browser entry exporting only `parseContentJson` bundled to 16,589 bytes minified (5,498 gzip) after separating native schema validation from Markdown projection. The same entry and bundler previously produced 523,771 bytes (152,923 gzip). The installed-package check builds that entry and inspects its module graph for Markdown compiler dependencies. These are bundle bytes for that consumer, not total npm installation size.

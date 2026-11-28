@@ -42,6 +42,23 @@ Use `detachFragment(include, context, reader, extensions)` to capture an indepen
 
 The host revision must cover the fields and evidence its view displays. Re-run against updated records, then call `diffCollectionViews(before, after)` for added, removed, updated and moved page members and the total count change. The [Markdown blog example](../../examples/blog/src/archive.ts) renders article HTML and a grouped public archive, excluding drafts, without a semantic index or Site build.
 
+## Run a shift handoff board
+
+With this version of `@docs-sdk-dev/core` installed in a Node project, save this example as `handoff.mjs` and run `node handoff.mjs`. The same equipment record has two authored editions. The board selects the French edition and emits HTML for a display and Markdown for a handoff message. The host supplies stable IDs and revisions for its records.
+
+```js
+import { queryCollection } from "@docs-sdk-dev/core/collection"
+import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
+
+const records = [
+  { id: "press", revision: "en-1", context: { locale: "en" }, value: "Check **coolant**." },
+  { id: "press", revision: "fr-1", context: { locale: "fr" }, value: "Vérifiez le **liquide de refroidissement**." },
+]
+const { items } = queryCollection(records, { context: { locale: "fr" } })
+const board = items.map(item => projectContent(parseContentMarkdown(item.value).content))
+console.log(JSON.stringify(board))
+```
+
 ## Edit and publish authored content
 
 `@docs-sdk-dev/core/edit` provides a revisioned store contract, an in-memory implementation and an edit session for Markdown source or native block trees. Create a document with `store.commit(id, null, value)`. Open a session with `createEditSession(await store.read(id), store)` after checking that the read succeeded. Apply a batch of patches, inspect `session.preview()`, and commit against the original revision. A stale writer receives `DOCS_REVISION_CONFLICT` and retains its working copy.
