@@ -3,7 +3,8 @@ import test from "node:test"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { buildSemanticIndex, createCompiler, canonicalJson, contextKey, encodeSemanticShards, type EntityInput } from "@docs-sdk-dev/core"
-import { affectedViews, composeView, detachFragment, isContentTree, parseContentMarkdown, parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, detachFragment, isContentTree, parseContentMarkdown, parseContentMdx, projectContent,
+  type AnnotationProjection, type InlineAnnotation, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import { parseContentJson, upgradeContentJsonDocument } from "@docs-sdk-dev/core/content-json"
 import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/core/reader"
 import { helpExample } from "../examples/content/src/help.ts"
@@ -683,6 +684,48 @@ test("block source policy follows the owner through includes, slot overrides, pl
   const help = signInView(helpReader(imported), "blog", "en")
   assert.match(projectContent(help.content).markdown, /Use the sign-in endpoint/)
   assert.ok(!help.dependencies.some(dep => dep.entity === "api:sessions/signIn"))
+})
+
+test("annotation projections use the original fragment or override owner and freeze on detach", () => {
+  const annotation: InlineAnnotation = { type: "annotation", name: "notebook.tag", attrs: "Shade",
+    children: [{ type: "strong", children: [{ type: "text", value: "Afternoon shade" }] }] }
+  const table: LiteralBlock = { type: "table", align: [null], rows: [[[annotation]]] }
+  const trusted = { ...fragment("fragment:trusted", [{ type: "slot", name: "note", fallback: [table] }]),
+    provenance: [{ source: "local/notebook.json" }] }
+  const importer = { ...fragment(view.document, [{ type: "include", target: trusted.id, overrides: { note: [table] } }]),
+    provenance: [{ source: "partner/notebook.json" }] }
+  const index = reader(trusted, importer)
+  const calls: string[] = []
+  const annotations = new Map<string, AnnotationProjection>([[annotation.name, {
+    allowsSource: origin => origin.kind === "entity" && origin.entity === trusted.id && origin.provenance[0]?.source === "local/notebook.json",
+    schema: { version: 2, migrations: new Map([[1, attrs => { calls.push("migrate"); return attrs }]]),
+      validate() { calls.push("validate"); return true } },
+    project() { calls.push("project"); return { type: "link", url: "/tags/Shade/" } },
+  }]])
+  const direct = { ...view, document: trusted.id }
+  const resolved = composeView(direct, index, { annotations })
+  assert.match(projectContent(resolved.content).html, /<a href="\/tags\/Shade\/"><strong>Afternoon shade<\/strong><\/a>/)
+  assert.deepEqual(calls.splice(0), ["migrate", "validate", "project"])
+  const detached = detachFragment({ type: "include", target: trusted.id }, {}, index, { annotations })
+  assert.deepEqual(calls.splice(0), ["migrate", "validate", "project"])
+  assert.equal(detached.sources[0]?.provenance[0]?.source, "local/notebook.json")
+  assert.deepEqual(projectContent(JSON.parse(JSON.stringify(detached.content))), projectContent(resolved.content))
+
+  const composed = composeView(view, index, { annotations })
+  const overridden = composeView({ ...direct, overrides: { note: [table] } }, index, { annotations })
+  const deniedCopy = detachFragment({ type: "include", target: importer.id }, {}, index, { annotations })
+  const moved = composeView(direct, reader({ ...trusted, provenance: importer.provenance }), { annotations })
+  for (const [content, source] of [[composed.content, "partner/notebook.json"], [overridden.content, view.id],
+    [deniedCopy.content, "partner/notebook.json"], [moved.content, "partner/notebook.json"]] as const) {
+    const output = projectContent(content)
+    assert.match(output.html, /<th><strong>Afternoon shade<\/strong><\/th>/)
+    assert.deepEqual(output.losses.map(loss => [loss.target, loss.kind, loss.source]),
+      [["web", "custom-mark", source], ["markdown", "custom-mark", source]])
+  }
+  assert.deepEqual(calls, [])
+  const unresolved = composeView(direct, index)
+  assert.deepEqual(projectContent(unresolved.content, { annotations }).losses.map(loss => loss.kind), ["custom-mark", "custom-mark"])
+  assert.deepEqual(calls, [])
 })
 
 test("only native media receives a player and surrounding Markdown keeps document-wide definitions", async () => {

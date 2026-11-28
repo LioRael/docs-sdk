@@ -73,14 +73,18 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
       blocks.push(...parseContentMarkdown(footer).content.blocks)
       provenance.push({ source, revision: digest(footer) })
     }
-    const output = projectContent({ schemaVersion: 1, blocks }, { source, annotations: new Map([["notebook.tag", {
-      schema: tagSchema,
-      project(attrs) {
-        if (!isTag(attrs) || !tags.includes(attrs.tag)) throw new DocsError("BLOG_TAG", "Expected a tag declared by this article.", { source })
-        const path = "tags/" + encodeURIComponent(attrs.tag) + "/"
-        return { type: "link", url: base ? new URL(path, base).href : "../../" + path, title: attrs.title }
-      },
-    }]]) })
+    const entity = "article:" + id
+    const output = projectContent({ schemaVersion: 1, blocks }, {
+      source, origin: { kind: "entity", entity, variant: entity, provenance }, annotations: new Map([["notebook.tag", {
+        schema: tagSchema,
+        allowsSource: origin => origin.kind === "entity" && origin.entity === entity && origin.provenance[0]?.source === source,
+        project(attrs) {
+          if (!isTag(attrs) || !tags.includes(attrs.tag)) throw new DocsError("BLOG_TAG", "Expected a tag declared by this article.", { source })
+          const path = "tags/" + encodeURIComponent(attrs.tag) + "/"
+          return { type: "link", url: base ? new URL(path, base).href : "../../" + path, title: attrs.title }
+        },
+      }]]),
+    })
     const warning = output.losses.find(loss => loss.severity === "warning")
     if (name.endsWith(".portable.json") && warning) throw new DocsError("BLOG_PORTABLE_TEXT", warning.message, { source })
     if (warning?.kind === "custom-mark") throw new DocsError("BLOG_CONTENT_PROJECTION", warning.message, { source })
