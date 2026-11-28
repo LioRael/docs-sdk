@@ -66,29 +66,38 @@ const adapterRevision = digest(await readFile(new URL(import.meta.url)))
 type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: string; revision: string; bytes?: () => Uint8Array } | undefined
 
 function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, stage: string, staged: Map<string, string>): Plugin {
+  const copies = new Map<string, Promise<string>>()
+  async function stageAsset(path: string, bytes: () => Uint8Array) {
+    const folder = join(stage, "url-inputs", digest(path))
+    await mkdir(folder, { recursive: true })
+    const copy = join(await realpath(folder), basename(path))
+    await writeFile(copy, bytes())
+    staged.set(copy, path)
+    return copy
+  }
   return {
     name: "docs-sdk-captured-modules", enforce: "pre",
     async load(id) {
       if (!source || !isAbsolute(id)) return
       const query = id.indexOf("?")
-      const raw = query >= 0 && id.slice(query) === "?raw"
-      const url = query >= 0 && id.slice(query) === "?url"
+      const suffix = query >= 0 ? id.slice(query) : ""
+      const raw = suffix === "?raw"
       const path = query >= 0 ? id.slice(0, query) : id
       if (staged.has(path)) return
-      if (!raw && !url && (query >= 0 || !/\.(?:[cm]?[jt]sx?|json)$/.test(id))) return
+      const asset = suffix === "?url" || (this.environment.getTopLevelConfig().assetsInclude(path)
+        && (suffix === "" || suffix === "?inline" || suffix === "?no-inline"))
+      if (!raw && !asset && (query >= 0 || !/\.(?:[cm]?[jt]sx?|json)$/.test(id))) return
       const file = source(path, "load")
       if (file) {
-        if (url && !file.bytes) return
-        revisions.set(id, file.revision)
-        if (url) {
-          // Vite chooses the MIME type, inline encoding or emitted URL from the immutable copy.
-          const folder = join(stage, "url-inputs", digest(path))
-          await mkdir(folder, { recursive: true })
-          const copy = join(await realpath(folder), basename(path))
-          staged.set(copy, path)
-          await writeFile(copy, file.bytes!())
-          return { code: `export { default } from ${JSON.stringify(copy + "?url")}`, moduleType: "js" }
+        if (asset) {
+          if (!file.bytes) return
+          // Different URL modes can load concurrently. Give Vite one completed immutable file for all of them.
+          let copy = copies.get(path)
+          if (!copy) copies.set(path, copy = stageAsset(path, file.bytes))
+          revisions.set(id, file.revision)
+          return { code: `export { default } from ${JSON.stringify(await copy + suffix)}`, moduleType: "js" }
         }
+        revisions.set(id, file.revision)
         return raw ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" } : file.text
       }
     },

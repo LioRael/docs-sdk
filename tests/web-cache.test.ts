@@ -56,7 +56,7 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     await writeFile(sign, '{"label":"CAPTURED_JSON", "detail":"spaced raw value"}')
     await writeFile(card, `import { label } from "./sign.json"
       import raw from "./sign.json?raw"
-      import cover from "./cover.png?url"
+      import cover from "./cover.png"
       ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-cover={cover} data-revision="CAPTURED_EXAMPLE">')}`)
     const captured = await capture(fixture)
     await writeFile(sign, '{"label":"LATER_JSON"}')
@@ -165,11 +165,13 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   const note = join(root, "site/note.txt")
   await writeFile(note, 'First "quoted" line\nSecond line')
   await writeFile(theme, `import note from "./note.txt?raw"
-    import poster from "./poster.png?url"
+    import poster from "./poster.png"
+    import inlinePoster from "./poster.png?inline"
+    import emittedPixel from "./pixel.png?no-inline"
     import pixel from "./pixel.png?url"
     import { label } from "./label"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
-      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><img src={poster}/><img src={pixel}/></div> }`)
+      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`)
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const build = async () => {
     const result = await buildSite(root)
@@ -187,6 +189,10 @@ test("a project-owned Solid theme composes default regions and updates on an imp
       assert.ok(url)
       assert.deepEqual(await readFile(join(web.output, url)), capturedPoster)
       assert.ok(html.includes("data:image/png;base64,gP8="))
+      assert.ok(html.includes("data:image/png;base64," + capturedPoster.toString("base64")))
+      const forcedUrl = /<img src="(\/assets\/pixel-[^"]+\.png)"/.exec(html)?.[1]
+      assert.ok(forcedUrl)
+      assert.deepEqual(await readFile(join(web.output, forcedUrl)), Buffer.from([0x80, 0xff]))
       status = web.cache
     })
     return status
