@@ -18,7 +18,7 @@ async function appendText(page: Page, text: string) {
   await page.keyboard.insertText(text)
 }
 
-test("two built editors recover their SQLite draft after a preview host restarts", async ({ browser }) => {
+test("two built editors recover their SQLite draft and pending steps across host restart and page reload", async ({ browser }) => {
   test.setTimeout(60000)
   const dir = await mkdtemp(join(tmpdir(), "docs-sdk-reconnect-"))
   const output = join(dir, "web")
@@ -81,6 +81,11 @@ test("two built editors recover their SQLite draft after a preview host restarts
     await stop!()
     await appendText(page, " Offline.")
     port = await start()
+    await page.route("**/draft", route => route.abort("internetdisconnected"))
+    await page.reload()
+    await expect(page.getByRole("status")).toHaveText("Recovered local edits")
+    await expect(editor).toHaveText("The garden is open. First edit. Offline.")
+    await page.unroute("**/draft")
     await sync.click()
     await expect(page.getByRole("status")).toHaveText("Synced")
     const peerSync = peer.getByRole("button", { name: "Sync draft" })
@@ -90,6 +95,7 @@ test("two built editors recover their SQLite draft after a preview host restarts
     await peerSync.click()
     await expect(peer.getByRole("status")).toHaveText("Synced")
     await page.reload()
+    await expect(page.getByRole("status")).toHaveText("Ready")
     await expect(editor).toHaveText("The garden is open. First edit. Offline. Second edit.")
   } finally {
     await Promise.all([peer.close(), page.close()])

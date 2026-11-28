@@ -1,23 +1,73 @@
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { collab, getVersion, receiveTransaction, sendableSteps } from "prosemirror-collab"
+import { Plugin } from "prosemirror-state"
 import { Step } from "prosemirror-transform"
+import { isContentTree, type ContentTree } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
-import { mountEditor } from "./adapter.js"
+import { editorDocument, mountEditor, portableDocument } from "./adapter.js"
+
+type Snapshot = { epoch: string; version: number; content: ContentTree }
+type PendingDraft = Snapshot & { client: string; steps: unknown[] }
+const storageKey = "docs-sdk:network-draft:" + location.pathname
+
+function applySteps(doc: ReturnType<typeof editorDocument>, steps: readonly Step[]) {
+  for (const step of steps) {
+    const next = step.apply(doc).doc
+    if (!next) throw new Error("A draft step could not be applied.")
+    doc = next
+  }
+  return doc
+}
+
+function pendingDraft(): PendingDraft | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as PendingDraft | null
+    if (!saved || typeof saved.epoch !== "string" || !Number.isSafeInteger(saved.version) || saved.version < 0
+      || typeof saved.client !== "string" || !saved.client || !Array.isArray(saved.steps) || !saved.steps.length || !isContentTree(saved.content)) return
+    const doc = editorDocument(saved.content)
+    const result = applySteps(doc, saved.steps.map(step => Step.fromJSON(doc.type.schema, step)))
+    result.check()
+    portableDocument(result)
+    return saved
+  } catch { return }
+}
 
 const status = document.querySelector<HTMLOutputElement>("#status")!
-const snapshot = await fetch("/draft")
-if (!snapshot.ok) throw new Error("Unable to open the shared draft.")
-const { epoch, version, content } = await snapshot.json()
+const pending = pendingDraft()
+const { epoch, version, content }: Snapshot = pending ?? await fetch("/draft").then(response => {
+  if (!response.ok) throw new Error("Unable to open the shared draft.")
+  return response.json()
+})
+let confirmed = editorDocument(content)
 const store = createMemoryContentStore(text => text)
 const base = await store.commit("article:notice", null, { format: "blocks", content })
 const session = createEditSession(base, store)
-const client = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("")
+const client = pending?.client ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("")
+const checkpoint = new Plugin({
+  view: () => ({
+    update(view, previous) {
+      if (view.state.doc === previous.doc && getVersion(view.state) === getVersion(previous)) return
+      try {
+        const outgoing = sendableSteps(view.state)
+        if (!outgoing) sessionStorage.removeItem(storageKey)
+        else sessionStorage.setItem(storageKey, JSON.stringify({
+          epoch, client, version: outgoing.version, content: portableDocument(confirmed), steps: outgoing.steps.map(step => step.toJSON()),
+        } satisfies PendingDraft))
+      } catch { status.value = "Local edits could not be saved in this tab." }
+    },
+  }),
+})
 const { view } = mountEditor(document.querySelector("#editor")!, content, patch => {
   session.apply([patch])
   status.value = "Edited locally"
-}, undefined, [collab({ clientID: client, version })])
-status.value = "Ready"
+}, undefined, [collab({ clientID: client, version }), checkpoint])
+if (pending) {
+  const restore = view.state.tr
+  for (const step of pending.steps) restore.step(Step.fromJSON(view.state.schema, step))
+  view.dispatch(restore)
+}
+status.value = pending ? "Recovered local edits" : "Ready"
 
 async function syncDraft() {
   status.value = "Syncing"
@@ -29,8 +79,13 @@ async function syncDraft() {
       if (response.status === 409) throw new Error("The server restarted. Keep a copy of your local changes before reopening.")
       if (!response.ok) throw new Error("Draft update failed.")
       const entries: { client: string; step: unknown }[] = await response.json()
-      if (entries.length) view.dispatch(receiveTransaction(view.state,
-        entries.map(entry => Step.fromJSON(view.state.schema, entry.step)), entries.map(entry => entry.client)))
+      if (entries.length) {
+        const steps = entries.map(entry => Step.fromJSON(view.state.schema, entry.step))
+        const next = applySteps(confirmed, steps)
+        const transaction = receiveTransaction(view.state, steps, entries.map(entry => entry.client))
+        confirmed = next
+        view.dispatch(transaction)
+      }
     } while (sendableSteps(view.state))
     await session.commit()
     status.value = "Synced"
