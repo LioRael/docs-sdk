@@ -12,7 +12,7 @@ const { epoch, version, content } = await snapshot.json()
 const store = createMemoryContentStore(text => text)
 const base = await store.commit("article:notice", null, { format: "blocks", content })
 const session = createEditSession(base, store)
-const client = crypto.randomUUID()
+const client = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("")
 const { view } = mountEditor(document.querySelector("#editor")!, content, patch => {
   session.apply([patch])
   status.value = "Edited locally"
