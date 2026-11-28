@@ -83,6 +83,8 @@ In the web edition, link directly to an answer using its ID, such as [the Markdo
 
 Run `docs mdx content/pages/guide/authoring.mdx` to read the current source revision and locate a Callout. Pass an edit with the returned element offset and revision to preview the candidate Markdown and HTML.
 
+To list only editable elements without rendering, use `docs mdx-inspect '{"file":"content/pages/guide/authoring.mdx","limit":20}'` or MCP's `content_mdx_inspect`. For the next batch, send the returned `nextOffset` as `offset` and the returned `revision` as `expectedRevision`.
+
 ```ts
 const edit = {
   type: "mdx.attribute", component: "Callout", offset: element.offset,

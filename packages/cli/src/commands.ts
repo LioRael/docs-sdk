@@ -25,6 +25,7 @@ export const commands: readonly Command[] = [
   { name: "nav", arguments: "preview <request-json>", operation: "navigation.preview" },
   { name: "nav", arguments: "apply <request-json>", operation: "navigation.apply" },
   { name: "mdx-apply", arguments: "<request-json>", operation: "content.mdx.apply" },
+  { name: "mdx-inspect", arguments: "<request-json>", operation: "content.mdx.inspect" },
   { name: "mdx", arguments: "<file> [<edit-json> <expected-revision>]", operation: "content.mdx.preview" },
   { name: "inspect", arguments: "<binding>", operation: "template.inspect" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
@@ -92,6 +93,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: (name === "nav" ? "navigation." : name + ".") + args[0], input: json(args[1], null) }
     }
     case "mdx-apply": return { operation: "content.mdx.apply", input: json(args[0], null) }
+    case "mdx-inspect": return { operation: "content.mdx.inspect", input: json(args[0], null) }
     case "mdx": return { operation: "content.mdx.preview", input: { file: args[0] ?? "", ...(args[1] && !args[1].startsWith("--") && { edit: json(args[1], null), expectedRevision: args[2] ?? "" }) } }
     case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }

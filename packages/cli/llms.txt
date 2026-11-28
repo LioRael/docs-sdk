@@ -200,6 +200,21 @@ Input:
 - `expectedSnapshot` (string, required)
 - `candidateRevision` (string, required)
 
+### content.mdx.inspect (MCP `content_mdx_inspect`)
+
+List a page of editable MDX elements and their source positions without rendering the page. Continue with nextOffset and expectedRevision.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: sources, host-state.
+
+Input:
+
+- `file` (string, required)
+- `offset` (integer)
+- `limit` (integer)
+- `expectedRevision` (string)
+
 ### content.mdx.preview (MCP `content_mdx_preview`)
 
 Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML.

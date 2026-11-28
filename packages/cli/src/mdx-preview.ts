@@ -15,6 +15,17 @@ async function mdxSource(root: string, file: string) {
   return source
 }
 
+export async function inspectMdx(root: string, { file, offset = 0, limit = 50, expectedRevision }: {
+  file: string; offset?: number; limit?: number; expectedRevision?: string
+}) {
+  const source = await mdxSource(root, file)
+  if ((offset > 0 || expectedRevision !== undefined) && expectedRevision !== source.revision)
+    throw new DocsError("DOCS_PLAN_STALE", "Read the current page revision before continuing the listing.", { source: file })
+  const elements = editableMdxElements(source.text)
+  return { file, revision: source.revision, ownership: source.git ? "upstream" : "local", total: elements.length,
+    elements: elements.slice(offset, offset + limit), ...(offset + limit < elements.length && { nextOffset: offset + limit }) }
+}
+
 async function review(input: MdxPreview, source: Awaited<ReturnType<typeof mdxSource>>) {
   if ((input.edit || input.expectedRevision !== undefined) && input.expectedRevision !== source.revision)
     throw new DocsError("DOCS_PLAN_STALE", "Inspect the current page revision before planning a property edit.", { source: input.file })

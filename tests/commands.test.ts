@@ -10,6 +10,7 @@ const samples: Record<string, string[]> = {
   "content.replace": ["{}"], "block.inspect": ["inspect", "{}"], "block.read": ["read", "{}"], "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],
   "navigation.preview": ["preview", "{}"], "navigation.apply": ["apply", "{}"],
+  "content.mdx.inspect": ['{"file":"content/pages/a.mdx"}'],
   "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.apply": ["{}"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.plan": ["{}"], "template.inputs": ["plan", "1", "2"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
   "docs.read.chunk": ['{"identity":{"scope":"guide","id":"overview"}}'], "docs.read": ['{"scope":"guide","id":"overview"}', "body"], "semantic.entity": ["document:guide/overview"],
   "semantic.entities": [], "semantic.relations": ["document:guide/overview"], "semantic.trace": ["document:guide/overview", "{}"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"],
