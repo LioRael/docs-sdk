@@ -164,3 +164,21 @@ test("nested MDX follows the migration rule and locates static reductions in the
   const invalid = source.replace("    Save the **number**.", "    {dynamic()}")
   await assert.rejects(page(invalid), { code: "DOCS_PROJECTION_MISSING", location: { source: file, section: "body", line: 19 } })
 })
+
+test("changelogs retain authored release order, dates, links and source lines across projections", async () => {
+  const { compileMarkdown, inspectMdx, parseContentMdx } = await import("../packages/core/src/markdown.ts")
+  const source = ['<Changelog>', '<Release version="v2" date="2024-02-29">', '',
+    'Read the [upgrade steps](/upgrade).', '', '</Release>', '',
+    '<Release version="v1" date="2023-03-01">First release.</Release>', '</Changelog>'].join("\n")
+  assert.ok(inspectMdx(source).every(item => item.supported))
+  const projected = compileMarkdown(source, "releases.mdx")
+  assert.match(projected.html, /<strong>v2<\/strong> — <time datetime="2024-02-29">2024-02-29<\/time>/)
+  assert.match(projected.markdown, /v2[\s\S]*2024-02-29[\s\S]*\[upgrade steps\]\(\/upgrade\)[\s\S]*v1[\s\S]*First release/)
+  assert.deepEqual(projected.losses.map(loss => loss.line), [1, 2, 8])
+  assert.deepEqual(parseContentMdx(source, { file: "releases.mdx" }).losses, projected.losses)
+  for (const invalid of [source.replace("2024-02-29", "2023-02-29"), source.replace('version="v2"', "version={current}"),
+    source.replace('version="v2"', 'version=""'), '<Release version="v1" date="2026-01-01" />']) {
+    assert.ok(inspectMdx(invalid).some(item => !item.supported))
+    assert.throws(() => compileMarkdown(invalid, "releases.mdx"), { code: "DOCS_PROJECTION_MISSING" })
+  }
+})
