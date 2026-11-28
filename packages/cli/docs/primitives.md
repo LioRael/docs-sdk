@@ -197,7 +197,26 @@ To publish the restored Markdown as pages, add `"mount": { "scope": "handbook", 
 
 For images and downloads, add an explicit list such as `"assets": ["figures/Visitor Map.svg"]` inside `mount`. These paths are relative to the locked Git directory. A mounted page can link to a selected file with a relative URL such as `./figures/Visitor%20Map.svg`. The build publishes its verified bytes at `/source-assets/museum/figures/Visitor%20Map.svg` and preserves the link's query and fragment. The HTML link also follows the Site's deployment base path. Select the files your Site can publish publicly.
 
-To give providers a locked OpenAPI file or binary asset, set `"providerInputs": true` on the named source in `docs.sources.json`. For a source named `sessions`, the file `api.json` under its configured Git directory becomes `content/sources/sessions/api.json`. Add that logical path to the provider’s `inputs` and pass the normal snapshot reader to `extractOpenApi(read, path)`. Use `(await read(path)).bytes()` for a binary asset in the CLI host. The snapshot rejects a local file at a mounted path.
+To give providers selected files, set `"providerInputs": ["api.json", "models.json"]` on the named source in `docs.sources.json`. The list contains exact paths relative to the locked Git directory. Include the entry file and any files the provider reads, including external schema references. `"providerInputs": true` exposes all locked files, and `false` or an empty list exposes none. A page `mount` can use the same lock independently of this selection.
+
+For a source named `sessions`, the file `api.json` becomes `content/sources/sessions/api.json`. Add that logical path to the provider’s `inputs` and pass the normal snapshot reader to `extractOpenApi(read, path)`. Use `(await read(path)).bytes()` for a binary asset in the CLI host. The snapshot rejects unknown selected paths and local files at the same logical paths.
+
+Copy the [pinned Git OpenAPI recipe](https://github.com/LioRael/docs-sdk/blob/main/examples/content/src/git-api.ts) into your project as `git-api.ts`. Choose a scope and register the provider. To also generate reference pages, register its collection.
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/cli/config"
+import { pinnedGitApi } from "./git-api.ts"
+
+const sessions = pinnedGitApi({
+  source: "sessions", scope: "sessions", entry: "api.json", dependencies: ["models.json"],
+})
+export default defineConfig({
+  providers: [sessions.provider],
+  collections: read => [sessions.reference(read)],
+})
+```
+
+Each recipe instance owns its provider and optional collection. Register another instance with its own source and scope to reuse the same recipe. For an OpenAPI components catalog with schemas only, register its provider alone. Projects with API operations can use the default `api-documented` contract to ensure each operation has a related section.
 
 Each provider receipt identifies the upstream repository declaration, commit and file path. Providers can copy the input’s `git` field into entity or relation provenance. To reproduce a publication, retain the source declaration, tracked Git lock and project files. Restore the locked commit into the cache before disconnecting. Builds then read the recorded bytes locally even if the upstream branch advances.
 
