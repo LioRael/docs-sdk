@@ -1,12 +1,11 @@
-import { readFileSync } from "node:fs"
-import { posix } from "node:path"
+import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
 import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Provenance,
   type ReadSource } from "@docs-sdk-dev/core"
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-export const extractor = { name: "@docs-sdk-dev/openapi", version }
+const { version } = metadata
+export const extractor = { name: metadata.name, version }
 
 export interface LineRange { start: number; end: number }
 /** `source` and `revision` name the file the field is declared in: a field inherited through `allOf` may come from another file. */
@@ -114,8 +113,18 @@ const valueAt = (file: Loaded, pointer: string) =>
 /** A relative file reference resolved against the file containing it. URLs, absolute paths and paths leaving the project are refused. */
 function referencedFile(from: string, path: string) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith("/")) return undefined
-  const resolved = posix.normalize(posix.join(posix.dirname(from), path))
-  return resolved === ".." || resolved.startsWith("../") ? undefined : resolved
+  const absolute = from.startsWith("/")
+  const parts: string[] = []
+  const directory = from.slice(0, from.lastIndexOf("/") + 1)
+  for (const part of (directory + path).split("/")) {
+    if (!part || part === ".") continue
+    if (part === "..") {
+      if (!parts.length && !absolute) return undefined
+      parts.pop()
+    } else parts.push(part)
+  }
+  const resolved = (absolute ? "/" : "") + parts.join("/")
+  return (resolved || ".") + (path.endsWith("/") && resolved !== "/" ? "/" : "")
 }
 
 /**
@@ -227,7 +236,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         throw new DocsError("DOCS_OPENAPI_REF", `Only schema references (#/components/schemas/<Name>, or a whole file) are supported, not ${ref}.`, location)
       const value = valueAt(target, fragment)
       if (!value || typeof value !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown schema ${ref}.`, location)
-      const name = match ? unescapeKey(match[1]!) : posix.basename(target.source).replace(/\.(?:json|ya?ml)$/i, "")
+      const name = match ? unescapeKey(match[1]!) : target.source.replace(/\/+$/, "").split("/").at(-1)!.replace(/\.(?:json|ya?ml)$/i, "")
       references?.add(name)
       return register(name, target, fragment, location)
     }
