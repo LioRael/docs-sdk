@@ -115,3 +115,34 @@ test("semantic impact re-evaluates provider facts, assets and site settings when
   assert.equal(older.recommendation, "rebuild-all")
   assert.ok(older.unchecked.includes("site configuration in the older baseline"))
 })
+
+test("semantic impact reports changes confined to published provider diagnostics", async t => {
+  const scratch = resolve(".docs-sdk")
+  await mkdir(scratch, { recursive: true })
+  const root = await mkdtemp(resolve(scratch, "receipt-impact-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
+  await writeFile(resolve(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const providers = [{ id: "catalog", revision: "1", collect() {
+      return { entities: [], diagnostics: process.env.CATALOG_STATUS === "pending"
+        ? [{ severity: "warning", code: "CATALOG_PENDING", message: "Awaiting upstream update." }] : [] }
+    } }]`)
+  async function run(command: string[], status: string) {
+    const { stdout } = await execFileAsync(process.execPath, [resolve("packages/cli/dist/cli.js"), ...command, "--root", root],
+      { env: { ...process.env, CATALOG_STATUS: status } })
+    return JSON.parse(stdout)
+  }
+  await run(["build"], "ready")
+  const report = await run(["impact"], "pending")
+  assert.deepEqual(report.changes, [])
+  assert.deepEqual(report.entities, {})
+  assert.deepEqual(report.providerAssets, [])
+  assert.deepEqual(report.providerReceipts, ["catalog"])
+  assert.equal(report.recommendation, "rebuild-affected")
+  await run(["build"], "pending")
+  const current = await run(["impact"], "pending")
+  assert.deepEqual(current.providerReceipts, [])
+  assert.equal(current.recommendation, "none")
+})
