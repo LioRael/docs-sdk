@@ -1,5 +1,26 @@
 # @docs-sdk-dev/solid
 
+## 0.2.0
+
+### Patch Changes
+
+- 23cc22d: Build direct project asset imports from captured bytes. Preserve Vite's inline and no-inline choices in static themes and browser examples.
+- 590baa2: Build project JavaScript and TypeScript theme and example modules from captured source text. Validate cached bundles against the captured module revisions and diagnose undeclared local module imports in scoped builds.
+- fe18e24: Use project snapshot contents for JSON imports and raw text imports in static themes and browser examples. Document the supported imports in the installed guide.
+- 92ad88f: Build explicit project URL imports from captured bytes. Publish emitted assets used by a server-rendered theme and retain project-relative asset names in the client manifest.
+- 69c73cb: Resolve extensionless local theme and example imports from captured files in Vite extension order, including directory indexes. Invalidate cached bundles when a higher-priority file appears.
+- 780fa5f: Resolve local JavaScript output names to the TypeScript inputs present in a captured project. Invalidate the web cache when an exact JavaScript file or a preferred TypeScript source appears. Preserve CommonJS exports from CTS modules in themes and examples.
+- 0218d04: Resolve captured theme and example entry points and exact local imports from the snapshot after their source files move. Keep temporary staging paths out of the renderer identity.
+- 672633a: Record captured web dependencies and resolution candidates in the publication so impact reports can detect changes to theme and example inputs across builds.
+- 95bba61: Expose the optional UI SDK section search used by Docs Site and embedded Solid apps. Report legacy configuration during validation and allow explicit root definitions to override discovered collections and providers.
+- Updated dependencies [672633a]
+- Updated dependencies [5fff745]
+- Updated dependencies [95bba61]
+- Updated dependencies [0b12cdf]
+  - @docs-sdk-dev/core@0.2.0
+  - @docs-sdk-dev/framework-solid@0.2.0
+  - @docs-sdk-dev/typescript@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

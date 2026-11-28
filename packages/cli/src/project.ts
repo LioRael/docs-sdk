@@ -113,16 +113,15 @@ const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<str
 const collectionHostRevision = new WeakMap<ProjectDefinition, string>()
 
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore): Promise<ProjectDefinition> {
-  const { entry, extensions } = discoverConfig(snapshot.files)
+  const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   if (!entry && !extensions.length) return { collections: () => ({}) }
-  const modern = entry !== "content/project.ts"
-  if (modern && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
+  if (!legacy && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
   const moduleRoot = await realpath(root)
   const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
   let scope = loaders.get(key)
   if (!scope) {
     const imports = new Set<string>()
-    const loader = register({ namespace: `docs-${modern ? "config" : "sdk"}-${randomUUID()}`, onImport(url: string) {
+    const loader = register({ namespace: `docs-${legacy ? "sdk" : "config"}-${randomUUID()}`, onImport(url: string) {
       if (!url.startsWith("file:")) return
       const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
       if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
@@ -135,9 +134,9 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   let definition: ProjectDefinition
   try {
-    const importFile = (path: string) => scope.loader.import(pathToFileURL(resolve(root, path)).href, modern ? import.meta.url + "?docs-config-entry" : import.meta.url)
+    const importFile = (path: string) => scope.loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
-    if (entry !== "content/project.ts") {
+    if (!legacy) {
       definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
     } else if (snapshot.environment && module.configureProject !== undefined) {
       if (typeof module.configureProject !== "function")

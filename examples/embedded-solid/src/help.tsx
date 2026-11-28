@@ -1,3 +1,4 @@
+import { SectionSearch } from "@docs-sdk-dev/framework-solid/search-ui"
 import { createMemo, Loading, useContext } from "solid-js"
 import { DocsProvider, createDocsRuntime, useDocument } from "@docs-sdk-dev/framework-solid"
 import type { Identity } from "@docs-sdk-dev/core"
@@ -20,6 +21,9 @@ function HelpArticle(props: { identity: Identity }) {
     if (result.status !== "exact") return <p>Help unavailable for this edition.</p>
     return <article><h1>{result.document.title}</h1><p>{result.document.description}</p>
       <Loading fallback={<p>Loading article…</p>}><pre>{body()}</pre></Loading>
+      <SectionSearch label="Search help" empty={query => query ? "No matching sections" : "Search this publication"} failure="Search unavailable"
+        search={text => runtime.search(text, { context: result.document.identity.dimensions, limit: 8 })}
+        navigate={route => location.assign(route)} />
       <Loading><nav aria-label="Related sections">{related().map(hit => <a href={hit.route}>{hit.heading || hit.title} </a>)}</nav></Loading>
     </article>
   }

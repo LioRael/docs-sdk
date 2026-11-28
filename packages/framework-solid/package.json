@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/framework-solid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Embed published documentation in an existing Solid application",
   "license": "MIT",
   "type": "module",
@@ -27,12 +27,26 @@
     "./composition": {
       "types": "./dist/composition.d.ts",
       "default": "./dist/composition.js"
+    },
+    "./search-ui": {
+      "types": "./dist/search-ui.d.ts",
+      "default": "./dist/search-ui.js"
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.1.0"
+    "@docs-sdk-dev/core": "0.2.0"
   },
   "peerDependencies": {
-    "solid-js": "2.0.3"
+    "solid-js": "2.0.3",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.16"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/web": {
+      "optional": true
+    },
+    "@ui-sdk/solid": {
+      "optional": true
+    }
   }
 }

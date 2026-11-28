@@ -1,3 +1,4 @@
+import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, open, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve } from "node:path"
 import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
@@ -226,7 +227,8 @@ export const operations = [
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles)
       validateSemantics(documents, definition)
-      return { valid: true, documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }
+      const migration = configMigration(snapshot.files)
+      return { valid: true, ...(migration && { diagnostics: [migration] }), documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }
     },
   }),
   defineOperation({

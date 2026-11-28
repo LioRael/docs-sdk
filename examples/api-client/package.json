@@ -4,6 +4,11 @@
   "type": "module",
   "dependencies": {
     "@docs-sdk-dev/core": "workspace:*",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "solid-js": "2.0.3",
+    "vite": "8.3.8",
     "swagger-ui-dist": "5.36.0"
   }
 }

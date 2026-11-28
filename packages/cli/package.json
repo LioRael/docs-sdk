@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Node host and command-line tools for Docs SDK",
   "license": "MIT",
   "type": "module",
@@ -50,12 +50,12 @@
     "./command": "./dist/cli.js"
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.1.0",
+    "@docs-sdk-dev/core": "0.2.0",
     "parse5": "8.1.1",
     "tsx": "4.23.15"
   },
   "peerDependencies": {
-    "@docs-sdk-dev/solid": "0.1.0"
+    "@docs-sdk-dev/solid": "0.2.0"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/solid": {

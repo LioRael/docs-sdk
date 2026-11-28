@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { execute } from "../packages/cli/src/operations.ts"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
 test("Markdown-only project, discovered extensions and root config precedence", async t => {
@@ -31,5 +32,13 @@ test("Markdown-only project, discovered extensions and root config precedence", 
   await put("content/title.ts", 'export default "Revised"')
   assert.equal((await inspect()).definition.site?.title, "Revised")
   await put("docs.config.ts", 'import notes from "./content/collections/notes.collection.ts"; export default { collections: [notes] }')
+  assert.deepEqual(Object.keys((await inspect()).definition.collections(async () => { throw Error() }, [])), ["notes"])
+  await put("docs.config.ts", 'import notes from "./content/collections/notes.collection.ts"; export default { collections: [notes, notes] }')
   await assert.rejects(inspect, /Duplicate collection notes/)
+  await put("docs.config.ts", 'export default { providers: [{ id: "help", revision: "explicit", collect: () => ({ entities: [] }) }] }')
+  assert.equal((await inspect()).definition.providers?.find(p => p.id === "help")?.revision, "explicit")
+  await rm(join(root, "docs.config.ts"))
+  await put("content/project.ts", 'export const collections = () => ({})')
+  const result = await execute(root, { operation: "docs.validate" })
+  assert.match(JSON.stringify(result), /DOCS_LEGACY_CONFIG/)
 })

@@ -194,6 +194,29 @@ test("two editors rebase concurrent changes, preserve block identity and publish
   await expect(page.locator("#published")).toHaveText(merged)
 })
 
+test("Sync draft stays busy and ignores repeat keyboard activation until the request finishes", async ({ page }) => {
+  await page.goto(new URL("/network.html", url).href)
+  const button = page.getByRole("button", { name: "Sync draft" })
+  await expect(button).toHaveAttribute("data-slot", "button")
+  let requests = 0
+  let release!: () => void
+  const gate = new Promise<void>(done => { release = done })
+  await page.route("**/draft", async route => {
+    requests++
+    await gate
+    await route.continue()
+  })
+  try {
+    await button.press("Enter")
+    await expect(button).toHaveAttribute("aria-busy", "true")
+    await expect(page.locator("#status")).toHaveText("Syncing")
+    await page.keyboard.press("Space")
+  } finally { release() }
+  await expect(page.locator("#status")).toHaveText("Synced")
+  await expect(button).not.toHaveAttribute("aria-busy", "true")
+  expect(requests).toBe(1)
+})
+
 test("independent browsers rebase offline edits and recover a lost acknowledgement without duplicating text", async ({ browser, page }) => {
   const other = await browser.newContext()
   try {
@@ -207,8 +230,10 @@ test("independent browsers rebase offline edits and recover a lost acknowledgeme
     await second.click()
     await peer.keyboard.press(endOfLine)
     await peer.keyboard.type(" Bring water.")
-    await peer.getByRole("button", { name: "Sync draft" }).click()
-    await expect(peer.getByRole("status")).toContainText("Failed to fetch")
+    const sync = peer.getByRole("button", { name: "Sync draft" })
+    await expect(sync).toHaveAttribute("data-slot", "button")
+    await sync.press("Enter")
+    await expect(peer.locator("#status")).toContainText(/Failed to fetch|Load failed|NetworkError/i)
     await first.click()
     await page.keyboard.press(endOfLine)
     await page.keyboard.type(" Come early.")
@@ -218,12 +243,12 @@ test("independent browsers rebase offline edits and recover a lost acknowledgeme
       await route.abort("failed")
     }, { times: 1 })
     await page.getByRole("button", { name: "Sync draft" }).click()
-    await expect(page.getByRole("status")).toContainText("Failed to fetch")
+    await expect(page.locator("#status")).toContainText(/Failed to fetch|Load failed|NetworkError/i)
     await other.unroute("**/draft")
     await peer.getByRole("button", { name: "Sync draft" }).click()
-    await expect(peer.getByRole("status")).toHaveText("Synced")
+    await expect(peer.locator("#status")).toHaveText("Synced")
     await page.getByRole("button", { name: "Sync draft" }).click()
-    await expect(page.getByRole("status")).toHaveText("Synced")
+    await expect(page.locator("#status")).toHaveText("Synced")
     const merged = "The garden is open. Come early. Bring water."
     for (const editor of [first, second]) await expect(editor.locator('[data-block-id="notice"]')).toHaveText(merged)
     const endpoint = new URL("/draft", url).href

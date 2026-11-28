@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { createApiClientServer } from "../examples/api-client/src/server.ts"
 
-test("Swagger UI executes the operation from a verified Docs SDK publication", async ({ page }) => {
+test("the SDK console and an external Swagger UI execute the same verified API", async ({ page }) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/api-client-"))
   try {
@@ -20,6 +20,13 @@ test("Swagger UI executes the operation from a verified Docs SDK publication", a
       expect(address && typeof address === "object").toBeTruthy()
       const origin = "http://127.0.0.1:" + (address as { port: number }).port
       await page.goto(origin)
+      const trigger = page.getByRole("button", { name: "POST /session" })
+      await trigger.press("Enter")
+      await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      await page.getByRole("button", { name: "Execute" }).press("Space")
+      await expect(page.getByRole("status")).toHaveText("204 Signed in")
+      await page.getByRole("link", { name: "Open in Swagger UI" }).click()
+      await expect(page).toHaveTitle("Swagger UI")
       await page.getByRole("button", { name: /POST.*\/session/i }).first().click()
       await page.getByRole("button", { name: "Try it out" }).click()
       const received = page.waitForResponse(response => response.url() === origin + "/session" && response.request().method() === "POST")

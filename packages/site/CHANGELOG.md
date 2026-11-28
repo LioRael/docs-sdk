@@ -1,5 +1,22 @@
 # @docs-sdk-dev/site
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [23cc22d]
+- Updated dependencies [590baa2]
+- Updated dependencies [fe18e24]
+- Updated dependencies [92ad88f]
+- Updated dependencies [69c73cb]
+- Updated dependencies [780fa5f]
+- Updated dependencies [0218d04]
+- Updated dependencies [672633a]
+- Updated dependencies [5fff745]
+- Updated dependencies [95bba61]
+  - @docs-sdk-dev/solid@0.2.0
+  - @docs-sdk-dev/cli@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@docs-sdk-dev/site",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Complete Docs Site product, configuration and build tools",
   "license": "MIT",
   "type": "module",
@@ -30,8 +30,8 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/cli": "0.1.0",
-    "@docs-sdk-dev/solid": "0.1.0"
+    "@docs-sdk-dev/cli": "0.2.0",
+    "@docs-sdk-dev/solid": "0.2.0"
   },
   "bin": {
     "docs-site": "./dist/cli.js"

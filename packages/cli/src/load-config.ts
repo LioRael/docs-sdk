@@ -32,7 +32,13 @@ export function discoverConfig(files: ReadonlyMap<string, unknown>) {
     : files.has("content/project.ts") ? "content/project.ts" : undefined
   const extensions = entry === "content/project.ts" ? [] : [...files.keys()].filter(path =>
     /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider)\.ts$/.test(path))
-  return { entry, extensions }
+  return { entry, extensions, legacy: entry === "content/project.ts" }
+}
+
+export function configMigration(files: ReadonlyMap<string, unknown>) {
+  if (!discoverConfig(files).legacy) return undefined
+  return { code: "DOCS_LEGACY_CONFIG", severity: "info", source: "content/project.ts",
+    message: "Named exports remain supported. To migrate, default-export defineConfig() from docs.config.ts and return collections directly." }
 }
 
 export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry: string | undefined, extensions: string[],
@@ -40,7 +46,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const config: DocsConfig = typeof exported === "function" ? await exported({ environment }) : exported
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
-  const providers = [...config.providers ?? []]
+  const providers: NonNullable<DocsConfig["providers"]>[number][] = []
   const collections: Collection<any>[] = []
   for (const path of extensions) {
     const value = (await importFile(path)).default
@@ -50,14 +56,24 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     if (provider) providers.push(value)
     else collections.push(value)
   }
-  return { ...config, providers, collections(read, entities) {
-    const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
-    const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
-    for (const collection of [...collections, ...configured ?? []]) {
-      if (Object.hasOwn(registry, collection.id))
-        throw new DocsError("DOCS_PROJECT_INVALID", `Duplicate collection ${collection.id}.`, { source: entry })
-      registry[collection.id] = registerCollection(collection)
+  function byId<T extends { id: string }>(values: readonly T[], kind: string) {
+    const result = new Map<string, T>()
+    for (const value of values) {
+      if (result.has(value.id)) throw new DocsError("DOCS_PROJECT_INVALID", `Duplicate ${kind} ${value.id}.`, { source: entry })
+      result.set(value.id, value)
     }
-    return registry
-  } }
+    return result
+  }
+  const discoveredProviders = byId(providers, "provider")
+  const explicitProviders = byId(config.providers ?? [], "provider")
+  const discoveredCollections = byId(collections, "collection")
+  return { ...config, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
+    collections(read, entities) {
+      const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
+      const effective = new Map([...discoveredCollections, ...byId(configured ?? [], "collection")])
+      const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
+      for (const [id, collection] of effective) registry[id] = registerCollection(collection)
+      return registry
+    },
+  }
 }
