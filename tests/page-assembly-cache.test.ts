@@ -74,3 +74,46 @@ test("declared collection inputs reuse documents and invalidate against current 
   await writeFile(module, code("Broken declaration", []))
   await assert.rejects(compare, { code: "DOCS_SOURCE_MISSING", location: { source } })
 })
+
+test("lazy collection imports are checked before publishing or caching assembled documents", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/collection-lazy-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await mkdir(join(root, "shared"))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  const selection = join(root, "docs.inputs.json")
+  await writeFile(selection, '{"schemaVersion":1,"include":[]}')
+  await writeFile(join(root, "content/project.ts"), `
+    import { registerCollection } from "@docs-sdk-dev/cli"
+    export const collections = () => ({ notices: registerCollection({
+      id: "notices", scope: "notices", template: { id: "notice", source: "content/project.ts",
+        sections: [{ id: "body", build: () => ({ markdown: "Welcome." }) }] },
+      load: async () => {
+        const { default: record } = await import("../shared/notice.json", { with: { type: "json" } })
+        return [{ id: "welcome", title: record.title, data: {} }]
+      }
+    }, { revision: "1", inputs: [] }) })`)
+  const cache = createPageAssemblyCache()
+  const file = join(root, "shared/notice.json")
+  await writeFile(file, '{"title":"Captured title"}')
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  await assert.rejects(buildSite(root), { code: "DOCS_SNAPSHOT_INPUT", location: { source: "shared/notice.json" } })
+  await writeFile(selection, '{"schemaVersion":1,"include":["shared"]}')
+  const snapshot = await capture(root)
+  const compile = async (inputs: typeof snapshot) => project(inputs, await loadProject(root, inputs), undefined, undefined, cache).compile()
+  await writeFile(file, '{"title":"Changed title"}')
+  await assert.rejects(compile(snapshot), { code: "DOCS_PLAN_STALE", location: { source: "shared/notice.json" } })
+  assert.deepEqual(cache.collectionStats(), { reused: 0, compiled: 0 })
+  await writeFile(file, '{"title":"Captured title"}')
+  assert.equal((await compile(snapshot))[0]?.title, "Captured title")
+  assert.equal((await compile(snapshot))[0]?.title, "Captured title")
+  assert.deepEqual(cache.collectionStats(), { reused: 1, compiled: 1 })
+  await writeFile(file, '{"title":"Changed title"}')
+  assert.equal((await compile(await capture(root)))[0]?.title, "Changed title")
+  assert.deepEqual(cache.collectionStats(), { reused: 1, compiled: 2 })
+  const result = await buildSite(root)
+  assert.equal(result.documents, 1)
+  const { readFile } = await import("node:fs/promises")
+  assert.match(await readFile(join(root, "dist/site/notices/welcome/index.html"), "utf8"), /Changed title/)
+})
