@@ -65,6 +65,29 @@ test("excluded meta.json items are skipped without an unlisted warning", async (
   }
 })
 
+test("nested meta entries preserve the source URL, group and order across folders", async () => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const root = await mkdtemp(join(tmpdir(), "docs-meta-"))
+  try {
+    const source = join(root, "content/docs")
+    await mkdir(join(source, "core/kernel"), { recursive: true })
+    await writeFile(join(source, "meta.json"), JSON.stringify({ pages: ["---Kernel---", "core/kernel/b", "core/kernel/a", "../outside", "core/kernel"] }))
+    for (const id of ["a", "b"]) await writeFile(join(source, "core/kernel", id + ".md"), `---\ntitle: ${id}\n---\nContent.\n`)
+    const plan = await migrateFumadocs(root, { includeContent: true })
+    assert.deepEqual(plan.pages.map(page => [page.group, page.oldUrl, page.route]), [
+      ["Kernel", "/docs/core/kernel/b", "/docs/core/kernel/b/"],
+      ["Kernel", "/docs/core/kernel/a", "/docs/core/kernel/a/"],
+    ])
+    const meta = plan.files.find(file => file.path === "core/kernel/_meta.json")
+    assert.deepEqual(JSON.parse(meta!.text!).pages, ["b", "a"])
+    assert.deepEqual(plan.diagnostics.map(item => item.code), ["MIGRATE_META_UNKNOWN"])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("apply writes ready pages atomically as discovered pages, and the migrated project builds", async () => {
   const { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile, readdir } = await import("node:fs/promises")
   const { resolve } = await import("node:path")

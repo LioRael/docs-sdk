@@ -10,7 +10,7 @@ bun run docs migrate fumadocs content/docs --scope docs
 
 The plan lists:
 
-- **Pages** in the order Fumadocs shows them, from each folder's `meta.json`, with section separators, `...rest` and excluded items. Each page gets a scope, ID, title, its old URL and its new route.
+- **Pages** in the order Fumadocs shows them, from each folder's `meta.json`, including nested entries such as `kernel/define-a-primitive`, with section separators, `...rest` and excluded items. Each page gets a scope, ID, title, its old URL and its new route.
 - **Redirects** for every URL that moves, such as `/docs` to `/docs/index/`.
 - **Diagnostics** with file and line for anything that cannot carry over: MDX elements without a projection, such as a project-specific `<ProductDemo>`, imports and expressions, frontmatter beyond `title` and `description`, and links that must name the source file, with the target to use.
 
