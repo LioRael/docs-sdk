@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
 const checkout = process.cwd()
@@ -130,7 +131,29 @@ try {
   }
 
   await createProject(headless)
+  const coreInstallStart = performance.now()
   install(headless, ["core"])
+  const coreInstallMs = Math.round(performance.now() - coreInstallStart)
+  const installedCore = join(headless, "node_modules/@docs-sdk-dev/core")
+  const coreReadme = await readFile(join(installedCore, "README.md"), "utf8")
+  const handoffSection = coreReadme.split("\n## Run a shift handoff board\n")[1]?.split("\n## ")[0]
+  const handoff = handoffSection?.match(/^```js\n([\s\S]+?)^```$/m)?.[1]
+  assert.ok(handoff, "the published Core README contains the executable handoff recipe")
+  await writeFile(join(headless, "handoff.mjs"), handoff)
+  const handoffStart = performance.now()
+  const board = JSON.parse(run(process.execPath, ["handoff.mjs"], headless))
+  const handoffRunMs = Math.round(performance.now() - handoffStart)
+  assert.equal(board.length, 1)
+  assert.match(board[0].html, /Vérifiez le <strong>liquide de refroidissement<\/strong>/)
+  assert.equal(board[0].markdown.trim(), "Vérifiez le **liquide de refroidissement**.")
+  assert.deepEqual(board[0].losses, [])
+  run("bun", ["build", "--target=browser", "--minify", "handoff.mjs", "--outfile=handoff-bundle.js"], headless)
+  const handoffBundle = await readFile(join(headless, "handoff-bundle.js"))
+  console.log(JSON.stringify({
+    recipe: "shift-handoff", sourceLines: handoff.trimEnd().split("\n").length, coreInstallMs, runMs: handoffRunMs,
+    coreTarballBytes: (await stat(tarballs.get("core")!)).size,
+    browserBundleBytes: handoffBundle.length, browserBundleGzipBytes: gzipSync(handoffBundle).length,
+  }))
   await writeFile(join(headless, "theme.ts"), `import { resolveTheme } from "@docs-sdk-dev/core/theme"
     export const accent: string = resolveTheme({ tokens: { colors: { accent: "#456" } } }).dark.colors.accent`)
   await writeFile(join(headless, "tsconfig.theme.json"), JSON.stringify({
@@ -141,7 +164,7 @@ try {
     import assert from "node:assert/strict"
     import { resolveTheme } from "@docs-sdk-dev/core/theme"
     assert.equal(resolveTheme().preset, "default")
-    for (const id of ["solid-js", "@ui-sdk/core", "@docs-sdk-dev/solid"])
+    for (const id of ["solid-js", "@ui-sdk/core", "@docs-sdk-dev/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"])
       assert.throws(() => import.meta.resolve(id), { code: "ERR_MODULE_NOT_FOUND" })
   `], headless)
   await writeFile(join(headless, "native.mjs"), 'export { parseContentJson } from "@docs-sdk-dev/core/content-json"')
