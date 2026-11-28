@@ -21,5 +21,6 @@ test("SQLite passes store contracts, arbitrates writers and serves a pinned feed
 })
 
 test("SQLite recovers from interrupted transactions in both journal modes", async () => {
-  await run(process.execPath, ["--experimental-sqlite", "--import", "tsx", "--test", "tests/fixtures/sqlite-recovery.ts"])
+  const { stdout } = await run(process.execPath, ["--experimental-sqlite", "--import", "tsx", "tests/fixtures/sqlite-recovery.ts"])
+  assert.deepEqual(stdout.trim().split(/\s+/), ["delete", "wal"])
 })
