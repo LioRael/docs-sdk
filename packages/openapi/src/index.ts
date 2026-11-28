@@ -350,15 +350,14 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       if (openApi30 && typeof schema.$ref === "string") return
       if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
       for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
-        let value = member, at = `${pointer}/allOf/${index}`, from = file
+        const at = `${pointer}/allOf/${index}`
         if (typeof member.$ref === "string") {
           typeOf(member, at, file)
           const { target, fragment } = follow(member.$ref, file, at)
-          value = valueAt(target, fragment) as Json
-          at = fragment
-          from = target
+          collect(valueAt(target, fragment) as Json | boolean, fragment, target, prefix, depth + 1)
+          if (openApi30) continue
         }
-        collect(value, at, from, prefix, depth + 1)
+        collect(member, at, file, prefix, depth + 1)
       }
       for (const [name, property] of Object.entries<Json>(schema.properties ?? {})) {
         const at = `${pointer}/properties/${escapeKey(name)}`

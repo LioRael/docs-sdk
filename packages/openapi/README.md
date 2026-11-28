@@ -12,6 +12,8 @@ Each operation becomes a page with Overview, Parameters, Request body and Respon
 
 A field stays required when any applicable `allOf` member lists its name, including a member that declares only the constraint. For nested objects and array items the constraint applies at that location. Field provenance includes the property declaration and the source lines of the matching `required` entries.
 
+In OpenAPI 3.1, `properties` and `required` beside a Schema Object's `$ref` in an `allOf` member contribute fields and constraints from that member. Their provenance points to the declaration beside the reference, while inherited fields retain evidence from the referenced model.
+
 OpenAPI 3.1 boolean schemas display as `any` for `true` and `never` for `false`. Named models can reference a JSON or YAML file containing just a boolean. The model retains that file as evidence.
 
 In OpenAPI 3.1, a type list such as `["array", "null"]` retains its item type. An array of `Delivery` appears as `Delivery[] | null`, and inline object items retain their field paths, such as `stops[].name`. In 3.0, `nullable: true` extends an explicit type. An enum still lists only its declared values.
