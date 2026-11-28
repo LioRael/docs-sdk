@@ -1,4 +1,4 @@
-import { DocsError } from "./model.js"
+import { DocsError, type ProjectionLoss } from "./model.js"
 import { isEntityId } from "./semantic.js"
 
 export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis" | "strikethrough"; children: Inline[] }
@@ -14,14 +14,14 @@ export interface ListBlock {
   spread?: boolean
   items: { checked?: boolean; spread?: boolean; blocks: StructuredBlock[] }[]
 }
-export type LiteralBlock = { type: "markdown"; value: string } | StructuredBlock
-type StructuredBlock =
+export type LiteralBlock = { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock
+type StructuredBlock = (
   | ParagraphBlock
   | ListBlock
   | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "codeBlock"; value: string; language?: string; meta?: string }
   | { type: "blockquote"; blocks: StructuredBlock[] }
-  | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
+  | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }) & { losses?: ProjectionLoss[] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export type ParameterValue = string | number | boolean | null
 export interface FragmentParameter { type: "string" | "number" | "boolean"; nullable?: boolean; default?: ParameterValue }
@@ -157,9 +157,19 @@ function validStructuredBlocks(blocks: unknown): boolean {
     && validBlocks(blocks, false)
 }
 
+function projectionLoss(value: unknown): value is ProjectionLoss {
+  return record(value) && (value.target === "web" || value.target === "markdown")
+    && (value.severity === "warning" || value.severity === "info")
+    && ["raw-html", "interactive-example", "mdx-component", "custom-block"].some(kind => kind === value.kind)
+    && typeof value.source === "string" && typeof value.message === "string"
+    && (value.line === undefined || typeof value.line === "number" && Number.isSafeInteger(value.line) && value.line >= 1)
+}
+
 function validBlocks(value: unknown, allowSlots: boolean): boolean {
   return Array.isArray(value) && value.every((block: unknown) => {
     if (!record(block) || (!allowSlots && block.blockId !== undefined)) return false
+    if (block.losses !== undefined && (["slot", "reference", "include", "custom"].some(type => type === block.type)
+      || !Array.isArray(block.losses) || !block.losses.every(projectionLoss))) return false
     switch (block.type) {
       case "reference": return typeof block.target === "string" && isEntityId(block.target) && typeof block.label === "string" && !!block.label.trim()
         && (block.factRevision === undefined || typeof block.factRevision === "string")

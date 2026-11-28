@@ -141,6 +141,7 @@ try {
     import { parseContentMarkdown, parseContentMdx, projectContent, upgradeContentBlocks } from "@docs-sdk-dev/core/content"
     const note = parseContentMdx('<Notice title="Hours">\\n\\nOpen daily.\\n\\n</Notice>', { aliases: new Map([["Notice", "Callout"]]) })
     assert.match(projectContent(note.content).markdown, /Hours[\\s\\S]*Open daily/)
+    assert.deepEqual(projectContent(parseContentJson(JSON.stringify(note.content)).content).losses, note.losses)
     assert.deepEqual(upgradeContentBlocks(note.content, new Map()), note.content)
     assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
     import { auditReferenceCoverage, createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"

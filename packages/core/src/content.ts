@@ -51,7 +51,6 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
   extensions: ReadonlyMap<string, BlockProjection>) {
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
-  const losses: ProjectionLoss[] = []
   const path = new Set<string>()
   function read(entity: string) {
     const result = reader.resolve(entity, view.context)
@@ -98,9 +97,9 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       const extension = extensions.get(block.name)
       if (!extension) {
         if (!block.fallbackText) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
-        blocks.push({ type: "paragraph", children: [{ type: "text", value: block.fallbackText }] })
-        for (const target of ["web", "markdown"] as const) losses.push({ target, kind: "custom-block", severity: "warning",
-          source, message: `Used the author's text alternative for ${block.name} in ${view.id}.` })
+        const losses = (["web", "markdown"] as const).map((target): ProjectionLoss => ({
+          target, kind: "custom-block", severity: "warning", source, message: `Used the author's text alternative for ${block.name} in ${view.id}.` }))
+        blocks.push({ type: "paragraph", children: [{ type: "text", value: block.fallbackText }], losses })
         return
       }
       if (!extension.schema && (block.version ?? 1) !== 1)
@@ -110,6 +109,7 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     } else blocks.push(block)
   }
   include(root)
+  const losses = blocks.flatMap(blockLosses)
   return { content: { schemaVersion: 1 as const, blocks, ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
 }
 
@@ -122,9 +122,16 @@ export function affectedViews(previous: readonly ReturnType<typeof composeView>[
   })).map(result => result.view.id)
 }
 
+function blockLosses(block: LiteralBlock): ProjectionLoss[] {
+  const own = block.losses ?? []
+  if (block.type === "blockquote") return [...own, ...block.blocks.flatMap(blockLosses)]
+  if (block.type === "list") return [...own, ...block.items.flatMap(item => item.blocks.flatMap(blockLosses))]
+  return own
+}
+
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
 export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] }) {
   const markdown = stringifyContentBlocks(content.blocks)
   const result = compileMarkdown(markdown, "content.md")
-  return { ...result, losses: [...result.losses, ...content.losses ?? []] }
+  return { ...result, losses: [...result.losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }

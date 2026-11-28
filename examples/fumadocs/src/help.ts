@@ -18,8 +18,8 @@ export async function createHelpPortal(file: string, slug = "support/licensing")
   function readHelp(slugs: string[]) {
     const page = source.getPage(slugs)
     if (!page) return undefined
-    const { help, release } = faqFragment(page.data.file, page.data.markdown)
-    return { url: page.url, title: page.data.title, markdown: help, release }
+    const { help, losses, release } = faqFragment(page.data.file, page.data.markdown)
+    return { url: page.url, title: page.data.title, markdown: help, losses, release }
   }
   return { source, readHelp }
 }
