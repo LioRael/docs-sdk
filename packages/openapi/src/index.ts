@@ -175,6 +175,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     }
   }
 
+  const referenceOnly = spec.openapi.startsWith("3.0.")
   const named = new Map<string, { file: Loaded; pointer: string }>()
   const order: string[] = []
   const rangeIn = (file: Loaded, pointer: string) => file.lines.get(pointer) ?? { start: 1, end: 1 }
@@ -223,7 +224,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     // only when the declaration is a pure reference. Preserve both declarations as evidence.
     const visited = new Set<string>()
     let value = valueAt(file, pointer)
-    while (value && typeof value === "object" && "$ref" in value && typeof value.$ref === "string" && Object.keys(value).length === 1) {
+    while (value && typeof value === "object" && "$ref" in value && typeof value.$ref === "string" && (referenceOnly || Object.keys(value).length === 1)) {
       const next = follow(value.$ref, file, pointer)
       if (referenceName(next.target, next.path, next.fragment) !== name) break
       const key = JSON.stringify([file.source, pointer])
@@ -269,7 +270,10 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const names = new Set<string>()
     function visit(value: Json | undefined, at: string, properties: boolean) {
       if (!value || typeof value !== "object") return
-      if (typeof value.$ref === "string") names.add(schemaName(value.$ref, at, file))
+      if (typeof value.$ref === "string") {
+        names.add(schemaName(value.$ref, at, file))
+        if (referenceOnly) return
+      }
       for (const key of ["allOf", "oneOf", "anyOf"])
         if (Array.isArray(value[key])) value[key].forEach((member: Json, i: number) => visit(member, at + "/" + key + "/" + i, true))
       visit(value.items, at + "/items", true)
@@ -307,6 +311,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     const fields = new Map<string, Field>()
     const required = new Map<string, RequiredSource[]>()
     function collect(schema: Json, pointer: string, file: Loaded, prefix: string, depth: number) {
+      if (referenceOnly && typeof schema.$ref === "string") return
       if (depth > 16) throw new DocsError("DOCS_OPENAPI_REF", "allOf nests or refers to itself too deeply.", { source: file.source, line: rangeIn(file, pointer).start })
       for (const [index, member] of ((schema.allOf ?? []) as Json[]).entries()) {
         let value = member, at = `${pointer}/allOf/${index}`, from = file

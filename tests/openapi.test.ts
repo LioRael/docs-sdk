@@ -550,3 +550,16 @@ test("published operation graphs reach nested external and recursive models thro
   assert.ok(!await reader.entity("schema:graph/Unused"))
   assert.equal(index.entities.filter(entity => entity.id === "schema:graph/Branch").length, 1)
 })
+
+test("schema reference siblings contribute model relations according to the OpenAPI version", async () => {
+  const docs = (openapi: string) => ({ openapi, paths: { "/record": { get: { operationId: "record", responses: {
+    "200": { description: "Record", content: { "application/json": { schema: { $ref: "#/components/schemas/Base",
+      properties: { extra: { $ref: "#/components/schemas/Extra" } } } } } } } } } },
+    components: { schemas: { Base: { type: "object" }, Extra: { type: "string" } } } })
+  for (const [version, expected] of [["3.0.3", ["Base"]], ["3.1.1", ["Base", "Extra"]]] as const) {
+    const source = "graph/record-" + version + ".json"
+    files.set(source, JSON.stringify(docs(version)))
+    const spec = await extractOpenApi(read, source)
+    assert.deepEqual(apiEntities(spec, spec.operations[0]!, { scope: "graph" }).schemas, expected.map(name => "schema:graph/" + name))
+  }
+})
