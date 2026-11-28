@@ -562,7 +562,7 @@ Input:
 
 ### docs.impact (MCP `docs_impact`)
 
-Explain which documents, sections and entities changed since the last local build. Semantic mode compares facts and section content exactly; files mode attributes by source file only.
+Explain changes to documents, sections, entities and their public asset links. Semantic mode compares facts and section content; files mode attributes changes to the published sources and asset links.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
 

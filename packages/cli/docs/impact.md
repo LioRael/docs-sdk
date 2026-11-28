@@ -18,6 +18,8 @@ A new page title or route, or a page added or removed, sets `navigation`: every 
 
 `docs impact --files` follows each edited file through the dependency map the build wrote, `dependencies.json`, to every fact whose provenance names it. Editing a component's source reports every edition of its page; editing one translation's note reports only that edition.
 
+For changed public files, including resources from Git page mounts, `assetDependants` names the published routes and sections that link to them. File mode uses links recorded in the baseline. Semantic mode also includes links from the current build candidate. Older baselines can report that their public asset links were unchecked. The rebuild recommendation still accounts for assets used in shared site presentation.
+
 `impact` also falls back to this when the project does not compile, and says why. A file the map cannot place is never called harmless: a lockfile, `package.json`, `docs.config.ts` or an unknown code file makes the report `conservative` and recommends rebuilding everything.
 
 ## In a pull request

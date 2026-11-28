@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
 import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
+import { changedPublicAssetReaders, publicAssetReaders } from "./public-asset-impact.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 
 type CompiledProject = {
@@ -119,11 +120,17 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   const semantic = createSemanticLoader(manifest.semantic, readBaseline, { digest })
   const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }
   const environmentChanged = current.environment?.revision !== manifest.snapshot.environmentRevision
+  if (!sources.publicAssets && changes.some(change => change.change !== "added" && change.path.startsWith("public/")))
+    unchecked.push("public asset links in the older baseline")
   const base = { ...(environmentChanged && { environmentChanged }), baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
     ...(baseline.directory ? { directory: baseline.directory } : {}),
     ...(options.baselinePin ? { inventoryRevision: options.baselinePin } : {}) }, current: current.revision,
-    ...(options.against ? { unchecked: [...unchecked, "files the baseline build did not record as sources"] } : {}) }
+    ...(options.against || unchecked.length ? {
+      unchecked: options.against ? [...unchecked, "files the baseline build did not record as sources"] : unchecked,
+    } : {}) }
+  const baselineAssetDependants = changedPublicAssetReaders(changes, sources.publicAssets)
   const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
+    ...(baselineAssetDependants.length > 0 && { assetDependants: baselineAssetDependants }),
     ...await analyzeImpact({ changes, sources, roles, semantic }),
     ...(environmentChanged && { coverage: "conservative" as const, recommendation: "rebuild-all" as const }), shardsRead: semantic.loaded().length })
   if (options.mode === "files") return files()
@@ -132,6 +139,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   let contractsChanged: boolean
   let contractPolicyChanged: boolean | undefined
   let changedAssets: string[]
+  let assetDependants: ReturnType<typeof changedPublicAssetReaders>
   let changedReceipts: string[]
   let removed: string[]
   try {
@@ -142,6 +150,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     changedAssets = changedKeys(assets(manifest.providers), assets(definition.providerReceipts))
     changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
     const documents = compiled?.documents ?? await project(current, definition).compile()
+    const changedPublicFiles = new Set(changes.filter(change => current.publicAssets.has(change.path)).map(change => change.path))
+    assetDependants = changedPublicAssetReaders(changes, sources.publicAssets, publicAssetReaders(documents, changedPublicFiles))
     if (compiled) after = compiled.index
     else {
       const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
@@ -185,7 +195,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, contractsChanged, contractPolicyChanged, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
+    ...diff, ...(assetDependants.length > 0 && { assetDependants }),
+    contractsChanged, contractPolicyChanged, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
@@ -220,6 +231,11 @@ export function impactMarkdown(report: Report) {
   if (report.mode === "semantic" && report.contractsChanged) lines.push("The published documentation contract report would change.", "")
   if (report.mode === "semantic" && report.providerReceipts?.length) lines.push("Changed provider receipts:", "", ...report.providerReceipts.map(id => `- \`${id}\``), "")
   if (report.mode === "semantic" && report.providerAssets?.length) lines.push("Changed provider assets:", "", ...report.providerAssets.map(path => `- \`${path}\``), "")
+  if ("assetDependants" in report && report.assetDependants?.length) {
+    lines.push("Pages that link to changed public assets:", "",
+      ...report.assetDependants.flatMap(asset => asset.documents.map(document =>
+        `- \`${asset.path}\` (${asset.change}): \`${document.route}\` (${document.sections.join(", ")})`)), "")
+  }
   const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
     .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))
   if (report.mode === "semantic" && report.relations?.length) lines.push("Changed relations:", "", ...report.relations.map(edge => `- \`${edge.id}\` ${edge.change}`), "")
