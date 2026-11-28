@@ -182,9 +182,13 @@ try {
     assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
     const { entities } = componentEntities(component, { id: "component:components/disclosure" })
     assert.equal(entities.filter(entity => entity.type === "prop").length, 3)
-    const { extractOpenApi } = await import("@docs-sdk-dev/openapi")
+    const { extractOpenApi, openApiEntities } = await import("@docs-sdk-dev/openapi")
     const api = await extractOpenApi(read, "components.openapi.json")
     assert.deepEqual(api.operations.map(operation => operation.operationId), ["listComponents", "getComponent", "updateComponent"])
+    const catalog = await extractOpenApi(async () => ({ text: JSON.stringify({ openapi: "3.1.0", components: {
+      schemas: { Standalone: { properties: { name: { type: "string" } } } } } }), revision: "catalog-1" }), "catalog.json")
+    assert.deepEqual(openApiEntities(catalog, { scope: "types" }).map(entity => entity.id),
+      ["schema:types/Standalone", "field:types/Standalone#name"])
   `], headless)
   install(headless, ["cli"])
   run(process.execPath, ["--input-type=module", "-e", `

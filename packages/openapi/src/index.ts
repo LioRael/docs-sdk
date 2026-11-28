@@ -492,26 +492,40 @@ export const schemasOf = (operation: ApiOperation) => [...new Set([
   ...operation.parameters.flatMap(parameter => parameter.schemaReferences ?? []),
 ])]
 
-/** Entities for one operation and the schemas it uses. IDs: api:<scope>/<operationId>, schema:<scope>/<Name>, field:<scope>/<Name>#<field>. */
-export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { scope: string; context?: Context }) {
+type EntityScope = { scope: string; context?: Context }
+
+/** Build one operation's facts and reachable models for a reference page. */
+export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: EntityScope) {
+  const { entities, schemas } = collectEntities(spec, options, operation)
+  return { id: entities[0]!.id, schemas, entities }
+}
+
+/** All operations, schemas and fields in an extracted specification, including models with no operation consumers. */
+export function openApiEntities(spec: ApiSpec, options: EntityScope): EntityInput[] {
+  return collectEntities(spec, options).entities
+}
+
+function collectEntities(spec: ApiSpec, options: EntityScope, selected?: ApiOperation) {
   const context = options.context ?? {}
   const at = (range: LineRange, symbol: string, file: { source: string; revision: string } = spec): Provenance =>
     ({ source: file.source, revision: file.revision, symbol, range, extractor, evidence: "extracted",
       ...(spec.gitSources && Object.hasOwn(spec.gitSources, file.source) && { git: spec.gitSources[file.source] }) })
   const schemaId = (name: string) => `schema:${options.scope}/${name}`
   const known = new Map(spec.schemas.map(schema => [schema.name, schema]))
-  const used = schemasOf(operation).filter(name => known.has(name))
-  const body = operation.requestBody
-  const requiredSchema = body && !body.alternatives?.length && !body.schemaReferences ? elementType(body.schema) : undefined
-  const { range, components, ...data } = operation
-  const id = `api:${options.scope}/${operation.operationId}`
-  const entities: EntityInput[] = [{
-    id, type: "api", context, data, provenance: [at(range, `${operation.method} ${operation.path}`),
-      ...components.map(item => at(item.range, `#${item.pointer}`, item))],
-    relations: used.map(name => ({ type: name === requiredSchema ? "requires" : "references", target: schemaId(name), evidence: "extracted" })),
-
-  }]
-  const reachable = new Set(used)
+  const entities: EntityInput[] = []
+  const roots = selected ? schemasOf(selected).filter(name => known.has(name)) : [...known.keys()]
+  for (const operation of selected ? [selected] : spec.operations) {
+    const used = selected ? roots : schemasOf(operation).filter(name => known.has(name))
+    const body = operation.requestBody
+    const requiredSchema = body && !body.alternatives?.length && !body.schemaReferences ? elementType(body.schema) : undefined
+    const { range, components, ...data } = operation
+    entities.push({
+      id: `api:${options.scope}/${operation.operationId}`, type: "api", context, data, provenance: [at(range, `${operation.method} ${operation.path}`),
+        ...components.map(item => at(item.range, `#${item.pointer}`, item))],
+      relations: used.map(name => ({ type: name === requiredSchema ? "requires" : "references", target: schemaId(name), evidence: "extracted" })),
+    })
+  }
+  const reachable = new Set(roots)
   function modelEdges(names: readonly string[] = []) {
     return names.map(name => {
       reachable.add(name)
@@ -529,7 +543,7 @@ export function apiEntities(spec: ApiSpec, operation: ApiOperation, options: { s
       entities.push({ id: `field:${options.scope}/${name}#${field.name}`, type: "field", context, data: field, ...(schemaReferences?.length && { relations: modelEdges(schemaReferences) }),
         provenance: [at(fieldRange, `${name}.${field.name}`, { source, revision }), ...requiredSources.map(item => at(item.range, "#" + item.pointer, item))] })
   }
-  return { id, schemas: used.map(schemaId), entities }
+  return { schemas: roots.map(schemaId), entities }
 }
 
 const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ")

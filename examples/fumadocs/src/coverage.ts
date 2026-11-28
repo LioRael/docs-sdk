@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
 import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
-import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
+import { openApiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 import { createHelpPortal } from "./help.ts"
 
 export async function auditCatalog(specFile: string, pageFile: string) {
@@ -12,11 +12,11 @@ export async function auditCatalog(specFile: string, pageFile: string) {
     const text = await readFile(file, "utf8")
     return { text, revision: digest(text) }
   }, specFile)
-  const operations = spec.operations.map(operation => apiEntities(spec, operation, { scope: "catalog" }))
-  const { index, diagnostics } = buildSemanticIndex([], { digest, entities: operations.flatMap(operation => operation.entities) })
+  const entities = openApiEntities(spec, { scope: "catalog" })
+  const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
   const portal = await createHelpPortal(pageFile, "catalog/components")
-  return auditReferenceCoverage(createSemanticReader(index), operations.map(operation => operation.id),
+  return auditReferenceCoverage(createSemanticReader(index), entities.filter(entity => entity.type === "api").map(entity => entity.id),
     portal.source.getPages().map(page => ({ route: page.url, references: page.data.references })))
 }
 
