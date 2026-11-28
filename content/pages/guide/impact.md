@@ -32,6 +32,8 @@ A new page title or route, or a page added or removed, sets `navigation`: every 
 bun run docs impact --against ../base/dist/site --format markdown
 ```
 
+Add `--baseline-pin <sha256>` with the inventory revision recorded by the baseline build. The report includes this revision and verifies the baseline manifest, dependencies, contracts and semantic files it reads. The baseline inventory also supplies the expected digests for copied public assets.
+
 `--format markdown` prints a table of pages, editions, sections and causes for a job summary. The published manifest records revisions for the stylesheet and captured theme and example imports. Changes to those inputs, including the addition of a file that takes precedence during import resolution, recommend a full rebuild. Older builds list projection inputs without recorded revisions under `unchecked`.
 
 ## Check a live provider or site setting
