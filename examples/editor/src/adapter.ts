@@ -5,7 +5,7 @@ import { tableEditing } from "prosemirror-tables"
 import { tables, portableTables } from "./tables.js"
 import { splitListItem, liftListItem, sinkListItem } from "prosemirror-schema-list"
 import { baseKeymap, toggleMark } from "prosemirror-commands"
-import { history, undo, redo } from "prosemirror-history"
+import { closeHistory, history, undo, redo } from "prosemirror-history"
 import { keymap } from "prosemirror-keymap"
 import { isContentTree, type ContentBlock, type ContentTree, type Inline, type ListBlock, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import type { ContentPatch } from "@docs-sdk-dev/core/edit"
@@ -218,8 +218,16 @@ export function portableDocument(doc: EditorNode): ContentTree {
   return tree
 }
 
+function activeTopLevelBlock(state: EditorState) {
+  const { $from, to } = state.selection
+  const index = $from.index(0)
+  const node = state.doc.maybeChild(index)
+  const start = $from.depth ? $from.before(1) : $from.pos
+  if (node && to <= start + node.nodeSize) return { index, node, start }
+}
+
 export function mountEditor(element: HTMLElement, content: ContentTree, apply: (patch: ContentPatch) => void,
-  select: (block: ContentBlock | null) => void = () => {}, plugins: readonly Plugin[] = [],
+  select: (block: ContentBlock | null, index: number | undefined, count: number) => void = () => {}, plugins: readonly Plugin[] = [],
   report: (message: string) => void = () => {}) {
   const state = EditorState.create({ doc: editorDocument(content), plugins: [...plugins, history(), portableTables(report), new Plugin({
     appendTransaction(transactions, _old, state) {
@@ -292,7 +300,7 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
         else apply({ type: "blocks.splice", index: first, remove: oldEnd - first, insert })
       }
       view.updateState(next)
-      select(next.selection instanceof NodeSelection && next.selection.node.isBlock ? fromEditor(next.selection.node) : null)
+      select(next.selection instanceof NodeSelection && next.selection.node.isBlock ? fromEditor(next.selection.node) : null, activeTopLevelBlock(next)?.index, next.doc.childCount)
     },
   })
   return {
@@ -301,6 +309,30 @@ export function mountEditor(element: HTMLElement, content: ContentTree, apply: (
     selectedBlock() {
       const selection = view.state.selection
       return selection instanceof NodeSelection && selection.node.isBlock ? fromEditor(selection.node) : null
+    },
+    editActiveBlock(action: "up" | "down" | "duplicate" | "delete") {
+      const { state } = view
+      const active = activeTopLevelBlock(state)
+      if (!active) return
+      const { index, node, start } = active
+      const end = start + node.nodeSize
+      const tr = closeHistory(state.tr)
+      if (action === "delete") {
+        tr.delete(start, end)
+      } else {
+        let target = end
+        if (action === "duplicate") {
+          tr.insert(target, node.type.create({ ...node.attrs, blockId: null }, node.content, node.marks))
+        } else {
+          const sibling = state.doc.maybeChild(index + (action === "up" ? -1 : 1))
+          if (!sibling) return
+          target = action === "up" ? start - sibling.nodeSize : start + sibling.nodeSize
+          tr.delete(start, end).insert(target, node)
+        }
+        tr.setSelection(NodeSelection.create(tr.doc, target))
+      }
+      view.dispatch(tr.scrollIntoView())
+      view.focus()
     },
     appendBlock(block: ContentBlock) {
       const end = view.state.doc.content.size
