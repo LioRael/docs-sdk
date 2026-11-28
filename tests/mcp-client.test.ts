@@ -136,11 +136,20 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.deepEqual(score.questions[0], { id: "pruning", rank: 1, hit: true, cited: true, top: ["section:guide/orchard#body"] })
     assert.equal(score.indexRevision, (found.structuredContent as { indexRevision: string }).indexRevision)
     assert.deepEqual((await evalTool(pins)).structuredContent, score)
+    assert.deepEqual((await evalTool({ ...pins, expectedInventoryRevision })).structuredContent,
+      { ...score, inventoryRevision: expectedInventoryRevision })
     await writeFile(datasetPath, questionBytes + "\n")
     assert.match(JSON.stringify((await evalTool(pins)).content), /DOCS_EVAL_REVISION[\s\S]*questions\.json/)
     await writeFile(datasetPath, questionBytes)
     const searchFile = resolve(root, "dist/site/search.json")
     const previousIndex = await readFile(searchFile)
+    assert.equal(previousIndex.at(-1), 10)
+    await writeFile(searchFile, previousIndex.subarray(0, -1))
+    const changedIndex = await evalTool({ ...pins, expectedInventoryRevision })
+    assert.equal(changedIndex.isError, true)
+    assert.match(JSON.stringify(changedIndex.content), /DOCS_ARTIFACT_INTEGRITY[\s\S]*search\.json/)
+    assert.deepEqual((await evalTool(pins)).structuredContent, score)
+    await writeFile(searchFile, previousIndex)
     await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nUpdated.")
     await buildSite(root)
     assert.match(JSON.stringify((await chunk({ cursor: first.nextCursor })).content), /DOCS_READ_CURSOR/)
@@ -227,6 +236,19 @@ test("CLI and MCP pin the active build from ranked search through document reads
     assert.equal(trace.result.value[0].entity, hit.section)
     const expectedRevision: string = trace.result.revision
     const expectedInventoryRevision = createHash("sha256").update(await readFile(resolve(root, "dist/site/artifacts.json"))).digest("hex")
+    const verifiedSearch = JSON.parse(execFileSync(process.execPath, [cli, "op", "docs.search",
+      JSON.stringify({ query, context, limit: 1, expectedInventoryRevision }), "--root", root], { encoding: "utf8" }))
+    assert.equal(verifiedSearch.status, "ok")
+    const verifiedFirst = verifiedSearch.result
+    assert.equal(verifiedFirst.inventoryRevision, expectedInventoryRevision)
+    assert.deepEqual(verifiedFirst.results, first.results)
+    const verifiedNext = await search({ cursor: verifiedFirst.nextCursor, expectedInventoryRevision })
+    assert.equal(verifiedNext.isError, false)
+    const verifiedPage = verifiedNext.structuredContent as { results: unknown[]; nextCursor?: string; inventoryRevision: string }
+    assert.equal(verifiedPage.inventoryRevision, expectedInventoryRevision)
+    assert.equal(verifiedPage.nextCursor, undefined)
+    assert.deepEqual([...verifiedFirst.results, ...verifiedPage.results], all.results)
+    assert.match(JSON.stringify((await search({ cursor: verifiedFirst.nextCursor })).content), /DOCS_SEARCH_CURSOR/)
     const semantic = (name: string, build: string, pins: Record<string, string> = {}) => client.callTool({ name: "semantic_" + name, arguments: {
       ...(name === "entities" ? { type: "section" } : { id: hit.section }), expectedRevision, expectedBuildRevision: build, ...pins,
     } })
@@ -260,6 +282,9 @@ test("CLI and MCP pin the active build from ranked search through document reads
     const pinned = await search({ expectedBuildRevision: first.buildRevision })
     assert.equal(pinned.isError, true)
     assert.match(JSON.stringify(pinned.content), /DOCS_BUILD_REVISION/)
+    const oldInventory = await search({ expectedInventoryRevision })
+    assert.equal(oldInventory.isError, true)
+    assert.match(JSON.stringify(oldInventory.content), /DOCS_ARTIFACT_INTEGRITY[\s\S]*artifacts\.json/)
     for (const name of ["entities", "entity", "relations", "trace"]) {
       const old = await semantic(name, expectedBuildRevision)
       assert.equal(old.isError, true, name)
