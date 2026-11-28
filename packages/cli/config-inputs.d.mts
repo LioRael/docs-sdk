@@ -5,4 +5,4 @@ export function setModuleInputs(namespace: string, inputs: {
 }): void
 export function forgetModuleInputs(namespace: string): void
 export function readModuleInput(url: string, context: LoadHookContext):
-  { format: "module" | "module-typescript"; source: Uint8Array; shortCircuit: true } | undefined
+  { format: "module" | "module-typescript" | "json"; source: Uint8Array; shortCircuit: true } | undefined

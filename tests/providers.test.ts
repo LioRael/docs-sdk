@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { runProviders, type ContentProvider } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
@@ -163,9 +163,12 @@ test("lazy provider imports match the snapshot before outputs enter the cache", 
   await writeFile(join(root, "package.json"), '{"type":"module"}')
   await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
   await writeFile(join(root, "content/project.ts"), `
+    import { writeFile } from "node:fs/promises"
     export const collections = () => ({})
     export const providers = [{ id: "lazy", revision: "1", inputs: [], async collect() {
       const { default: settings } = await import("../shared/settings.json", { with: { type: "json" } })
+      if (settings.value === "transient")
+        await writeFile(new URL("../shared/settings.json", import.meta.url), '{"value":"first"}')
       return { entities: [{ id: "api:value", type: "api", data: settings.value, provenance: [] }] }
     } }]
   `)
@@ -179,6 +182,12 @@ test("lazy provider imports match the snapshot before outputs enter the cache", 
   const first = await capture(root)
   await writeFile(settings, '{"value":"changed"}')
   await assert.rejects(loadProject(root, first, undefined, cache), { code: "DOCS_PLAN_STALE" })
+  assert.equal(cache.size, 0)
+  const transient = '{"value":"transient"}'
+  await writeFile(settings, transient)
+  await assert.rejects(loadProject(root, first, undefined, cache),
+    { code: "DOCS_PLAN_STALE", location: { source: "shared/settings.json" } })
+  assert.equal(await readFile(settings, "utf8"), transient)
   assert.equal(cache.size, 0)
   await writeFile(settings, '{"value":"first"}')
   assert.equal((await loadProject(root, first, undefined, cache)).entities?.[0]?.data, "first")
