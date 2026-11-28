@@ -89,6 +89,15 @@ test("the Site compiles a composed view and publishes its provider fact without 
     await buildSite(root)
     const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
     const manifest = JSON.parse(await file("manifest.json"))
+    const { blogSite } = await import("../examples/blog/src/site.ts")
+    const base = new URL("https://example.test/notebook/")
+    const blog = await blogSite(base)
+    const blogHelp = await (await blog(new Request(new URL("help/en/", base)))).text()
+    const siteHelp = await file(manifest.documents[0].route.slice(1) + "index.html")
+    for (const published of [blogHelp, siteHelp]) {
+      assert.match(published, /POST \/session/)
+      assert.match(published, /account token/)
+    }
     assert.equal(manifest.documents.length, 1)
     const spec = await file("downloads/sessions.openapi.json")
     assert.equal(spec, await readFile(resolve(root, "content/sources/sessions.openapi.json"), "utf8"))

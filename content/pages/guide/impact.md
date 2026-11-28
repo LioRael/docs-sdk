@@ -14,7 +14,7 @@ bun run docs impact
 
 ## Compare facts, not files
 
-By default `impact` compiles the current project and compares it with the last build fact by fact. Editing one response description in an OpenAPI spec reports only that operation's Responses section, not every operation the spec file defines. Facts an edit adds are reported as `added`, and edits the project picks up indirectly, such as a helper `content/project.ts` imports, are found the same way.
+By default `impact` compiles the current project and compares it with the last build fact by fact. Editing one response description in an OpenAPI spec reports only that operation's Responses section, not every operation the spec file defines. Facts an edit adds are reported as `added`, and edits the project picks up indirectly, such as a helper `docs.config.ts` imports, are found the same way.
 
 A new page title or route, or a page added or removed, sets `navigation`: every page lists the others, so all of them need rebuilding.
 
@@ -22,7 +22,7 @@ A new page title or route, or a page added or removed, sets `navigation`: every 
 
 `docs impact --files` follows each edited file through the dependency map the build wrote, `dependencies.json`, to every fact whose provenance names it. Editing a component's source reports every edition of its page; editing one translation's note reports only that edition.
 
-`impact` also falls back to this when the project does not compile, and says why. A file the map cannot place is never called harmless: a lockfile, `package.json`, `content/project.ts` or an unknown code file makes the report `conservative` and recommends rebuilding everything.
+`impact` also falls back to this when the project does not compile, and says why. A file the map cannot place is never called harmless: a lockfile, `package.json`, `docs.config.ts` or an unknown code file makes the report `conservative` and recommends rebuilding everything.
 
 ## In a pull request
 
@@ -42,7 +42,7 @@ Run `docs impact` to compare a provider's current facts and assets with the publ
 
 For a deterministic project, restore the captured source bytes, the same Node and package versions, and every external input used by project code. Rebuilding under those conditions reproduces the publication. The build revision includes rendered inputs such as the site title, renderer, scripts and stylesheet. The inventory revision identifies the actual output bytes.
 
-The source snapshot records project files. For example, if `content/project.ts` sets the site title from `process.env.SITE_TITLE`, two builds can have the same source snapshot but publish different HTML and different inventory revisions. Trusted providers can also read a database, the clock or a remote service. To reproduce a release, have the host capture those values in a versioned input file and load its recorded bytes during the build. To verify an existing release, use `docs verify --revision <inventory-revision>` against the recorded inventory pin.
+The source snapshot records project files. For example, if `docs.config.ts` sets the site title from `process.env.SITE_TITLE`, two builds can have the same source snapshot but publish different HTML and different inventory revisions. Trusted providers can also read a database, the clock or a remote service. To reproduce a release, have the host capture those values in a versioned input file and load its recorded bytes during the build. To verify an existing release, use `docs verify --revision <inventory-revision>` against the recorded inventory pin.
 
 ### Find consumers of a changed fact
 

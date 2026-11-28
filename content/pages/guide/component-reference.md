@@ -6,15 +6,22 @@ description: "Generate reference pages from Solid source files: input tables, li
 
 `componentReference` from `@docs-sdk-dev/solid/component-reference` builds a reference page for each Solid UI element from its source file. The input table, usage line, live preview and example code are read from the code, so they never drift from it.
 
-```ts title="content/project.ts"
-const ui = componentReference({
-  id: "ui", scope: "ui", templateConfig: "content/templates/ui.json",
-  entries: [{ id: "tabs", title: "Tabs", data: {
-    source: "src/tabs.tsx", export: "Tabs", example: "src/tabs-example.tsx",
-    summary: "Switch between related panels.",
-    accessibility: "Arrow keys move between tabs.",
-  } }],
-}, read)
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { componentReference } from "@docs-sdk-dev/solid/component-reference"
+
+export default defineConfig({
+  collections: read => [
+    componentReference({
+      id: "ui", scope: "ui", templateConfig: "content/templates/ui.json",
+      entries: [{ id: "tabs", title: "Tabs", data: {
+        source: "src/tabs.tsx", export: "Tabs", example: "src/tabs-example.tsx",
+        summary: "Switch between related panels.",
+        accessibility: "Arrow keys move between tabs.",
+      } }],
+    }, read),
+  ],
+})
 ```
 
 `source` and `export` name the function. Its inputs come from the function's local interface, with each field's JSDoc comment as its description. `example` is a file that renders it: the page shows the example live and as code.

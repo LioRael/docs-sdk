@@ -1,5 +1,5 @@
 import { compileMarkdown, parseContentMarkdown, stringifyContentBlocks } from "./markdown.js"
-import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
+import { DocsError, type Provenance, type ProjectionLoss, type ViewPlacement } from "./model.js"
 import type { createSemanticReader } from "./reader.js"
 import type { Context, EntityVariant } from "./semantic.js"
 
@@ -11,9 +11,9 @@ export { parseContentMdx } from "./markdown.js"
 export { upgradeContentBlocks } from "./content-schema.js"
 export type { Inline, TableAlignment, ParagraphBlock, ListBlock, LiteralBlock, JsonValue, ParameterValue,
   FragmentParameter, FragmentInclude, ContentReference, CustomBlock, InstanceBlock, ContentBlock, ContentTree, CustomBlockSchema } from "./content-schema.js"
-export interface DocumentView {
-  id: string
+export interface DocumentView extends ViewPlacement {
   document: string
+  factRevision?: string
   context: Context
   arguments?: Arguments
   overrides?: FragmentInclude["overrides"]
@@ -37,7 +37,7 @@ export interface ViewDependency {
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
 export function composeView(view: DocumentView, reader: Reader, extensions: ReadonlyMap<string, BlockProjection> = new Map()) {
-  return { view, ...materialize(view, { type: "include", target: view.document, arguments: view.arguments, overrides: view.overrides }, reader, extensions) }
+  return { view, ...materialize(view, { type: "include", target: view.document, factRevision: view.factRevision, arguments: view.arguments, overrides: view.overrides }, reader, extensions) }
 }
 
 /** Copy the resolved instance into locally owned literal blocks, retaining a receipt for the original reads. */

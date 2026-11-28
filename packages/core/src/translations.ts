@@ -35,7 +35,7 @@ export function translationReport(index: SemanticIndex, policy: EditionPolicy,
   filter: { scope?: string; locale?: string; version?: string } = {}): TranslationReport {
   const defaultLocale = policy.defaultLocale
   if (!defaultLocale) throw new DocsError("DOCS_PROJECT_INVALID", "A translation report needs editions.defaultLocale: the language originals are written in.",
-    { source: "content/project.ts", field: "editions.defaultLocale" })
+    { field: "editions.defaultLocale" })
   const documents = index.entities.filter(entity => entity.type === "document")
   const scopeOf = (id: string) => id.slice("document:".length, id.lastIndexOf("/"))
   const published = new Map<string, Set<string>>()

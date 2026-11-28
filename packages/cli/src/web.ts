@@ -57,7 +57,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
 /** Files attributed to the whole build in impact analysis. Listed whether or not they exist, since adding one matters too. */
 export const sourceRoles = {
   "package.json": "toolchain", "bun.lock": "toolchain", "bun.lockb": "toolchain", "package-lock.json": "toolchain", "pnpm-lock.yaml": "toolchain", "yarn.lock": "toolchain",
-  "content/project.ts": "project", "docs.inputs.json": "project", "site/style.css": "projection", "site/theme.tsx": "projection",
+  "docs.config.ts": "project", "content/project.ts": "project", "docs.inputs.json": "project", "site/style.css": "projection", "site/theme.tsx": "projection",
 } as const
 
 /** Validate site.url and return it without a trailing slash, ready to prefix routes. */

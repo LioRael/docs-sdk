@@ -35,7 +35,7 @@ const html = unified()
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
   } } })
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary"],
-    attributes: { ...defaultSchema.attributes, ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
+    attributes: { ...defaultSchema.attributes, div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]], ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"]], details: [...defaultSchema.attributes?.details ?? [], ["name", /^docs-disclosure-[0-9]+$/]] } })
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
@@ -317,7 +317,7 @@ function projectMdx(node: Node, source: string, section?: string): Node {
       return { type: "listItem", spread: content.length > 0, children: [label, ...content],
         ...(disclosure && { data: { hName: "details", ...(group && { hProperties: { name: group } }) } }) }
     })
-    const projected = { type: "list", ...(disclosure && { data: { hName: "div" } }), ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
+    const projected = { type: "list", ...(disclosure && { data: { hName: "div", hProperties: { dataDocsAccordions: group ? "single" : "multiple" } } }), ordered: false, spread: items.some(item => item.spread), children: items, position: node.position } as unknown as Node
     assertProjectedTree(projected, source, section)
     return projected
   }

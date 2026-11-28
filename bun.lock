@@ -41,6 +41,8 @@
       "name": "@docs-sdk-dev/example-editor",
       "dependencies": {
         "@docs-sdk-dev/core": "workspace:*",
+        "@solidjs/web": "2.0.3",
+        "@ui-sdk/solid": "0.1.0-beta.16",
         "prosemirror-collab": "1.3.1",
         "prosemirror-commands": "1.7.2",
         "prosemirror-history": "1.5.2",
@@ -51,6 +53,16 @@
         "prosemirror-tables": "1.8.5",
         "prosemirror-transform": "1.12.7",
         "prosemirror-view": "1.44.0",
+        "solid-js": "2.0.3",
+      },
+    },
+    "examples/embedded-solid": {
+      "name": "@docs-sdk-dev/example-embedded-solid",
+      "dependencies": {
+        "@docs-sdk-dev/core": "workspace:*",
+        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@solidjs/web": "2.0.3",
+        "solid-js": "2.0.3",
       },
     },
     "examples/fumadocs": {
@@ -118,6 +130,16 @@
         "create-docs-sdk": "./dist/cli.js",
       },
     },
+    "packages/framework-solid": {
+      "name": "@docs-sdk-dev/framework-solid",
+      "version": "0.0.3",
+      "dependencies": {
+        "@docs-sdk-dev/core": "0.0.3",
+      },
+      "peerDependencies": {
+        "solid-js": "2.0.3",
+      },
+    },
     "packages/openapi": {
       "name": "@docs-sdk-dev/openapi",
       "version": "0.0.3",
@@ -127,11 +149,23 @@
         "yaml": "2.9.1",
       },
     },
+    "packages/site": {
+      "name": "@docs-sdk-dev/site",
+      "version": "0.0.3",
+      "bin": {
+        "docs-site": "./dist/cli.js",
+      },
+      "dependencies": {
+        "@docs-sdk-dev/cli": "0.0.3",
+        "@docs-sdk-dev/solid": "0.0.3",
+      },
+    },
     "packages/solid": {
       "name": "@docs-sdk-dev/solid",
       "version": "0.0.3",
       "dependencies": {
         "@docs-sdk-dev/core": "0.0.3",
+        "@docs-sdk-dev/framework-solid": "0.0.3",
         "@docs-sdk-dev/typescript": "0.0.3",
         "@pierre/highlights": "0.5.2",
         "@solidjs/vite-plugin": "3.0.1",
@@ -218,11 +252,17 @@
 
     "@docs-sdk-dev/example-editor": ["@docs-sdk-dev/example-editor@workspace:examples/editor"],
 
+    "@docs-sdk-dev/example-embedded-solid": ["@docs-sdk-dev/example-embedded-solid@workspace:examples/embedded-solid"],
+
     "@docs-sdk-dev/example-fumadocs": ["@docs-sdk-dev/example-fumadocs@workspace:examples/fumadocs"],
 
     "@docs-sdk-dev/example-react": ["@docs-sdk-dev/example-react@workspace:examples/react"],
 
+    "@docs-sdk-dev/framework-solid": ["@docs-sdk-dev/framework-solid@workspace:packages/framework-solid"],
+
     "@docs-sdk-dev/openapi": ["@docs-sdk-dev/openapi@workspace:packages/openapi"],
+
+    "@docs-sdk-dev/site": ["@docs-sdk-dev/site@workspace:packages/site"],
 
     "@docs-sdk-dev/solid": ["@docs-sdk-dev/solid@workspace:packages/solid"],
 

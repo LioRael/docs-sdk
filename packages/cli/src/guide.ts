@@ -36,6 +36,9 @@ export function agentGuide() {
     "Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and a semantic model of typed entities with "
       + "sources. Use these operations to answer from that model instead of guessing. Run them as `docs op <id> '<input-json>'`, "
       + "as `docs <command>`, or as MCP tools from `docs mcp`. Every result says where its facts come from.", "",
+    "A Markdown-only Site needs only content/pages. Configure the complete Site with defineConfig from @docs-sdk-dev/site/config in docs.config.ts. "
+      + "In an existing Solid host use createDocsRuntime, DocsProvider and useDocument from @docs-sdk-dev/framework-solid. "
+      + "runtime.search reads the publication index. For context-specific semantic content use useComposedView from @docs-sdk-dev/framework-solid/composition.", "",
     "## Entity IDs and editions", "",
     "- `document:<scope>/<id>` is a page. `docs.read` takes it as `{ \"scope\": \"<scope>\", \"id\": \"<id>\" }`.",
     "- `section:<scope>/<id>#<section>` is a section of that page. Pass `<section>` to `docs.read`.",
@@ -61,7 +64,7 @@ export function agentGuide() {
       + "the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.",
     "5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.",
     "6. Move or remove a page: after changing an ID or slug, `docs.impact` lists `removedRoutes`, the URLs that would break. Add each to "
-      + "the `redirects` export of `content/project.ts` (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
+      + "`redirects` in `docs.config.ts` (legacy: the export in `content/project.ts`) (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
       + "for any content link to a path that is neither a page nor a redirect, or to a `#fragment` the page lacks.",
     "7. Keep translations current: a finding from `translation-current` names the source edition that changed and the revision to set. "
       + "Compare the two editions with `docs.read`, update the translation, then set `translation.revision` to that value.", "",

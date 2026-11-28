@@ -152,7 +152,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const captured = new Map<string, string>()
     const inputs = capturedModules(options.moduleSource, captured)
     await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured)], build: {
-      outDir: server, ssr: renderer, minify: false,
+      outDir: server, ssr: renderer, minify: false, rolldownOptions: { output: { entryFileNames: "render.mjs" } },
     } })
     await build({ ...common, base: "./", plugins: [inputs, solid(), examplesPlugin(examples), modulesPlugin(modules, captured)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
@@ -179,7 +179,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       }
     }
   }
-  const { htmlPage }: { htmlPage: Render } = await import(pathToFileURL(join(server, "render.js")).href)
+  const { htmlPage }: { htmlPage: Render } = await import(pathToFileURL(join(server, "render.mjs")).href)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find(chunk => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
@@ -203,7 +203,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
-  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.js"))), manifest, hash, diagramScript]))
+  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, hash, diagramScript]))
   return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [style], diagramScript }, examples: built, cache: status, identity,
     search: searchFiles }
 }

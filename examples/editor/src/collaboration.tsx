@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/solid/button"
+import { render } from "@solidjs/web"
 import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
 import { composeView, projectContent, type ContentTree } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
@@ -43,8 +45,7 @@ function sync() {
   peers.forEach(receive)
   element("status").textContent = "Both drafts synced"
 }
-element("sync").onclick = sync
-element("publish").onclick = async () => {
+async function publish() {
   sync()
   const saved = await peers[0]!.session.commit()
   store.publish(store.release()?.revision ?? null, { [article.id]: saved.revision })
@@ -57,3 +58,5 @@ element("publish").onclick = async () => {
   element("published").innerHTML = projectContent(view.content).html
   element("status").textContent = "Published"
 }
+
+render(() => <><Button onClick={sync}>Sync drafts</Button><Button onClick={publish}>Publish synced draft</Button></>, element("actions"))

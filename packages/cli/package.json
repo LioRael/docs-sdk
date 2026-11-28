@@ -20,7 +20,8 @@
     "dist/*.d.ts",
     "llms.txt",
     "docs",
-    "skills"
+    "skills",
+    "config-format.mjs"
   ],
   "bin": {
     "docs": "./dist/cli.js"
@@ -41,7 +42,12 @@
     "./store": {
       "types": "./dist/content-store.d.ts",
       "default": "./dist/content-store.js"
-    }
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
+    "./command": "./dist/cli.js"
   },
   "dependencies": {
     "@docs-sdk-dev/core": "0.0.3",

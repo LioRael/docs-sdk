@@ -6,8 +6,15 @@ description: "Generate one page per OpenAPI operation, with field tables, tag gr
 
 `apiReference` from `@docs-sdk-dev/openapi` builds one page per operation from an OpenAPI 3 document, in JSON or YAML:
 
-```ts title="content/project.ts"
-const api = apiReference({ id: "api", scope: "reference", spec: "content/api/openapi.yaml" }, read)
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { apiReference } from "@docs-sdk-dev/openapi"
+
+export default defineConfig({
+  collections: read => [
+    apiReference({ id: "api", scope: "reference", spec: "content/api/openapi.yaml" }, read),
+  ],
+})
 ```
 
 Page IDs are each operation's `operationId` in kebab case, and titles are its summary. Every operation needs an `operationId`, since it is the page's stable identity.
@@ -20,9 +27,18 @@ Each page has Overview, Parameters, Request body and Responses sections, without
 
 Give each tag its own navigation group with one `apiReference` per tag. The same `entityScope` keeps operations and schemas shared between groups instead of copied:
 
-```ts title="content/project.ts"
-const pets = apiReference({ id: "pets", scope: "reference/pets", spec, tags: ["pets"], entityScope: "reference" }, read)
-const store = apiReference({ id: "store", scope: "reference/store", spec, tags: ["store"], entityScope: "reference" }, read)
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { apiReference } from "@docs-sdk-dev/openapi"
+
+const spec = "content/api/openapi.yaml"
+
+export default defineConfig({
+  collections: read => [
+    apiReference({ id: "pets", scope: "reference/pets", spec, tags: ["pets"], entityScope: "reference" }, read),
+    apiReference({ id: "store", scope: "reference/store", spec, tags: ["store"], entityScope: "reference" }, read),
+  ],
+})
 ```
 
 `tags: [], untagged: true` collects the operations without a tag.

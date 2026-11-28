@@ -1,6 +1,7 @@
+import { createDocumentPresenter } from "@docs-sdk-dev/framework-solid"
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
-import { createEditions, createNavigation, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, pageOutline, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
 import type { ThemeRegionProps } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
@@ -9,7 +10,7 @@ import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
 
 // One grouping per document list, reused for every page of the build.
 // One navigation per page locale, since section titles may differ by language.
-const navigations = new WeakMap<readonly Document[], Map<string, ReturnType<typeof createNavigation>>>()
+const navigations = new WeakMap<readonly Document[], Map<string, ReturnType<typeof createDocumentPresenter>>>()
 
 const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAlternates>>()
 
@@ -54,12 +55,12 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   if (!byLocale) navigations.set(documents, byLocale = new Map())
   const locale = document.identity.dimensions.locale ?? ""
   let navigator = byLocale.get(locale)
-  if (!navigator) byLocale.set(locale, navigator = createNavigation(documents, {
+  if (!navigator) byLocale.set(locale, navigator = createDocumentPresenter(documents, {
     labels: localizedTitles(site.titles, document.identity.dimensions.locale, site.editions?.defaultLocale),
     dimensions: site.dimensions, editions: site.editions }))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
-  const navigation = navigator.for(document)
+  const { navigation, outline } = navigator(document)
   // Edition switching is Core's Editions primitive; this adapter only renders its parts.
   let editionModel = editionModels.get(documents)
   if (!editionModel) {
@@ -70,7 +71,6 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const compact = site.sidebar === "section" || site.sidebar === "window"
-  const outline = pageOutline(document)
   // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
   const home = document.meta?.layout === "home"
@@ -221,9 +221,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         <a href="/llms.txt">llms.txt</a>
         <a href="/manifest.json">manifest.json</a>
         <a href={`/content${document.route}index.md`}>{labels.pageAsMarkdown}</a>
-        <label class="appearance" data-docs-appearance hidden>{labels.appearance}
-          <select><option value="system">{labels.systemTheme}</option><option value="light">{labels.lightTheme}</option><option value="dark">{labels.darkTheme}</option></select>
-        </label>
+        <div class="appearance" data-docs-appearance hidden />
       </footer></Footer>
     </body>
   </html>)

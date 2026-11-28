@@ -27,7 +27,7 @@ await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
 for (const size of sizes) {
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/bench-site-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["docs.config.ts", "content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     for (let index = 0; index < size; index++) {
       const folder = resolve(root, `content/pages/generated/part-${Math.floor(index / groupSize)}`)
@@ -39,7 +39,7 @@ for (const size of sizes) {
         "## Example", "", "```ts", `configure({ feature: ${index}, enabled: true })`, "```", "",
       ].join("\n"))
     }
-    const definition = resolve(root, "content/project.ts")
+    const definition = resolve(root, "content/settings.ts")
     await appendFile(definition, `\nObject.assign(site.navigation, { sidebar: ${JSON.stringify(sidebar)} });\n`)
 
     const phases: Record<string, number> = {}

@@ -1,0 +1,54 @@
+import type { Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
+
+// Entry types differ between collections. defineCollection checks each one before registration.
+type Collections = readonly Collection<any>[]
+
+export interface DocsConfig {
+  collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections)
+  entities?: readonly EntityInput[]
+  relations?: readonly RelationContribution[]
+  providers?: readonly ContentProvider[]
+  /**
+   * Pages declared by hand, for files outside `content/pages`. Markdown and MDX files under `content/pages` are pages
+   * without being listed here (see `discoverPages`).
+   */
+  pages?: readonly PageInput[];
+  /** Severity overrides and reasoned exceptions for documentation contracts. */
+  contracts?: ContractConfig;
+  /** Additional deterministic checks over the compiled graph. */
+  contractRules?: readonly Contract[];
+  /**
+   * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
+   * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
+   */
+  site?: { url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>;
+    /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
+    editUrl?: string;
+    /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
+    image?: string;
+    /**
+     * `sidebar: "section"` lists only the current section in the sidebar, with other sections and folders off the
+     * current path as one link each. `"window"` also limits siblings in large folders; `"all"` (the default) lists every section. `titles` names
+     * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
+     */
+    navigation?: { sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText> } };
+  /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
+  redirects?: readonly Redirect[];
+  /**
+   * The order edition URLs name dimensions in, such as `["version", "locale"]` (the default) for
+   * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.
+   */
+  dimensions?: readonly string[];
+  /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
+  editions?: EditionPolicy;
+}
+
+export type DocsConfigFactory = (inputs: {
+  environment: Readonly<Record<string, string | null | undefined>>
+}) => DocsConfig | Promise<DocsConfig>
+
+export function defineConfig(config: DocsConfig): DocsConfig
+export function defineConfig(config: DocsConfigFactory): DocsConfigFactory
+export function defineConfig(config: DocsConfig | DocsConfigFactory) {
+  return config
+}

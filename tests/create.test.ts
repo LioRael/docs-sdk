@@ -13,12 +13,12 @@ test("create-docs-sdk makes a project that validates, checks clean and builds", 
     const root = join(scratch, "My Docs")
     const written = await createProject(root)
     assert.deepEqual(written, [".gitignore", "AGENTS.md", "README.md", "content/pages/guide/_meta.json", "content/pages/guide/introduction.md",
-      "content/pages/guide/writing.md", "content/project.ts", "package.json"])
+      "content/pages/guide/writing.md", "docs.config.ts", "package.json"])
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as { name: string; dependencies: Record<string, string> }
     const version = (JSON.parse(await readFile("packages/create/package.json", "utf8")) as { version: string }).version
-    assert.deepEqual([pkg.name, pkg.dependencies], ["my-docs", { "@docs-sdk-dev/cli": version, "@docs-sdk-dev/solid": version }],
+    assert.deepEqual([pkg.name, pkg.dependencies], ["my-docs", { "@docs-sdk-dev/site": version }],
       "the folder names the package; dependencies are this release")
-    assert.match(await readFile(join(root, "content/project.ts"), "utf8"), /title: "my-docs"/)
+    assert.match(await readFile(join(root, "docs.config.ts"), "utf8"), /title: "my-docs"/)
     assert.match(await readFile(join(root, ".gitignore"), "utf8"), /^node_modules\/$/m)
 
     await symlink(resolve(checkout, "node_modules"), join(root, "node_modules"), "dir")

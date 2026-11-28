@@ -61,10 +61,12 @@ See [Getting started](./getting-started.md) for the local build and command exam
 
 When a page moves, keep its old URL working with a redirect in the project definition:
 
-```ts title="content/project.ts"
-export const redirects = [
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ redirects: [
   { from: "/guide/start/", to: "/guide/getting-started/" },
-]
+] })
 ```
 
 Link checks use the published route table. A link may point at a same-page heading, a section, an edition alias, a declared redirect, the home page or a generated Markdown file. Encoded fragments such as `#d%C3%A9ployer` resolve to the corresponding Unicode heading.
@@ -149,10 +151,10 @@ A generated collection can also reuse its documents between development builds. 
 ```ts
 const spec = "content/api/components.openapi.json"
 const api = apiReference({ id: "api", scope: "reference", spec }, read)
-return { api: registerCollection(api, { revision: "1", inputs: [spec] }) }
+return [{ ...api, cache: { revision: "1", inputs: [spec] } }]
 ```
 
-Use this option for a deterministic collection. Load its source files through the supplied reader during compilation and list every path it reads, including external schema files and Markdown fragments. An undeclared read fails with the source path. Include any other configuration that influences the result in the revision. Collections that depend on live application state can keep the single-argument registration and compile on every build.
+Use this option for a deterministic collection. Load its source files through the supplied reader during compilation and list every path it reads, including external schema files and Markdown fragments. An undeclared read fails with the source path. Include any other configuration that influences the result in the revision. Collections that depend on live application state can omit the cache declaration and compile on every build.
 
 The development server checks the input revisions, project code, shared template configuration, provider entities and link routes before reuse. It still checks the assembled site for duplicate routes and broken links. The build event reports how many opted-in collections were reused and compiled.
 

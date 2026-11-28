@@ -1,4 +1,5 @@
-import { DocsError, type Provenance } from "./model.js"
+import type { ListBlock } from "./content-schema.js"
+import { DocsError, type Provenance, type ViewPlacement } from "./model.js"
 import { resolveContext, variantId, type Context } from "./semantic.js"
 
 /** One source-owned edition of a record. Revisions cover metadata and content read by the view. */
@@ -83,4 +84,20 @@ export function diffCollectionViews<Value>(before: ReturnType<typeof queryCollec
   }
   for (const id of old.keys()) if (!next.has(id)) removed.push(id)
   return { added, removed, updated, moved, totalChange: after.total - before.total }
+}
+
+// A host can place the same query at different routes without changing record identities.
+export interface QueryView<Value> extends ViewPlacement {
+  query: CollectionQuery<Value>
+  link: (record: { id: string; value: Value; variant: string }) => { href: string; title: string }
+}
+
+export function resolveQueryView<Value>(view: QueryView<Value>, records: Iterable<CollectionRecord<Value>>) {
+  const selection = queryCollection(records, view.query)
+  const navigation = selection.items.map(item => ({ id: item.id, variant: item.variant, ...view.link(item) }))
+  const list: ListBlock = { type: "list", ordered: false, items: navigation.map(link => ({
+    blocks: [{ type: "paragraph", children: [{ type: "link", url: link.href, children: [{ type: "text", value: link.title }] }] }],
+  })) }
+  const content = { schemaVersion: 1 as const, blocks: navigation.length ? [list] : [] }
+  return { placement: { id: view.id, route: view.route }, selection, navigation, content }
 }
