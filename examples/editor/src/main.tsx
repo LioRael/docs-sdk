@@ -14,8 +14,10 @@ import { mountEditor } from "./adapter.js"
 // A synchronous content key for this ephemeral example. Persistent hosts supply a cryptographic digest.
 const store = createMemoryContentStore(value => value)
 const id = "article:welcome"
-const shared = { id: "fragment:hours", type: "fragment",
-  provenance: [{ source: "hours.md" }] }
+const shared = { id: "fragment:hours", title: "Visitor hours", file: "hours.md", placement: "kiosk", markdown: "Open Monday through Friday." }
+const library = [shared, { id: "fragment:access", title: "Accessible entrance", file: "access.md", placement: "entrance",
+  markdown: "Use the level entrance on Garden Street." }]
+const links = Object.fromEntries(library.map(item => [item.id, "#" + item.placement]))
 const noteSchema: CustomBlockSchema = { version: 2, validate: attrs => typeof attrs === "string",
   migrations: new Map([[1, attrs => {
     if (!attrs || typeof attrs !== "object" || !("text" in attrs) || typeof attrs.text !== "string") throw new Error("Expected legacy note text.")
@@ -35,11 +37,11 @@ const legacy: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown
   ...parseContentMarkdown("| Gate | Opens |\n| :--- | ---: |\n| **East** | 09:00 |\n| West | |").content.blocks.map(block => ({ ...block, blockId: "schedule" })),
   { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: "Bring a water bottle." } }] }
 const created = await store.commitBatch([
-  { id: shared.id, expected: null, value: { format: "markdown", source: "Open Monday through Friday." } },
+  ...library.map(item => ({ id: item.id, expected: null, value: { format: "markdown" as const, source: item.markdown } })),
   { id, expected: null, value: { format: "blocks", content: legacy } },
 ])
-let sharedRevision = created[0]!
-const previous = created[1]!
+const [fragments, setFragments] = createSignal(new Map(created.slice(0, -1).map(draft => [draft.id, draft])))
+const previous = created.at(-1)!
 const initial = upgradeContentBlocks(legacy, new Map([["editor.note", noteSchema]]))
 const base = await store.commit(id, previous.revision, { format: "blocks", content: initial })
 const session = createEditSession(base, store)
@@ -48,24 +50,30 @@ const [revision, setRevision] = createSignal("Draft")
 function resolveContent(published = false) {
   const value = published ? store.readPublished(id)?.value : session.preview()
   if (!value) return null
-  const sharedValue = published ? store.readPublished(shared.id)?.value : sharedRevision.value
-  if (sharedValue?.format !== "markdown") throw new Error("Missing shared hours.")
+  const entities = library.map(item => {
+    const draft = published ? store.readPublished(item.id) : fragments().get(item.id)
+    if (draft?.value.format !== "markdown") throw new Error("Missing fragment " + item.id)
+    return { id: item.id, type: "fragment", data: parseContentMarkdown(draft.value.source).content,
+      provenance: [{ source: item.file, revision: draft.revision }] }
+  })
   if (value.format !== "blocks") throw new Error("Expected structured content.")
   const { index, diagnostics } = buildSemanticIndex([], { digest: value => value, entities: [
-    { ...shared, data: parseContentMarkdown(sharedValue.source).content }, { id, type: "article", data: value.content, provenance: [] }] })
+    ...entities, { id, type: "article", data: value.content, provenance: [] }] })
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
   return createSemanticReader(index)
 }
 function preview(selected = revision()) {
   const reader = resolveContent(selected === "Published")
-  element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {} }, reader, extensions).content).html : "No published revision."
-  element("kiosk").innerHTML = reader ? projectContent(composeView({ id: "kiosk", document: shared.id, context: {} }, reader).content).html : "No published revision."
+  element("preview").innerHTML = reader ? projectContent(composeView({ id: "help", document: id, context: {}, links }, reader, extensions).content).html : "No published revision."
+  for (const item of library) element(item.placement).innerHTML = reader
+    ? projectContent(composeView({ id: item.placement, document: item.id, context: {}, links }, reader).content).html : "No published revision."
 }
 
-const [hours, setHours] = createSignal(sharedRevision.value.format === "markdown" ? sharedRevision.value.source : "")
+const [hours, setHours] = createSignal(shared.markdown)
 async function saveHours() {
   try {
-    sharedRevision = await store.commit(shared.id, sharedRevision.revision, { format: "markdown", source: hours() })
+    const saved = await store.commit(shared.id, fragments().get(shared.id)!.revision, { format: "markdown", source: hours() })
+    setFragments(new Map(fragments()).set(shared.id, saved))
     preview()
     element("status").textContent = "Shared draft saved"
   } catch (error) {
@@ -81,6 +89,16 @@ const editor = mountEditor(element("editor"), initial, patch => {
   const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
   setNoteText(note ? String(block.attrs) : null)
 }, [], message => { element("status").textContent = message })
+const [selectedId, setSelectedId] = createSignal(shared.id)
+const selectedFragment = () => library.find(item => item.id === selectedId())!
+function fragmentMarkdown() {
+  const draft = fragments().get(selectedId())!.value
+  return draft.format === "markdown" ? draft.source : ""
+}
+function appendFragment(type: "include" | "reference") {
+  const item = selectedFragment()
+  editor.appendBlock(type === "reference" ? { type, target: item.id, label: item.title } : { type, target: item.id })
+}
 function applyNote() {
   const block = editor.selectedBlock()
   if (block?.type === "custom" && block.name === "editor.note") editor.replaceSelected([{ ...block, attrs: noteText() ?? "" }])
@@ -88,12 +106,12 @@ function applyNote() {
 function detach() {
   const block = editor.selectedBlock()
   if (block?.type !== "include") { element("status").textContent = "Select a fragment in the draft."; return }
-  editor.replaceSelected(detachFragment(block, {}, resolveContent()!, extensions).content.blocks)
+  editor.replaceSelected(detachFragment(block, {}, resolveContent()!, extensions, links).content.blocks)
 }
 async function save() { await session.commit(); element("status").textContent = "Draft saved" }
 async function publish() {
   const saved = await session.commit()
-  store.publish(store.release()?.revision ?? null, { [id]: saved.revision, [shared.id]: sharedRevision.revision })
+  store.publish(store.release()?.revision ?? null, { [id]: saved.revision, ...Object.fromEntries(library.map(item => [item.id, fragments().get(item.id)!.revision])) })
   preview()
   element("status").textContent = "Published"
 }
@@ -101,6 +119,15 @@ preview()
 
 render(() => <><Button onClick={save}>Save draft</Button><Button id="publish" onClick={publish}>Publish</Button></>, element("actions"))
 render(() => <>
+  <Collapsible><CollapsibleTrigger>Browse shared fragments</CollapsibleTrigger><CollapsiblePanel>
+    <Select value={selectedId()} onValueChange={value => { if (value) setSelectedId(value) }}>
+      <SelectLabel>Fragment</SelectLabel><SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectContent>{library.map(item => <SelectItem value={item.id}>{item.title}</SelectItem>)}</SelectContent>
+    </Select>
+    <p><code>{selectedFragment().file}</code></p><blockquote>{fragmentMarkdown()}</blockquote>
+    <Button onClick={() => appendFragment("include")}>Append shared content</Button>
+    <Button onClick={() => appendFragment("reference")}>Append reference link</Button>
+  </CollapsiblePanel></Collapsible>
   <Button onClick={detach}>Detach selected fragment</Button>
   <div hidden={noteText() === null}><Field><FieldLabel>Note text</FieldLabel>
     <Input id="note-text" value={noteText() ?? ""} onValueChange={setNoteText} />
