@@ -305,6 +305,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     : [["all", siteRecords]]
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
+    ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
     presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles),
     roles: { ...sourceRoles, ...Object.fromEntries([...snapshot.publicAssets.keys()].map(file => [file, "projection" as const])) },
     ...toolchainState(snapshot.files) }

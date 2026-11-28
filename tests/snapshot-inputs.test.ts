@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { capture, loadProject } from "../packages/cli/src/project.ts"
+import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
 
 test("scoped project snapshots prune unrelated files and check local config imports against the capture", async t => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -49,4 +49,78 @@ for (const scoped of [false, true]) test(`a restored project revision cannot reu
   await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE" })
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+})
+
+test("captured deployment inputs drive configuration, Provider reuse and published impact", async t => {
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const { impact } = await import("../packages/cli/src/impact.ts")
+  const { readFile } = await import("node:fs/promises")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/deployment-inputs-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const name = "DOCS_TEST_AUDIENCE"
+  const original = process.env[name]
+  t.after(() => { if (original === undefined) delete process.env[name]; else process.env[name] = original })
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/pages/guide/start.md"), "# Start")
+  await writeFile(join(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: [name] }))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(join(root, "content/project.ts"), `
+    import { registerCollection } from "@docs-sdk-dev/cli"
+    export function configureProject({ environment }) {
+      if (!Object.isFrozen(environment)) throw new Error("Mutable configuration input")
+      const value = environment.DOCS_TEST_AUDIENCE
+      return { collections: () => ({ edition: registerCollection({
+          id: "edition", scope: "edition", template: { id: "edition", source: "content/project.ts",
+            sections: [{ id: "body", build: () => ({ markdown: "Audience edition" }) }] },
+          load: async () => [{ id: "index", title: "Edition " + (value?.charAt(0) || "default"), data: {} }]
+        }, { revision: "1", inputs: [] }) }), site: { title: value ? "Audience " + value.length : "Welcome" },
+        providers: [{ id: "audience", revision: "1", inputs: [], collect() {
+          return { entities: [{ type: "record", id: "record:audience", data: value?.length ?? null, provenance: [] }] }
+        } }] }
+    }
+  `)
+  const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  const read = async (snapshot: Awaited<ReturnType<typeof capture>>) => (await loadProject(root, snapshot, undefined, cache)).entities?.[0]?.data
+  delete process.env[name]
+  const absent = await capture(root)
+  process.env[name] = ""
+  const empty = await capture(root)
+  process.env[name] = "host-setting-for-the-first-publication"
+  assert.notEqual(empty.revision, absent.revision)
+  assert.equal(await read(absent), null)
+  assert.equal(await read(empty), 0)
+  const first = await capture(root)
+  assert.equal(await read(first), process.env[name]!.length)
+  const assemblies = createPageAssemblyCache()
+  const edition = async () => {
+    const snapshot = await capture(root)
+    const definition = await loadProject(root, snapshot, undefined, cache)
+    const docs = await project(snapshot, definition, undefined, undefined, assemblies).compile()
+    return docs.find(doc => doc.identity.scope === "edition")!.title
+  }
+  assert.equal(await edition(), "Edition h")
+  assert.equal(await edition(), "Edition h")
+  process.env[name] = "x" + process.env[name]!.slice(1)
+  assert.equal(await edition(), "Edition x")
+  assert.deepEqual(assemblies.collectionStats(), { reused: 1, compiled: 2 })
+  process.env[name] = first.environment!.values[name]!
+  const build = await buildSite(root)
+  const manifestText = await readFile(join(root, "dist/site/manifest.json"), "utf8")
+  assert.ok(!manifestText.includes(process.env[name]!))
+  assert.equal(JSON.parse(manifestText).snapshot.environmentRevision, first.environment!.revision)
+  process.env[name] = "updated"
+  assert.equal(await read(await capture(root)), 7)
+  assert.equal(await read(first), first.environment!.values[name]!.length)
+  for (const options of [{}, { against: "dist/site" }, { mode: "files" as const }]) {
+    const result = await impact(root, options)
+    assert.equal(result.environmentChanged, true)
+    assert.equal(result.recommendation, "rebuild-all")
+  }
+  assert.notEqual((await buildSite(root)).buildRevision, build.buildRevision)
+  assert.equal((await impact(root)).recommendation, "none")
+  for (const invalid of [[name, name], ["BAD-NAME"], name]) {
+    await writeFile(join(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: invalid }))
+    await assert.rejects(capture(root), { code: "DOCS_SNAPSHOT_INPUT" })
+  }
 })

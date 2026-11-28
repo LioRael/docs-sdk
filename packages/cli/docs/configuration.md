@@ -97,3 +97,30 @@ In a larger repository, add `docs.inputs.json` to keep unrelated work out of the
 ```
 
 The CLI captures the content, site and public directories, project and Git source configuration, root package manifests, lockfiles, TypeScript configs and production Vite environment files. The include list adds exact project-relative file or directory paths. A project without this file retains full discovery. In both modes, local modules observed while loading the project definition must match the captured revisions. A scoped project must include those files. If a file changes after capture, restore it or start a new build. A retry loads fresh module exports after a rejected load. Project code and plugins remain trusted host code, including any direct filesystem or environment access.
+
+### Capture deployment inputs for project configuration
+
+A host can opt into named environment inputs in `docs.inputs.json`. Use this for public deployment settings such as the audience of a help site.
+
+```json
+{ "schemaVersion": 1, "include": [], "environment": ["HELP_AUDIENCE"] }
+```
+
+With that declaration, `content/project.ts` can export a factory that returns the same project definition as the usual named exports. The CLI calls it with the values captured for this snapshot. Missing variables are `null` and empty strings stay empty.
+
+```ts
+import type { ProjectFactory } from "@docs-sdk-dev/cli"
+
+export const configureProject: ProjectFactory = ({ environment }) => {
+  const audience = environment.HELP_AUDIENCE ?? "Visitors"
+  return {
+    site: { title: audience + " help" },
+    collections: () => ({}),
+    providers: [{ id: "audience", revision: "1", inputs: [], collect() {
+      return { entities: [{ id: "record:audience", type: "record", data: audience, provenance: [] }] }
+    } }],
+  }
+}
+```
+
+Changing a declared value changes the snapshot, invalidates Provider and collection reuse, and requires a fresh review for snapshot-pinned plans. The manifest records a digest for the declared environment. Values explicitly returned in page content, site configuration or Provider facts are published as usual. Direct reads of `process.env` by trusted project code still observe the live process. Restart a development server to give it updated shell variables.

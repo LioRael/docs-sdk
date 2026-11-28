@@ -17,11 +17,15 @@ export async function snapshotSelection(root: string) {
   const bytes = await readFile(path)
   let value
   try { value = JSON.parse(bytes.toString("utf8")) } catch { throw invalid() }
-  if (value?.schemaVersion !== 1 || !Array.isArray(value.include) || Object.keys(value).some(key => !["schemaVersion", "include"].includes(key))
+  if (value?.schemaVersion !== 1 || !Array.isArray(value.include) || Object.keys(value).some(key => !["schemaVersion", "include", "environment"].includes(key))
     || value.include.some((item: unknown) => typeof item !== "string" || /[\\:*?\[\]\x00-\x1f]/.test(item)
       || item.split("/").some(part => !part || part === "." || part === ".." || reserved.has(part)))) throw invalid()
+  const environment: unknown = value.environment
+  if (environment !== undefined && (!Array.isArray(environment) || new Set(environment).size !== environment.length ||
+    environment.some(name => typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))))
+    throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected distinct environment variable names.", { source: inputConfig, field: "environment" })
   const roots = [...standard, ...value.include as string[]]
-  return { bytes, includes(path: string) {
+  return { bytes, environment: environment as string[] | undefined, includes(path: string) {
     return /^(?:[^/]+\.git-lock\.json|tsconfig[^/]*\.json|\.env(?:\.production)?(?:\.local)?)$/.test(path)
       || roots.some(root => path === root || path.startsWith(root + "/") || root.startsWith(path + "/"))
   } }
