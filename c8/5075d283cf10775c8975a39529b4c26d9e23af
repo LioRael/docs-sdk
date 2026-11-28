@@ -1,0 +1,29 @@
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_b0c951e113b602 68-83,85-90
+  s_34df4e8eda88a6::t_c92d2a93eb278b 84
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_ecc75c5aa6c4f9 86-87,96-109,118-119,153,158-168,178,182
+  s_34df4e8eda88a6::t_b0c951e113b602 110-117,146
+.changeset/fumadocs-nested-meta.md
+  s_34df4e8eda88a6::t_416a79ff2a16c7 1-5
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_b2036a3e04ba7a 17
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_fa43f36167d6cf 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c85075d283cf10775c8975a39529b4c26d9e23af",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
