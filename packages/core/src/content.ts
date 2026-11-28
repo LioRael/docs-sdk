@@ -11,7 +11,14 @@ export { parseContentMdx } from "./markdown.js"
 export { upgradeContentBlocks } from "./content-schema.js"
 export type { Inline, TableAlignment, ParagraphBlock, ListBlock, LiteralBlock, JsonValue, ParameterValue,
   FragmentParameter, FragmentInclude, ContentReference, CustomBlock, InstanceBlock, ContentBlock, ContentTree, CustomBlockSchema } from "./content-schema.js"
-export interface DocumentView { id: string; document: string; context: Context; arguments?: Arguments; links?: Readonly<Record<string, string>> }
+export interface DocumentView {
+  id: string
+  document: string
+  context: Context
+  arguments?: Arguments
+  overrides?: FragmentInclude["overrides"]
+  links?: Readonly<Record<string, string>>
+}
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
 type ReadFact = (id: string) => EntityVariant
 export interface BlockProjection {
@@ -30,7 +37,7 @@ export interface ViewDependency {
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
 export function composeView(view: DocumentView, reader: Reader, extensions: ReadonlyMap<string, BlockProjection> = new Map()) {
-  return { view, ...materialize(view, { type: "include", target: view.document, arguments: view.arguments }, reader, extensions) }
+  return { view, ...materialize(view, { type: "include", target: view.document, arguments: view.arguments, overrides: view.overrides }, reader, extensions) }
 }
 
 /** Copy the resolved instance into locally owned literal blocks, retaining a receipt for the original reads. */

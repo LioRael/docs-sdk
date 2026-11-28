@@ -12,18 +12,17 @@ export function faqFragment(source: string, markdown: string) {
   const digest = (text: string) => createHash("sha256").update(text).digest("hex")
   const include: FragmentInclude = { type: "include", target: "fragment:faq",
     overrides: { footer: parseContentMarkdown("Contact the support team for licensing questions.").content.blocks } }
-  const help: ContentTree = { schemaVersion: 1, blocks: [include] }
   const reference: ContentReference = { type: "reference", target: include.target, label: page.title }
   const entities: EntityInput[] = [{
     id: include.target, type: "fragment", provenance: [{ source, revision: digest(markdown) }],
     data: { schemaVersion: 1, blocks: [...parsed.content.blocks,
       { type: "slot", name: "footer", fallback: [] }] } satisfies ContentTree,
-  }, { id: "article:product-help", type: "article", provenance: [], data: help },
+  },
     { id: "article:faq-shortcut", type: "article", provenance: [], data: { schemaVersion: 1, blocks: [reference] } }]
   const { index, diagnostics } = buildSemanticIndex([], { entities, digest })
   if (diagnostics.length) throw new Error(JSON.stringify(diagnostics))
   const reader = createSemanticReader(index)
-  const live = composeView({ id: "help", document: "article:product-help", context: {} }, reader)
+  const live = composeView({ id: "help", document: include.target, context: {}, overrides: include.overrides }, reader)
   const release = detachFragment(include, {}, reader)
   const shortcut = composeView({ id: "support-menu", document: "article:faq-shortcut", context: {},
     links: { [include.target]: "/docs/faq" } }, reader)
