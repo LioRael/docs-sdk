@@ -114,6 +114,21 @@ test("parameters, responses and request bodies follow references, here or in ano
   assert.deepEqual([...new Set(sources)], ["parts/api.yaml", "parts/common.yaml"])
   assert.equal((entities[0]!.data as Record<string, unknown>).components, undefined)
 
+  files.set("parts/standalone.yaml", files.get("parts/api.yaml")!.replace("#/components/requestBodies/NewPart", "./body/NewPart.yaml"))
+  files.set("parts/body/NewPart.yaml", stringify({ required: true, content: { "application/json": {
+    schema: { $ref: "../common.yaml#/components/schemas/Part" }, examples: { example: { $ref: "./Example.json" } },
+  } } }))
+  files.set("parts/body/Example.json", JSON.stringify({ value: { bins: 2 } }))
+  const [standalone] = (await extractOpenApi(read, "parts/standalone.yaml")).operations
+  assert.deepEqual(standalone!.requestBody, { required: true, contentType: "application/json", schema: "Part",
+    examples: [{ name: "example", value: { bins: 2 } }] })
+  assert.ok(standalone!.components.some(item => item.source === "parts/body/Example.json" && item.pointer === ""))
+  files.set("parts/body/NewPart.yaml", "$ref: './Cycle.yaml'\n")
+  files.set("parts/body/Cycle.yaml", "$ref: './NewPart.yaml'\n")
+  await assert.rejects(extractOpenApi(read, "parts/standalone.yaml"), { code: "DOCS_OPENAPI_REF", message: /Circular/ })
+  files.set("parts/body/NewPart.yaml", "- unexpected\n")
+  await assert.rejects(extractOpenApi(read, "parts/standalone.yaml"), { code: "DOCS_OPENAPI_REF", message: /Unknown requestBodies/ })
+
   files.set("parts/bad.yaml", files.get("parts/api.yaml")!.replace("#/components/requestBodies/NewPart", "#/components/schemas/Part"))
   await assert.rejects(extractOpenApi(read, "parts/bad.yaml"), (error: unknown) => error instanceof DocsError
     && error.code === "DOCS_OPENAPI_REF" && error.location.line === 13)
@@ -719,14 +734,17 @@ test("a split Path Item publishes the mounted URL and operation evidence from th
     paths: { "/v1/stock/{sku}": { $ref: "#/components/pathItems/Stock", description: "Stock by SKU" } },
     components: { pathItems: { Stock: { $ref: "./split/stock.yaml" } } },
   }
+  const response = "content/api/split/responses/Available.yaml", parameter = "content/api/split/Sku.json"
   const content = [
-    "parameters:", "  - name: sku", "    in: path", "    required: true", "    schema: { type: string }",
+    "parameters:", "  - $ref: './Sku.json'",
     "get:", "  operationId: getStock", "  summary: Read stock",
-    "  responses:", "    '200':", "      description: Available stock", "      content:",
-    "        application/json:", "          schema: { $ref: './Count.yaml' }", "",
+    "  responses:", "    '200':", "      $ref: './responses/Available.yaml'", "",
   ].join("\n")
+  await mkdir(resolve(root, "content/api/split/responses"))
   await writeFile(resolve(root, spec), stringify(entry))
   await writeFile(resolve(root, endpoint), content)
+  await writeFile(resolve(root, parameter), JSON.stringify({ name: "sku", in: "path", required: true, schema: { type: "string" } }))
+  await writeFile(resolve(root, response), "description: Available stock\ncontent:\n  application/json:\n    schema: { $ref: '../Count.yaml' }\n")
   await writeFile(resolve(root, "content/api/split/Count.yaml"), "type: integer\n")
   await writeFile(resolve(root, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/site/config"
     import { apiReference } from "@docs-sdk-dev/openapi"
@@ -745,7 +763,7 @@ test("a split Path Item publishes the mounted URL and operation evidence from th
   assert.equal(operation.status, "exact")
   if (operation.status !== "exact") throw new Error("Missing API entity")
   assert.deepEqual(operation.value.provenance.map(item => [item.source, item.range!.start]),
-    [[endpoint, 6], [spec, 6], [spec, 11], [endpoint, 1]])
+    [[endpoint, 3], [spec, 6], [spec, 11], [endpoint, 1], [parameter, 1], [response, 1]])
   assert.ok((await reader.relations("api:inventory/getStock")).some(edge => edge.target === "schema:inventory/Count"))
 
   const readLocal = async (path: string) => {

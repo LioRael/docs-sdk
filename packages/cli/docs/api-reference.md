@@ -17,6 +17,8 @@ Page IDs are each operation's `operationId` in kebab case, and titles are its su
 
 Path Item references under `paths` can point to a JSON pointer or a whole YAML or JSON file inside the project. The generated operation uses the entry document’s mounted URL and cites the file where its method is declared. Non-overlapping fields next to a reference are accepted. Conflicting fields produce a diagnostic because the OpenAPI specification leaves their behavior undefined. [OpenAPI Path Item Object](https://spec.openapis.org/oas/v3.1.1.html#path-item-object)
 
+A parameter, request body, response, example or security scheme can also reference a standalone YAML or JSON file. References inside that file resolve relative to it. For example, if a response lives in `responses/Available.yaml`, its schema can refer to `../models/Count.yaml`.
+
 ## Pages
 
 Each page has Overview, Parameters, Request body and Responses sections, without the empty ones. Body schemas get a field table with type, required and description; fields of inline objects follow their parent, as `address.street`. Composition reads as types: `oneOf` as `A | B`, `allOf` as `A & B`, enums as literals. If an operation redeclares a path-level parameter with the same name and location, its Parameters table shows the operation’s definition. The same name in a different location remains a separate parameter. Deprecated operations, parameters and fields say so. Media type examples print as code blocks, and the Overview states each operation's security schemes.
