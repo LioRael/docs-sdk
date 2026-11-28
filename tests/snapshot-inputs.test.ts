@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { createRequire } from "node:module"
+import { execFileSync } from "node:child_process"
 import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
 
 test("scoped project snapshots prune unrelated files and check local config imports against the capture", async t => {
@@ -101,6 +103,26 @@ test("a CommonJS configuration import keeps its exports and native require APIs"
   assert.equal(await readFile(helper, "utf8"), changed)
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+  const require = createRequire(helper)
+  const hostSettings = require("./settings.cjs")
+  const paths = [require.resolve("./settings.cjs"), require.resolve("./label.cjs")]
+  t.after(() => { for (const path of paths) delete require.cache[path] })
+  await writeFile(join(root, "content/label.cjs"), 'module.exports = "Updated"')
+  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/label.cjs" } })
+  await assert.rejects(loadProject(root, await capture(root)), {
+    code: "DOCS_PLAN_STALE", location: { source: "content/label.cjs" }, message: /Start a fresh Docs host/,
+  })
+  assert.equal(require("./settings.cjs"), hostSettings)
+  await writeFile(helper, original.replace('require("./label.cjs") }', 'require("./label.cjs") + " directly" }'))
+  await assert.rejects(loadProject(root, await capture(root)), {
+    code: "DOCS_PLAN_STALE", location: { source: "content/settings.cjs" }, message: /Start a fresh Docs host/,
+  })
+  const fresh = execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
+    import { capture, loadProject } from "./packages/cli/src/project.ts"
+    const root = process.argv[1]
+    process.stdout.write((await loadProject(root, await capture(root))).site.title)
+  `, root], { encoding: "utf8" })
+  assert.equal(fresh, "Updated directly")
 })
 
 test("captured deployment inputs drive configuration, Provider reuse and published impact", async t => {

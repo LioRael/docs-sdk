@@ -8,6 +8,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
+import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { canonicalJson, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -112,7 +113,7 @@ function enableConfigModules() {
 
 interface LoaderScope {
   imports: Set<string>
-  use<T>(run: (loader: NamespacedUnregister) => Promise<T>): Promise<T>
+  use<T>(run: (loader: NamespacedUnregister) => T | Promise<T>, verify: () => Promise<void>): Promise<T>
   closeIfUnused(): Promise<void>
 }
 
@@ -155,6 +156,7 @@ async function trackModuleInputs(namespace: string, root: string, files: Readonl
 
 function createLoaderScope(key: string, namespace: string, moduleRoot: string, files: ReadonlyMap<string, string>): LoaderScope {
   const imports = new Set<string>()
+  const commonJs = [...files.keys()].some(path => path.endsWith(".cjs")) ? createCommonJsScope(moduleRoot, files, imports) : undefined
   let loader: Promise<NamespacedUnregister> | undefined
   let active = 0
   let rejected: { error: unknown } | undefined
@@ -163,7 +165,7 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
   }
   const scope: LoaderScope = {
     imports,
-    async use(run) {
+    async use(run, verify) {
       check()
       // A project definition can outlive the recent-loader cache. Its lazy imports still use the original namespace.
       const current = loader ??= trackModuleInputs(namespace, moduleRoot, files).then(() => register({ namespace, onImport(url: string) {
@@ -173,7 +175,10 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
       } }))
       active++
       try {
-        const result = await run(await current)
+        const loader = await current
+        const load = async () => run(loader)
+        const result = commonJs ? await commonJs(load, verify) : await load()
+        if (!commonJs) await verify()
         check()
         return result
       } catch (error) {
@@ -238,11 +243,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     }
   }
   function verifyResult<T>(run: (loader: NamespacedUnregister) => T | Promise<T>): Promise<T> {
-    return currentScope.use(async loader => {
-      const result = await run(loader)
-      await verifyImports()
-      return result
-    })
+    return currentScope.use(run, verifyImports)
   }
   const definition = await verifyResult<ProjectDefinition>(async loader => {
     const importFile = (path: string) => loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
