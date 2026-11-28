@@ -76,7 +76,9 @@ test("the host registry is a complete, discoverable contract", () => {
     if (operation.effect === "read")
       assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
   }
-  assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id), ["sources.sync", "sources.restore", "block.apply", "content.replace", "fragment.apply", "navigation.apply", "content.mdx.apply", "docs.build", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
+  assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id),
+    ["sources.sync", "sources.restore", "block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply",
+      "content.mdx.apply", "docs.build", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
 })
 
 test("read operations on an unbuilt project say to build it, and an out-of-range search limit is refused first", async () => {
@@ -122,7 +124,7 @@ test("operation inputs preserve explicit null, count Unicode characters and vali
 })
 
 test("source write contracts distinguish a committed edit from an already current retry", () => {
-  for (const id of ["block.apply", "content.replace", "fragment.apply", "navigation.apply", "content.mdx.apply"]) {
+  for (const id of ["block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply", "content.mdx.apply"]) {
     const { output } = operations.find(operation => operation.id === id)!
     for (const [status, sourceApplied] of [["applied", true], ["already_current", false]] as const) {
       assert.deepEqual(validateSchema(output, { status, sourceApplied }), [], id)
