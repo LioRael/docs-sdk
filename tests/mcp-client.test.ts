@@ -77,6 +77,18 @@ test("official MCP client discovers and validates tools, searches a site and rea
       const changed = await chunk({ cursor: first.nextCursor, ...args })
       assert.match(JSON.stringify(changed.content), /DOCS_READ_CURSOR/)
     }
+    const expectedBuildRevision = (found.structuredContent as { buildRevision: string }).buildRevision
+    const read = (name: string, args: Record<string, unknown> = {}) => client.callTool({
+      name, arguments: { identity, expectedBuildRevision, ...args },
+    })
+    const whole = await read("docs_read")
+    assert.equal(whole.isError, false)
+    assert.equal(JSON.parse((whole.content as { text: string }[])[0]!.text).buildRevision, expectedBuildRevision)
+    const bounded = await read("docs_read_chunk", { section: "body", maxBytes: 6 })
+    assert.equal((bounded.structuredContent as { revision: string }).revision, expectedBuildRevision)
+    const absent = await read("docs_read", { identity: { scope: "guide", id: "absent" } })
+    assert.equal(absent.isError, false)
+    assert.equal(JSON.parse((absent.content as { text: string }[])[0]!.text), null)
     const dataset = "questions.json"
     const datasetPath = resolve(root, dataset)
     const questionBytes = JSON.stringify({ schemaVersion: 1, questions: [
@@ -104,6 +116,11 @@ test("official MCP client discovers and validates tools, searches a site and rea
     assert.equal(fresh.status, "fail")
     assert.notEqual(fresh.indexRevision, score.indexRevision)
     assert.notEqual(fresh.buildRevision, score.buildRevision)
+    for (const name of ["docs_read", "docs_read_chunk"]) {
+      const staleRead = await read(name)
+      assert.equal(staleRead.isError, true)
+      assert.match(JSON.stringify(staleRead.content), /DOCS_BUILD_REVISION/)
+    }
     const currentIndex = await readFile(searchFile)
     assert.notDeepEqual(previousIndex, currentIndex)
     await writeFile(searchFile, previousIndex)

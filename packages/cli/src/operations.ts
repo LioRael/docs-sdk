@@ -51,12 +51,17 @@ const documentIdentity: JsonSchema = { type: "object", required: ["scope", "id"]
     id: { ...text, description: "Last path segment, such as disclosure." },
     dimensions: { ...context, description: "The edition, such as { \"locale\": \"fr\", \"version\": \"v1\" }. Omit for pages without editions." } } }
 
-export async function published(root: string) {
+const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
+
+export async function published(root: string, expectedBuildRevision?: string) {
   const directory = await realpath(resolve(root, "dist/site")).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error
     throw new DocsError("DOCS_BUILD_MISSING", "Build the project before reading it.")
   })
-  return { directory, manifest: JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest }
+  const manifest = JSON.parse(await readFile(resolve(directory, "manifest.json"), "utf8")) as Manifest
+  if (expectedBuildRevision !== undefined && manifest.buildRevision !== expectedBuildRevision)
+    throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
+  return { directory, manifest }
 }
 async function semantic(root: string, expectedRevision?: string) {
   const { directory, manifest } = await published(root)
@@ -318,14 +323,18 @@ export const operations = [
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
       identity: { ...documentIdentity, description: documentIdentity.description + ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.' },
+      expectedBuildRevision: buildRevisionPin,
       section: { ...text, description: "Section ID, the part after # in section:<scope>/<id>#<section>, such as props." },
       heading: { ...text, description: "A heading anchor inside the section, such as the part after # in a search result's route when it names a subheading. Requires section." } } },
-    output: { type: ["object", "null"], properties: { markdown: { type: "string" } } },
-    async run({ identity, section, heading }: { identity: Identity; section?: string; heading?: string }, { root }: Host) {
+    output: { type: ["object", "null"], required: ["markdown", "buildRevision"], properties: { markdown: { type: "string" }, buildRevision: text } },
+    async run({ identity, section, heading, expectedBuildRevision }: {
+      identity: Identity; section?: string; heading?: string; expectedBuildRevision?: string
+    }, { root }: Host) {
       if (heading !== undefined && section === undefined)
         throw new DocsError("DOCS_OPERATION_INPUT", "A heading is read within a section; pass section too.", { field: "input.heading" })
-      const { directory, manifest } = await published(root)
-      return createReader(manifest, file => readFile(resolve(directory, file), "utf8")).read(identity, section, heading)
+      const { directory, manifest } = await published(root, expectedBuildRevision)
+      const result = await createReader(manifest, file => readFile(resolve(directory, file), "utf8")).read(identity, section, heading)
+      return result && { ...result, buildRevision: manifest.buildRevision }
     },
   }),
   defineOperation({
@@ -333,12 +342,14 @@ export const operations = [
     summary: "Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
-      identity: documentIdentity, section: text, cursor: text,
+      identity: documentIdentity, section: text, cursor: text, expectedBuildRevision: buildRevisionPin,
       maxBytes: { type: "integer", minimum: 4, maximum: 65536, description: "Maximum UTF-8 bytes of Markdown per response. Default 8192." } } },
     output: { type: "object", required: ["revision", "status"], properties: {
       revision: text, status: { enum: ["found", "not-found"] }, markdown: { type: "string" }, nextCursor: text } },
-    async run({ identity, section, cursor, maxBytes = 8192 }: { identity: Identity; section?: string; cursor?: string; maxBytes?: number }, { root }: Host) {
-      const { directory, manifest } = await published(root)
+    async run({ identity, section, cursor, maxBytes = 8192, expectedBuildRevision }: {
+      identity: Identity; section?: string; cursor?: string; maxBytes?: number; expectedBuildRevision?: string
+    }, { root }: Host) {
+      const { directory, manifest } = await published(root, expectedBuildRevision)
       const revision = manifest.buildRevision
       const scope = digest(canonicalJson([revision, identity.scope, identity.id, identity.dimensions ?? {}, section ?? null]))
       const invalidCursor = () => new DocsError("DOCS_READ_CURSOR", "Invalid or stale Markdown cursor. Restart the read.", { field: "input.cursor" })
