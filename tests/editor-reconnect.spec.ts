@@ -18,7 +18,7 @@ async function appendText(page: Page, text: string) {
   await page.keyboard.insertText(text)
 }
 
-test("two built editors recover their SQLite draft and pending steps across host restart and page reload", async ({ browser }) => {
+test("built editors recover after a host restart and isolate pending steps in a new window", async ({ browser }) => {
   test.setTimeout(60000)
   const dir = await mkdtemp(join(tmpdir(), "docs-sdk-reconnect-"))
   const output = join(dir, "web")
@@ -75,12 +75,38 @@ test("two built editors recover their SQLite draft and pending steps across host
     await appendText(page, " First edit.")
     const sync = page.getByRole("button", { name: "Sync draft" })
     dropAcknowledgement = true
+    const originalPost = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/draft"))
     await sync.click()
+    const originalClient = (await originalPost).postDataJSON().client
     await expect(page.getByRole("status")).toHaveText("Draft update failed.")
     expect(dropAcknowledgement).toBe(false)
     await stop!()
     await appendText(page, " Offline.")
     port = await start()
+    const opened = page.waitForEvent("popup")
+    await page.evaluate(() => { window.open(location.href, "_blank") })
+    const popup = await opened
+    try {
+      expect(await popup.evaluate(() => !!window.opener)).toBe(true)
+      await expect(popup.getByRole("status")).toHaveText("Ready")
+      await expect(popup.getByRole("textbox")).toHaveText("The garden is open. First edit.")
+      await appendText(popup, " Separate tab.")
+      await popup.reload()
+      await expect(popup.getByRole("status")).toHaveText("Recovered local edits")
+      const popupPost = popup.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/draft"))
+      await popup.getByRole("button", { name: "Sync draft" }).click()
+      expect((await popupPost).postDataJSON().client).not.toBe(originalClient)
+      await expect(popup.getByRole("status")).toHaveText("Synced")
+      await expect(editor).toHaveText("The garden is open. First edit. Offline.")
+    } finally { await popup.close() }
+    await page.evaluate(() => {
+      // Previous builds saved checkpoints without a version or history marker.
+      const key = "docs-sdk:network-draft:" + location.pathname
+      const saved = JSON.parse(sessionStorage.getItem(key)!)
+      delete saved.schemaVersion
+      sessionStorage.setItem(key, JSON.stringify(saved))
+      history.replaceState(null, "")
+    })
     await page.route("**/draft", route => route.abort("internetdisconnected"))
     await page.reload()
     await expect(page.getByRole("status")).toHaveText("Recovered local edits")
@@ -96,7 +122,7 @@ test("two built editors recover their SQLite draft and pending steps across host
     await expect(peer.getByRole("status")).toHaveText("Synced")
     await page.reload()
     await expect(page.getByRole("status")).toHaveText("Ready")
-    await expect(editor).toHaveText("The garden is open. First edit. Offline. Second edit.")
+    await expect(editor).toHaveText("The garden is open. First edit. Separate tab. Offline. Second edit.")
   } finally {
     await Promise.all([peer.close(), page.close()])
     proxy.closeAllConnections()
