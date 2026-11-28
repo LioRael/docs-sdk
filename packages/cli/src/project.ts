@@ -99,8 +99,7 @@ export function projectRedirects(documents: readonly Document[], declared: reado
 
 /**
  * One module namespace per project revision. Within a namespace, files the project definition imports stay cached
- * under their URLs, so a long-running host (docs dev, docs mcp) would keep running an edited helper's old code. A few
- * recent namespaces stay registered so a load still in flight keeps its loader.
+ * under their URLs, so a long-running host (docs dev, docs mcp) would keep running an edited helper's old code.
  */
 let configHookInstalled = false
 function enableConfigModules() {
@@ -109,7 +108,57 @@ function enableConfigModules() {
   configHookInstalled = true
 }
 
-const loaders = new Map<string, { loader: NamespacedUnregister; imports: Set<string> }>()
+interface LoaderScope {
+  imports: Set<string>
+  use<T>(run: (loader: NamespacedUnregister) => Promise<T>): Promise<T>
+  closeIfUnused(): Promise<void>
+}
+
+const loaders = new Map<string, LoaderScope>()
+
+function createLoaderScope(key: string, namespace: string, moduleRoot: string): LoaderScope {
+  const imports = new Set<string>()
+  let loader: NamespacedUnregister | undefined
+  let active = 0
+  let rejected: { error: unknown } | undefined
+  const check = () => {
+    if (rejected) throw rejected.error
+  }
+  const scope: LoaderScope = {
+    imports,
+    async use(run) {
+      check()
+      // A project definition can outlive the recent-loader cache. Its lazy imports still use the original namespace.
+      const current = loader ??= register({ namespace, onImport(url: string) {
+        if (!url.startsWith("file:")) return
+        const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
+        if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
+      } })
+      active++
+      try {
+        const result = await run(current)
+        check()
+        return result
+      } catch (error) {
+        // Node can cache exports and import failures even after the original source bytes are restored.
+        rejected ??= { error }
+        if (loaders.get(key) === scope) loaders.delete(key)
+        throw error
+      } finally {
+        active--
+        await scope.closeIfUnused()
+      }
+    },
+    async closeIfUnused() {
+      if (active || loaders.get(key) === scope) return
+      const idle = loader
+      loader = undefined
+      await idle?.unregister()
+    },
+  }
+  return scope
+}
+
 const collectionHost = new WeakMap<ProjectDefinition, {
   revision: string | undefined
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
@@ -123,16 +172,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
   let scope = loaders.get(key)
   if (!scope) {
-    const imports = new Set<string>()
-    const loader = register({ namespace: `docs-${legacy ? "sdk" : "config"}-${randomUUID()}`, onImport(url: string) {
-      if (!url.startsWith("file:")) return
-      const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
-      if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
-    } })
-    loaders.set(key, scope = { loader, imports })
+    scope = createLoaderScope(key, `docs-${legacy ? "sdk" : "config"}-${randomUUID()}`, moduleRoot)
+    loaders.set(key, scope)
     for (const [revision, old] of [...loaders].slice(0, -4)) {
       loaders.delete(revision)
-      old.loader.unregister()
+      await old.closeIfUnused()
     }
   }
   const currentScope = scope
@@ -148,41 +192,29 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
         throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
     }
   }
-  async function discardLoader() {
-    // ESM caches module exports and import failures by URL, even after the source bytes are restored.
-    if (loaders.get(key) === currentScope) {
-      loaders.delete(key)
-      await currentScope.loader.unregister()
-    }
-  }
-  async function verifyResult<T>(run: () => T | Promise<T>): Promise<T> {
-    try {
-      const result = await run()
+  function verifyResult<T>(run: (loader: NamespacedUnregister) => T | Promise<T>): Promise<T> {
+    return currentScope.use(async loader => {
+      const result = await run(loader)
       await verifyImports()
       return result
-    } catch (error) {
-      await discardLoader()
-      throw error
-    }
+    })
   }
-  let definition: ProjectDefinition
-  try {
-    const importFile = (path: string) => currentScope.loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
+  const definition = await verifyResult<ProjectDefinition>(async loader => {
+    const importFile = (path: string) => loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
-      definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
-    } else if (snapshot.environment && module.configureProject !== undefined) {
+      return loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
+    }
+    if (snapshot.environment && module.configureProject !== undefined) {
       if (typeof module.configureProject !== "function")
         throw new DocsError("DOCS_PROJECT_INVALID", "Expected a configureProject function.", { source: entry, field: "configureProject" })
-      definition = await module.configureProject({ environment: snapshot.environment.values })
+      const definition: ProjectDefinition = await module.configureProject({ environment: snapshot.environment.values })
       if (typeof definition?.collections !== "function")
         throw new DocsError("DOCS_PROJECT_INVALID", "configureProject must return a project with a collections function.", { source: entry, field: "configureProject" })
-    } else definition = module
-    await verifyImports()
-  } catch (error) {
-    await discardLoader()
-    throw error
-  }
+      return definition
+    }
+    return module
+  })
   // Include importable local files even before a provider's first lazy import in this namespace.
   // Project code can declare other inputs through the provider read contract.
   const imported = currentScope.imports

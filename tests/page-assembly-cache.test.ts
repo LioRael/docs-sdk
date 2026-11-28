@@ -75,7 +75,7 @@ test("declared collection inputs reuse documents and invalidate against current 
   await assert.rejects(compare, { code: "DOCS_SOURCE_MISSING", location: { source } })
 })
 
-test("lazy collection imports are checked before publishing or caching assembled documents", async t => {
+test("lazy collection imports are checked before publishing or caching assembled documents", { timeout: 30_000 }, async t => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/collection-lazy-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -86,10 +86,13 @@ test("lazy collection imports are checked before publishing or caching assembled
   await writeFile(selection, '{"schemaVersion":1,"include":[]}')
   await writeFile(join(root, "content/project.ts"), `
     import { registerCollection } from "@docs-sdk-dev/cli"
+    let beforeImport = () => {}
+    export function holdImports(callback) { beforeImport = callback }
     export const collections = () => ({ notices: registerCollection({
       id: "notices", scope: "notices", template: { id: "notice", source: "content/project.ts",
         sections: [{ id: "body", build: () => ({ markdown: "Welcome." }) }] },
       load: async () => {
+        await beforeImport()
         const { default: record } = await import("../shared/notice.json", { with: { type: "json" } })
         return [{ id: "welcome", title: record.title, data: {} }]
       }
@@ -101,10 +104,35 @@ test("lazy collection imports are checked before publishing or caching assembled
   await assert.rejects(buildSite(root), { code: "DOCS_SNAPSHOT_INPUT", location: { source: "shared/notice.json" } })
   await writeFile(selection, '{"schemaVersion":1,"include":["shared"]}')
   const snapshot = await capture(root)
+  const earlier = await loadProject(root, snapshot)
+  async function loadNewRevisions(batch: string) {
+    for (let revision = 0; revision < 5; revision++) {
+      await writeFile(join(root, "content/revision.txt"), batch + revision)
+      await loadProject(root, await capture(root))
+    }
+  }
+  await loadNewRevisions("idle")
   const compile = async (inputs: typeof snapshot) => project(inputs, await loadProject(root, inputs), undefined, undefined, cache).compile()
   await writeFile(file, '{"title":"Changed title"}')
+  await assert.rejects(project(snapshot, earlier, undefined, undefined, cache).compile(),
+    { code: "DOCS_PLAN_STALE", location: { source: "shared/notice.json" } })
   await assert.rejects(compile(snapshot), { code: "DOCS_PLAN_STALE", location: { source: "shared/notice.json" } })
   assert.deepEqual(cache.collectionStats(), { reused: 0, compiled: 0 })
+  await writeFile(file, '{"title":"Captured title"}')
+  const active = await loadProject(root, snapshot) as typeof earlier & { holdImports(callback: () => Promise<void>): void }
+  let enter!: () => void, release!: () => void
+  const started = new Promise<void>(resolve => { enter = resolve })
+  const resume = new Promise<void>(resolve => { release = resolve })
+  active.holdImports(() => { enter(); return resume })
+  const pending = assert.rejects(project(snapshot, active).compile(), { code: "DOCS_PLAN_STALE", location: { source: "shared/notice.json" } })
+  try {
+    await started
+    await loadNewRevisions("active")
+    await writeFile(file, '{"title":"Changed during compilation"}')
+  } finally {
+    release()
+    await pending
+  }
   await writeFile(file, '{"title":"Captured title"}')
   assert.equal((await compile(snapshot))[0]?.title, "Captured title")
   assert.equal((await compile(snapshot))[0]?.title, "Captured title")
