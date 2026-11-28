@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
+import { reviewTagUpgrade } from "../examples/blog/src/archive.ts"
 import { blogSite } from "../examples/blog/src/site.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
 
@@ -118,6 +119,14 @@ test("Markdown and native articles share a published browser archive and RSS fee
       expect(feedTarget).toBe(relatedUrl)
       const seedlings = join(root, "posts/seedlings.json")
       const seedSource = await readFile(seedlings, "utf8")
+      const reviewed = reviewTagUpgrade(seedSource, "posts/seedlings.json")
+      const titled = reviewed.source.replace('"attrs": {"tag":"Shade"}', '"attrs": {"tag":"Shade","title":"Browse shade notes"}')
+      await writeFile(seedlings, titled)
+      live = await blogSite(canonical, files)
+      await page.goto(origin + "/notebook/posts/seedlings/")
+      const annotation = page.getByRole("link", { name: "afternoon shade" })
+      await expect(annotation).toHaveAttribute("href", canonical.href + "tags/Shade/")
+      await expect(annotation).toHaveAttribute("title", "Browse shade notes")
       const unpublishedTarget = JSON.parse(seedSource)
       unpublishedTarget.post.draft = true
       await writeFile(seedlings, JSON.stringify(unpublishedTarget))

@@ -100,22 +100,60 @@ export function extensionAttributes(block: Pick<CustomBlock, "name" | "attrs" | 
   return attrs
 }
 
-/** Upgrade registered custom blocks owned by this tree, including slot defaults and nested instance overrides. */
-export function upgradeContentBlocks(content: ContentTree, schemas: ReadonlyMap<string, CustomBlockSchema>): ContentTree {
-  const candidate = structuredClone(content)
-  function upgrade(block: InstanceBlock): InstanceBlock {
-    if (block.type === "custom") {
-      const schema = schemas.get(block.name)
-      if (schema) return upgradeCustomBlock(block, schema)
+export type ContentExtensionSchemas = ReadonlyMap<string, CustomBlockSchema> | {
+  blocks?: ReadonlyMap<string, AttributeSchema>
+  annotations?: ReadonlyMap<string, AttributeSchema>
+}
+
+/** Visit only locally authored schema nodes. Paths are relative to the root blocks array. */
+export function visitContentExtensions(content: ContentTree, schemas: ContentExtensionSchemas,
+  visit: (node: CustomBlock | InlineAnnotation, schema: AttributeSchema, path: (string | number)[]) => void) {
+  const registry = "get" in schemas ? { blocks: schemas } : schemas
+  type Path = (string | number)[]
+  function inline(node: Inline, path: Path) {
+    if (node.type === "annotation") {
+      const schema = registry.annotations?.get(node.name)
+      if (schema) visit(node, schema, path)
     }
-    if (block.type === "include" && block.overrides)
-      for (const [slot, blocks] of Object.entries(block.overrides)) block.overrides[slot] = blocks.map(upgrade)
-    return block
+    if ("children" in node) node.children.forEach((child, i) => inline(child, [...path, "children", i]))
   }
-  candidate.blocks = candidate.blocks.map(block => {
-    if (block.type !== "slot") return upgrade(block)
-    block.fallback = block.fallback.map(upgrade)
-    return block
+  function block(node: ContentBlock, path: Path) {
+    if (!registry.annotations?.size && node.type !== "custom" && node.type !== "slot" && node.type !== "include") return
+    switch (node.type) {
+      case "custom": {
+        const schema = registry.blocks?.get(node.name)
+        if (schema) visit(node, schema, path)
+        break
+      }
+      case "paragraph": case "heading":
+        node.children.forEach((child, i) => inline(child, [...path, "children", i]))
+        break
+      case "table":
+        node.rows.forEach((row, r) => row.forEach((cell, c) => cell.forEach((child, i) => inline(child, [...path, "rows", r, c, i]))))
+        break
+      case "blockquote":
+        node.blocks.forEach((child, i) => block(child, [...path, "blocks", i]))
+        break
+      case "list":
+        node.items.forEach((item, j) => item.blocks.forEach((child, i) => block(child, [...path, "items", j, "blocks", i])))
+        break
+      case "slot":
+        node.fallback.forEach((child, i) => block(child, [...path, "fallback", i]))
+        break
+      case "include":
+        for (const [slot, children] of Object.entries(node.overrides ?? {}))
+          children.forEach((child, i) => block(child, [...path, "overrides", slot, i]))
+    }
+  }
+  content.blocks.forEach((node, i) => block(node, [i]))
+}
+
+/** Upgrade registered blocks and inline annotations on a copy of their owning tree. */
+export function upgradeContentBlocks(content: ContentTree, schemas: ContentExtensionSchemas): ContentTree {
+  const candidate = structuredClone(content)
+  visitContentExtensions(candidate, schemas, (node, schema) => {
+    node.attrs = extensionAttributes(node, schema)
+    node.version = schema.version
   })
   return candidate
 }

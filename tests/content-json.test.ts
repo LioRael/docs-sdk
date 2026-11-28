@@ -77,3 +77,34 @@ test("nested upgrades visit only owned defaults and overrides and locate a faile
   assert.throws(() => upgradeContentJson(broken, schemas, "nested.json"), { code: "DOCS_BLOCK_SCHEMA",
     location: { source: "nested.json", line: broken.slice(0, broken.indexOf('"type": "custom"')).split("\n").length - 1 } })
 })
+
+test("registered annotations upgrade inside authored cells and slots without visiting opaque attributes or host metadata", async () => {
+  const { upgradeContentBlocks } = await import("@docs-sdk-dev/core/content")
+  const mark = { type: "annotation", name: "same", attrs: "v1", version: 1, children: [{ type: "text", value: "📖" }] }
+  const cell = { type: "table", align: [null], rows: [[[{ type: "strong", children: [mark] }]]] }
+  const quote = { type: "blockquote", blocks: [{ type: "list", ordered: false, items: [{ blocks: [cell] }] }] }
+  const opaque = { type: "custom", name: "same", attrs: mark }
+  const source = JSON.stringify({ schemaVersion: 1, blocks: [{ type: "slot", name: "intro", fallback: [
+    { type: "include", target: "fragment:other", overrides: { detail: [quote, opaque] } },
+  ] }], host: mark }, null, 2).replaceAll("\n", "\r\n")
+  const schemas = { annotations: new Map([["same", { version: 2, validate: (v: unknown) => v === "v2", migrations: new Map([[1, () => "v2"]]) }]]) }
+  const next = upgradeContentJson(source, schemas, "nested.json")
+  assert.equal(next.source, source.replace('"attrs": "v1"', '"attrs": "v2"').replace('"version": 1', '"version": 2'))
+  const previous = parseContentJson(source).content
+  assert.deepEqual(upgradeContentBlocks(previous, schemas), next.content)
+  assert.deepEqual(previous, JSON.parse(source))
+  assert.equal(upgradeContentJson(next.source, schemas).source, next.source)
+  const future = source.replace('"version": 1', '"version": 3')
+  assert.throws(() => upgradeContentJson(future, schemas, "nested.json"), { code: "DOCS_BLOCK_SCHEMA",
+    location: { source: "nested.json", line: future.slice(0, future.indexOf('"type": "annotation"')).split("\r\n").length - 1 } })
+})
+
+test("review the blog's legacy tag annotation without touching its publication metadata or formatted label", async () => {
+  const { reviewTagUpgrade } = await import("../examples/blog/src/archive.ts")
+  const file = "examples/blog/posts/seedlings.json"
+  const old = await readFile(file, "utf8")
+  const next = reviewTagUpgrade(old, file)
+  assert.equal(next.source, old.replace('"attrs": "Shade"', '"attrs": {"tag":"Shade"}')
+    .replace('"afternoon shade" }] }', '"afternoon shade" }], "version": 2 }'))
+  assert.equal(reviewTagUpgrade(next.source, file).source, next.source)
+})

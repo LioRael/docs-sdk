@@ -4,11 +4,26 @@ import { pathToFileURL } from "node:url"
 import { readPortablePost } from "./portable-text.js"
 import { DocsError, readPage } from "@docs-sdk-dev/core"
 import { resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/core/collection"
-import { parseContentMarkdown, projectContent, type LiteralBlock } from "@docs-sdk-dev/core/content"
-import { parseContentJson } from "@docs-sdk-dev/core/content-json"
+import { parseContentMarkdown, projectContent, type LiteralBlock, type AttributeSchema, type JsonValue } from "@docs-sdk-dev/core/content"
+import { parseContentJson, upgradeContentJson } from "@docs-sdk-dev/core/content-json"
 
 type Post = { title: string; published?: string; category: string; author: string; tags: string[]; html: string; draft: boolean; references: { id: string; field: string }[] }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex")
+
+function isTag(attrs: JsonValue): attrs is { tag: string; title?: string } {
+  return !!attrs && typeof attrs === "object" && !Array.isArray(attrs) && typeof attrs.tag === "string"
+    && (attrs.title === undefined || typeof attrs.title === "string")
+}
+
+const tagSchema: AttributeSchema = {
+  version: 2,
+  migrations: new Map([[1, tag => ({ tag })]]),
+  validate: isTag,
+}
+
+export function reviewTagUpgrade(text: string, source: string) {
+  return upgradeContentJson(text, { annotations: new Map([["notebook.tag", tagSchema]]) }, source)
+}
 
 function isPublicationDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
@@ -56,10 +71,11 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
       provenance.push({ source, revision: digest(footer) })
     }
     const output = projectContent({ schemaVersion: 1, blocks }, { source, annotations: new Map([["notebook.tag", {
-      schema: { version: 1, validate: tag => typeof tag === "string" && tags.includes(tag) },
-      project(tag) {
-        const path = "tags/" + encodeURIComponent(String(tag)) + "/"
-        return { type: "link", url: base ? new URL(path, base).href : "../../" + path }
+      schema: tagSchema,
+      project(attrs) {
+        if (!isTag(attrs) || !tags.includes(attrs.tag)) throw new DocsError("BLOG_TAG", "Expected a tag declared by this article.", { source })
+        const path = "tags/" + encodeURIComponent(attrs.tag) + "/"
+        return { type: "link", url: base ? new URL(path, base).href : "../../" + path, title: attrs.title }
       },
     }]]) })
     const warning = output.losses.find(loss => loss.severity === "warning")
@@ -86,4 +102,9 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
     })) }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) console.log(JSON.stringify(await blogArchive(), null, 2))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2] === "--review-tag-upgrade") {
+    const path = process.argv[3] ?? "examples/blog/posts/seedlings.json"
+    process.stdout.write(reviewTagUpgrade(await readFile(path, "utf8"), path).source)
+  } else console.log(JSON.stringify(await blogArchive(), null, 2))
+}
