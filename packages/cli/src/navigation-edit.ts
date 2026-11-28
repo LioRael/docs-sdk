@@ -4,36 +4,46 @@ import { capture, digest, pagesDirectory, projectPath, snapshotFiles } from "./p
 import { replaceSource, withSourceLock } from "./source-write.js"
 
 export interface NavigationEdit { file: string; pages: string[] }
-async function review(root: string, { file, pages }: NavigationEdit) {
+async function localNavigation(root: string, { file, pages }: NavigationEdit) {
   if (!file.startsWith(pagesDirectory + "/") || !file.endsWith("/_meta.json") || new Set(pages).size !== pages.length)
     throw new DocsError("DOCS_PAGE_INVALID", "Expected a local _meta.json and distinct page or folder names.", { source: file })
   const snapshot = await capture(root)
   const source = snapshot.files.get(file)
   if (!source || source.git) throw new DocsError("DOCS_PAGE_INVALID", "Expected locally owned navigation metadata.", { source: file })
   const path = await projectPath(root, file)
+  const candidate = writeOrder(source.text, pages, "pages")
+  if (JSON.stringify(JSON.parse(candidate).pages) !== JSON.stringify(pages))
+    throw new DocsError("DOCS_PAGE_INVALID", "Expected one unambiguous pages property.", { source: file })
+  return { path, source, snapshot, candidate, candidateRevision: digest(candidate) }
+}
+
+function review(file: string, { source, snapshot, candidate, candidateRevision }: Awaited<ReturnType<typeof localNavigation>>) {
   const files = snapshotFiles(snapshot)
   const folder = file.slice(0, -"_meta.json".length)
   const order = (inputs: typeof files) => discoverPages(inputs, pagesDirectory).pages
     .filter(page => page.file.startsWith(folder)).map(page => page.file)
   const before = order(files)
-  const candidate = writeOrder(source.text, pages, "pages")
-  if (JSON.stringify(JSON.parse(candidate).pages) !== JSON.stringify(pages))
-    throw new DocsError("DOCS_PAGE_INVALID", "Expected one unambiguous pages property.", { source: file })
   const after = order(files.map(input => input.path === file ? { path: file, text: candidate } : input))
-  return { path, candidate, report: { file, before, after, snapshot: snapshot.revision, sourceRevision: source.revision,
-    candidateRevision: digest(candidate) } }
+  return { file, before, after, snapshot: snapshot.revision, sourceRevision: source.revision, candidateRevision }
 }
 
-export async function previewNavigation(root: string, request: NavigationEdit) { return (await review(root, request)).report }
+export async function previewNavigation(root: string, request: NavigationEdit) {
+  return review(request.file, await localNavigation(root, request))
+}
 
 export function applyNavigation(root: string, request: NavigationEdit & { expectedSnapshot: string; candidateRevision: string }) {
   return withSourceLock(root, async () => {
-    const { path, candidate, report } = await review(root, request)
-    if (report.candidateRevision !== request.candidateRevision)
+    const target = await localNavigation(root, request)
+    if (target.candidateRevision !== request.candidateRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "The candidate navigation bytes differ from the reviewed revision.", { source: request.file })
-    if (report.sourceRevision === request.candidateRevision) return { status: "already_current", sourceApplied: false }
-    if (report.snapshot !== request.expectedSnapshot) throw new DocsError("DOCS_PLAN_STALE", "Project inputs changed after navigation review.")
-    await replaceSource(path, request.file, report.sourceRevision, candidate)
+    const alreadyCurrent = target.source.revision === target.candidateRevision
+    if (target.snapshot.revision !== request.expectedSnapshot) {
+      if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
+      throw new DocsError("DOCS_PLAN_STALE", "Project inputs changed after navigation review.")
+    }
+    review(request.file, target)
+    if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
+    await replaceSource(target.path, request.file, target.source.revision, target.candidate)
     return { status: "applied", sourceApplied: true }
   })
 }
