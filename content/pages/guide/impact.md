@@ -51,3 +51,5 @@ The semantic report's `documents` list describes direct changes to published doc
 ## Compare two published builds
 
 Run `docs diff <baseline-dir>` to compare the current `dist/site` with another published site. The operation verifies both inventories before reporting byte changes, page route moves by document identity, redirect additions/removals/retargets, semantic facts, evidence and transitive document consumers. The JSON response includes both publication digests. Supply `--baseline-pin <sha256>` and `--current-pin <sha256>` to require releases you recorded previously. This comparison reads finished builds and needs no project configuration.
+
+Public files participate in impact even when no page links to them. For a comparison with `--against`, the CLI compares current file digests with the baseline publication’s artifact inventory. When an older publication has no inventory, it reads the copied public files to compare their bytes.
