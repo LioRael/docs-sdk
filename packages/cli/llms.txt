@@ -494,6 +494,7 @@ Input:
 - `subjectPrefix` (string)
 - `type` (string)
 - `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 - `limit` (integer)
 - `cursor` (string)
 
@@ -510,6 +511,7 @@ Input:
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
 - `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 - `includeRelations` (boolean): Return incoming and outgoing relations inline. Defaults to true. Set false to read relations separately with semantic.relations.
 
 ### semantic.relations (MCP `semantic_relations`)
@@ -525,6 +527,7 @@ Input:
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
 - `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 - `direction` ("out" | "in")
 - `type` ("contains" | "references" | "implements" | "demonstrates" | "requires" | "supersedes" | "derivedFrom" | "localizedFrom" | "variantOf")
 - `limit` (integer): Relations per page. Default 25.
@@ -543,6 +546,7 @@ Input:
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
 - `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
+- `expectedBuildRevision` (string): Require this published build revision, as returned by search or document reads.
 - `includeEditions` (boolean): Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition.
 - `maxSteps` (integer): Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT.
 
