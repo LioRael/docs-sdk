@@ -98,6 +98,20 @@ On the 1,052-document fixture, editing one standalone page also reused the opted
 
 The same 1,052-document fixture produced 1,089 semantic shards. A single-page edit encoded one shard and reused 1,088. The encoder compares complete subject inputs, including incoming relations and provenance order, and discards entries missing from the current generation. Public artifact bytes on the 52-document sample matched the previous encoder for all 89 shards and the manifest pointer.
 
+### Sidebar size on published routes
+
+The sample at `519f149` supplied 57 documents. The benchmark added 100 or 1,000 guides and published all routes with the default Solid theme on an Apple M2 Pro with 16 GB RAM, Node 26.10.0 and Bun 1.4.4. MB here is one million uncompressed bytes. Each row contains one warm rebuild timing; host load and caches affect those timings.
+
+| Documents | Sidebar | Generated pages per folder | Document HTML (MB) | Sidebar HTML (MB) | Largest sidebar (bytes) | Warm rebuild (s) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 157 | all | 100 | 3.66 | 2.60 | 16,603 | 2.59 |
+| 157 | section | 100 | 2.44 | 1.38 | 11,651 | 0.36 |
+| 1057 | all | 100 | 125.08 | 119.56 | 113,137 | 4.37 |
+| 1057 | section | 100 | 19.45 | 13.93 | 13,761 | 1.60 |
+| 1057 | section | 1000 | 112.78 | 107.26 | 107,051 | 2.14 |
+
+At 1,057 documents with ten generated folders, section navigation reduces sidebar markup by 88%. Putting the same 1,000 guides in one folder leaves 107 MB of sidebar markup across the site. Each guide still includes links to all its siblings. The short menu viewport limits scrolling on screen; the folder structure determines how many links the publisher writes.
+
 [Content Foundation v0.3](https://chatgpt.com/space/page_610949600ab4819180bc41a38943ff2b) · [Consolidated audit](https://chatgpt.com/space/page_1e213ba332d08191b1a52b40ed7914b1) · [Runtime and semantic model](https://chatgpt.com/space/page_d3086a4afbf08191888b9a6e39633584)
 
 To save a source migration reviewed with `upgradeContentJson`, pass the local file path, the exact candidate string and SHA-256 digests of the reviewed original and candidate to `content.replace`. A write-authorized CLI or MCP host can apply the candidate without loading project code. It validates both native documents, checks the target revision under the source lock and atomically replaces that file. A byte-identical retry returns `already_current`. An unrelated source edit does not invalidate this single-file review. For a large candidate, save the reviewed input object as JSON and run `docs op content.replace - --allow write --no-project-code < reviewed-input.json`.
