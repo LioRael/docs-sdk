@@ -51,3 +51,5 @@ Run `docs diff <baseline-dir>` to compare the current `dist/site` with another p
 Public files participate in impact even when no page links to them. For a comparison with `--against`, the CLI compares current file digests with the baseline publication’s artifact inventory. When an older publication has no inventory, it reads the copied public files to compare their bytes.
 
 The semantic report lists changed provider IDs in `providerReceipts`. A provider can change its published diagnostics or source evidence while producing identical facts and asset bytes. Rebuilding refreshes that provider’s entry in the manifest.
+
+The semantic report sets `contractsChanged` when the current findings, waiver reasons or check totals differ from the published contract report. For example, editing a project's waiver reason can require rebuilding `contracts.json` even when the affected page and all semantic facts stay the same.

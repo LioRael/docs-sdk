@@ -146,3 +146,32 @@ test("semantic impact reports changes confined to published provider diagnostics
   assert.deepEqual(current.providerReceipts, [])
   assert.equal(current.recommendation, "none")
 })
+
+test("semantic impact distinguishes changed contract findings with identical warning totals", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/contract-impact-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
+  await writeFile(resolve(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const contractRules = [{ id: "approval", description: "Require editorial approval", appliesTo: "document", severity: "warning",
+      check() { return process.env.APPROVAL_MESSAGE } }]
+  `)
+  async function run(command: string[], message: string) {
+    const { stdout } = await execFileAsync(process.execPath, [resolve("packages/cli/dist/cli.js"), ...command, "--root", root],
+      { env: { ...process.env, APPROVAL_MESSAGE: message } })
+    return JSON.parse(stdout)
+  }
+  await run(["build"], "Awaiting legal review")
+  for (const command of [["impact"], ["impact", "--against", "dist/site"]]) {
+    const report = await run(command, "Awaiting editorial review")
+    assert.equal(report.contractsChanged, true)
+    assert.equal(report.recommendation, "rebuild-affected")
+    assert.deepEqual(report.entities, {})
+  }
+  await run(["build"], "Awaiting editorial review")
+  const current = await run(["impact"], "Awaiting editorial review")
+  assert.equal(current.contractsChanged, false)
+  assert.equal(current.recommendation, "none")
+})

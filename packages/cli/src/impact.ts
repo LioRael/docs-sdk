@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
-import { analyzeImpact, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState } from "./project.js"
 
@@ -103,6 +103,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   if (options.mode === "files") return files()
   let after
   let currentPresentation: string
+  let contractsChanged: boolean
   let changedAssets: string[]
   let changedReceipts: string[]
   let removed: string[]
@@ -116,6 +117,9 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     const documents = await project(current, definition).compile()
     const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
+    const contracts = checkContracts(index, createSemanticReader(index), { config: definition.contracts, additionalContracts: definition.contractRules })
+    contractsChanged = !manifest.contracts || canonicalJson(contracts) !==
+      canonicalJson(JSON.parse(await readFile(resolve(directory, manifest.contracts.path), "utf8")))
     after = index
     const routes = documents.map(document => document.route)
     const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions)
@@ -128,11 +132,11 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     return { ...fallback, coverage: "conservative" as const, recommendation: "rebuild-all" as const }
   }
   // Skip reading the previous shards only after comparing the freshly compiled facts and provenance.
-  if (!changes.length && !options.against && !changedReceipts.length && !removed.length &&
+  if (!changes.length && !options.against && !changedReceipts.length && !contractsChanged && !removed.length &&
     currentPresentation === manifest.snapshot.presentationRevision &&
     encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision)
     return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-      changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], providerReceipts: [],
+      changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], providerReceipts: [], contractsChanged,
       navigation: false, removedRoutes: [], shardsRead: 0, presentationChanged: undefined }
   const diff = diffSemanticIndexes(await semantic.loadAll(), after, changes.map(change => change.path))
   const role = (path: string) => Object.hasOwn(roles, path) ? roles[path] : undefined
@@ -146,10 +150,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   return { ...base, mode: "semantic" as const, coverage: pinned === undefined ? "conservative" as const : "complete" as const,
     ...(pinned === undefined ? { unchecked: [...base.unchecked ?? [], "site configuration in the older baseline"] } : {}),
     ...(presentationChanged && { presentationChanged: true }),
-    recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+    recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (contractsChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
+    ...diff, contractsChanged, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
@@ -178,6 +182,7 @@ export function impactMarkdown(report: Report) {
   if (report.mode === "semantic" && report.dependants?.length) {
     lines.push("Document dependency changes:", "", ...report.dependants.map(item => `- \`${item.document}\` depends on ${item.causes.map(id => `\`${id}\``).join(", ")}`), "")
   }
+  if (report.mode === "semantic" && report.contractsChanged) lines.push("The published documentation contract report would change.", "")
   if (report.mode === "semantic" && report.providerReceipts?.length) lines.push("Changed provider receipts:", "", ...report.providerReceipts.map(id => `- \`${id}\``), "")
   if (report.mode === "semantic" && report.providerAssets?.length) lines.push("Changed provider assets:", "", ...report.providerAssets.map(path => `- \`${path}\``), "")
   const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
