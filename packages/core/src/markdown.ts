@@ -123,7 +123,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "PackageInstall", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -292,6 +292,20 @@ function codeGroup(node: Jsx) {
   return { ...node, name: "Tabs", children: panels }
 }
 
+/** Expand literal registry names into the same code panels authors can write by hand. */
+function packageInstall(node: Jsx) {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "PackageInstall" || node.children?.length) return
+  const values = attributes(node)
+  if (!values?.packages || node.attributes?.length !== 1) return
+  const packages = values.packages.trim().split(/\s+/)
+  const registryPackage = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?$/
+  if (!packages.every(name => registryPackage.test(name))) return
+  const commands = [["npm", "npm install"], ["pnpm", "pnpm add"], ["Yarn", "yarn add"], ["Bun", "bun add"]]
+  return codeGroup({ ...node, name: "CodeGroup", attributes: [], children: commands.map(([label, command]) => ({
+    type: "code", lang: "sh", meta: `title="${label}"`, value: command + " " + packages.join(" "),
+  })) })
+}
+
 function componentLoss(node: Node, name: string, source: string): ProjectionLoss {
   return { target: "markdown", kind: "mdx-component", severity: "info", source, line: node.position?.start.line,
     message: `<${name}> uses its static content projection.` }
@@ -318,7 +332,7 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
   }
   const original = node as unknown as Jsx
   if (original.type === "mdxJsxFlowElement" && original.name) onElement?.(node, original.name)
-  const element = codeGroup(original) ?? original
+  const element = codeGroup(original) ?? packageInstall(original) ?? original
   const rows = typeTableRows(element)
   if (rows) return { ...typeTable(rows), position: node.position } as Node
   if (supportedFiles(element)) {
@@ -414,7 +428,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || !!codeGroup(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node)
+        supported: supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
       if (supportedFiles(node)) {

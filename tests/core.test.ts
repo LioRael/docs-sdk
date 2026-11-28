@@ -132,3 +132,23 @@ test("literal code groups use one compile and migration rule and preserve the co
     assert.throws(() => compileMarkdown(group(body), "sample.mdx"))
   }
 })
+
+test("package installs project literal registry specs to all four managers", async () => {
+  const { compileMarkdown, inspectMdx, parseContentMdx } = await import("../packages/core/src/markdown.ts")
+  const source = '\n<PackageInstall packages="react@next  @scope/lib@1.2.3-beta.1" />'
+  assert.equal(inspectMdx(source)[0]?.supported, true)
+  const result = compileMarkdown(source, "install.mdx")
+  assert.deepEqual(result.losses.map(loss => [loss.source, loss.line]), [["install.mdx", 2]])
+  for (const command of ["npm install", "pnpm add", "yarn add", "bun add"])
+    assert.ok(result.markdown.includes(command + " react@next @scope/lib@1.2.3-beta.1"))
+  assert.match(result.html, /data-docs-tabs="panels"/)
+  assert.deepEqual(parseContentMdx(source, { file: "install.mdx" }).losses, result.losses)
+  for (const element of ['packages=""', 'packages="--global"', 'packages="pkg;other"', 'packages={names}', 'packages="pkg" extra="yes"']) {
+    const invalid = "<PackageInstall " + element + " />"
+    assert.equal(inspectMdx(invalid)[0]?.supported, false)
+    assert.throws(() => compileMarkdown(invalid, "install.mdx"))
+  }
+  const nested = '<PackageInstall packages="pkg">\n\nKeep this text.\n\n</PackageInstall>'
+  assert.equal(inspectMdx(nested)[0]?.supported, false)
+  assert.throws(() => compileMarkdown(nested, "install.mdx"))
+})

@@ -379,14 +379,19 @@ test("authored tabs switch with the keyboard and keep both panels in the static 
 
 test("package manager code groups retain both commands and support keyboard selection", async ({ page, browser }) => {
   await openSite(page, "", "/guide/authoring/")
+  const install = page.getByRole("tablist", { name: "npm / pnpm / Yarn / Bun" })
+  await install.getByRole("tab", { name: "pnpm", exact: true }).click()
+  await expect(page.getByRole("tabpanel", { name: "pnpm", exact: true })).toContainText("pnpm add @docs-sdk-dev/core")
   const tabs = page.getByRole("tablist", { name: "npm / Bun" })
   await tabs.getByRole("tab", { name: "npm" }).focus()
   await page.keyboard.press("ArrowRight")
-  await expect(page.getByRole("tabpanel", { name: "Bun", exact: true }).locator("code")).toContainText("bunx create-docs-sdk")
+  await expect(tabs.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("tabpanel", { name: "Bun", exact: true }).getByText(/bunx create-docs-sdk/)).toBeVisible()
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
     const staticPage = await context.newPage()
     await openSite(staticPage, "", "/guide/authoring/")
+    await expect(staticPage.locator("pre code").filter({ hasText: "yarn add @docs-sdk-dev/core" })).toBeVisible()
     await expect(staticPage.locator("pre code").filter({ hasText: "npm create docs-sdk@" })).toBeVisible()
     await expect(staticPage.locator("pre code").filter({ hasText: "bunx create-docs-sdk@" })).toBeVisible()
   } finally { await context.close() }
