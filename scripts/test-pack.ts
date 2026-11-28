@@ -132,6 +132,41 @@ try {
       doc.sections.flatMap(section => section.title ?? []))
   }
 
+  const mdxFile = "content/pages/guide/maintenance.mdx"
+  const originalMdx = [
+    "# Maintenance", "", "<Callout type='info' title='Maintenance window'>", "",
+    "Existing sessions stay open.", "", "</Callout>", "", "See the service calendar.", "",
+  ].join("\r\n")
+  await writeFile(join(app, mdxFile), originalMdx)
+  const mdxBaseline = docs(app, "build")
+  const inspected = docs(app, "mdx-inspect", JSON.stringify({ file: mdxFile }), "--no-project-code")
+  assert.equal(inspected.elements.length, 1)
+  const edit = { type: "mdx.attribute", component: "Callout", offset: inspected.elements[0].offset,
+    name: "title", expected: "Maintenance window", value: "Scheduled maintenance" }
+  const preview = docs(app, "mdx", mdxFile, JSON.stringify(edit), inspected.revision, "--no-project-code")
+  assert.match(preview.preview.html, /Scheduled maintenance/)
+  assert.match(preview.preview.markdown, /Scheduled maintenance/)
+  const reviewed = { file: mdxFile, edit, expectedRevision: inspected.revision, candidateRevision: preview.candidateRevision }
+  const applyMdx = () => docs(app, "mdx-apply", JSON.stringify(reviewed), "--no-project-code")
+  assert.equal(applyMdx().status, "applied")
+  assert.equal(await readFile(join(app, mdxFile), "utf8"), originalMdx.replace("Maintenance window", "Scheduled maintenance"))
+  assert.equal(applyMdx().status, "already_current")
+  const maintenance = { scope: "guide", id: "maintenance" }
+  const publishedBeforeEdit = docs(app, "read", JSON.stringify(maintenance))
+  assert.equal(publishedBeforeEdit.buildRevision, mdxBaseline.buildRevision)
+  assert.match(publishedBeforeEdit.markdown, /Maintenance window/)
+
+  const rebuilt = docs(app, "build")
+  assert.notEqual(rebuilt.buildRevision, mdxBaseline.buildRevision)
+  const published = docs(app, "verify")
+  const updatedManifest: Manifest = JSON.parse(await readFile(join(output, "manifest.json"), "utf8"))
+  const edited = updatedManifest.documents.find(doc => doc.identity.scope === maintenance.scope && doc.identity.id === maintenance.id)!
+  assert.match(await readFile(join(output, edited.route, "index.html"), "utf8"), /Scheduled maintenance/)
+  const publishedMarkdown = await readFile(join(output, edited.markdown), "utf8")
+  assert.match(publishedMarkdown, /Scheduled maintenance/)
+  assert.doesNotMatch(publishedMarkdown, /Maintenance window/)
+  const pinnedUri = "docs://site/" + edited.markdown + "?inventoryRevision=" + published.inventoryRevision
+
   await createProject(headless)
   const coreInstallStart = performance.now()
   install(headless, ["core"])
@@ -305,15 +340,17 @@ try {
     { jsonrpc: "2.0", method: "notifications/initialized" },
     { jsonrpc: "2.0", id: 2, method: "tools/list" },
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "docs_read", arguments: { identity: { scope: "guide", id: "deploy" } } } },
+    { jsonrpc: "2.0", id: 4, method: "resources/read", params: { uri: pinnedUri } },
   ].map(message => JSON.stringify(message)).join("\n") + "\n"
   const served = spawnSync(join(headless, "node_modules/.bin/docs"), ["mcp"], { cwd: headless, input: session, encoding: "utf8" })
   assert.equal(served.status, 0, served.stderr)
   const replies = served.stdout.trim().split("\n").map(line => JSON.parse(line))
-  assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3], "one reply per request, none for the notification")
+  assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3, 4], "one reply per request, none for the notification")
   const byId = new Map(replies.map(reply => [reply.id, reply.result]))
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
+  assert.deepEqual(byId.get(4).contents, [{ uri: pinnedUri, mimeType: "text/markdown", text: publishedMarkdown }])
   // create-docs-sdk, as a user runs it once the packages are published: its own binary makes a project, which then
   // installs the packed Docs SDK packages and builds.
   const [creator] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"], checkout)) as
@@ -344,7 +381,7 @@ try {
   assert.match(await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"), /Introduction · Documentation/)
   assert.match(await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/, "AGENTS.md's paths exist")
 
-  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Framework, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the MCP adapter, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
+  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Framework, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }
