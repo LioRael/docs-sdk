@@ -13,3 +13,5 @@ A post ending in `.portable.json` is a CMS export with an `_id`, the blog's meta
 The sample in `posts/sowing-notes.portable.json` can be published by assigning a publication date and clearing its draft flag. See the [Portable Text Markdown serializer](https://github.com/portabletext/markdown) for the conversion contract.
 
 A Portable Text `postReference` annotation carries a CMS reference in `post._ref`. The blog resolves that ID to an article URL under its configured canonical base, including in RSS item descriptions. The target must be published whenever the referring post is published. Withdrawing a referenced article reports the originating export and field. Remove the citation or withdraw both articles in the same snapshot. Ordinary link annotations and post references each occupy one link destination per span.
+
+The native Seedlings post uses a `notebook.tag` inline annotation. The host checks the tag against the article’s tags and renders its label as a link to the corresponding archive.

@@ -3,13 +3,13 @@ import { DocsError, type Provenance, type ProjectionLoss, type ViewPlacement } f
 import type { createSemanticReader } from "./reader.js"
 import type { Context, EntityVariant } from "./semantic.js"
 
-import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type FragmentInclude, type CustomBlockSchema,
+import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type AttributeSchema, type FragmentInclude, type CustomBlockSchema,
   type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
 
 export { isContentTree, parseContentMarkdown, upgradeCustomBlock }
 export { parseContentMdx } from "./markdown.js"
 export { upgradeContentBlocks } from "./content-schema.js"
-export type { Inline, TableAlignment, ParagraphBlock, ListBlock, LiteralBlock, JsonValue, ParameterValue,
+export type { AttributeSchema, InlineAnnotation, Inline, TableAlignment, ParagraphBlock, ListBlock, LiteralBlock, JsonValue, ParameterValue,
   FragmentParameter, FragmentInclude, ContentReference, CustomBlock, InstanceBlock, ContentBlock, ContentTree, CustomBlockSchema } from "./content-schema.js"
 export interface DocumentView extends ViewPlacement {
   document: string
@@ -129,9 +129,17 @@ function blockLosses(block: LiteralBlock): ProjectionLoss[] {
   return own
 }
 
+export interface AnnotationProjection {
+  schema: AttributeSchema
+  /** Wrap the annotated children in a portable format. Core retains their text and nested formatting. */
+  project(attrs: JsonValue): { type: "link"; url: string; title?: string } | { type: "strong" | "emphasis" | "strikethrough" }
+}
+
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
-export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] }) {
-  const markdown = stringifyContentBlocks(content.blocks)
+export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] },
+  options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string } = {}) {
+  const losses: ProjectionLoss[] = []
+  const markdown = stringifyContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses)
   const result = compileMarkdown(markdown, "content.md")
-  return { ...result, losses: [...result.losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
+  return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "post": { "title": "Seedlings & shade", "category": "Garden", "published": "2026-09-20", "author": "Mira", "tags": ["Shade", "Notebook"], "fieldNote": true },
-  "blocks": [{ "type": "paragraph", "children": [{ "type": "text", "value": "The seedlings opened in the afternoon shade." }] },
+  "blocks": [{ "type": "paragraph", "children": [{ "type": "text", "value": "The seedlings opened in the " }, { "type": "annotation", "name": "notebook.tag", "attrs": "Shade",
+    "children": [{ "type": "text", "value": "afternoon shade" }] }, { "type": "text", "value": "." }] },
     { "type": "blockquote", "blocks": [{ "type": "paragraph", "children": [{ "type": "text", "value": "Keep this bed in afternoon shade." }] }] }]
 }

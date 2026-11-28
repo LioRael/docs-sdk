@@ -1,7 +1,8 @@
 import { DocsError, type ProjectionLoss } from "./model.js"
 import { isEntityId } from "./semantic.js"
 
-export type Inline = { type: "text" | "code"; value: string } | { type: "strong" | "emphasis" | "strikethrough"; children: Inline[] }
+export interface InlineAnnotation { type: "annotation"; name: string; attrs: JsonValue; version?: number; children: Inline[] }
+export type Inline = InlineAnnotation | { type: "text" | "code"; value: string } | { type: "strong" | "emphasis" | "strikethrough"; children: Inline[] }
   | { type: "hardBreak" }
   | { type: "link"; url: string; title?: string; children: Inline[] }
   | { type: "image"; url: string; alt: string; title?: string }
@@ -45,6 +46,8 @@ export interface CustomBlockSchema {
   migrations?: ReadonlyMap<number, (attrs: JsonValue) => JsonValue>
 }
 
+export type AttributeSchema = CustomBlockSchema
+
 export function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
 }
@@ -52,6 +55,9 @@ function validInline(value: unknown, insideLink: boolean): boolean {
   if (!record(value)) return false
   if (value.type === "hardBreak") return true
   if (value.type === "text" || value.type === "code") return typeof value.value === "string"
+  if (value.type === "annotation") return typeof value.name === "string" && value.name.trim().length > 0 && json(value.attrs)
+    && (value.version === undefined || validVersion(value.version)) && Array.isArray(value.children)
+    && value.children.every(child => validInline(child, insideLink))
   if (value.type === "image" || value.type === "link") {
     if (typeof value.url !== "string" || (value.title !== undefined && typeof value.title !== "string")) return false
     if (value.type === "image") return typeof value.alt === "string"
@@ -75,18 +81,23 @@ const validVersion = (value: unknown): value is number => typeof value === "numb
 
 /** Upgrade a copy. An authoring host can explicitly commit the result using a revision-checked block replacement. */
 export function upgradeCustomBlock(block: CustomBlock & { blockId?: string }, schema: CustomBlockSchema) {
+  return { ...block, version: schema.version, attrs: extensionAttributes(block, schema) }
+}
+
+export function extensionAttributes(block: Pick<CustomBlock, "name" | "attrs" | "version">, schema: AttributeSchema, source?: string) {
+  const location = source === undefined ? {} : { source }
   const current = block.version ?? 1
   if (!validVersion(current) || !validVersion(schema.version) || current > schema.version)
-    throw new DocsError("DOCS_BLOCK_SCHEMA", `Unsupported ${block.name} schema version ${current} for version ${schema.version}.`)
+    throw new DocsError("DOCS_BLOCK_SCHEMA", `Unsupported ${block.name} schema version ${current} for version ${schema.version}.`, location)
   let attrs = structuredClone(block.attrs)
   for (let version = current; version < schema.version; version++) {
     const migrate = schema.migrations?.get(version)
-    if (!migrate) throw new DocsError("DOCS_BLOCK_SCHEMA", `Missing ${block.name} migration from version ${version}.`)
+    if (!migrate) throw new DocsError("DOCS_BLOCK_SCHEMA", `Missing ${block.name} migration from version ${version}.`, location)
     attrs = migrate(attrs)
-    if (!json(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`)
+    if (!json(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`, location)
   }
-  if (!schema.validate(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid ${block.name} attributes for version ${schema.version}.`)
-  return { ...block, version: schema.version, attrs }
+  if (!schema.validate(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid ${block.name} attributes for version ${schema.version}.`, location)
+  return attrs
 }
 
 /** Upgrade registered custom blocks owned by this tree, including slot defaults and nested instance overrides. */
@@ -160,7 +171,7 @@ function validStructuredBlocks(blocks: unknown): boolean {
 function projectionLoss(value: unknown): value is ProjectionLoss {
   return record(value) && (value.target === "web" || value.target === "markdown")
     && (value.severity === "warning" || value.severity === "info")
-    && ["raw-html", "interactive-example", "mdx-component", "custom-block"].some(kind => kind === value.kind)
+    && ["raw-html", "interactive-example", "mdx-component", "custom-block", "custom-mark"].some(kind => kind === value.kind)
     && typeof value.source === "string" && typeof value.message === "string"
     && (value.line === undefined || typeof value.line === "number" && Number.isSafeInteger(value.line) && value.line >= 1)
 }

@@ -1,6 +1,7 @@
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
-import type { Inline, ListBlock, LiteralBlock } from "./content.js"
+import { extensionAttributes } from "./content-schema.js"
+import type { AnnotationProjection, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import { markdownParser } from "./markdown-parser.js"
 import remarkMdx from "remark-mdx"
@@ -783,13 +784,29 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
     ...(node.spread && { spread: true }), items }
 }
 
-export function stringifyContentBlocks(blocks: readonly LiteralBlock[]): string {
-  const toInline = (node: Inline): MarkdownInline => {
-    if (node.type === "hardBreak") return { type: "html", value: "<br>" }
-    if ("value" in node) return { type: node.type === "text" ? "text" : "inlineCode", value: node.value }
-    if (node.type === "image") return { ...node }
-    if (node.type === "link") return { ...node, children: node.children.map(toInline) }
-    return { type: node.type === "strikethrough" ? "delete" : node.type, children: node.children.map(toInline) }
+export function stringifyContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[]): string {
+  function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
+    return nodes.flatMap((node): MarkdownInline[] => {
+      if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
+      if ("value" in node) return [{ type: node.type === "text" ? "text" : "inlineCode", value: node.value }]
+      if (node.type === "image") return [{ ...node }]
+      let wrapper: ReturnType<AnnotationProjection["project"]>
+      if (node.type === "annotation") {
+        const projection = annotations?.get(node.name)
+        if (!projection) {
+          for (const target of ["web", "markdown"] as const) losses.push({ target, source, kind: "custom-mark", severity: "warning",
+            message: `No projection for annotation ${node.name}. Kept its annotated content.` })
+          return inlines(node.children, insideLink)
+        }
+        wrapper = projection.project(extensionAttributes(node, projection.schema, source))
+      } else wrapper = node
+      if (insideLink && wrapper.type === "link")
+        throw new DocsError("DOCS_CONTENT_MARK", "A projected link cannot contain another link.", { source })
+      const children = inlines(node.children, insideLink || wrapper.type === "link")
+      if (wrapper.type === "link") return [{ ...wrapper, children }]
+      return [{ type: wrapper.type === "strikethrough" ? "delete" : wrapper.type, children }]
+    })
   }
   const toList = (list: ListBlock): Extract<Node, { type: "list" }> => ({
     type: "list", ordered: list.ordered, start: list.start ?? (list.ordered ? 1 : null), spread: list.spread ?? false,
@@ -801,9 +818,9 @@ export function stringifyContentBlocks(blocks: readonly LiteralBlock[]): string 
     if (block.type === "codeBlock") return { type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null }
     if (block.type === "list") return toList(block)
     if (block.type === "table") return { type: "table", align: block.align, children: block.rows.map(row => ({
-      type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: cell.map(toInline) })),
+      type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: inlines(cell) })),
     })) }
-    return { ...block, children: block.children.map(toInline) }
+    return { ...block, children: inlines(block.children) }
   }
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []

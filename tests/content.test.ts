@@ -569,3 +569,41 @@ test("a pinned sign-in publication keeps four placements on their selected editi
     assert.ok((await response.text()).includes(expected))
   }
 })
+
+test("native annotations retain their source data, validate versioned attributes and preserve visible children", async () => {
+  const { parseContentJson } = await import("@docs-sdk-dev/core/content-json")
+  const { editorDocument, portableDocument } = await import("../examples/editor/src/adapter.ts")
+  const annotation = { type: "annotation", name: "garden.tag", attrs: "Shade", children: [
+    { type: "strong", children: [{ type: "text", value: "shade plants" }] },
+  ] }
+  const table = { type: "table", align: [null], rows: [[[annotation]]] }
+  const raw = JSON.stringify({ schemaVersion: 1, blocks: [table] })
+  const tree = parseContentJson(raw, "plants.json").content
+  const block = tree.blocks[0]!
+  assert.ok(block.type === "table")
+  const content = { schemaVersion: 1 as const, blocks: [block] }
+  const source = "plants.json"
+  const fallback = projectContent(content, { source })
+  assert.match(fallback.html, /<th><strong>shade plants<\/strong><\/th>/)
+  assert.deepEqual(fallback.losses.map(loss => [loss.target, loss.kind, loss.source]), [
+    ["web", "custom-mark", source], ["markdown", "custom-mark", source],
+  ])
+  assert.equal(projectContent({ schemaVersion: 1, blocks: [{ type: "markdown", value: "Use {id} here." }] },
+    { source: "original.mdx" }).html.trim(), "<p>Use {id} here.</p>")
+  assert.deepEqual(portableDocument(editorDocument(tree)), tree)
+  const annotations = new Map<string, import("@docs-sdk-dev/core/content").AnnotationProjection>([["garden.tag", {
+    schema: { version: 2, migrations: new Map([[1, tag => ({ tag })]]), validate: attrs => !!attrs && typeof attrs === "object" && "tag" in attrs && attrs.tag === "Shade" },
+    project: () => ({ type: "link", url: "/tags/shade/" }),
+  }]])
+  const projected = projectContent(content, { source, annotations })
+  assert.match(projected.html, /<a href="\/tags\/shade\/"><strong>shade plants<\/strong><\/a>/)
+  assert.deepEqual(projected.losses, [])
+  assert.equal(JSON.stringify(tree), raw)
+  const invalid = (child: unknown) => {
+    const block = parseContentJson(JSON.stringify({ schemaVersion: 1, blocks: [{ type: "paragraph", children: [child] }] })).content.blocks[0]!
+    assert.ok(block.type === "paragraph")
+    return () => projectContent({ schemaVersion: 1, blocks: [block] }, { source, annotations })
+  }
+  assert.throws(invalid({ ...annotation, attrs: false }), { code: "DOCS_BLOCK_SCHEMA", location: { source } })
+  assert.throws(invalid({ type: "link", url: "/", children: [annotation] }), { code: "DOCS_CONTENT_MARK", location: { source } })
+})

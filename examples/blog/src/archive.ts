@@ -55,9 +55,16 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
       blocks.push(...parseContentMarkdown(footer).content.blocks)
       provenance.push({ source, revision: digest(footer) })
     }
-    const output = projectContent({ schemaVersion: 1, blocks })
+    const output = projectContent({ schemaVersion: 1, blocks }, { source, annotations: new Map([["notebook.tag", {
+      schema: { version: 1, validate: tag => typeof tag === "string" && tags.includes(tag) },
+      project(tag) {
+        const path = "tags/" + encodeURIComponent(String(tag)) + "/"
+        return { type: "link", url: base ? new URL(path, base).href : "../../" + path }
+      },
+    }]]) })
     const warning = output.losses.find(loss => loss.severity === "warning")
     if (name.endsWith(".portable.json") && warning) throw new DocsError("BLOG_PORTABLE_TEXT", warning.message, { source })
+    if (warning?.kind === "custom-mark") throw new DocsError("BLOG_CONTENT_PROJECTION", warning.message, { source })
     records.push({ id, revision: provenance.length === 1 ? provenance[0]!.revision : digest(JSON.stringify(provenance)), provenance,
       value: { title, published, category, author, tags, references, draft: draft === true, html: output.html } })
   }
