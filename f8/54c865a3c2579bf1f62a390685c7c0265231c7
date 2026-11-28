@@ -1,0 +1,24 @@
+tests/authoring-eval.test.ts
+  s_34df4e8eda88a6::t_19566b80379f71 122-151
+scripts/eval-authoring.ts
+  s_34df4e8eda88a6::t_e86638e5455080 10,14-15,74,78,80-83,85-87,103-105,141,216,219-220,222,224-225
+  s_34df4e8eda88a6::t_19566b80379f71 79,84,99-101
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_6c74fd7d280bfe 34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f854c865a3c2579bf1f62a390685c7c0265231c7",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
