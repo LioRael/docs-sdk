@@ -20,6 +20,8 @@ The editor creates its initial article and both shared fragments with one `commi
 
 The network draft retains document parameter declarations and block projection losses during step replay. A published copy can still bind the declared parameters and report the source file and line of an imported MDX component.
 
+A pending checkpoint belongs to the editor's browser history entry. A new window opened from an editor starts from the confirmed server draft with its own client identity. Reloading either window restores the pending steps written in that window.
+
 Paste a formatted link or linked image from HTML into the article. The editor preserves the original URL, label formatting, image alternative text and optional titles when publishing the draft.
 
 After publishing, select **Download published guide** to save the release record, visitor guide placement and semantic index as JSON. A reader can load that file without the editor or its note renderer. The note supplies its current text as a fallback. The composed dependencies identify the article and shared fragment sources with the revisions pinned in `file.release.documents`. Saving a draft leaves the download on the last published release.

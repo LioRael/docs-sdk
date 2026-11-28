@@ -8,8 +8,9 @@ import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/
 import { editorDocument, mountEditor, portableDocument } from "./adapter.js"
 
 type Snapshot = { epoch: string; version: number; content: ContentTree }
-type PendingDraft = Snapshot & { client: string; steps: unknown[] }
+type PendingDraft = Snapshot & { schemaVersion?: 1; client: string; steps: unknown[] }
 const storageKey = "docs-sdk:network-draft:" + location.pathname
+const historyKey = "docsSdkNetworkDraftClient"
 
 function applySteps(doc: ReturnType<typeof editorDocument>, steps: readonly Step[]) {
   for (const step of steps) {
@@ -23,8 +24,16 @@ function applySteps(doc: ReturnType<typeof editorDocument>, steps: readonly Step
 function pendingDraft(): PendingDraft | undefined {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as PendingDraft | null
-    if (!saved || typeof saved.epoch !== "string" || !Number.isSafeInteger(saved.version) || saved.version < 0
+    if (!saved || (saved.schemaVersion !== undefined && saved.schemaVersion !== 1)
+      || typeof saved.epoch !== "string" || !Number.isSafeInteger(saved.version) || saved.version < 0
       || typeof saved.client !== "string" || !saved.client || !Array.isArray(saved.steps) || !saved.steps.length || !isContentTree(saved.content)) return
+    const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]
+    // Opener-created tabs can copy session storage. The current navigation entry owns the new checkpoint.
+    const legacyReload = saved.schemaVersion === undefined && navigation?.type === "reload"
+    if (history.state?.[historyKey] !== saved.client && !legacyReload) {
+      if (saved.schemaVersion === undefined && window.opener) sessionStorage.removeItem(storageKey)
+      return
+    }
     const doc = editorDocument(saved.content)
     const result = applySteps(doc, saved.steps.map(step => Step.fromJSON(doc.type.schema, step)))
     result.check()
@@ -51,9 +60,13 @@ const checkpoint = new Plugin({
       try {
         const outgoing = sendableSteps(view.state)
         if (!outgoing) sessionStorage.removeItem(storageKey)
-        else sessionStorage.setItem(storageKey, JSON.stringify({
-          epoch, client, version: outgoing.version, content: portableDocument(confirmed), steps: outgoing.steps.map(step => step.toJSON()),
-        } satisfies PendingDraft))
+        else {
+          if (history.state?.[historyKey] !== client) history.replaceState({ ...history.state, [historyKey]: client }, "")
+          sessionStorage.setItem(storageKey, JSON.stringify({
+            schemaVersion: 1, epoch, client, version: outgoing.version,
+            content: portableDocument(confirmed), steps: outgoing.steps.map(step => step.toJSON()),
+          } satisfies PendingDraft))
+        }
       } catch { status.value = "Local edits could not be saved in this tab." }
     },
   }),
