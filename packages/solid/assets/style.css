@@ -214,6 +214,15 @@ button {
   border-right: 1px solid var(--line);
   padding: 3rem 1.25rem 2rem 0;
 }
+@media (width > 560px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+  }
+}
 .nav-group {
   margin-bottom: 1.6rem;
 }
@@ -521,6 +530,8 @@ tr:last-child td {
     display: flex;
     flex-wrap: wrap;
     gap: .75rem 1.15rem;
+    max-height: 50dvh;
+    overflow-y: auto;
   }
   .nav-desktop {
     display: none;
