@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
@@ -72,8 +72,14 @@ function webInputKind(path: string, suffix: string, assetsInclude: (path: string
   if (!suffix && /\.(?:[cm]?[jt]sx?|json)$/.test(path)) return "module"
 }
 
-function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, stage: string, staged: Map<string, string>): Plugin {
+function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, probes: Map<string, string | null>, stage: string, staged: Map<string, string>): Plugin {
   const copies = new Map<string, Promise<string>>()
+  function existsInSnapshot(path: string) {
+    const file = source?.(path, "cache")
+    // A file that was absent can later outrank the module this bundle used.
+    probes.set(path, file?.revision ?? null)
+    return !!file
+  }
   async function stageAsset(path: string, bytes: () => Uint8Array) {
     const folder = join(stage, "url-inputs", digest(path))
     await mkdir(folder, { recursive: true })
@@ -97,6 +103,20 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
       else if (!entry && (name.startsWith("./") || name.startsWith("../"))) path = resolve(dirname(importer), name)
       else return
       if (webInputKind(path, suffix, config.assetsInclude) && source(path, "cache")) return path + suffix
+      if (entry || suffix || extname(name) || existsInSnapshot(path)) return
+      const extensions = this.environment.config.resolve.extensions
+      const leaf = name.split("/").at(-1)
+      if (leaf && leaf !== "." && leaf !== "..") {
+        for (const extension of extensions) {
+          if (existsInSnapshot(path + extension)) return path + extension
+        }
+      }
+      // A directory package owns its entry point and conditions.
+      if (existsInSnapshot(join(path, "package.json"))) return
+      for (const extension of extensions) {
+        const index = join(path, "index" + extension)
+        if (existsInSnapshot(index)) return index
+      }
     },
     async load(id) {
       if (!source || !isAbsolute(id)) return
@@ -159,8 +179,8 @@ async function prune(directory: string, keep: number) {
 async function lookup(directory: string, source?: ModuleSource) {
   for (const name of await readdir(directory).catch(() => [] as string[])) {
     if (!/^[0-9a-f]{64}$/.test(name)) continue
-    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string>; captured: Record<string, string> }, () => null)
-    if (meta && Object.entries(meta.captured).every(([id, revision]) => source?.(id.split("?")[0]!, "cache")?.revision === revision) && await unchanged(meta.modules)) return join(directory, name)
+    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string>; captured: Record<string, string | null> }, () => null)
+    if (meta && Object.entries(meta.captured).every(([id, revision]) => (source?.(id.split("?")[0]!, "cache")?.revision ?? null) === revision) && await unchanged(meta.modules)) return join(directory, name)
   }
   return null
 }
@@ -194,8 +214,9 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const { default: solid } = await import("@solidjs/vite-plugin")
     const modules = new Set<string>()
     const captured = new Map<string, string>()
+    const probes = new Map<string, string | null>()
     const staged = new Map<string, string>()
-    const inputs = capturedModules(options.moduleSource, captured, stage, staged)
+    const inputs = capturedModules(options.moduleSource, captured, probes, stage, staged)
     const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
@@ -231,7 +252,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
         const recorded = Object.fromEntries(await Promise.all([...modules].sort().map(async file => [file, digest(await readFile(file))])))
-        const metadata = JSON.stringify({ modules: recorded, captured: Object.fromEntries([...captured].sort(([a], [b]) => a.localeCompare(b))) })
+        const metadata = JSON.stringify({ modules: recorded, captured: Object.fromEntries([...probes, ...captured].sort(([a], [b]) => a.localeCompare(b))) })
         await writeFile(join(temporary, "meta.json"), metadata)
         const entry = join(slot, digest(metadata))
         await mkdir(slot, { recursive: true })

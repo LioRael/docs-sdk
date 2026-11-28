@@ -159,7 +159,10 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(join(root, "content/project.ts"), 'export const collections = () => ({})')
   await writeFile(join(root, "content/pages/guide/about.md"), "# About")
   const theme = join(root, "site/theme.tsx"), label = join(root, "site/label.ts")
-  await writeFile(label, 'export const label = "Visitor centre"')
+  const branding = join(root, "site/branding")
+  await mkdir(branding)
+  await writeFile(join(branding, "index.ts"), 'export const label = "Visitor centre"')
+  await writeFile(label, 'export { label } from "./branding"')
   const poster = join(root, "site/poster.png")
   const capturedPoster = Buffer.alloc(5000, 0xca)
   const latestPoster = Buffer.alloc(5000, 0xfb)
@@ -172,7 +175,7 @@ test("a project-owned Solid theme composes default regions and updates on an imp
     import inlinePoster from "./poster.png?inline"
     import emittedPixel from "./pixel.png?no-inline"
     import pixel from "./pixel.png?url"
-    import { label } from "./label.ts"
+    import { label } from "./label"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
       Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`)
   const { buildSite } = await import("../packages/cli/src/operations.ts")
@@ -239,6 +242,21 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   assert.match(first.html, /href="\/manifest.json"/)
   assert.doesNotMatch(first.html, /class="bar"/)
   assert.equal((await build()).webCache, "hit")
+  const preferred = join(root, "site/label.js")
+  await writeFile(preferred, 'export const label = "JavaScript edition"')
+  const preferredBuild = await build()
+  assert.equal(preferredBuild.webCache, "miss", "adding a higher-priority candidate invalidates the lower-priority bundle")
+  assert.match(preferredBuild.html, /data-brand="en">JavaScript edition/)
+  await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
+  assert.deepEqual(await outputs(), baseline, "a new higher-priority file cannot change the old snapshot")
+  await rm(preferred)
+  await writeFile(label, 'export { label } from "./branding"')
+  assert.equal((await build()).webCache, "miss")
+  await writeFile(join(branding, "main.js"), 'export const label = "Package entry"')
+  await writeFile(join(branding, "package.json"), '{"type":"module","main":"main.js"}')
+  const directoryPackage = await build()
+  assert.equal(directoryPackage.webCache, "miss")
+  assert.match(directoryPackage.html, /data-brand="en">Package entry/)
   await writeFile(label, 'export const label = "Archive"')
   const changed = await build()
   assert.equal(changed.webCache, "miss")
