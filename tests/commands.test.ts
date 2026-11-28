@@ -23,6 +23,8 @@ test("every command in the table parses to the operation it names, and every ope
     assert.equal(parseCommand(command.name, samples[command.operation]!)?.operation, command.operation, `docs ${command.name} ${command.arguments}`)
   }
   assert.deepEqual([...ids].filter(id => !commands.some(command => command.operation === id)), [])
+  assert.deepEqual(parseCommand("mdx", ["content/pages/a.mdx", "--no-project-code"]),
+    { operation: "content.mdx.preview", input: { file: "content/pages/a.mdx" } })
   assert.equal(parseCommand("nope", []), null)
   assert.ok(utilityCommands.every(command => !commands.some(other => other.name === command.name)))
 })
