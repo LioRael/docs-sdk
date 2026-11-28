@@ -87,6 +87,49 @@ test("the built CLI reads a large reviewed document from stdin and retains opera
   assert.equal(await readFile(join(root, file), "utf8"), candidate)
 })
 
+test("a native v2 upgrade crosses CLI review and MCP apply while preserving the authored bytes", async t => {
+  const { createMcpServer } = await import("../packages/cli/src/mcp.ts")
+  const { digest } = await import("../packages/cli/src/project.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-native-upgrade-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "content/project.ts"), 'throw new Error("Project code must stay unloaded")')
+  const file = "content/handbook.json", path = join(root, file)
+  const original = '{\r\n  "post": {"title":"Garden 🌿","order":1e2},\r\n  "schemaVersion": 1.0,\r\n  "blocks": [\r\n'
+    + '    {"type":"markdown","value":"Use the shared gate."},\r\n    {"blockId":"block-1","type":"markdown","value":"Bring a key."}\r\n  ]\r\n}\r\n'
+  const candidate = original.replace('"schemaVersion": 1.0', '"schemaVersion": 2')
+    .replace('{"type":"markdown"', '{"blockId":"block-2","type":"markdown"')
+  await writeFile(path, original)
+  const preview = (includeCandidate: boolean) => {
+    const result = spawnSync(process.execPath, ["packages/cli/dist/cli.js", "content-upgrade", "preview",
+      JSON.stringify({ file, includeCandidate }), "--root", root, "--no-project-code"], { encoding: "utf8" })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  const expected = { file, sourceVersion: 1, candidateVersion: 2, sourceRevision: digest(original), candidateRevision: digest(candidate), blocks: 2 }
+  assert.deepEqual(preview(false), expected)
+  assert.deepEqual(preview(true), { ...expected, candidate })
+  assert.equal(await readFile(path, "utf8"), original)
+
+  const request = { file, expectedSourceRevision: expected.sourceRevision, candidateRevision: expected.candidateRevision }
+  async function mcp(allow: ("read" | "write")[], input = request) {
+    const server = createMcpServer({ root, allow, allowProjectCode: false })
+    await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const reply = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
+      params: { name: "content_upgrade_apply", arguments: input } }) as { result: { content: { text: string }[] } }
+    return JSON.parse(reply.result.content[0]!.text)
+  }
+  assert.equal((await mcp(["read"])).status, "denied")
+  assert.equal((await mcp(["write"], { ...request, candidateRevision: digest(original) })).diagnostics[0].code, "DOCS_WRITE_CONFLICT")
+  await writeFile(path, original.replace("Garden", "Orchard"))
+  assert.equal((await mcp(["write"])).diagnostics[0].code, "DOCS_PLAN_STALE")
+  await writeFile(path, original)
+  assert.deepEqual(await mcp(["write"]), { status: "applied", sourceApplied: true })
+  assert.deepEqual(await mcp(["write"]), { status: "already_current", sourceApplied: false })
+  assert.equal(await readFile(path, "utf8"), candidate)
+  assert.deepEqual(preview(false), { ...expected, sourceVersion: 2, sourceRevision: expected.candidateRevision })
+})
+
 test("a CLI consumer discovers a nested block, pins its position and edits only the selected source bytes", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-nested-block-"))
   t.after(() => rm(root, { recursive: true, force: true }))

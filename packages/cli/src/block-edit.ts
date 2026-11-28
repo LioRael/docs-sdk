@@ -1,6 +1,7 @@
 import { inspectMarkdownBlocks, locateMarkdownBlock, reviewMarkdownBlock } from "@docs-sdk-dev/core/edit"
 import { DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
-import { inspectContentJsonBlocks, locateContentJsonValue, parseContentJson, reviewContentJsonEdit, type ContentJsonEdit, type PositionalContentJsonEdit } from "@docs-sdk-dev/core/content-json"
+import { inspectContentJsonBlocks, locateContentJsonValue, parseContentJson, reviewContentJsonEdit, upgradeContentJsonDocument,
+  type ContentJsonEdit, type PositionalContentJsonEdit } from "@docs-sdk-dev/core/content-json"
 import { capture, digest, pagesDirectory, projectPath } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 
@@ -134,6 +135,30 @@ export function replaceContentJson(root: string, request: { file: string; candid
     if (source.revision === candidateRevision) return { status: "already_current", sourceApplied: false }
     if (source.revision !== expectedSourceRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "The native document changed after review.", { source: file })
+    await replaceSource(path, file, source.revision, candidate)
+    return { status: "applied", sourceApplied: true }
+  })
+}
+
+/** Review the built-in native file upgrade without evaluating project code. */
+export async function previewContentUpgrade(root: string, { file, includeCandidate = true }: { file: string; includeCandidate?: boolean }) {
+  const { source } = await localSource(root, file, ".json")
+  const candidate = upgradeContentJsonDocument(source.text, file)
+  return { file, sourceVersion: candidate.source === source.text ? 2 : 1, candidateVersion: candidate.sourceVersion,
+    sourceRevision: source.revision, candidateRevision: digest(candidate.source), blocks: candidate.content.blocks.length,
+    ...(includeCandidate && { candidate: candidate.source }) }
+}
+
+export function applyContentUpgrade(root: string, request: { file: string; expectedSourceRevision: string; candidateRevision: string }) {
+  return withSourceLock(root, async () => {
+    const { file, expectedSourceRevision, candidateRevision } = request
+    const { path, source } = await localSource(root, file, ".json")
+    if (source.revision !== expectedSourceRevision && source.revision !== candidateRevision)
+      throw new DocsError("DOCS_PLAN_STALE", "The native document changed after review.", { source: file })
+    const candidate = upgradeContentJsonDocument(source.text, file).source
+    if (digest(candidate) !== candidateRevision)
+      throw new DocsError("DOCS_WRITE_CONFLICT", "The native upgrade differs from the reviewed candidate.", { source: file })
+    if (source.revision === candidateRevision) return { status: "already_current", sourceApplied: false }
     await replaceSource(path, file, source.revision, candidate)
     return { status: "applied", sourceApplied: true }
   })

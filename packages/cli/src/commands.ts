@@ -16,6 +16,8 @@ export const commands: readonly Command[] = [
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
   { name: "validate", arguments: "", operation: "docs.validate" },
   { name: "content-replace", arguments: "<request-json>", operation: "content.replace" },
+  { name: "content-upgrade", arguments: "preview <request-json>", operation: "content.upgrade.preview" },
+  { name: "content-upgrade", arguments: "apply <request-json>", operation: "content.upgrade.apply" },
   { name: "block", arguments: "inspect <request-json>", operation: "block.inspect" },
   { name: "block", arguments: "read <request-json>", operation: "block.read" },
   { name: "block", arguments: "preview <request-json>", operation: "block.preview" },
@@ -85,6 +87,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "validate": return { operation: "docs.validate" }
     case "read-chunk": return { operation: "docs.read.chunk", input: json(args[0], null) }
     case "content-replace": return { operation: "content.replace", input: json(args[0], null) }
+    case "content-upgrade": {
+      if (args[0] !== "preview" && args[0] !== "apply") throw new Error("Expected preview or apply.")
+      return { operation: "content.upgrade." + args[0], input: json(args[1], null) }
+    }
     case "block":
     case "fragment":
     case "nav": {
