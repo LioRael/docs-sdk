@@ -1,0 +1,28 @@
+packages/solid/src/index.ts
+  s_34df4e8eda88a6::t_cdc676e17d3fa6 275,279-281,286-291,293-294,360
+  s_34df4e8eda88a6::t_4899e631f2d5a7 4,276-278,361-371,375-376
+.changeset/ship-renderer-styles.md
+  s_34df4e8eda88a6::t_008e3913f5c896 1-5
+content/pages/guide/configuration.md
+  s_34df4e8eda88a6::t_76367063f590a1 93
+tests/site-mount.spec.ts
+  s_34df4e8eda88a6::t_0716a220f3a3e2 17-20,28,32-35
+tests/web-cache.test.ts
+  s_34df4e8eda88a6::t_5df6ef33f9f3bd 270-272,302-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f107d7efc0711498a8d82f297adcc45c53b07d57",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
