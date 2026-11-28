@@ -34,7 +34,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.equal(await readFile(file, "utf8"), original)
     const member = resolve(fixture, "content/notes/new-member.md")
     await writeFile(member, "Added after planning.")
-    await assert.rejects(apply(fixture, proposed.planId), { code: "DOCS_PLAN_STALE" })
+    await assert.rejects(apply(fixture, proposed.planId), { code: "DOCS_PLAN_STALE", location: { source: "content/notes/new-member.md" } })
     await rm(member)
     const calls = await Promise.allSettled([apply(fixture, proposed.planId), apply(fixture, proposed.planId)])
     assert.equal(calls.filter(call => call.status === "fulfilled" && call.value.status === "applied").length, 1)
@@ -173,7 +173,7 @@ test("a saved plan pages every collection sharing its editable config", async ()
         registerCollection(defineCollection({ id, scope: id, template, ...(id !== "conditional" && { templateConfig: "content/order.json" }),
           load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
     `)
-    await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["LANG"] }))
+    await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_PLAN_ENVIRONMENT"] }))
     const captured = await capture(root)
     const proposed = await plan(root, { schemaVersion: 1, binding: "help", expectedSnapshot: (await inspect(root, "help")).snapshot,
       operation: { type: "section.move", section: "b", before: "a" } })
@@ -184,6 +184,29 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const first = await preview(root, proposed.planId)
     assert.deepEqual(first.rows, proposed.impact.preview)
     assert.equal(first.nextOffset, 25)
+    const writer = createMcpServer({ root, allow: ["read", "write"] })
+    await writer.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const stale = async () => {
+      const reply = await writer.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: {
+        name: "template_apply", arguments: { planId: proposed.planId } } }) as { result: any }
+      assert.equal(reply.result.isError, true)
+      const [diagnostic] = JSON.parse(reply.result.content[0].text).diagnostics
+      assert.equal(diagnostic.code, "DOCS_PLAN_STALE")
+      return diagnostic
+    }
+    const previous = process.env.DOCS_TEST_PLAN_ENVIRONMENT
+    try {
+      process.env.DOCS_TEST_PLAN_ENVIRONMENT = (previous ?? "") + "private-test-input"
+      const diagnostic = await stale()
+      assert.equal(diagnostic.field, "environment")
+      assert.doesNotMatch(JSON.stringify(diagnostic), /private-test-input/)
+    } finally {
+      if (previous === undefined) delete process.env.DOCS_TEST_PLAN_ENVIRONMENT
+      else process.env.DOCS_TEST_PLAN_ENVIRONMENT = previous
+    }
+    await rm(resolve(root, "package.json"))
+    assert.equal((await stale()).source, "package.json")
+    await writeFile(resolve(root, "package.json"), '{"type":"module"}')
     await writeFile(resolve(root, "content/order.json"), '{"order":["b","a"]}')
     const { planInputs } = await import("../packages/cli/src/templates.ts")
     const agent = createMcpServer({ root, allow: ["read"], allowProjectCode: false })

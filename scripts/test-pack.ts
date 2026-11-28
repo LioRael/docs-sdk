@@ -105,7 +105,9 @@ try {
   const apply = () => docs(app, "apply", plan.planId)
   const stale = spawnSync(join(app, "node_modules/.bin/docs"), ["apply", plan.planId], { cwd: app, encoding: "utf8" })
   assert.equal(stale.status, 1)
-  assert.equal(JSON.parse(stale.stderr).diagnostics[0].code, "DOCS_PLAN_STALE")
+  const [diagnostic] = JSON.parse(stale.stderr).diagnostics
+  assert.equal(diagnostic.code, "DOCS_PLAN_STALE")
+  assert.equal(diagnostic.source, "package-lock.json")
   await writeFile(lockPath, lockfile)
   assert.deepEqual(apply(), { status: "applied", sourceApplied: true, artifactsPublished: false })
   assert.equal(await realpath(output), current)

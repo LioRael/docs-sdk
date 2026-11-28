@@ -54,6 +54,9 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
     await assert.rejects(apply(fixture, id), { code: "DOCS_WRITE_CONFLICT", message: /changed after planning/ })
     await writeFile(target, original)
     await unchanged("a changed target")
+    await rm(target)
+    await assert.rejects(apply(fixture, id), { code: "DOCS_WRITE_CONFLICT", location: { source: details.editable!.file } })
+    await writeFile(target, original)
 
     assert.equal((await apply(fixture, id)).status, "applied", "the same plan applies once nothing stands in its way")
   } finally {
