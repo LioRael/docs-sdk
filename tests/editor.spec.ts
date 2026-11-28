@@ -95,6 +95,34 @@ test("editing a linked label preserves its URL, marks and adjacent image on publ
   await expect(page.locator('#preview img[alt="Map legend"]')).toHaveAttribute("src", "/legend.svg")
 })
 
+test("pasted HTML links retain their targets, formatted labels and images through publication", async ({ page }) => {
+  await page.goto(url)
+  const editor = page.getByRole("textbox", { name: "Article content" })
+  await editor.locator('[data-block-id="welcome"]').click()
+  await page.keyboard.press(endOfLine)
+  await page.keyboard.press("Enter")
+  await editor.evaluate(element => {
+    const data = new DataTransfer()
+    data.setData("text/html", '<p><a href="../trails?area=north&amp;season=fall#map" title="Trail notes"><em>Trail map</em> '
+      + '<img src="/legend.svg" alt="Trail legend" title="Legend"></a> and <a href="#hours">opening times</a></p>')
+    element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }))
+  })
+  const target = "../trails?area=north&season=fall#map"
+  const pasted = editor.locator(`[data-docs-link="${target}"]`)
+  await expect(pasted.locator("em")).toHaveText("Trail map")
+  await expect(pasted.locator("[data-docs-image]")).toHaveAttribute("data-alt", "Trail legend")
+  await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await page.getByRole("combobox", { name: "Revision" }).click()
+  await page.getByRole("option", { name: "Published", exact: true }).click()
+  const link = page.locator(`#preview a[href="${target}"]`)
+  await expect(link).toHaveAttribute("title", "Trail notes")
+  await expect(link.locator("em")).toHaveText("Trail map")
+  const image = link.getByRole("img", { name: "Trail legend" })
+  await expect(image).toHaveAttribute("src", "/legend.svg")
+  await expect(image).toHaveAttribute("title", "Legend")
+  await expect(page.locator('#preview a[href="#hours"]')).toHaveText("opening times")
+})
+
 test("publish a multiline edit to an addressed code block", async ({ page }) => {
   await page.goto(url)
   const code = page.locator('pre[data-block-id="directions"] code')
