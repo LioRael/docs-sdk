@@ -32,12 +32,13 @@ const extensions = new Map<string, BlockProjection>([["editor.note", {
     return [{ type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: attrs }] }] }]
   },
 }]])
+const initialNote = "Bring a water bottle."
 const legacy: ContentTree = { schemaVersion: 1, blocks: [...parseContentMarkdown("# Visitor guide\n\nWelcome to the [**garden** map](/map 'Visitor map'). ![Map legend](/legend.svg)").content.blocks.map((block, i) => ({ ...block, blockId: i ? "welcome" : "title" })),
   ...parseContentMarkdown("> From the visitor book:\n>\n> > Visit **early**.\n>\n> - East gate\n> - West gate").content.blocks.map(block => ({ ...block, blockId: "visitor-note" })),
   { type: "codeBlock", blockId: "directions", language: "text", value: "North gate" },
   ...parseContentMarkdown("3. Prepare the gate\n   - [x] Inspect the **lock**.\n   - [ ] Open the gate.\n4. Welcome visitors\n\n   > Ask for the visitor pass.\n\n   ```text\n   gate open\n   ```").content.blocks.map(block => ({ ...block, blockId: "opening" })),
   ...parseContentMarkdown("| Gate | Opens |\n| :--- | ---: |\n| **East** | 09:00 |\n| West | |").content.blocks.map(block => ({ ...block, blockId: "schedule" })),
-  { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: "Bring a water bottle." } }] }
+  { type: "include", target: shared.id }, { type: "custom", name: "editor.note", attrs: { text: initialNote }, fallbackText: initialNote }] }
 const created = await store.commitBatch([
   ...library.map(item => ({ id: item.id, expected: null, value: { format: "markdown" as const, source: item.markdown } })),
   { id, expected: null, value: { format: "blocks", content: legacy } },
@@ -49,20 +50,26 @@ const base = await store.commit(id, previous.revision, { format: "blocks", conte
 const session = createEditSession(base, store)
 const element = (name: string) => document.getElementById(name)!
 const [revision, setRevision] = createSignal("Draft")
-function resolveContent(published = false, drafts = fragments()) {
-  const value = published ? store.readPublished(id)?.value : session.preview()
-  if (!value) return null
+function contentIndex(release: string | undefined, drafts = fragments()) {
+  const article = release === undefined ? null : store.readPublished(id, release)
+  const value = release === undefined ? session.preview() : article?.value
+  if (!value) throw new Error("Missing article " + id)
   const entities = library.map(item => {
-    const draft = published ? store.readPublished(item.id) : drafts.get(item.id)
+    const draft = release === undefined ? drafts.get(item.id) : store.readPublished(item.id, release)
     if (draft?.value.format !== "markdown") throw new Error("Missing fragment " + item.id)
     return { id: item.id, type: "fragment", data: parseContentMarkdown(draft.value.source).content,
       provenance: [{ source: item.file, revision: draft.revision }] }
   })
   if (value.format !== "blocks") throw new Error("Expected structured content.")
   const { index, diagnostics } = buildSemanticIndex([], { digest: value => value, entities: [
-    ...entities, { id, type: "article", data: value.content, provenance: [] }] })
+    ...entities, { id, type: "article", data: value.content, provenance: [{ source: id, revision: article?.revision ?? canonicalJson(value) }] }] })
   if (diagnostics.length) throw new Error(diagnostics[0]!.message)
-  return createSemanticReader(index)
+  return index
+}
+function resolveContent(published = false, drafts = fragments()) {
+  const release = published ? store.release()?.revision : undefined
+  if (published && release === undefined) return null
+  return createSemanticReader(contentIndex(release, drafts))
 }
 const placements = [
   { id: "help", document: id, element: "preview", label: "Visitor guide" },
@@ -131,7 +138,10 @@ function appendFragment(type: "include" | "reference") {
 }
 function applyNote() {
   const block = editor.selectedBlock()
-  if (block?.type === "custom" && block.name === "editor.note") editor.replaceSelected([{ ...block, attrs: noteText() ?? "" }])
+  if (block?.type !== "custom" || block.name !== "editor.note") return
+  const text = noteText() ?? ""
+  if (!text.trim()) { element("status").textContent = "Enter note text."; return }
+  editor.replaceSelected([{ ...block, attrs: text, fallbackText: text }])
 }
 function detach() {
   const block = editor.selectedBlock()
@@ -139,15 +149,21 @@ function detach() {
   editor.replaceSelected(detachFragment(block, {}, resolveContent()!, extensions, links).content.blocks)
 }
 async function save() { await session.commit(); element("status").textContent = "Draft saved" }
+const [exportUrl, setExportUrl] = createSignal<string>()
 async function publish() {
   const saved = await session.commit()
-  store.publish(store.release()?.revision ?? null, { [id]: saved.revision, ...Object.fromEntries(library.map(item => [item.id, fragments().get(item.id)!.revision])) })
+  const release = store.publish(store.release()?.revision ?? null, { [id]: saved.revision, ...Object.fromEntries(library.map(item => [item.id, fragments().get(item.id)!.revision])) })
+  const publication = { release, view: { id: "help", document: id, context: {}, links }, index: contentIndex(release.revision) }
+  const previousUrl = exportUrl()
+  setExportUrl(URL.createObjectURL(new Blob([JSON.stringify(publication)], { type: "application/json" })))
+  if (previousUrl) URL.revokeObjectURL(previousUrl)
   preview()
   element("status").textContent = "Published"
 }
 preview()
 
-render(() => <><Button onClick={save}>Save draft</Button><Button id="publish" onClick={publish}>Publish</Button></>, element("actions"))
+render(() => <><Button onClick={save}>Save draft</Button><Button id="publish" onClick={publish}>Publish</Button>
+  {exportUrl() && <a href={exportUrl()} download="visitor-guide.json">Download published guide</a>}</>, element("actions"))
 render(() => <>
   <div class="actions">
     <Button disabled={(blockPosition().index ?? 0) <= 0} onClick={() => editor.editActiveBlock("up")}>Move block up</Button>
