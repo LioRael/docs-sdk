@@ -7,6 +7,7 @@ import { serveDev } from "../packages/cli/src/dev.ts"
 test("a consumer's theme survives SSG, dev reloads, storage changes and disabled scripts", async ({ browser, page, context }) => {
   test.setTimeout(90_000)
   const root = await mkdtemp(resolve(".docs-sdk/theme-consumer-"))
+  const staticContext = await browser.newContext({ javaScriptEnabled: false, colorScheme: "light" })
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
   try {
     await cp(resolve("tests/fixtures/theme-site"), root, { recursive: true })
@@ -17,7 +18,7 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     const links = (text: string) => Array.from(text.matchAll(/<link rel="stylesheet" href="([^"]+)"/g), match => match[1])
     expect(links(html)).toHaveLength(3)
     expect(links(await (await fetch(url)).text())).toEqual(links(html))
-    const staticPage = await browser.newPage({ javaScriptEnabled: false, colorScheme: "light" })
+    const staticPage = await staticContext.newPage()
     await staticPage.goto(url)
     await expect(staticPage.locator("body")).toHaveCSS("background-color", "rgb(20, 20, 20)")
     await expect(staticPage.locator("main header")).toHaveAttribute("aria-label", "Field manual")
@@ -66,10 +67,13 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     const next = server.next()
     const file = resolve(root, "docs.config.ts")
     await writeFile(file, (await readFile(file, "utf8")).replace('appearance: "dark"', 'cssMode: "replace", appearance: "dark"'))
-    expect((await next).type).toBe("built")
+    const rebuilt = await next
+    expect(rebuilt).toMatchObject({ type: "built" })
     const replaced = links(await (await fetch(url)).text())
     expect(replaced).toEqual([links(html)[2], links(html)[1]])
   } finally {
+    // Close live-reload connections before waiting for the dev server to drain.
+    await Promise.all([context.close(), staticContext.close()])
     await server?.close()
     await rm(root, { recursive: true, force: true })
   }
