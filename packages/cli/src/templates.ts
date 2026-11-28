@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject, project, projectPath, toolchainState } from "./project.js"
+import { capture, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
 import { withWeb, writeOutputs } from "./web.js"
@@ -162,17 +162,38 @@ export async function planInputs(root: string, id: string, offset = 0, limit = 2
   return { ...planPage(id, inputs, offset, limit), snapshot, ...(environmentRevision && { environmentRevision }) }
 }
 
+/** Explain one failing precondition from the same captured bytes apply checked. */
+function stalePlan(saved: Plan, current: Snapshot) {
+  const code = "DOCS_PLAN_STALE"
+  if (saved.inputs) {
+    for (const { path, revision } of saved.inputs) {
+      const file = current.files.get(path)
+      if (!file) return new DocsError(code, "A reviewed input is missing from the project snapshot. Inspect and plan again.", { source: path })
+      if (file.revision !== revision) return new DocsError(code, "A reviewed input changed after planning. Inspect and plan again.", { source: path })
+    }
+    if (current.files.size > saved.inputs.length) {
+      const reviewed = new Set(saved.inputs.map(input => input.path))
+      for (const path of current.files.keys())
+        if (!reviewed.has(path)) return new DocsError(code, "The project snapshot includes a new input. Inspect and plan again.", { source: path })
+    }
+    if (saved.environmentRevision !== current.environment?.revision)
+      return new DocsError(code, "The declared environment changed after planning. Inspect and plan again.", { field: "environment" })
+  }
+  return new DocsError(code, "Project inputs or membership changed after planning. Inspect and plan again.")
+}
+
 export async function apply(root: string, id: string) {
   const saved = await readPlan(root, id)
   return withSourceLock(root, async () => {
     const snapshot = await capture(root)
     const current = snapshot.files.get(saved.file)
+    if (!current) throw new DocsError("DOCS_WRITE_CONFLICT", "The target is missing from the project snapshot.", { source: saved.file })
     const path = await projectPath(root, saved.file)
-    if (current?.revision === saved.afterRevision) return { status: "already_current", sourceApplied: false, artifactsPublished: false }
-    if (current?.revision !== saved.beforeRevision)
+    if (current.revision === saved.afterRevision) return { status: "already_current", sourceApplied: false, artifactsPublished: false }
+    if (current.revision !== saved.beforeRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "Target changed after planning.", { source: saved.file })
     if (snapshot.revision !== saved.snapshot)
-      throw new DocsError("DOCS_PLAN_STALE", "Project inputs or membership changed after planning.")
+      throw stalePlan(saved, snapshot)
     const { file } = await project(snapshot, await loadProject(root, snapshot)).binding(saved.binding)
     if (file !== saved.file || digest(saved.candidate) !== saved.afterRevision)
       throw new DocsError("DOCS_WRITE_CONFLICT", "Plan target or candidate revision does not match.")
