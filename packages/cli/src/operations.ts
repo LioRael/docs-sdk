@@ -114,8 +114,8 @@ async function semantic(root: string, expectedRevision?: string) {
   return reader
 }
 
-async function searchIndex(root: string) {
-  const { directory, manifest } = await published(root)
+async function searchIndex(root: string, expectedBuildRevision?: string) {
+  const { directory, manifest } = await published(root, expectedBuildRevision)
   if (!manifest.search) throw new DocsError("DOCS_SEARCH_MISSING", "This build has no search index. Rebuild with this version.")
   const { path, revision, entries } = manifest.search
   const invalid = (message: string) => new DocsError("DOCS_SEARCH_INVALID", message, { source: path })
@@ -645,13 +645,28 @@ export const operations = [
     input: { type: "object", required: ["query"], additionalProperties: false, properties: {
       query: { ...text, description: "Words to look for, in any language the documentation uses." },
       context: { ...context, description: "Edition, such as { \"locale\": \"fr\" }. Pages without editions always match." },
-      limit: { type: "integer", description: "Maximum results, 1 to 20. Default 5." } } },
+      limit: { type: "integer", description: "Results per page, 1 to 20. Default 5." },
+      cursor: { ...text, description: "Continue the same query and context using nextCursor from the previous page." },
+      expectedBuildRevision: buildRevisionPin } },
     output: { type: "object", required: ["query", "terms", "results", "indexRevision", "buildRevision"],
-      properties: { query: text, terms: paths, results: searchResults, indexRevision: sha256, buildRevision: text } },
-    async run({ query, context, limit }: { query: string; context?: Context; limit?: number }, { root }: Host) {
-      if (limit !== undefined && (limit < 1 || limit > 20)) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      const { search, indexRevision, buildRevision } = await searchIndex(root)
-      return { ...search.query(query, { context, limit }), indexRevision, buildRevision }
+      properties: { query: text, terms: paths, results: searchResults, indexRevision: sha256, buildRevision: text, nextCursor: text } },
+    async run({ query, context, limit = 5, cursor, expectedBuildRevision }: {
+      query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string
+    }, { root }: Host) {
+      if (limit < 1 || limit > 20) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
+      const { search, indexRevision, buildRevision } = await searchIndex(root, expectedBuildRevision)
+      const scope = digest(canonicalJson([buildRevision, indexRevision, query, context ?? {}]))
+      const invalid = () => new DocsError("DOCS_SEARCH_CURSOR", "Invalid or stale search cursor. Restart the query.", { field: "input.cursor" })
+      let offset = 0
+      if (cursor !== undefined) {
+        const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
+        if (!match || match[1] !== scope) throw invalid()
+        offset = Number(match[2])
+      }
+      const found = search.query(query, { context, offset, limit: limit + 1 })
+      if (offset && !found.results.length) throw invalid()
+      return { ...found, results: found.results.slice(0, limit), indexRevision, buildRevision,
+        ...(found.results.length > limit && { nextCursor: scope + ":" + (offset + limit) }) }
     },
   }),
   defineOperation({

@@ -41,7 +41,7 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
-  { name: "search", arguments: "<query> [context-json]", operation: "docs.search" },
+  { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed]", operation: "contracts.check" },
@@ -133,7 +133,12 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }) } }
     }
     case "check": return { operation: "contracts.check", input: args.includes("--changed") ? { changed: true } : {} }
-    case "search": return { operation: "docs.search", input: { query: args[0] ?? "", ...(args[1] ? { context: json(args[1], {}) } : {}) } }
+    case "search": {
+      const limit = args.indexOf("--limit", 1), cursor = args.indexOf("--cursor", 1)
+      return { operation: "docs.search", input: { query: args[0] ?? "",
+        ...(args[1] && !args[1].startsWith("--") && { context: json(args[1], {}) }),
+        ...(limit >= 0 && { limit: Number(args[limit + 1]) }), ...(cursor >= 0 && { cursor: args[cursor + 1] ?? "" }) } }
+    }
     case "migrate": {
       const flag = (flagName: string) => args.indexOf(flagName)
       const preview = flag("--preview")
