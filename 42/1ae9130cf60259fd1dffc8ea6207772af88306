@@ -1,0 +1,26 @@
+packages/openapi/README.md
+  s_34df4e8eda88a6::t_a08ddaae442052 14-15
+.changeset/browser-openapi-provider.md
+  s_34df4e8eda88a6::t_a08ddaae442052 1-5
+tests/browser-openapi.spec.ts
+  s_34df4e8eda88a6::t_a08ddaae442052 1-39
+packages/openapi/src/index.ts
+  s_34df4e8eda88a6::t_a08ddaae442052 116-127,239
+  s_34df4e8eda88a6::t_323a874f0ec9f4 1,7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "421ae9130cf60259fd1dffc8ea6207772af88306",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
