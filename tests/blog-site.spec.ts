@@ -26,6 +26,7 @@ test("Markdown and native articles share a published browser archive and RSS fee
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical.href + "months/2026-09/")
       await expect(page.getByRole("main").getByRole("link")).toHaveText(["Seedlings & shade", "Opening the field notebook"])
       await page.getByRole("link", { name: "Seedlings & shade" }).click()
+      await expect(page.getByRole("link", { name: "afternoon shade" })).toHaveAttribute("href", canonical.href + "tags/Shade/")
       await expect(page.locator("blockquote")).toContainText("Keep this bed in afternoon shade.")
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical.href + "posts/seedlings/")
       await expect(page.getByText("field note", { exact: true })).toBeVisible()

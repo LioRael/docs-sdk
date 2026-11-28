@@ -80,10 +80,19 @@ const schema = new Schema({
       } },
     embedded: embeddedSpec(false),
     structuredAtom: embeddedSpec(true),
-    link: { inline: true, isolating: true, group: "inline", content: "(text | image | hardBreak)*", attrs: { url: {}, title: { default: null } },
+    link: { inline: true, isolating: true, group: "inline", content: "(text | image | hardBreak | annotation)*", attrs: { url: {}, title: { default: null } },
       toDOM: node => ["span", { "data-docs-link": node.attrs.url, title: node.attrs.title }, 0],
       parseDOM: [{ tag: "span[data-docs-link]", getAttrs: el => ({ url: el.getAttribute("data-docs-link"), title: el.getAttribute("title") }) },
         { tag: "a[href]", getAttrs: el => ({ url: el.getAttribute("href"), title: el.getAttribute("title") }) }] },
+    annotation: { inline: true, isolating: true, group: "inline", content: "inline*", attrs: { name: {}, attrs: {}, version: { default: null } },
+      toDOM: node => ["span", { "data-docs-annotation": JSON.stringify(node.attrs) }, 0],
+      parseDOM: [{ tag: "span[data-docs-annotation]", getAttrs: el => {
+        try {
+          const { name, attrs, version } = JSON.parse(el.getAttribute("data-docs-annotation")!)
+          const mark = { type: "annotation", name, attrs, ...(version != null && { version }), children: [] }
+          return isContentTree({ schemaVersion: 1, blocks: [{ type: "paragraph", children: [mark] }] }) ? { name, attrs, version } : false
+        } catch { return false }
+      } }] },
     image: { inline: true, atom: true, group: "inline", attrs: { url: {}, alt: {}, title: { default: null } },
       toDOM: node => ["span", { "data-docs-image": node.attrs.url, "data-alt": node.attrs.alt, title: node.attrs.title }, node.attrs.alt || "Image"],
       parseDOM: [{ tag: "span[data-docs-image]", getAttrs: el => ({ url: el.getAttribute("data-docs-image"), alt: el.getAttribute("data-alt") ?? "", title: el.getAttribute("title") }) },
@@ -119,7 +128,7 @@ function editorInlines(children: Inline[], marks: readonly Mark[] = []): EditorN
   return children.flatMap((node): EditorNode[] => {
     if (node.type === "hardBreak") return [schema.node("hardBreak", null, undefined, marks)]
     if (node.type === "image") return [schema.node("image", node, undefined, marks)]
-    if (node.type === "link") return [schema.node("link", node, editorInlines(node.children), marks)]
+    if (node.type === "link" || node.type === "annotation") return [schema.node(node.type, node, editorInlines(node.children), marks)]
     if ("children" in node) return editorInlines(node.children, schema.mark(node.type).addToSet(marks))
     return node.value ? [schema.text(node.value, node.type === "code" ? schema.mark("code").addToSet(marks) : marks)] : []
   })
@@ -134,6 +143,8 @@ function contentInlines(parent: EditorNode): Inline[] {
     let value: Inline
     if (child.type.name === "hardBreak") value = { type: "hardBreak" }
     else if (child.type.name === "image") value = { type: "image", url, alt, ...(title != null && { title }) }
+    else if (child.type.name === "annotation") value = { type: "annotation", name: child.attrs.name, attrs: child.attrs.attrs,
+      ...(child.attrs.version != null && { version: child.attrs.version }), children: contentInlines(child) }
     else if (child.type.name === "link") value = { type: "link", url, children: contentInlines(child), ...(title != null && { title }) }
     else value = { type: child.marks.some(mark => mark.type.name === "code") ? "code" : "text", value: child.text! }
     const formats = child.marks.map(mark => mark.type.name).filter((name): name is Format =>

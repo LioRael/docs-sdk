@@ -59,3 +59,22 @@ Use `readPublicationArtifacts(inventoryRevision, host)` from `@docs-sdk-dev/core
 ## Sitemaps
 
 Import `sitemapXml` from `@docs-sdk-dev/core/sitemap` to serialize an ordered list of published pages. Pass each page's absolute canonical `url`. For localized pages, supply `alternates` as a list of `{ locale, url }` pairs including the page itself. Serve the returned XML at the site's sitemap URL.
+
+## Inline annotations
+
+A native content tree can wrap formatted inline children in an `annotation` carrying a host-defined name, JSON attributes and an optional positive version (default 1). Pass an `annotations` map to `projectContent` to select the projection for each name.
+
+```ts
+import { projectContent, type AnnotationProjection } from "@docs-sdk-dev/core/content"
+
+const annotations = new Map<string, AnnotationProjection>([["handbook.term", {
+  schema: { version: 1, validate: attrs => typeof attrs === "string" && attrs.length > 0 },
+  project: term => ({ type: "link", url: "/terms/" + encodeURIComponent(String(term)) }),
+}]])
+const page = projectContent({ schemaVersion: 1, blocks: [{
+  type: "paragraph", children: [{ type: "annotation", name: "handbook.term", attrs: "edition",
+    children: [{ type: "text", value: "edition" }] }],
+}] }, { annotations, source: "guide.json" })
+```
+
+The host supplies trusted projection code. Its wrapper can be a link, strong, emphasis or strikethrough. The schema can migrate older attributes one version at a time on a copy. An unknown name leaves the formatted children visible and adds a warning to both Web and Markdown projection records. Invalid registered attributes and projections that would nest links raise a diagnostic. The original JSON stays available for editing.
