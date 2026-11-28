@@ -34,7 +34,7 @@ export const commands: readonly Command[] = [
   { name: "entities", arguments: "[options-json]", operation: "semantic.entities" },
   { name: "entity", arguments: "<id> [context-json]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
-  { name: "trace", arguments: "<id> [context-json] [--max-steps <count>]", operation: "semantic.trace" },
+  { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
   { name: "search", arguments: "<query> [context-json]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--format markdown]", operation: "docs.impact" },
@@ -107,7 +107,8 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     }
     case "trace": {
       const flag = args.indexOf("--max-steps")
-      return { operation: "semantic.trace", input: { id: args[0] ?? "", context: json(flag === 1 ? undefined : args[1], {}),
+      return { operation: "semantic.trace", input: { id: args[0] ?? "", context: json(args[1]?.startsWith("--") ? undefined : args[1], {}),
+        ...(args.includes("--include-editions") && { includeEditions: true }),
         ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }) } }
     }
     case "impact": {

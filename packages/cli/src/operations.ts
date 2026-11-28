@@ -401,11 +401,12 @@ export const operations = [
     id: "semantic.trace", version: 1, projectCode: "none",
     summary: "Follow derivedFrom and contains from an entity to the facts it is built from. Each step has the entity's data and its source provenance (file, revision, lines).",
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
-      maxSteps: { type: "integer", minimum: 1, description: "Maximum number of distinct entities, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT." } } },
+      includeEditions: { type: "boolean", description: "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition." },
+      maxSteps: { type: "integer", minimum: 1, description: "Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT." } } },
     output: { type: "object", required: ["id", "status", "shardsRead"] },
-    async run({ id, context = {}, maxSteps }: { id: string; context?: Context; maxSteps?: number }, { root }: Host) {
+    async run({ id, context = {}, maxSteps, includeEditions }: { id: string; context?: Context; maxSteps?: number; includeEditions?: boolean }, { root }: Host) {
       const reader = await semantic(root)
-      return { id, ...await reader.trace(id, context, { maxSteps }), shardsRead: reader.loaded().length }
+      return { id, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
     },
   }),
   defineOperation({
