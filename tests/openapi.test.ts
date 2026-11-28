@@ -646,6 +646,44 @@ test("composed and inline media keep their actual model references in the reader
   assert.equal(reader.entity("field:media/Metadata#rating")!.variants[0]!.provenance[0]!.source, "transport/models.yaml")
 })
 
+test("OpenAPI 3.1 array positions and patterned properties retain referenced models", async () => {
+  const source = "telemetry/api.json"
+  const models = "telemetry/models.yaml"
+  const ref = (name: string) => ({ $ref: "models.yaml#/components/schemas/" + name })
+  const media = (schema: object) => ({ "application/json": { schema } })
+  const byTopic = { type: "object", patternProperties: { "^topic/": ref("Metric") }, additionalProperties: false }
+  files.set(models, stringify({ components: { schemas: {
+    Header: { properties: { messageId: { type: "string" } } },
+    Metric: { properties: { score: { type: "number" } } },
+  } } }))
+  files.set(source, JSON.stringify({ openapi: "3.1.0", paths: { "/telemetry": { post: {
+    operationId: "ingest",
+    requestBody: { content: media({ type: "array", prefixItems: [ref("Header")], items: false }) },
+    responses: { "200": { description: "Metrics", content: media(byTopic) },
+      "202": { description: "Accepted", content: media({ $ref: "#/components/schemas/Envelope" }) },
+      "206": { description: "Partial metrics", content: media({ type: "array", prefixItems: [ref("Header")],
+        minItems: 1, items: ref("Metric") }) } },
+  } } }, components: { schemas: { Envelope: byTopic } } }))
+
+  const collection = apiReference({ id: "telemetry", scope: "telemetry", spec: source }, read)
+  const docs = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "1" })
+  const markdown = documentMarkdown(docs[0]!)
+  assert.match(markdown, /`\[Header\?\]`/)
+  assert.match(markdown, /`\[Header, \.\.\.Metric\[\]\]`/)
+  assert.match(markdown, /\| `messageId` \| `string` \|/)
+  assert.match(markdown, /\| `score` \| `number` \|/)
+  const { index, diagnostics } = buildSemanticIndex(docs, { digest })
+  assert.deepEqual(diagnostics, [])
+  const reader = createSemanticReader(index)
+  const targets = (source: string) => reader.relations(source, { type: "references" }).map(edge => edge.target).sort()
+  assert.deepEqual(targets("api:telemetry/ingest"), ["schema:telemetry/Envelope", "schema:telemetry/Header", "schema:telemetry/Metric"])
+  assert.deepEqual(targets("schema:telemetry/Envelope"), ["schema:telemetry/Metric"])
+  for (const name of ["Header#messageId", "Metric#score"]) {
+    const field = reader.entity("field:telemetry/" + name)!.variants[0]!
+    assert.equal(field.provenance[0]?.source, models)
+  }
+})
+
 test("published operation graphs reach nested external and recursive models through the declaring fields", async () => {
   const source = "graph/api.json"
   const ref = ($ref: string) => ({ $ref })
