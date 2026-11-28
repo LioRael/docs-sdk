@@ -143,6 +143,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   if (options.mode === "files") return files()
   let after
   let currentPresentation: string
+  let navigationOrderChanged: boolean
   let contractsChanged: boolean
   let contractPolicyChanged: boolean | undefined
   let changedAssets: string[]
@@ -163,6 +164,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     providerAssetLinksUnchecked = !sources.providerAssets && providerChanges.some(change => change.change !== "added")
     changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
     const documents = compiled?.documents ?? await project(current, definition).compile()
+    navigationOrderChanged = documents.length !== manifest.documents.length
+      || documents.some((document, position) => document.key !== manifest.documents[position]!.key)
     const changedPublicFiles = new Set(publicChanges.filter(change => change.change !== "removed").map(change => change.path))
     const changedProviderFiles = new Set(providerChanges.filter(change => change.change !== "removed").map(change => change.path))
     assetDependants = [
@@ -191,13 +194,14 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     return { ...fallback, coverage: "conservative" as const, recommendation: "rebuild-all" as const }
   }
   // Skip reading the previous shards only after comparing the freshly compiled facts and provenance.
-  if (!changes.length && !options.against && !changedReceipts.length && !contractsChanged && !contractPolicyChanged && !removed.length &&
+  if (!changes.length && !options.against && !changedReceipts.length && !contractsChanged && !contractPolicyChanged && !removed.length && !navigationOrderChanged &&
     currentPresentation === manifest.snapshot.presentationRevision &&
     encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision)
     return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
       changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], providerReceipts: [], contractsChanged, contractPolicyChanged,
       navigation: false, removedRoutes: [], shardsRead: 0, presentationChanged: undefined }
   const diff = diffSemanticIndexes(await semantic.loadAll(), after, changes.map(change => change.path))
+  const navigation = diff.navigation || navigationOrderChanged
   const role = (path: string) => Object.hasOwn(roles, path) ? roles[path] : undefined
   // Facts are compared exactly; only output the semantic model does not describe (styles, renderer) is attributed by role.
   const rendering = changes.some(change => ["toolchain", "projection"].includes(role(change.path) ?? ""))
@@ -212,10 +216,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
     ] } : {}),
     ...(presentationChanged && { presentationChanged: true }),
-    recommendation: pinned === undefined || presentationChanged || rendering || webEnvironmentUnchecked || diff.navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+    recommendation: pinned === undefined || presentationChanged || rendering || webEnvironmentUnchecked || navigation ? "rebuild-all" as const : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, ...(assetDependants.length > 0 && { assetDependants }),
+    ...diff, navigation, ...(assetDependants.length > 0 && { assetDependants }),
     contractsChanged, contractPolicyChanged, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
 }
 
@@ -230,7 +234,7 @@ export function impactMarkdown(report: Report) {
   if (report.baseline.inventoryRevision) lines.push(`Baseline inventory \`${report.baseline.inventoryRevision}\`.`, "")
   if (report.environmentChanged) lines.push("Declared project environment inputs changed.", "")
   if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
-  if (report.mode === "semantic" && report.navigation) lines.push("A page was added, removed, renamed or moved, so every page's navigation changes.", "")
+  if (report.mode === "semantic" && report.navigation) lines.push("Published navigation changed. Rebuild the site to update it.", "")
   if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
     + "are now neither a page nor a redirect. Add a redirect for each in the project configuration:", "",
     ...report.removedRoutes.map(route => `- \`${route}\``), "")
