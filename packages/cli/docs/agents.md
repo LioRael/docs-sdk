@@ -36,7 +36,7 @@ A context that matches no edition returns the editions that exist instead of a g
 
 ## Connect an agent to the MCP server
 
-`docs mcp` serves the same operations as Model Context Protocol tools, and every published page as a resource an agent can attach. A resource listing returns up to 100 pages. Pass its `nextCursor` to the next `resources/list` request. If the publication changes between requests, restart from the first page. Point the client at the project's own `docs` binary:
+`docs mcp` serves the same operations as Model Context Protocol tools, and exposes published pages and semantic subjects as resources an agent can attach. A listing returns up to 100 resources, with Markdown editions first and JSON subjects next. Each subject includes its entity variants, provenance and touching relations, even in a project without pages. Pass its `nextCursor` to the next `resources/list` request. If the publication changes between requests, restart from the first page. Point the client at the project's own `docs` binary:
 
 ```json title="MCP client configuration"
 {
