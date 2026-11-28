@@ -85,3 +85,50 @@ test("the built CLI reads a large reviewed document from stdin and retains opera
   assert.equal(JSON.parse(applied.stdout).result.status, "applied")
   assert.equal(await readFile(join(root, file), "utf8"), candidate)
 })
+
+test("a CLI consumer discovers a nested block, pins its position and edits only the selected source bytes", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-nested-block-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"))
+  const file = "content/visitor.json"
+  const call = (command: string, input: unknown) => {
+    const result = spawnSync(process.execPath, ["packages/cli/dist/cli.js", "block", command, JSON.stringify(input), "--root", root, "--no-project-code"], { encoding: "utf8" })
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+  }
+  const source = JSON.stringify({ schemaVersion: 1, blocks: [
+    { type: "slot", name: "notice", fallback: [{ type: "include", target: "fragment:elsewhere", overrides: { notice: [
+      { type: "blockquote", blocks: [{ type: "list", ordered: false, items: [{ blocks: [
+        { type: "paragraph", children: [{ type: "text", value: "Orchard 🌳" }] }
+      ] }] }] }
+    ] } }] }, { blockId: "card", type: "custom", name: "card", attrs: { type: "paragraph", children: [] } }
+  ] }, null, 2).replaceAll("\n", "\r\n")
+  const path = join(root, file)
+  await writeFile(path, source)
+  const first = call("inspect", { file, limit: 3 })
+  assert.deepEqual(first.blocks.map((b: { type: string }) => b.type), ["slot", "include", "blockquote"])
+  const { createMcpServer } = await import("../packages/cli/src/mcp.ts")
+  const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+  await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+  const rpc = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
+    params: { name: "block_inspect", arguments: { file, limit: 3 } } }) as { result: { structuredContent: unknown } }
+  assert.deepEqual(rpc.result.structuredContent, first)
+  const pin = first.sourceRevision
+  const second = call("inspect", { file, offset: first.nextOffset, expectedSourceRevision: pin })
+  assert.deepEqual(second.blocks.map((b: { type: string }) => b.type), ["list", "paragraph", "custom"])
+  assert.equal(second.blocks[2].blockId, "card")
+  const target = second.blocks[1]
+  assert.equal(JSON.parse(source.slice(target.start, target.end)).children[0].value, "Orchard 🌳")
+  const edit = { file, blockIndex: target.blockIndex, path: [...target.path, "children", 0, "value"], replacement: '"Garden"' }
+  assert.equal(call("preview", edit).diagnostics[0].code, "DOCS_OPERATION_INPUT")
+  const pinned = { ...edit, expectedSourceRevision: pin }
+  const review = call("preview", pinned)
+  assert.equal(review.before, '"Orchard 🌳"')
+  const apply = { ...pinned, expectedSnapshot: review.snapshot, candidateRevision: review.candidateRevision }
+  await writeFile(path, " " + source)
+  assert.equal(call("inspect", { file, offset: 3, expectedSourceRevision: pin }).diagnostics[0].code, "DOCS_PLAN_STALE")
+  assert.equal(call("apply", apply).diagnostics[0].code, "DOCS_PLAN_STALE")
+  await writeFile(path, source)
+  assert.equal(call("apply", apply).status, "applied")
+  assert.equal(call("apply", apply).status, "already_current")
+  assert.equal(await readFile(path, "utf8"), source.replace('"Orchard 🌳"', '"Garden"'))
+})

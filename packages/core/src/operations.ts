@@ -8,6 +8,8 @@ import { canonicalJson } from "./semantic.js"
 export interface JsonSchema {
   type?: JsonType | JsonType[]
   description?: string
+  oneOf?: readonly JsonSchema[]
+  dependentRequired?: Readonly<Record<string, readonly string[]>>
   properties?: Record<string, JsonSchema>
   required?: readonly string[]
   additionalProperties?: boolean | JsonSchema
@@ -54,6 +56,8 @@ export function validateSchema(schema: JsonSchema, value: unknown, path = "input
     if (!allowed.includes(actual) && !(actual === "integer" && allowed.includes("number")))
       return [{ path, message: `Expected ${allowed.join(" or ")}, got ${actual}.` }]
   }
+  if (schema.oneOf && schema.oneOf.filter(option => !validateSchema(option, value, path).length).length !== 1)
+    issues.push({ path, message: "Expected exactly one of the declared alternatives." })
   if (schema.enum && !schema.enum.some(item => canonicalJson(item) === canonicalJson(value)))
     issues.push({ path, message: `Expected one of ${schema.enum.map(item => JSON.stringify(item)).join(", ")}.` })
   if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum)
@@ -68,6 +72,10 @@ export function validateSchema(schema: JsonSchema, value: unknown, path = "input
   if (Array.isArray(value) && schema.items) value.forEach((item, index) => issues.push(...validateSchema(schema.items!, item, `${path}.${index}`)))
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const record = value as Record<string, unknown>
+    for (const [property, required] of Object.entries(schema.dependentRequired ?? {})) {
+      if (Object.hasOwn(record, property)) for (const key of required)
+        if (!Object.hasOwn(record, key)) issues.push({ path: `${path}.${key}`, message: `Required with ${property}.` })
+    }
     for (const key of schema.required ?? []) if (!Object.hasOwn(record, key)) issues.push({ path: `${path}.${key}`, message: "Required." })
     for (const [key, item] of Object.entries(record)) {
       const property = schema.properties && Object.hasOwn(schema.properties, key) ? schema.properties[key] : undefined

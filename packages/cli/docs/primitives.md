@@ -104,6 +104,12 @@ The replacement must parse as one complete block at the reviewed position. An ed
 
 The authentication example nests a checklist inside numbered steps. Read `items` on a list block to inspect its paragraphs and nested lists. Each task exposes `checked`, including an explicit `false` for unfinished work. The Markdown reader preserves ordered starts and loose paragraphs. If any nested item uses unsupported syntax, it retains the source of the entire list.
 
+### Locate a nested native block
+
+Run `docs block inspect '{"file":"content/article.json"}'` to list authored blocks in source order. The listing follows quotations, list items, slot fallbacks and include overrides in this file. Each entry includes the top-level selector, its nested `path`, and the UTF-16 offsets `start` and `end`. Custom attributes remain user data. For longer listings, pass `nextOffset` as `offset` and the returned `sourceRevision` as `expectedSourceRevision`.
+
+Copy an entry's `blockId` or `blockIndex` and its `path` into `docs block preview`. You can append field names and array indices to edit a value within that block. For example, the first paragraph in an unaddressed quotation can be edited with `blockIndex: 0` and `path: ["blocks", 0, "children", 0, "value"]`. A positional edit requires the inspected `expectedSourceRevision` so a reordered quotation cannot redirect the edit. Apply the returned candidate using the same selector, path and replacement, the original source pin and the reviewed snapshot and candidate revision.
+
 ### Resolve a reference to another project
 
 Pass the publications your host trusts to `createReferenceReader` from `@docs-sdk-dev/core/reader`. Each entry supplies a project name, the SHA-256 of its published inventory, and a host that reads bytes and computes SHA-256. A reference carries the same project name and inventory revision, plus the entity ID and requested context. Two teams can both publish `api:status` without coordinating their local IDs. The React portal recipe uses this contract to render the selected API operation.

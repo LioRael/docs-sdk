@@ -50,16 +50,31 @@ Input:
 
 - `name` (string, required)
 
-### block.preview (MCP `block_preview`)
+### block.inspect (MCP `block_inspect`)
 
-Preview exact source bytes for a stable block in locally owned native JSON.
+Locate authored blocks and nested paths in local native JSON with exact UTF-16 source ranges. Pin subsequent pages to sourceRevision.
 
 Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
 
 Input:
 
 - `file` (string, required)
-- `blockId` (string, required)
+- `offset` (integer)
+- `limit` (integer)
+- `expectedSourceRevision` (string)
+
+### block.preview (MCP `block_preview`)
+
+Preview exact source bytes for a block by ID or revision-pinned position in locally owned native JSON.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `blockId` (string)
+- `blockIndex` (integer): Position in the inspected source. Requires expectedSourceRevision.
+- `expectedSourceRevision` (string)
 - `path` (array): Object keys and array indices relative to the block.
 - `replacement` (string, required)
 
@@ -72,7 +87,9 @@ Effect `write`; changes `sources`; safe to repeat; version 1. Project code: none
 Input:
 
 - `file` (string, required)
-- `blockId` (string, required)
+- `blockId` (string)
+- `blockIndex` (integer): Position in the inspected source. Requires expectedSourceRevision.
+- `expectedSourceRevision` (string)
 - `path` (array): Object keys and array indices relative to the block.
 - `replacement` (string, required)
 - `expectedSnapshot` (string, required)

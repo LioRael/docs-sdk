@@ -86,6 +86,8 @@ For a shared change, pass the same JSON to `docs fragment apply`, adding `expect
 
 ## Edit a value in a native content block
 
+For anonymous or nested blocks, [inspect their source locations](/guide/primitives/#locate-a-nested-native-block).
+
 For a local native JSON document, `docs block preview` takes the file, stable block ID and replacement JSON text. An optional `path` selects a value inside the block. Strings name object properties and numbers index arrays. For example, a custom card whose `attrs.items` contains an array can update its first title with this request:
 
 ```json
