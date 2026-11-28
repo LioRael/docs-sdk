@@ -1,3 +1,4 @@
+import { syncAppearance } from "./preference.ts"
 import { mountSearch } from "./search.tsx"
 
 const agentMode = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("agent") === "1"
@@ -19,6 +20,7 @@ async function start() {
   if (document.querySelector(".prose pre")) (await import("./copy.tsx")).mount()
 }
 
+syncAppearance()
 const appearance = document.querySelector<HTMLElement>("[data-docs-appearance]")
 if (appearance && CSS.supports("color", "light-dark(white, black)"))
   void import("./appearance.tsx").then(module => module.mount(appearance))

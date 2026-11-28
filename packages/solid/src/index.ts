@@ -1,3 +1,5 @@
+import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
+import { themeStyles } from "./theme.js"
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -14,9 +16,9 @@ export interface ThemeRegionProps {
   siteTitle: string
   children: import("@solidjs/web").JSX.Element
 }
-export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
+export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
 
-type Assets = { script: string; styles: string[]; diagramScript?: string }
+type Assets = { theme?: Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset">; script: string; styles: string[]; diagramScript?: string }
 /**
  * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
  * slash; with it, pages name absolute canonical and hreflang links.
@@ -230,7 +232,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { theme?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; theme?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -341,10 +343,20 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const clientEntry = Object.values(manifest).find(chunk => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
 
-  const styles = css ?? await readFile(new URL("../assets/style.css", import.meta.url), "utf8")
-  const hash = createHash("sha256").update(styles).digest("hex").slice(0, 12)
-  const style = `/assets/docs-${hash}.css`
-  await writeFile(join(output, style), styles)
+  const design = options.resolvedTheme ?? resolveTheme()
+  const styles = new Set<string>()
+  async function stylesheet(source: string) {
+    const href = `/assets/docs-${digest(source).slice(0, 12)}.css`
+    await writeFile(join(output, href), source)
+    styles.add(href)
+  }
+  if (design.cssMode === "replace" && css === undefined)
+    throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
+  if (design.cssMode === "extend")
+    await stylesheet(themeStyles(design, await readFile(new URL("../assets/style.css", import.meta.url), "utf8")))
+  if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
+  const { appearance, density, contrast, preset } = design
+  const theme = { appearance, density, contrast, preset }
   let diagramScript: string | undefined
   if (options.diagrams) {
     const host = createRequire(join(root, "package.json"))
@@ -358,22 +370,22 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     }
   }
   const serverManifest: Manifest = JSON.parse(await readFile(join(server, ".vite/manifest.json"), "utf8"))
-  const stylesheets = new Set([style])
   const visited = new Set<string>()
   function addRendererStyles(key: string) {
     if (visited.has(key)) return
     visited.add(key)
     const chunk = serverManifest[key]!
     for (const dependency of chunk.imports ?? []) addRendererStyles(dependency)
-    for (const file of chunk.css ?? []) stylesheets.add("/" + file)
+    for (const file of chunk.css ?? []) styles.add("/" + file)
     for (const dependency of chunk.dynamicImports ?? []) addRendererStyles(dependency)
   }
   for (const [key, chunk] of Object.entries(serverManifest)) if (chunk.isEntry) addRendererStyles(key)
+  if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
-  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, [...stylesheets], diagramScript]))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...stylesheets], diagramScript }, examples: built, cache: status, identity,
+  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, [...styles], theme, diagramScript]))
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }, examples: built, cache: status, identity,
     capturedInputs: inputs, search: searchFiles }
 }
 

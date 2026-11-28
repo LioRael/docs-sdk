@@ -1,0 +1,4 @@
+@layer docs.components {
+  :root { --docs-color-accent: #733c32; }
+  main header { --article-header: present; }
+}

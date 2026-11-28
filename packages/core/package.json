@@ -55,6 +55,10 @@
     "./edit": {
       "types": "./dist/edit.d.ts",
       "default": "./dist/edit.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
     }
   },
   "dependencies": {

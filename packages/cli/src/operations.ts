@@ -238,7 +238,7 @@ export const operations = [
       const documents = await project(snapshot, definition).compile()
       const publicFiles = assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
-      siteSettings(definition.site, publicFiles)
+      siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
       validateSemantics(documents, definition)
       const migration = configMigration(snapshot.files)
       return { valid: true, ...(migration && { diagnostics: [migration] }), documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }
