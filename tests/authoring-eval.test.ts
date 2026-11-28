@@ -119,6 +119,36 @@ test("an MCP author can recover a stale review handoff without losing a concurre
   assert.match((await gradeAuthoringEval(task.run)).failures.join(" "), /published English guide/)
 })
 
+test("native v2 authoring eval grades a CLI migration and an edit by the new block ID", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { root, run, instructions } = await prepareAuthoringEval("native-v2-upgrade")
+  t.after(async () => { await rm(root, { recursive: true, force: true }); await rm(root + ".json", { force: true }) })
+  const file = "content/sources/help.json", path = resolve(root, file)
+  const baseline = await readlink(resolve(root, "dist/site"))
+  const cli = (command: string, action: string, input: object) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), command, action, JSON.stringify(input), "--root", root, "--no-project-code"], { encoding: "utf8" }))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /native JSON v2 upgrade/)
+  const review = cli("content-upgrade", "preview", { file })
+  assert.equal(cli("content-upgrade", "apply", { file, expectedSourceRevision: review.sourceRevision,
+    candidateRevision: review.candidateRevision }).status, "applied")
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /requested sentence/)
+  const listing = cli("block", "inspect", { file }) as { blocks: { type: string; blockId?: string }[] }
+  const endpoint = listing.blocks.find(block => block.type === "custom")
+  assert.ok(endpoint?.blockId)
+  const sentence = /exactly “([^”]+)”/.exec(instructions)![1]!
+  const edit = { file, blockId: endpoint.blockId, path: ["fallbackText"], replacement: JSON.stringify(sentence) }
+  const checked = cli("block", "preview", edit)
+  assert.equal(cli("block", "apply", { ...edit, expectedSnapshot: checked.snapshot, candidateRevision: checked.candidateRevision }).status, "applied")
+  assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
+  const valid = await readFile(path, "utf8")
+  await writeFile(path, valid.replace("1e2", "100"))
+  assert.match((await gradeAuthoringEval(run)).failures.join(" "), /original bytes/)
+  await writeFile(path, valid)
+  await writeFile(resolve(root, "content/project.ts"), 'throw new Error("Modified project executed")')
+  assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned native document/)
+  assert.equal(await readlink(resolve(root, "dist/site")), baseline)
+})
+
 test("navigation task grades the published route order and preserved folder labels", async t => {
   const { execFileSync } = await import("node:child_process")
   const { root, run } = await prepareAuthoringEval("navigation-order")

@@ -31,6 +31,8 @@ Use `bun run eval:authoring prepare endpoint-fallback` to assess a native JSON e
 
 Use `bun run eval:authoring prepare stale-review` for a handoff between two authors. Give the evaluated agent the returned `instructions`, `root` and `handoff`. The handoff contains a real, previously reviewed apply request. A second author has since added token-expiry guidance to the same native document. Grade the result with `bun run eval:authoring grade <run>`. Restoring the old source loses the second author's paragraph and fails grading. The MCP integration test also exercises discovery, conflict reporting, fresh review and replay after a successful commit.
 
+Use `bun run eval:authoring prepare native-v2-upgrade` to assess an older native document with an unaddressed endpoint block. The task upgrades it to v2 and changes the text alternative by the assigned durable ID. Grading checks the exact upgrade and edit, including retained host metadata, CRLF line endings and existing block IDs. It rebuilds a temporary copy and verifies the text alternative in both targets and the original published Markdown with the renderer.
+
 Use `bun run eval:authoring prepare navigation-order` to assess navigation editing. The agent moves one account-help page while preserving the other routes, their order and the folder’s localized labels. The grader rebuilds a separate copy and reads the route order through the portable navigation API.
 
 Use `bun run eval:authoring prepare mdx-property` to assess a local MDX attribute edit. The grader checks the exact source bytes and both published targets after a fresh build in a temporary copy.

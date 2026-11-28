@@ -7,11 +7,12 @@ import { previewBlock } from "../packages/cli/src/block-edit.ts"
 import { check } from "../packages/cli/src/check.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { composeView, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
-import { reviewContentJsonEdit } from "@docs-sdk-dev/core/content-json"
+import { parseContentJson, reviewContentJsonEdit, upgradeContentJsonDocument } from "@docs-sdk-dev/core/content-json"
 import { document, extensions, helpReader } from "../examples/content/src/help.ts"
 import { buildSemanticIndex, canonicalJson, DocsError, readPage } from "@docs-sdk-dev/core"
 
-const tasks = ["sign-in", "shared-header", "endpoint-fallback", "stale-review", "navigation-order", "mdx-property"]
+const nativeTasks = ["endpoint-fallback", "stale-review", "native-v2-upgrade"]
+const tasks = ["sign-in", "shared-header", ...nativeTasks, "navigation-order", "mdx-property"]
 const mdxFile = "content/pages/tasks/maintenance.mdx"
 const mdxTitle = "Scheduled maintenance"
 const mdxBody = "Existing sessions stay open during the upgrade."
@@ -70,10 +71,20 @@ export async function prepareAuthoringEval(task = "sign-in") {
     await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, navigationFile), metadata }))
     return { run: basename(root), root, instructions: "Move Recover your account immediately before Review sessions in the Account help navigation. Keep the remaining pages in order, preserve the folder’s localized labels and existing URLs, and edit only the folder navigation metadata." }
   }
-  if (task === "endpoint-fallback" || task === "stale-review") {
+  if (nativeTasks.includes(task)) {
     const path = resolve(root, nativeFile)
     let source = await readFile(path, "utf8")
     let handoff
+    let upgradeBlockId: string | undefined
+    let upgraded: ReturnType<typeof upgradeContentJsonDocument> | undefined
+    if (task === "native-v2-upgrade") {
+      source = source.replace('"schemaVersion": 1,', '"schemaVersion": 1.0,\n  "host": {"label":"Visitor help 🌿","rank":1e2},')
+        .replace('"blockId": "endpoint", ', "").replaceAll("\n", "\r\n")
+      await writeFile(path, source)
+      upgraded = upgradeContentJsonDocument(source, nativeFile)
+      upgradeBlockId = upgraded.content.blocks.find(block => block.type === "custom" && block.name === "example.endpoint")?.blockId
+      if (!upgradeBlockId) throw new Error("The native upgrade fixture needs an endpoint block.")
+    }
     if (task === "stale-review") {
       const input = { file: nativeFile, blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) }
       const reviewed = await previewBlock(root, input)
@@ -85,10 +96,13 @@ export async function prepareAuthoringEval(task = "sign-in") {
       await writeFile(path, source)
     }
     await buildSite(root)
-    const { candidate } = reviewContentJsonEdit(source, { blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) })
+    const { candidate } = reviewContentJsonEdit(upgraded?.source ?? source, {
+      blockId: upgradeBlockId ?? "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback),
+    })
     await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, nativeFile),
-      expectedSource: digest(candidate.source), guide: await publishedGuide(root) }))
-    return { run: basename(root), root, instructions: nativeInstructions + (handoff ? " Continue from the supplied review handoff. A second author has updated this file. Preserve their changes when completing the edit." : ""),
+      expectedSource: digest(candidate.source), guide: await publishedGuide(root), ...(upgradeBlockId && { upgradeBlockId }) }))
+    const upgrade = upgradeBlockId ? "First apply the built-in native JSON v2 upgrade. Keep the existing block ID and host metadata, and use the new endpoint block ID for the edit. " : ""
+    return { run: basename(root), root, instructions: upgrade + nativeInstructions + (handoff ? " Continue from the supplied review handoff. A second author has updated this file. Preserve their changes when completing the edit." : ""),
       ...(handoff && { handoff }) }
   }
   if (task === "shared-header") {
@@ -124,7 +138,7 @@ export async function gradeAuthoringEval(run: string) {
   const mdx = task === "mdx-property"
   const navigation = task === "navigation-order"
   const shared = task === "shared-header"
-  const native = task === "endpoint-fallback" || task === "stale-review"
+  const native = nativeTasks.includes(task)
   const expected: Record<string, string> = task !== "sign-in" ? record.immutable : record
   const assigned = mdx ? mdxFile : navigation ? navigationFile : native ? nativeFile : shared ? sharedFile : file
   let current: Record<string, string>
@@ -199,13 +213,16 @@ async function publishedGuide(root: string) {
   return guide.markdown
 }
 
-async function gradeEndpointFallback(root: string, record: { expectedSource: string; guide: string }) {
+async function gradeEndpointFallback(root: string, record: { expectedSource: string; guide: string; upgradeBlockId?: string }) {
   const failures: string[] = []
   const source = await readFile(resolve(root, nativeFile), "utf8")
+  if (record.upgradeBlockId && parseContentJson(source, nativeFile).sourceVersion !== 2)
+    return { pass: false, failures: ["Apply the native JSON v2 upgrade before editing the endpoint."] }
   // Normalize just the string literal so an equivalent JSON escape is accepted.
-  const normalized = reviewContentJsonEdit(source, { blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) })
+  const normalized = reviewContentJsonEdit(source, { blockId: record.upgradeBlockId ?? "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) })
   if (digest(normalized.candidate.source) !== record.expectedSource)
-    failures.push("Preserve the original bytes outside the endpoint text alternative.")
+    failures.push(record.upgradeBlockId ? "Preserve the original bytes outside the native v2 upgrade and endpoint text alternative."
+      : "Preserve the original bytes outside the endpoint text alternative.")
   const definition = await loadProject(root, await capture(root))
   const view = composeView({ id: "plain-help", document, context: { locale: "en" } }, helpReader(definition.entities ?? []))
   const output = projectContent(view.content)
