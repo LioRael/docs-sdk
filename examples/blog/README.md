@@ -15,3 +15,5 @@ The sample in `posts/sowing-notes.portable.json` can be published by assigning a
 A Portable Text `postReference` annotation carries a CMS reference in `post._ref`. The blog resolves that ID to an article URL under its configured canonical base, including in RSS item descriptions. The target must be published whenever the referring post is published. Withdrawing a referenced article reports the originating export and field. Remove the citation or withdraw both articles in the same snapshot. Ordinary link annotations and post references each occupy one link destination per span.
 
 The native Seedlings post uses a `notebook.tag` inline annotation. The host checks the tag against the article’s tags and renders its label as a link to the corresponding archive.
+
+Run `node --import tsx examples/blog/src/archive.ts --review-tag-upgrade examples/blog/posts/seedlings.json` from the repository root to print the upgraded candidate. Version 2 stores `{ "tag": "Shade" }` and accepts an optional link title. The checked-in example exercises the version-1 read path.
