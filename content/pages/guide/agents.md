@@ -108,6 +108,8 @@ If apply reports `DOCS_WRITE_CONFLICT` or `DOCS_PLAN_STALE`, inspect the current
 
 ## Read relations in pages
 
+Entity discovery, entity resolution, relation paging and provenance traces report the semantic index `revision` they read. Pass that value as `expectedRevision` in later calls through `docs op` or MCP to keep a traversal on the same graph. If the graph changes between calls, the next call returns `DOCS_SEMANTIC_REVISION`. Start discovery again to follow the current graph.
+
 Use `docs relations document:guide/overview '{"type":"contains","limit":10}'` to read the first ten outgoing containment edges. For reverse lookups pass `"direction":"in"`. The CLI command and the read-only MCP tool `semantic_relations` return the matching total and a `nextCursor` when another page exists. Repeat the query with that value as `cursor`. A changed index revision, entity, edition context, direction or relation type invalidates the cursor. Restart at the first page if you receive `DOCS_RELATION_CURSOR`.
 
 For a large published document, run `docs read-chunk '{"identity":{"scope":"guide","id":"overview"},"maxBytes":8192}'` or call the read-only MCP tool `docs_read_chunk`. Supply `section` to read one section. Append each returned Markdown string verbatim and pass `nextCursor` back as `cursor` with the same edition and section. The final response omits `nextCursor`. A new publication invalidates the cursor with `DOCS_READ_CURSOR`.

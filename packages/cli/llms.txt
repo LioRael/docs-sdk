@@ -407,6 +407,7 @@ Input:
 
 - `subjectPrefix` (string)
 - `type` (string)
+- `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
 - `limit` (integer)
 - `cursor` (string)
 
@@ -422,6 +423,7 @@ Input:
 
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
+- `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
 
 ### semantic.relations (MCP `semantic_relations`)
 
@@ -435,6 +437,7 @@ Input:
 
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
+- `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
 - `direction` ("out" | "in")
 - `type` ("contains" | "references" | "implements" | "demonstrates" | "requires" | "supersedes" | "derivedFrom" | "localizedFrom" | "variantOf")
 - `limit` (integer): Relations per page. Default 25.
@@ -452,6 +455,7 @@ Input:
 
 - `id` (string, required): Entity ID, such as component:components/button.
 - `context` (object)
+- `expectedRevision` (string): Require this semantic index revision, as returned by semantic queries.
 - `includeEditions` (boolean): Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition.
 - `maxSteps` (integer): Maximum number of entity/context pairs, including the start. Exceeding the limit returns DOCS_TRACE_LIMIT.
 
