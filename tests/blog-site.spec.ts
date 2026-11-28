@@ -16,8 +16,10 @@ test("Markdown and native articles share a published browser archive and RSS fee
     const canonical = new URL("https://garden.example/notebook/")
     let live = await blogSite(canonical, files)
     const tray = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><rect width="24" height="12" fill="green"/></svg>'
+    const tone = await readFile("tests/fixtures/field-tone.wav")
     const server = createFetchServer(canonical.origin, async request => new URL(request.url).pathname === "/cms-media/tray.svg"
-      ? new Response(tray, { headers: { "content-type": "image/svg+xml" } }) : live(request))
+      ? new Response(tray, { headers: { "content-type": "image/svg+xml" } }) : new URL(request.url).pathname === "/field.wav"
+        ? new Response(tone, { headers: { "content-type": "audio/wav" } }) : live(request))
     await new Promise<void>(done => server.listen(0, "127.0.0.1", done))
     try {
       const address = server.address()
@@ -106,6 +108,9 @@ test("Markdown and native articles share a published browser archive and RSS fee
       const inlineImage = { _type: "image", _key: "inline", src: mediaUrl, alt: "Tray [A]", title: 'Seed tray "A"' }
       exported.body[0].children.push(inlineImage)
       exported.body.push({ _type: "image", _key: "overview", asset: { url: "../../cms-media/tray.svg" }, alt: "Overhead tray" })
+      const recording = { title: 'Greenhouse "sounds" & notes', url: origin + "/field.wav?day=1&take=2",
+        type: "audio/wav", length: tone.length, transcript: canonical.href + "field-notes.txt" }
+      exported.recording = recording
       exported.draft = false
       exported.published = "2026-11-02"
       await writeFile(cms, JSON.stringify(exported))
@@ -113,6 +118,15 @@ test("Markdown and native articles share a published browser archive and RSS fee
       await page.goto(origin + "/notebook/posts/sowing-notes/")
       await expect(page.locator("strong")).toHaveText("Keep the vents open")
       await expect(page.getByRole("link", { name: "seed ledger" })).toHaveAttribute("href", "https://garden.example/ledger")
+      await expect(page.locator("audio[controls]")).toHaveAccessibleName(recording.title)
+      await expect(page.locator("audio source")).toHaveAttribute("src", recording.url)
+      await expect(page.getByRole("link", { name: "Transcript" })).toHaveAttribute("href", recording.transcript)
+      const duration = await page.locator("audio").evaluate(async (player: HTMLAudioElement) => {
+        player.muted = true
+        await player.play()
+        return player.duration
+      })
+      expect(duration).toBeCloseTo(0.1)
       const trayImage = page.getByRole("img", { name: "Tray [A]" })
       await expect(trayImage).toHaveAttribute("title", 'Seed tray "A"')
       await expect(trayImage).toHaveJSProperty("naturalWidth", 24)
@@ -127,12 +141,18 @@ test("Markdown and native articles share a published browser archive and RSS fee
         const doc = new DOMParser().parseFromString(xml, "application/xml")
         const item = [...doc.querySelectorAll("item")].find(item => item.querySelector("title")?.textContent === "Sowing under glass")
         const article = new DOMParser().parseFromString(item!.querySelector("description")!.textContent!, "text/html")
-        return { link: [...article.links].find(link => link.textContent === "shade notes")?.getAttribute("href"),
+        const enclosure = item!.querySelector("enclosure")!
+        return { enclosure: ["url", "type", "length"].map(name => enclosure.getAttribute(name)),
+          transcript: [...article.links].find(link => link.textContent === "Transcript")?.getAttribute("href"),
+          link: [...article.links].find(link => link.textContent === "shade notes")?.getAttribute("href"),
           images: [...article.images].map(image => [image.getAttribute("src"), image.alt, image.title]) }
       }, await feed.text())
-      expect(feedTarget).toEqual({ link: relatedUrl, images: [
+      expect(feedTarget).toEqual({ enclosure: [recording.url, "audio/wav", String(tone.length)], transcript: recording.transcript, link: relatedUrl, images: [
         [mediaUrl, "Tray [A]", 'Seed tray "A"'], [canonicalImage, "Overhead tray", ""],
       ] })
+      await writeFile(cms, JSON.stringify({ ...exported, recording: { ...recording, length: -1 } }))
+      await expect(blogSite(canonical, files)).rejects.toMatchObject({ code: "BLOG_RECORDING",
+        location: { source: "posts/sowing-notes.portable.json", field: "recording.length" } })
       const unresolved = structuredClone(exported)
       unresolved.body[1].asset = { _type: "reference", _ref: "image-tray" }
       await writeFile(cms, JSON.stringify(unresolved))
@@ -146,9 +166,14 @@ test("Markdown and native articles share a published browser archive and RSS fee
       expect(migrated.sourceVersion).toBe(2)
       const titled = reviewContentJsonEdit(migrated.source, { blockId: migrated.content.blocks[0]!.blockId!,
         path: ["children", 1, "attrs"], expected: '{"tag":"Shade"}', replacement: '{"tag":"Shade","title":"Browse shade notes"}' }).candidate.source
-      await writeFile(seedlings, titled)
+      const video = { ...recording, type: "video/webm", url: origin + "/greenhouse.webm" }
+      const edited = JSON.parse(titled)
+      edited.post.recording = video
+      await writeFile(seedlings, JSON.stringify(edited))
       live = await blogSite(canonical, files)
       await page.goto(origin + "/notebook/posts/seedlings/")
+      await expect(page.locator("video[controls] source")).toHaveAttribute("type", "video/webm")
+      await expect(page.getByRole("link", { name: video.title })).toHaveAttribute("href", video.url)
       const annotation = page.getByRole("link", { name: "afternoon shade" })
       await expect(annotation).toHaveAttribute("href", canonical.href + "tags/Shade/")
       await expect(annotation).toHaveAttribute("title", "Browse shade notes")

@@ -7,7 +7,9 @@ import { resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/core/coll
 import { parseContentMarkdown, projectContent, type LiteralBlock, type AttributeSchema, type JsonValue } from "@docs-sdk-dev/core/content"
 import { parseContentJson, upgradeContentJson } from "@docs-sdk-dev/core/content-json"
 
-type Post = { title: string; published?: string; category: string; author: string; tags: string[]; html: string; draft: boolean; references: { id: string; field: string }[] }
+import { readRecording, type Recording } from "./recording.js"
+
+type Post = { recording?: Recording; title: string; published?: string; category: string; author: string; tags: string[]; html: string; draft: boolean; references: { id: string; field: string }[] }
 const digest = (value: string) => createHash("sha256").update(value).digest("hex")
 
 function isTag(attrs: JsonValue): attrs is { tag: string; title?: string } {
@@ -63,6 +65,7 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
       || !Array.isArray(tags) || !tags.every(tag => typeof tag === "string" && tag.trim())
       || draft !== undefined && typeof draft !== "boolean" || fieldNote !== undefined && typeof fieldNote !== "boolean")
       throw new Error(`Invalid post metadata in ${source}.`)
+    const recording = readRecording(meta?.recording, source)
     const provenance = [{ source, revision: digest(text) }]
     if (fieldNote) {
       const source = "patterns/field-note.md"
@@ -82,7 +85,7 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
     if (name.endsWith(".portable.json") && warning) throw new DocsError("BLOG_PORTABLE_TEXT", warning.message, { source })
     if (warning?.kind === "custom-mark") throw new DocsError("BLOG_CONTENT_PROJECTION", warning.message, { source })
     records.push({ id, revision: provenance.length === 1 ? provenance[0]!.revision : digest(JSON.stringify(provenance)), provenance,
-      value: { title, published, category, author, tags, references, draft: draft === true, html: output.html } })
+      value: { recording, title, published, category, author, tags, references, draft: draft === true, html: output.html } })
   }
   const { selection: visible, navigation, content } = resolveQueryView<Post>({
     id: "published-posts", route: "/", link: item => ({ href: articlePath(item.id), title: item.value.title }),
@@ -98,7 +101,7 @@ export async function blogArchive(root = new URL("../", import.meta.url), base?:
   return { indexHtml: projectContent(content).html, archive: visible.groups.map(group => ({ category: group.key, posts: group.items.map(item => item.value.title) })),
     articles: visible.items.map(({ id, revision, provenance, value }, index) => ({
       href: navigation[index]!.href,
-      id, revision, provenance, title: value.title, category: value.category, author: value.author, tags: value.tags, published: value.published!, html: value.html,
+      id, revision, provenance, ...(value.recording && { recording: value.recording }), title: value.title, category: value.category, author: value.author, tags: value.tags, published: value.published!, html: value.html,
     })) }
 }
 
