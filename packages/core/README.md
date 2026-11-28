@@ -103,3 +103,7 @@ An annotation projection can declare `allowsSource(origin)`. A standalone caller
 Set `allowsSource(origin)` on a trusted `BlockProjection` when only some content owners should be able to invoke it. An entity origin carries its ID, selected variant ID and provenance records. An override supplied directly by the host view carries the placement ID. A slot default belongs to the entity declaring the slot. A slot override belongs to the entity or placement supplying that override, even when composing or detaching nested includes.
 
 The sign-in example checks the article ID and every provenance record before running its API lookup. A declined projection uses the authored `fallbackText` and records a loss for Web and Markdown. Without an alternative it raises `DOCS_CONTENT_BLOCK_SOURCE`. The check runs before schema validation, migrations or the projection callback. The host controls the registered callbacks and supplies the reader and its provenance.
+
+## Native recordings
+
+A `media` block supplies `kind: "audio" | "video"`, a title and an absolute HTTP or HTTPS URL. Supply `transcript: { title, url }` to associate an authored text alternative. The HTML player’s caption links to the recording and the transcript. Markdown renders both as labeled links and records the reduction of the player. The host serves the recording and transcript at their URLs.

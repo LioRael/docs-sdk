@@ -873,6 +873,8 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
     return { ...block, children: inlines(block.children) }
   }
   const mediaParts = new Map<number, MediaBlock>()
+  const mediaLinks = (media: MediaBlock) => [media, ...(media.transcript ? [media.transcript] : [])]
+    .map(({ url, title }) => ({ url: new URL(url).href, title }))
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
   function flush() {
@@ -888,8 +890,11 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       if (!isMediaBlock(block)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
       mediaParts.set(parts.length, block)
-      const link: MarkdownInline = { type: "link", url: new URL(block.url).href, children: [{ type: "text", value: block.title }] }
-      parts.push(blockPrinter.stringify({ type: "root", children: [{ type: "paragraph", children: [link] }] }).trimEnd())
+      const links = mediaLinks(block).flatMap(({ url, title }, index): MarkdownInline[] => [
+        ...(index ? [{ type: "text" as const, value: " · " }] : []),
+        { type: "link", url, children: [{ type: "text", value: title }] },
+      ])
+      parts.push(blockPrinter.stringify({ type: "root", children: [{ type: "paragraph", children: links }] }).trimEnd())
       losses.push({ target: "markdown", kind: "media-player", severity: "info", source, message: `Rendered the ${block.kind} player as a file link.` })
     } else children.push(toNode(block))
   }
@@ -908,9 +913,10 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
         const url = new URL(media.url).href
         node.data = { hName: "figure", hChildren: [
           { type: "element", tagName: media.kind, properties: { controls: true, preload: "none", ariaLabel: media.title, src: url }, children: [] },
-          { type: "element", tagName: "figcaption", properties: {}, children: [
-            { type: "element", tagName: "a", properties: { href: url }, children: [{ type: "text", value: media.title }] },
-          ] },
+          { type: "element", tagName: "figcaption", properties: {}, children: mediaLinks(media).flatMap(({ url: href, title }, link) => [
+            ...(link ? [{ type: "text" as const, value: " · " }] : []),
+            { type: "element" as const, tagName: "a", properties: { href }, children: [{ type: "text" as const, value: title }] },
+          ]) },
         ] }
       }
       offset += part.length + 2

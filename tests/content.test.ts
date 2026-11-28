@@ -730,7 +730,8 @@ test("annotation projections use the original fragment or override owner and fre
 
 test("only native media receives a player and surrounding Markdown keeps document-wide definitions", async () => {
   const url = "https://assets.example.org/gate.wav"
-  const media = { type: "media" as const, kind: "audio" as const, title: "Gate", url }
+  const transcript = { title: "Gate [transcript]", url: "https://assets.example.org/gate.txt?lang=en#opening" }
+  const media = { type: "media" as const, kind: "audio" as const, title: "Gate", url, transcript }
   const tree = { schemaVersion: 1 as const, blocks: [
     { type: "markdown" as const, value: "# Notes\n\n[Gate](" + url + ")\n\n[Details][guide]" },
     media, { type: "markdown" as const, value: "# Notes\n\n[guide]: /details" },
@@ -741,9 +742,12 @@ test("only native media receives a player and surrounding Markdown keeps documen
   const output = projectContent(tree)
   assert.equal(output.html.match(/<audio /g)?.length, 1)
   assert.equal(output.html.match(/>Gate<\/a>/g)?.length, 2)
+  assert.match(output.html, /href="https:\/\/assets\.example\.org\/gate\.txt\?lang=en#opening">Gate \[transcript\]/)
+  assert.match(projectContent(parseContentMarkdown(output.markdown).content).html, /Gate \[transcript\]<\/a>/)
   assert.match(output.html, /href="\/details">Details/)
   assert.match(output.html, /id="notes-1"/)
-  for (const bad of [{ ...media, url: "data:text/plain,missing" }, { ...media, title: "" }]) {
+  for (const bad of [{ ...media, url: "data:text/plain,missing" }, { ...media, title: "" },
+    { ...media, transcript: { ...transcript, url: "file:///gate.txt" } }, { ...media, transcript: { ...transcript, title: "" } }]) {
     assert.equal(isContentTree({ schemaVersion: 1, blocks: [bad] }), false)
     assert.throws(() => projectContent({ schemaVersion: 1, blocks: [bad] }), { code: "DOCS_CONTENT_INVALID" })
   }
