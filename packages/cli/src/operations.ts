@@ -84,8 +84,10 @@ async function searchIndex(root: string) {
   }
   if (index?.schemaVersion !== 1 || !Array.isArray(index.entries) || index.entries.length !== entries)
     throw invalid("Search index schema or entry count differs from the manifest.")
-  return createSearch(index)
+  return { search: createSearch(index), indexRevision: revision, buildRevision: manifest.buildRevision, path }
 }
+
+const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 
 const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {
   schemaVersion: { enum: [1] }, k: { type: "integer" }, minimumRecall: { type: "number" },
@@ -446,10 +448,11 @@ export const operations = [
       query: { ...text, description: "Words to look for, in any language the documentation uses." },
       context: { ...context, description: "Edition, such as { \"locale\": \"fr\" }. Pages without editions always match." },
       limit: { type: "integer", description: "Maximum results, 1 to 20. Default 5." } } },
-    output: { type: "object", required: ["query", "results"] },
+    output: { type: "object", required: ["query", "results", "indexRevision", "buildRevision"], properties: { indexRevision: sha256, buildRevision: text } },
     async run({ query, context, limit }: { query: string; context?: Context; limit?: number }, { root }: Host) {
       if (limit !== undefined && (limit < 1 || limit > 20)) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      return (await searchIndex(root)).query(query, { context, limit })
+      const { search, indexRevision, buildRevision } = await searchIndex(root)
+      return { ...search.query(query, { context, limit }), indexRevision, buildRevision }
     },
   }),
   defineOperation({
@@ -457,17 +460,27 @@ export const operations = [
     summary: "Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
-      dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." } } },
-    output: { type: "object", required: ["status", "recall", "mrr", "questions"] },
-    async run({ dataset = "content/evals/retrieval.json" }: { dataset?: string }, { root }: Host) {
+      dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." },
+      expectedDatasetRevision: { ...sha256, description: "Require these exact dataset bytes." },
+      expectedIndexRevision: { ...sha256, description: "Require this published search index." } } },
+    output: { type: "object", required: ["status", "recall", "mrr", "questions", "dataset", "datasetRevision", "indexRevision", "buildRevision"],
+      properties: { dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text } },
+    async run({ dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision }: {
+      dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string }, { root }: Host) {
       const path = resolve(root, dataset)
       const local = relative(resolve(root), path)
       if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
-      const text = await readFile(path, "utf8").catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
-      const parsed: unknown = JSON.parse(text)
+      const bytes = await readFile(path).catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
+      const datasetRevision = digest(bytes)
+      if (expectedDatasetRevision && expectedDatasetRevision !== datasetRevision)
+        throw new DocsError("DOCS_EVAL_REVISION", "The retrieval dataset differs from the expected revision.", { source: dataset })
+      const parsed: unknown = JSON.parse(bytes.toString("utf8"))
       const issues = validateSchema(datasetSchema, parsed, "dataset")
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
-      return { dataset, ...evaluateRetrieval(parsed as RetrievalDataset, await searchIndex(root)) }
+      const { search, indexRevision, buildRevision, path: indexPath } = await searchIndex(root)
+      if (expectedIndexRevision && expectedIndexRevision !== indexRevision)
+        throw new DocsError("DOCS_EVAL_REVISION", "The search index differs from the expected revision.", { source: indexPath })
+      return { dataset, datasetRevision, indexRevision, buildRevision, ...evaluateRetrieval(parsed as RetrievalDataset, search) }
     },
   }),
   defineOperation({
