@@ -2,6 +2,8 @@
 
 Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and a semantic model of typed entities with sources. Use these operations to answer from that model instead of guessing. Run them as `docs op <id> '<input-json>'`, as `docs <command>`, or as MCP tools from `docs mcp`. Every result says where its facts come from.
 
+A Markdown-only Site needs only content/pages. Configure the complete Site with defineConfig from @docs-sdk-dev/site/config in docs.config.ts. In an existing Solid host use createDocsRuntime, DocsProvider and useDocument from @docs-sdk-dev/framework-solid. runtime.search reads the publication index. For context-specific semantic content use useComposedView from @docs-sdk-dev/framework-solid/composition.
+
 ## Entity IDs and editions
 
 - `document:<scope>/<id>` is a page. `docs.read` takes it as `{ "scope": "<scope>", "id": "<id>" }`.

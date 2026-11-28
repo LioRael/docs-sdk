@@ -1,5 +1,7 @@
 import { pathToFileURL } from "node:url"
 import { groupCollectionItems } from "@docs-sdk-dev/core/collection"
+import { projectContent } from "@docs-sdk-dev/core/content"
+import { helpContributions, helpReader, signInView } from "../../content/src/help.js"
 import { blogArchive } from "./archive.js"
 import { createFetchServer } from "../../react/src/node-server.js"
 
@@ -10,13 +12,19 @@ export async function blogSite(base: URL, root?: URL) {
   const { articles, indexHtml } = await blogArchive(root)
   const pages = new Map<string, string>()
   const url = (path: string) => new URL(path, base)
-  function page(path: string, title: string, body: string) {
-    pages.set(url(path).pathname, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(title)}</title><link rel="canonical" href="${escape(url(path).href)}"><link rel="alternate" type="application/rss+xml" href="${escape(url("feed.xml").href)}"></head><body><main><h1>${escape(title)}</h1>${body}</main></body></html>`)
+  function page(path: string, title: string, body: string, locale = "en") {
+    pages.set(url(path).pathname, `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${escape(title)}</title><link rel="canonical" href="${escape(url(path).href)}"><link rel="alternate" type="application/rss+xml" href="${escape(url("feed.xml").href)}"></head><body><main><h1>${escape(title)}</h1>${body}</main></body></html>`)
   }
   function listing(path: string, title: string, posts: typeof articles) {
     page(path, title, "<ul>" + posts.map(post => `<li><a href="${escape(url(post.href).pathname)}">${escape(post.title)}</a></li>`).join("") + "</ul>")
   }
-  page("", "Field notebook", indexHtml)
+  const help = helpReader(await helpContributions())
+  for (const locale of ["en", "zh"]) {
+    const path = "help/" + locale + "/"
+    const view = signInView(help, path, locale)
+    page(path, locale === "en" ? "Sign in" : "登录", projectContent(view.content).html, locale)
+  }
+  page("", "Field notebook", indexHtml + '<footer><a href="help/en/">Sign in</a> · <a href="help/zh/" lang="zh">登录</a></footer>')
   const archivePath = (kind: string, label: string) => kind + "/" + encodeURIComponent(label) + "/"
   const link = (kind: string, label: string) => `<a href="${escape(url(archivePath(kind, label)).pathname)}">${escape(label)}</a>`
   for (const [kind, groups] of [

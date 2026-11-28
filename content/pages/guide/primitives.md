@@ -59,7 +59,7 @@ if (origin?.targetContext) {
 
 A content provider declares its ID, implementation revision and a `collect(read)` function. Read source text through the supplied reader to record the exact source revisions. Return entities and any located diagnostics. `runProviders(providers, read)` works without pages or a Site and returns the facts and per-provider receipts.
 
-A CLI project exports a `providers` array from `content/project.ts`. The host reads from its project snapshot, combines contributions with any existing `entities` export, and supplies the combined facts as the second argument to `collections(read, entities)`. Builds record receipts in `manifest.providers`; validation reports warnings and refuses provider errors. A provider's own filesystem, network and environment reads are outside the recorded read set.
+A CLI project sets a `providers` array in `docs.config.ts`. The host reads from its project snapshot, combines contributions with the configured `entities`, and supplies the combined facts as the second argument to `collections(read, entities)`. Builds record receipts in `manifest.providers`; validation reports warnings and refuses provider errors. A provider's own filesystem, network and environment reads are outside the recorded read set.
 
 A deterministic provider may declare a complete `inputs` array. Every listed input is required and enters the receipt, and its reader rejects undeclared paths. Dev builds reuse the provider output while its declared inputs, implementation revision and captured project code match. Leave the declaration absent when a provider discovers its inputs dynamically. Standalone hosts can share a `ProviderCache` between calls to `runProviders` using the fourth argument, `{ cache, hostRevision }`.
 

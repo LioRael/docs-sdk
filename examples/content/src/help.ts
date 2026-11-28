@@ -1,9 +1,11 @@
+import { document, extensions } from "./sign-in.js"
+export { document, extensions, signInView } from "./sign-in.js"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { DocsError, buildSemanticIndex, type EntityInput, type ReadSource } from "@docs-sdk-dev/core"
 import { parseContentJson, upgradeContentJson } from "@docs-sdk-dev/core/content-json"
-import { affectedViews, composeView, parseContentMarkdown, projectContent, type BlockProjection, type JsonValue } from "@docs-sdk-dev/core/content"
+import { affectedViews, composeView, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { apiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 
@@ -13,21 +15,6 @@ const readSource = async (path: string) => {
   return { text, revision: digest(text) }
 }
 
-const endpointId = (attrs: JsonValue) => attrs && typeof attrs === "object" && !Array.isArray(attrs) && typeof attrs.entity === "string" ? attrs.entity : undefined
-const endpoint: BlockProjection = {
-  schema: { version: 2, validate: attrs => !!endpointId(attrs),
-    migrations: new Map([[1, (entity: JsonValue) => ({ entity })]]) },
-  project(attrs, read, parameters = {}) {
-    const id = endpointId(attrs)
-    if (!id) throw new Error("An endpoint block requires an API entity ID.")
-    const fact = read(id).data
-    if (!fact || typeof fact !== "object" || !("method" in fact) || !("path" in fact)
-      || typeof fact.method !== "string" || typeof fact.path !== "string") throw new Error(`Invalid endpoint ${id}`)
-    return [{ type: "paragraph", children: [...(parameters.endpointLabel ? [{ type: "text" as const, value: String(parameters.endpointLabel) + " " }] : []), { type: "code", value: `${fact.method} ${fact.path}` }] }]
-  },
-}
-export const extensions = new Map([["example.endpoint", endpoint]])
-export const document = "article:sign-in"
 export async function helpContributions(chinesePreview?: string, read: ReadSource = readSource) {
   const api = await extractOpenApi(read, "content/sources/sessions.openapi.json")
   const entities: EntityInput[] = api.operations.flatMap(operation => apiEntities(api, operation, { scope: "sessions" }).entities)
@@ -51,7 +38,7 @@ export function helpReader(entities: readonly EntityInput[]) {
 
 /** Review the source-preserving upgrade separately from rendering or saving the help document. */
 export function reviewHelpUpgrade(source: string) {
-  return upgradeContentJson(source, new Map([["example.endpoint", endpoint.schema!]]), "content/sources/help.json")
+  return upgradeContentJson(source, new Map([["example.endpoint", extensions.get("example.endpoint")!.schema!]]), "content/sources/help.json")
 }
 
 export async function helpExample() {

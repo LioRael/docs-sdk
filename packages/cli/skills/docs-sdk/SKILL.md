@@ -1,6 +1,6 @@
 ---
 name: docs-sdk
-description: Work on documentation built with Docs SDK - answer from it, write and reorganize pages, generate references, translate, check and build. Use whenever a project has @docs-sdk-dev/* installed or a content/project.ts with content/pages, or a host uses Docs SDK to compose shared fragments, build a blog archive or embed help.
+description: Work on documentation built with Docs SDK - answer from it, write and reorganize pages, generate references, translate, check and build. Use whenever a project has @docs-sdk-dev/* installed or a docs.config.ts with content/pages, or a host uses Docs SDK to compose shared fragments, build a blog archive or embed help.
 ---
 
 # Working with Docs SDK
@@ -36,10 +36,10 @@ These match the installed version; the website may describe a newer one. Run com
 
 - A page is a file: `content/pages/<section>/<id>.md` or `.mdx`, titled by its first `# heading`. Frontmatter is YAML: `description`, `order`, `title`, `id`, `slug`, `dimensions`, `translatedFrom`, `references`; any other field is kept as `meta`. `_meta.json` orders a folder and names it.
 - Versions and languages are `@version=v2/@locale=fr/` folders. A translation records the original's revision as `translatedFrom`; `docs translations` lists what is missing or stale and gives the revision.
-- Generated references (components, OpenAPI, CLI) come from collections in `content/project.ts` and their sources. Edit the source (the component's props, the spec), not the generated page.
+- Generated references (components, OpenAPI, CLI) come from collections in `docs.config.ts` and their sources. Edit the source (the component's props, the spec), not the generated page.
 - Shared section order goes through `docs inspect`, `docs plan`, then `docs apply` with the returned plan; never edit a template config by hand when a plan exists.
 - For shared Markdown, trace the fragment to its owning file, then use `docs fragment preview` to review the replacement and affected routes. Pass the reviewed bytes, snapshot and candidate revision to `docs fragment apply`. For a placement-specific edit, detach that placement before editing its local copy.
-- When a page moves, add a redirect for its old URL in `content/project.ts`; `docs impact` lists URLs that would break.
+- When a page moves, add a redirect for its old URL in `docs.config.ts`; `docs impact` lists URLs that would break.
 
 ## Verify before you finish
 

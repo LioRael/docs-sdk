@@ -20,13 +20,15 @@ Contracts are promises about the documentation that every build checks against t
 
 ## Severity and exceptions
 
-A `contracts` export changes a contract's severity to `error`, `warning` or `off`, or waives it for an entity. Every exception needs a reason, and one that no longer waives anything is reported so it can be removed:
+The `contracts` setting changes a contract's severity to `error`, `warning` or `off`, or waives it for an entity. Every exception needs a reason, and one that no longer waives anything is reported so it can be removed:
 
-```ts title="content/project.ts"
-export const contracts = {
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ contracts: {
   "prop-has-description": { severity: "error" },
   "component-has-example": { exceptions: [{ entity: "component:ui/internal", reason: "Not public." }] },
-}
+} })
 ```
 
 An unwaived error fails the build with `DOCS_CONTRACT_FAILED` and the source line. Every build publishes the findings as `contracts.json` for agents.

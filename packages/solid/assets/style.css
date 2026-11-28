@@ -796,7 +796,10 @@ tr:last-child td {
   cursor: pointer;
 }
 
-.prose details > summary {
+.prose [data-docs-accordions] [data-slot="accordion-trigger"] {
+  font: inherit; color: inherit; background: transparent; border: 0; text-align: start;
+}
+.prose [data-docs-accordions] [data-slot="accordion-trigger"], .prose details > summary {
   cursor: pointer;
   padding-block: .65rem;
 }

@@ -49,7 +49,10 @@ try {
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { createDocsRuntime } from "@docs-sdk-dev/framework-solid"
+    import { useComposedView } from "@docs-sdk-dev/framework-solid/composition"
+    assert.equal(typeof useComposedView, "function")
     const runtime = createDocsRuntime({ documents: [] }, () => Promise.resolve(""))
+    assert.deepEqual(await runtime.search("setup"), [])
     assert.equal(runtime.reader.route("/").status, "not-found")
     for (const dependency of ["@ui-sdk/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"]) {
       assert.throws(() => import.meta.resolve(dependency), { code: "ERR_MODULE_NOT_FOUND" })

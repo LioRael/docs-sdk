@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const route = "/components/version/v1/locale/en/disclosure/"
@@ -62,7 +62,11 @@ test("keyboard opens the UI SDK preview, loads only the selected demo and expose
   const run = page.getByRole("button", { name: "Run Disclosure example" })
   await expect(run).toHaveAttribute("aria-expanded", "false")
   // With a props playground, the preview renders the component itself, so its module loads instead of the example's.
-  const component = (url: string) => /\/disclosure-(?!example)[\w-]+\.js/.test(url)
+  const candidates = (await readdir("dist/site/assets")).filter(name => /^disclosure-(?!example).*\.js$/.test(name))
+  const chunks = await Promise.all(candidates.map(async name => ({ name, code: await readFile(resolve("dist/site/assets", name), "utf8") })))
+  const source = chunks.find(chunk => chunk.code.includes("doc-disclosure"))
+  expect(source).toBeDefined()
+  const component = (url: string) => new URL(url).pathname === "/assets/" + source!.name
   expect(requests.some(component)).toBeFalsy()
   await run.focus()
   await run.press("Enter")
@@ -126,7 +130,7 @@ test("search opens from the header, ranks sections and navigates to the chosen o
   await openSite(page, "", "/guide/getting-started/")
   const trigger = page.getByRole("button", { name: /^Search/ })
   await expect(trigger).toBeVisible()
-  expect(requests.some(url => /\/search-[^/]*\.js$/.test(url))).toBeFalsy()
+  expect(requests.some(url => /\/search-index-[^/]*\.js$/.test(url))).toBeFalsy()
   expect(requests.some(url => url.endsWith("/search.json"))).toBeFalsy()
   await trigger.click()
   const input = page.getByRole("combobox", { name: "Search query" })
@@ -144,8 +148,8 @@ test("search opens from the header, ranks sections and navigates to the chosen o
 
 test("what a reader types while search is still loading reaches the search input", async ({ page }) => {
   await openSite(page, "", "/guide/getting-started/")
-  // Hold the search chunk back so the reader types before the dialog exists.
-  await page.route(/\/search-[^/]*\.js$/, async request => {
+  // Hold the search chunk back while the reader types into the mounted dialog.
+  await page.route(/\/search-index-[^/]*\.js$/, async request => {
     await new Promise(resolve => setTimeout(resolve, 600))
     await request.fallback()
   })
@@ -313,6 +317,21 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveURL(/\/guide\/getting-started\/$/)
     await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
   })
+})
+
+test("authored accordions use the SDK keyboard navigation and single selection", async ({ page, browserName }) => {
+  await openSite(page, "", "/guide/authoring/")
+  const first = page.getByRole("button", { name: "How do I keep only one answer open?" })
+  const second = page.getByRole("button", { name: "What will a Markdown reader see?" })
+  await first.press("Enter")
+  await expect(first).toHaveAttribute("aria-expanded", "true")
+  // macOS Safari uses Option-Tab to include buttons in sequential focus navigation.
+  const allControls = browserName === "webkit" && process.platform === "darwin"
+  await first.press(allControls ? "Alt+Tab" : "Tab")
+  await expect(second).toBeFocused()
+  await second.press("Space")
+  await expect(second).toHaveAttribute("aria-expanded", "true")
+  await expect(first).toHaveAttribute("aria-expanded", "false")
 })
 
 test("authored single accordions support keyboard disclosure without JavaScript", async ({ browser }) => {

@@ -7,7 +7,7 @@ content/pages/cli/@version=v2/@locale=en/install.md
 content/pages/cli/@version=v2/@locale=fr/installer.md   (id: install)
 ```
 
-Both are editions of `cli/install`, published at `/cli/version/v2/locale/en/install/` and `/cli/version/v2/locale/fr/install/`. The `dimensions` export in `content/project.ts` sets the order the URL names them in.
+Both are editions of `cli/install`, published at `/cli/version/v2/locale/en/install/` and `/cli/version/v2/locale/fr/install/`. The `dimensions` setting in `docs.config.ts` sets the order the URL names them in.
 
 ## Switch editions
 
@@ -17,10 +17,12 @@ The switchers come from the Editions [primitive](./primitives.md), which apps an
 
 ## Defaults and fallbacks
 
-An `editions` export in `content/project.ts` says how editions are published:
+The `editions` setting in `docs.config.ts` says how editions are published:
 
-```ts title="content/project.ts"
-export const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true }
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ editions: { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true } })
 ```
 
 - A default gets a shorter URL: `/cli/install/` opens the v2 English edition and `/cli/locale/fr/install/` the v2 French one. The full URL stays the canonical one, and short URLs stay out of the sitemap.

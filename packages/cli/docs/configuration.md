@@ -73,10 +73,12 @@ Files under `public/` are copied to the site root byte for byte: `public/images/
 
 ## Redirects
 
-When a page moves, keep its old URL working with a `redirects` export:
+When a page moves, keep its old URL working with the `redirects` setting:
 
-```ts title="content/project.ts"
-export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/" }]
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ redirects: [{ from: "/guide/start/", to: "/guide/getting-started/" }] })
 ```
 
 Each build writes a redirect page at every `from` that works on any static host, and a `_redirects` file that Netlify and Cloudflare Pages answer with a real 301. A redirect that would hide a page, or point at a route the site does not publish, fails the build. `docs impact` lists the URLs a change would leave without a page or a redirect.

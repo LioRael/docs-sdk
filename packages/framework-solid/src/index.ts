@@ -1,6 +1,6 @@
 import { createContext, createMemo, useContext, type Accessor } from "solid-js"
 import type { Identity } from "@docs-sdk-dev/core"
-import { createNavigation, createReader, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
+import { createNavigation, createReader, createSearch, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
 
 export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions) {
   const navigation = createNavigation(documents, options)
@@ -9,11 +9,22 @@ export function createDocumentPresenter(documents: readonly NavigableDocument[],
 
 export interface DocsRuntime {
   reader: ReturnType<typeof createReader>
+  search(text: string, options?: Parameters<ReturnType<typeof createSearch>["query"]>[1]): Promise<SearchResult[]>
   present: ReturnType<typeof createDocumentPresenter>
 }
 
 export function createDocsRuntime(manifest: Manifest, readText: (path: string) => Promise<string>, options?: NavigationOptions): DocsRuntime {
-  return { reader: createReader(manifest, readText), present: createDocumentPresenter(manifest.documents, options) }
+  let index: Promise<ReturnType<typeof createSearch>> | undefined
+  return {
+    reader: createReader(manifest, readText),
+    present: createDocumentPresenter(manifest.documents, options),
+    async search(text, options) {
+      if (!manifest.search || !text.trim()) return []
+      index ??= readText(manifest.search.path).then(raw => createSearch(JSON.parse(raw) as SearchIndex))
+        .catch(error => { index = undefined; throw error })
+      return (await index).query(text, options).results
+    },
+  }
 }
 
 export const DocsProvider = createContext<DocsRuntime>()
