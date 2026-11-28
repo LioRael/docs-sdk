@@ -139,6 +139,12 @@ Run `docs block inspect '{"file":"content/article.json"}'` to list authored bloc
 
 Copy an entry's `blockId` or `blockIndex` and its `path` into `docs block preview`. You can append field names and array indices to edit a value within that block. For example, the first paragraph in an unaddressed quotation can be edited with `blockIndex: 0` and `path: ["blocks", 0, "children", 0, "value"]`. A positional edit requires the inspected `expectedSourceRevision` so a reordered quotation cannot redirect the edit. Apply the returned candidate using the same selector, path and replacement, the original source pin and the reviewed snapshot and candidate revision.
 
+### Upgrade a native document to version 2
+
+Run `docs content-upgrade preview '{"file":"content/article.json"}'` or call `content_upgrade_preview` over read-only MCP. Review the returned candidate. Version 2 assigns stable IDs to unaddressed top-level blocks and retains existing IDs and the surrounding document metadata. Set `includeCandidate: false` to request only the version, digests and block count.
+
+To commit, pass `file`, the preview's `sourceRevision` as `expectedSourceRevision`, and `candidateRevision` to `docs content-upgrade apply` or MCP's write-enabled `content_upgrade_apply`. The host checks the file revision and recomputes the exact candidate under the source lock. An identical retry reports `already_current`. These operations work without loading project code.
+
 ### Resolve a reference to another project
 
 Pass the publications your host trusts to `createReferenceReader` from `@docs-sdk-dev/core/reader`. Each entry supplies a project name, the SHA-256 of its published inventory, and a host that reads bytes and computes SHA-256. A reference carries the same project name and inventory revision, plus the entity ID and requested context. Two teams can both publish `api:status` without coordinating their local IDs. The React portal recipe uses this contract to render the selected API operation.

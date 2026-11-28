@@ -6,7 +6,7 @@ import { canonicalJson, relationTypes, defineOperation, DocsError, executeOperat
 import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
-import { applyBlock, inspectBlocks, previewBlock, readBlock, replaceContentJson } from "./block-edit.js"
+import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
@@ -231,6 +231,24 @@ export const operations = [
       properties: { file: text, candidate: text, expectedSourceRevision: text, candidateRevision: text } },
     output: sourceWriteResult,
     run: (input: Parameters<typeof replaceContentJson>[1], { root }: Host) => replaceContentJson(root, input),
+  }),
+  defineOperation({
+    id: "content.upgrade.preview", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Review the built-in native JSON v2 upgrade, including its source and candidate digests. Pass includeCandidate false to omit the complete candidate text.",
+    input: { type: "object", required: ["file"], additionalProperties: false, properties: {
+      file: text, includeCandidate: { type: "boolean" } } },
+    output: { type: "object", required: ["file", "sourceVersion", "candidateVersion", "sourceRevision", "candidateRevision", "blocks"],
+      properties: { file: text, sourceVersion: { enum: [1, 2] }, candidateVersion: { enum: [2] },
+        sourceRevision: sha256, candidateRevision: sha256, blocks: offset, candidate: text } },
+    run: (input: Parameters<typeof previewContentUpgrade>[1], { root }: Host) => previewContentUpgrade(root, input),
+  }),
+  defineOperation({
+    id: "content.upgrade.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "write", changes: ["sources"], idempotent: true,
+    summary: "Recompute and apply the reviewed native JSON v2 upgrade under the source lock.",
+    input: { type: "object", required: ["file", "expectedSourceRevision", "candidateRevision"], additionalProperties: false, properties: {
+      file: text, expectedSourceRevision: sha256, candidateRevision: sha256 } },
+    output: sourceWriteResult,
+    run: (input: Parameters<typeof applyContentUpgrade>[1], { root }: Host) => applyContentUpgrade(root, input),
   }),
   defineOperation({
     id: "fragment.preview", version: 1, reads: ["sources", "host-state"], projectCode: "required", effect: "read", changes: [], idempotent: true,
