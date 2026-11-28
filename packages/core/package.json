@@ -24,6 +24,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./document-reader": {
+      "types": "./dist/document-reader.d.ts",
+      "default": "./dist/document-reader.js"
+    },
     "./reader": {
       "types": "./dist/reader.d.ts",
       "default": "./dist/reader.js"

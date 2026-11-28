@@ -1,4 +1,4 @@
-import { openPinnedReader } from "@docs-sdk-dev/core/reader"
+import { openPinnedReader } from "@docs-sdk-dev/core/document-reader"
 import { createPortalHandler } from "./delivery.js"
 
 interface Environment {

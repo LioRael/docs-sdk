@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite"
 import { createHash } from "node:crypto"
-import { openPinnedReader, readPublicationArtifacts, type PublicationHost } from "@docs-sdk-dev/core/reader"
+import { openPinnedReader, readPublicationArtifacts, type PublicationHost } from "@docs-sdk-dev/core/document-reader"
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 

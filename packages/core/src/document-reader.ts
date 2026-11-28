@@ -1,0 +1,159 @@
+import { resolveDocumentContext } from "./edition-model.js"
+import type { Document, Identity, ProjectionLoss, Provenance } from "./model.js"
+import { decodeArtifactInventory } from "./artifacts.js"
+import type { SourceRole } from "./impact.js"
+import { DocsError } from "./model.js"
+import type { Resolution, SemanticPointer } from "./semantic.js"
+
+export interface Manifest {
+  /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
+  basePath?: string
+  schemaVersion: 1
+  buildRevision: string
+  documents: {
+    key: string
+    identity: Document["identity"]
+    route: string
+    title: string
+    description?: string
+    /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
+    meta?: Record<string, unknown>
+    mode: Document["mode"]
+    template?: Document["template"]
+    provenance: Provenance[]
+    markdown: string
+    sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
+      /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
+      headings?: { id: string; text: string; depth: number }[] }[]
+    /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
+    losses?: (ProjectionLoss & { section: string })[]
+  }[]
+  /** Inputs and diagnostics of explicitly registered, page-independent providers. */
+  providers?: readonly import("./providers.js").ProviderReceipt[]
+  /** Added in M2. Absent in older builds; readers that ignore it keep working. */
+  semantic?: SemanticPointer
+  /**
+   * Added in M3. The project snapshot the build was made from. `toolchain` is the lockfile revision; `roles` names
+   * files whose change is attributed to the whole build rather than to entities.
+   */
+  snapshot?: { schemaVersion: 1; revision: string; sourceMapRevision?: string; environmentRevision?: string; presentationRevision?: string; projectionInputs?: Record<string, string | null>; toolchain?: string; lockfiles?: Record<string, string>; roles: Record<string, SourceRole> }
+  /** Added in M3. Source path → dependent entity variants, for impact analysis. */
+  dependencies?: { path: string; revision: string }
+  /** Added in M4. Section-edition search index, ranked with BM25 by `createSearch`. */
+  search?: { path: string; revision: string; entries: number }
+  /** Added in M8. Old URLs and where they now live; each `from` has a static redirect page. */
+  redirects?: { from: string; to: string }[]
+  /** Added in M3. Documentation contract results for this build. */
+  contracts?: { path: string; status: "pass" | "fail"; errors: number; warnings: number; waived: number }
+}
+
+export function documentKey(identity: Identity) {
+  return JSON.stringify([identity.scope, identity.id, Object.entries(identity.dimensions ?? {})
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)])
+}
+
+export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>) {
+  const documents = new Map(manifest.documents.map(document => [document.key, document]))
+  const routes = new Map(manifest.documents.map(document => [document.route, document]))
+  const redirects = new Map(manifest.redirects?.map(redirect => [redirect.from, redirect.to]))
+  const editions = new Map<string, Manifest["documents"]>()
+  for (const document of manifest.documents) {
+    const key = JSON.stringify([document.identity.scope, document.identity.id])
+    editions.set(key, [...editions.get(key) ?? [], document])
+  }
+  const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
+  return {
+    lookup,
+    /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
+    route(pathname: string) {
+      const prefix = manifest.basePath ?? ""
+      if (prefix && pathname === prefix) return { status: "redirect" as const, to: prefix + "/" }
+      if (!pathname.startsWith(prefix + "/")) return { status: "not-found" as const }
+      const local = pathname.slice(prefix.length)
+      const path = local.endsWith("/") ? local : local + "/"
+      const document = routes.get(path)
+      if (document) return local === path ? { status: "document" as const, document } : { status: "redirect" as const, to: prefix + path }
+      const to = redirects.get(path)
+      return to === undefined ? { status: "not-found" as const } : { status: "redirect" as const, to: prefix + to }
+    },
+    resolveCompatible(identity: Identity) {
+      return resolveDocumentContext(editions.get(JSON.stringify([identity.scope, identity.id])) ?? [], identity.dimensions ?? {})
+    },
+    /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
+    resolve(identity: Identity): Resolution<Manifest["documents"][number]> {
+      const exact = lookup(identity)
+      if (exact) return { status: "exact", value: exact }
+      const available = editions.get(JSON.stringify([identity.scope, identity.id]))
+      return available ? { status: "unsupported-context", available: available.map(item => item.identity.dimensions) }
+        : { status: "not-found" }
+    },
+    /**
+     * Read a document edition, one section, or the part of a section under one heading (its anchor, as search results
+     * and `headings` name it): the heading line through the line before the next heading at the same or a higher level.
+     */
+    async read(identity: Identity, sectionId?: string, headingId?: string) {
+      const document = lookup(identity)
+      const target = sectionId === undefined ? document : document?.sections.find(section => section.id === sectionId)
+      if (!target) return null
+      const markdown = await readText(target.markdown)
+      if (headingId === undefined) return { ...target, markdown }
+      if (!("headings" in target)) return null
+      const headings = target.headings ?? []
+      const index = headings.findIndex(heading => heading.id === headingId)
+      if (index === -1) return null
+      const { headingLines } = await import("./markdown-parser.js")
+      const lines = headingLines(markdown).slice(target.title ? 1 : 0)
+      if (lines.length !== headings.length) return null
+      const end = headings.findIndex((heading, position) => position > index && heading.depth <= headings[index]!.depth)
+      const text = markdown.split("\n").slice(lines[index], end === -1 ? undefined : lines[end]).join("\n").trim() + "\n"
+      return { ...target, heading: headings[index]!, markdown: text }
+    },
+  }
+}
+
+export interface PublicationHost {
+  readBytes(path: string): Promise<Uint8Array>
+  sha256(bytes: Uint8Array): string | Promise<string>
+}
+async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
+  const invalid = (source: string, message: string) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
+  const bytes = await host.readBytes("artifacts.json")
+  if (await host.sha256(bytes) !== inventoryRevision) throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
+  const inventory = decodeArtifactInventory(bytes)
+  async function readBytes(path: string) {
+    if (!Object.hasOwn(inventory.files, path)) throw invalid(path, "Artifact is absent from the pinned publication.")
+    const expected = inventory.files[path]!
+    const content = await host.readBytes(path)
+    if (content.byteLength !== expected.bytes || await host.sha256(content) !== expected.sha256)
+      throw invalid(path, "Artifact bytes differ from the pinned publication.")
+    return content
+  }
+  return { files: inventory.files, inventoryBytes: bytes, buildRevision: inventory.buildRevision, readBytes }
+}
+
+/** Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy. */
+export async function* readPublicationArtifacts(inventoryRevision: string, host: PublicationHost) {
+  const artifacts = await pinnedArtifacts(inventoryRevision, host)
+  const manifest = await artifacts.readBytes("manifest.json")
+  pinnedManifest(manifest, artifacts.buildRevision)
+  yield { path: "manifest.json", bytes: manifest }
+  for (const path of Object.keys(artifacts.files)) {
+    if (path !== "manifest.json") yield { path, bytes: await artifacts.readBytes(path) }
+  }
+  yield { path: "artifacts.json", bytes: artifacts.inventoryBytes }
+}
+
+function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
+  const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+  if (manifest?.buildRevision !== buildRevision)
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Manifest and inventory name different builds.", { source: "manifest.json" })
+  return manifest
+}
+
+/** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
+export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
+  const { readBytes, buildRevision } = await pinnedArtifacts(inventoryRevision, host)
+  const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
+  const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
+  return { buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText }
+}
