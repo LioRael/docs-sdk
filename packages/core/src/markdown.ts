@@ -624,14 +624,11 @@ export function editMarkdownBlock(source: string, edit: MarkdownBlockEdit) {
   return reviewMarkdownBlock(source, edit).candidate
 }
 
-/** Review a positional replacement against one pinned source, returning the exact original slice and candidate. */
-export function reviewMarkdownBlock(source: string, edit: MarkdownBlockEdit | { path: readonly number[]; replacement: string }) {
-  const before = parser.parse(source)
-  const path = "start" in edit ? edit.path ?? [before.children.findIndex(node => nodeRange(node).start === edit.start)] : edit.path
+function selectedBlockRange(children: readonly MarkdownBlockNode[], path: readonly number[]) {
   const invalid = (message: string): never => { throw new DocsError("DOCS_EDIT_INVALID", message) }
   if (!path.length || !path.every(index => Number.isSafeInteger(index) && index >= 0))
     return invalid("Invalid Markdown block path.")
-  let nodes: readonly MarkdownBlockNode[] = before.children
+  let nodes: readonly MarkdownBlockNode[] = children
   let selected: MarkdownBlockNode | undefined
   for (const index of path) {
     selected = nodes[index]
@@ -639,7 +636,20 @@ export function reviewMarkdownBlock(source: string, edit: MarkdownBlockEdit | { 
     nodes = nestedBlocks(selected)
   }
   if (!selected || selected.type === "listItem") return invalid("Select a Markdown block within the item.")
-  const { start, end } = nodeRange(selected)
+  return nodeRange(selected)
+}
+
+/** Locate the authored Markdown block at a path from inspectMarkdownBlocks. */
+export function locateMarkdownBlock(source: string, path: readonly number[]) {
+  return selectedBlockRange(parser.parse(source).children, path)
+}
+
+/** Review a positional replacement against one pinned source, returning the exact original slice and candidate. */
+export function reviewMarkdownBlock(source: string, edit: MarkdownBlockEdit | { path: readonly number[]; replacement: string }) {
+  const before = parser.parse(source)
+  const path = "start" in edit ? edit.path ?? [before.children.findIndex(node => nodeRange(node).start === edit.start)] : edit.path
+  const invalid = (message: string): never => { throw new DocsError("DOCS_EDIT_INVALID", message) }
+  const { start, end } = selectedBlockRange(before.children, path)
   const expected = source.slice(start, end)
   if ("expected" in edit && (start !== edit.start || expected !== edit.expected))
     return invalid("The selected Markdown block differs from the reviewed source.")

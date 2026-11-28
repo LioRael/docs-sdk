@@ -100,7 +100,7 @@ test("a CLI consumer discovers a nested block, pins its position and edits only 
       { type: "blockquote", blocks: [{ type: "list", ordered: false, items: [{ blocks: [
         { type: "paragraph", children: [{ type: "text", value: "Orchard 🌳" }] }
       ] }] }] }
-    ] } }] }, { blockId: "card", type: "custom", name: "card", attrs: { type: "paragraph", children: [] } }
+    ] } }] }, { blockId: "card", type: "custom", name: "card", attrs: { type: "paragraph", children: [], caption: "a".repeat(8190) + "🌳 garden" } }
   ] }, null, 2).replaceAll("\n", "\r\n")
   const path = join(root, file)
   await writeFile(path, source)
@@ -116,6 +116,20 @@ test("a CLI consumer discovers a nested block, pins its position and edits only 
   const second = call("inspect", { file, offset: first.nextOffset, expectedSourceRevision: pin })
   assert.deepEqual(second.blocks.map((b: { type: string }) => b.type), ["list", "paragraph", "custom"])
   assert.equal(second.blocks[2].blockId, "card")
+  const property = { file, blockId: "card", path: ["attrs"], maxBytes: 9 }
+  const raw = call("read", property)
+  assert.equal(raw.text, source.slice(raw.start, raw.start + 9))
+  assert.equal(JSON.parse(source.slice(raw.start, raw.end)).type, "paragraph")
+  assert.equal(call("read", { ...property, path: ["name"], cursor: raw.nextCursor }).diagnostics[0].code, "DOCS_READ_CURSOR")
+  const long = { file, blockId: "card", path: ["attrs", "caption"] }
+  const head = call("read", long)
+  assert.equal(Buffer.byteLength(head.text), 8191)
+  const tail = call("read", { ...long, cursor: head.nextCursor })
+  assert.equal(tail.nextCursor, undefined)
+  assert.equal(head.text + tail.text, source.slice(head.start, head.end))
+  await writeFile(path, source + "\n")
+  assert.equal(call("read", { ...long, cursor: head.nextCursor }).diagnostics[0].code, "DOCS_READ_CURSOR")
+  await writeFile(path, source)
   const target = second.blocks[1]
   assert.equal(JSON.parse(source.slice(target.start, target.end)).children[0].value, "Orchard 🌳")
   const edit = { file, blockIndex: target.blockIndex, path: [...target.path, "children", 0, "value"], replacement: '"Garden"' }
@@ -141,7 +155,7 @@ test("CLI and MCP review and commit an embedded Markdown command at a pinned sou
   const file = "content/pages/guide/gates.md"
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   const original = ["---", "title: 'Gate 🔑'", "---", "", "2. Open the gate.", "", "   > Run:", "   >",
-    "   > ```sh", "   > gate open", "   > ```", "", "3. Keep  spacing.", ""].join("\r\n")
+    "   > ```sh", "   > gate open 🔑", "   > ```", "", "3. Keep  spacing.", ""].join("\r\n")
   await writeFile(join(root, file), original)
   const cli = join(process.cwd(), "packages/cli/dist/cli.js")
   const inspect = spawnSync(process.execPath, [cli, "block", "inspect", JSON.stringify({ file, limit: 2 }),
@@ -160,8 +174,22 @@ test("CLI and MCP review and commit an embedded Markdown command at a pinned sou
   assert.ok(!page.isError)
   const blocks = page.data!.blocks as { type: string; blockIndex: number; start: number; end: number; path: number[] }[]
   const command = blocks.find(block => block.type === "code")!
-  const before = original.slice(command.start, command.end)
-  assert.equal(before, "```sh\r\n   > gate open\r\n   > ```")
+  const selector = { file, blockIndex: command.blockIndex, path: command.path, expectedSourceRevision: first.sourceRevision }
+  let before = ""
+  let cursor: unknown
+  do {
+    const chunk = await call("block_read", { ...selector, maxBytes: 4, ...(cursor ? { cursor } : {}) })
+    assert.ok(!chunk.isError)
+    const result = chunk.data!
+    assert.equal(result.start, command.start)
+    assert.equal(result.end, command.end)
+    const text = String(result.text)
+    assert.ok(Buffer.byteLength(text) <= 4 && text.length > 0)
+    before += text
+    cursor = result.nextCursor
+  } while (cursor)
+  assert.equal(before, original.slice(command.start, command.end))
+  assert.equal(before, "```sh\r\n   > gate open 🔑\r\n   > ```")
   const request = { file, blockIndex: command.blockIndex, path: command.path, expectedSourceRevision: first.sourceRevision,
     replacement: before.replace("gate open", "gate status") }
   assert.ok((await call("block_preview", { ...request, replacement: "Outside.\r\n\r\nNew paragraph." })).isError)

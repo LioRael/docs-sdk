@@ -65,6 +65,22 @@ Input:
 - `limit` (integer)
 - `expectedSourceRevision` (string)
 
+### block.read (MCP `block_read`)
+
+Read the exact authored Markdown block or native JSON value before editing. Repeat the selector with nextCursor to concatenate bounded UTF-8 chunks.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Input:
+
+- `file` (string, required)
+- `blockId` (string)
+- `blockIndex` (integer): Position in the inspected source. Requires expectedSourceRevision.
+- `expectedSourceRevision` (string)
+- `path` (array): Object keys and array indices relative to the block.
+- `cursor` (string)
+- `maxBytes` (integer)
+
 ### block.preview (MCP `block_preview`)
 
 Preview exact source bytes for a block by revision-pinned position in local Markdown or native JSON. JSON also accepts block IDs.

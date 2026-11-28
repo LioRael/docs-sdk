@@ -1,6 +1,6 @@
-import { inspectMarkdownBlocks, reviewMarkdownBlock } from "@docs-sdk-dev/core/edit"
+import { inspectMarkdownBlocks, locateMarkdownBlock, reviewMarkdownBlock } from "@docs-sdk-dev/core/edit"
 import { DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
-import { inspectContentJsonBlocks, parseContentJson, reviewContentJsonEdit, type ContentJsonEdit, type PositionalContentJsonEdit } from "@docs-sdk-dev/core/content-json"
+import { inspectContentJsonBlocks, locateContentJsonValue, parseContentJson, reviewContentJsonEdit, type ContentJsonEdit, type PositionalContentJsonEdit } from "@docs-sdk-dev/core/content-json"
 import { capture, digest, pagesDirectory, projectPath } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 
@@ -29,16 +29,49 @@ function markdownBlocks(source: string, file: string) {
   }))
 }
 
+type BlockAddress = Omit<ContentJsonEdit, "replacement"> | Omit<PositionalContentJsonEdit, "replacement">
+
+function markdownPath(request: BlockAddress & { file: string }) {
+  const path = request.path ?? []
+  if (!("blockIndex" in request) || !path.every(index => typeof index === "number"))
+    throw new DocsError("DOCS_EDIT_INVALID", "Select a Markdown block by index and numeric child path.", { source: request.file })
+  return [request.blockIndex, ...path]
+}
+
+export async function readBlock(root: string, request: BlockAddress & {
+  file: string; expectedSourceRevision?: string; cursor?: string; maxBytes?: number
+}) {
+  const { file, maxBytes = 8192, cursor } = request
+  const { source } = await localSource(root, file)
+  if (("blockIndex" in request || request.expectedSourceRevision !== undefined) && request.expectedSourceRevision !== source.revision)
+    throw new DocsError("DOCS_PLAN_STALE", "The inspected source revision changed.", { source: file })
+  const offset = file.endsWith(".md") ? bodyOffset(source.text, file) : 0
+  const range = file.endsWith(".md") ? locateMarkdownBlock(source.text.slice(offset), markdownPath(request))
+    : locateContentJsonValue(source.text, request, file)
+  const start = offset + range.start, end = offset + range.end
+  const scope = digest(JSON.stringify([file, source.revision, "blockId" in request ? request.blockId : request.blockIndex, request.path ?? []]))
+  let position = start
+  if (cursor !== undefined) {
+    const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
+    position = match ? Number(match[2]) : 0
+    if (match?.[1] !== scope || position <= start || position >= end || /[\uDC00-\uDFFF]/.test(source.text.charAt(position)))
+      throw new DocsError("DOCS_READ_CURSOR", "Invalid or stale block cursor. Restart the read.", { field: "input.cursor" })
+  }
+  const window = source.text.slice(position, Math.min(end, position + maxBytes + 1))
+  const { read } = new TextEncoder().encodeInto(window, new Uint8Array(maxBytes))
+  const next = position + read
+  return { file, sourceRevision: source.revision, start, end, text: window.slice(0, read),
+    ...(next < end && { nextCursor: scope + ":" + next }) }
+}
+
 function reviewSource(source: string, request: BlockEdit) {
   const { file, replacement } = request
   if (file.endsWith(".md")) {
-    const path = request.path ?? []
-    if (!("blockIndex" in request) || !path.every(index => typeof index === "number"))
-      throw new DocsError("DOCS_EDIT_INVALID", "Select a Markdown block by index and numeric child path.", { source: file })
+    const path = markdownPath(request)
     if (Buffer.from(replacement).toString("utf8") !== replacement)
       throw new DocsError("DOCS_EDIT_INVALID", "The replacement must round-trip through UTF-8.", { source: file })
     const offset = bodyOffset(source, file)
-    const reviewed = reviewMarkdownBlock(source.slice(offset), { path: [request.blockIndex, ...path], replacement })
+    const reviewed = reviewMarkdownBlock(source.slice(offset), { path, replacement })
     const candidate = source.slice(0, offset) + reviewed.candidate
     if (bodyOffset(candidate, file) !== offset)
       throw new DocsError("DOCS_EDIT_INVALID", "A block edit must preserve page frontmatter.", { source: file })

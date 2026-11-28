@@ -1,7 +1,7 @@
 import { isContentTree, type ContentBlock, type ContentTree } from "./content.js"
 import { editMdxAttribute, editMarkdownBlock, type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
 export { supportsAtomicDrafts, supportsPublication } from "./store-capabilities.js"
-export { editableMdxElements, inspectMarkdownBlocks, reviewMarkdownBlock, type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
+export { editableMdxElements, inspectMarkdownBlocks, locateMarkdownBlock, reviewMarkdownBlock, type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
 import { DocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
 
