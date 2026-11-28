@@ -15,13 +15,24 @@ export interface ListBlock {
   spread?: boolean
   items: { checked?: boolean; spread?: boolean; blocks: StructuredBlock[] }[]
 }
-export interface MediaBlock { type: "media"; kind: "audio" | "video"; url: string; title: string; losses?: ProjectionLoss[] }
+export interface MediaBlock {
+  type: "media"
+  kind: "audio" | "video"
+  url: string
+  title: string
+  transcript?: { url: string; title: string }
+  losses?: ProjectionLoss[]
+}
 
-export function isMediaBlock(value: unknown): value is MediaBlock {
-  if (!record(value) || value.type !== "media" || (value.kind !== "audio" && value.kind !== "video")
-    || typeof value.title !== "string" || !value.title.trim() || typeof value.url !== "string" || !URL.canParse(value.url)) return false
+function validMediaLink(value: Record<string, unknown>) {
+  if (typeof value.title !== "string" || !value.title.trim() || typeof value.url !== "string" || !URL.canParse(value.url)) return false
   const url = new URL(value.url)
   return url.protocol === "http:" || url.protocol === "https:"
+}
+
+export function isMediaBlock(value: unknown): value is MediaBlock {
+  return record(value) && value.type === "media" && (value.kind === "audio" || value.kind === "video")
+    && validMediaLink(value) && (value.transcript === undefined || record(value.transcript) && validMediaLink(value.transcript))
 }
 
 export type LiteralBlock = MediaBlock | { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock

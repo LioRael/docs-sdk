@@ -117,16 +117,25 @@ async function saveHours() {
 }
 const [mediaTitle, setMediaTitle] = createSignal("")
 const [mediaUrl, setMediaUrl] = createSignal("")
+const [transcriptTitle, setTranscriptTitle] = createSignal("")
+const [transcriptUrl, setTranscriptUrl] = createSignal("")
 const [selectedMedia, setSelectedMedia] = createSignal<MediaBlock["kind"] | null>(null)
 function writeMedia(kind: MediaBlock["kind"], replace = false) {
-  const block = { type: "media" as const, kind, title: mediaTitle().trim(), url: mediaUrl().trim() }
+  const media = { type: "media" as const, kind, title: mediaTitle().trim(), url: mediaUrl().trim() }
+  const transcript = { title: transcriptTitle().trim(), url: transcriptUrl().trim() }
+  const block = { ...media, ...(transcript.title || transcript.url ? { transcript } : {}) }
   if (!isMediaBlock(block)) {
-    element("status").textContent = "Enter a title and an absolute HTTP or HTTPS media URL."
+    element("status").textContent = isMediaBlock(media)
+      ? "Enter a transcript title and an absolute HTTP or HTTPS transcript URL, or clear both fields."
+      : "Enter a title and an absolute HTTP or HTTPS media URL."
     return
   }
   if (replace) {
     const selected = editor.selectedBlock()
-    if (selected?.type === "media") editor.replaceSelected([{ ...selected, ...block }])
+    if (selected?.type === "media") {
+      const { transcript: _previous, ...previous } = selected
+      editor.replaceSelected([{ ...previous, ...block }])
+    }
   } else editor.appendBlock(block)
 }
 const [noteText, setNoteText] = createSignal<string | null>(null)
@@ -141,6 +150,8 @@ const editor = mountEditor(element("editor"), initial, patch => {
   if (block?.type === "media") {
     setMediaTitle(block.title)
     setMediaUrl(block.url)
+    setTranscriptTitle(block.transcript?.title ?? "")
+    setTranscriptUrl(block.transcript?.url ?? "")
   }
   const note = block?.type === "custom" && block.name === "editor.note" && typeof block.attrs === "string"
   setNoteText(note ? String(block.attrs) : null)
@@ -193,6 +204,8 @@ render(() => <>
   <Collapsible><CollapsibleTrigger>Audio and video</CollapsibleTrigger><CollapsiblePanel>
     <Field><FieldLabel>Media title</FieldLabel><Input value={mediaTitle()} onValueChange={setMediaTitle} /></Field>
     <Field><FieldLabel>Media URL</FieldLabel><Input type="url" value={mediaUrl()} onValueChange={setMediaUrl} /></Field>
+    <Field><FieldLabel>Transcript title (optional)</FieldLabel><Input value={transcriptTitle()} onValueChange={setTranscriptTitle} /></Field>
+    <Field><FieldLabel>Transcript URL (optional)</FieldLabel><Input type="url" value={transcriptUrl()} onValueChange={setTranscriptUrl} /></Field>
     <Button onClick={() => writeMedia("audio")}>Append audio</Button>
     <Button onClick={() => writeMedia("video")}>Append video</Button>
     <Button disabled={!selectedMedia()} onClick={() => writeMedia(selectedMedia()!, true)}>Update selected media</Button>
