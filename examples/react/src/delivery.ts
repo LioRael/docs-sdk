@@ -1,6 +1,6 @@
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { type openPinnedReader } from "@docs-sdk-dev/core/reader"
+import { type openPinnedReader } from "@docs-sdk-dev/core/document-reader"
 import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
 
 type Publication = Awaited<ReturnType<typeof openPinnedReader>>

@@ -70,7 +70,7 @@ try {
   await cp(join(checkout, "site"), join(app, "site"), { recursive: true })
   await cp(join(checkout, "content/templates"), join(app, "content/templates"), { recursive: true })
   // A file under content/pages is a page without registration.
-  await writeFile(join(app, "content/pages/guide/deploy.md"), "# Deploy\n\nServe the generated static files.\n")
+  await writeFile(join(app, "content/pages/guide/deploy.md"), "# Deploy\n\n## Hosting\n\nServe the generated static files.\n")
   run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
     "--module", "NodeNext", "--target", "ES2023", "docs.config.ts"], app)
 
@@ -126,6 +126,23 @@ try {
   assert.ok(Object.keys(graph.inputs).some(path => path.includes("jsonc-parser")))
   assert.ok(!Object.keys(graph.inputs).some(path => /(?:^|\/)markdown\.js$|node_modules\/(?:unified|remark[^/]*)\//.test(path)),
     "native JSON decoding must not load the Markdown compiler")
+  await writeFile(join(headless, "pinned.mjs"), 'export { openPinnedReader } from "@docs-sdk-dev/core/document-reader"')
+  run("bun", ["build", "--target=browser", "--minify", "--splitting", "pinned.mjs", "--outdir=pinned", "--metafile=pinned.json"], headless)
+  type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
+  const chunks: Record<string, Chunk> = JSON.parse(await readFile(join(headless, "pinned.json"), "utf8")).outputs
+  const initialChunks = new Set<string>()
+  function collectStatic(path: string) {
+    if (initialChunks.has(path)) return
+    initialChunks.add(path)
+    for (const edge of chunks[path]!.imports) if (edge.kind !== "dynamic-import") collectStatic(edge.path)
+  }
+  const entry = Object.keys(chunks).find(path => chunks[path]!.entryPoint === "pinned.mjs")
+  assert.ok(entry)
+  collectStatic(entry)
+  const contributesParser = (chunk: Chunk) => Object.entries(chunk.inputs).some(([path, input]) =>
+    input.bytesInOutput > 0 && /(?:^|\/)(?:markdown-parser\.js$|(?:remark-parse|micromark|unified)\/)/.test(path))
+  assert.ok(![...initialChunks].some(path => contributesParser(chunks[path]!)), "ordinary document reads must not eagerly load the heading parser")
+  assert.ok(Object.values(chunks).some(contributesParser), "heading reads retain the Markdown parser")
   const artifactRoot = join(headless, "dist/site")
   await cp(await realpath(output), artifactRoot, { recursive: true })
   run(process.execPath, ["--input-type=module", "-e", `
@@ -144,7 +161,8 @@ try {
     assert.deepEqual(projectContent(parseContentJson(JSON.stringify(note.content)).content).losses, note.losses)
     assert.deepEqual(upgradeContentBlocks(note.content, new Map()), note.content)
     assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
-    import { auditReferenceCoverage, createReader, createSemanticLoader } from "@docs-sdk-dev/core/reader"
+    import { auditReferenceCoverage, createSemanticLoader } from "@docs-sdk-dev/core/reader"
+    import { createReader } from "@docs-sdk-dev/core/document-reader"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const root = new URL("./dist/site/", import.meta.url)
     const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"))
@@ -158,6 +176,10 @@ try {
     assert.equal(reads.length, 1)
     assert.equal(await reader.read(${JSON.stringify(disclosure)}, "missing"), null)
     assert.equal(reads.length, 1)
+    const deployed = manifest.documents.find(page => page.identity.id === "deploy")
+    const nested = deployed.sections.find(section => section.headings?.some(heading => heading.id === "hosting"))
+    const excerpt = await reader.read(deployed.identity, nested.id, "hosting")
+    assert.match(excerpt.markdown, /Serve the generated static files/)
     const semantic = createSemanticLoader(manifest.semantic, url => readFile(new URL(url, root), "utf8"))
     const [coverage] = await auditReferenceCoverage(semantic, ["component:components/disclosure"], [{
       route: "/host/help", references: [{ object: "component:components/disclosure" }],

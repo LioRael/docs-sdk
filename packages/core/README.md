@@ -11,6 +11,8 @@ const reader = createReader(manifest, readText)
 const section = await reader.read({ scope: "components", id: "button", dimensions: {} }, "props")
 ```
 
+Document-only consumers can import `createReader`, `openPinnedReader` and `readPublicationArtifacts` from `@docs-sdk-dev/core/document-reader`. In a split browser build the Markdown parser loads on the first heading excerpt. Ordinary document, section and artifact reads use the initial chunks.
+
 A read loads the selected artifact. A missing edition or section returns `null`. `reader.resolve(identity)` explains a miss as `not-found` or `unsupported-context` with the editions that exist.
 
 The same entry provides `createSemanticLoader(manifest.semantic, readText)` for the build's sharded semantic index (entities, context variants, relations and trace, loading only the shards a query reaches), `createSemanticReader(index)` for a complete in-memory index, and `buildNavigation(documents, current)`, which groups documents by scope, lists each document once in the reader's closest edition, and returns the current document's editions. `analyzeImpact({ changes, sources, roles, semantic })` explains which documents, sections and entities a set of file changes affects, using the build's `dependencies.json`. `checkContracts(index, reader, options)` evaluates documentation contracts (built-ins or your own) and returns findings with source evidence.
