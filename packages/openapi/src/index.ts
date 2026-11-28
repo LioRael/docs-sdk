@@ -136,7 +136,7 @@ function referencedFile(from: string, path: string) {
  * another project file (`schemas.yaml#/components/schemas/<Name>`), or a whole file that is one schema
  * (`schemas/Pet.yaml`, named after the file). Paths are relative to the file holding the reference, and each schema
  * records the file it came from. Parameters, responses and request bodies may likewise refer to
- * `#/components/{parameters,responses,requestBodies}/<Name>`, here or in another file. Two different schemas with one
+ * `#/components/{parameters,responses,requestBodies}/<Name>`, here or in another file, or to standalone component files. Two different schemas with one
  * name, and other references, are reported rather than guessed.
  */
 export async function extractOpenApi(read: ReadSource, source: string): Promise<ApiSpec> {
@@ -201,17 +201,22 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return { target, path, fragment, location }
   }
 
-  /** A parameter, response or request body, following `$ref` to `#/components/<kind>/<Name>` here or in another file. */
+  /** Follow a named component or a standalone component file, keeping each declaration as evidence. */
   let reached: ApiOperation["components"] = []
   function component(value: Json, pointer: string, file: Loaded, kind: string): Located {
-    for (let depth = 0; typeof value?.$ref === "string"; depth++) {
-      const ref = value.$ref as string
-      const { target, fragment, location } = follow(ref, file, pointer)
-      if (depth > 16 || !new RegExp(`^/components/${kind}/[^/]+$`).test(fragment))
-        throw new DocsError("DOCS_OPENAPI_REF", `Expected a reference to #/components/${kind}/<Name>, not ${ref}.`, location)
+    const seen = new Set<string>()
+    while (typeof value?.$ref === "string") {
+      const ref = value.$ref
+      const { target, path, fragment, location } = follow(ref, file, pointer)
+      if ((fragment || !path) && !new RegExp(`^/components/${kind}/[^/]+$`).test(fragment))
+        throw new DocsError("DOCS_OPENAPI_REF", `Expected a reference to #/components/${kind}/<Name> or a standalone file, not ${ref}.`, location)
+      const key = JSON.stringify([target.source, fragment])
+      if (seen.has(key) || seen.size === 32)
+        throw new DocsError("DOCS_OPENAPI_REF", `Circular or excessively nested ${kind} reference.`, location)
+      seen.add(key)
       const next = valueAt(target, fragment)
-      if (!next || typeof next !== "object") throw new DocsError("DOCS_OPENAPI_REF", `Unknown ${kind} ${ref}.`, location)
-      value = next as Json
+      if (!mapping(next)) throw new DocsError("DOCS_OPENAPI_REF", `Unknown ${kind} ${ref}.`, location)
+      value = next
       pointer = fragment
       file = target
       if (!reached.some(item => item.source === file.source && item.pointer === pointer))
