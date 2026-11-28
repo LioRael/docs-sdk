@@ -106,6 +106,9 @@ test("a host Program resolves a public alias and inherited props into independen
     ["/types.ts", "export interface Base {\n  /** User-facing label. */\n  label: string\n}"],
     ["/button.ts", 'import type { Base } from "./types"\ninterface Props extends Base { count?: number }\nexport function Button(props: Props) { return props.label }'],
     ["/public.ts", 'export { Button as Action } from "./button"'],
+    ["/status.ts", 'export interface Status { status: "ready" | "busy" }'],
+    ["/policy.ts", 'export interface Policy { status: "ready" | "idle" }'],
+    ["/panel.ts", 'import type { Status } from "./status"\nimport type { Policy } from "./policy"\nexport function Panel(props: Status & Policy) { return props.status }'],
     ["/invalid.ts", "export function Union(p: { a: string } | { b: number }) {}\nexport function Keys(p: Record<string, string>) {}\nexport function Many(p: string): string\nexport function Many(p: number): number\nexport function Many(p: any) { return p }"],
   ])
   const options = { strict: true, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler }
@@ -132,6 +135,24 @@ test("a host Program resolves a public alias and inherited props into independen
   assert.ok(index.entities.some(entity => entity.id === "symbol:button.ts#Button"))
   for (const [name, message] of [["Union", /concrete object/], ["Keys", /index signatures/], ["Many", /one callable/]] as const)
     assert.throws(() => extractProgramComponent(program, { source: "/invalid.ts", export: name }, locate), message)
+
+  const statusProp = (current: import("typescript").Program) => {
+    const panel = extractProgramComponent(current, { source: "/panel.ts", export: "Panel" }, locate)
+    const { entities } = componentEntities(panel, { id: "component:ui/panel" })
+    const { index, diagnostics } = buildSemanticIndex([], { entities, digest })
+    assert.deepEqual(diagnostics, [])
+    return createSemanticReader(index).entity("prop:ui/panel#status")!.variants[0]!
+  }
+  const before = statusProp(program)
+  assert.deepEqual(before.data, { name: "status", required: true, type: '"ready"', description: "" })
+  assert.deepEqual(before.provenance.map(item => [item.source, item.range]).sort(), [
+    ["policy.ts", { start: 1, end: 1 }], ["status.ts", { start: 1, end: 1 }],
+  ])
+  files.set("/policy.ts", "// Policy for the panel.\n" + files.get("/policy.ts"))
+  const after = statusProp(ts.createProgram([...files.keys()], options, host))
+  assert.equal(after.factRevision, before.factRevision)
+  assert.notEqual(after.provenanceRevision, before.provenanceRevision)
+  assert.deepEqual(after.provenance.find(item => item.source === "policy.ts")?.range, { start: 2, end: 2 })
 })
 
 test("single-file component extraction retains Git evidence for the symbol, component and local props", async () => {

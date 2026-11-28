@@ -17,6 +17,8 @@ const { entities, ids } = componentEntities(component, { id: "component:componen
 
 When a language service or build already owns a checked TypeScript Program, pass it to `extractProgramComponent`. This uses its module resolution, re-exports, imported properties and inherited declarations. The host maps each contributing SourceFile to a stable ID and revision for those bytes.
 
+If a prop combines declarations from multiple sources, such as members of an intersection, `componentEntities` cites each declaration in the prop's provenance. The prop fact uses the effective type resolved by the TypeChecker.
+
 ```ts
 import { componentEntities, extractProgramComponent } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
