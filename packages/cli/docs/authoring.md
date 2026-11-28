@@ -121,6 +121,34 @@ A `<CodeGroup>` displays one labelled panel per code block. The panel reads its 
   bunx create-docs-sdk@0.0.3 my-docs
   ```
 
+## Show package installation commands
+
+Use `<PackageInstall packages="@docs-sdk-dev/core" />` to show the npm, pnpm, Yarn and Bun commands for the same dependencies. Separate registry names with spaces. A name may include a scope, version or tag. Use CodeGroup to supply custom commands, flags or version ranges.
+
+* **npm**
+
+  ```sh title="npm"
+  npm install @docs-sdk-dev/core
+  ```
+
+* **pnpm**
+
+  ```sh title="pnpm"
+  pnpm add @docs-sdk-dev/core
+  ```
+
+* **Yarn**
+
+  ```sh title="Yarn"
+  yarn add @docs-sdk-dev/core
+  ```
+
+* **Bun**
+
+  ```sh title="Bun"
+  bun add @docs-sdk-dev/core
+  ```
+
 ## Reuse projections during authoring
 
 The development server keeps the most recently used Markdown projections in memory. Editing a paragraph recompiles its fragment. Changing the table of page routes also invalidates relative-link decisions. Each successful build event reports the numbers of reused and compiled projections.
