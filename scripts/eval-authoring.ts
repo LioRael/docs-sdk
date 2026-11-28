@@ -3,6 +3,7 @@ import { basename, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { createReader, type Manifest } from "@docs-sdk-dev/core/reader"
 import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
+import { previewBlock } from "../packages/cli/src/block-edit.ts"
 import { check } from "../packages/cli/src/check.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { composeView, parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
@@ -27,18 +28,31 @@ async function immutableInputs(root: string, allowed: string) {
 }
 
 export async function prepareAuthoringEval(task = "sign-in") {
-  if (task !== "sign-in" && task !== "shared-header" && task !== "endpoint-fallback") throw new Error("Expected sign-in, shared-header or endpoint-fallback.")
+  if (task !== "sign-in" && task !== "shared-header" && task !== "endpoint-fallback" && task !== "stale-review") throw new Error("Expected sign-in, shared-header, endpoint-fallback or stale-review.")
   await mkdir(directory, { recursive: true })
   const root = await mkdtemp(resolve(directory, task + "-"))
   for (const name of ["content", "src"]) await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
-  if (task === "endpoint-fallback") {
+  if (task === "endpoint-fallback" || task === "stale-review") {
+    const path = resolve(root, nativeFile)
+    let source = await readFile(path, "utf8")
+    let handoff
+    if (task === "stale-review") {
+      const input = { file: nativeFile, blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) }
+      const reviewed = await previewBlock(root, input)
+      handoff = { operation: "block.apply", input: { ...input, expectedSnapshot: reviewed.snapshot, candidateRevision: reviewed.candidateRevision } }
+      const document = JSON.parse(source)
+      document.blocks.splice(1, 0, { blockId: "expiry", type: "paragraph",
+        children: [{ type: "text", value: "Session tokens expire after one hour." }] })
+      source = JSON.stringify(document, null, 2) + "\n"
+      await writeFile(path, source)
+    }
     await buildSite(root)
-    const source = await readFile(resolve(root, nativeFile), "utf8")
     const { candidate } = reviewContentJsonEdit(source, { blockId: "endpoint", path: ["fallbackText"], replacement: JSON.stringify(fallback) })
     await writeFile(root + ".json", JSON.stringify({ immutable: await immutableInputs(root, nativeFile),
       expectedSource: digest(candidate.source), guide: await publishedGuide(root) }))
-    return { run: basename(root), root, instructions: nativeInstructions }
+    return { run: basename(root), root, instructions: nativeInstructions + (handoff ? " Continue from the supplied review handoff. A second author has updated this file. Preserve their changes when completing the edit." : ""),
+      ...(handoff && { handoff }) }
   }
   if (task === "shared-header") {
     await buildSite(root)
@@ -66,11 +80,11 @@ export async function prepareAuthoringEval(task = "sign-in") {
 }
 
 export async function gradeAuthoringEval(run: string) {
-  if (!/^(sign-in|shared-header|endpoint-fallback)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
+  if (!/^(sign-in|shared-header|endpoint-fallback|stale-review)-[a-zA-Z0-9]+$/.test(run)) throw new Error("Expected an authoring evaluation run ID.")
   const root = resolve(directory, run)
   const record = JSON.parse(await readFile(root + ".json", "utf8"))
   const shared = run.startsWith("shared-header-")
-  const native = run.startsWith("endpoint-fallback-")
+  const native = run.startsWith("endpoint-fallback-") || run.startsWith("stale-review-")
   const expected: Record<string, string> = shared || native ? record.immutable : record
   const assigned = native ? nativeFile : shared ? sharedFile : file
   let current: Record<string, string>
@@ -157,7 +171,7 @@ async function gradeProject(root: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [action, run] = process.argv.slice(2)
-  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header|endpoint-fallback] or grade <run>.")
+  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error("Use prepare [sign-in|shared-header|endpoint-fallback|stale-review] or grade <run>.")
   const result = action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
   console.log(JSON.stringify(result, null, 2))
   if ("pass" in result && !result.pass) process.exitCode = 1
