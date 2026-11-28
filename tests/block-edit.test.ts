@@ -132,3 +132,48 @@ test("a CLI consumer discovers a nested block, pins its position and edits only 
   assert.equal(call("apply", apply).status, "already_current")
   assert.equal(await readFile(path, "utf8"), source.replace('"Orchard 🌳"', '"Garden"'))
 })
+
+test("CLI and MCP review and commit an embedded Markdown command at a pinned source revision", async t => {
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-md-edit-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const file = "content/pages/guide/gates.md"
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  const original = ["---", "title: 'Gate 🔑'", "---", "", "2. Open the gate.", "", "   > Run:", "   >",
+    "   > ```sh", "   > gate open", "   > ```", "", "3. Keep  spacing.", ""].join("\r\n")
+  await writeFile(join(root, file), original)
+  const cli = join(process.cwd(), "packages/cli/dist/cli.js")
+  const inspect = spawnSync(process.execPath, [cli, "block", "inspect", JSON.stringify({ file, limit: 2 }),
+    "--root", root, "--no-project-code"], { encoding: "utf8" })
+  assert.equal(inspect.status, 0, inspect.stderr)
+  const first = JSON.parse(inspect.stdout)
+  assert.deepEqual(first.blocks.map((block: { type: string }) => block.type), ["list", "paragraph"])
+  const client = new Client({ name: "markdown-editor", version: "1" })
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--allow", "read,write", "--no-project-code", "--root", root] }))
+  t.after(() => client.close())
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await client.callTool({ name, arguments: args })
+    return { isError: result.isError, data: result.structuredContent as Record<string, unknown> | undefined }
+  }
+  const page = await call("block_inspect", { file, offset: first.nextOffset, expectedSourceRevision: first.sourceRevision })
+  assert.ok(!page.isError)
+  const blocks = page.data!.blocks as { type: string; blockIndex: number; start: number; end: number; path: number[] }[]
+  const command = blocks.find(block => block.type === "code")!
+  const before = original.slice(command.start, command.end)
+  assert.equal(before, "```sh\r\n   > gate open\r\n   > ```")
+  const request = { file, blockIndex: command.blockIndex, path: command.path, expectedSourceRevision: first.sourceRevision,
+    replacement: before.replace("gate open", "gate status") }
+  assert.ok((await call("block_preview", { ...request, replacement: "Outside.\r\n\r\nNew paragraph." })).isError)
+  const preview = await call("block_preview", request)
+  assert.ok(!preview.isError)
+  assert.equal(preview.data!.before, before)
+  assert.equal(await readFile(join(root, file), "utf8"), original)
+  const apply = { ...request, expectedSnapshot: preview.data!.snapshot, candidateRevision: preview.data!.candidateRevision }
+  await writeFile(join(root, file), original.replace("Keep", "Hold"))
+  assert.ok((await call("block_apply", apply)).isError)
+  await writeFile(join(root, file), original)
+  assert.equal((await call("block_apply", apply)).data?.status, "applied")
+  assert.equal((await call("block_apply", apply)).data?.status, "already_current")
+  assert.equal(await readFile(join(root, file), "utf8"), original.replace("gate open", "gate status"))
+})
