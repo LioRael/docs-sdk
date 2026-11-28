@@ -2,6 +2,8 @@ import { composeView, type BlockProjection, type JsonValue } from "@docs-sdk-dev
 
 const endpointId = (attrs: JsonValue) => attrs && typeof attrs === "object" && !Array.isArray(attrs) && typeof attrs.entity === "string" ? attrs.entity : undefined
 const endpoint: BlockProjection = {
+  allowsSource: origin => origin.kind === "entity" && origin.entity === document
+    && origin.provenance.length > 0 && origin.provenance.every(item => item.source === "content/sources/help.json" && !item.git),
   schema: { version: 2, validate: attrs => !!endpointId(attrs),
     migrations: new Map([[1, (entity: JsonValue) => ({ entity })]]) },
   project(attrs, read, parameters = {}) {

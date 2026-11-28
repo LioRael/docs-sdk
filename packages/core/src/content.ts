@@ -21,7 +21,13 @@ export interface DocumentView extends ViewPlacement {
 }
 type Reader = Pick<ReturnType<typeof createSemanticReader>, "resolve">
 type ReadFact = (id: string) => EntityVariant
+/** Owner of a custom block, including the caller that supplied a slot override. */
+export type BlockOrigin = { kind: "placement"; placement: string } |
+  { kind: "entity"; entity: string; variant: string; provenance: readonly Provenance[] }
+
 export interface BlockProjection {
+  /** Host policy, checked before attribute validation, migration and projection. */
+  allowsSource?(origin: BlockOrigin): boolean
   schema?: CustomBlockSchema
   /** Trusted host code validates attributes, then projects them to portable blocks. Reads are tracked. */
   project(attrs: JsonValue, read: ReadFact, parameters?: Arguments): readonly LiteralBlock[]
@@ -64,12 +70,12 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     if (pin !== undefined && fact.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", `Stale fact pin for ${fact.variantId}.`)
     return fact
   }
-  function include({ target: id, factRevision: pin, overrides, arguments: args }: FragmentInclude, overrideSource = view.id) {
+  function include({ target: id, factRevision: pin, overrides, arguments: args }: FragmentInclude, overrideOrigin: BlockOrigin = { kind: "placement", placement: view.id }) {
     const fact = target(id, pin)
     if (path.has(id)) throw new DocsError("DOCS_CONTENT_CYCLE", [...path, id].join(" -> "))
     if (!isContentTree(fact.data)) throw new DocsError("DOCS_CONTENT_INVALID", `Invalid content tree in ${id}.`)
     const parameters = bindArguments(id, fact.data.parameters, args)
-    const source = fact.provenance[0]?.source ?? id
+    const owner: BlockOrigin = { kind: "entity", entity: id, variant: fact.variantId, provenance: fact.provenance }
     path.add(id)
     const declared = new Set<string>()
     for (const { blockId: _address, ...block } of fact.data.blocks) {
@@ -77,16 +83,16 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
         if (declared.has(block.name)) throw new DocsError("DOCS_CONTENT_SLOT", `Duplicate slot ${block.name} in ${id}.`)
         declared.add(block.name)
         const local = overrides && Object.hasOwn(overrides, block.name)
-        for (const child of local ? overrides[block.name]! : block.fallback) emit(child, parameters, local ? overrideSource : source)
-      } else emit(block, parameters, source)
+        for (const child of local ? overrides[block.name]! : block.fallback) emit(child, parameters, local ? overrideOrigin : owner)
+      } else emit(block, parameters, owner)
     }
     for (const name of Object.keys(overrides ?? {})) {
       if (!declared.has(name)) throw new DocsError("DOCS_CONTENT_SLOT", `Unknown slot ${name} in ${id}.`)
     }
     path.delete(id)
   }
-  function emit(block: InstanceBlock, parameters: Arguments, source: string) {
-    if (block.type === "include") include(block, source)
+  function emit(block: InstanceBlock, parameters: Arguments, origin: BlockOrigin) {
+    if (block.type === "include") include(block, origin)
     else if (block.type === "reference") {
       const fact = target(block.target, block.factRevision)
       const url = view.links && Object.hasOwn(view.links, block.target) ? view.links[block.target]
@@ -95,7 +101,10 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       blocks.push({ type: "paragraph", children: [{ type: "link", url, children: [{ type: "text", value: block.label }] }] })
     } else if (block.type === "custom") {
       const extension = extensions.get(block.name)
-      if (!extension) {
+      if (!extension || extension.allowsSource && !extension.allowsSource(origin)) {
+        const source = origin.kind === "entity" ? origin.provenance[0]?.source ?? origin.entity : origin.placement
+        if (extension && !block.fallbackText)
+          throw new DocsError("DOCS_CONTENT_BLOCK_SOURCE", `Projection for ${block.name} does not allow this source in ${view.id}.`, { source })
         if (!block.fallbackText) throw new DocsError("DOCS_CONTENT_BLOCK", `Missing projection for ${block.name} in ${view.id}.`)
         const losses = (["web", "markdown"] as const).map((target): ProjectionLoss => ({
           target, kind: "custom-block", severity: "warning", source, message: `Used the author's text alternative for ${block.name} in ${view.id}.` }))

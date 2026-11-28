@@ -78,3 +78,9 @@ const page = projectContent({ schemaVersion: 1, blocks: [{
 ```
 
 The host supplies trusted projection code. Its wrapper can be a link, strong, emphasis or strikethrough. The schema can migrate older attributes one version at a time on a copy. An unknown name leaves the formatted children visible and adds a warning to both Web and Markdown projection records. Invalid registered attributes and projections that would nest links raise a diagnostic. The original JSON stays available for editing.
+
+## Source policy for a custom block
+
+Set `allowsSource(origin)` on a trusted `BlockProjection` when only some content owners should be able to invoke it. An entity origin carries its ID, selected variant ID and provenance records. An override supplied directly by the host view carries the placement ID. A slot default belongs to the entity declaring the slot. A slot override belongs to the entity or placement supplying that override, even when composing or detaching nested includes.
+
+The sign-in example checks the article ID and every provenance record before running its API lookup. A declined projection uses the authored `fallbackText` and records a loss for Web and Markdown. Without an alternative it raises `DOCS_CONTENT_BLOCK_SOURCE`. The check runs before schema validation, migrations or the projection callback. The host controls the registered callbacks and supplies the reader and its provenance.
