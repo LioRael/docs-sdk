@@ -24,6 +24,9 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
     // Compare the graph that will be checked, including results from live providers.
     const previous = await impact(root, {}, { snapshot, definition, documents, index })
     if (previous.mode !== "semantic") scope = { mode: "all", reason: "Impact could not compare facts, so every entity is checked." }
+    else if (previous.contractPolicyChanged !== false)
+      scope.reason = previous.contractPolicyChanged ? "Documentation contract configuration changed."
+        : "The published build did not record its contract configuration."
     else {
       // The semantic diff already compares the current sources with the build, including facts that are new.
       only = new Set([...previous.documents.map(document => document.variant),
