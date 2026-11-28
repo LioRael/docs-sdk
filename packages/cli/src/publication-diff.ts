@@ -45,8 +45,9 @@ function routeChanges(before: Manifest, after: Manifest) {
       return from === to ? [] : [{ key, before: from ?? null, after: to ?? null }]
     })
   }
-  const pages = (manifest: Manifest) => new Map(manifest.documents.map(page => [page.key, page.route]))
-  const redirects = (manifest: Manifest) => new Map(manifest.redirects?.map(redirect => [redirect.from, redirect.to]))
+  const pages = (manifest: Manifest) => new Map(manifest.documents.map(page => [page.key, (manifest.basePath ?? "") + page.route]))
+  const redirects = ({ basePath = "", redirects }: Manifest) => new Map(redirects?.map(({ from, to }) =>
+    [basePath + from, to.startsWith("/") ? basePath + to : to]))
   return { pages: compare(pages(before), pages(after)), redirects: compare(redirects(before), redirects(after)) }
 }
 

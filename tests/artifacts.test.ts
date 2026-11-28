@@ -218,6 +218,48 @@ test("a verified publication diff reports a pure page reorder in whole and paged
   assert.equal(page.navigation, true)
 })
 
+test("publication reports compare the public routes of differently mounted builds", async t => {
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-publication-mount-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  const pages = join(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(join(pages, "start.md"), "# Start\n\n## Details\n\nLearn more.")
+  const config = join(root, "content/project.ts")
+  const external = "https://legacy.example/manual?edition=1#start"
+  const configure = (mount: string) => writeFile(config, `
+    export const collections = () => ({})
+    export const site = { url: "https://docs.example.test/${mount}" }
+    export const redirects = [{ from: "/legacy/", to: "/guide/start/?edition=1#details" }, { from: "/external/", to: ${JSON.stringify(external)} }]
+  `)
+  await configure("original")
+  await buildSite(root)
+  const baseline = await realpath(join(root, "dist/site"))
+  const baselinePin = (await verifyArtifacts(baseline)).revision
+  await configure("latest")
+  const cli = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root], { encoding: "utf8" }))
+  const impact = cli("impact", "--against", baseline, "--baseline-pin", baselinePin)
+  assert.deepEqual(impact.removedRoutes, ["/original/external/", "/original/guide/start/", "/original/legacy/"])
+
+  await buildSite(root)
+  const currentPin = (await verifyArtifacts(join(root, "dist/site"))).revision
+  const diff = cli("diff", baseline, "--baseline-pin", baselinePin, "--current-pin", currentPin)
+  assert.deepEqual(diff.routes.pages.map(({ before, after }: { before: string; after: string }) => [before, after]),
+    [["/original/guide/start/", "/latest/guide/start/"]])
+  assert.deepEqual(diff.routes.redirects, [
+    { key: "/latest/external/", before: null, after: external },
+    { key: "/latest/legacy/", before: null, after: "/latest/guide/start/?edition=1#details" },
+    { key: "/original/external/", before: external, after: null },
+    { key: "/original/legacy/", before: "/original/guide/start/?edition=1#details", after: null },
+  ])
+  for (const section of ["pages", "redirects"]) {
+    const page = cli("diff-page", JSON.stringify({ against: baseline, baselinePin, currentPin, section }))
+    assert.deepEqual(page.items, diff.routes[section])
+  }
+})
+
 test("a portal resolves colliding external IDs only from the selected project, receipt and context", async t => {
   const { readFile } = await import("node:fs/promises")
   const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")

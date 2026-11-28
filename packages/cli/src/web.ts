@@ -97,6 +97,8 @@ export function siteRoot(url: string) {
   return base.href.replace(/\/$/, "")
 }
 
+export const siteBasePath = (root?: string) => root ? new URL(root).pathname.replace(/\/$/, "") : ""
+
 /**
  * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.
  * Deterministic: no timestamps, so unchanged inputs give identical bytes.
@@ -306,7 +308,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
   const folderTitles = snapshot ? pageTitles(snapshot) : {}
   const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
-  const prefix = root ? new URL(root).pathname.replace(/\/$/, "") : ""
+  const prefix = siteBasePath(root)
   const mount = prefix ? await import("./site-mount.js") : undefined
   if (prefix) manifest.basePath = prefix
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
@@ -459,6 +461,6 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     })
   }, options.site?.theme)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
-  const basePath = options.site?.url && new URL(options.site.url).pathname.replace(/\/$/, "")
+  const basePath = siteBasePath(options.site?.url)
   return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
 }

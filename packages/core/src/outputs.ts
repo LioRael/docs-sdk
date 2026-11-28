@@ -94,9 +94,12 @@ export function hostRedirects(redirects: readonly Redirect[]) {
 }
 
 /** URLs a previous build served, as a page or a redirect, that the next one serves as neither. */
-export function removedRoutes(before: Pick<Manifest, "documents" | "redirects">, after: { routes: Iterable<string>; redirects?: readonly Redirect[] }) {
-  const served = new Set([...after.routes, ...(after.redirects ?? []).map(redirect => redirect.from)])
-  return [...new Set([...before.documents.map(document => document.route), ...(before.redirects ?? []).map(redirect => redirect.from)])]
+export function removedRoutes(before: Pick<Manifest, "documents" | "redirects" | "basePath">,
+  after: { routes: Iterable<string>; redirects?: readonly Redirect[]; basePath?: string }) {
+  const publicRoutes = (routes: Iterable<string>, redirects: readonly Redirect[] = [], basePath = "") =>
+    [...routes, ...redirects.map(redirect => redirect.from)].map(route => basePath + route)
+  const served = new Set(publicRoutes(after.routes, after.redirects, after.basePath))
+  return [...new Set(publicRoutes(before.documents.map(document => document.route), before.redirects, before.basePath))]
     .filter(route => !served.has(route)).sort()
 }
 

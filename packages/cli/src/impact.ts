@@ -7,6 +7,7 @@ import { changedAssetReaders, assetReaders } from "./asset-impact.js"
 import { documentOrderDiffers } from "./artifacts.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
+import { siteBasePath, siteRoot } from "./web.js"
 
 type CompiledProject = {
   snapshot: Snapshot
@@ -186,7 +187,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     const routes = documents.map(document => document.route)
     const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions)
     currentPresentation = presentationRevision(definition.site, redirects, definition.dimensions, definition.editions, pageTitles(current))
-    removed = removedRoutes(manifest, { routes, redirects })
+    const basePath = siteBasePath(definition.site?.url === undefined ? undefined : siteRoot(definition.site.url))
+    removed = removedRoutes(manifest, { routes, redirects, basePath })
   } catch (error) {
     if (options.against) throw error
     const fallback = await files({ reason: "The current project does not compile, so impact is attributed by file.",
@@ -240,7 +242,7 @@ export function impactMarkdown(report: Report) {
   if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
   if (report.mode === "semantic" && report.navigation) lines.push("Published navigation changed. Rebuild the site to update it.", "")
   if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
-    + "are now neither a page nor a redirect. Add a redirect for each in the project configuration:", "",
+    + "are now neither a page nor a redirect. Add redirects at their previous locations. If the mount changed, configure the redirects on the host for the former path.", "",
     ...report.removedRoutes.map(route => `- \`${route}\``), "")
   if (!report.documents.length) lines.push("No documentation content changed.", "")
   else {

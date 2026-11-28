@@ -65,8 +65,8 @@ export function agentGuide() {
     "4. Change shared section order: `template.inspect`, then `template.plan` with the returned snapshot, `template.preview` to page through all affected documents, `template.inputs` for captured input revisions, then `template.apply` with "
       + "the plan ID, then `docs.build`. Apply writes only the exact validated bytes and refuses if anything changed since the plan.",
     "5. Measure retrieval: `docs.eval` runs the project's question set; treat a drop in recall as a documentation gap first.",
-    "6. Move or remove a page: after changing an ID or slug, `docs.impact` lists `removedRoutes`, the URLs that would break. Add each to "
-      + "`redirects` in `docs.config.ts` (legacy: the export in `content/project.ts`) (`{ from, to }`), then `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
+    "6. Move or remove a page: `docs.impact` lists `removedRoutes` with their former public prefixes. For paths within the current mount, add publication-relative "
+      + "`redirects` in `docs.config.ts` (legacy: the export in `content/project.ts`) (`{ from, to }`). If the mount changed, configure the former paths on the host. Run `docs.validate`. It fails with `DOCS_LINK_BROKEN` (file and line) "
       + "for any content link to a path that is neither a page nor a redirect, or to a `#fragment` the page lacks.",
     "7. Keep translations current: a finding from `translation-current` names the source edition that changed and the revision to set. "
       + "Compare the two editions with `docs.read`, update the translation, then set `translation.revision` to that value.", "",
