@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { serveDev, type DevMessage } from "../packages/cli/src/dev.ts"
+import { rollbackPublication } from "../packages/cli/src/publications.ts"
 
 /** Collect the dev server's events from its event stream. */
 async function listen(url: string) {
@@ -176,6 +177,50 @@ test("dev refreshes native CommonJS configuration without moving the site URL", 
   await server.settled()
   assert.match(await read(), /<title>Overview · Third title<\/title>/)
   assert.equal(events.messages.at(-1)?.type, "built")
+})
+
+test("dev serves the mount path and content of the active publication after rollback", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dev-rollback-"))
+  let close: (() => Promise<void>) | undefined
+  t.after(async () => { await close?.(); await rm(root, { recursive: true, force: true }) })
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  const config = resolve(root, "docs.config.ts")
+  const page = resolve(pages, "start.md")
+  async function edit(prefix: string, title: string) {
+    await writeFile(config, 'export default { site: { url: "https://example.test/' + prefix + '" } }')
+    await writeFile(page, "# " + title)
+  }
+  await edit("original", "Original publication")
+  const server = await serveDev(root, { port: 0, log() {} })
+  close = server.close
+  const request = (path: string) => fetch(new URL(path, server.url), { redirect: "manual" })
+
+  async function readEdition(prefix: string, other: string, title: string) {
+    const redirect = await request("/?view=reader")
+    assert.equal(redirect.status, 302)
+    assert.equal(redirect.headers.get("location"), `/${prefix}/?view=reader`)
+    const response = await request(`/${prefix}/guide/start/`)
+    assert.equal(response.status, 200)
+    assert.ok((await response.text()).includes(title))
+    assert.equal((await request(`/${other}/guide/start/`)).status, 404)
+    const manifest = await (await request(`/${prefix}/manifest.json`)).json()
+    assert.equal(manifest.basePath, "/" + prefix)
+    return manifest.buildRevision as string
+  }
+
+  const original = await readEdition("original", "latest", "Original publication")
+  const next = server.next()
+  await edit("latest", "Latest publication")
+  assert.equal((await next).type, "built")
+  await server.settled()
+  const latest = await readEdition("latest", "original", "Latest publication")
+  await rollbackPublication(root, { revision: original, expectedCurrent: latest })
+  assert.equal(await readEdition("original", "latest", "Original publication"), original)
+  await rollbackPublication(root, { revision: latest, expectedCurrent: original })
+  assert.equal(await readEdition("latest", "original", "Latest publication"), latest)
 })
 
 test("a Markdown-only Site serves and builds with no configuration", async t => {

@@ -5,6 +5,7 @@ import { extname, join, relative, resolve, sep } from "node:path"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
+import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "./snapshot-inputs.js"
 import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
 
@@ -105,7 +106,6 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   }
 
   // Builds never overlap: a change during a build queues exactly one more.
-  let basePath = ""
   let running: Promise<void> | undefined
   let queued = false
   const buildLocal = createDevBuilder(root)
@@ -133,8 +133,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       selection = await snapshotSelection(root)
       if (watchers.size && !closed) refreshWatchers()
       const reply = await nextBuild()
-      if (!("basePath" in reply)) return reportFailure(reply.event)
-      basePath = reply.basePath
+      if ("refreshCommonJs" in reply) return reportFailure(reply.event)
       const ms = Math.round(performance.now() - start)
       log(`Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`)
       send({ ...reply.event, ms })
@@ -199,6 +198,15 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   refreshWatchers()
 
   const site = resolve(root, "dist/site")
+  let mount: { directory: string; basePath: string } | undefined
+  async function activeMount() {
+    const directory = await realpath(site)
+    if (mount?.directory === directory) return mount
+    const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as Pick<Manifest, "basePath">
+    mount = { directory, basePath: manifest.basePath ?? "" }
+    return mount
+  }
+
   async function respond(request: IncomingMessage, response: ServerResponse) {
     const url = new URL(request.url ?? "/", "http://localhost")
     if (url.pathname === "/__docs/events") {
@@ -210,8 +218,8 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       request.on("close", () => clients.delete(response))
       return
     }
-    // Serve the published revision; dist/site points at the newest one.
-    const base = await realpath(site)
+    // Resolve the pointer once so routing and file reads use the same publication.
+    const { directory: base, basePath } = await activeMount()
     if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
       response.writeHead(302, { location: basePath + "/" + url.search })
       return response.end()

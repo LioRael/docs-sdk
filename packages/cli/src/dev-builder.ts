@@ -5,7 +5,7 @@ import { StaleCommonJsModule } from "./project-commonjs.js"
 import type { DevEvent, DevMessage } from "./dev.js"
 
 export type DevBuildReply =
-  | { event: Omit<DevEvent, "ms">; basePath: string }
+  | { event: Omit<DevEvent, "ms"> }
   | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
 
 export function createDevBuilder(root: string) {
@@ -21,7 +21,7 @@ export function createDevBuilder(root: string) {
     try {
       const result = await buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode })
       const after = projections.stats()
-      return { basePath: result.basePath ?? "", event: { type: "built", documents: result.documents, webCache: result.webCache,
+      return { event: { type: "built", documents: result.documents, webCache: result.webCache,
         collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },
         pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
         projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } } }
