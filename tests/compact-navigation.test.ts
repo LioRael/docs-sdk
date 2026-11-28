@@ -12,7 +12,7 @@ const links = (html: string, group: string) => {
   return [...sidebar.matchAll(new RegExp(`href="/generated-${group}/page-\\d+/"`, "g"))].length
 }
 
-test("with sidebar \"section\", a page lists only its own section's pages and links to the others", async () => {
+test("published sidebars preserve reachability with full, section and window navigation", async () => {
   const checkout = process.cwd()
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/compact-"))
@@ -39,8 +39,27 @@ test("with sidebar \"section\", a page lists only its own section's pages and li
     assert.deepEqual([links(guide, "a"), links(guide, "b")], [1, 1], "a page outside both groups links to each once")
     assert.match(guide, /aria-current="page" href="\/guide\/getting-started\/"/, "its own group stays listed")
 
+    await writeFile(definition, (await readFile(definition, "utf8")).replace('sidebar: "section"', 'sidebar: "window"'))
+    const windowSnapshot = await capture(root)
+    const windowProject = await loadProject(root, windowSnapshot)
+    await publish(root, windowSnapshot, await project(windowSnapshot, windowProject).compile(), { site: windowProject.site, redirects: windowProject.redirects })
+
+    // Follow the actual sidebar links from the first page through every boundary, with no search or script.
+    const reached = new Set(["/generated-a/page-0/"])
+    for (const route of reached) {
+      const html = await readFile(resolve(root, "dist/site", "." + route, "index.html"), "utf8")
+      const desktop = html.split('<div class="nav-desktop">')[1]!.split('<details class="nav-mobile">')[0]!
+      assert.ok(desktop.includes(`aria-current="page" href="${route}"`))
+      const siblings = [...desktop.matchAll(/href="(\/generated-a\/page-\d+\/)"/g)].map(match => match[1]!)
+      assert.ok(siblings.length <= 24)
+      assert.equal(new Set(siblings).size, siblings.length)
+      for (const sibling of siblings) reached.add(sibling)
+      assert.equal(links(html, "b"), 1)
+    }
+    assert.equal(reached.size, 130)
+
     // Without the setting nothing is collapsed, however many links: the project chooses, not a threshold.
-    await writeFile(definition, (await readFile(definition, "utf8")).replace('sidebar: "section", ', ""))
+    await writeFile(definition, (await readFile(definition, "utf8")).replace('sidebar: "window", ', ""))
     const plain = await capture(root)
     const unset = await loadProject(root, plain)
     await publish(root, plain, await project(plain, unset).compile(), { site: unset.site, redirects: unset.redirects })
@@ -82,11 +101,11 @@ test("nested scopes are folders, open only on the current page's path; header ta
   }
 })
 
-test("site.navigation is checked: sidebar is all or section", async () => {
+test("site.navigation is checked: sidebar accepts all, section and window", async () => {
   const { siteSidebar } = await import("../packages/cli/src/web.ts")
   assert.deepEqual([siteSidebar(undefined), siteSidebar({ navigation: {} }), siteSidebar({ navigation: { sidebar: "section" } })], ["all", "all", "section"])
   for (const navigation of [{ sidebar: "folders" }, { side: "all" }, "section", null])
-    assert.throws(() => siteSidebar({ navigation }), { code: "DOCS_SITE_INVALID", message: /sidebar: "all" or "section"/ }, JSON.stringify(navigation))
+    assert.throws(() => siteSidebar({ navigation }), { code: "DOCS_SITE_INVALID", message: /sidebar: "all", "section" or "window"/ }, JSON.stringify(navigation))
 })
 
 test("site.navigation.titles names scopes in the navigation and llms.txt", async () => {

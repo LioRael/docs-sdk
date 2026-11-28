@@ -46,7 +46,7 @@ const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 const firstRoute = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(firstRoute).find(Boolean)
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { script?: string; styles: string[]; diagramScript?: string },
-  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
+  site: { root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -70,7 +70,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const editions = editionParts(editionModel.state(document), editionText(labels), site.dimensions)
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
-  const compact = site.sidebar === "section"
+  const compact = site.sidebar === "section" || site.sidebar === "window"
   // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
   const home = document.meta?.layout === "home"
@@ -81,8 +81,28 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const edit = source ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/")) : undefined
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find(group => group.scope === document.identity.scope)?.label
-  const links = (items: readonly NavigationItem[]) =>
-    items.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>)
+  const link = (item: NavigationItem) => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>
+  const links = (items: readonly NavigationItem[]) => {
+    const size = 20
+    if (site.sidebar !== "window" || items.length <= size) return items.map(link)
+    const current = Math.max(0, items.findIndex(item => item.current))
+    const start = current - current % size
+    const end = Math.min(start + size, items.length)
+    const result: JSX.Element[] = []
+    if (start > 0) {
+      if (start > 1) result.push(link(items[0]!), <span aria-hidden="true">…</span>)
+      result.push(link(items[start - 1]!))
+    }
+    result.push(...items.slice(start, end).map(link))
+    if (end < items.length) {
+      result.push(link(items[end]!))
+      if (end < items.length - 1) {
+        if (end < items.length - 2) result.push(<span aria-hidden="true">…</span>)
+        result.push(link(items[items.length - 1]!))
+      }
+    }
+    return result
+  }
   // As in Lenso Docs, a nested scope is a folder, open only on the current page's path, so deep trees stay short and
   // still open without JavaScript.
   const folder = (node: NavigationNode): JSX.Element => compact && !node.active

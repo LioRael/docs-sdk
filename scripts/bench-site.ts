@@ -16,7 +16,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   "group-size": { type: "string", default: "100" },
 } })
 const sidebar = values.sidebar
-if (sidebar !== "section" && sidebar !== "all") throw new Error("Use --sidebar section or --sidebar all.")
+if (sidebar !== "section" && sidebar !== "all" && sidebar !== "window") throw new Error("Use --sidebar section, all or window.")
 const groupSize = Number(values["group-size"])
 if (!Number.isSafeInteger(groupSize) || groupSize < 1) throw new Error("Use a positive integer for --group-size.")
 const sizes = positionals.map(Number)
