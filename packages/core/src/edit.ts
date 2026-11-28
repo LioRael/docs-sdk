@@ -108,20 +108,23 @@ export interface PublicationStore extends ContentStore {
   publish(expectedLive: string | null, selected: Readonly<Record<string, string>>): Awaitable<ContentRelease>
   rollback(expectedLive: string, revision: string): Awaitable<ContentRelease>
   readPublished(id: string, release?: string): Awaitable<ContentRevision | null>
+  /** Read one pinned release. Results follow the requested IDs, with null for missing members. */
+  readPublishedBatch?(ids: readonly string[], release: string): Awaitable<readonly (ContentRevision | null)[]>
 }
 
 /** Pin a release and expose only the document IDs the host authorized for this audience. */
-export function createPublishedView(store: Pick<PublicationStore, "readPublished">, release: ContentRelease, allowed: Iterable<string>) {
+export function createPublishedView(store: Pick<PublicationStore, "readPublished" | "readPublishedBatch">, release: ContentRelease, allowed: Iterable<string>) {
   const pinned = release.revision
   const entries = [...new Set(allowed)].sort().flatMap(id => Object.hasOwn(release.documents, id)
     ? [[id, release.documents[id]!] as const] : [])
   const documents = new Map(entries)
-  async function read(id: string) {
-    if (!documents.has(id)) return null
-    const result = await store.readPublished(id, pinned)
+  function verify(id: string, result: ContentRevision | null | undefined) {
     if (!result || result.id !== id || result.revision !== documents.get(id))
       throw new DocsError("DOCS_STORE_INTEGRITY", `Published revision differs for ${id}.`)
     return result
+  }
+  async function read(id: string) {
+    return documents.has(id) ? verify(id, await store.readPublished(id, pinned)) : null
   }
   return {
     list: () => [...documents.keys()],
@@ -129,7 +132,13 @@ export function createPublishedView(store: Pick<PublicationStore, "readPublished
     revision: (digest: (input: string) => string) => digest(canonicalJson(entries)),
     read,
     async exportDocuments() {
-      return Promise.all(entries.map(async ([id]) => (await read(id))!))
+      if (!store.readPublishedBatch) return Promise.all(entries.map(async ([id]) => (await read(id))!))
+      const ids = [...documents.keys()]
+      if (!ids.length) return []
+      const batch = await store.readPublishedBatch(ids, pinned)
+      if (batch.length !== ids.length)
+        throw new DocsError("DOCS_STORE_INTEGRITY", "Published batch differs from the requested document set.")
+      return ids.map((id, index) => verify(id, batch[index]))
     },
   }
 }
@@ -145,6 +154,9 @@ export function createMemoryContentStore(digest: (text: string) => string) {
     if (revision === undefined) return null
     const value = history.get(id)?.get(revision)
     return value ? { id, revision, value: structuredClone(value) } : null
+  }
+  function published(id: string, release: ContentRelease | undefined) {
+    return release && Object.hasOwn(release.documents, id) ? lookup(id, release.documents[id]) : null
   }
   async function commitBatch(writes: readonly DraftWrite[]) {
     const ids = new Set<string>()
@@ -189,8 +201,11 @@ export function createMemoryContentStore(digest: (text: string) => string) {
       return structuredClone(release)
     },
     readPublished(id: string, release = live) {
-      const documents = release === null ? undefined : releases.get(release)?.documents
-      return documents && Object.hasOwn(documents, id) ? lookup(id, documents[id]) : null
+      return published(id, release === null ? undefined : releases.get(release))
+    },
+    readPublishedBatch(ids: readonly string[], revision: string) {
+      const release = releases.get(revision)
+      return ids.map(id => published(id, release))
     },
   }
 }

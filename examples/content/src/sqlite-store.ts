@@ -49,6 +49,15 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     if (!row && pinned === undefined) throw new DocsError("DOCS_STORE_INTEGRITY", "Missing live release " + revision + ".")
     return row ? { revision, documents: verified(row.json, revision) } : null
   }
+  function readPublishedBatch(ids: readonly string[], pinned?: string) {
+    const selected = release(pinned)
+    return ids.map(id => {
+      if (!selected || !Object.hasOwn(selected.documents, id)) return null
+      const record = content(id, selected.documents[id])
+      if (!record) throw new DocsError("DOCS_STORE_INTEGRITY", `Missing published content for ${id}.`)
+      return record
+    })
+  }
   const select = db.prepare("INSERT OR REPLACE INTO content_live VALUES (1, ?)")
   async function commitBatch(writes: readonly DraftWrite[]) {
     return write(() => {
@@ -103,11 +112,8 @@ export function sqlitePublicationStore(db: DatabaseSync) {
       })
     },
     readPublished(id: string, pinned?: string) {
-      const selected = release(pinned)
-      if (!selected || !Object.hasOwn(selected.documents, id)) return null
-      const record = content(id, selected.documents[id])
-      if (!record) throw new DocsError("DOCS_STORE_INTEGRITY", `Missing published content for ${id}.`)
-      return record
+      return readPublishedBatch([id], pinned)[0] ?? null
     },
+    readPublishedBatch,
   } satisfies PublicationStore & AtomicContentStore
 }

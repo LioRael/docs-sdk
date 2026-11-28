@@ -239,6 +239,8 @@ if (release) {
 
 The content revision changes with visible document identities and revisions. A host serving personalized HTML must also account for its authorization policy, renderer and response headers in its cache.
 
+An adapter can implement `readPublishedBatch(ids, releaseRevision)` to read the selected documents from one verified release. The view supplies the authorized IDs, then checks the ID and revision of every result. The file and SQLite adapters use one release-manifest read for the batch. Adapters with only `readPublished` support the same view through single-document reads.
+
 ## Place a query in an application
 
 `resolveQueryView` from `@docs-sdk-dev/core/collection` accepts a placement ID, an optional host route, a typed collection query and a function mapping each selected record to its title and link. Its selection retains each record's variant, revision and provenance. Render its navigation with your router or pass its content to `projectContent` for HTML and Markdown. The blog example uses the same selection for its archive, article routes and RSS feed.
