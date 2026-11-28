@@ -19,13 +19,15 @@ export default async function handler(request: IncomingMessage, response: Server
     sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
   })
   const path = new URL(request.url ?? "/", "http://localhost").searchParams.get("route")
-  const result = path === null ? null : publication.reader.route(path)
+  const pathname = path?.split(/[?#]/, 1)[0]
+  const result = pathname === undefined ? null : publication.reader.route(pathname)
   if (!result || result.status === "not-found") {
     response.writeHead(path === null ? 400 : 404).end()
     return
   }
   if (result.status === "redirect") {
-    response.writeHead(308, { Location: "?route=" + encodeURIComponent(result.to) }).end()
+    const location = result.to.startsWith("/") ? "?route=" + encodeURIComponent(result.to) : result.to
+    response.writeHead(308, { Location: location }).end()
     return
   }
   const headers = { "Content-Type": "text/markdown; charset=utf-8", "X-Docs-Build-Revision": publication.buildRevision }

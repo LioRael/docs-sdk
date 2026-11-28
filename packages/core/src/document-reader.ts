@@ -74,7 +74,8 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       const document = routes.get(path)
       if (document) return local === path ? { status: "document" as const, document } : { status: "redirect" as const, to: prefix + path }
       const to = redirects.get(path)
-      return to === undefined ? { status: "not-found" as const } : { status: "redirect" as const, to: prefix + to }
+      if (to === undefined) return { status: "not-found" as const }
+      return { status: "redirect" as const, to: to.startsWith("/") ? prefix + to : to }
     },
     resolveCompatible(identity: Identity) {
       return resolveDocumentContext(editions.get(JSON.stringify([identity.scope, identity.id])) ?? [], identity.dimensions ?? {})

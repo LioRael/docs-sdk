@@ -289,7 +289,7 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
   documents.push({ identity: translated, key: documentKey(translated), title: "Bienvenue",
     route: "/help/fr/welcome/", markdown: "french.md", sections: [] })
   await writeFile(join(root, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: "one", documents,
-    redirects: [{ from: "/old/", to: "/help/welcome/#hello" }] }))
+    redirects: [{ from: "/old/", to: "/help/welcome/#hello" }, { from: "/external/", to: "https://legacy.example/manual?edition=1#start" }] }))
   const { revision } = await sealArtifacts(root, "one")
   const reads: string[] = []
   const publication = await openPinnedReader(revision, { sha256: digest, readBytes(path) { reads.push(path); return readFile(join(root, path)) } })
@@ -328,6 +328,7 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
   const mountedPortal = createPortalHandler(mountedPublication, { renderOnRequest: scope => scope === "help", serveAsset: async () => new Response("host asset") })
   const fetchMounted = (path: string) => mountedPortal(new Request("https://portal.example" + path))
   assert.equal((await fetchMounted("/products/docs/old?q=1")).headers.get("location"), "https://portal.example/products/docs/help/welcome/?q=1#hello")
+  assert.equal((await fetchMounted("/products/docs/external?q=1")).headers.get("location"), "https://legacy.example/manual?edition=1#start")
   const dynamicHtml = await (await fetchMounted("/products/docs/help/welcome/?from=search")).text()
   assert.match(dynamicHtml, /<strong>help<\/strong>/)
   assert.ok(dynamicHtml.includes('<link rel="canonical" href="https://portal.example/products/docs/help/welcome/"/>'))

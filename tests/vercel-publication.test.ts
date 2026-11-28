@@ -14,8 +14,14 @@ test("Vercel build output keeps independent static and Node reader releases", as
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   const source = resolve(root, "content/pages/guide/start.md")
-  await writeFile(source, "# Start\n\nOpen the gate.")
-  await writeFile(resolve(root, "content/project.ts"), 'export const collections = () => ({})\nexport const redirects = [{from:"/old/", to:"/guide/start/"}]')
+  await writeFile(source, "# Start\n\n## Details\n\nOpen the gate.")
+  const external = "https://legacy.example/manual?edition=1#start"
+  const destination = "/guide/start/?view=compact#details"
+  await writeFile(resolve(root, "content/project.ts"), `
+    export const collections = () => ({})
+    export const site = { url: "https://example.test/docs" }
+    export const redirects = ${JSON.stringify([{ from: "/old/", to: destination }, { from: "/external/", to: external }])}
+  `)
   const site = resolve(root, "dist/site")
   const buildScript = "examples/react/vercel/build.mjs"
   const inventoryDigest = async () => createHash("sha256").update(await readFile(resolve(site, "artifacts.json"))).digest("hex")
@@ -42,10 +48,13 @@ test("Vercel build output keeps independent static and Node reader releases", as
   const output = resolve(root, "output")
   execFileSync(process.execPath, [buildScript, site, output, firstPin])
   const routes = JSON.parse(await readFile(resolve(output, "config.json"), "utf8")).routes
-  assert.deepEqual(routes.find((r: { src?: string }) => r.src && new RegExp(r.src).test("/old/")).headers, { Location: "/guide/start/" })
-  assert.deepEqual(await readFile(resolve(output, "static/guide/start/index.html")), await readFile(resolve(site, "guide/start/index.html")))
+  const redirectHeaders = (path: string) => routes.find((r: { src?: string }) => r.src && new RegExp(r.src).test(path)).headers
+  assert.deepEqual(redirectHeaders("/docs/old/"), { Location: "/docs" + destination })
+  assert.deepEqual(redirectHeaders("/docs/external/"), { Location: external })
+  const staticRoot = resolve(output, "static/docs")
+  assert.deepEqual(await readFile(resolve(staticRoot, "guide/start/index.html")), await readFile(resolve(site, "guide/start/index.html")))
 
-  await writeFile(source, "# Start\n\nClose the gate.")
+  await writeFile(source, "# Start\n\n## Details\n\nClose the gate.")
   await buildSite(root)
   const secondPin = await inventoryDigest()
   assert.notEqual(secondPin, firstPin)
@@ -58,17 +67,17 @@ test("Vercel build output keeps independent static and Node reader releases", as
 
   const endpoint = await startReader(output, firstPin)
   const nextEndpoint = await startReader(nextOutput, secondPin)
-  const route = "?route=/guide/start/"
+  const route = "?route=/docs/guide/start/"
   const [page, nextPage] = await Promise.all([fetch(endpoint + route), fetch(nextEndpoint + route)])
   assert.equal(page.status, 200)
   assert.equal(page.headers.get("content-type"), "text/markdown; charset=utf-8")
-  const manifest = JSON.parse(await readFile(resolve(output, "static/manifest.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(resolve(staticRoot, "manifest.json"), "utf8"))
   assert.equal(page.headers.get("x-docs-build-revision"), manifest.buildRevision)
   const markdown = await page.text()
   assert.match(markdown, /Open the gate/)
-  assert.equal(markdown, await readFile(resolve(output, "static", manifest.documents[0].markdown), "utf8"))
+  assert.equal(markdown, await readFile(resolve(staticRoot, manifest.documents[0].markdown), "utf8"))
   assert.equal(nextPage.status, 200)
-  const nextManifest = JSON.parse(await readFile(resolve(nextOutput, "static/manifest.json"), "utf8"))
+  const nextManifest = JSON.parse(await readFile(resolve(nextOutput, "static/docs/manifest.json"), "utf8"))
   assert.notEqual(nextManifest.buildRevision, manifest.buildRevision)
   assert.equal(nextPage.headers.get("x-docs-build-revision"), nextManifest.buildRevision)
   assert.match(await nextPage.text(), /Close the gate/)
@@ -76,6 +85,15 @@ test("Vercel build output keeps independent static and Node reader releases", as
   assert.equal(head.status, 200)
   assert.equal(head.headers.get("x-docs-build-revision"), manifest.buildRevision)
   assert.equal(await head.text(), "")
-  assert.equal((await fetch(endpoint + "?route=/missing/")).status, 404)
+  const externalRedirect = await fetch(endpoint + "?route=/docs/external/", { redirect: "manual" })
+  assert.equal(externalRedirect.status, 308)
+  assert.equal(externalRedirect.headers.get("location"), external)
+  const localRedirect = await fetch(endpoint + "?route=/docs/old/", { redirect: "manual" })
+  assert.equal(localRedirect.status, 308)
+  assert.equal(localRedirect.headers.get("location"), "?route=" + encodeURIComponent("/docs" + destination))
+  const followed = await fetch(endpoint + "?route=/docs/old/")
+  assert.equal(followed.status, 200)
+  assert.equal(await followed.text(), markdown)
+  assert.equal((await fetch(endpoint + "?route=/docs/missing/")).status, 404)
   assert.equal((await fetch(endpoint)).status, 400)
 })
