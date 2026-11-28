@@ -1,0 +1,65 @@
+packages/solid/assets/render.tsx
+  s_71eeba5be397e9::t_b068f616afba3e 128-129,139,146-147,156-157,159,165-166,182,186,220,281,305,310,321,339,407,425,443,447
+packages/solid/assets/routes.ts
+  s_34df4e8eda88a6::t_5fea0ae4caebec 1,47,58,127,131-135,142
+  s_71eeba5be397e9::t_c64c6b77e80565 2-5,11-13,15-19,21-30,33-46,48-57,59-75,77-114,116-126,128-130,136-141,143-153,155-164
+  s_34df4e8eda88a6::t_e1c09c17ac1d7f 6-10,14,20,31-32,76,115,154
+packages/solid/assets/fumadocs-toc.ts
+  s_34df4e8eda88a6::t_5fea0ae4caebec 5,190-194,210,214,219-223
+packages/solid/assets/copy.tsx
+  s_34df4e8eda88a6::t_5fea0ae4caebec 1,6,14,30,33,37,53
+packages/solid/assets/fumadocs.css
+  s_34df4e8eda88a6::t_5fea0ae4caebec 23-30
+packages/solid/assets/tabs.tsx
+  s_34df4e8eda88a6::t_5fea0ae4caebec 1,7,10,26,32,34,44,48-49
+packages/solid/assets/fragment.ts
+  s_34df4e8eda88a6::t_5fea0ae4caebec 1-4
+packages/solid/assets/client.tsx
+  s_71eeba5be397e9::t_c64c6b77e80565 1,7-9,11-21,23-25,29-31,33-36,38-41,43-46,48-49,51-61,63-72,75-79,81,84,91
+  s_71eeba5be397e9::t_d9d603816e90bc 22,26-28,32,37,42,47,73-74
+packages/solid/assets/search.tsx
+  s_71eeba5be397e9::t_c64c6b77e80565 8,13,72,74,88-95,97-99
+packages/solid/assets/examples.tsx
+  s_34df4e8eda88a6::t_5fea0ae4caebec 99,111-112
+  s_71eeba5be397e9::t_a0a622bea7da6e 1,56-57,72-76,90
+packages/solid/assets/outline.ts
+  s_34df4e8eda88a6::t_5fea0ae4caebec 1,28-30,35
+packages/solid/assets/navigation.tsx
+  s_71eeba5be397e9::t_b068f616afba3e 4,22-25,45-46,49,52-54,64-65,74,76,80-84
+  s_71eeba5be397e9::t_c64c6b77e80565 7-8,50,66-73,75,85
+  s_34df4e8eda88a6::t_37355a217a8920 86,138-139
+packages/solid/assets/diagrams.ts
+  s_34df4e8eda88a6::t_5fea0ae4caebec 8-10,18-19,25,30,46
+packages/solid/assets/navigation-tree.ts
+  s_71eeba5be397e9::t_b068f616afba3e 1-69
+packages/solid/assets/accordions.tsx
+  s_34df4e8eda88a6::t_5fea0ae4caebec 1,5,13,19,22,36
+tests/site.spec.ts
+  s_34df4e8eda88a6::t_5f95d0dfe5512c 35-67
+tests/theme.spec.ts
+  s_34df4e8eda88a6::t_e8b152548139b0 313-346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6d3f80ee3647dca6f346c3d1694a92b7ed503c7",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_71eeba5be397e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22370-486c-74e3-805d-379738e28022",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
