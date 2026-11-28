@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest } from "@docs-sdk-dev/core"
-import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SemanticIndex, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
+import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 
