@@ -1,5 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import { promisify } from "node:util"
 import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
@@ -15,6 +17,51 @@ async function tree(directory: string): Promise<Record<string, string>> {
   }
   return files
 }
+
+test("a fresh process validates nested CSS imports and URL assets before reusing a bundle", async t => {
+  const parent = resolve(".docs-sdk")
+  await mkdir(parent, { recursive: true })
+  const fixture = await mkdtemp(join(parent, "css-cache-"))
+  t.after(() => rm(fixture, { recursive: true, force: true }))
+  await mkdir(join(fixture, "theme"))
+  await writeFile(join(fixture, "example.ts"), 'import "./entry.css"; export default () => null')
+  await writeFile(join(fixture, "entry.css"), '@import "./theme/colors.css";')
+  await writeFile(join(fixture, "theme/colors.css"), '@import "./tokens.css";')
+  const tokens = join(fixture, "theme/tokens.css")
+  const css = (color: string) => `:root { --probe: ${color}; background-image: url("./tile.svg") }`
+  const tile = join(fixture, "theme/tile.svg")
+  await writeFile(tile, '<svg xmlns="http://www.w3.org/2000/svg"><title>first</title></svg>')
+  await writeFile(tokens, css("green"))
+  const build = async () => {
+    const { stdout } = await promisify(execFile)(process.execPath, ["--input-type=module", "-e", `
+      import { buildSite } from "@docs-sdk-dev/solid"
+      import { mkdtemp, readdir, readFile } from "node:fs/promises"
+      import { join, resolve } from "node:path"
+      const stage = await mkdtemp(resolve("stage-"))
+      const result = await buildSite(process.cwd(), stage, undefined, ["example.ts"], { directory: resolve("cache"), toolchain: "test" })
+      const assets = join(stage, "public/assets")
+      const styles = (await readdir(assets)).filter(name => name.endsWith(".css"))
+      console.log(JSON.stringify([result.cache, (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")]))
+    `], { cwd: fixture })
+    return JSON.parse(stdout) as [string, string]
+  }
+  const [cold, first] = await build()
+  assert.equal(cold, "miss")
+  assert.match(first, /--probe:green/)
+  assert.deepEqual(await build(), ["hit", first])
+  await writeFile(tokens, css("orange"))
+  const [edited, second] = await build()
+  assert.equal(edited, "miss")
+  assert.match(second, /--probe:orange/)
+  await writeFile(tile, '<svg xmlns="http://www.w3.org/2000/svg"><title>second</title></svg>')
+  const [assetEdit, third] = await build()
+  assert.equal(assetEdit, "miss")
+  assert.notEqual(third, second)
+  await rm(tokens)
+  await assert.rejects(build, /tokens\.css/)
+  await writeFile(tokens, css("orange"))
+  assert.deepEqual(await build(), ["hit", third])
+})
 
 test("the web build cache reuses identical builds and misses on any bundled source edit", async () => {
   const source = process.cwd()

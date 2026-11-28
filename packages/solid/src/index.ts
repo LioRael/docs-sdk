@@ -152,6 +152,30 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
   }
 }
 
+/** Vite reports CSS imports and asset dependencies to the bundler while transforming each stylesheet.
+ * Rolldown does not expose the build's watch list on the output hook context. Record those same
+ * files as they are registered, preserving the original transform, filter and watcher behavior.
+ */
+function cssDependencies(files: Set<string>): Plugin {
+  return {
+    name: "docs-sdk-css-dependencies",
+    configResolved(config) {
+      const css = config.plugins.find(plugin => plugin.name === "vite:css")
+      const transform = css?.transform
+      if (!css || !transform || typeof transform === "function") throw new Error("Unsupported Vite CSS transform hook.")
+      const handler = transform.handler
+      css.transform = { ...transform, handler(code, id, options) {
+        const context = Object.create(this) as typeof this
+        context.addWatchFile = file => {
+          files.add(file)
+          this.addWatchFile(file)
+        }
+        return handler.call(context, code, id, options)
+      } }
+    },
+  }
+}
+
 function modulesPlugin(modules: Set<string>, captured: Map<string, string>, staged: Map<string, string>): Plugin {
   return {
     name: "docs-sdk-modules",
@@ -230,10 +254,10 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const probes = new Map<string, string | null>()
     const staged = new Map<string, string>()
     const inputPlugin = capturedModules(options.moduleSource, captured, probes, stage, staged)
-    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+    const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [!!slot && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [!!slot && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (staged.size) {
