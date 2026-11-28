@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
@@ -25,6 +25,7 @@ type Render = (document: Document, documents: Document[], revision: string, asse
   site: { root?: string; title: string; labels?: Record<string, Record<string, string>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
 
 const virtualExamples = "virtual:docs-examples"
+const virtualTheme = "virtual:docs-theme"
 
 /**
  * Bundle exactly the examples that documents declare, each as its own on-demand chunk. Paths are project-relative;
@@ -54,7 +55,7 @@ function mathPlugin(enabled: boolean): Plugin {
 function themePlugin(file?: string): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
-  const id = "virtual:docs-theme"
+  const id = virtualTheme
   return { name: "docs-sdk-theme", resolveId: key => key === id ? "\0" + id : undefined,
     load: key => key === "\0" + id ? file ? `export { default } from ${JSON.stringify("/" + file)}` : "export default {}" : undefined }
 }
@@ -64,6 +65,12 @@ const adapterRevision = digest(await readFile(new URL(import.meta.url)))
 
 /** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
 type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: string; revision: string; bytes?: () => Uint8Array } | undefined
+
+function webInputKind(path: string, suffix: string, assetsInclude: (path: string) => boolean) {
+  if (suffix === "?raw") return "raw"
+  if (suffix === "?url" || (assetsInclude(path) && ["", "?inline", "?no-inline"].includes(suffix))) return "asset"
+  if (!suffix && /\.(?:[cm]?[jt]sx?|json)$/.test(path)) return "module"
+}
 
 function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, stage: string, staged: Map<string, string>): Plugin {
   const copies = new Map<string, Promise<string>>()
@@ -77,19 +84,31 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
   }
   return {
     name: "docs-sdk-captured-modules", enforce: "pre",
+    resolveId(specifier, importer) {
+      if (!source || !importer) return
+      const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme
+      if (!entry && !revisions.has(importer)) return
+      const config = this.environment.getTopLevelConfig()
+      const name = specifier.split("?")[0]!
+      const suffix = specifier.slice(name.length)
+      if (!name || specifier.includes("#")) return
+      let path
+      if (name.startsWith("/") && !name.startsWith("//")) path = resolve(config.root, "." + name)
+      else if (!entry && (name.startsWith("./") || name.startsWith("../"))) path = resolve(dirname(importer), name)
+      else return
+      if (webInputKind(path, suffix, config.assetsInclude) && source(path, "cache")) return path + suffix
+    },
     async load(id) {
       if (!source || !isAbsolute(id)) return
       const query = id.indexOf("?")
       const suffix = query >= 0 ? id.slice(query) : ""
-      const raw = suffix === "?raw"
       const path = query >= 0 ? id.slice(0, query) : id
       if (staged.has(path)) return
-      const asset = suffix === "?url" || (this.environment.getTopLevelConfig().assetsInclude(path)
-        && (suffix === "" || suffix === "?inline" || suffix === "?no-inline"))
-      if (!raw && !asset && (query >= 0 || !/\.(?:[cm]?[jt]sx?|json)$/.test(id))) return
+      const kind = webInputKind(path, suffix, this.environment.getTopLevelConfig().assetsInclude)
+      if (!kind) return
       const file = source(path, "load")
       if (file) {
-        if (asset) {
+        if (kind === "asset") {
           if (!file.bytes) return
           // Different URL modes can load concurrently. Give Vite one completed immutable file for all of them.
           let copy = copies.get(path)
@@ -98,7 +117,7 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
           return { code: `export { default } from ${JSON.stringify(await copy + suffix)}`, moduleType: "js" }
         }
         revisions.set(id, file.revision)
-        return raw ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" } : file.text
+        return kind === "raw" ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" } : file.text
       }
     },
   }
@@ -178,7 +197,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const staged = new Map<string, string>()
     const inputs = capturedModules(options.moduleSource, captured, stage, staged)
     const ssr = await build({ ...common, ssr: { noExternal: ["katex"] }, plugins: [inputs, solid(), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
-      outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { output: { entryFileNames: "render.mjs" } },
+      outDir: server, ssr: renderer, emitAssets: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     await build({ ...common, base: "./", plugins: [inputs, solid(), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
