@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { createServer, request } from "node:http"
 import { fork } from "node:child_process"
 import { once } from "node:events"
@@ -6,6 +6,17 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { build } from "vite"
 import { join, resolve } from "node:path"
+
+async function appendText(page: Page, text: string) {
+  const editor = page.getByRole("textbox")
+  await editor.focus()
+  await editor.evaluate(element => {
+    const selection = window.getSelection()!
+    selection.selectAllChildren(element)
+    selection.collapseToEnd()
+  })
+  await page.keyboard.insertText(text)
+}
 
 test("two built editors recover their SQLite draft after a preview host restarts", async ({ browser }) => {
   test.setTimeout(60000)
@@ -61,27 +72,21 @@ test("two built editors recover their SQLite draft after a preview host restarts
     await expect(page.getByRole("status")).toHaveText("Ready")
     await expect(peer.getByRole("status")).toHaveText("Ready")
     const editor = page.getByRole("textbox")
-    await editor.click()
-    await page.keyboard.press("End")
-    await page.keyboard.insertText(" First edit.")
+    await appendText(page, " First edit.")
     const sync = page.getByRole("button", { name: "Sync draft" })
     dropAcknowledgement = true
     await sync.click()
     await expect(page.getByRole("status")).toHaveText("Draft update failed.")
     expect(dropAcknowledgement).toBe(false)
     await stop!()
-    await editor.click()
-    await page.keyboard.press("End")
-    await page.keyboard.insertText(" Offline.")
+    await appendText(page, " Offline.")
     port = await start()
     await sync.click()
     await expect(page.getByRole("status")).toHaveText("Synced")
     const peerSync = peer.getByRole("button", { name: "Sync draft" })
     await peerSync.click()
     await expect(peer.getByRole("textbox")).toHaveText(await editor.innerText())
-    await peer.getByRole("textbox").click()
-    await peer.keyboard.press("End")
-    await peer.keyboard.insertText(" Second edit.")
+    await appendText(peer, " Second edit.")
     await peerSync.click()
     await expect(peer.getByRole("status")).toHaveText("Synced")
     await page.reload()
