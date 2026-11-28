@@ -1,14 +1,29 @@
-import { Fragment, Schema, Slice, type Mark, type Node as EditorNode } from "prosemirror-model"
+import { Fragment, Schema, Slice, type Mark, type NodeSpec, type Node as EditorNode } from "prosemirror-model"
 import { EditorState, NodeSelection, Plugin } from "prosemirror-state"
 import { EditorView } from "prosemirror-view"
 import { baseKeymap, toggleMark } from "prosemirror-commands"
 import { history, undo, redo } from "prosemirror-history"
 import { keymap } from "prosemirror-keymap"
-import { isContentTree, type ContentBlock, type ContentTree, type Inline } from "@docs-sdk-dev/core/content"
+import { isContentTree, type ContentBlock, type ContentTree, type Inline, type LiteralBlock } from "@docs-sdk-dev/core/content"
 import type { ContentPatch } from "@docs-sdk-dev/core/edit"
 
 const addressAttrs = { blockId: { default: null } }
 const domAddress = (node: EditorNode) => node.attrs.blockId ? { "data-block-id": node.attrs.blockId } : {}
+
+function embeddedSpec(structured: boolean): NodeSpec {
+  return { group: "block", atom: true, selectable: true, attrs: { ...addressAttrs, block: {} },
+    parseDOM: [{ tag: "div[data-docs-block]", getAttrs(element) {
+      try {
+        const block = JSON.parse(element.getAttribute("data-docs-block")!)
+        if (!isContentTree({ schemaVersion: 1, blocks: [block] }) || block.blockId !== undefined) return false
+        return (block.type === "table" || block.type === "list") === structured ? { block } : false
+      } catch { return false }
+    } }], toDOM(node) {
+      const block: ContentBlock = node.attrs.block
+      const label = block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
+      return ["div", { ...domAddress(node), class: "embedded", contenteditable: "false", "data-docs-block": JSON.stringify(block) }, label]
+    } }
+}
 
 const schema = new Schema({
   nodes: {
@@ -25,17 +40,10 @@ const schema = new Schema({
         const block = { type: "codeBlock", value: "", ...(language && { language }), ...(meta && { meta }) }
         return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { language, meta } : {}
       } }] },
-    embedded: { group: "block", atom: true, selectable: true, attrs: { ...addressAttrs, block: {} },
-      parseDOM: [{ tag: "div[data-docs-block]", getAttrs(element) {
-        try {
-          const block: unknown = JSON.parse(element.getAttribute("data-docs-block")!)
-          return isContentTree({ schemaVersion: 1, blocks: [block] }) ? { block } : false
-        } catch { return false }
-      } }], toDOM(node) {
-      const block: ContentBlock = node.attrs.block
-      const label = block.type === "include" ? block.target : block.type === "custom" ? block.name : block.type
-      return ["div", { ...domAddress(node), class: "embedded", contenteditable: "false", "data-docs-block": JSON.stringify(block) }, label]
-    } },
+    blockquote: { group: "block", defining: true, content: "(paragraph | heading | codeBlock | blockquote | structuredAtom)*",
+      attrs: addressAttrs, toDOM: node => ["blockquote", domAddress(node), 0], parseDOM: [{ tag: "blockquote" }] },
+    embedded: embeddedSpec(false),
+    structuredAtom: embeddedSpec(true),
     link: { inline: true, group: "inline", content: "(text | image | hardBreak)*", attrs: { url: {}, title: { default: null } },
       toDOM: node => ["span", { "data-docs-link": node.attrs.url, title: node.attrs.title }, 0],
       parseDOM: [{ tag: "span[data-docs-link]", getAttrs: el => ({ url: el.getAttribute("data-docs-link"), title: el.getAttribute("title") }) }] },
@@ -54,11 +62,12 @@ const schema = new Schema({
   },
 })
 
-function toEditor(block: ContentBlock) {
+function toEditor(block: ContentBlock): EditorNode {
+  if (block.type === "blockquote") return schema.node("blockquote", { blockId: block.blockId }, block.blocks.map(toEditor))
   if (block.type === "codeBlock") return schema.node("codeBlock", block, block.value ? schema.text(block.value) : undefined)
   if (block.type !== "paragraph" && block.type !== "heading") {
     const { blockId, ...data } = block
-    return schema.node("embedded", { block: data, blockId })
+    return schema.node(block.type === "table" || block.type === "list" ? "structuredAtom" : "embedded", { block: data, blockId })
   }
   return schema.node(block.type, { blockId: block.blockId, ...(block.type === "heading" && { depth: block.depth }) }, editorInlines(block.children))
 }
@@ -104,12 +113,22 @@ function contentInlines(parent: EditorNode): Inline[] {
 function fromEditor(node: EditorNode): ContentBlock {
   const address = node.attrs.blockId ? { blockId: node.attrs.blockId as string } : {}
   if (node.type.name === "embedded") return { ...node.attrs.block, ...address }
+  return { ...structuredBlock(node), ...address }
+}
+
+function structuredBlock(node: EditorNode): Exclude<LiteralBlock, { type: "markdown" }> {
+  if (node.type.name === "structuredAtom") return node.attrs.block
+  if (node.type.name === "blockquote") {
+    const blocks: Extract<LiteralBlock, { type: "blockquote" }>["blocks"] = []
+    node.forEach(child => blocks.push(structuredBlock(child)))
+    return { type: "blockquote", blocks }
+  }
   if (node.type.name === "codeBlock") {
     const { language, meta } = node.attrs
-    return { ...address, type: "codeBlock", value: node.textContent, ...(language && { language }), ...(meta && { meta }) }
+    return { type: "codeBlock", value: node.textContent, ...(language && { language }), ...(meta && { meta }) }
   }
   const children = contentInlines(node)
-  return node.type.name === "heading" ? { ...address, type: "heading", depth: node.attrs.depth, children } : { ...address, type: "paragraph", children }
+  return node.type.name === "heading" ? { type: "heading", depth: node.attrs.depth, children } : { type: "paragraph", children }
 }
 
 /** Bind ProseMirror transactions to revision-local top-level splices. Unchanged blocks retain original JSON. */
