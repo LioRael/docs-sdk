@@ -1,9 +1,14 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
+import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Manifest } from "@docs-sdk-dev/core"
 import { analyzeImpact, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState } from "./project.js"
+
+function changedKeys(previous: Map<string, string | undefined>, current: Map<string, string | undefined>) {
+  return [...new Set([...previous.keys(), ...current.keys()])].filter(key =>
+    previous.has(key) !== current.has(key) || previous.get(key) !== current.get(key)).sort()
+}
 
 /**
  * Compare the project with the snapshot of the published build and explain which documents the differences affect.
@@ -98,14 +103,16 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   if (options.mode === "files") return files()
   let after
   let currentPresentation: string
-  let changedAssets: string[] = []
+  let changedAssets: string[]
+  let changedReceipts: string[]
   let removed: string[]
   try {
     const definition = await loadProject(root, current)
     const assets = (providers: Manifest["providers"]) => new Map((providers ?? []).flatMap(provider =>
       (provider.assets ?? []).map(asset => [asset.path, asset.revision] as const)))
-    const previous = assets(manifest.providers), nextAssets = assets(definition.providerReceipts)
-    changedAssets = [...new Set([...previous.keys(), ...nextAssets.keys()])].filter(path => previous.get(path) !== nextAssets.get(path)).sort()
+    const receipts = (providers: Manifest["providers"]) => new Map((providers ?? []).map(item => [item.id, canonicalJson(item)]))
+    changedAssets = changedKeys(assets(manifest.providers), assets(definition.providerReceipts))
+    changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
     const documents = await project(current, definition).compile()
     const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
     if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
@@ -121,11 +128,11 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     return { ...fallback, coverage: "conservative" as const, recommendation: "rebuild-all" as const }
   }
   // Skip reading the previous shards only after comparing the freshly compiled facts and provenance.
-  if (!changes.length && !options.against && !changedAssets.length && !removed.length &&
+  if (!changes.length && !options.against && !changedReceipts.length && !removed.length &&
     currentPresentation === manifest.snapshot.presentationRevision &&
     encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision)
     return { ...base, mode: "semantic" as const, coverage: "complete" as const, recommendation: "none" as const,
-      changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [],
+      changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], providerReceipts: [],
       navigation: false, removedRoutes: [], shardsRead: 0, presentationChanged: undefined }
   const diff = diffSemanticIndexes(await semantic.loadAll(), after, changes.map(change => change.path))
   const role = (path: string) => Object.hasOwn(roles, path) ? roles[path] : undefined
@@ -139,10 +146,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   return { ...base, mode: "semantic" as const, coverage: pinned === undefined ? "conservative" as const : "complete" as const,
     ...(pinned === undefined ? { unchecked: [...base.unchecked ?? [], "site configuration in the older baseline"] } : {}),
     ...(presentationChanged && { presentationChanged: true }),
-    recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (changedAssets.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
+    recommendation: pinned === undefined || presentationChanged || rendering || diff.navigation ? "rebuild-all" as const : (changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length) ? "rebuild-affected" as const : "none" as const,
     changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
       attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, providerAssets: changedAssets, removedRoutes: removed, shardsRead: semantic.loaded().length }
+    ...diff, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
@@ -171,6 +178,7 @@ export function impactMarkdown(report: Report) {
   if (report.mode === "semantic" && report.dependants?.length) {
     lines.push("Document dependency changes:", "", ...report.dependants.map(item => `- \`${item.document}\` depends on ${item.causes.map(id => `\`${id}\``).join(", ")}`), "")
   }
+  if (report.mode === "semantic" && report.providerReceipts?.length) lines.push("Changed provider receipts:", "", ...report.providerReceipts.map(id => `- \`${id}\``), "")
   if (report.mode === "semantic" && report.providerAssets?.length) lines.push("Changed provider assets:", "", ...report.providerAssets.map(path => `- \`${path}\``), "")
   const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
     .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))
