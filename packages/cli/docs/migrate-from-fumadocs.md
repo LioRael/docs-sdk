@@ -16,6 +16,8 @@ The plan lists:
 
 MDX is checked with the same rule the compiler uses, so a page the plan calls ready will compile. Imports of only built-in Fumadocs UI elements are removed for you.
 
+Files already in the project’s `public/` folder keep their site URLs. For example, a link from `/docs/faq` to `../downloads/kit` becomes `/downloads/kit` when the FAQ moves. Images and downloads keep their query strings and fragments. The plan pins the bytes of each referenced public file, so changing one requires a fresh review.
+
 ## Write the pages
 
 ```sh

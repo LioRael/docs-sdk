@@ -376,7 +376,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       identities.add(document.key)
       routes.set(document.route.toLowerCase(), document)
     }
-    const [broken] = brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions))
+    const assetPaths = new Set([...snapshot.publicAssets.keys()].map(path => path.slice("public".length)))
+    for (const path of definition.providerAssets?.keys() ?? []) assetPaths.add("/" + path)
+    const [broken] = brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions),
+      assetPaths, undefined, { checkImages: false })
     if (broken) throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${broken.url}.`,
       { source: broken.source, section: broken.section, document: broken.document, line: broken.line })
     return documents

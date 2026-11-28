@@ -3,6 +3,8 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFi
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
 import { canonicalJson, DocsError, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
+import { ignoredInput } from "./snapshot-inputs.js"
+
 export interface MigrationDiagnostic {
   code: string
   severity: "error" | "warning" | "info"
@@ -67,7 +69,7 @@ type Meta = { title?: string; pages?: string[] }
 type MigrationOptions = { source?: string; scope?: string; target?: string }
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
-async function inspectMigration(root: string, options: MigrationOptions, texts: Map<string, string>) {
+async function inspectMigration(root: string, options: MigrationOptions, texts: Map<string, string>, assets: Map<string, string>) {
   const source = options.source ?? "content/docs"
   const base = options.scope ?? "docs"
   const directory = resolve(root, source)
@@ -173,6 +175,24 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
   }
   await folder("", "Docs")
 
+  // Only public files named by these pages participate in the reviewed migration.
+  const baseDirectory = await realpath(root)
+  async function existingAsset(pathname: string) {
+    if (!pathname || /%(2f|5c)/i.test(pathname)) return false
+    let path: string
+    try { path = "public" + decodeURIComponent(pathname) } catch { return false }
+    if (path.includes("\\") || path.includes("\0") || path.split("/").some(part => !part || ignoredInput(part))) return false
+    if (assets.has(path)) return true
+    const absolute = resolve(baseDirectory, path)
+    const resolved = await realpath(absolute).catch(error => {
+      if (error.code === "ENOENT" || error.code === "ENOTDIR") return undefined
+      throw error
+    })
+    if (resolved !== absolute || !(await lstat(absolute)).isFile()) return false
+    assets.set(path, digest(await readFile(absolute)))
+    return true
+  }
+
   // Fumadocs links omit extensions and may be relative to the page URL; Docs SDK links name the source file.
   const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
   for (const page of pages) {
@@ -182,6 +202,17 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
     for (const { url, line, image, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue
+      const assetUrl = URL.parse(url, "https://docs.invalid" + page.oldUrl)
+      if (assetUrl?.origin === "https://docs.invalid" && !url.startsWith("?") && await existingAsset(assetUrl.pathname)) {
+        if (!url.startsWith("/")) {
+          if (!range) diagnostics.push({ code: "MIGRATE_LINK_RANGE", severity: "error", source: page.file, line: index + 1,
+            message: `Cannot locate the destination of asset ${url} in its source.` })
+          else diagnostics.push({ code: "MIGRATE_ASSET_LINK", severity: "info", source: page.file, line: index + 1,
+            message: `Keep the public asset at ${assetUrl.pathname} when the page moves.`,
+            fix: { line: index + 1, from: url, to: assetUrl.pathname, range: { start: offset + range.start, end: offset + range.end } } })
+        }
+        continue
+      }
       if (image) {
         // Fumadocs serves images from the Next.js app's public/ folder; Docs SDK serves them from this project's public/.
         const [path] = url.split(/[?#]/) as [string]
@@ -231,7 +262,8 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
 /** Compute the reviewed output bytes from the same input strings that supplied diagnostics and link fixes. */
 async function prepareMigration(root: string, options: MigrationOptions) {
   const texts = new Map<string, string>()
-  const plan = await inspectMigration(root, options, texts)
+  const assets = new Map<string, string>()
+  const plan = await inspectMigration(root, options, texts, assets)
   const base = options.scope ?? "docs"
   const expected = `content/pages/${base}`
   const target = posix.normalize(options.target ?? expected).replace(/\/$/, "")
@@ -268,6 +300,7 @@ async function prepareMigration(root: string, options: MigrationOptions) {
   // A fixed link names the linked page's source file; aim it at where that page is written instead.
   const retarget = (page: MigratedPage, to: string) => {
     const path = to.split(/[?#]/, 1)[0]!
+    if (path.startsWith("/")) return path
     const linkedPage = byFile.get(posix.normalize(posix.join(posix.dirname(page.file), path)))
     if (!linkedPage) return path
     const relativePath = posix.relative(posix.dirname(local(page)), local(linkedPage))
@@ -304,7 +337,7 @@ async function prepareMigration(root: string, options: MigrationOptions) {
     "export const migratedRedirects = [", ...redirects.map(redirect => `  ${JSON.stringify(redirect).replace(/":/g, '": ')},`), "]", ""].join("\n"))
   const files = [...outputs].map(([path, text]) => ({ path, bytes: Buffer.byteLength(text), sha256: digest(text) }))
   const inputs = Object.fromEntries([...texts].map(([path, text]) => [path, digest(text)]))
-  const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs, files, plan }))
+  const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs, ...(assets.size && { assets: Object.fromEntries(assets) }), files, plan }))
   const result = {
     target, planRevision, written: files.map(file => posix.join(target, file.path)),
     skipped,
