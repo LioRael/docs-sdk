@@ -130,7 +130,8 @@ export function duplicateAnchors(documents: readonly Document[]) {
  * link to a page (or on a same-page `#link`) must name one of its section or heading anchors; fragments through a
  * redirect are not checked, since the redirect may be to another site. Queries are ignored.
  */
-export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>, generatedAssets?: ReadonlySet<string>): BrokenLink[] {
+export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>, generatedAssets?: ReadonlySet<string>,
+  { checkImages = true } = {}): BrokenLink[] {
   const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
   if (documents[0]) anchors.set("/", anchors.get(documents[0].route)!)
   const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
@@ -147,7 +148,7 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
     }
     for (const link of links) {
       if (link.image) {
-        if (!files) continue
+        if (!files || !checkImages) continue
         const routes = document === documents[0] && !link.url.startsWith("/") ? [document.route, "/"] : [document.route]
         const missing = routes.some(route => {
           const base = new URL(route, "https://docs.invalid")
@@ -163,12 +164,14 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
       }
       const hash = link.url.indexOf("#")
       const fragment = hash === -1 ? "" : decode(link.url.slice(hash + 1), decodeURIComponent)
-      const decoded = decode(link.url.split(/[?#]/, 1)[0]!, decodeURI)
+      const rawPath = link.url.split(/[?#]/, 1)[0]!
+      const decoded = decode(rawPath, decodeURI)
       let path = decoded === "" ? document.route : decoded ?? ""
       const last = path.slice(path.lastIndexOf("/") + 1)
       let reason: BrokenLink["reason"] | undefined
       if (decoded === undefined) reason = "page"
       else if (fragment === undefined) reason = "fragment"
+      else if (files && rawPath.startsWith("/") && !/%(?:2f|5c)/i.test(rawPath) && files.has(decode(URL.parse(rawPath, "https://docs.invalid")?.pathname ?? "", decodeURIComponent) ?? "")) continue
       else if (path.endsWith("/") || !last.includes(".")) {
         if (!path.endsWith("/")) path += "/"
         if (!pages.has(path)) reason = "page"
