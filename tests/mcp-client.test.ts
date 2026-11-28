@@ -226,9 +226,15 @@ test("CLI and MCP pin the active build from ranked search through document reads
     assert.equal(trace.status, "ok")
     assert.equal(trace.result.value[0].entity, hit.section)
     const expectedRevision: string = trace.result.revision
-    const semantic = (name: string, build: string) => client.callTool({ name: "semantic_" + name, arguments: {
-      ...(name === "entities" ? { type: "section" } : { id: hit.section }), expectedRevision, expectedBuildRevision: build,
+    const expectedInventoryRevision = createHash("sha256").update(await readFile(resolve(root, "dist/site/artifacts.json"))).digest("hex")
+    const semantic = (name: string, build: string, pins: Record<string, string> = {}) => client.callTool({ name: "semantic_" + name, arguments: {
+      ...(name === "entities" ? { type: "section" } : { id: hit.section }), expectedRevision, expectedBuildRevision: build, ...pins,
     } })
+    for (const name of ["entities", "entity", "relations", "trace"]) {
+      const verified = await semantic(name, expectedBuildRevision, { expectedInventoryRevision })
+      assert.equal(verified.isError, false, name)
+      assert.equal((verified.structuredContent as { inventoryRevision: string }).inventoryRevision, expectedInventoryRevision, name)
+    }
     const second = await search({ cursor: first.nextCursor, context: { version: "v1", locale: "en" }, limit: 1 })
     assert.equal(second.isError, false)
     const page = second.structuredContent as { results: unknown[]; nextCursor: string }
@@ -261,6 +267,9 @@ test("CLI and MCP pin the active build from ranked search through document reads
       const sameGraph = await semantic(name, updated.buildRevision)
       assert.equal(sameGraph.isError, false, name)
       assert.equal((sameGraph.structuredContent as { revision: string }).revision, expectedRevision, name)
+      const staleInventory = await semantic(name, updated.buildRevision, { expectedInventoryRevision })
+      assert.equal(staleInventory.isError, true, name)
+      assert.match(JSON.stringify(staleInventory.content), /DOCS_ARTIFACT_INTEGRITY[\s\S]*artifacts\.json/, name)
     }
   } finally { await client.close() }
 })
@@ -344,6 +353,34 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
     assert.deepEqual(compact.resolution.value.data, { title: "Catalog" })
     assert.deepEqual(compact.resolution.value.provenance, [{ source: "content/pages/guide/index.md" }])
     assert.deepEqual((await pinned("entity", { includeRelations: false })).structuredContent, compact)
+    const expectedInventoryRevision = createHash("sha256").update(await readFile(resolve(root, "dist/site/artifacts.json"))).digest("hex")
+    const pinnedList = JSON.parse(execFileSync(process.execPath, [cli, "entities",
+      JSON.stringify({ ...discovery, expectedInventoryRevision }), "--root", root], { encoding: "utf8" }))
+    assert.equal(pinnedList.inventoryRevision, expectedInventoryRevision)
+    assert.deepEqual(pinnedList.entities, listed.entities)
+    const pinnedRest = await discover({ cursor: pinnedList.nextCursor, expectedInventoryRevision })
+    assert.equal(pinnedRest.isError, false)
+    assert.deepEqual(pinnedRest.structuredContent, { ...rest, inventoryRevision: expectedInventoryRevision })
+    assert.match(JSON.stringify((await discover({ cursor: pinnedList.nextCursor })).content), /DOCS_ENTITY_CURSOR/)
+    const pinnedPage = await page({ expectedInventoryRevision })
+    assert.equal(pinnedPage.isError, false)
+    const pinnedRelations = pinnedPage.structuredContent as { inventoryRevision: string; nextCursor: string }
+    assert.equal(pinnedRelations.inventoryRevision, expectedInventoryRevision)
+    const pinnedLast = await page({ cursor: pinnedRelations.nextCursor, expectedInventoryRevision })
+    assert.equal(pinnedLast.isError, false)
+    assert.deepEqual(pinnedLast.structuredContent, { ...body, inventoryRevision: expectedInventoryRevision })
+    assert.match(JSON.stringify((await page({ cursor: pinnedRelations.nextCursor })).content), /DOCS_RELATION_CURSOR/)
+
+    const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
+    const shard = resolve(root, "dist/site", manifest.semantic.shards.catalog.path)
+    const originalShard = await readFile(shard, "utf8")
+    assert.ok(!originalShard.endsWith("\n"))
+    await writeFile(shard, originalShard + "\n")
+    const broken = await pinned("entity", { expectedInventoryRevision, includeRelations: false })
+    assert.equal(broken.isError, true)
+    assert.match(JSON.stringify(broken.content), /DOCS_ARTIFACT_INTEGRITY/)
+    assert.equal((await pinned("entity", { includeRelations: false })).isError, false)
+    await writeFile(shard, originalShard)
     const invalid = await pinned("entity", { includeRelations: "false" })
     assert.equal(invalid.isError, true)
     assert.match(JSON.stringify(invalid.content), /DOCS_OPERATION_INPUT/)
