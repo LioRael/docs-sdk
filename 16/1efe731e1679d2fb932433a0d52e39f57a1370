@@ -1,0 +1,25 @@
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_71e57ed6c1195c 85-86
+packages/cli/docs/primitives.md
+  s_34df4e8eda88a6::t_71e57ed6c1195c 107-112
+content/pages/guide/primitives.md
+  s_34df4e8eda88a6::t_71e57ed6c1195c 111-116
+content/pages/guide/agents.md
+  s_34df4e8eda88a6::t_71e57ed6c1195c 89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "161efe731e1679d2fb932433a0d52e39f57a1370",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
