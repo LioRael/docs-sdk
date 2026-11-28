@@ -2,7 +2,7 @@
 // Ported from Lenso Docs. See fumadocs/LICENSE.
 const svgNamespace = "http://www.w3.org/2000/svg"
 
-export function mount() {
+export function mount(signal: AbortSignal) {
   const outlines = [...document.querySelectorAll<HTMLElement>("[data-fumadocs-toc]")]
   const [first] = outlines
   if (!first) return
@@ -187,7 +187,11 @@ export function mount() {
       if (height > 0) panel.style.setProperty("--toc-panel-height", `${height}px`)
     })
     panelResize.observe(panelScroll)
-    disclosure.addEventListener("toggle", syncPanel)
+    disclosure.addEventListener("toggle", syncPanel, { signal })
+    signal.addEventListener("abort", () => {
+      panelResize.disconnect()
+      cancelAnimationFrame(panelFrame)
+    }, { once: true })
     syncPanel()
   }
   for (const outline of outlines) {
@@ -203,14 +207,18 @@ export function mount() {
         heading.focus({ preventScroll: true })
       }
       render(false)
-    })
+    }, { signal })
   }
   document.addEventListener("click", event => {
     if (disclosure?.open && event.target instanceof Node && !popover?.contains(event.target)) disclosure.open = false
-  })
+  }, { signal })
   popover?.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !disclosure?.open) return
     disclosure.open = false
     trigger?.focus()
-  })
+  }, { signal })
+  signal.addEventListener("abort", () => {
+    observer.disconnect()
+    resize.disconnect()
+  }, { once: true })
 }

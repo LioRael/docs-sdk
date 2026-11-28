@@ -1,10 +1,11 @@
 import { render } from "@solidjs/web"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { createSignal, onCleanup } from "solid-js"
+import { disclosures } from "./navigation-tree.ts"
 
 // Enhance the innermost folders first so the parent retains their live controls.
-export function mount() {
-  const folders = document.querySelectorAll<HTMLDetailsElement>("details.nav-folder, details.nav-mobile:not([data-fumadocs-fallback]), details[data-slot=edition-list]")
+function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSignal) {
+  const folders = root.querySelectorAll<HTMLDetailsElement>(selector)
   for (const folder of Array.from(folders).reverse()) {
     const summary = folder.querySelector(":scope > summary")
     // A button cannot contain another interactive control. Keep those summaries native.
@@ -18,8 +19,10 @@ export function mount() {
     }
     folder.replaceWith(host)
     const mobileMenu = document.documentElement.dataset.docsPreset === "default" && host.classList.contains("nav-mobile")
-    render(() => {
-      const [open, setOpen] = createSignal(folder.open)
+    const [open, setOpen] = createSignal(folder.open)
+    let trigger!: HTMLButtonElement
+    let panel!: HTMLDivElement
+    const dispose = render(() => {
       if (mobileMenu) {
         const outside = (event: MouseEvent) => {
           if (open() && event.target instanceof Node && !host.contains(event.target)) setOpen(false)
@@ -39,11 +42,16 @@ export function mount() {
       return <Collapsible {...name} open={open()} onOpenChange={setOpen}>
         <CollapsibleTrigger {...name} class={mobileMenu ? "docs-mobile-menu-trigger" : undefined}
           aria-describedby={summary.getAttribute("aria-describedby") ?? undefined}
-          ref={el => el.append(...summary.childNodes)} />
-        <CollapsiblePanel keepMounted><div ref={el => el.append(...children)} /></CollapsiblePanel>
+          ref={el => { trigger = el; el.append(...summary.childNodes) }} />
+        <CollapsiblePanel keepMounted><div ref={el => { panel = el; el.append(...children) }} /></CollapsiblePanel>
       </Collapsible>
     }, host)
+    disclosures.set(host, { trigger, panel, setOpen, dispose })
+    signal?.addEventListener("abort", dispose, { once: true })
   }
+}
+
+export function revealCurrent() {
   const sidebar = document.querySelector<HTMLElement>(".ui-sidebar-rail .sidebar")
   const current = sidebar?.querySelector(".nav-desktop a[aria-current='page']")
   if (sidebar && current) requestAnimationFrame(() => {
@@ -53,7 +61,27 @@ export function mount() {
       sidebar.scrollTop += link.top - area.top - (area.height - link.height) / 2
     }
   })
+}
+
+export function enhanceFolders() {
+  enhanceDisclosures(document, "details.nav-folder")
+}
+
+export function enhanceEditions(signal: AbortSignal) {
+  enhanceDisclosures(document, "details[data-slot=edition-list]", signal)
+}
+
+export function mount() {
+  enhanceDisclosures(document, "details.nav-folder, details.nav-mobile:not([data-fumadocs-fallback])")
+  revealCurrent()
   mountFumadocsRail()
+}
+
+export function closeNavigation() {
+  document.querySelector<HTMLDialogElement>(".fumadocs-drawer[open]")?.close()
+  const mobile = document.querySelector(".nav-mobile:not([data-fumadocs-fallback])")
+  if (mobile) disclosures.get(mobile)?.setOpen(false)
+  for (const picker of document.querySelectorAll<HTMLDetailsElement>("details.section-picker[open]")) picker.open = false
 }
 
 function mountFumadocsRail() {
@@ -107,7 +135,8 @@ function mountFumadocsRail() {
     if (event.target === drawer) drawer.close()
   })
   drawer.addEventListener("close", () => {
-    if (getComputedStyle(trigger).display !== "none") trigger.focus()
+    if (getComputedStyle(trigger).display !== "none" &&
+        (document.activeElement === document.body || drawer.contains(document.activeElement))) trigger.focus()
   })
   addEventListener("resize", () => {
     if (getComputedStyle(trigger).display !== "none") return

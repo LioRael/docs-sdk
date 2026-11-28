@@ -1,13 +1,13 @@
+import { fragment } from "./fragment.ts"
 import { createSignal } from "solid-js"
 import { render } from "@solidjs/web"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
 
 function linkedElement() {
-  try { return document.getElementById(decodeURIComponent(location.hash.slice(1))) }
-  catch { return null }
+  return document.getElementById(fragment())
 }
 
-function enhance(list: HTMLUListElement) {
+function enhance(list: HTMLUListElement, signal: AbortSignal) {
   const panels = Array.from(list.children, (item, index) => {
     const heading = item.firstElementChild
     return { item, label: heading?.textContent.trim(), value: String(index),
@@ -23,15 +23,15 @@ function enhance(list: HTMLUListElement) {
   const fumadocs = document.documentElement.dataset.docsPreset === "fumadocs"
   host.className = "docs-tabs"
   list.before(host)
-  render(() => {
+  const dispose = render(() => {
     const [value, setValue] = createSignal<string | null>(linkedPanel()?.value ?? "0")
     window.addEventListener("hashchange", () => {
       const panel = linkedPanel()
       if (panel) {
         setValue(panel.value)
-        requestAnimationFrame(() => linkedElement()?.scrollIntoView())
+        requestAnimationFrame(() => { if (!signal.aborted) linkedElement()?.scrollIntoView() })
       }
-    })
+    }, { signal })
     return <Tabs value={value()} onValueChange={setValue} hiddenUntilFound>
       <TabsList class={fumadocs ? "code-group-tabs" : undefined} aria-label={panels.map(panel => panel.label).join(" / ")}>
         {panels.map(panel => <TabsTab value={panel.value}>{panel.label}</TabsTab>)}
@@ -41,9 +41,10 @@ function enhance(list: HTMLUListElement) {
       </TabsPanel>)}
     </Tabs>
   }, host)
+  signal.addEventListener("abort", dispose, { once: true })
   list.remove()
 }
 
-export function mount() {
-  for (const list of document.querySelectorAll<HTMLUListElement>("ul[data-docs-tabs]")) enhance(list)
+export function mount(signal: AbortSignal) {
+  for (const list of document.querySelectorAll<HTMLUListElement>("ul[data-docs-tabs]")) enhance(list, signal)
 }

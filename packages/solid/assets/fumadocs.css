@@ -20,6 +20,14 @@
 [data-lenso-docs] .brand { min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--docs-typography-brand-size); }
 [data-lenso-docs] .rail-toggle { cursor: pointer; }
 [data-lenso-docs] #docs-fumadocs-sidebar { position: static; max-block-size: none; padding: 0; border: none; }
+[data-lenso-docs] [data-docs-nav]:is(.sidebar-desktop, .sidebar-mobile-content nav) li {
+  align-self: stretch;
+  min-inline-size: 0;
+}
+[data-lenso-docs] [data-docs-nav]:is(.sidebar-desktop, .sidebar-mobile-content nav) li > :is(a, .sidebar-folder > summary) {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
 [data-lenso-docs] .fumadocs-theme-controls[hidden] { display: none; }
 [data-lenso-docs] .fumadocs-drawer-header .rail-appearance { margin: 0; }
 [data-lenso-docs] .fumadocs-drawer-panel { padding: 0; }

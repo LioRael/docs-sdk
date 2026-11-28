@@ -310,6 +310,40 @@ export default {
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
     await expect(breadcrumb).toHaveText("Tools")
     await expect(breadcrumb.getByRole("link")).toHaveCount(0)
+    const sidebar = page.locator(".sidebar-desktop")
+    const folder = sidebar.locator("details.sidebar-folder")
+    const start = sidebar.getByRole("link", { name: "Start", exact: true })
+    const fillsNavigation = async (row: typeof start) => {
+      const { rowWidth, listWidth } = await row.evaluate(el => ({
+        rowWidth: el.getBoundingClientRect().width,
+        listWidth: el.closest("nav")!.querySelector("ul")!.getBoundingClientRect().width,
+      }))
+      expect(rowWidth).toBeCloseTo(listWidth, 1)
+    }
+    for (const width of [1440, 834]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const row of [start, nestedLink, folder.locator("summary")]) await fillsNavigation(row)
+    }
+    const shell = await page.evaluateHandle(() => ({
+      sidebar: document.querySelector(".sidebar-desktop"),
+      drawer: document.querySelector(".fumadocs-drawer"),
+      folder: document.querySelector(".sidebar-desktop .sidebar-folder"),
+      search: document.querySelector(".search-trigger"),
+    }))
+    await start.click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Start")
+    await expect(start).toHaveAttribute("aria-current", "page")
+    await expect(folder).toHaveAttribute("open", "")
+    expect(await shell.evaluate(nodes => Object.values(nodes).every(node => node?.isConnected))).toBe(true)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await drawerTrigger.click()
+    const mobileLink = drawer.getByRole("link", { name: "Troubleshooting", exact: true })
+    await fillsNavigation(mobileLink)
+    await mobileLink.click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Troubleshooting")
+    await expect(drawer).toBeHidden()
+    await expect(page.locator("main")).toBeFocused()
+    expect(await shell.evaluate(nodes => Object.values(nodes).every(node => node?.isConnected))).toBe(true)
   } finally {
     await Promise.all([page.close(), staticContext.close()])
     await server?.close()

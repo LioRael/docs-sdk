@@ -5,12 +5,12 @@ import { render } from "@solidjs/web"
 import { createSignal } from "solid-js"
 import { fill, readClientLabels } from "./labels.ts"
 
-function Search(props: { context: Record<string, string>; baseUrl: string; scope?: string }) {
+function Search(props: { context: Record<string, string>; baseUrl: string; scope?: string; navigate: (route: string) => void; onMount: (close: () => void) => void }) {
   const labels = readClientLabels()
   const [open, setOpen] = createSignal(false)
   const [query, setQuery] = createSignal("")
   const [contextOnly, setContextOnly] = createSignal(false)
-  let scope: string | undefined
+  props.onMount(() => setOpen(false))
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
   const uiSdk = preset === "default"
@@ -60,7 +60,6 @@ function Search(props: { context: Record<string, string>; baseUrl: string; scope
           renderFooter={fumadocs && props.scope ? (text, refresh) =>
             <div class="search-footer" hidden={!text().trim() && !contextOnly()}>
               <Toggle class="search-context-toggle" pressed={contextOnly()} onPressedChange={pressed => {
-                scope = pressed ? props.scope : undefined
                 setContextOnly(pressed)
                 refresh()
               }}>{labels.searchCurrentContext}</Toggle>
@@ -70,9 +69,9 @@ function Search(props: { context: Record<string, string>; baseUrl: string; scope
           failure={labels.searchFailed}
           search={async text => {
             if (fumadocs) setQuery(text)
-            return (await import("./search-index.ts")).search(text, props.context, props.baseUrl, scope)
+            return (await import("./search-index.ts")).search(text, props.context, props.baseUrl, contextOnly() ? props.scope : undefined)
           }}
-          navigate={route => { setOpen(false); location.assign(route) }}
+          navigate={route => { setOpen(false); props.navigate(route) }}
           renderResult={result => fumadocs ? <>
             <strong data-search="title">{highlight(result.title)}</strong>
             {result.heading && <span data-search="heading">{highlight([result.heading, result.subheading].filter(Boolean).join(" › "))}</span>}
@@ -86,11 +85,16 @@ function Search(props: { context: Record<string, string>; baseUrl: string; scope
   )
 }
 
-export function mountSearch(container: HTMLElement) {
-  const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
-  const baseUrl = container.dataset.docsSearchIndex ?? "/search/all/"
-  // Pages without a locale edition, such as guides, still have a language; search in it.
-  if (!context.locale && document.documentElement.lang) context.locale = document.documentElement.lang
+export function mountSearch(container: HTMLElement, navigate: (route: string) => void) {
+  function readContext() {
+    const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
+    if (!context.locale && document.documentElement.lang) context.locale = document.documentElement.lang
+    return { context, baseUrl: container.dataset.docsSearchIndex ?? "/search/all/", scope: container.dataset.docsSearchScope }
+  }
+  const [settings, setSettings] = createSignal(readContext())
+  let close = () => {}
   container.replaceChildren()
-  render(() => <Search context={context} baseUrl={baseUrl} scope={container.dataset.docsSearchScope} />, container)
+  render(() => <Search context={settings().context} baseUrl={settings().baseUrl} scope={settings().scope}
+    navigate={navigate} onMount={callback => { close = callback }} />, container)
+  return { close: () => close(), update: () => setSettings(readContext()) }
 }

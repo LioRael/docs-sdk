@@ -1,4 +1,4 @@
-import { createSignal, For, untrack } from "solid-js"
+import { createSignal, For, onCleanup, onSettled, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
 import { Button } from "@ui-sdk/solid/button"
@@ -53,6 +53,8 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
   const initial = () => Object.fromEntries((props.controls?.props ?? []).map(control => [control.name, control.value]))
   const [values, setValues] = createSignal<Record<string, Value>>(initial())
   let pending: Promise<void> | undefined
+  let disposed = false
+  onCleanup(() => { disposed = true })
   function open(opened: boolean) {
     if (!opened || pending || example()) return
     setError(false)
@@ -67,7 +69,11 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
         } }
       })
       : props.load()
-    pending = loaded.then(module => { setExample(() => module.default) }).catch(() => { setError(true) })
+    pending = loaded.then(module => {
+      if (!disposed) setExample(() => module.default)
+    }).catch(() => {
+      if (!disposed) setError(true)
+    })
       .finally(() => { pending = undefined })
   }
   const preview = () => <div class="example-body" aria-live="polite" aria-busy={!example() && !error() ? "true" : "false"}>
@@ -81,7 +87,7 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
   const controls = () => props.controls && example() && <Controls inline={props.inline} controls={props.controls} values={values()}
     set={(name, value) => setValues(current => ({ ...current, [name]: value }))} reset={() => setValues(initial())} />
   if (props.inline) {
-    open(true)
+    onSettled(() => open(true))
     return <>{controls()}{preview()}</>
   }
   return <Collapsible aria-label={fill(labels.runExampleNamed, { name: props.name })} onOpenChange={open}>
@@ -90,7 +96,7 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
   </Collapsible>
 }
 
-export function mount() {
+export function mount(signal: AbortSignal) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     const file = element.dataset.docsExample
@@ -102,7 +108,8 @@ export function mount() {
     if (load) {
       element.replaceChildren()
       element.hidden = false
-      render(() => <Playground name={name} load={load} inline={inline} controls={component ? controls : undefined} component={component} />, element)
+      const dispose = render(() => <Playground name={name} load={load} inline={inline} controls={component ? controls : undefined} component={component} />, element)
+      signal.addEventListener("abort", dispose, { once: true })
     }
   }
 }

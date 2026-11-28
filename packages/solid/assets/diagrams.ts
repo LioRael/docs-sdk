@@ -5,7 +5,9 @@ interface Mermaid {
   render(id: string, source: string, container: HTMLElement): Promise<{ svg: string }>
 }
 
-export function mount(script: HTMLScriptElement) {
+let nextDiagramId = 0
+
+export function mount(script: HTMLScriptElement, signal: AbortSignal) {
   const runtime = () => (window as Window & { mermaid?: Mermaid }).mermaid
   const draw = async () => {
     const mermaid = runtime()
@@ -13,17 +15,19 @@ export function mount(script: HTMLScriptElement) {
     mermaid.initialize({ startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true,
       flowchart: { htmlLabels: false } })
     const label = readClientLabels().diagramSource
-    for (const [index, code] of [...document.querySelectorAll(".prose pre > code.language-mermaid")].entries()) {
+    for (const code of document.querySelectorAll(".prose pre > code.language-mermaid")) {
+      if (signal.aborted) break
       const block = code.parentElement!
       const scratch = document.createElement("div")
       block.after(scratch)
       let url: string | undefined
       try {
-        const { svg } = await mermaid.render(`docs-mermaid-${index}`, code.textContent ?? "", scratch)
+        const { svg } = await mermaid.render(`docs-mermaid-${nextDiagramId++}`, code.textContent ?? "", scratch)
         const img = new Image()
         url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }))
         img.src = url
         await img.decode()
+        if (signal.aborted) break
         img.alt = new DOMParser().parseFromString(svg, "image/svg+xml").querySelector("title")?.textContent || "Mermaid"
         img.style.maxWidth = "100%"
         const source = document.createElement("details")
@@ -39,5 +43,5 @@ export function mount(script: HTMLScriptElement) {
     }
   }
   if (runtime()) void draw()
-  else script.addEventListener("load", draw, { once: true })
+  else script.addEventListener("load", draw, { once: true, signal })
 }

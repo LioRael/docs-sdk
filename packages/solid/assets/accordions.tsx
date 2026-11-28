@@ -1,7 +1,8 @@
+import { fragment } from "./fragment.ts"
 import { render } from "@solidjs/web"
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@ui-sdk/solid/accordion"
 
-export function mount() {
+export function mount(signal: AbortSignal) {
   for (const host of Array.from(document.querySelectorAll<HTMLElement>("[data-docs-accordions]")).reverse()) {
     const items = Array.from(host.querySelectorAll<HTMLDetailsElement>(":scope > details")).map((detail, index) => {
       const summary = detail.querySelector(":scope > summary")!
@@ -9,15 +10,16 @@ export function mount() {
         content: Array.from(detail.childNodes).filter(node => node !== summary) }
     })
     host.replaceChildren()
-    render(() => <Accordion multiple={host.dataset.docsAccordions === "multiple"} defaultValue={items.filter(item => item.open).map(item => item.value)}>
+    const dispose = render(() => <Accordion multiple={host.dataset.docsAccordions === "multiple"} defaultValue={items.filter(item => item.open).map(item => item.value)}>
       {items.map(item => <AccordionItem value={item.value}>
         <AccordionHeader><AccordionTrigger>{item.title}</AccordionTrigger></AccordionHeader>
         <AccordionPanel keepMounted><div ref={el => el.append(...item.content)} /></AccordionPanel>
       </AccordionItem>)}
     </Accordion>, host)
+    signal.addEventListener("abort", dispose, { once: true })
   }
   function revealTarget() {
-    const target = document.querySelector(":target")
+    const target = document.getElementById(fragment())
     let item = target?.closest("[data-slot=accordion-item]")
     let opened = false
     while (item) {
@@ -31,5 +33,5 @@ export function mount() {
     if (opened) target?.scrollIntoView()
   }
   revealTarget()
-  window.addEventListener("hashchange", revealTarget)
+  window.addEventListener("hashchange", revealTarget, { signal })
 }

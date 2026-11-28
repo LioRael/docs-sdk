@@ -1,4 +1,4 @@
-export function mount() {
+export function mount(signal: AbortSignal) {
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-docs-toc] a[href^='#']"))
   if (!links.length) return
   const targets = new Map<string, Element>()
@@ -25,12 +25,13 @@ export function mount() {
       update()
     })
   }
-  addEventListener("scroll", schedule, { passive: true })
-  addEventListener("resize", schedule)
+  addEventListener("scroll", schedule, { passive: true, signal })
+  addEventListener("resize", schedule, { signal })
+  signal.addEventListener("abort", () => cancelAnimationFrame(frame), { once: true })
   document.querySelector(".outline .back-to-top")?.addEventListener("click", event => {
     if (!(event instanceof MouseEvent) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
     event.preventDefault()
     scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
-  })
+  }, { signal })
   schedule()
 }

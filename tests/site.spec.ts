@@ -32,6 +32,39 @@ test("the home page opens with the site's name, the page's description and its a
   await expect(page.locator(".bar .manifest"), "the header is for readers; agent outputs are in the footer").toHaveCount(0)
 })
 
+test("stationary controls survive document navigation and browser history", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSite(page, "", "/guide/getting-started/")
+  const sidebar = page.locator('[data-slot="docs-sidebar"]')
+  const search = page.getByRole("button", { name: "Search" })
+  await expect(search).toBeVisible()
+  const current = sidebar.locator('.nav-desktop a[aria-current="page"]')
+  await expect(current).toHaveText("Getting started")
+  const authoring = sidebar.locator(".nav-desktop").getByRole("link", { name: "Authoring", exact: true })
+  const saved = await page.evaluateHandle(link => ({
+    sidebar: link.closest('[data-slot="docs-sidebar"]'),
+    search: document.querySelector("[data-docs-search] button"),
+    link,
+  }), await authoring.elementHandle())
+  await page.evaluate(() => scrollTo(0, 250))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(250)
+  await authoring.click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Authoring")
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(current).toHaveText("Authoring")
+  await expect(page).toHaveTitle("Authoring · Docs SDK")
+  expect(await saved.evaluate(({ sidebar, search, link }) =>
+    [sidebar?.isConnected, search?.isConnected, link === document.querySelector('.nav-desktop a[aria-current="page"]')])).toEqual([true, true, true])
+  await expect(page.locator("main")).toBeFocused()
+  await page.goBack()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Getting started")
+  await expect(current).toHaveText("Getting started")
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(250)
+  await page.goForward()
+  await expect(current).toHaveText("Authoring")
+  expect(await saved.evaluate(({ sidebar }) => sidebar?.isConnected)).toBe(true)
+})
+
 test("the props playground starts from the example, changes the component live and resets", async ({ page }) => {
   await openSite(page)
   await page.getByRole("button", { name: "Run Disclosure example" }).click()

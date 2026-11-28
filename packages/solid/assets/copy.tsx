@@ -1,9 +1,9 @@
-import { createSignal } from "solid-js"
+import { createSignal, onCleanup } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { readClientLabels } from "./labels.ts"
 
-export function mount() {
+export function mount(signal: AbortSignal) {
   const labels = readClientLabels()
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
@@ -11,6 +11,7 @@ export function mount() {
   status.className = "visually-hidden"
   status.setAttribute("role", "status")
   document.body.append(status)
+  signal.addEventListener("abort", () => status.remove(), { once: true })
   for (const block of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
     const code = block.querySelector("code")?.textContent ?? block.textContent
     const titled = block.previousElementSibling?.matches("figcaption")
@@ -26,12 +27,14 @@ export function mount() {
       block.append(host)
       block.classList.add("has-copy")
     }
-    render(() => {
+    const dispose = render(() => {
       const [label, setLabel] = createSignal(labels.copyCode)
       let timer: ReturnType<typeof setTimeout>
+      onCleanup(() => clearTimeout(timer))
       async function copy() {
         let message = labels.copied
         try { await navigator.clipboard.writeText(code) } catch { message = labels.copyFailed }
+        if (signal.aborted) return
         status.textContent = message
         setLabel(message)
         clearTimeout(timer)
@@ -47,5 +50,6 @@ export function mount() {
         </svg> : label()}
       </Button>
     }, host)
+    signal.addEventListener("abort", dispose, { once: true })
   }
 }
