@@ -1,0 +1,31 @@
+.changeset/paged-markdown-reads.md
+  s_34df4e8eda88a6::t_35c59b34e383a5 1-5
+packages/cli/docs/agents.md
+  s_34df4e8eda88a6::t_35c59b34e383a5 98-99
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_35c59b34e383a5 302-317
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_35c59b34e383a5 42
+tests/mcp-client.test.ts
+  s_34df4e8eda88a6::t_35c59b34e383a5 17,39-56,58-59,61-67
+  s_34df4e8eda88a6::t_b056534b8090f9 57,60,68
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_74071e50a05425 1,5,35-40,250,261-301
+  s_34df4e8eda88a6::t_d381452069e01b 302-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b00524eb07395c43a7be6b22694906e16205d2e0",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
