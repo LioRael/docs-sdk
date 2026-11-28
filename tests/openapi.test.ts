@@ -140,6 +140,20 @@ test("composed schemas show their member types and inherit allOf fields, citing 
   const id = entities.find(entity => entity.id === "field:pets/Dog#id")!
   assert.deepEqual([id.provenance[0]!.source, id.provenance[0]!.range!.start, id.data], ["pets/base.json", 10,
     { name: "id", type: "string", required: true, description: "Identifier." }])
+
+  async function pinned(baseCommit: string) {
+    const spec = await extractOpenApi(async path => ({ ...await read(path), git: { source: "upstream", path,
+      commit: path === "pets/base.json" ? baseCommit : "a".repeat(40), ownership: "upstream" } }), "pets/api.json")
+    const { entities } = apiEntities(spec, spec.operations[0]!, { scope: "pets" })
+    return createSemanticReader(buildSemanticIndex([], { digest, entities }).index)
+  }
+  const first = await pinned("b".repeat(40)), next = await pinned("c".repeat(40))
+  const old = first.resolve(id.id), current = next.resolve(id.id), operation = next.resolve("api:pets/createDog")
+  assert.ok(old.status === "exact" && current.status === "exact" && operation.status === "exact")
+  assert.deepEqual(current.value.provenance[0]!.git, { source: "upstream", path: "pets/base.json", commit: "c".repeat(40), ownership: "upstream" })
+  assert.equal(operation.value.provenance[0]!.git?.path, "pets/api.json")
+  assert.equal(old.value.factRevision, current.value.factRevision)
+  assert.notEqual(old.value.provenanceRevision, current.value.provenanceRevision)
 })
 
 test("inline objects list their fields after the parent, and referenced schemas stay separate", async () => {
