@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { buildSite } from "../packages/cli/src/operations.ts"
 import { publish } from "../packages/cli/src/web.ts"
 
 /** Links to a group's pages in the page's navigation (the sidebar), not in its pager or content. */
@@ -99,6 +100,39 @@ test("nested scopes are folders, open only on the current page's path; header ta
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test("window navigation reaches every section and sibling folder through bounded static menus", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/wide-folders-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const sections = Array.from({ length: 45 }, (_, i) => "section-" + String(i).padStart(2, "0"))
+  const folders = Array.from({ length: 65 }, (_, i) => sections[22] + "/folder-" + String(i).padStart(2, "0"))
+  for (const scope of [...sections, ...folders]) {
+    const dir = resolve(root, "content/pages", scope)
+    await mkdir(dir, { recursive: true })
+    await writeFile(resolve(dir, "entry.md"), "# " + scope + "\n")
+  }
+  await writeFile(resolve(root, "content/project.ts"),
+    'export const collections = () => ({})\nexport const site = { navigation: { sidebar: "window" } }')
+  await buildSite(root)
+  const routes = (menu: string) => [...menu.matchAll(/href="(\/section-[^"]+)"/g)].map(match => match[1]!)
+  const reached = new Set(["/section-00/entry/"])
+  for (const route of reached) {
+    const html = await readFile(resolve(root, "dist/site", "." + route, "index.html"), "utf8")
+    const primary = /<header[^>]*>[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/.exec(html)![1]!
+    const desktop = html.split('<div class="nav-desktop">')[1]!.split('<details class="nav-mobile">')[0]!
+    const mobile = html.split('<details class="nav-mobile">')[1]!.split("</nav>")[0]!
+    const links = routes(desktop)
+    assert.ok(routes(primary).length <= 24)
+    assert.ok(primary.includes(`aria-current="true" href="/${route.split("/")[1]}/entry/"`))
+    assert.ok(links.filter(path => path.includes("/folder-")).length <= 24)
+    assert.ok(links.filter(path => !path.includes("/folder-")).length <= 24)
+    assert.deepEqual(routes(mobile), links)
+    assert.ok(desktop.includes(`aria-current="page" href="${route}"`))
+    for (const link of links) reached.add(link)
+  }
+  assert.deepEqual(reached, new Set([...sections, ...folders].map(scope => "/" + scope + "/entry/")))
 })
 
 test("site.navigation is checked: sidebar accepts all, section and window", async () => {
