@@ -68,6 +68,13 @@ test("the published site navigates, searches and renders examples beneath its de
       await page.getByRole("combobox", { name: "Search query" }).fill("filter components by framework")
       await page.getByRole("dialog").getByRole("option", { name: /List components/ }).first().click()
       await expect(page).toHaveURL(/\/products\/sdk\/[^#]+#.+/)
+      await page.getByRole("button", { name: /^Search/ }).click()
+      const frenchIndex = page.waitForResponse(response => response.url().startsWith(site + "search/fr/"))
+      await page.getByRole("combobox", { name: "Search language" }).click()
+      await page.getByRole("option", { name: "Français", exact: true }).click()
+      await page.getByRole("combobox", { name: "Search query" }).fill("disclosure")
+      await expect(page.locator('[data-slot="command-list"]').getByRole("option").first()).toContainText("Disclosure (français)")
+      expect((await frenchIndex).ok()).toBe(true)
     } finally {
       await page.goto("about:blank")
       await dev.close()

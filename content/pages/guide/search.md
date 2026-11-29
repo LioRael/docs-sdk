@@ -8,9 +8,9 @@ Readers and agents search the same sections, through two indexes built from the 
 
 ## The search box
 
-Every page has a search box in the header. It opens with a click or Cmd/Ctrl+K, moves to the chosen section, and closes with Escape, returning focus to where it was. It searches the page's own edition: a French page offers French pages and pages without editions. Without JavaScript the box is hidden rather than dead.
+Every page has a search box in the header. It opens with a click or Cmd/Ctrl+K, moves to the chosen section, and closes with Escape, returning focus to where it was. Search starts in the page’s language and edition. On a multilingual site, use **Search language** to query another language without losing your text. The filter keeps the other edition dimensions, such as the version. Pages without a language match any language. Without JavaScript the box is hidden rather than dead.
 
-The box reads a static index that is split into shards, under `search/<locale>/`, or `search/all/` for a site in one language. A query fetches the dictionary and only the shards it needs, so the first search stays a few kilobytes however many pages the site has, and none of it loads until a reader opens search. Titles count most, then headings, then descriptions and body text.
+The box reads a static index that is split into shards, under `search/<locale>/`, or `search/all/` for a site in one language. A query fetches the chosen language’s dictionary and only the shards it needs. Opening the search box alone does not load a dictionary. Titles count most, then headings, then descriptions and body text.
 
 ## Search for agents
 
@@ -60,4 +60,4 @@ A question that misses usually means the answer is there but uses different word
 
 A question that slips from first to second place is worth reading too: a new page may quote the question's wording without answering it. Keep each question's wording out of pages other than the one that answers it, and add a question for each new page that only that page answers.
 
-Chinese, Japanese and Korean content uses the platform's word segmenter when indexing and querying. The current locale selects the dictionary. For example, searching for `權限` can reach the heading `管理用戶權限` in both the site search box and the Agent reader. Displayed titles and snippets retain the original text.
+Chinese, Japanese and Korean content uses the platform's word segmenter when indexing and querying. The search language selects the dictionary. For example, searching for `權限` can reach the heading `管理用戶權限` in both the site search box and the Agent reader. Displayed titles and snippets retain the original text.
