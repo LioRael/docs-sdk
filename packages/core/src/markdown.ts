@@ -88,7 +88,10 @@ function anchorElements(root: HastNode, custom: (string | undefined)[] = []) {
       node.properties = { ...node.properties, id }
       return
     }
-    node.children?.forEach(visit)
+    node.children?.forEach(child => {
+      // The GFM footer label has no Markdown heading and its ID is used by the note references.
+      if (node.properties?.dataFootnotes !== true || child.properties?.id !== "user-content-footnote-label") visit(child)
+    })
   }
   visit(root)
   return { ...(headings.length ? { headings } : {}), ...(anchors.length ? { anchors } : {}) }

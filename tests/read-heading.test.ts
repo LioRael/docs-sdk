@@ -57,3 +57,16 @@ test("reads preserve multiline setext headings, nested ATX content and quoted he
   assert.equal((await reader.read(identity, section.id, heading!.id))?.markdown, first + "\n")
   assert.equal((await reader.read(identity, section.id, "configure"))?.markdown, next + "\n")
 })
+
+test("a generated footnote label does not enter the published heading index", async () => {
+  const text = "## Install\n\nRun it.[^note]\n\n## Configure\n\nSet colors.\n\n[^note]: Installation notes."
+  const page = await createCompiler(async () => ({ text, revision: "r" })).page({ ...identity, title: "Setup", file: "setup.md" })
+  const section = page.sections[0]!
+  const manifest = createManifest([page], "b")
+  const reader = createReader(manifest, async () => sectionMarkdown(section))
+  const html = section.artifacts[0]!.html
+  assert.match(html, /aria-describedby="user-content-footnote-label"/)
+  assert.match(html, /<h2 class="sr-only" id="user-content-footnote-label">Footnotes<\/h2>/)
+  assert.deepEqual(manifest.documents[0]!.sections[0]!.headings?.map(heading => heading.id), ["install", "configure"])
+  assert.equal((await reader.read(identity, section.id, "install"))?.markdown, "## Install\n\nRun it.[^note]\n")
+})
