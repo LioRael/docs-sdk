@@ -761,6 +761,22 @@ tr:last-child td {
     transition: none;
   }
 }
+.search-filters:not([hidden]), .search-language {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.search-filters { padding: .5rem .75rem; }
+.search-language [data-slot="select-trigger"] {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: var(--docs-shape-divider-width) solid var(--control);
+  border-radius: var(--docs-shape-panel-radius);
+  padding: .3rem .55rem;
+}
+.search-language [data-slot="select-trigger"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [data-slot="select-content"] {
   min-width: 10rem;
   padding: .25rem;

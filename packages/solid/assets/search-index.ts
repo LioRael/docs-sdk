@@ -10,12 +10,18 @@ export type SearchResult = { title: string; heading?: string; subheading?: strin
 const fields = ["title", "heading", "segmentedLabels", "subheadingText", "description", "text"]
 const boost = { title: 4, heading: 3, segmentedLabels: 3, subheadingText: 2, description: 2 }
 
-let client: Promise<StaticSearchClient> | undefined
-const load = (baseUrl: string) => client ??= (async () => {
-  const searcher = createStaticSearchClient({ baseUrl })
-  await searcher.preload()
-  return searcher
-})().catch(error => { client = undefined; throw error })
+const clients = new Map<string, Promise<StaticSearchClient>>()
+function load(baseUrl: string) {
+  const cached = clients.get(baseUrl)
+  if (cached) return cached
+  const ready = (async () => {
+    const searcher = createStaticSearchClient({ baseUrl })
+    await searcher.preload()
+    return searcher
+  })().catch(error => { clients.delete(baseUrl); throw error })
+  clients.set(baseUrl, ready)
+  return ready
+}
 /** Editions agree when every dimension the record has matches the page's; a page without editions matches any. */
 const compatible = (record: Hit["context"], context: { [key: string]: string }) =>
   Object.entries(context).every(([key, value]) => !(key in record) || record[key] === value)

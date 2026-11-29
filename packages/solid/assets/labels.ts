@@ -34,6 +34,7 @@ export const englishLabels = {
   clearSearch: "Clear search",
   searchTitle: "Documentation search",
   searchQuery: "Search query",
+  searchLanguage: "Search language",
   searchPlaceholder: "Search this edition…",
   searchHint: "Type a question or a name.",
   searchLoading: "Searching…",
@@ -92,6 +93,7 @@ const builtIn: Record<string, Labels> = {
     clearSearch: "Effacer la recherche",
     searchTitle: "Recherche dans la documentation",
     searchQuery: "Requête de recherche",
+    searchLanguage: "Langue de recherche",
     searchPlaceholder: "Rechercher dans cette édition…",
     searchHint: "Saisissez une question ou un nom.",
     viewAsMarkdown: "Voir en Markdown",
@@ -133,7 +135,7 @@ export function labelsFor(locale: string, overrides: Record<string, Partial<Reco
 export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
-export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchDocs", "closeSearch", "clearSearch", "searchTitle", "searchQuery", "searchPlaceholder", "searchHint", "searchNoResults",
+export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchDocs", "closeSearch", "clearSearch", "searchTitle", "searchQuery", "searchLanguage", "searchPlaceholder", "searchHint", "searchNoResults",
   "searchLoading", "searchCurrentContext", "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed", "retryExample", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
 export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
 export function readClientLabels(): ClientLabels {

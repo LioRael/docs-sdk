@@ -8,7 +8,7 @@ A primitive puts one documentation behavior in one place: its state, the actions
 
 ## Editions
 
-To pick a page for a reader, pass the requested version and language to `editions.resolve`. A server-side app can do this without a browser using just the published manifest and the project’s `editions` policy. The same resolver accepts other document dimensions.
+To pick the right page version and language for a reader, pass their preferred version and locale to `editions.resolve`. A server-side app can decide which page to send before the browser loads it, using the published manifest and the project’s `editions` policy. The same resolver accepts other document dimensions.
 
 ```ts
 import { createEditions } from "@docs-sdk-dev/core/reader"

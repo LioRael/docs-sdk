@@ -227,6 +227,39 @@ test("search on a French page speaks French and returns only French editions", a
   expect(titles.every(title => !title.startsWith("Disclosure ›"))).toBeTruthy()
 })
 
+test("search switches languages without clearing the query or loading inactive dictionaries", async ({ page }) => {
+  const requests: string[] = []
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname
+    if (/\/search\/(en|fr)\//.test(path)) requests.push(path)
+  })
+  await openSite(page, "", "/components/version/v1/locale/en/disclosure/")
+  await page.getByRole("button", { name: /^Search/ }).click()
+  const input = page.getByRole("combobox", { name: "Search query" })
+  const language = page.getByRole("combobox", { name: "Search language" })
+  await expect(input).toBeFocused()
+  expect(requests).toEqual([])
+  await input.fill("disclosure")
+  const results = page.locator('[data-slot="command-list"]').getByRole("option")
+  await expect(results.first()).toContainText("Disclosure")
+  expect(requests.some(path => path.includes("/search/en/"))).toBe(true)
+  expect(requests.some(path => path.includes("/search/fr/"))).toBe(false)
+
+  await language.focus()
+  await language.press("Enter")
+  await expect(page.getByRole("option", { name: "Français", exact: true })).toBeVisible()
+  const french = page.getByRole("option", { name: "Français", exact: true })
+  await expect(language).toBeFocused()
+  await language.press("End")
+  await expect(french).toHaveAttribute("data-highlighted", "")
+  await language.press("Enter")
+  await expect(input).toHaveValue("disclosure")
+  await expect(results.first()).toContainText("Disclosure (français)")
+  expect(requests.some(path => path.includes("/search/fr/"))).toBe(true)
+  await input.press("Enter")
+  await expect(page).toHaveURL(/\/locale\/fr\/disclosure\//)
+})
+
 test("an agent can open search, query it and run a result through the Agent Bridge", async ({ page }) => {
   await openSite(page, "?agent=1", "/guide/getting-started/")
   await page.waitForFunction(() => "docsAgent" in window)
@@ -237,8 +270,14 @@ test("an agent can open search, query it and run a result through the Agent Brid
   expect(opened.ok, opened.error?.message).toBe(true)
   await expect(page.getByRole("combobox", { name: "Search query" })).toBeVisible()
   const labels = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.snapshot().map(entry => [entry.component, entry.label]))
-  expect(labels).toEqual(expect.arrayContaining([["dialog", "Documentation search"], ["command", "Search query"]]))
+  expect(labels).toEqual(expect.arrayContaining([["dialog", "Documentation search"], ["command", "Search query"], ["select", "Search language"]]))
+  const switched = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [
+    { ref: "Search language", action: "setValue", args: ["fr"] },
+    { ref: "Search query", action: "setQuery", args: ["disclosure"] }] }))
+  expect(switched.ok, switched.error?.message).toBe(true)
+  await expect(page.locator('[data-slot="command-list"]').getByRole("option").first()).toContainText("Disclosure (français)")
   const queried = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [
+    { ref: "Search language", action: "setValue", args: ["en"] },
     { ref: "Search query", action: "setQuery", args: ["filter components by framework"] }] }))
   expect(queried.ok, queried.error?.message).toBe(true)
   await expect.poll(() => page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.snapshot()
@@ -323,7 +362,7 @@ test("a phone can close search on a page with long inline commands", async ({ br
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
     await page.getByRole("button", { name: "Search" }).tap()
     const search = page.getByRole("dialog")
-    await search.getByRole("combobox").fill("getting started")
+    await search.getByRole("combobox", { name: "Search query" }).fill("getting started")
     await expect(search.getByRole("option").first()).toBeVisible()
     await search.getByRole("button", { name: "Close search" }).tap()
     await expect(search).toBeHidden()

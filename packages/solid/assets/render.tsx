@@ -205,9 +205,11 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   ) ? neighbor : undefined
   const previous = withinSection(navigation.previous)
   const next = withinSection(navigation.next)
+  const searchLocales = Object.keys(site.search ?? {}).filter(locale => locale !== "all")
   const searchControl = () => <div class={fumadocs ? "search topbar-controls" : "search"} data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
     data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
-    data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? "/search/all/"} hidden />
+    data-docs-search-locales={searchLocales.length > 1 ? JSON.stringify(searchLocales) : undefined}
+    data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? site.search?.[searchLocales[0]!] ?? "/search/all/"} hidden />
   const homePage = documents[0]
   const quickstartActions: unknown = uiSdk && homePage?.meta?.layout === "home" ? homePage.meta.actions : undefined
   const quickstartHref = Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string" ? quickstartActions[0].href : undefined
