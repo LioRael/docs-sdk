@@ -70,3 +70,38 @@ test("a generated footnote label does not enter the published heading index", as
   assert.deepEqual(manifest.documents[0]!.sections[0]!.headings?.map(heading => heading.id), ["install", "configure"])
   assert.equal((await reader.read(identity, section.id, "install"))?.markdown, "## Install\n\nRun it.[^note]\n")
 })
+
+test("heading reads keep anchor positions and section boundaries around unanchored headings", async () => {
+  const text = "## Install\n\nRun it.\n\n## 🎉\n\nCelebration.\n\n## 🎉 [#celebrate]\n\nNamed celebration.\n\n## Configure\n\nSet colors."
+  const page = await createCompiler(async () => ({ text, revision: "r" })).page({ ...identity, title: "Setup", file: "setup.md" })
+  const section = page.sections[0]!
+  const manifest = createManifest([page], "b")
+  const reader = createReader(manifest, async () => sectionMarkdown(section))
+  assert.deepEqual(manifest.documents[0]!.sections[0]!.headings?.map(heading => heading.id), ["install", "celebrate", "configure"])
+  assert.doesNotMatch(section.artifacts[0]!.html, /data-docs-heading-index/)
+  assert.equal((await reader.read(identity, section.id, "install"))?.markdown, "## Install\n\nRun it.\n")
+  assert.equal((await reader.read(identity, section.id, "celebrate"))?.markdown, "## 🎉\n\nNamed celebration.\n")
+  assert.equal((await reader.read(identity, section.id, "configure"))?.markdown, "## Configure\n\nSet colors.\n")
+})
+
+test("manifest headings from older builds still resolve by position", async () => {
+  const old = structuredClone(manifest)
+  assert.equal(old.documents[0]!.sections[0]!.headingIndexes, undefined)
+  const reader = createReader(old, async path => files.get(path)!)
+  assert.equal((await reader.read(identity, "body", "configure"))?.markdown, "## Configure\n\nSet colors.\n")
+})
+
+test("heading positions combine a titled template section's Markdown and MDX fragments", async () => {
+  const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
+  const [doc] = await compiler.collection({ id: "help", scope: identity.scope, load: () => [],
+    template: { id: "help", source: "help.ts", sections: [{ id: "body", title: "Guide", build: () => [
+      { markdown: "### 🎉\n\nCelebration." },
+      { source: "details.mdx", markdown: "<Callout>\n\nNote\n\n</Callout>\n\n### Details [#setup]\n\nRun the setup command." },
+      { markdown: "### Review\n\nCheck the output." },
+    ] }] } }, [{ id: identity.id, title: "Setup", data: {} }], { definitionRevision: "r" })
+  const section = doc!.sections[0]!
+  const manifest = createManifest([doc!], "b")
+  const reader = createReader(manifest, async () => sectionMarkdown(section))
+  assert.equal((await reader.read(identity, section.id, "setup"))?.markdown, "### Details\n\nRun the setup command.\n")
+  assert.equal((await reader.read(identity, section.id, "review"))?.markdown, "### Review\n\nCheck the output.\n")
+})
