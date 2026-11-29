@@ -2,8 +2,70 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import { buildSemanticIndex } from "@docs-sdk-dev/core"
 import { check } from "../packages/cli/src/check.ts"
+import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
+
+test("changed checks run all rules without a baseline and still report invalid baseline data", async t => {
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "first-contract-check-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(resolve(root, "docs.config.ts"), `
+    export default {
+      providers: [{ id: "fields", revision: "1", collect() { return {
+        entities: [{ id: "field:items/Item#name", type: "field", data: { name: "name" }, provenance: [] }]
+      } } }],
+      contracts: { "field-has-description": { severity: "error" } }
+    }
+  `)
+  const full = await check(root)
+  assert.equal(full.status, "fail")
+  const first = await check(root, { changed: true })
+  assert.equal(first.scope.mode, "all")
+  assert.match(first.scope.reason!, /baseline/i)
+  assert.deepEqual(first.findings, full.findings)
+  const out = resolve(root, "dist/site")
+  await mkdir(out, { recursive: true })
+  await writeFile(resolve(out, "manifest.json"), '{"schemaVersion":1,"buildRevision":"legacy","documents":[]}')
+  const legacy = await execute(root, { operation: "contracts.check", input: { changed: true } }, ["read"])
+  assert.equal(legacy.status, "ok")
+  assert.deepEqual(legacy.result, first)
+  await writeFile(resolve(out, "manifest.json"), "{invalid")
+  await assert.rejects(check(root, { changed: true }), SyntaxError)
+})
+
+test("changed checks include unchanged pages whose referenced facts or source evidence changed", async t => {
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "pinned-contract-check-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  const target = "fragment:policy"
+  const configure = (value: string, revision: string) => writeFile(resolve(root, "docs.config.ts"), `
+    export default { providers: [{ id: "policy", revision: "1", collect() {
+      return { entities: [{ id: "${target}", type: "fragment", data: { value: "${value}" },
+        provenance: [{ source: "policy.md", revision: "${revision}" }] }] }
+    } }] }
+  `)
+  await configure("Original", "one")
+  const definition = await loadProject(root, await capture(root))
+  const { index } = buildSemanticIndex([], { digest, entities: definition.entities })
+  const revision = index.entities.find(entity => entity.id === target)!.variants[0]!.revision
+  await writeFile(resolve(pages, "intro.md"), `---\nreferences:\n  - object: ${target}\n    revision: ${revision}\n---\n\n# Intro\n\nRead the policy.`)
+  await buildSite(root)
+  assert.deepEqual((await check(root, { changed: true })).findings, [])
+  for (const [value, sourceRevision] of [["Updated", "one"], ["Original", "two"]] as const) {
+    await configure(value, sourceRevision)
+    const report = await check(root, { changed: true })
+    assert.equal(report.scope.mode, "changed")
+    assert.deepEqual(report.findings.filter(finding => finding.contract === "reference-current"),
+      (await check(root)).findings.filter(finding => finding.contract === "reference-current"))
+    assert.ok(report.findings.some(finding => finding.contract === "reference-current" && finding.entity === "document:guide/intro"))
+  }
+})
 
 test("project graph contracts inspect outgoing relation types and gate the candidate build", async t => {
   const dir = resolve(".docs-sdk")
