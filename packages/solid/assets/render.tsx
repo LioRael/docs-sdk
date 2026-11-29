@@ -1,7 +1,7 @@
 import { createDocumentPresenter } from "@docs-sdk-dev/framework-solid"
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
-import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
 import type { ThemeRegionProps, SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
@@ -187,16 +187,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       {navigation.sections.map(section => <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>{section.label}</a>)}
     </nav>
   </details></div>
-  const breadcrumbs: NavigationNode[] = []
-  if (fumadocs && activeSection) {
-    let node: NavigationNode | undefined = activeSection
-    while (node) {
-      breadcrumbs.push(node)
-      node = node.children.find(activeNode)
-    }
-    if (scopedRail) breadcrumbs.shift()
-    if (document.identity.id === "index" && breadcrumbs.at(-1)?.scope === document.identity.scope) breadcrumbs.pop()
-  }
+  const breadcrumbs = fumadocs ? scopeBreadcrumbs(navigation.sections).slice(scopedRail ? 1 : 0) : []
+  if (document.identity.id === "index" && breadcrumbs.at(-1)?.scope === document.identity.scope) breadcrumbs.pop()
   const withinSection = (neighbor: NavigationItem | undefined) => neighbor && (
     !builtIn || !activeSection || navigation.groups.some(group =>
       (group.scope === activeSection.scope || group.scope.startsWith(activeSection.scope + "/")) &&
@@ -352,8 +344,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m9 18 6-6-6-6" />
                 </svg>}
-                {node.items[0] && !node.items[0].current
-                  ? <a href={node.items[0].route}>{node.label}</a>
+                {node.route !== undefined
+                  ? <a href={node.route}>{node.label}</a>
                   : <span>{node.label}</span>}
               </li>)}</ol>
             </nav>}

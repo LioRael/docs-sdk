@@ -148,6 +148,26 @@ export function createNavigation(documents: readonly NavigableDocument[], option
   }
 }
 
+export interface ScopeBreadcrumb {
+  scope: string
+  label: string
+  /** The first page in this scope, when it differs from the current page. */
+  route?: string
+}
+
+/** Read the active scope path from outermost to innermost using the same labels and routes as navigation. */
+export function scopeBreadcrumbs(sections: readonly NavigationNode[]): ScopeBreadcrumb[] {
+  const active = (node: NavigationNode) => node.active
+  const breadcrumbs: ScopeBreadcrumb[] = []
+  let node = sections.find(active)
+  while (node) {
+    const first = node.items[0]
+    breadcrumbs.push({ scope: node.scope, label: node.label, ...(first && !first.current && { route: first.route }) })
+    node = node.children.find(active)
+  }
+  return breadcrumbs
+}
+
 /**
  * What a page's "On this page" list shows: each titled section, then the shallowest headings inside each section
  * (nested one level under a titled section). Deeper headings stay out so the list stays short.
