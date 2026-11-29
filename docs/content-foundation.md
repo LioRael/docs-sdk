@@ -13,6 +13,12 @@ Baseline: main `1b0385e` (0.0.3 release merge). The engineering audit was agains
 
 The local gate uses the frozen lockfile, type checks, Node tests, the production build, retrieval evaluation, pinned impact, Chromium and isolated tarball installs. The independent authoring run uses seven isolated fixtures and validates the edited source and rebuilt publication. Persistence acceptance covers local filesystem and SQLite workflows. Deployed persistence, physical devices and production measurements are separate acceptance environments.
 
+## Template contracts
+
+If a template declares a contract, `docs inspect <binding>` exposes it as `template.contract`. `entityType` names the entity type each entry using the template supplies. `requiredProjections` lists the targets that must preserve the assembled sections. A loss on a required target reports `DOCS_PROJECTION_MISSING` with its source and section. Deliberate reductions, such as showing an interactive example as text in Markdown, remain available as informational losses.
+
+For example, the sample API binding declares `contract: { entityType: "api" }` on its template. A template that needs HTML and Markdown can add `requiredProjections: ["web", "markdown"]`.
+
 ## First delivery
 
 A Markdown codec and the version-1 JSON tree live in `@docs-sdk-dev/core/content`. Core's existing GFM parser, sanitizer and heading projection serve both hosts. The parser returns the original source and UTF-16 block offsets separately from the tree. Paragraphs, headings, inline code, emphasis and strong text have structured nodes. Other syntax stays in Markdown blocks. Projection can normalize formatting. A source-preserving edit will require the original revision and offsets.
