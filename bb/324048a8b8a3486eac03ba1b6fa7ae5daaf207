@@ -1,0 +1,38 @@
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_520f0e5b7b413c 49,51,149,154-155,158-159
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_a29246114d7cb4 605-606,621,640
+content/pages/guide/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_757dae0040029a 13-14
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_520f0e5b7b413c 57,793,807
+.changeset/fumadocs-source-base.md
+  s_34df4e8eda88a6::t_757dae0040029a 1-5
+packages/cli/src/migrate.ts
+  s_34df4e8eda88a6::t_520f0e5b7b413c 80,93-95,207,317,416-417,443-444
+tests/migrate.test.ts
+  s_34df4e8eda88a6::t_5730254b154066 8-11,13-16,18-52
+  s_34df4e8eda88a6::t_423d5b6d0b668a 62,92-93,100,114
+  s_34df4e8eda88a6::t_26a0224b58dcb5 12
+  s_34df4e8eda88a6::t_757dae0040029a 17
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_3ea66e2683dd41 54
+packages/cli/docs/migrate-from-fumadocs.md
+  s_34df4e8eda88a6::t_a29246114d7cb4 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb324048a8b8a3486eac03ba1b6fa7ae5daaf207",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
