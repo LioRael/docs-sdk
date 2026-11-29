@@ -1,4 +1,4 @@
-import type { AtomicContentStore, ContentStore, PublicationStore } from "./edit.js"
+import type { AtomicContentStore, ContentStore, PublicationStore, WatchableContentStore } from "./edit.js"
 
 /** Narrow an existing draft store without performing a write. */
 export function supportsAtomicDrafts(store: ContentStore): store is AtomicContentStore {
@@ -11,4 +11,9 @@ export function supportsPublication(store: ContentStore): store is PublicationSt
     && "publish" in store && typeof store.publish === "function"
     && "rollback" in store && typeof store.rollback === "function"
     && "readPublished" in store && typeof store.readPublished === "function"
+}
+
+/** Draft observation is optional and separate from publishing. */
+export function supportsDraftWatch(store: ContentStore): store is WatchableContentStore {
+  return "watch" in store && typeof store.watch === "function"
 }

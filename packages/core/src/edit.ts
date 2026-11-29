@@ -1,6 +1,6 @@
 import { isContentTree, type ContentBlock, type ContentTree } from "./content.js"
 import { editMdxAttribute, editMarkdownBlock, type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
-export { supportsAtomicDrafts, supportsPublication } from "./store-capabilities.js"
+export { supportsAtomicDrafts, supportsDraftWatch, supportsPublication } from "./store-capabilities.js"
 export { editableMdxElements, editMdxAttribute, inspectMarkdownBlocks, locateMarkdownBlock, reviewMarkdownBlock,
   type MarkdownBlockEdit, type MdxAttributeEdit } from "./markdown.js"
 import { DocsError } from "./model.js"
@@ -19,6 +19,42 @@ export interface ContentStore {
   /** null requires the document to be absent. Compare and replace as one operation. */
   commit(id: string, expected: string | null, value: AuthoredContent): Promise<ContentRevision>
 }
+export interface DraftWatchOptions {
+  signal?: AbortSignal
+  /** Interval between samples for polling adapters. Defaults to 250 milliseconds. */
+  pollIntervalMs?: number
+}
+export interface WatchableContentStore extends ContentStore {
+  /** The current draft (null if absent), then changes to its revision. Changes between samples may be coalesced. */
+  watch(id: string, options?: DraftWatchOptions): AsyncIterable<ContentRevision | null>
+}
+
+/** Derive a draft watch from an adapter's verified, revision-aware reads. */
+export async function* watchDraft(store: Pick<ContentStore, "read">, id: string, { signal, pollIntervalMs = 250 }: DraftWatchOptions = {}) {
+  if (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1 || pollIntervalMs > 2_147_483_647)
+    throw new DocsError("DOCS_EDIT_INVALID", "The draft polling interval must be a positive timer duration.")
+  let previous: string | null | undefined
+  while (!signal?.aborted) {
+    const current = await store.read(id)
+    if (signal?.aborted) return
+    const revision = current?.revision ?? null
+    if (revision !== previous) {
+      previous = revision
+      yield current
+    }
+    if (signal?.aborted) return
+    await new Promise<void>(resolve => {
+      function finish() {
+        clearTimeout(timer)
+        signal?.removeEventListener("abort", finish)
+        resolve()
+      }
+      const timer = setTimeout(finish, pollIntervalMs)
+      signal?.addEventListener("abort", finish, { once: true })
+    })
+  }
+}
+
 export interface DraftWrite { id: string; expected: string | null; value: AuthoredContent }
 /** Adapters offering atomic multi-document writes expose this additional capability. */
 export interface AtomicContentStore extends ContentStore {
@@ -183,6 +219,7 @@ export function createMemoryContentStore(digest: (text: string) => string) {
   }
   return {
     ...store,
+    watch: (id: string, options?: DraftWatchOptions) => watchDraft(store, id, options),
     release: () => live === null ? null : structuredClone(releases.get(live)!),
     publish(expectedLive: string | null, documents: Readonly<Record<string, string>>) {
       if (live !== expectedLive) return conflict("publication")

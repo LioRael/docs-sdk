@@ -72,6 +72,8 @@ Every draft revision must match. If either write fails, both drafts keep their p
 
 For an adapter supplied at runtime, `supportsAtomicDrafts(store)` and `supportsPublication(store)` from `@docs-sdk-dev/core/edit` narrow its TypeScript type without reading or changing stored content. The editorial FAQ example saves the preview as a draft on a basic adapter. When the adapter also supports publication, it publishes the reviewed revision and can restore the previous release.
 
+Use `supportsDraftWatch(store)` to discover draft observation. The memory and file adapters expose `store.watch(id, { signal })` as an async iterable. It yields the current draft or `null`, then yields a value when its sampled revision changes. Subscribe after authorizing the document ID. The file adapter observes commits from other instances using the same directory. Polling can coalesce changes between samples. Pass an abort signal to stop a pending wait.
+
 Use `verifyStoreCapabilities(createDisposableStore)` from `@docs-sdk-dev/core/testing` to exercise revision checks, competing writes and any supported batch or publication contract. The factory must create an empty, isolated store each time. The result reports which contracts passed. For example, the file adapter reports `{ drafts: true, atomicDrafts: false, publication: true }`.
 
 ## Reuse a provider across process restarts
