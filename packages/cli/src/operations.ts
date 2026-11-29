@@ -15,7 +15,7 @@ import { diffPublicationPage, diffPublications, type PublicationDiffSection } fr
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
-import { applyFumadocs, migrateFumadocs } from "./migrate.js"
+import { applyFumadocs, migrateFumadocs, migrationPage, type MigrationSection } from "./migrate.js"
 import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
 import { apply, inspect, plan, planInputs, preview } from "./templates.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
@@ -51,6 +51,30 @@ const mdxAttributeEdit: JsonSchema = {
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
+const migrationSource = {
+  from: { enum: ["fumadocs"], description: "The system to migrate from." },
+  source: { ...text, description: "Project-relative content folder. Default content/docs." },
+  scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
+} satisfies Record<string, JsonSchema>
+const sourceLine: JsonSchema = { type: "integer", minimum: 1 }
+const migrationRows = {
+  pages: { type: "object", required: ["scope", "id", "title", "file", "bodyLine", "oldUrl", "route", "group", "constructs"], properties: {
+    scope: text, id: text, title: { type: "string" }, description: { type: "string" }, file: text, bodyLine: sourceLine, oldUrl: text, route: text,
+    group: { type: "string" }, constructs: { type: "array", items: { type: "object", required: ["kind", "name", "supported"], properties: {
+      kind: { enum: ["jsx", "esm", "expression"] }, name: { type: "string" }, line: sourceLine, endLine: sourceLine, supported: { type: "boolean" },
+    } } },
+  } },
+  diagnostics: { type: "object", required: ["code", "severity", "source", "message"], properties: {
+    code: text, severity: { enum: ["error", "warning", "info"] }, source: text, line: sourceLine, message: text,
+    fix: { type: "object", required: ["line", "from", "to"], properties: {
+      line: sourceLine, from: { type: "string" }, to: { type: "string" },
+      range: { type: "object", required: ["start", "end"], properties: { start: offset, end: offset } },
+    } },
+  } },
+  redirects: { type: "object", required: ["from", "to"], properties: { from: text, to: text } },
+  skipped: { type: "object", required: ["file", "reason"], properties: { file: text, reason: text } },
+  files: { type: "object", required: ["path", "bytes", "sha256"], properties: { path: text, bytes: offset, sha256 } },
+} satisfies Record<MigrationSection, JsonSchema>
 const markdownInventoryPin = { ...sha256, description: "Verify the manifest and selected Markdown against this retained artifact inventory SHA-256." }
 const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
 const semanticRevision: JsonSchema = { ...text, description: "Require this semantic index revision, as returned by semantic queries." }
@@ -765,21 +789,35 @@ export const operations = [
     summary: "Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
-      from: { enum: ["fumadocs"], description: "The system to migrate from." },
-      source: { ...text, description: "Project-relative content folder. Default content/docs." },
-      includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." },
-      scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs, which keeps /docs URLs." } } },
+      ...migrationSource, scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs, which keeps /docs URLs." },
+      includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." } } },
     output: { type: "object", required: ["from", "summary", "pages", "redirects", "diagnostics", "planRevision", "files"] },
     run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
+  }),
+  defineOperation({
+    id: "docs.migrate.page", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Review one section of a Fumadocs migration in pages. Pass the returned planRevision as expectedPlan when continuing or changing sections.",
+    input: { type: "object", required: ["from", "section"], additionalProperties: false, dependentRequired: { offset: ["expectedPlan"] }, properties: {
+      ...migrationSource, section: { enum: Object.keys(migrationRows) }, offset,
+      limit: { type: "integer", minimum: 1, maximum: 100, description: "Rows per page. Default 25." },
+      expectedPlan: { ...sha256, description: "Pin the migration plan revision returned by the first read." },
+    } },
+    output: { type: "object", required: ["planRevision", "target", "summary", "section", "total", "items"], properties: {
+      planRevision: sha256, target: text, section: { enum: Object.keys(migrationRows) }, total: offset, nextOffset: sourceLine,
+      summary: { type: "object", required: ["pages", "ready", "needsWork", "errors", "warnings"],
+        properties: { pages: offset, ready: offset, needsWork: offset, errors: offset, warnings: offset } },
+      items: { type: "array" },
+    }, oneOf: Object.entries(migrationRows).map(([section, items]) => ({
+      properties: { section: { enum: [section] }, items: { type: "array", items } },
+    })) },
+    run: (input: Parameters<typeof migrationPage>[1], { root }: Host) => migrationPage(root, input),
   }),
   defineOperation({
     id: "docs.migrate.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none",
     summary: "Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.",
     effect: "write", changes: ["sources"], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
-      from: { enum: ["fumadocs"], description: "The system to migrate from." },
-      source: { ...text, description: "Project-relative content folder. Default content/docs." },
-      scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
+      ...migrationSource,
       expectedPlan: { type: "string", pattern: "^[0-9a-f]{64}$", description: "Revision returned by the reviewed migration plan." },
       target: { ...text, description: "The folder to create, content/pages/<scope> (the default). It must not exist." } } },
     output: { type: "object", required: ["status", "target", "written", "skipped", "next"] },

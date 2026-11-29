@@ -5,6 +5,72 @@ import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
 
 const source = "tests/fixtures/fumadocs/content/docs"
 
+test("CLI and MCP page through one reviewed migration and reject stale continuations", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { cp, mkdtemp, readFile, readdir, rm, writeFile } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join, resolve } = await import("node:path")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  const root = await mkdtemp(join(tmpdir(), "docs-migration-pages-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const input = { from: "fumadocs", source: "docs", scope: "manual" }
+  await cp(source, join(root, input.source), { recursive: true })
+  await writeFile(join(root, input.source, "custom.mdx"), "# Custom\n\n<CustomWidget />\n")
+  await Promise.all(Array.from({ length: 101 }, (_, index) =>
+    writeFile(join(root, input.source, `topic-${index}.md`), `---\ntitle: Topic ${index}\n---\n\nTopic content.\n`)))
+  const complete = await migrateFumadocs(root, input)
+  assert.ok(complete.files.length > 102)
+  assert.ok(complete.skipped.some(page => page.file === "docs/custom.mdx"))
+  const cli = resolve("packages/cli/dist/cli.js")
+  const first = JSON.parse(execFileSync(process.execPath, [cli, "migrate-page", JSON.stringify({ ...input, section: "files", limit: 2 }),
+    "--root", root], { encoding: "utf8" }))
+  assert.equal(first.planRevision, complete.planRevision)
+  assert.equal(first.nextOffset, 2)
+  assert.equal(first.total, complete.files.length)
+  assert.deepEqual(first.items, complete.files.slice(0, 2))
+  const expectedPlan = first.planRevision
+  const client = new Client({ name: "migration-review", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    const listed = await client.listTools()
+    assert.ok(listed.tools.some(tool => tool.name === "docs_migrate_page" && tool.outputSchema))
+    const page = (args: Record<string, unknown>) => client.callTool({
+      name: "docs_migrate_page", arguments: { ...input, section: "files", expectedPlan, ...args },
+    })
+    for (const section of ["pages", "diagnostics", "redirects", "skipped", "files"] as const) {
+      const start = section === "files" ? first.nextOffset : 0
+      const end = start + 100
+      const response = await page({ section, limit: 100, ...(start && { offset: start }) })
+      assert.equal(response.isError, false, JSON.stringify(response.content))
+      assert.deepEqual(response.structuredContent, {
+        planRevision: expectedPlan, target: complete.target, summary: complete.summary, section, total: complete[section].length,
+        items: JSON.parse(JSON.stringify(complete[section].slice(start, end))),
+        ...(end < complete[section].length && { nextOffset: end }),
+      })
+    }
+    const last = await page({ offset: 102 })
+    assert.equal(last.isError, false)
+    assert.deepEqual(last.structuredContent, { planRevision: expectedPlan, target: complete.target, summary: complete.summary,
+      section: "files", total: complete.files.length, items: complete.files.slice(102) })
+    const missingPin = await page({ offset: 2, expectedPlan: undefined })
+    assert.equal(missingPin.isError, true)
+    assert.match(JSON.stringify(missingPin.content), /DOCS_OPERATION_INPUT/)
+    assert.deepEqual(await readdir(root), ["docs"])
+    const edited = join(root, input.source, "faq.md")
+    const original = await readFile(edited, "utf8")
+    await writeFile(edited, original + "\nChanged after review.")
+    const stale = await page({ offset: first.nextOffset })
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_PLAN_STALE/)
+    await writeFile(edited, original)
+  } finally { await client.close() }
+  const applied = JSON.parse(execFileSync(process.execPath, [cli, "migrate", "fumadocs", input.source, "--scope", input.scope,
+    "--write", "--expected-plan", expectedPlan, "--root", root], { encoding: "utf8" }))
+  assert.equal(applied.status, "applied")
+  assert.equal(applied.planRevision, expectedPlan)
+})
+
 test("inspectMdx lists constructs with original lines and the projection rule", () => {
   const constructs = inspectMdx("import { X } from \"x\"\n\n<Callout>\nOk.\n</Callout>\n\n<Callout type=\"warn\">\nNo.\n</Callout>\n\n{1 + 1}\n", { lineOffset: 4 })
   assert.deepEqual(constructs.map(item => [item.kind, item.name, item.line, item.supported]), [

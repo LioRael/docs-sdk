@@ -34,4 +34,6 @@ The redirects for moved URLs are in `redirects.ts` in the same folder: spread th
 
 Run `docs migrate fumadocs content/docs --preview`. The response includes each candidate file's relative path, SHA-256, byte length and text. It also includes a `planRevision` covering the migration inputs, decisions, target and candidate files. Omitting `--preview` returns the same revision and file digests with a smaller response.
 
+For a large plan, run `docs migrate-page '{"from":"fumadocs","section":"files","limit":25}'` or call the read-only MCP tool `docs_migrate_page`. Choose `pages`, `diagnostics`, `redirects`, `skipped` or `files`. The files section lists digests and byte lengths. To continue, pass `nextOffset` as `offset` and `planRevision` as `expectedPlan`. Keep the same source and scope. Use the same pin when starting a different section so every page remains tied to the reviewed migration.
+
 After review, run `docs migrate fumadocs content/docs --write --expected-plan <planRevision>`. Changes to the reviewed input or candidate return `DOCS_PLAN_STALE`. A retry against an identical target reports `already-current`. Extra files, different bytes and non-regular files in an existing target produce a conflict. Existing callers can continue using `--write` without a revision to create a new target.
