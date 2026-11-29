@@ -1,0 +1,10 @@
+{
+  "name": "@docs-sdk-dev/example-code-modules",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@docs-sdk-dev/core": "workspace:*",
+    "@docs-sdk-dev/site": "workspace:*",
+    "smol-toml": "1.9.1"
+  }
+}
