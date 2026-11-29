@@ -38,7 +38,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     throw new DocsError("DOCS_OPERATION_INPUT", "A baseline inventory pin requires an explicit build directory.", { field: "input.baselinePin" })
   if (options.against && options.mode === "files")
     throw new DocsError("DOCS_OPERATION_INPUT", "File attribution needs the local build's file map; use semantic mode with against.", { field: "input.mode" })
-  const directory = await realpath(resolve(root, options.against ?? "dist/site")).catch(() => {
+  const directory = await realpath(resolve(root, options.against ?? "dist/site")).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
     throw new DocsError("DOCS_BUILD_MISSING", options.against ? `No build at ${options.against}.` : "Build the project before analyzing impact.")
   })
   const readOutput = (file: string) => readFile(resolve(directory, file))
@@ -48,7 +49,8 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     readBytes: path => path === "artifacts.json" ? Promise.resolve(inventoryBytes) : readOutput(path),
   }) : undefined
   const readBaseline = publication?.readText ?? ((file: string) => readFile(resolve(directory, file), "utf8"))
-  const manifest = publication?.manifest ?? JSON.parse(await readBaseline("manifest.json").catch(() => {
+  const manifest = publication?.manifest ?? JSON.parse(await readBaseline("manifest.json").catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
     throw new DocsError("DOCS_BUILD_MISSING", `No manifest.json in ${options.against ?? "dist/site"}.`)
   })) as Manifest
   if (!manifest.snapshot || !manifest.dependencies || manifest.semantic?.schemaVersion !== 2)
@@ -109,7 +111,10 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
     baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
   } else {
     const local = await publicationRecord(root, manifest.buildRevision) ?? await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")
-      .then(text => JSON.parse(text) as { revision: string; buildRevision: string; files: Record<string, string> }, () => null)
+      .then(text => JSON.parse(text) as { revision: string; buildRevision: string; files: Record<string, string> }, (error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error
+        return null
+      })
     if (!local || local.buildRevision !== manifest.buildRevision || local.revision !== manifest.snapshot.revision)
       throw new DocsError("DOCS_SNAPSHOT_MISSING", "No local record of the published build's inputs. Run docs build here, or pass against.")
     verifyPublicationInputs(local, manifest.snapshot)

@@ -1,4 +1,4 @@
-import { buildSemanticIndex, DocsError, editionPolicy, translationReport } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { impact } from "./impact.js"
 import { capture, digest, loadProject, project } from "./project.js"
@@ -22,19 +22,33 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
   if (options.changed && definition.contractRules?.length) scope.reason = "Project contract rules can inspect the full graph."
   else if (options.changed) {
     // Compare the graph that will be checked, including results from live providers.
-    const previous = await impact(root, {}, { snapshot, definition, documents, index })
-    if (previous.mode !== "semantic") scope = { mode: "all", reason: "Impact could not compare facts, so every entity is checked." }
+    const previous = await impact(root, {}, { snapshot, definition, documents, index }).catch(error => {
+      if (!isDocsError(error) || (error.code !== "DOCS_BUILD_MISSING" && error.code !== "DOCS_SNAPSHOT_MISSING")) throw error
+    })
+    if (!previous) scope.reason = "No usable publication baseline. Every entity is checked."
+    else if (previous.mode !== "semantic") scope.reason = "Impact could not compare facts, so every entity is checked."
     else if (previous.contractPolicyChanged !== false)
       scope.reason = previous.contractPolicyChanged ? "Documentation contract configuration changed."
         : "The published build did not record its contract configuration."
     else {
       // The semantic diff already compares the current sources with the build, including facts that are new.
       only = new Set([...previous.documents.map(document => document.variant),
+        ...previous.dependants.map(item => item.document),
         ...Object.values(previous.entities).flat().map(entity => entity.variant)])
       for (const edge of previous.relations) {
         for (const id of [edge.source, edge.target]) for (const variant of reader.entity(id)?.variants ?? []) only.add(variant.variantId)
       }
-      for (const item of previous.evidence) if (item.kind === "entity") only.add(item.id)
+      const changedEvidence = new Set(previous.evidence.filter(item => item.kind === "entity").map(item => item.id))
+      for (const variant of changedEvidence) only.add(variant)
+      if (changedEvidence.size) for (const { identity, references } of documents) {
+        // A reference revision includes provenance even when the provider's facts stay the same.
+        const affected = references?.some(reference => {
+          if (!reference.revision) return false
+          const target = reader.resolve(reference.object, identity.dimensions)
+          return target.status === "exact" && changedEvidence.has(target.value.variantId)
+        })
+        if (affected) only.add(variantId(documentEntityId(identity), identity.dimensions))
+      }
       scope = { mode: "changed", changes: previous.changes.length, entities: only.size }
     }
   }
