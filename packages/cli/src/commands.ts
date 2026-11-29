@@ -47,6 +47,7 @@ export const commands: readonly Command[] = [
   { name: "check", arguments: "[--changed]", operation: "contracts.check" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>]", operation: "docs.translations" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--preview]", operation: "docs.migrate" },
+  { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
 ]
 
@@ -139,6 +140,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(args[1] && !args[1].startsWith("--") && { context: json(args[1], {}) }),
         ...(limit >= 0 && { limit: Number(args[limit + 1]) }), ...(cursor >= 0 && { cursor: args[cursor + 1] ?? "" }) } }
     }
+    case "migrate-page": return { operation: "docs.migrate.page", input: json(args[0], null) }
     case "migrate": {
       const flag = (flagName: string) => args.indexOf(flagName)
       const preview = flag("--preview")

@@ -288,7 +288,7 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
 }
 
 /** Compute the reviewed output bytes from the same input strings that supplied diagnostics and link fixes. */
-async function prepareMigration(root: string, options: MigrationOptions) {
+async function prepareMigration(root: string, options: MigrationOptions & { expectedPlan?: string }) {
   const texts = new Map<string, string>()
   const assets = new Map<string, string>()
   const inspection = await inspectMigration(root, options, texts, assets)
@@ -376,6 +376,8 @@ async function prepareMigration(root: string, options: MigrationOptions) {
   const files = [...outputs].map(([path, text]) => ({ path, bytes: Buffer.byteLength(text), sha256: digest(text) }))
   const inputs = Object.fromEntries([...texts].map(([path, text]) => [path, digest(text)]))
   const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs, ...(assets.size && { assets: Object.fromEntries(assets) }), files, plan }))
+  if (options.expectedPlan !== undefined && options.expectedPlan !== planRevision)
+    throw new DocsError("DOCS_PLAN_STALE", "Migration inputs or candidate output changed. Review a fresh migration plan.")
   const result = {
     target, planRevision, written: files.map(file => posix.join(target, file.path)),
     skipped,
@@ -390,6 +392,21 @@ export async function migrateFumadocs(root: string, options: MigrationOptions & 
   const { plan, outputs, files, result } = await prepareMigration(root, options)
   return { ...plan, target: result.target, planRevision: result.planRevision, skipped: result.skipped,
     files: files.map(file => ({ ...file, ...(options.includeContent && { text: outputs.get(file.path)! }) })) }
+}
+
+export type MigrationSection = "pages" | "diagnostics" | "redirects" | "skipped" | "files"
+
+export async function migrationPage(root: string, options: MigrationOptions & {
+  section: MigrationSection; offset?: number; limit?: number; expectedPlan?: string
+}) {
+  const { section, offset = 0, limit = 25 } = options
+  const { plan, files, result: { target, planRevision, skipped } } = await prepareMigration(root, options)
+  const rows = { pages: plan.pages, diagnostics: plan.diagnostics, redirects: plan.redirects, skipped, files }[section]
+  if (offset && offset >= rows.length)
+    throw new DocsError("DOCS_OPERATION_INPUT", "Offset is outside this section of the migration plan.", { field: "input.offset" })
+  const end = offset + limit
+  return { planRevision, target, summary: plan.summary, section, total: rows.length, items: rows.slice(offset, end),
+    ...(end < rows.length && { nextOffset: end }) }
 }
 
 async function matchesOutput(directory: string, outputs: Map<string, string>, prefix = ""): Promise<boolean> {
@@ -409,8 +426,6 @@ async function matchesOutput(directory: string, outputs: Map<string, string>, pr
 
 export async function applyFumadocs(root: string, options: MigrationOptions & { expectedPlan?: string }) {
   const { outputs, result } = await prepareMigration(root, options)
-  if (options.expectedPlan !== undefined && options.expectedPlan !== result.planRevision)
-    throw new DocsError("DOCS_PLAN_STALE", "Migration inputs or candidate output changed. Review a fresh migration plan.")
   const base = await realpath(root)
   const absolute = resolve(base, result.target)
   // Check each existing ancestor before creating a missing descendant.
