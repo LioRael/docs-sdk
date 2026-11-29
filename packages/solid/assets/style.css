@@ -772,7 +772,7 @@ tr:last-child td {
   font: inherit;
   color: inherit;
   background: var(--bg);
-  border: var(--docs-shape-divider-width) solid var(--line);
+  border: var(--docs-shape-divider-width) solid var(--control);
   border-radius: var(--docs-shape-panel-radius);
   padding: .3rem .55rem;
 }
