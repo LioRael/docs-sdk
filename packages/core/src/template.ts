@@ -152,14 +152,14 @@ export function createCompiler(read: ReadSource,
   const reusable = !resolveLink || options.linkRevision !== undefined
   const order = options.dimensions ?? defaultDimensions
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string) {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     const file = "file" in content ? await read(source) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
-    const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null])
+    const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope])
     let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink)
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope)
       if (reusable) cache.set(key, rendered)
     }
     const losses = [
@@ -255,7 +255,8 @@ export function createCompiler(read: ReadSource,
               [after.value, after, "after"],
             ] as const) {
               for (const item of array(contents)) {
-                const result = await fragment(item, { source: origin.source, layer: origin.layer, position }, id, title ? 2 : 1)
+                const result = await fragment(item, { source: origin.source, layer: origin.layer, position },
+                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length)
                 if (result.markdown) artifacts.push(result)
                 else if (result.example) throw new DocsError("DOCS_PROJECTION_MISSING", "Example has no text projection.", { source, section: id })
               }
