@@ -61,7 +61,7 @@ test("the Site checks local player sources before publishing", async t => {
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/recording.mdx"), "# Recording\n\n" + audio + "\n")
-  await writeFile(resolve(root, "docs.config.ts"), 'export default { site: { url: "https://example.test/product/" } }')
+  await writeFile(resolve(root, "docs.config.ts"), 'export default { site: { url: "https://example.test/product/", searchCode: "include" } }')
   await assert.rejects(buildSite(root), { code: "DOCS_LINK_BROKEN",
     location: { source: "content/pages/guide/recording.mdx", line: 3, document: '["guide","recording",[]]' } })
   await mkdir(resolve(root, "public/media"), { recursive: true })
@@ -93,6 +93,16 @@ test("the Site checks local player sources before publishing", async t => {
   const cli = resolve("packages/cli/dist/cli.js")
   const args = (...command: string[]) => [cli, ...command, "--root", root]
   const result = execFileSync(process.execPath, args("projections", JSON.stringify(request)), { encoding: "utf8" })
+  const catalog = reader.projectionCatalog()
+  assert.equal(catalog.inventoryRevision, build.inventoryRevision)
+  assert.deepEqual(catalog.catalog?.targets.map(target => [target.target, target.relations, target.context]), [
+    ["web", "content-links", "document-edition"],
+    ["markdown", "content-links", "document-edition"],
+    ["semantic", "indexed", "entity-variant"],
+    ["search", "omitted", "section-edition"],
+  ])
+  assert.equal(catalog.catalog?.targets.find(target => target.target === "search")?.codeBlocks, "include")
+  assert.deepEqual(JSON.parse(execFileSync(process.execPath, args("projection-catalog", build.inventoryRevision), { encoding: "utf8" })), catalog)
   const found = { status: "found", ...receipt }
   assert.deepEqual(JSON.parse(result), found)
   const client = new Client({ name: "projection-discovery", version: "1" })
@@ -103,6 +113,9 @@ test("the Site checks local player sources before publishing", async t => {
     const projection = await lookup(build.inventoryRevision)
     assert.equal(projection.isError, false, JSON.stringify(projection.content))
     assert.deepEqual(projection.structuredContent, found)
+    const described = await client.callTool({ name: "docs_projection_catalog", arguments: { expectedInventoryRevision: build.inventoryRevision } })
+    assert.equal(described.isError, false, JSON.stringify(described.content))
+    assert.deepEqual(described.structuredContent, catalog)
     const missing = await client.callTool({ name: "docs_projections", arguments: { ...request, identity: { ...identity, dimensions: { locale: "fr" } } } })
     assert.equal(missing.isError, false)
     assert.deepEqual(missing.structuredContent, { status: "not-found", buildRevision: build.buildRevision, inventoryRevision: build.inventoryRevision })

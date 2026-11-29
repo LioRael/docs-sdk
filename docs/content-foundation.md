@@ -25,6 +25,8 @@ Run `bun run build:packages && node --import tsx examples/content/src/help.ts` f
 
 Providers can declare emitted output kinds and entity types. The runner verifies both fresh and cached results, and publication receipts keep the declaration with its runtime, credential names and refresh policy.
 
+New publications declare which entity types, relation representation, context and evidence each standard output delivers. CLI, MCP and the pinned Reader expose that catalog, including the search code policy.
+
 Pinned readers can discover the emitted HTML and Markdown for an exact edition. The SDK, CLI and MCP report the file digests and target-specific projection losses without loading project code.
 
 Editing sessions can review their working draft against the committed revision. Core returns an exact Markdown patch, structured block splice or explicit replacement.

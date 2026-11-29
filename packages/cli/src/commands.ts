@@ -38,6 +38,7 @@ export const commands: readonly Command[] = [
   { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
   { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
+  { name: "projection-catalog", arguments: "<inventory-sha256>", operation: "docs.projection.catalog" },
   { name: "projections", arguments: "<request-json>", operation: "docs.projections" },
   { name: "read-chunk", arguments: "<request-json>", operation: "docs.read.chunk" },
   { name: "entities", arguments: "[options-json]", operation: "semantic.entities" },
@@ -102,6 +103,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: "docs.verify", input: { ...(revision < 0 ? {} : { expectedRevision: args[revision + 1] ?? "" }),
         ...(against < 0 ? {} : { against: args[against + 1] ?? "" }) } }
     }
+    case "projection-catalog": return { operation: "docs.projection.catalog", input: { expectedInventoryRevision: args[0] ?? "" } }
     case "projections": return { operation: "docs.projections", input: json(args[0], null) }
     case "read-chunk": return { operation: "docs.read.chunk", input: json(args[0], null) }
     case "content-replace": return { operation: "content.replace", input: json(args[0], null) }

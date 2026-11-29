@@ -742,6 +742,33 @@ export const operations = [
     },
   }),
   defineOperation({
+    id: "docs.projection.catalog", version: 1, reads: ["output"], projectCode: "none",
+    summary: "Read the declared delivery contracts of a pinned publication. Older publications return a null catalog.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, required: ["expectedInventoryRevision"],
+      properties: { expectedInventoryRevision: markdownInventoryPin } },
+    output: { type: "object", required: ["buildRevision", "inventoryRevision", "catalog"], properties: {
+      buildRevision: text, inventoryRevision: sha256,
+      catalog: { type: ["object", "null"], required: ["schemaVersion", "targets"], properties: {
+        schemaVersion: { enum: [1] }, targets: { type: "array", items: { type: "object",
+          required: ["target", "entityTypes", "relations", "context", "requiredManifestFields", "sourceEvidence"], properties: {
+            target: { enum: ["web", "markdown", "semantic", "search"] },
+            entityTypes: { oneOf: [{ enum: ["indexed"] }, { type: "array", items: { enum: ["document", "section"] } }] },
+            relations: { enum: ["content-links", "indexed", "omitted"] },
+            context: { enum: ["document-edition", "entity-variant", "section-edition"] },
+            requiredManifestFields: { type: "array", items: { enum: ["documents", "semantic", "search"] } },
+            sourceEvidence: { enum: ["manifest-provenance", "semantic-provenance", "source-paths"] },
+            recordsDocumentLosses: { enum: [true] }, codeBlocks: { enum: ["include", "exclude"] },
+          } } },
+      } },
+    } },
+    async run({ expectedInventoryRevision }: { expectedInventoryRevision: string }, { root }: Host) {
+      const publication = await published(root, undefined, expectedInventoryRevision)
+      return "projectionCatalog" in publication ? publication.projectionCatalog()
+        : { buildRevision: publication.manifest.buildRevision, inventoryRevision: expectedInventoryRevision, catalog: null }
+    },
+  }),
+  defineOperation({
     id: "docs.projections", version: 1, reads: ["output"], projectCode: "none",
     summary: "Describe the emitted HTML and Markdown for an exact edition in a pinned publication, including recorded projection losses.",
     effect: "read", changes: [], idempotent: true,
