@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { buildNavigation, editionLabel, pageOutline, scopeLabel, type NavigableDocument } from "@docs-sdk-dev/core/reader"
+import { buildNavigation, editionLabel, pageOutline, scopeBreadcrumbs, scopeLabel, type NavigableDocument } from "@docs-sdk-dev/core/reader"
 
 const doc = (scope: string, id: string, dimensions: Record<string, string> = {}, title = id): NavigableDocument =>
   ({ key: JSON.stringify([scope, id, dimensions]), route: `/${scope}/${Object.values(dimensions).join("/")}/${id}/`, title, identity: { scope, id, dimensions } })
@@ -92,6 +92,20 @@ test("sections nest scopes by path, in first-appearance order, and mark the curr
       ["reference/cli", "Cli", false, ["build"], []]]]])
   assert.deepEqual(navigation.groups.map(group => group.scope), ["guide", "reference/api/pets", "reference/cli", "reference/api/store"],
     "groups are unchanged")
+})
+
+test("scope breadcrumbs use navigation labels and edition routes, with plain labels for scopes without a landing page", () => {
+  const english = doc("reference", "index", { locale: "en" })
+  const french = doc("reference", "index", { locale: "fr" })
+  const current = doc("reference/api/pets", "list", { locale: "fr" })
+  const documents = [english, french, current]
+  const options = { labels: { reference: "Référence", "reference/api": "API" } }
+  assert.deepEqual(scopeBreadcrumbs(buildNavigation(documents, current, options).sections), [
+    { scope: "reference", label: "Référence", route: french.route },
+    { scope: "reference/api", label: "API" },
+    { scope: "reference/api/pets", label: "Pets" },
+  ])
+  assert.deepEqual(scopeBreadcrumbs(buildNavigation(documents, doc("other", "missing"), options).sections), [])
 })
 
 test("the edition policy offers its locales, falls back to the original, and sends a missing version to its entry page", () => {

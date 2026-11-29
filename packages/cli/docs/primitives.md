@@ -36,6 +36,10 @@ const parts = editionParts(editions.state(page))
 
 Style them by their attributes: `[data-slot="edition-dimension"]`, `[aria-current="page"]`, `[data-unavailable]` and `[data-via]`. The words come from `text`, which the site fills with its labels for the page's language. The site's switchers and the React example render the same parts.
 
+### Use scope breadcrumbs in a host
+
+Pass `buildNavigation(documents, current).sections` to `scopeBreadcrumbs` from `@docs-sdk-dev/core/reader`. Each item has a scope and the label used by the navigation tree. It links to the scope's first page in the edition selected by navigation. A scope appears as a plain label when it has no page of its own or when that first page is already current.
+
 ### Context on a provider relation
 
 A relation inherits the dimensions of the source edition that declares it. A provider can narrow the relation further. For example, a `version=v1` source with a `requires` edge limited to `locale=en` contributes an edge for English v1. Redeclaring the source version as v2 on that edge raises `DOCS_RELATION_CONTEXT`.
