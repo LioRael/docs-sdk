@@ -1,12 +1,17 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { execFileSync } from "node:child_process"
+import { openPinnedReader } from "@docs-sdk-dev/core/reader"
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { inspectMdx, markdownLinks } from "@docs-sdk-dev/core"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
 import { isMediaBlock, parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
+import { digest } from "../packages/cli/src/project.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 
 const audio = '<Audio src="/media/field.wav?day=1&amp;take=2" title="Field sounds" transcript="/media/field.txt" transcriptTitle="Read the transcript" />'
@@ -56,6 +61,7 @@ test("the Site checks local player sources before publishing", async t => {
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/recording.mdx"), "# Recording\n\n" + audio + "\n")
+  await writeFile(resolve(root, "docs.config.ts"), 'export default { site: { url: "https://example.test/product/" } }')
   await assert.rejects(buildSite(root), { code: "DOCS_LINK_BROKEN",
     location: { source: "content/pages/guide/recording.mdx", line: 3, document: '["guide","recording",[]]' } })
   await mkdir(resolve(root, "public/media"), { recursive: true })
@@ -63,6 +69,47 @@ test("the Site checks local player sources before publishing", async t => {
   await writeFile(resolve(root, "public/media/field.txt"), "Wind in the trees.")
   const build = await buildSite(root)
   assert.equal(build.documents, 1)
+  const reads: string[] = []
+  const reader = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes(path) {
+    reads.push(path)
+    return readFile(resolve(root, "dist/site", path))
+  } })
+  const identity = { scope: "guide", id: "recording", dimensions: {} }
+  const receipt = reader.documentProjections(identity)
+  assert.ok(receipt)
+  assert.equal(receipt.inventoryRevision, build.inventoryRevision)
+  assert.deepEqual(receipt.targets.map(target => target.target), ["web", "markdown"])
+  assert.equal(receipt.targets[0]?.href, "/product/guide/recording/")
+  assert.deepEqual(receipt.targets[0]?.losses, [])
+  assert.deepEqual(receipt.targets[1]?.losses.map(loss => [loss.kind, loss.section, loss.line]), [["media-player", "body", 3]])
+  assert.deepEqual(reads, ["artifacts.json", "manifest.json"])
+  for (const target of receipt.targets) {
+    const bytes = await reader.readBytes(target.path)
+    assert.equal(bytes.byteLength, target.bytes)
+    assert.equal(digest(bytes), target.sha256)
+  }
+  assert.equal(reader.documentProjections({ ...identity, dimensions: { locale: "fr" } }), null)
+  const request = { identity, expectedInventoryRevision: build.inventoryRevision }
+  const cli = resolve("packages/cli/dist/cli.js")
+  const args = (...command: string[]) => [cli, ...command, "--root", root]
+  const result = execFileSync(process.execPath, args("projections", JSON.stringify(request)), { encoding: "utf8" })
+  const found = { status: "found", ...receipt }
+  assert.deepEqual(JSON.parse(result), found)
+  const client = new Client({ name: "projection-discovery", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--no-project-code") }))
+    await client.listTools()
+    const lookup = (expectedInventoryRevision: string) => client.callTool({ name: "docs_projections", arguments: { ...request, expectedInventoryRevision } })
+    const projection = await lookup(build.inventoryRevision)
+    assert.equal(projection.isError, false, JSON.stringify(projection.content))
+    assert.deepEqual(projection.structuredContent, found)
+    const missing = await client.callTool({ name: "docs_projections", arguments: { ...request, identity: { ...identity, dimensions: { locale: "fr" } } } })
+    assert.equal(missing.isError, false)
+    assert.deepEqual(missing.structuredContent, { status: "not-found", buildRevision: build.buildRevision, inventoryRevision: build.inventoryRevision })
+    const wrong = await lookup("0".repeat(64))
+    assert.equal(wrong.isError, true)
+    assert.match(JSON.stringify(wrong.content), /DOCS_ARTIFACT_INTEGRITY/)
+  } finally { await client.close() }
   await writeFile(resolve(root, "public/media/field.wav"), "Changed recording bytes.")
   const report = await impact(root)
   assert.ok("assetDependants" in report)

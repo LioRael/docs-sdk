@@ -162,8 +162,24 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
 export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
-  const { readBytes, buildRevision, artifact } = await pinnedArtifacts(inventoryRevision, host)
+  const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(inventoryRevision, host)
   const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
-  return { buildRevision, manifest, reader: createReader(manifest, readText), readBytes, readText, artifact }
+  const reader = createReader(manifest, readText)
+  return {
+    buildRevision, manifest, reader, readBytes, readText, artifact,
+    /** Discover the emitted projections of an exact edition from the verified inventory. */
+    documentProjections(identity: Identity) {
+      const document = reader.lookup(identity)
+      if (!document) return null
+      const candidates: { target: ProjectionLoss["target"]; path: string; href?: string }[] = [
+        { target: "web", path: document.route.slice(1) + "index.html", href: (manifest.basePath ?? "") + document.route },
+        { target: "markdown", path: document.markdown },
+      ]
+      const targets = candidates.filter(item => Object.hasOwn(files, item.path)).map(item => ({
+        ...item, ...artifact(item.path), losses: (document.losses ?? []).filter(loss => loss.target === item.target).map(loss => ({ ...loss })),
+      }))
+      return { identity: document.identity, buildRevision, inventoryRevision, provenance: document.provenance, targets }
+    },
+  }
 }

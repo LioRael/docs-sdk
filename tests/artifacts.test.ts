@@ -99,6 +99,7 @@ test("a portable reader pins on open and verifies individual reads across a depl
   reads.length = 0
   const pinned = await openPinnedReader(revision, host)
   assert.deepEqual(reads, ["artifacts.json", "manifest.json"])
+  assert.deepEqual(pinned.documentProjections(identity)?.targets.map(target => target.target), ["markdown"])
   assert.equal((await pinned.reader.read(identity))?.markdown, "first")
   assert.deepEqual([...await pinned.readBytes("image")], [255, 0])
   await writeFile(join(root, "intro.md"), "other")

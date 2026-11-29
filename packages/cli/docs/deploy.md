@@ -105,6 +105,10 @@ const page = await publication.reader.read({ scope: "guide", id: "overview", dim
 
 The same API accepts asynchronous fetch and digest implementations. Reading a path absent from the pinned inventory or receiving bytes from a different deployment raises `DOCS_ARTIFACT_INTEGRITY`.
 
+## Discover a document's projections
+
+Use `documentProjections(identity)` on a reader opened by `openPinnedReader`, or call `docs projections` with an `identity` and `expectedInventoryRevision` in its JSON request. MCP provides the same read as `docs_projections`. CLI and MCP return `status: "not-found"` when the exact edition is absent. The exact edition's HTML and Markdown entries come from the sealed inventory. Each entry gives the path, expected byte count and SHA-256, plus any losses recorded for that target. HTML also includes the public route under the published base path. This discovery reads the inventory and manifest. Read the selected artifact through the pinned reader to verify its payload.
+
 ## Reuse projections across build processes
 
 Set `DOCS_SDK_PROJECTION_CACHE=on` for builds that share a local checkout. A build can reuse previously compiled Markdown and HTML fragments when the source text, effective link inputs and installed compiler match.
