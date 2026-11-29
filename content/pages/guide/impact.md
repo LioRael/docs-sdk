@@ -56,6 +56,12 @@ The source snapshot records project files. For example, if `docs.config.ts` sets
 
 The semantic report's `documents` list describes direct changes to published document and section data. Its `dependants` list follows `contains`, `derivedFrom`, `references` and `requires` through intermediate entities to published document editions. Each dependant names the changed fact variant or relation that reached it. The walk resolves variants in each document's context and examines both revisions so removing an edge still reports its previous consumers. Evidence-only changes remain in `evidence`.
 
+## Read one section at a time
+
+Run `docs impact-page '{"section":"documents","limit":25}'` or call `docs_impact_page` in MCP. Choose a section such as `changes`, `documents`, `entities`, `relations`, `evidence` or `removedRoutes`. Entity rows include their type and variant. Every page includes the recommendation, source and baseline receipts, and the selected section's total.
+
+Continue with the same options and section, `current` as `expectedSnapshot`, and `nextCursor` as `cursor`. The cursor binds to the entire report. A different baseline, a changed provider result or a changed source snapshot requires a fresh read. Each request recomputes the report and returns only the requested rows.
+
 ## Compare two published builds
 
 Run `docs diff <baseline-dir>` to compare the current `dist/site` with another published site. The operation verifies both inventories before reporting byte changes, page route moves by document identity, redirect additions/removals/retargets, semantic facts, evidence and transitive document consumers. The JSON response includes both publication digests. Supply `--baseline-pin <sha256>` and `--current-pin <sha256>` to require releases you recorded previously. This comparison reads finished builds and needs no project configuration.
