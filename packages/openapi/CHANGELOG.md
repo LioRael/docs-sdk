@@ -1,5 +1,72 @@
 # @docs-sdk-dev/openapi
 
+## 0.3.0
+
+### Minor Changes
+
+- b294c68: Contribute all operations, schemas and fields from an OpenAPI catalogue, including schemas without an operation or reference page.
+
+  When a site publishes only provider data, its root redirects to the manifest.
+- 600e0e5: Publish the reachable model graph for an OpenAPI operation, including field and schema references, recursive types and source evidence for same-name file aliases.
+
+### Patch Changes
+
+- 854b4c3: Preserve fields and required constraints declared beside a schema reference in an OpenAPI 3.1 allOf member.
+- a4b5f6f: Extract OpenAPI 3.1 boolean schemas in fields, array items and named models, including whole-file JSON and YAML references.
+- 661168c: Preserve value types for dictionary schemas and show the underlying types of named fieldless models in request and response sections.
+- 47e1f43: Decode percent-encoded JSON Pointer fragments consistently for OpenAPI references and retain their source provenance.
+- 3dc038a: Retain external example addresses and their declaration files in operation facts, and show the addresses in API reference pages.
+- f657158: Retain OpenAPI 3.1 models used in array prefixes and patterned properties, and show the declared array positions in API reference pages.
+- 06f6496: Preserve array item types and inline fields in OpenAPI 3.1 type lists and respect the declared version when displaying nullable fields.
+- edfd6cd: Resolve Path Item references across JSON and YAML files. Generate operations at their mounted API paths with evidence from the actual method declaration and reference sites.
+- 7bfc2b6: Include declared response headers in operation facts and API reference pages, with examples and links to referenced models. Resolve reusable headers across JSON and YAML files with source evidence.
+- be03575: Resolve standalone OpenAPI components from project files, including components used by split Path Items. Keep nested references relative to their declaration files and attach source evidence to generated operations.
+- 1d2ddcb: Preserve inherited fields and requirement evidence through cross-file OpenAPI schema aliases.
+- Updated dependencies [8a4c159]
+- Updated dependencies [8fc3021]
+- Updated dependencies [cd5cfcc]
+- Updated dependencies [5a45639]
+- Updated dependencies [44ae069]
+- Updated dependencies [abe6130]
+- Updated dependencies [548eb61]
+- Updated dependencies [cbdfba7]
+- Updated dependencies [0b6b73b]
+- Updated dependencies [1643cf6]
+- Updated dependencies [89d1499]
+- Updated dependencies [06f69da]
+- Updated dependencies [8f5256f]
+- Updated dependencies [8c7c97b]
+- Updated dependencies [2b9c2f0]
+- Updated dependencies [118ddd6]
+- Updated dependencies [caee211]
+- Updated dependencies [82b4ab6]
+- Updated dependencies [a466831]
+- Updated dependencies [e965b1e]
+- Updated dependencies [bcd834b]
+- Updated dependencies [99e9c6b]
+- Updated dependencies [34ae7ec]
+- Updated dependencies [e432d18]
+- Updated dependencies [2ae7ad2]
+- Updated dependencies [e053846]
+- Updated dependencies [b25af07]
+- Updated dependencies [55dd7e3]
+- Updated dependencies [6171a23]
+- Updated dependencies [4b236fc]
+- Updated dependencies [1331489]
+- Updated dependencies [3359961]
+- Updated dependencies [39891c6]
+- Updated dependencies [a78d28a]
+- Updated dependencies [e9be9ea]
+- Updated dependencies [94fa010]
+- Updated dependencies [37281db]
+- Updated dependencies [96c5e76]
+- Updated dependencies [70953b2]
+- Updated dependencies [891099b]
+- Updated dependencies [a3d88d9]
+- Updated dependencies [37a85a4]
+- Updated dependencies [3e6c114]
+  - @docs-sdk-dev/core@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

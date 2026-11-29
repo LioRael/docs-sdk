@@ -1,5 +1,72 @@
 # @docs-sdk-dev/solid
 
+## 0.3.0
+
+### Minor Changes
+
+- 891099b: Configure semantic tokens, presets, appearance, density and contrast through site.theme. Solid adds ArticleHeader and Pagination slots. Site CSS now extends the bundled theme. Set site.theme.cssMode to "replace" to retain the previous replacement behavior.
+
+### Patch Changes
+
+- 8a4c159: Preserve authored accordion fragment IDs, check links to them, and reveal the linked answers when navigating a site. Match Fumadocs single-open behavior when the group omits its type.
+- 380b120: Allow sites to opt into automatic sidebar sizing. The full directory switches to windowed navigation above 100 distinct pages, counting editions together.
+- 7aa1b54: Use captured dotenv files for Vite builds and cache lookups when a project snapshot supplies the build inputs. Replaying a snapshot keeps its environment even after the live dotenv files change.
+- e536868: Preserve a custom navigation summary's inline content, accessible name and description when enhancing the mobile menu or a folder.
+- e0ee3b8: Invalidate cached web bundles when a nested CSS import or a referenced stylesheet asset changes.
+- 2899399: Build project stylesheets from captured source bytes, including nested imports and CSS asset URLs, and record their revisions for impact analysis.
+- e9be9ea: Expose the scope breadcrumb path as a portable navigation primitive and reuse it in the Fumadocs theme.
+- f107d7e: Publish theme stylesheets and their referenced assets with the static site, including sites deployed under a subpath.
+- 37281db: Publish literal MDX Audio and Video components with native players and Markdown links. Accept site-owned media paths in portable content, validate local media files during publication, and preserve the links under a site mount.
+- f629feb: Add a language filter to browser search on multilingual sites. Switching reruns the current query against the selected language’s index while preserving the other edition dimensions.
+- ecfab36: Bound large sibling folder and section lists when using window navigation. Readers can still reach each section and folder through static links.
+- Updated dependencies [8a4c159]
+- Updated dependencies [8fc3021]
+- Updated dependencies [cd5cfcc]
+- Updated dependencies [5a45639]
+- Updated dependencies [44ae069]
+- Updated dependencies [abe6130]
+- Updated dependencies [548eb61]
+- Updated dependencies [cbdfba7]
+- Updated dependencies [0b6b73b]
+- Updated dependencies [1643cf6]
+- Updated dependencies [89d1499]
+- Updated dependencies [06f69da]
+- Updated dependencies [8f5256f]
+- Updated dependencies [8c7c97b]
+- Updated dependencies [2b9c2f0]
+- Updated dependencies [118ddd6]
+- Updated dependencies [caee211]
+- Updated dependencies [82b4ab6]
+- Updated dependencies [a466831]
+- Updated dependencies [e965b1e]
+- Updated dependencies [bcd834b]
+- Updated dependencies [99e9c6b]
+- Updated dependencies [34ae7ec]
+- Updated dependencies [e432d18]
+- Updated dependencies [2ae7ad2]
+- Updated dependencies [e053846]
+- Updated dependencies [b25af07]
+- Updated dependencies [55dd7e3]
+- Updated dependencies [6171a23]
+- Updated dependencies [4b236fc]
+- Updated dependencies [1331489]
+- Updated dependencies [3359961]
+- Updated dependencies [39891c6]
+- Updated dependencies [a78d28a]
+- Updated dependencies [e9be9ea]
+- Updated dependencies [94fa010]
+- Updated dependencies [37281db]
+- Updated dependencies [96c5e76]
+- Updated dependencies [70953b2]
+- Updated dependencies [891099b]
+- Updated dependencies [a3d88d9]
+- Updated dependencies [37a85a4]
+- Updated dependencies [b4c5124]
+- Updated dependencies [3e6c114]
+  - @docs-sdk-dev/core@0.3.0
+  - @docs-sdk-dev/typescript@0.3.0
+  - @docs-sdk-dev/framework-solid@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

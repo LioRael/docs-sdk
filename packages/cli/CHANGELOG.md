@@ -1,5 +1,164 @@
 # @docs-sdk-dev/cli
 
+## 0.3.0
+
+### Minor Changes
+
+- 548eb61: Discover published entities with the sharded Reader, CLI and read-only MCP. Subject prefix filtering limits shard reads and cursors pin the publication and query.
+- 8f5256f: Inspect, preview and apply revision-pinned Markdown block edits through the CLI and MCP. Preserve page frontmatter and original source bytes around the reviewed block.
+- 8c7c97b: Read a published semantic subject through the sharded Reader or attach its verified facts, variants, sources and relations as a JSON resource in an MCP client.
+- 54a0c6e: Allow independent builds to reuse verified Markdown and HTML projections when DOCS_SDK_PROJECTION_CACHE is set to on. Include the Git origin in the link cache revision so remounted sources resolve against their current assets.
+- 99e9c6b: Verify paged Markdown reads against a retained publication inventory while retaining only the requested page in memory.
+- a5b2ebc: Add an optional artifact inventory pin to document and section reads through the CLI and MCP.
+- 6344517: Verify MCP Markdown and semantic resource attachments against a retained publication inventory when requested.
+- a089ed1: Verify ranked search and retrieval evaluation against a retained publication inventory when requested.
+- 6294cda: Verify entity discovery, entity reads, relation pages and traces against a retained publication inventory when requested.
+- 1331489: Read exact Markdown and native JSON source blocks through the CLI and MCP before preparing an edit. Bound each response by UTF-8 bytes and pin continuations to their source revision and selector.
+- 891099b: Configure semantic tokens, presets, appearance, density and contrast through site.theme. Solid adds ArticleHeader and Pagination slots. Site CSS now extends the bundled theme. Set site.theme.cssMode to "replace" to retain the previous replacement behavior.
+- a3d88d9: Opt into pinned edition links when tracing a fact through the reader, CLI or MCP.
+
+### Patch Changes
+
+- 011d4c4: Describe block, fragment, navigation and MDX preview results in operation discovery. Source write results distinguish an applied edit from an already-current retry.
+- 380b120: Allow sites to opt into automatic sidebar sizing. The full directory switches to windowed navigation above 100 distinct pages, counting editions together.
+- c8aaef3: Identify the source file and explain how to review a new candidate when applying a block edit conflicts with a concurrent change.
+- cd5cfcc: Record the published contract policy revision and run full changed-only checks when rule settings or exceptions change. Older baselines without a policy revision use the full check.
+- 11d235b: Run the full documentation contract check when changed-only mode has no usable publication baseline. Check unchanged pages again when a dependency changes its facts or its pinned evidence changes.
+- f773d3c: Use one compiled project graph for both change detection and changed-only contract checks. Live providers are evaluated once per check.
+- 5a45639: Publish dated Changelog entries to HTML and Markdown with the same release order and body.
+- f3cd391: Check local modules imported while compiling generated collections before their documents enter the development cache or reach publication.
+- 44ae069: Complete the Git source, rollback, migration and impact result schemas. File impact omits absent optional document metadata in serialized results.
+- abe6130: Preserve located MDX projection losses on portable blocks through composition, structured JSON and detachment. Views report the reductions of the blocks they select.
+- 07c3a77: Recommend rebuilding a publication when declared environment inputs change, including when its semantic facts and page routes remain unchanged.
+- aa23a0d: Serve the active publication’s mount path in `docs dev`, including after a rollback to a release published under a different path.
+- 5bb5d29: Recover from stale CommonJS configuration in the development server by retrying in a fresh build worker. Keep the site URL, live reload connections, and last successful publication available during recovery.
+- 00cb029: Subscribe to source changes before the first dev build so saves during startup can queue a rebuild, including changes to imported CommonJS configuration.
+- b74fd59: Prevent automatic Git maintenance from racing the removal of temporary repositories during remote source sync and restore.
+- 2722937: Include the active build revision on document reads and accept an optional build revision pin for both whole and bounded Markdown reads.
+- ab45875: Resolve percent-encoded Markdown source filenames in relative links to configured pages. Preserve the query and fragment when rewriting to a published edition route.
+- 772eb63: Reject fragment edits that would silently replace malformed text while converting between JavaScript strings and UTF-8. Preview, apply and retry now refer to the same exact candidate bytes.
+- 3483707: Identify a changed snapshot input when applying a stale template plan. Report a missing target as a write conflict with its project-relative path.
+- 3f51dcd: Allow a repeated shared fragment apply to confirm that the reviewed bytes are already present when a later project change prevents compilation. A stale request for different bytes still fails without writing.
+- c85075d: Resolve nested page and folder entries in Fumadocs navigation metadata and preserve their source routes and selected order.
+- 732803c: Match migration readiness counts and planned redirects to the pages the writer can emit after checking linked pages.
+- bb32404: Set the original Fumadocs URL prefix independently of the destination scope. Preview, paged review, and apply resolve old links and public assets against the same source prefix and preserve old paths with redirects.
+- a29b441: Reuse valid Git cache entries on restore and repair missing or damaged entries after verifying the pinned tree and file contents.
+- 46387ac: Report when a project CommonJS import or one of its local require dependencies is cached from an earlier snapshot. A fresh Docs host loads the changed files.
+- 5e07aa3: Report build and template planning as unsafe to retry automatically. Trusted project inputs can change the published revision or the saved plan between calls.
+- 4b3a5bf: Pin the baseline inventory for cross-build impact analysis. The reader checks the publication bytes used by the comparison against that inventory.
+- 89d1499: Expose the HTML and Markdown projection receipts and recorded losses for an exact document edition in a pinned publication.
+- 906ce8d: Apply reviewed MDX literal attribute edits through CLI and MCP with an expected source revision and candidate digest.
+- 511d5c6: Read an individual Fumadocs migration candidate in bounded UTF-8 chunks over CLI or MCP. Every request verifies the same plan revision used for apply and every cursor belongs to a single candidate path.
+- 118ddd6: Report public page and redirect paths, including their mount prefix, when comparing current and previous publications.
+- 9ed2615: Confirm the reviewed navigation bytes on retry even if a later page edit prevents discovery. New edits still require a matching snapshot and successful navigation validation.
+- 006a28e: Report page ordering changes in semantic documentation impact against local or copied publications.
+- a6c4c19: Preserve default imports in root TypeScript configuration on Node 22.12 when the project has no ESM package manifest.
+- b294c68: Contribute all operations, schemas and fields from an OpenAPI catalogue, including schemas without an operation or reference page.
+
+  When a site publishes only provider data, its root redirects to the manifest.
+- 600e0e5: Publish the reachable model graph for an OpenAPI operation, including field and schema references, recursive types and source evidence for same-name file aliases.
+- a466831: Expose the SDK state each built-in operation may read through the CLI registry and MCP tool metadata. Custom operations may declare their own read scopes.
+- e965b1e: Project literal PackageInstall dependencies into npm, pnpm, Yarn and Bun commands in MDX guides.
+- b132685: Add revision-bound CLI and MCP pagination for contract findings, including precise schemas for report summaries and evidence.
+- 0aff4e4: Add CLI and MCP paging for source impact reports with revision-bound continuation for each report section.
+- 46a9bb9: Pin template binding inspection to reviewed sources and expose revision-bound pages of consumers and their evidence through CLI and MCP.
+- 5903898: Pin translation reports to reviewed source snapshots and support revision-bound paging through CLI and MCP.
+- 2f25cd9: Review Fumadocs migration pages, diagnostics, redirects, skipped entries and file digests in bounded CLI and MCP pages. Continue with the reviewed plan revision and pass that same revision when applying the migration.
+- bcd834b: Add an opt-in build cache for extracted search text and encoded semantic shards so independent CLI processes can reuse verified index data.
+- dc43118: Return the captured snapshot revision from validation and builds. Callers can pass the reviewed revision as a build or validation precondition through CLI, MCP or the operation API.
+- 01686be: Pin contract checks to a reviewed source snapshot and optionally compare against a verified publication directory. Reports identify the captured snapshot and the baseline used.
+- ffa59d6: Let CLI and MCP impact reports require the validated source snapshot and record the analyzed revision alongside the baseline receipt.
+- 34ae7ec: Allow authorized publication exports to read their selected documents as a batch from one pinned release. The file store verifies the release manifest once per batch and bounds concurrent content reads.
+- e432d18: Continue CLI and MCP search results with a cursor tied to the query, edition context, search index and published build. The existing ranking and result shape stay available to Core search consumers, with an optional result offset.
+- e053846: Export sitemapXml from @docs-sdk-dev/core/sitemap for hosts that publish canonical URLs and locale alternates. The CLI uses the same serializer for documentation sites.
+- b25af07: Project supported MDX components inside Markdown lists, quotations and footnotes. Report static reductions with their source lines in portable MDX reads and the published manifest.
+- 55dd7e3: Add optional provider output and host-requirement declarations with runtime result checks and published receipts.
+- b4f188a: Check lazy project-module imports during provider collection against the captured snapshot before saving the output. Invalidate provider results when captured importable JSON changes.
+- f065497: Keep the live pointer and publication records on an identical build. A build replay verifies existing artifacts and repairs only the missing or outdated activation metadata.
+- 6471e2d: Page through one section of a verified publication comparison with `docs diff-page` or `docs_diff_page`. Each continuation pins the baseline inventory, current inventory and comparison section.
+- a06eab1: Include page reorders in the navigation change flag of full and paged publication diffs.
+- 6171a23: Describe full publication comparisons and verification receipts in the operation registry and MCP tool schemas. Omit unavailable document titles and routes consistently in full and paginated semantic comparisons.
+- 4b236fc: Publish and expose versioned delivery contracts for the HTML, Markdown, semantic and search projections.
+- c168cd3: Report the publication lock owner in local history so an operator can identify a writer when recovering an interrupted build or rollback.
+- d1a9461: Allow CLI and MCP clients to review a saved template plan's exact binding configuration and changed Markdown in digest-bound UTF-8 chunks.
+- 2899399: Build project stylesheets from captured source bytes, including nested imports and CSS asset URLs, and record their revisions for impact analysis.
+- ae85344: Report the verified index and build revisions with searches and retrieval scores. Retrieval evaluation also reports the dataset digest and accepts optional dataset and index pins.
+- 0189f81: Describe ranked hits, source citations, metrics and per-question outcomes in the search and retrieval evaluation response schemas.
+- 32b704b: Preserve the live pointer and revision record when retrying a rollback that already took effect. A retry still verifies the active release and repairs an interrupted snapshot copy.
+- ef22176: Inspect the captured file revisions behind a template plan through the CLI or MCP, including after the project changes.
+- f38329a: Select exact files from a locked Git source as Provider inputs. Compose a selective Provider input list with page and asset mounts from the same lock.
+- 6fffda9: Accept a published build pin in entity discovery, entity resolution, relation paging and provenance traces. A caller can now keep search, document and semantic reads on the same active build.
+- 9eab86c: Resolve a semantic entity without returning inline relations using `docs entity --no-relations` or `includeRelations: false` through the operation and MCP. Publish the schemas for entity resolution and relation entries so clients can validate them.
+- e4f05cd: Report the semantic index revision across graph reads and accept a revision pin to keep a sequence of queries on the same graph.
+- 4dc8bb3: Describe entity discovery records and semantic trace outcomes in the CLI and MCP result schemas.
+- 37281db: Publish literal MDX Audio and Video components with native players and Markdown links. Accept site-owned media paths in portable content, validate local media files during publication, and preserve the links under a site mount.
+- 7a45c87: Keep lazy project imports tracked when builds overlap or a captured project definition outlives the recent module loader cache. Reject changed module bytes before the collection output can be published or cached.
+- dbfcd58: Preserve absolute external redirects in static redirect pages and host rules for sites published under a base path.
+- 7dc8095: Verify the exact bytes of file-backed drafts and releases before decoding them, and validate the release's document-to-revision map. Publication reads, rollback and recovery reject malformed records with a store integrity diagnostic.
+- e150237: Describe and validate template plan results by status, including reviewed output revisions, preconditions, validation, paged impact and apply receipts.
+- 70953b2: Allow templates to require an associated semantic entity type and loss-free web or Markdown projections. Expose the declaration through template inspection, and demonstrate the binding with the sample API collection.
+- 7172935: Hash the original Fumadocs migration inputs, report invalid UTF-8, navigation metadata and MDX syntax at their source, and keep valid pages eligible for migration.
+- db6c389: Parse a verified publication’s manifest from the exact bytes checked by its inventory. A later change to the file cannot alter the source snapshot returned by verification.
+- 93bd650: Verify directly imported project CommonJS files before evaluation. Preserve native `require` APIs on both the synchronous and asynchronous Node loader paths.
+- 7d7148c: Check local ES module source bytes during project configuration loading. Reject a stale module before evaluation, even if evaluating it would restore the captured file.
+- 258f880: Check captured TypeScript CommonJS helpers before tsx translates them. Reject a previously cached helper when its snapshot revision changes.
+- a6c22df: Verify JSON module bytes before the project loader parses them, so a Provider cannot cache results from a JSON file that temporarily differs from the captured snapshot.
+- 3e6c114: Expose an optional draft watch capability on the memory and file content stores with revision-coalesced, abortable observation.
+- f181c3f: Report local production dotenv changes as web projection inputs that need a rebuild. Comparisons against a published build flag dotenv inputs as unchecked because their file revisions are private.
+- Updated dependencies [8a4c159]
+- Updated dependencies [8fc3021]
+- Updated dependencies [380b120]
+- Updated dependencies [7aa1b54]
+- Updated dependencies [cd5cfcc]
+- Updated dependencies [5a45639]
+- Updated dependencies [44ae069]
+- Updated dependencies [abe6130]
+- Updated dependencies [e536868]
+- Updated dependencies [548eb61]
+- Updated dependencies [cbdfba7]
+- Updated dependencies [0b6b73b]
+- Updated dependencies [1643cf6]
+- Updated dependencies [89d1499]
+- Updated dependencies [06f69da]
+- Updated dependencies [8f5256f]
+- Updated dependencies [8c7c97b]
+- Updated dependencies [2b9c2f0]
+- Updated dependencies [118ddd6]
+- Updated dependencies [caee211]
+- Updated dependencies [82b4ab6]
+- Updated dependencies [e0ee3b8]
+- Updated dependencies [a466831]
+- Updated dependencies [e965b1e]
+- Updated dependencies [bcd834b]
+- Updated dependencies [99e9c6b]
+- Updated dependencies [34ae7ec]
+- Updated dependencies [e432d18]
+- Updated dependencies [2ae7ad2]
+- Updated dependencies [e053846]
+- Updated dependencies [b25af07]
+- Updated dependencies [55dd7e3]
+- Updated dependencies [6171a23]
+- Updated dependencies [4b236fc]
+- Updated dependencies [1331489]
+- Updated dependencies [2899399]
+- Updated dependencies [3359961]
+- Updated dependencies [39891c6]
+- Updated dependencies [a78d28a]
+- Updated dependencies [e9be9ea]
+- Updated dependencies [94fa010]
+- Updated dependencies [f107d7e]
+- Updated dependencies [37281db]
+- Updated dependencies [f629feb]
+- Updated dependencies [96c5e76]
+- Updated dependencies [70953b2]
+- Updated dependencies [891099b]
+- Updated dependencies [a3d88d9]
+- Updated dependencies [37a85a4]
+- Updated dependencies [3e6c114]
+- Updated dependencies [ecfab36]
+  - @docs-sdk-dev/core@0.3.0
+  - @docs-sdk-dev/solid@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

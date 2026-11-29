@@ -107,17 +107,17 @@
     },
     "packages/cli": {
       "name": "@docs-sdk-dev/cli",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "bin": {
         "docs": "./dist/cli.js",
       },
       "dependencies": {
-        "@docs-sdk-dev/core": "0.2.0",
+        "@docs-sdk-dev/core": "0.3.0",
         "parse5": "8.1.1",
         "tsx": "4.23.15",
       },
       "peerDependencies": {
-        "@docs-sdk-dev/solid": "0.2.0",
+        "@docs-sdk-dev/solid": "0.3.0",
       },
       "optionalPeers": [
         "@docs-sdk-dev/solid",
@@ -125,7 +125,7 @@
     },
     "packages/core": {
       "name": "@docs-sdk-dev/core",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "jsonc-parser": "3.3.1",
         "micromark": "4.0.3",
@@ -143,16 +143,16 @@
     },
     "packages/create": {
       "name": "create-docs-sdk",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "bin": {
         "create-docs-sdk": "./dist/cli.js",
       },
     },
     "packages/framework-solid": {
       "name": "@docs-sdk-dev/framework-solid",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
-        "@docs-sdk-dev/core": "0.2.0",
+        "@docs-sdk-dev/core": "0.3.0",
       },
       "peerDependencies": {
         "@solidjs/web": "2.0.3",
@@ -166,31 +166,31 @@
     },
     "packages/openapi": {
       "name": "@docs-sdk-dev/openapi",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
-        "@docs-sdk-dev/core": "0.2.0",
+        "@docs-sdk-dev/core": "0.3.0",
         "typescript": "6.0.3",
         "yaml": "2.9.1",
       },
     },
     "packages/site": {
       "name": "@docs-sdk-dev/site",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "bin": {
         "docs-site": "./dist/cli.js",
       },
       "dependencies": {
-        "@docs-sdk-dev/cli": "0.2.0",
-        "@docs-sdk-dev/solid": "0.2.0",
+        "@docs-sdk-dev/cli": "0.3.0",
+        "@docs-sdk-dev/solid": "0.3.0",
       },
     },
     "packages/solid": {
       "name": "@docs-sdk-dev/solid",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
-        "@docs-sdk-dev/core": "0.2.0",
-        "@docs-sdk-dev/framework-solid": "0.2.0",
-        "@docs-sdk-dev/typescript": "0.2.0",
+        "@docs-sdk-dev/core": "0.3.0",
+        "@docs-sdk-dev/framework-solid": "0.3.0",
+        "@docs-sdk-dev/typescript": "0.3.0",
         "@pierre/highlights": "0.5.2",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.3",
@@ -210,9 +210,9 @@
     },
     "packages/typescript": {
       "name": "@docs-sdk-dev/typescript",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
-        "@docs-sdk-dev/core": "0.2.0",
+        "@docs-sdk-dev/core": "0.3.0",
         "typescript": "6.0.3",
       },
     },

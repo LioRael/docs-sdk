@@ -4,13 +4,13 @@ Docs SDK turns shared document structure into a static Solid 2 site, Markdown, a
 
 ## Start a project
 
-The published 0.0.3 starter is available with `npm create docs-sdk@0.0.3 my-docs`. The architecture refactor in this checkout adds three installation paths.
+Create a project with `npm create docs-sdk@0.3.0 my-docs`, or install the packages that fit your host.
 
-- **Docs Site** uses `@docs-sdk-dev/site`. Add Markdown under `content/pages` and run `docs-site dev` or `docs-site build`. The creator on this branch writes a typed root config, two pages and project instructions.
+- **Docs Site** uses `@docs-sdk-dev/site`. Add Markdown under `content/pages` and run `docs-site dev` or `docs-site build`. The creator writes a typed root config, two pages and project instructions.
 - **Solid Framework** uses `@docs-sdk-dev/framework-solid` with an application's own reader, router and layout. See [the embedded help example](examples/embedded-solid/src/help.tsx).
 - **Foundation** uses `@docs-sdk-dev/core` for reading, composition and queries. A query view selects records in context and supplies placement-specific navigation with source receipts on the selected records.
 
-To use the implementation on this branch, generate a project from the checkout in an empty or new directory.
+To try the latest source from a local checkout, generate a project from the checkout in an empty or new directory.
 
 ```sh
 bun install --frozen-lockfile
@@ -53,11 +53,11 @@ npm pack --pack-destination /path/to/output \
 
 ## Release packages
 
-Run `bun run changeset` in a PR that changes a published package. The six public packages share a fixed version because they pin one another and the project creator installs CLI and Solid at its own version.
+Run `bun run changeset` in a PR that changes a published package. The eight public packages share a fixed version because they pin one another and the project creator installs CLI and Solid at its own version.
 
 On a release branch from `main`, run `bun run release:version` and open a PR with the version bumps, changelogs, Bun lockfile and regenerated CLI guides. After merging the version PR, run **Publish Docs SDK** from `main` in GitHub Actions. The default run validates the packages and prints the publish plan. Enable **Publish new package versions to npm** to publish through the `npm-release` environment and npm Trusted Publishing.
 
-npm may accept a publish before making the version installable. Check the public registry for all six versions before announcing the release. If a run stops after publishing part of a release, wait for npm to finish validating the accepted versions and rerun the workflow from the same release commit.
+npm may accept a publish before making the version installable. Check the public registry for all eight packages before announcing the release. If a run stops after publishing part of a release, wait for npm to finish validating the accepted versions and rerun the workflow from the same release commit.
 
 ## Set up with an agent
 
