@@ -127,6 +127,8 @@ The same 1,052-document fixture produced 1,089 semantic shards. A single-page ed
 
 A local CLI run generated 350 Markdown pages with eight sections each and a relative guide link in every section. Two warm cross-process runs with `DOCS_SDK_PROJECTION_CACHE=on` reused all 350 projections in 1.59–1.61 seconds. Two warm runs with projection caching off took 2.10–2.26 seconds. All four used the same Vite bundle and returned the same artifact inventory digest.
 
+Cross-process builds can opt into a separate disk cache for extracted search text and encoded semantic shards. The tests compare the complete publication inventory with caching disabled. They exercise search input changes, route and title updates, a cross-subject relation edit, the search code-block policy, and recovery from a damaged shard cache.
+
 ### Sidebar size on published routes
 
 The sample at `519f149` supplied 57 documents. The benchmark added 100 or 1,000 guides and published all routes with the default Solid theme on an Apple M2 Pro with 16 GB RAM, Node 26.10.0 and Bun 1.4.4. MB here is one million uncompressed bytes. Each row contains one warm rebuild timing; host load and caches affect those timings.

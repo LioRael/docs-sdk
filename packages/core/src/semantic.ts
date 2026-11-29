@@ -416,8 +416,14 @@ export function encodeSemanticShards(index: SemanticIndex, options: ShardOptions
   return writeShards(index, options, (subject, inputs) => encodeSubject(subject, inputs, options.digest))
 }
 
+/** Cache for derived build text. Use a separate namespace for each builder and compiler version. */
+export interface IndexTextCache {
+  get(key: string): string | undefined
+  set(key: string, value: string): void
+}
+
 /** Keep one generation of encoded shards. Compare complete inputs, including incoming relations and evidence order. */
-export function createSemanticShardEncoder({ digest, directory }: ShardOptions) {
+export function createSemanticShardEncoder({ digest, directory }: ShardOptions, cache?: IndexTextCache) {
   const options = { digest, directory }
   type Entry = EncodedShard & { key: string }
   let previous = new Map<string, Entry>()
@@ -428,13 +434,18 @@ export function createSemanticShardEncoder({ digest, directory }: ShardOptions) 
       const next = new Map<string, Entry>()
       const result = writeShards(index, options, (subject, inputs) => {
         const key = canonicalJson(inputs)
-        const cached = previous.get(subject)
-        if (cached?.key === key) {
+        const storedKey = cache ? JSON.stringify(subject) + key : key
+        const prior = previous.get(subject)
+        const stored = prior?.key === key ? undefined : cache?.get(storedKey)
+        const cached = prior?.key === key ? prior
+          : stored === undefined ? undefined : { key, text: stored, revision: digest(stored) }
+        if (cached) {
           reused++
           next.set(subject, cached)
           return cached
         }
         const entry = { key, ...encodeSubject(subject, inputs, options.digest) }
+        cache?.set(storedKey, entry.text)
         encoded++
         next.set(subject, entry)
         return entry

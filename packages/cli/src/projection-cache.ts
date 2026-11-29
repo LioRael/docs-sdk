@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 type Projection = NonNullable<ReturnType<ProjectionCache["get"]>>
-type Entry = [string, Projection]
+type Entry<Value> = [string, Value]
 const hash = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 const fileLimit = 32 * 1024 * 1024
 const capacity = 4096
@@ -57,31 +57,30 @@ async function compilerRevision() {
 
 let fingerprint: Promise<string> | undefined
 
-async function readEntries(file: string, revision: string): Promise<Entry[]> {
+async function readEntries<Value>(file: string, revision: string, isValue: (value: unknown) => value is Value): Promise<Entry<Value>[]> {
   try {
     const info = await lstat(file)
     if (!info.isFile() || info.size > fileLimit) return []
     const stored = await readFile(file)
     const payload = stored.subarray(65)
     if (stored.byteLength > fileLimit || stored[64] !== 10 || stored.toString("ascii", 0, 64) !== hash(payload)) return []
-    const saved = JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(payload)) as { revision: string; entries: Entry[] }
+    const saved = JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(payload)) as { revision: string; entries: Entry<Value>[] }
     return saved.revision === revision && Array.isArray(saved.entries) && saved.entries.length <= capacity
-      && saved.entries.every(entry => Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1]?.html === "string"
-        && typeof entry[1].markdown === "string" && Array.isArray(entry[1].losses)) ? saved.entries : []
+      && saved.entries.every(entry => Array.isArray(entry) && typeof entry[0] === "string" && isValue(entry[1])) ? saved.entries : []
   } catch {
     return []
   }
 }
 
 /** A disposable, process-local view of one verified cache file. Only hashes of lookup keys are saved. */
-export async function openProjectionCache(root: string) {
+export async function openBuildCache<Value>(root: string, name: string, isValue: (value: unknown) => value is Value) {
   let revision: string
   let directory: string
   try {
     revision = await (fingerprint ??= compilerRevision())
     const project = await realpath(root)
     directory = project
-    for (const part of [".docs-sdk", "cache", "projections"]) {
+    for (const part of [".docs-sdk", "cache", name]) {
       directory = resolve(directory, part)
       await mkdir(directory).catch(error => {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
@@ -92,21 +91,21 @@ export async function openProjectionCache(root: string) {
     return
   }
   const file = join(directory, `v${format}.json`)
-  const entries = new Map(await readEntries(file, revision))
+  const entries = new Map(await readEntries(file, revision, isValue))
   const stats = { hits: 0, misses: 0 }
   let changed = false
-  const cache: ProjectionCache = {
-    get(key) {
+  const cache = {
+    get(key: string) {
       const slot = hash(key)
       const value = entries.get(slot)
-      if (value) {
+      if (value !== undefined) {
         stats.hits++
         entries.delete(slot)
         entries.set(slot, value)
       } else stats.misses++
       return value
     },
-    set(key, value) {
+    set(key: string, value: Value) {
       entries.set(hash(key), value)
       if (entries.size > capacity) entries.delete(entries.keys().next().value!)
       changed = true
@@ -125,4 +124,11 @@ export async function openProjectionCache(root: string) {
     }
   }
   return { cache, stats, save }
+}
+
+export function openProjectionCache(root: string): ReturnType<typeof openBuildCache<Projection>> {
+  return openBuildCache(root, "projections", (value): value is Projection => {
+    const projection = value as Partial<Projection> | null
+    return typeof projection?.html === "string" && typeof projection.markdown === "string" && Array.isArray(projection.losses)
+  })
 }
