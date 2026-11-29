@@ -375,7 +375,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const git = snapshot.files.get(path)?.git
     if (git) mountedAssets.set(`${git.source}:${git.path}`, path.slice("public".length).split("/").map(encodeURIComponent).join("/"))
   }
-  const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets]]))
+  const origins = [...snapshot.files].flatMap(([path, file]) => file.git ? [[path, file.git.source, file.git.path]] : [])
+  const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets], origins]))
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]

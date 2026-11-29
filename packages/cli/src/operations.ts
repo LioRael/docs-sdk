@@ -19,6 +19,7 @@ import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type Migr
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, plan, planInputs, preview } from "./templates.js"
+import { openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
 export interface Host { root: string }
@@ -308,10 +309,12 @@ export async function buildSite(root: string, projections?: ProjectionCache, pro
 }
 async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
   providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
+  const disk = !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? await openProjectionCache(root) : undefined
   const definition = await loadProject(root, snapshot, undefined, providers)
-  const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
+  const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions }, builders)
-  const receipt = { ...result, snapshotRevision: snapshot.revision }
+  await disk?.save()
+  const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }) }
   if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
     return { ...receipt, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
   return receipt
@@ -461,6 +464,7 @@ export const operations = [
     effect: "write", changes: ["output", "host-state"], idempotent: false, input: snapshotPinInput,
     output: { type: "object", required: ["snapshotRevision", "buildRevision", "inventoryRevision", "documents", "directory"], properties: {
       snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset, directory: text,
+      projectionCache: { type: "object", required: ["hits", "misses"], properties: { hits: offset, misses: offset } },
     } },
     async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
       return buildSnapshot(root, await captureExpected(root, expectedSnapshot))
