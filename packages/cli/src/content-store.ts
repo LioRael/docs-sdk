@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
-import { isAuthoredContent, type AuthoredContent, type ContentRelease, type ContentRevision, type ContentStore } from "@docs-sdk-dev/core/edit"
+import { isAuthoredContent, watchDraft, type AuthoredContent, type DraftWatchOptions, type ContentRelease, type ContentRevision, type ContentStore } from "@docs-sdk-dev/core/edit"
 
 const hash = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const isHash = (value: string) => /^[0-9a-f]{64}$/.test(value)
@@ -102,6 +102,7 @@ export function createFileContentStore(directory: string) {
   }
   return {
     ...store, release,
+    watch: (id: string, options?: DraftWatchOptions) => watchDraft(store, id, options),
     async publish(expectedLive: string | null, selected: Readonly<Record<string, string>>) {
       const bytes = canonicalJson(selected)
       const documents: unknown = JSON.parse(bytes)

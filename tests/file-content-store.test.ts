@@ -6,7 +6,48 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createHash } from "node:crypto"
 import { createFileContentStore, recoverFileContentRelease } from "@docs-sdk-dev/cli/store"
-import { createEditSession } from "@docs-sdk-dev/core/edit"
+import { createEditSession, createMemoryContentStore, supportsDraftWatch } from "@docs-sdk-dev/core/edit"
+
+test("draft watches observe verified changes across file adapters and close on abort", { timeout: 5000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), "docs-content-watch-"))
+  const controller = new AbortController()
+  try {
+    const reader = createFileContentStore(directory)
+    const writer = createFileContentStore(directory)
+    assert.ok(supportsDraftWatch(reader))
+    const id = "article:shared"
+    const watch = reader.watch(id, { signal: controller.signal, pollIntervalMs: 5 })
+    assert.deepEqual(await watch.next(), { value: null, done: false })
+
+    const next = watch.next()
+    const initial = await writer.commit(id, null, { format: "markdown", source: "First" })
+    assert.deepEqual(await next, { value: initial, done: false })
+    const release = await writer.publish(null, { [id]: initial.revision })
+    const changed = watch.next()
+    await assert.rejects(writer.commit(id, null, { format: "markdown", source: "Rejected" }), { code: "DOCS_REVISION_CONFLICT" })
+    await writer.commit(id, initial.revision, initial.value)
+    const updated = await writer.commit(id, initial.revision, { format: "markdown", source: "Updated" })
+    assert.deepEqual(await changed, { value: updated, done: false })
+    assert.deepEqual(await reader.readPublished(id, release.revision), initial)
+
+    const pending = watch.next()
+    controller.abort()
+    assert.equal((await pending).done, true)
+  } finally {
+    controller.abort()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test("a memory store exposes draft watch without changing its published view", async () => {
+  const store = createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
+  const id = "article:memory"
+  const draft = await store.commit(id, null, { format: "markdown", source: "Draft" })
+  const watch = store.watch(id)
+  assert.deepEqual(await watch.next(), { value: draft, done: false })
+  assert.equal(store.readPublished(id), null)
+  await watch.return()
+})
 
 test("file sessions reopen across hosts; public reads stay pinned through edits and rollback", async () => {
   const dir = await mkdtemp(join(tmpdir(), "docs-content-store-"))
