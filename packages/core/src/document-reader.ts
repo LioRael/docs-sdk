@@ -1,5 +1,6 @@
 import { resolveDocumentContext } from "./edition-model.js"
 import type { Document, Identity, MarkdownHeadingIndexes, ProjectionLoss, Provenance } from "./model.js"
+import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole } from "./impact.js"
 import { DocsError } from "./model.js"
@@ -10,6 +11,8 @@ export interface Manifest {
   basePath?: string
   schemaVersion: 1
   buildRevision: string
+  /** Declared by newer static publishers. Older publications have no delivery catalog. */
+  projections?: PublicationProjectionCatalog
   documents: {
     key: string
     identity: Document["identity"]
@@ -166,8 +169,12 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
   const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
   const reader = createReader(manifest, readText)
+  const catalog: PublicationProjectionCatalog | undefined = manifest.projections
   return {
     buildRevision, manifest, reader, readBytes, readText, artifact,
+    projectionCatalog() {
+      return { buildRevision, inventoryRevision, catalog: catalog ? structuredClone(catalog) : null }
+    },
     /** Discover the emitted projections of an exact edition from the verified inventory. */
     documentProjections(identity: Identity) {
       const document = reader.lookup(identity)

@@ -3,7 +3,7 @@ import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
-import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createSemanticReader, encodeSemanticShards,
+import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
@@ -296,6 +296,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   { snapshot, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}, builders: OutputBuilders = {},
   semantics = validateSemantics(documents, { entities, relations, contracts, contractRules })) {
   const manifest = createManifest(documents, revision)
+  const searchCode = site?.searchCode === "include" ? "include" : "exclude"
+  manifest.projections = createPublicationProjectionCatalog(searchCode)
   if (providerReceipts?.length) manifest.providers = providerReceipts
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
@@ -334,7 +336,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     ...(providerAssets?.size && { providerAssets: assetReaders(documents, new Set([...providerAssets.keys()].map(path => "/" + path)), "") }) })
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", configRevision: digest(canonicalJson(contracts ?? {})), status: report.status, ...report.summary }
-  const records = (builders.search ?? searchRecords)(documents, site?.searchCode)
+  const records = (builders.search ?? searchRecords)(documents, searchCode)
   const search = indexSearchRecords(records)
   const searchText = canonicalJson(search)
   manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
@@ -430,7 +432,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
     const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
-    revision = digest(canonicalJson(["artifact-inventory-v9", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
+    revision = digest(canonicalJson(["artifact-inventory-v10", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
       { ...settings, ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(web.output, revision)
