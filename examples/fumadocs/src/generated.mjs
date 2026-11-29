@@ -1,27 +1,34 @@
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { loader } from "fumadocs-core/source"
+import { pageSchema } from "fumadocs-core/source/schema"
 import { defineDocs } from "fumadocs-mdx/macro"
 import { isDocsError } from "@docs-sdk-dev/core"
 import { faqFragment } from "../../content/src/faq-fragment.ts"
 import { createFetchServer } from "../../react/src/node-server.ts"
 
-const docs = defineDocs({ dir: "content/support" })
+const docs = defineDocs({
+  dir: "content/support",
+  docs: {
+    // The schema context receives the MDX before compilation, including its original frontmatter.
+    schema: ({ source }) => pageSchema.transform(data => ({ ...data, docsSdkSource: source })),
+  },
+})
 const source = loader(docs.toFumadocsSource(), { baseUrl: "/support" })
-const pages = await Promise.all(source.getPages().map(async page => {
-  const { title, body, getText, info } = page.data
+const pages = source.getPages().map(page => {
+  const { title, body, docsSdkSource, info } = page.data
   const html = renderToStaticMarkup(h(body, { components: {
     SupportNote: ({ title, children }) => h("details", null, h("summary", null, title), children),
   } }))
   const host = { url: page.url, title, html }
   try {
-    const fragment = faqFragment(info.path, await getText("raw"))
+    const fragment = faqFragment(info.path, docsSdkSource)
     return { ...host, markdown: fragment.help, losses: fragment.losses, release: fragment.release }
   } catch (error) {
     if (!isDocsError(error) || error.code !== "DOCS_PROJECTION_MISSING") throw error
     return { ...host, diagnostic: error.diagnostic() }
   }
-}))
+})
 
 if (process.argv.includes("--serve")) {
   const byUrl = new Map(pages.map(page => [page.url, page]))
