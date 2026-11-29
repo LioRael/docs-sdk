@@ -122,6 +122,9 @@ export interface ProjectionLoss {
   message: string
 }
 
+/** The authored Markdown heading count and the zero-based positions of rendered anchors in that sequence. */
+export interface MarkdownHeadingIndexes { count: number; indexes: number[] }
+
 export interface Artifact {
   markdown: string
   html: string
@@ -131,6 +134,7 @@ export interface Artifact {
   links?: { url: string; line?: number; image?: true }[]
   /** Headings inside the artifact, in order, with the anchor IDs they render with. Sections are anchored by their own ID. */
   headings?: { id: string; text: string; depth: number }[]
+  headingIndexes?: MarkdownHeadingIndexes
   /** Additional fragment targets emitted in the web projection. */
   anchors?: string[]
   example?: Fragment["example"]

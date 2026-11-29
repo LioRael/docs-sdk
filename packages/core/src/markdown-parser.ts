@@ -7,12 +7,12 @@ const createParser = () => unified().use(remarkParse).use(remarkGfm)
 export const markdownParser = /* @__PURE__ */ createParser()
 
 /** Locate headings in the published Markdown using the compiler's block grammar. */
-export function headingLines(markdown: string) {
-  const lines: number[] = []
+export function headingPositions(markdown: string) {
+  const positions: { line: number; depth: number }[] = []
   function visit(node: ReturnType<typeof markdownParser.parse>["children"][number]) {
-    if (node.type === "heading" && node.position) lines.push(node.position.start.line - 1)
+    if (node.type === "heading" && node.position) positions.push({ line: node.position.start.line - 1, depth: node.depth })
     else if ("children" in node) node.children.forEach(visit)
   }
   markdownParser.parse(markdown).children.forEach(visit)
-  return lines
+  return positions
 }

@@ -42,6 +42,7 @@ const html = unified()
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time", "audio", "video"],
     attributes: {
       ...defaultSchema.attributes,
+      "*": [...defaultSchema.attributes?.["*"] ?? [], "dataDocsHeadingIndex"],
       audio: ["controls", "preload", "src", "ariaLabel"],
       video: ["controls", "preload", "src", "ariaLabel"],
       time: ["dateTime"],
@@ -65,9 +66,9 @@ export function headingSlug(text: string) {
  * headings in order so links can be checked and search can point at them.
  */
 function anchorElements(root: HastNode, custom: (string | undefined)[] = []) {
-  let index = 0
   const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
+  const indexes: number[] = []
   const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
   const visit = (node: HastNode) => {
     if (node.tagName === "details" && typeof node.properties?.dataDocsAnchor === "string" && node.children) {
@@ -79,22 +80,26 @@ function anchorElements(root: HastNode, custom: (string | undefined)[] = []) {
       anchors.push(id)
     }
     if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
+      const index = node.properties?.dataDocsHeadingIndex
+      // Renderer-generated labels have their own IDs and no authored Markdown heading.
+      if (typeof index !== "number") return
+      delete node.properties!.dataDocsHeadingIndex
       const label = text(node).trim()
-      const base = custom[index++] ?? headingSlug(label)
+      const base = custom[index] ?? headingSlug(label)
       if (!base) return
       let id = base
       for (let count = 1; headings.some(heading => heading.id === id); count++) id = `${base}-${count}`
       headings.push({ id, text: label, depth: Number(node.tagName!.slice(1)) })
+      indexes.push(index)
       node.properties = { ...node.properties, id }
       return
     }
-    node.children?.forEach(child => {
-      // The GFM footer label has no Markdown heading and its ID is used by the note references.
-      if (node.properties?.dataFootnotes !== true || child.properties?.id !== "user-content-footnote-label") visit(child)
-    })
+    node.children?.forEach(visit)
   }
   visit(root)
-  return { ...(headings.length ? { headings } : {}), ...(anchors.length ? { anchors } : {}) }
+  const needsIndexes = indexes.length !== custom.length || indexes.some((index, position) => index !== position)
+  return { ...(headings.length ? { headings } : {}), ...(anchors.length ? { anchors } : {}),
+    ...(needsIndexes && { headingIndexes: { count: custom.length, indexes } }) }
 }
 
 type Block = Extract<Node, { type: "blockquote" }>["children"][number]
@@ -631,7 +636,7 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
   const custom: (string | undefined)[] = []
-  const customId = (node: { type: string; children?: unknown }) => {
+  const customId = (node: { type: string; children?: unknown; data?: { hProperties?: Record<string, unknown> } }) => {
     if (node.type === "heading") {
       const last = (node.children as { type: string; value?: string }[] | undefined)?.at(-1)
       const match = last?.type === "text" ? /\s*\[#([\p{L}\p{N}_-]+)\]\s*$/u.exec(last.value ?? "") : null
@@ -639,6 +644,9 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
         last!.value = last!.value!.slice(0, match.index)
         changed = true
       }
+      const data = node.data ??= {}
+      const properties = data.hProperties ??= {}
+      properties.dataDocsHeadingIndex = custom.length
       custom.push(match?.[1])
     } else if (Array.isArray(node.children)) (node.children as { type: string }[]).forEach(customId)
   }

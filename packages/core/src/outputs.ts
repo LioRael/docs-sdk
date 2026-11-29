@@ -9,6 +9,19 @@ export function sectionMarkdown(section: Section) {
 export function documentMarkdown(document: Document) {
   return [`# ${heading(document.title)}`, ...document.sections.map(section => sectionMarkdown(section).trimEnd())].join("\n\n") + "\n"
 }
+function publishedHeadings(section: Section) {
+  const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
+  if (!headings.length) return {}
+  if (!section.artifacts.some(artifact => artifact.headingIndexes)) return { headings }
+  const indexes: number[] = []
+  let count = 0
+  for (const artifact of section.artifacts) {
+    const locations = artifact.headingIndexes
+    for (const index of locations?.indexes ?? artifact.headings?.keys() ?? []) indexes.push(count + index)
+    count += locations?.count ?? artifact.headings?.length ?? 0
+  }
+  return { headings, headingIndexes: { count, indexes } }
+}
 export function createManifest(documents: Document[], buildRevision: string): Manifest {
   return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
     const base = `content${document.route}`
@@ -19,10 +32,7 @@ export function createManifest(documents: Document[], buildRevision: string): Ma
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
-        ...(() => {
-          const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
-          return headings.length ? { headings } : {}
-        })(),
+        ...publishedHeadings(section),
       })),
       ...(() => {
         const losses = document.sections.flatMap(section => section.artifacts.flatMap(artifact =>

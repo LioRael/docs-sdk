@@ -1,5 +1,5 @@
 import { resolveDocumentContext } from "./edition-model.js"
-import type { Document, Identity, ProjectionLoss, Provenance } from "./model.js"
+import type { Document, Identity, MarkdownHeadingIndexes, ProjectionLoss, Provenance } from "./model.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole } from "./impact.js"
 import { DocsError } from "./model.js"
@@ -24,7 +24,9 @@ export interface Manifest {
     markdown: string
     sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-      headings?: { id: string; text: string; depth: number }[] }[]
+      headings?: { id: string; text: string; depth: number }[]
+      /** Present when the Markdown heading order differs from the rendered anchors. */
+      headingIndexes?: MarkdownHeadingIndexes }[]
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
   }[]
@@ -102,11 +104,15 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       const headings = target.headings ?? []
       const index = headings.findIndex(heading => heading.id === headingId)
       if (index === -1) return null
-      const { headingLines } = await import("./markdown-parser.js")
-      const lines = headingLines(markdown).slice(target.title ? 1 : 0)
-      if (lines.length !== headings.length) return null
-      const end = headings.findIndex((heading, position) => position > index && heading.depth <= headings[index]!.depth)
-      const text = markdown.split("\n").slice(lines[index], end === -1 ? undefined : lines[end]).join("\n").trim() + "\n"
+      const { headingPositions } = await import("./markdown-parser.js")
+      const positions = headingPositions(markdown).slice(target.title ? 1 : 0)
+      const locations = target.headingIndexes
+      if (positions.length !== (locations?.count ?? headings.length)) return null
+      const start = locations ? locations.indexes[index] : index
+      const position = start === undefined ? undefined : positions[start]
+      if (!position) return null
+      const end = positions.find(next => next.line > position.line && next.depth <= position.depth)
+      const text = markdown.split("\n").slice(position.line, end?.line).join("\n").trim() + "\n"
       return { ...target, heading: headings[index]!, markdown: text }
     },
   }
