@@ -396,14 +396,19 @@ try {
   assert.equal(built.snapshotRevision, snapshotRevision)
   const cacheBuild = () => {
     const result = spawnSync(join(created, "node_modules/.bin/docs"), ["build"], {
-      cwd: created, env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: "on" }, encoding: "utf8",
+      cwd: created, env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: "on", DOCS_SDK_INDEX_CACHE: "on" }, encoding: "utf8",
     })
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
   }
-  assert.deepEqual(cacheBuild().projectionCache, { hits: 0, misses: 2 })
+  const coldCache = cacheBuild()
+  assert.deepEqual(coldCache.projectionCache, { hits: 0, misses: 2 })
+  assert.ok(coldCache.searchTextCache.misses > 0)
+  assert.ok(coldCache.semanticShardCache.misses > 0)
   const cached = cacheBuild()
   assert.deepEqual(cached.projectionCache, { hits: 2, misses: 0 })
+  assert.deepEqual(cached.searchTextCache, { hits: coldCache.searchTextCache.misses, misses: 0 })
+  assert.deepEqual(cached.semanticShardCache, { hits: coldCache.semanticShardCache.misses, misses: 0 })
   assert.equal(cached.inventoryRevision, built.inventoryRevision)
   assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
   const markdownOnly = join(scratch, "markdown-only")

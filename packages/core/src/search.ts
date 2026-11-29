@@ -1,6 +1,6 @@
 import { markdownParser } from "./markdown-parser.js"
 import type { Document } from "./model.js"
-import { documentEntityId, sectionEntityId, variantId, type Context } from "./semantic.js"
+import { documentEntityId, sectionEntityId, variantId, type Context, type IndexTextCache } from "./semantic.js"
 
 /** One section edition in the search index. Terms are weighted counts; headings and titles count more than body text. */
 export interface SearchEntry {
@@ -168,7 +168,7 @@ function collectRecords(documents: readonly Document[], code: CodeSearchPolicy, 
 }
 
 /** Reuse Markdown text extraction for one previous build. Record metadata always comes from the current documents. */
-export function createSearchRecordBuilder() {
+export function createSearchRecordBuilder(cache?: IndexTextCache) {
   let previous = new Map<string, string>()
   let previousCode: CodeSearchPolicy | undefined
   let reused = 0, parsed = 0
@@ -177,13 +177,15 @@ export function createSearchRecordBuilder() {
     records(documents: readonly Document[], code: CodeSearchPolicy = "exclude") {
       const next = new Map<string, string>()
       const records = collectRecords(documents, code, body => {
-        const cached = next.get(body) ?? (code === previousCode ? previous.get(body) : undefined)
+        const key = cache ? JSON.stringify([code, body]) : body
+        const cached = next.get(body) ?? (code === previousCode ? previous.get(body) : undefined) ?? cache?.get(key)
         if (cached !== undefined) {
           reused++
           next.set(body, cached)
           return cached
         }
         const text = searchText(body, code)
+        cache?.set(key, text)
         parsed++
         next.set(body, text)
         return text

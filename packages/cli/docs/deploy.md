@@ -115,6 +115,16 @@ DOCS_SDK_PROJECTION_CACHE=on bun run docs build
 
 The build receipt reports hits and misses. Subsequent builds still assemble documents, run contracts, and verify the published inventory. A damaged or incompatible cache entry is rebuilt from source. The disposable cache lives under `.docs-sdk/cache/projections/`. The Vite bundle cache and the development server’s in-memory projections are separate.
 
+## Reuse index inputs across build processes
+
+Set `DOCS_SDK_INDEX_CACHE=on` to reuse extracted search text and encoded semantic shards in a local checkout.
+
+```sh
+DOCS_SDK_INDEX_CACHE=on bun run docs build
+```
+
+The receipt reports `searchTextCache` and `semanticShardCache` hits and misses. Search refreshes the section's route, title and evidence from the current build, then creates the full search indexes. A semantic shard is reusable when its entities, evidence and incoming and outgoing relations match. The two caches live under `.docs-sdk/cache/` and rebuild from source if their bytes or compiler fingerprint change.
+
 ## Restore an earlier build
 
 Run `docs history` to get the active build revision and the recorded revisions available on this machine. Run `docs rollback <revision> <expected-current>` with the desired build revision and the active revision you observed. Rollback verifies every file against the locally recorded inventory, then atomically switches `dist/site`. Your working source files stay at their current revisions. A repeat request for the active build verifies it again and reports `alreadyCurrent`. It preserves the live pointer and revision record and repairs the compatibility copy at `.docs-sdk/snapshot.json` if it is missing or out of date.

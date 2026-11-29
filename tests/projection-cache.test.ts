@@ -9,11 +9,13 @@ import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 
 const cli = resolve("packages/cli/dist/cli.js")
 const run = promisify(execFile)
-type Build = { buildRevision: string; inventoryRevision: string; projectionCache?: { hits: number; misses: number } }
+type CacheStats = { hits: number; misses: number }
+type Build = { buildRevision: string; inventoryRevision: string; projectionCache?: CacheStats;
+  searchTextCache?: CacheStats; semanticShardCache?: CacheStats }
 
-async function build(root: string, command = cli, enabled = true): Promise<Build> {
+async function build(root: string, command = cli, enabled = true, indexes = false): Promise<Build> {
   const { stdout } = await run(process.execPath, [command, "build", "--root", root], {
-    env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: enabled ? "on" : "off" },
+    env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: enabled ? "on" : "off", DOCS_SDK_INDEX_CACHE: indexes ? "on" : "off" },
   })
   return JSON.parse(stdout)
 }
@@ -50,6 +52,61 @@ test("independent builds reuse verified projections and recover from a damaged c
   const independent = await build(root, cli, false)
   assert.equal(independent.projectionCache, undefined)
   assert.equal(independent.inventoryRevision, repaired.inventoryRevision)
+})
+
+test("independent builds reuse search text and complete semantic shards", async t => {
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "indexes-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pages = resolve(root, "content/pages/guide")
+  const config = resolve(root, "docs.config.ts")
+  const page = resolve(pages, "first.md")
+  const updateConfig = (searchCode: string, order: number) => writeFile(config, `export default {
+    site: { searchCode: ${JSON.stringify(searchCode)} },
+    relations: [{ source: "document:guide/first", type: "references", target: "document:guide/target", provenance: [], order: ${order} }],
+  }`)
+  const cached = () => build(root, cli, false, true)
+  const content = "Original text.\n\n```text\nuniquefencedterm\n```\n"
+  await mkdir(pages, { recursive: true })
+  await writeFile(page, "# First\n\n" + content)
+  await writeFile(resolve(pages, "target.md"), "# Target\n\nIndependent text.\n")
+  await writeFile(resolve(pages, "third.md"), "# Third\n\nUnaffected text.\n")
+  await updateConfig("exclude", 0)
+
+  const cold = await cached()
+  assert.deepEqual(cold.searchTextCache, { hits: 0, misses: 3 })
+  assert.deepEqual(cold.semanticShardCache, { hits: 0, misses: 3 })
+  const warm = await cached()
+  assert.deepEqual(warm.searchTextCache, { hits: 3, misses: 0 })
+  assert.deepEqual(warm.semanticShardCache, { hits: 3, misses: 0 })
+  assert.equal(warm.inventoryRevision, cold.inventoryRevision)
+
+  await writeFile(page, "---\nslug: renamed\n---\n# New title\n\n" + content)
+  const rerouted = await cached()
+  assert.deepEqual(rerouted.searchTextCache, { hits: 3, misses: 0 })
+  const search = async () => JSON.parse(await readFile(resolve(root, "dist/site/search.json"), "utf8")).entries
+  assert.ok((await search()).some((entry: { route: string; title: string }) => entry.route === "/guide/renamed/#body" && entry.title === "New title"))
+
+  await appendFile(page, "\nA new paragraph.\n")
+  assert.deepEqual((await cached()).searchTextCache, { hits: 2, misses: 1 })
+  await updateConfig("exclude", 1)
+  assert.deepEqual((await cached()).semanticShardCache, { hits: 1, misses: 2 })
+
+  await updateConfig("include", 1)
+  const policy = await cached()
+  assert.deepEqual(policy.searchTextCache, { hits: 0, misses: 3 })
+  assert.ok((await search()).some((entry: { terms: Record<string, number> }) => entry.terms.uniquefencedterm))
+  await appendFile(resolve(root, ".docs-sdk/cache/semantic-shards/v1.json"), "damaged")
+  const recovered = await cached()
+  assert.deepEqual(recovered.searchTextCache, { hits: 3, misses: 0 })
+  assert.deepEqual(recovered.semanticShardCache, { hits: 0, misses: 3 })
+  assert.equal(recovered.inventoryRevision, policy.inventoryRevision)
+
+  const uncached = await build(root, cli, false)
+  assert.equal(uncached.searchTextCache, undefined)
+  assert.equal(uncached.semanticShardCache, undefined)
+  assert.equal(uncached.inventoryRevision, recovered.inventoryRevision)
 })
 
 test("a change in the installed compiler bytes invalidates the persistent projection cache", async t => {
