@@ -51,8 +51,8 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
     }
     const last = await page({ offset: 102 })
     assert.equal(last.isError, false)
-    assert.deepEqual(last.structuredContent?.items, complete.files.slice(102))
-    assert.equal(last.structuredContent?.nextOffset, undefined)
+    assert.deepEqual(last.structuredContent, { planRevision: expectedPlan, target: complete.target, summary: complete.summary,
+      section: "files", total: complete.files.length, items: complete.files.slice(102) })
     const missingPin = await page({ offset: 2, expectedPlan: undefined })
     assert.equal(missingPin.isError, true)
     assert.match(JSON.stringify(missingPin.content), /DOCS_OPERATION_INPUT/)
