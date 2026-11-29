@@ -1,16 +1,18 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
-import { DocsError, canonicalJson, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
+import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
-import { withWeb, writeOutputs } from "./web.js"
+import { siteBasePath, siteRoot, withWeb, writeOutputs } from "./web.js"
+import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
   operation: { type: "section.move"; section: string; before: string } }
 type Plan = { binding: string; file: string; beforeRevision: string; afterRevision: string; snapshot: string; candidate: string; impact?: ImpactRow[];
-  inputs?: { path: string; revision: string }[]; environmentRevision?: string }
+  inputs?: { path: string; revision: string }[]; environmentRevision?: string; original?: string; markdown?: Record<string, Partial<Record<PlanSide, string>>> }
+type PlanSide = "before" | "after"
 type ImpactRow = { key: string; identity: Document["identity"]; route: string; changed: boolean; reason: string; before: string[]; after: string[] }
 
 export async function inspect(root: string, id: string) {
@@ -64,6 +66,8 @@ export async function plan(root: string, request: Request) {
     if (!file) throw new DocsError("DOCS_TEMPLATE_SOURCE_ONLY", "This template has no editable JSON binding.")
     await projectPath(root, file)
     const original = await input.read(file)
+    if (digest(original.text) !== original.revision)
+      throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "The binding configuration must be valid UTF-8.", { source: file })
     const order = resolveOrder(ids, config.order ?? [], file)
     const next = moveOrder(ids, order, request.operation.section, request.operation.before, file)
     if (JSON.stringify(order) === JSON.stringify(next)) return { status: "no_changes" as const }
@@ -78,11 +82,27 @@ export async function plan(root: string, request: Request) {
     const beforeByKey = new Map(before.map(document => [document.key, document]))
     const afterByKey = new Map(after.map(document => [document.key, document]))
     const impact: ImpactRow[] = []
+    const markdown: NonNullable<Plan["markdown"]> = Object.create(null)
+    const prefix = (url?: string) => url === undefined ? "" : siteBasePath(siteRoot(url))
+    const beforePrefix = prefix(definition.site?.url)
+    const afterPrefix = prefix(updatedDefinition.site?.url)
+    const mount = beforePrefix || afterPrefix ? (await import("./site-mount.js")).mountMarkdown : undefined
+    const projectMarkdown = (document: Document | undefined, basePath: string) => {
+      if (!document) return undefined
+      const text = documentMarkdown(document)
+      return mount && basePath ? mount(text, basePath) : text
+    }
     for (const key of new Set([...beforeByKey.keys(), ...afterByKey.keys()])) {
       const previous = beforeByKey.get(key), next = afterByKey.get(key)
       const document = next ?? previous!
-      const changed = !previous || !next || canonicalJson(previous) !== canonicalJson(next)
+      const structureChanged = !previous || !next || canonicalJson(previous) !== canonicalJson(next)
+      const compareMarkdown = structureChanged || beforePrefix !== afterPrefix
+      const beforeText = compareMarkdown ? projectMarkdown(previous, beforePrefix) : undefined
+      const afterText = compareMarkdown ? projectMarkdown(next, afterPrefix) : undefined
+      const markdownChanged = beforeText !== afterText
+      const changed = structureChanged || markdownChanged
       if (!changed && !(document.binding && shared.has(document.binding))) continue
+      if (markdownChanged) markdown[key] = { before: beforeText, after: afterText }
       const beforeOrder = previous?.sections.map(section => section.id) ?? []
       const afterOrder = next?.sections.map(section => section.id) ?? []
       const reason = !previous ? "document-added" : !next ? "document-removed"
@@ -92,12 +112,12 @@ export async function plan(root: string, request: Request) {
     }
     await withWeb(root, snapshot, after, async web => {
       await writeOutputs(web.output, after, digest(candidate), web,
-        { snapshot, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: definition.site, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions })
-    }, definition.site?.theme)
+        { snapshot, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: updatedDefinition.site, redirects: updatedDefinition.redirects, dimensions: updatedDefinition.dimensions, editions: updatedDefinition.editions })
+    }, updatedDefinition.site?.theme)
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,
-      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, impact,
+      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, original: original.text, markdown, impact,
       inputs: Array.from(snapshot.files, ([path, file]) => ({ path, revision: file.revision })),
       ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }) }
     const serialized = JSON.stringify(payload)
@@ -131,11 +151,11 @@ export async function plan(root: string, request: Request) {
 async function readPlan(root: string, id: string) {
   if (!/^[a-f0-9]{64}$/.test(id)) throw new DocsError("DOCS_PLAN_UNKNOWN", "Provide a valid plan ID.")
   const state = resolve(root, ".docs-sdk")
-  let serialized: string
-  try { serialized = await readFile(resolve(state, "plans", id + ".json"), "utf8") }
+  let bytes: Uint8Array
+  try { bytes = await readFile(resolve(state, "plans", id + ".json")) }
   catch { throw new DocsError("DOCS_PLAN_UNKNOWN", "Plan is unavailable. Run plan again.") }
-  if (digest(serialized) !== id) throw new DocsError("DOCS_PLAN_UNKNOWN", "Plan digest does not match.")
-  return JSON.parse(serialized) as Plan
+  if (digest(bytes) !== id) throw new DocsError("DOCS_PLAN_UNKNOWN", "Plan digest does not match.")
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as Plan
 }
 
 function checkPage(offset: number, limit: number) {
@@ -160,6 +180,35 @@ export async function planInputs(root: string, id: string, offset = 0, limit = 2
   const { inputs, snapshot, environmentRevision } = await readPlan(root, id)
   if (!inputs) throw new DocsError("DOCS_PLAN_INCOMPLETE", "This plan predates saved input revisions. Generate a new plan to inspect its inputs.")
   return { ...planPage(id, inputs, offset, limit), snapshot, ...(environmentRevision && { environmentRevision }) }
+}
+
+export type TemplateContentRequest = { planId: string; side: PlanSide; cursor?: string; maxBytes?: number } &
+  ({ target: "configuration"; key?: never } | { target: "markdown"; key: string })
+
+/** Read the bytes recorded by the plan, independent of later edits or project code. */
+export async function readPlanContent(root: string, { planId, side, target, key, cursor, maxBytes = 8192 }: TemplateContentRequest) {
+  if (target === "configuration" && key !== undefined)
+    throw new DocsError("DOCS_OPERATION_INPUT", "A document key selects Markdown, not the binding configuration.", { field: "input.key" })
+  const plan = await readPlan(root, planId)
+  const hasView = target === "configuration" ? side === "after" || plan.original !== undefined : plan.markdown !== undefined
+  if (!hasView) throw new DocsError("DOCS_PLAN_INCOMPLETE", "This plan predates saved content. Generate a new plan to review it.")
+  let content: string | undefined
+  if (target === "configuration") content = side === "before" ? plan.original : plan.candidate
+  else if (plan.markdown && Object.hasOwn(plan.markdown, key)) content = plan.markdown[key]?.[side]
+  if (content === undefined)
+    throw new DocsError("DOCS_PLAN_CONTENT", "This plan has no changed Markdown for the requested document and side.", { field: "input.key" })
+  const bytes = Buffer.from(content)
+  const revision = digest(bytes)
+  if (target === "configuration" && revision !== (side === "before" ? plan.beforeRevision : plan.afterRevision))
+    throw new DocsError("DOCS_PLAN_UNKNOWN", "The saved configuration does not match its recorded revision.")
+  const scope = digest(canonicalJson([planId, target, side, key]))
+  const invalid = () => new DocsError("DOCS_PLAN_CURSOR", "Invalid saved plan content cursor. Restart the read.", { field: "input.cursor" })
+  const offset = chunkOffset(cursor, scope, invalid)
+  if (offset && (offset >= bytes.length || (bytes[offset]! & 0xc0) === 0x80)) throw invalid()
+  const remaining = bytes.subarray(offset)
+  const end = utf8ChunkEnd(remaining, maxBytes)
+  return { planId, target, side, revision, bytes: bytes.length, ...(target === "configuration" ? { file: plan.file } : { key }),
+    text: remaining.toString("utf8", 0, end), ...(end < remaining.length && { nextCursor: scope + ":" + (offset + end) }) }
 }
 
 /** Explain one failing precondition from the same captured bytes apply checked. */

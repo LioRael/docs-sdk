@@ -18,7 +18,7 @@ import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
-import { apply, inspect, plan, planInputs, preview } from "./templates.js"
+import { apply, inspect, plan, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
@@ -604,6 +604,24 @@ export const operations = [
       planId: text, snapshot: text, environmentRevision: text, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 },
       rows: { type: "array", items: { type: "object", required: ["path", "revision"], properties: { path: text, revision: text } } } } },
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => planInputs(root, planId, offset, limit),
+  }),
+  defineOperation({
+    id: "template.read", version: 1, reads: ["host-state"], projectCode: "none",
+    summary: "Read saved before or after configuration bytes or a changed document's Markdown. Continue with the same selector and nextCursor.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", required: ["planId", "target", "side"], additionalProperties: false, properties: {
+      planId: sha256, side: { enum: ["before", "after"] }, target: { enum: ["configuration", "markdown"] },
+      key: { ...text, description: "Document key returned by template.preview. Required for Markdown." }, cursor: text,
+      maxBytes: { ...chunkByteLimit, description: "Maximum UTF-8 bytes of text per response. Default 8192." },
+    }, oneOf: [
+      { properties: { target: { enum: ["configuration"] } } },
+      { properties: { target: { enum: ["markdown"] } }, required: ["key"] },
+    ] },
+    output: { type: "object", required: ["planId", "target", "side", "revision", "bytes", "text"], properties: {
+      planId: sha256, target: { enum: ["configuration", "markdown"] }, side: { enum: ["before", "after"] },
+      revision: sha256, bytes: offset, text: { type: "string" }, file: text, key: text, nextCursor: text,
+    } },
+    run: (input: Parameters<typeof readPlanContent>[1], { root }: Host) => readPlanContent(root, input),
   }),
   defineOperation({
     id: "template.apply", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.",

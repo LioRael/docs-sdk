@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { apply, inspect, plan } from "../packages/cli/src/templates.ts"
+import { apply, inspect, plan, readPlanContent } from "../packages/cli/src/templates.ts"
 import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
@@ -123,6 +123,11 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.equal(proposed.impact!.unchangedByReason["whole-page-replacement"], 1)
     assert.equal(proposed.impact!.unchangedByReason["entry-order-override"], 1)
     assert.equal(await readFile(file, "utf8"), original)
+    const confirmed = await readPlanContent(fixture, { planId: proposed.planId, target: "configuration", side: "after" })
+    assert.equal(confirmed.revision, proposed.write.afterRevision)
+    const document = proposed.impact.preview.find(row => row.changed)!
+    const projected = await readPlanContent(fixture, { planId: proposed.planId, target: "markdown", side: "after", key: document.key, maxBytes: 65536 })
+    assert.equal(projected.nextCursor, undefined)
     const member = resolve(fixture, "content/notes/new-member.md")
     await writeFile(member, "Added after planning.")
     await assert.rejects(apply(fixture, proposed.planId), { code: "DOCS_PLAN_STALE", location: { source: "content/notes/new-member.md" } })
@@ -130,11 +135,14 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const calls = await Promise.allSettled([apply(fixture, proposed.planId), apply(fixture, proposed.planId)])
     assert.equal(calls.filter(call => call.status === "fulfilled" && call.value.status === "applied").length, 1)
     assert.equal((await apply(fixture, proposed.planId)).status, "already_current")
-    assert.deepEqual((JSON.parse(await readFile(file, "utf8"))).sections, JSON.parse(original).sections)
+    assert.equal(await readFile(file, "utf8"), confirmed.text)
+    assert.deepEqual(JSON.parse(confirmed.text).sections, JSON.parse(original).sections)
     const snapshot = await capture(fixture)
     await buildSite(fixture)
     const output = resolve(fixture, "dist/site")
     const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as import("@docs-sdk-dev/core").Manifest
+    const artifact = resolve(output, manifest.documents.find(doc => doc.key === document.key)!.markdown)
+    assert.equal(await readFile(artifact, "utf8"), projected.text)
     for (const doc of manifest.documents) {
       const html = await readFile(resolve(output, "." + doc.route, "index.html"), "utf8")
       const markdown = await readFile(resolve(output, doc.markdown), "utf8")
@@ -271,7 +279,8 @@ test("a saved plan pages every collection sharing its editable config", async ()
       import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
       import { registerCollection } from "@docs-sdk-dev/cli"
       const template = defineTemplate({ id: "shared", source: "content/project.ts",
-        sections: ["a", "b"].map(id => ({ id, build: () => ({ markdown: id }) })) })
+        sections: ["a", "b"].map(id => ({ id, build: () => ({ markdown: id === "a" ? "[共用🙂](/guide/page-0/)" : id }) })) })
+      export const site = { url: "https://example.test/docs" }
       export const collections = read => Object.fromEntries(["help", "guide", "conditional"].map(id => [id,
         registerCollection(defineCollection({ id, scope: id, template, ...(id !== "conditional" && { templateConfig: "content/order.json" }),
           load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
@@ -314,6 +323,36 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const { planInputs } = await import("../packages/cli/src/templates.ts")
     const agent = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
     await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const { execFileSync } = await import("node:child_process")
+    const cli = resolve("packages/cli/dist/cli.js")
+    const document = first.rows.find(row => row.route === "/guide/page-0/")!
+    const selector = { planId: proposed.planId, target: "markdown", side: "after", key: document.key, maxBytes: 7 }
+    const firstBytes = JSON.parse(execFileSync(process.execPath, [cli, "plan-read", JSON.stringify(selector), "--root", root], { encoding: "utf8" }))
+    const read = async (input: Record<string, unknown>) => {
+      const response = await agent.handle({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "template_read", arguments: input } }) as { result: any }
+      return response.result
+    }
+    const otherSide = await read({ ...selector, side: "before", cursor: firstBytes.nextCursor })
+    assert.equal(otherSide.isError, true)
+    assert.match(JSON.stringify(otherSide.content), /DOCS_PLAN_CURSOR/)
+    let markdown = firstBytes.text
+    let cursor = firstBytes.nextCursor
+    while (cursor) {
+      const result = await read({ ...selector, cursor })
+      assert.equal(result.isError, false, JSON.stringify(result.content))
+      const chunk = result.structuredContent
+      assert.equal(chunk.revision, firstBytes.revision)
+      assert.ok(Buffer.byteLength(chunk.text) <= selector.maxBytes)
+      markdown += chunk.text
+      cursor = chunk.nextCursor
+    }
+    assert.equal(Buffer.byteLength(markdown), firstBytes.bytes)
+    assert.equal(digest(markdown), firstBytes.revision)
+    assert.match(markdown, /b\n\n\[共用🙂\]\(\/docs\/guide\/page-0\/\)/u)
+    const before = await read({ planId: proposed.planId, target: "configuration", side: "before" })
+    assert.equal(before.isError, false)
+    assert.equal(before.structuredContent.text, "{}")
+    assert.equal(before.structuredContent.revision, proposed.write.beforeRevision)
     const rows: { path: string; revision: string }[] = []
     let offset: number | null = 0
     do {
@@ -344,10 +383,14 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const legacy = JSON.parse(await readFile(saved, "utf8"))
     delete legacy.inputs
     delete legacy.environmentRevision
+    delete legacy.original
+    delete legacy.markdown
     const oldBytes = JSON.stringify(legacy)
     const oldId = digest(oldBytes)
     await writeFile(resolve(root, ".docs-sdk/plans", oldId + ".json"), oldBytes)
     await assert.rejects(planInputs(root, oldId), { code: "DOCS_PLAN_INCOMPLETE" })
+    await assert.rejects(readPlanContent(root, { planId: oldId, target: "configuration", side: "before" }), { code: "DOCS_PLAN_INCOMPLETE" })
+    assert.equal((await readPlanContent(root, { planId: oldId, target: "configuration", side: "after" })).revision, proposed.write.afterRevision)
     assert.deepEqual((await preview(root, oldId)).rows, first.rows)
     await writeFile(saved, (await readFile(saved, "utf8")) + " ")
     await assert.rejects(preview(root, proposed.planId), { code: "DOCS_PLAN_UNKNOWN" })
