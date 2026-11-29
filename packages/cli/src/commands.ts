@@ -9,13 +9,13 @@ export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
-  { name: "build", arguments: "", operation: "docs.build" },
+  { name: "build", arguments: "[--expected-snapshot <sha256>]", operation: "docs.build" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
-  { name: "validate", arguments: "", operation: "docs.validate" },
+  { name: "validate", arguments: "[--expected-snapshot <sha256>]", operation: "docs.validate" },
   { name: "content-replace", arguments: "<request-json>", operation: "content.replace" },
   { name: "content-upgrade", arguments: "preview <request-json>", operation: "content.upgrade.preview" },
   { name: "content-upgrade", arguments: "apply <request-json>", operation: "content.upgrade.apply" },
@@ -74,7 +74,11 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")
       return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }
     }
-    case "build": return { operation: "docs.build" }
+    case "build":
+    case "validate": {
+      const pin = args.indexOf("--expected-snapshot")
+      return { operation: `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
+    }
     case "diff": {
       const baseline = args.indexOf("--baseline-pin"), current = args.indexOf("--current-pin")
       return { operation: "docs.diff", input: { against: args[0] ?? "",
@@ -88,7 +92,6 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: "docs.verify", input: { ...(revision < 0 ? {} : { expectedRevision: args[revision + 1] ?? "" }),
         ...(against < 0 ? {} : { against: args[against + 1] ?? "" }) } }
     }
-    case "validate": return { operation: "docs.validate" }
     case "read-chunk": return { operation: "docs.read.chunk", input: json(args[0], null) }
     case "content-replace": return { operation: "content.replace", input: json(args[0], null) }
     case "content-upgrade": {

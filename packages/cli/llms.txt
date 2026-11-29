@@ -293,7 +293,9 @@ Effect `write`; changes `output`, `host-state`; not safe to repeat; version 1. P
 
 Reads: sources, output, host-state.
 
-Input: none.
+Input:
+
+- `expectedSnapshot` (string): Require the source snapshot revision returned by docs.validate.
 
 ### docs.diff (MCP `docs_diff`)
 
@@ -374,7 +376,9 @@ Effect `read`; changes nothing; safe to repeat; version 1. Project code: require
 
 Reads: sources, host-state.
 
-Input: none.
+Input:
+
+- `expectedSnapshot` (string): Require the source snapshot revision returned by docs.validate.
 
 ### template.inspect (MCP `template_inspect`)
 
