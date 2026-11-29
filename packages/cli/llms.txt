@@ -390,7 +390,23 @@ Reads: sources, host-state.
 
 Input:
 
+- `expectedSnapshot` (string): Require the source snapshot revision returned by docs.validate.
 - `binding` (string, required)
+
+### template.inspect.page (MCP `template_inspect_page`)
+
+Read bounded consumer rows for a template binding. Continue with the binding, returned snapshot as expectedSnapshot, and nextCursor.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: required.
+
+Reads: sources, host-state.
+
+Input:
+
+- `expectedSnapshot` (string): Require the source snapshot revision returned by docs.validate.
+- `binding` (string, required)
+- `limit` (integer): Consumers per page. Default 25.
+- `cursor` (string)
 
 ### template.plan (MCP `template_plan`)
 
