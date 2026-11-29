@@ -63,6 +63,12 @@ A CLI project sets a `providers` array in `docs.config.ts`. The host reads from 
 
 A deterministic provider may declare a complete `inputs` array. Every listed input is required and enters the receipt, and its reader rejects undeclared paths. Dev builds reuse the provider output while its declared inputs, implementation revision and captured project code match. Leave the declaration absent when a provider discovers its inputs dynamically. Standalone hosts can share a `ProviderCache` between calls to `runProviders` using the fourth argument, `{ cache, hostRevision }`.
 
+### Declare a provider's outputs
+
+Set `declaration.outputs` to the kinds a provider may produce (`entities`, `relations`, `assets` and `diagnostics`). You can narrow entity types with `entityTypes`. Declare `relations` when producing either independent relation contributions or edges attached to entities. The runner checks each result, including cache hits. Optional `runtime` and `credentialNames` describe what the host supplies. Keep credential values in the host.
+
+The publication manifest retains this declaration and whether the provider declares captured inputs for cache reuse or collects each run. Providers using the earlier interface continue to work.
+
 ### Publish a provider asset
 
 Return an `assets` array alongside `entities` from `collect(read)`. Each asset has a relative output `path` and a `Uint8Array` of bytes. The help example publishes the OpenAPI document it read at `downloads/sessions.openapi.json`. Standalone consumers can use the returned `runProviders(...).assets` map. Pass a byte digest function as the third argument to record an asset revision in each receipt.

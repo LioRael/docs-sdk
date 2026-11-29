@@ -323,6 +323,7 @@ test("fresh CLI builds compose selective Git inputs into reference pages, indepe
     const site = join(dir, "dist/site")
     const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
     const receipt = manifest.providers.find((item: { id: string }) => item.id === "sessions")
+    assert.deepEqual(receipt.declaration, { outputs: ["entities", "relations"], entityTypes: ["api", "schema", "field"], refresh: "captured-inputs" })
     assert.deepEqual(receipt.inputs[0], { source: "content/sources/sessions/api.json", revision: digest(spec),
       git: { source: "sessions", commit, path: "api.json", ownership: "upstream" } })
     assert.deepEqual(receipt.inputs[1], { source: "content/sources/sessions/models.json", revision: digest(model),

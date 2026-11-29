@@ -22,6 +22,7 @@ test("two upstream verification reports contribute independent multi-file exampl
     assert.equal(entity.provenance.length, 3)
   }
   assert.ok(receipts.every(receipt => receipt.inputs.length === 3))
+  assert.deepEqual(receipts[0]?.declaration, { outputs: ["entities"], entityTypes: ["example"], runtime: "node", refresh: "per-run" })
   const base = "content/snapshots/react/", manifestPath = base + "manifest.json", reportPath = base + "evidence/report.json"
   const original = await read(manifestPath)
   for (const [path, suffix] of [[manifestPath, " "], [reportPath, " "], [base + "example.json", " "]]) {

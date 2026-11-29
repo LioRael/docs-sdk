@@ -1,5 +1,5 @@
 import { DocsError, type ReadSource, type Provenance } from "./model.js"
-import type { EntityInput, RelationContribution } from "./semantic.js"
+import type { EntityInput, EntityType, RelationContribution } from "./semantic.js"
 
 export interface ProviderDiagnostic {
   code: string
@@ -14,10 +14,24 @@ export function isProviderAssetPath(path: string) {
 
 export interface ProviderAsset { path: string; bytes: Uint8Array }
 export interface ProviderOutput { relations?: readonly RelationContribution[]; assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
+const providerOutputKinds = ["entities", "relations", "assets", "diagnostics"] as const
+export type ProviderOutputKind = typeof providerOutputKinds[number]
+
+export interface ProviderDeclaration {
+  outputs: readonly ProviderOutputKind[]
+  entityTypes?: readonly EntityType[]
+  /** Runtime used by the implementation, such as `node`. */
+  runtime?: string
+  /** Names of host-supplied credentials. Values stay with the host. */
+  credentialNames?: readonly string[]
+}
+
 export interface ContentProvider {
   id: string
   /** Identifies the provider implementation and its configuration. */
   revision: string
+  /** Optional output and host requirements. Declared output kinds are checked against the collected result. */
+  declaration?: ProviderDeclaration
   /** Complete required source set. Output must depend only on these bytes and the implementation/configuration revision. */
   inputs?: readonly string[]
   collect(read: ReadSource): ProviderOutput | Promise<ProviderOutput>
@@ -34,9 +48,40 @@ export interface ProviderCacheStore {
 export interface ProviderReceipt {
   id: string
   revision: string
+  declaration?: ProviderDeclaration & { refresh: "captured-inputs" | "per-run" }
   inputs: { source: string; revision: string; git?: Provenance["git"] }[]
   diagnostics: readonly ProviderDiagnostic[]
   assets?: { path: string; bytes: number; revision?: string }[]
+}
+
+function distinctNames(values: unknown): values is readonly string[] {
+  return Array.isArray(values) && values.every(value => typeof value === "string" && value.trim() === value && value.length > 0)
+    && new Set(values).size === values.length
+}
+
+function providerDeclaration(provider: ContentProvider) {
+  const declaration = provider.declaration
+  if (declaration === undefined) return
+  if (!declaration || !distinctNames(declaration.outputs) || declaration.outputs.some(kind => !providerOutputKinds.includes(kind))
+    || (declaration.entityTypes !== undefined && (!declaration.outputs.includes("entities") || !distinctNames(declaration.entityTypes)))
+    || (declaration.runtime !== undefined && (typeof declaration.runtime !== "string" || !declaration.runtime.trim()))
+    || (declaration.credentialNames !== undefined && !distinctNames(declaration.credentialNames)))
+    throw new DocsError("DOCS_PROVIDER_DECLARATION", "Invalid provider output or host requirements.", { source: provider.id })
+  const { outputs, entityTypes, runtime, credentialNames } = declaration
+  return { outputs: [...outputs], ...(entityTypes !== undefined && { entityTypes: [...entityTypes] }),
+    ...(runtime !== undefined && { runtime }), ...(credentialNames !== undefined && { credentialNames: [...credentialNames] }) }
+}
+
+function verifyProviderOutput(id: string, declaration: ProviderDeclaration, output: ProviderOutput) {
+  const emitted = providerOutputKinds.find(kind =>
+    !declaration.outputs.includes(kind) && (output[kind]?.length ||
+      (kind === "relations" && output.entities.some(entity => entity.relations?.length))))
+  if (emitted)
+    throw new DocsError("DOCS_PROVIDER_DECLARATION", `Provider emitted undeclared ${emitted}.`, { source: id })
+  const entityTypes = declaration.entityTypes
+  const unexpected = entityTypes && output.entities.find(entity => !entityTypes.includes(entity.type))
+  if (unexpected)
+    throw new DocsError("DOCS_PROVIDER_DECLARATION", `Provider emitted undeclared entity type ${unexpected.type}.`, { source: id })
 }
 
 /** Run page-independent providers against one host source reader. Each source is captured once in this run. */
@@ -51,6 +96,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     if (!provider.id || !provider.revision || ids.has(provider.id))
       throw new DocsError("DOCS_PROVIDER_INVALID", "Providers need a distinct ID and a revision.", { source: provider.id })
     ids.add(provider.id)
+    const declaration = providerDeclaration(provider)
     const inputs = new Map<string, ProviderReceipt["inputs"][number]>()
     const orderedInputs = () => [...inputs.keys()].sort().map(path => inputs.get(path)!)
     const declared = provider.inputs && new Set(provider.inputs)
@@ -66,10 +112,11 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     }
     if (declared) await Promise.all([...declared].map(readInput))
     const ordered = orderedInputs()
-    const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered]) : undefined
+    const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered, ...(declaration ? [declaration] : [])]) : undefined
     const existing = key ? await reuse!.cache.get(provider.id, key) : undefined
     const reused = existing && existing.key === key
     const result = reused ? structuredClone(existing.output) : await provider.collect(readInput)
+    if (declaration) verifyProviderOutput(provider.id, declaration, result)
     for (const relation of result.relations ?? []) relations.push(relation)
     for (const entity of result.entities) entities.push(entity)
     const emitted = (result.assets ?? []).map(asset => {
@@ -81,7 +128,8 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
     if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
     receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
-      diagnostics: result.diagnostics ?? [] })
+      diagnostics: result.diagnostics ?? [],
+      ...(declaration && { declaration: { ...declaration, refresh: declared ? "captured-inputs" : "per-run" } }) })
   }
   return { entities, relations, receipts, assets }
 }

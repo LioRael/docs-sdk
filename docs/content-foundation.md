@@ -23,6 +23,8 @@ A view supplies its placement ID, authoritative content entity and context. Frag
 
 Run `bun run build:packages && node --import tsx examples/content/src/help.ts` for the standalone example. Run `bun run docs build --root examples/content` to build the same on-disk Markdown, JSON document and OpenAPI sources with the default Site. The Site and compatibility proofs run in `tests/content.test.ts`.
 
+Providers can declare emitted output kinds and entity types. The runner verifies both fresh and cached results, and publication receipts keep the declaration with its runtime, credential names and refresh policy.
+
 Pinned readers can discover the emitted HTML and Markdown for an exact edition. The SDK, CLI and MCP report the file digests and target-specific projection losses without loading project code.
 
 Editing sessions can review their working draft against the committed revision. Core returns an exact Markdown patch, structured block splice or explicit replacement.

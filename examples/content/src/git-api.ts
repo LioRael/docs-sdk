@@ -11,6 +11,7 @@ export function pinnedGitApi(options: { source: string; scope: string; entry: st
     id: scope,
     revision: JSON.stringify([1, scope, inputs]),
     inputs,
+    declaration: { outputs: ["entities", "relations"], entityTypes: ["api", "schema", "field"] },
     async collect(read) {
       return { entities: openApiEntities(await extractOpenApi(read, spec), { scope }) }
     },
