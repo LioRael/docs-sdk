@@ -42,6 +42,17 @@ function invalid(message: string, source: string, field?: string): never {
   throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", message, { source, field })
 }
 
+function validateTemplateContract(contract: unknown, source: string) {
+  if (contract === undefined) return
+  if (!object(contract)) invalid("Expected a template contract object.", source, "contract")
+  if (contract.entityType !== undefined && (typeof contract.entityType !== "string" || !contract.entityType.trim()))
+    invalid("Expected a non-empty entity type.", source, "contract.entityType")
+  const targets = contract.requiredProjections
+  if (targets !== undefined && (!Array.isArray(targets)
+    || targets.some(target => target !== "web" && target !== "markdown") || new Set(targets).size !== targets.length))
+    invalid("Expected distinct projection targets (web or markdown).", source, "contract.requiredProjections")
+}
+
 function checkContent(value: unknown) {
   return object(value) && (
     (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
@@ -207,6 +218,8 @@ export function createCompiler(read: ReadSource,
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
       options: { config?: unknown; definitionRevision: string }): Promise<Document[]> {
       const { template } = collection
+      validateTemplateContract(template.contract, template.source)
+      const contract = template.contract
       const ids = template.sections.map(section => section.id)
       if (new Set(ids).size !== ids.length)
         throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated template section ID.", { source: template.source })
@@ -225,6 +238,11 @@ export function createCompiler(read: ReadSource,
           if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
           const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1)
           return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+        }
+        const entityType = contract?.entityType
+        if (entityType !== undefined && !entry.entities?.some(entity => entity.type === entityType)) {
+          throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", `Template ${template.id} requires an entity of type ${entityType}.`,
+            { source, field: "entities", document: base.key })
         }
         if (template.validateData && !template.validateData(entry.data)) invalid("Entry data does not match the template contract.", source, "data")
         const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
@@ -257,6 +275,9 @@ export function createCompiler(read: ReadSource,
               for (const item of array(contents)) {
                 const result = await fragment(item, { source: origin.source, layer: origin.layer, position },
                   id, title ? 2 : 1, undefined, id + "--" + artifacts.length)
+                const loss = result.losses?.find(loss => loss.severity === "warning" && contract?.requiredProjections?.includes(loss.target))
+                if (loss) throw new DocsError("DOCS_PROJECTION_MISSING", `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
+                  { source: loss.source, line: loss.line, section: id, document: base.key })
                 if (result.markdown) artifacts.push(result)
                 else if (result.example) throw new DocsError("DOCS_PROJECTION_MISSING", "Example has no text projection.", { source, section: id })
               }

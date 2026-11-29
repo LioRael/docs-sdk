@@ -10,7 +10,7 @@ export interface Identity {
   dimensions?: Record<string, string>
 }
 
-import type { EntityInput, Evidence } from "./semantic.js"
+import type { EntityInput, EntityType, Evidence } from "./semantic.js"
 
 export interface Provenance {
   git?: { source: string; commit: string; path: string; ownership: "upstream" }
@@ -65,11 +65,18 @@ export interface TemplateConfig {
   order?: readonly string[]
   sections?: Record<string, SectionOverride>
 }
+export interface TemplateContract {
+  /** Entity type that each entry using the template must supply. */
+  entityType?: EntityType
+  /** Targets on which the assembled sections must be free of projection warnings. */
+  requiredProjections?: readonly ProjectionLoss["target"][]
+}
 export interface Template<Data> {
   id: string
   source: string
   /** Definition revision supplied by a packaged template. The host hashes local template sources by default. */
   revision?: string
+  contract?: TemplateContract
   sections: readonly {
     id: string
     title?: string

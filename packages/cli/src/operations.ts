@@ -647,7 +647,13 @@ export const operations = [
     effect: "read", changes: [], idempotent: true,
     input: templateInspectInput,
     output: { type: "object", required: ["schemaVersion", "binding", "snapshot", "template", "consumers"], properties: {
-      schemaVersion: { enum: [1] }, binding: text, snapshot: sha256, template: { type: "object" }, consumers: templateConsumers,
+      schemaVersion: { enum: [1] }, binding: text, snapshot: sha256,
+      template: { type: "object", properties: {
+        contract: { type: "object", properties: {
+          entityType: text,
+          requiredProjections: { type: "array", items: { enum: ["web", "markdown"] } },
+        } },
+      } }, consumers: templateConsumers,
     } },
     run: ({ binding, expectedSnapshot }: { binding: string; expectedSnapshot?: string }, { root }: Host) => inspect(root, binding, expectedSnapshot),
   }),
