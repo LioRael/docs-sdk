@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { createMemoryContentStore, createEditSession, inspectMarkdownBlocks, patchContent } from "@docs-sdk-dev/core/edit"
+import { createMemoryContentStore, createEditSession, diffContent, inspectMarkdownBlocks, patchContent } from "@docs-sdk-dev/core/edit"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -14,9 +14,15 @@ test("Markdown drafts preserve surrounding source, compare revisions and publish
   const editor = createEditSession(first, db)
   const stale = createEditSession(first, db)
   editor.apply([{ type: "source.replace", start: 17, end: 19, expected: "v1", text: "v2" }])
+  assert.deepEqual(editor.review(), { baseRevision: first.revision,
+    diff: { kind: "patch", patch: { type: "source.replace", start: 18, end: 19, expected: "1", text: "2" } } })
   const second = await editor.commit()
+  assert.deepEqual(editor.review(), { baseRevision: second.revision, diff: { kind: "unchanged" } })
   assert.deepEqual(second.value, { format: "markdown", source: "# Intro\r\n\r\nUse **v2**.\r\n" })
+  stale.apply([{ type: "source.replace", start: 18, end: 19, expected: "1", text: "3" }])
+  const staleReview = stale.review()
   await assert.rejects(stale.commit(), { code: "DOCS_REVISION_CONFLICT" })
+  assert.deepEqual(stale.review(), staleReview)
   assert.deepEqual(db.readPublished("intro"), first)
   assert.equal(db.readPublished("private"), null)
   assert.throws(() => db.publish(publicOne.revision, { intro: first.revision }), { code: "DOCS_REVISION_CONFLICT" })
@@ -41,6 +47,29 @@ test("structured patches apply in one batch, preserve inputs and retain the work
   assert.deepEqual(await db.read("page"), revision)
   assert.notEqual((await session.commit()).revision, revision.revision)
   assert.deepEqual(await db.read("page", revision.revision), revision)
+})
+
+test("authored content diffs replay exactly and preserve Unicode boundaries and common blocks", () => {
+  const markdown = (source: string) => ({ format: "markdown" as const, source })
+  for (const symbol of ["🙃", "\u{1fa42}"]) {
+    const before = markdown("Title\r\n\r\nKeep 🙂 after.\r\n")
+    const after = markdown(`Title\r\n\r\nKeep ${symbol} after.\r\n`)
+    const result = diffContent(before, after)
+    assert.ok(result.kind === "patch" && result.patch.type === "source.replace")
+    assert.equal(result.patch.expected, "🙂")
+    assert.equal(result.patch.text, symbol)
+    assert.deepEqual(patchContent(before, result.patch), after)
+  }
+
+  const blocks = (source: string) => ({ format: "blocks" as const, content: parseContentMarkdown(source).content })
+  const before = blocks("Alpha\n\nBeta\n\nGamma")
+  const after = blocks("Alpha\n\nChanged\n\nGamma")
+  const result = diffContent(before, after)
+  assert.ok(result.kind === "patch" && result.patch.type === "blocks.splice")
+  assert.deepEqual([result.patch.index, result.patch.remove], [1, 1])
+  assert.deepEqual(patchContent(before, result.patch), after)
+  assert.deepEqual(diffContent(before, structuredClone(before)), { kind: "unchanged" })
+  assert.deepEqual(diffContent(before, markdown("new source")), { kind: "replacement", before, after: markdown("new source") })
 })
 
 test("an editor previews a shared FAQ and rolls back publication while retaining its newer draft", async () => {
