@@ -49,6 +49,14 @@ export async function capture(root: string) {
   return { files, publicAssets, revision, ...(environment && { environment }) }
 }
 
+export async function captureExpected(root: string, expectedSnapshot?: string) {
+  const snapshot = await capture(root)
+  if (expectedSnapshot !== undefined && snapshot.revision !== expectedSnapshot)
+    throw new DocsError("DOCS_PLAN_STALE", "Project inputs differ from the reviewed snapshot. Validate the current inputs before continuing.",
+      { field: "input.expectedSnapshot" })
+  return snapshot
+}
+
 export function snapshotSourceMap(snapshot: Snapshot) {
   return Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision]))
 }

@@ -17,7 +17,7 @@ import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
-import { capture, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
+import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, plan, planInputs, preview } from "./templates.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
@@ -301,14 +301,6 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
     id: text, question: text, context,
     expect: { type: "object", required: ["section"], additionalProperties: false, properties: {
       section: { type: ["string", "array"], items: text }, source: text } } } } } } }
-
-async function captureExpected(root: string, expectedSnapshot?: string) {
-  const snapshot = await capture(root)
-  if (expectedSnapshot !== undefined && snapshot.revision !== expectedSnapshot)
-    throw new DocsError("DOCS_PLAN_STALE", "Project inputs differ from the reviewed snapshot. Validate the current inputs before publishing.",
-      { field: "input.expectedSnapshot" })
-  return snapshot
-}
 
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
 export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
@@ -874,9 +866,19 @@ export const operations = [
   defineOperation({
     id: "contracts.check", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Check documentation contracts, optionally only for what changed since the last build.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: { changed: { type: "boolean" } } },
-    output: { type: "object", required: ["status", "checked", "summary", "findings"] },
-    run: ({ changed }: { changed?: boolean }, { root }: Host) => check(root, { changed }),
+    input: { ...snapshotPinInput, dependentRequired: { against: ["baselinePin"], baselinePin: ["against"] }, properties: {
+      ...snapshotPinInput.properties, changed: { type: "boolean" },
+      against: { ...text, description: "Compare against this published directory instead of the active local build. Requires baselinePin." },
+      baselinePin: { ...sha256, description: "Verified artifact inventory revision of the explicit baseline." },
+    } },
+    output: { type: "object", required: ["status", "checked", "summary", "findings", "scope", "snapshotRevision"], properties: {
+      snapshotRevision: sha256,
+      scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
+      baseline: { type: "object", required: ["snapshot", "buildRevision"], properties: {
+        snapshot: sha256, buildRevision: text, directory: text, inventoryRevision: sha256,
+      } },
+    } },
+    run: (input: NonNullable<Parameters<typeof check>[1]>, { root }: Host) => check(root, input),
   }),
   defineOperation({
     id: "docs.translations", version: 1, reads: ["sources", "host-state"], projectCode: "required",

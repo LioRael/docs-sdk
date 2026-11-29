@@ -41,7 +41,7 @@ export function referenceCollections(read: ReadSource) {
   const releases = defineCollection({
     id: "releases", scope: "releases", template: releaseTemplate,
     load: () => [{ id: "0.0.1", title: "Docs SDK 0.0.1", data: {
-      summary: "Initial local release of the template workflow.",
+      summary: "Release 0.0.1 changed how shared documentation sections are edited and published. It introduced the local template workflow and commands to inspect, plan, and apply edits.",
       changes: "- Generate Solid HTML, Markdown and a manifest from shared sections.\n- Read an exact edition and section from the published artifacts.\n- Inspect, plan and apply a shared section reorder.",
     } }],
   })

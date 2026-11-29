@@ -14,6 +14,7 @@ type CompiledProject = {
   definition: Awaited<ReturnType<typeof loadProject>>
   documents: readonly Document[]
   index: SemanticIndex
+  contracts?: ReturnType<typeof checkContracts>
 }
 
 function changedKeys(previous: Map<string, string | undefined>, current: Map<string, string | undefined>) {
@@ -184,7 +185,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
       if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
       after = index
     }
-    const contracts = checkContracts(after, createSemanticReader(after), { config: definition.contracts, additionalContracts: definition.contractRules })
+    const contracts = compiled?.contracts ?? checkContracts(after, createSemanticReader(after), { config: definition.contracts, additionalContracts: definition.contractRules })
     contractPolicyChanged = manifest.contracts?.configRevision === undefined ? undefined
       : manifest.contracts.configRevision !== digest(canonicalJson(definition.contracts ?? {}))
     contractsChanged = !manifest.contracts || canonicalJson(contracts) !==

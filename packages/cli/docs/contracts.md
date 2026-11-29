@@ -37,6 +37,8 @@ bun run docs check
 
 `check` runs every contract on the current project without building the site. `--changed` checks facts edited since the last build and the affected pages and translations. It checks a page's pinned references again when the target's facts or source evidence change. The command checks the full graph before the first build, with an older baseline that lacks comparison metadata, or after a policy change such as removing an exception. The report gives the scope and the reason for a full check. When a changed edition shares an exception with other editions, the check considers all covered editions before marking the exception stale. Both exit with status 1 on a failure. In code, `checkContracts(index, reader, { contracts, config, only })` runs the same checks, and custom ones.
 
+To check a reviewed source snapshot, pass `--expected-snapshot <sha256>` from `docs validate`. To compare with a particular release, use `--against <dist-dir> --baseline-pin <sha256>` with the inventory revision from `docs verify` for that release. In MCP, `contracts_check` accepts `expectedSnapshot`, `against` and `baselinePin`. The report records the source snapshot and the baseline it compared. Project-defined rules still check the full graph.
+
 ## Keep translations current
 
 A translated edition names the edition it translates and the revision it was made from:

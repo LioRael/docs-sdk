@@ -689,7 +689,10 @@ Reads: sources, output, host-state.
 
 Input:
 
+- `expectedSnapshot` (string): Require the source snapshot revision returned by docs.validate.
 - `changed` (boolean)
+- `against` (string): Compare against this published directory instead of the active local build. Requires baselinePin.
+- `baselinePin` (string): Verified artifact inventory revision of the explicit baseline.
 
 ### docs.translations (MCP `docs_translations`)
 
