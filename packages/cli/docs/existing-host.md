@@ -57,6 +57,10 @@ A native custom block can carry a nonempty `fallbackText` alongside its name, ve
 
 Generated Site sections can forward `view.content.losses` alongside their Markdown so the published artifact and projection-completeness check retain the warning.
 
+## Review changes to a draft
+
+Call `session.review()` before committing an edit session. It returns the base revision and the difference between that stored value and the working draft. You can also call `diffContent(before, after)` directly. A Markdown patch identifies the exact original text at a UTF-16 range. A block patch identifies a single splice of the changed block run. Both preserve the common prefix and suffix. A format or document-metadata change returns an explicit replacement for review. When applying a reviewed change through a store, use the base revision as the commit precondition.
+
 ## Commit related drafts together
 
 An editor can require an `AtomicContentStore` when one change creates an article and the fragment it includes. It exposes `commitBatch` in addition to single-document revision checks.

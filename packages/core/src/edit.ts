@@ -111,14 +111,65 @@ export function patchContent(value: AuthoredContent, patch: ContentPatch): Autho
   return { format: "blocks", content: { ...value.content, blocks } }
 }
 
+export type ContentDiff =
+  | { kind: "unchanged" }
+  | { kind: "patch"; patch: Extract<ContentPatch, { type: "source.replace" | "blocks.splice" }> }
+  | { kind: "replacement"; before: AuthoredContent; after: AuthoredContent }
+
+function changedSpan(beforeLength: number, afterLength: number, same: (beforeIndex: number, afterIndex: number) => boolean) {
+  let start = 0
+  while (start < beforeLength && start < afterLength && same(start, start)) start++
+  let beforeEnd = beforeLength, afterEnd = afterLength
+  while (beforeEnd > start && afterEnd > start && same(beforeEnd - 1, afterEnd - 1)) {
+    beforeEnd--
+    afterEnd--
+  }
+  return { start, beforeEnd, afterEnd }
+}
+
+function splitsCodePoint(source: string, offset: number) {
+  const left = source.charCodeAt(offset - 1), right = source.charCodeAt(offset)
+  return left >= 0xd800 && left <= 0xdbff && right >= 0xdc00 && right <= 0xdfff
+}
+
+/** Compare authored content, keeping the common prefix and suffix outside the candidate patch. */
+export function diffContent(before: AuthoredContent, after: AuthoredContent): ContentDiff {
+  if (before.format === "markdown" && after.format === "markdown") {
+    const original = before.source, candidate = after.source
+    if (original === candidate) return { kind: "unchanged" }
+    let { start, beforeEnd, afterEnd } = changedSpan(original.length, candidate.length, (left, right) => original[left] === candidate[right])
+    if (splitsCodePoint(original, start) || splitsCodePoint(candidate, start)) start--
+    if (splitsCodePoint(original, beforeEnd) || splitsCodePoint(candidate, afterEnd)) {
+      beforeEnd++
+      afterEnd++
+    }
+    return { kind: "patch", patch: { type: "source.replace", start, end: beforeEnd,
+      expected: original.slice(start, beforeEnd), text: candidate.slice(start, afterEnd) } }
+  }
+  if (before.format === "blocks" && after.format === "blocks") {
+    const { blocks: previous, ...beforeMetadata } = before.content
+    const { blocks: next, ...afterMetadata } = after.content
+    if (canonicalJson(beforeMetadata) === canonicalJson(afterMetadata)) {
+      const previousKeys = previous.map(canonicalJson), nextKeys = next.map(canonicalJson)
+      const { start, beforeEnd, afterEnd } = changedSpan(previous.length, next.length, (left, right) => previousKeys[left] === nextKeys[right])
+      if (start === beforeEnd && start === afterEnd) return { kind: "unchanged" }
+      return { kind: "patch", patch: { type: "blocks.splice", index: start, remove: beforeEnd - start,
+        insert: structuredClone(next.slice(start, afterEnd)) } }
+    }
+  }
+  return { kind: "replacement", before: structuredClone(before), after: structuredClone(after) }
+}
+
 /** An editor owns its working copy. A failed batch or durable commit leaves the last working copy intact. */
 export function createEditSession(base: ContentRevision, store: ContentStore) {
   const id = base.id
   let revision = base.revision
-  let working = structuredClone(base.value)
+  let committed = structuredClone(base.value)
+  let working = committed
   let committing = false
   return {
     preview: () => structuredClone(working),
+    review: () => ({ baseRevision: revision, diff: diffContent(committed, working) }),
     apply(patches: readonly ContentPatch[]) {
       if (committing) throw new DocsError("DOCS_EDIT_BUSY", "Commit in progress.")
       working = patches.reduce(patchContent, working)
@@ -129,6 +180,7 @@ export function createEditSession(base: ContentRevision, store: ContentStore) {
       try {
         const saved = await store.commit(id, revision, structuredClone(working))
         revision = saved.revision
+        committed = structuredClone(saved.value)
         return saved
       } finally { committing = false }
     },
