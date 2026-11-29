@@ -135,7 +135,8 @@ export async function analyzeImpact(options: {
     if (entry.entity.type === "document") {
       const variant = entry.entity.variants.find(item => item.variantId === id)!
       const data = variant.data as { title?: string; route?: string }
-      documents.push({ entity: entry.entity.id, variant: id, context: entry.context, title: data.title, route: data.route,
+      documents.push({ entity: entry.entity.id, variant: id, context: entry.context,
+        ...(data.title !== undefined && { title: data.title }), ...(data.route !== undefined && { route: data.route }),
         sections: (sections.get(id) ?? []).sort(), causes: [...entry.causes].sort() })
     } else if (entry.entity.type !== "section") (grouped[entry.entity.type] ??= []).push(id)
   }

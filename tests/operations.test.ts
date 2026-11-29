@@ -73,6 +73,8 @@ test("the host registry is a complete, discoverable contract", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(described)), described, "descriptions are plain JSON for agents")
   for (const operation of described) {
     assert.equal(operation.input.type, "object", operation.id)
+    for (const field of operation.output.required ?? [])
+      assert.ok(Object.hasOwn(operation.output.properties ?? {}, field), `${operation.id} describes output.${field}`)
     if (operation.effect === "read")
       assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
   }

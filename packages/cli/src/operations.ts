@@ -83,6 +83,14 @@ const migrationRows = {
   skipped: { type: "object", required: ["file", "reason"], properties: { file: text, reason: text } },
   files: { type: "object", required: ["path", "bytes", "sha256"], properties: { path: text, bytes: offset, sha256 } },
 } satisfies Record<MigrationSection, JsonSchema>
+const migrationSummary: JsonSchema = { type: "object", required: ["pages", "ready", "needsWork", "errors", "warnings"],
+  properties: { pages: offset, ready: offset, needsWork: offset, errors: offset, warnings: offset },
+}
+const migrationOutputFields = {
+  target: text, sourceBasePath: text, planRevision: sha256,
+  redirects: { type: "array", items: migrationRows.redirects },
+  skipped: { type: "array", items: migrationRows.skipped },
+} satisfies Record<string, JsonSchema>
 const markdownInventoryPin = { ...sha256, description: "Verify the manifest and selected Markdown against this retained artifact inventory SHA-256." }
 const buildRevisionPin: JsonSchema = { ...text, description: "Require this published build revision, as returned by search or document reads." }
 const semanticRevision: JsonSchema = { ...text, description: "Require this semantic index revision, as returned by semantic queries." }
@@ -302,9 +310,12 @@ const impactRows = {
   assetDependants: impactAsset, providerAssets: text, providerReceipts: text, removedRoutes: text, unchecked: text,
 } satisfies Record<ImpactSection, JsonSchema>
 const impactSection: JsonSchema = { enum: impactSections, description: "Select one section of the impact report." }
-const impactHeader = {
+const impactSummary = {
   current: sha256, baseline: baselineReceiptSchema, mode: { enum: ["semantic", "files"] },
   coverage: { enum: ["complete", "conservative"] }, recommendation: { enum: ["none", "rebuild-affected", "rebuild-all"] },
+} satisfies Record<string, JsonSchema>
+const impactHeader = {
+  ...impactSummary,
   environmentChanged: { type: "boolean" }, shardsRead: offset, navigation: { type: "boolean" },
   contractsChanged: { type: "boolean" }, contractPolicyChanged: { type: "boolean" }, presentationChanged: { type: "boolean" },
   fallback: { type: "object" },
@@ -414,7 +425,9 @@ export const operations = [
     summary: action === "sync" ? "Resolve a registered Git source and save its selected commit and content lock." : "Restore a registered Git source cache from its tracked lock.",
     effect: "write", changes: action === "sync" ? ["sources", "host-state"] : ["host-state"], idempotent: action === "restore",
     input: { type: "object", required: ["name"], additionalProperties: false, properties: { name: text } },
-    output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"] },
+    output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"], properties: {
+      source: text, lock: text, commit: text, files: offset, ownership: { enum: ["upstream"] },
+    } },
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),
   defineOperation({
@@ -597,7 +610,9 @@ export const operations = [
     effect: "write", changes: ["output", "host-state"], idempotent: true,
     input: { type: "object", required: ["revision", "expectedCurrent"], additionalProperties: false, properties: {
       revision: { type: "string", pattern: "^[0-9a-f]{64}$" }, expectedCurrent: { type: "string", pattern: "^[0-9a-f]{64}$" },
-    } }, output: { type: "object", required: ["buildRevision", "inventoryRevision", "alreadyCurrent"] },
+    } }, output: { type: "object", required: ["buildRevision", "inventoryRevision", "alreadyCurrent"], properties: {
+      buildRevision: sha256, inventoryRevision: sha256, alreadyCurrent: { type: "boolean" },
+    } },
     run: (input: Parameters<typeof rollbackPublication>[1], { root }: Host) => rollbackPublication(root, input),
   }),
   defineOperation({
@@ -925,7 +940,11 @@ export const operations = [
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
       ...migrationSource,
       includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." } } },
-    output: { type: "object", required: ["from", "summary", "pages", "redirects", "diagnostics", "planRevision", "files"] },
+    output: { type: "object", required: ["from", "source", "target", "summary", "pages", "redirects", "diagnostics", "planRevision", "skipped", "files"], properties: {
+      ...migrationOutputFields, from: { enum: ["fumadocs"] }, source: text, summary: migrationSummary,
+      pages: { type: "array", items: migrationRows.pages }, diagnostics: { type: "array", items: migrationRows.diagnostics },
+      files: { type: "array", items: { ...migrationRows.files, properties: { ...migrationRows.files.properties, text: { type: "string" } } } },
+    } },
     run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
   }),
   defineOperation({
@@ -938,8 +957,7 @@ export const operations = [
     } },
     output: { type: "object", required: ["planRevision", "target", "summary", "section", "total", "items"], properties: {
       planRevision: sha256, target: text, sourceBasePath: text, section: { enum: Object.keys(migrationRows) }, total: offset, nextOffset: sourceLine,
-      summary: { type: "object", required: ["pages", "ready", "needsWork", "errors", "warnings"],
-        properties: { pages: offset, ready: offset, needsWork: offset, errors: offset, warnings: offset } },
+      summary: migrationSummary,
       items: { type: "array" },
     }, oneOf: Object.entries(migrationRows).map(([section, items]) => ({
       properties: { section: { enum: [section] }, items: { type: "array", items } },
@@ -968,7 +986,9 @@ export const operations = [
       ...migrationSource,
       expectedPlan: { type: "string", pattern: "^[0-9a-f]{64}$", description: "Revision returned by the reviewed migration plan." },
       target: { ...text, description: "The folder to create, content/pages/<scope> (the default). It must not exist." } } },
-    output: { type: "object", required: ["status", "target", "written", "skipped", "next"] },
+    output: { type: "object", required: ["status", "target", "planRevision", "written", "skipped", "redirects", "next"], properties: {
+      ...migrationOutputFields, status: { enum: ["applied", "already-current"] }, written: paths, next: text,
+    } },
     run: (input: Parameters<typeof applyFumadocs>[1], { root }: Host) => applyFumadocs(root, input),
   }),
   defineOperation({
@@ -977,7 +997,12 @@ export const operations = [
     effect: "read", changes: [], idempotent: true,
     input: impactInput,
     output: { type: "object", required: ["mode", "current", "baseline", "coverage", "recommendation", "changes", "documents", "entities"],
-      properties: { current: sha256, baseline: baselineReceiptSchema, assetDependants: { type: "array", items: impactAsset } },
+      properties: { ...impactSummary, assetDependants: { type: "array", items: impactAsset },
+        changes: { type: "array", items: impactRows.changes }, documents: { type: "array", items: impactRows.documents },
+        entities: { type: "object", additionalProperties: { type: "array", items: { oneOf: [text, {
+          type: "object", required: ["variant", "change", "causes"], properties: entityChange,
+        }] } } },
+      },
     },
     run: (input: NonNullable<Parameters<typeof impact>[1]>, { root }: Host) => impact(root, input),
   }),
