@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises"
 import { join } from "node:path"
-import { runProviders, type ContentProvider } from "@docs-sdk-dev/core"
+import { runProviders, type ContentProvider, type ProviderCache } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
 
 test("independent providers share captured reads and retain their own source revisions and diagnostics", async () => {
@@ -19,6 +19,38 @@ test("independent providers share captured reads and retain their own source rev
     ["one", [{ source: "spec.json", revision: "r1" }], "SPEC_COVERAGE"], ["two", [{ source: "spec.json", revision: "r1" }], "SPEC_COVERAGE"],
   ])
   await assert.rejects(runProviders([provider, provider], async () => ({ text: "", revision: "r" })), { code: "DOCS_PROVIDER_INVALID" })
+})
+
+test("provider declarations are verified for fresh and cached results and retained in receipts", async () => {
+  const cache: ProviderCache = new Map()
+  const read = async () => ({ text: "", revision: "input-r1" })
+  let calls = 0
+  const provider: ContentProvider = {
+    id: "declared", revision: "v1", inputs: ["schema.json"],
+    declaration: { outputs: ["entities"], entityTypes: ["schema"], runtime: "node", credentialNames: ["SCHEMA_TOKEN"] },
+    collect() {
+      calls++
+      return { entities: [{ id: "schema:one", type: "schema", data: {}, provenance: [] }] }
+    },
+  }
+  const run = (item = provider) => runProviders([item], read, undefined, { cache })
+  const first = await run()
+  const second = await run()
+  assert.equal(calls, 1)
+  assert.deepEqual(second.receipts, first.receipts)
+  assert.deepEqual(second.receipts[0]?.declaration, { ...provider.declaration, refresh: "captured-inputs" })
+
+  const entry = cache.get(provider.id)!
+  cache.set(provider.id, { ...entry, output: { entities: [{ ...entry.output.entities[0]!,
+    relations: [{ target: "schema:two", type: "references" }] }] } })
+  await assert.rejects(run(), { code: "DOCS_PROVIDER_DECLARATION", message: "Provider emitted undeclared relations." })
+  assert.equal(calls, 1)
+  await assert.rejects(run({ ...provider, declaration: { outputs: ["entities"], entityTypes: ["field"] } }),
+    { code: "DOCS_PROVIDER_DECLARATION", message: "Provider emitted undeclared entity type schema." })
+  assert.equal(calls, 2)
+  await assert.rejects(run({ ...provider, declaration: { outputs: ["entities", "entities"] } }),
+    { code: "DOCS_PROVIDER_DECLARATION" })
+  assert.equal(calls, 2)
 })
 
 test("project providers read captured and candidate bytes, with located error diagnostics before publication", async t => {

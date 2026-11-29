@@ -280,7 +280,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
   const providers = definition.providers.map(provider => ({
-    id: provider.id, revision: provider.revision, inputs: provider.inputs,
+    id: provider.id, revision: provider.revision, inputs: provider.inputs, declaration: provider.declaration,
     collect: (read: ReadSource) => verifyResult(() => provider.collect(read)),
   }))
   const { entities, relations, receipts, assets } = await runProviders(providers, async path => {

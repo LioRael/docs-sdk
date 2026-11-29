@@ -8,7 +8,7 @@ const stringMap = (value: unknown): value is Record<string, string> => record(va
 
 /** Consume the source and verification evidence of a trusted Example Runtime v1 snapshot. */
 export function exampleRuntimeProvider(manifestPath: string, expectedDigest: string): ContentProvider {
-  return { id: "example-runtime:" + manifestPath, revision: "v1:" + expectedDigest, async collect(read: ReadSource) {
+  async function collect(read: ReadSource) {
     const invalid = (source: string, reason: string): never => { throw new DocsError("DOCS_EXAMPLE_EVIDENCE", reason, { source }) }
     function decode(text: string, source: string): unknown {
       try { return JSON.parse(text) } catch { return invalid(source, "Expected valid JSON in the snapshot.") }
@@ -43,7 +43,9 @@ export function exampleRuntimeProvider(manifestPath: string, expectedDigest: str
     return { entities: [{ id: "example:" + metadata.id, type: "example", data: { title: example.title, entry: example.entry,
       files: example.files, revision: metadata.revision, target: metadata.target, adapter: metadata.adapter, status: evidence.status, checks },
       provenance: [{ source: manifestPath, revision: expectedDigest }, definition.provenance, report.provenance] }] }
-  } }
+  }
+  return { id: "example-runtime:" + manifestPath, revision: "v1:" + expectedDigest,
+    declaration: { outputs: ["entities"], entityTypes: ["example"], runtime: "node" }, collect }
 }
 
 /** Capture the three documentation inputs from an already running, host-owned session. */
