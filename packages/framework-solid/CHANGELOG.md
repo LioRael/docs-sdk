@@ -1,5 +1,54 @@
 # @docs-sdk-dev/framework-solid
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [8a4c159]
+- Updated dependencies [8fc3021]
+- Updated dependencies [cd5cfcc]
+- Updated dependencies [5a45639]
+- Updated dependencies [44ae069]
+- Updated dependencies [abe6130]
+- Updated dependencies [548eb61]
+- Updated dependencies [cbdfba7]
+- Updated dependencies [0b6b73b]
+- Updated dependencies [1643cf6]
+- Updated dependencies [89d1499]
+- Updated dependencies [06f69da]
+- Updated dependencies [8f5256f]
+- Updated dependencies [8c7c97b]
+- Updated dependencies [2b9c2f0]
+- Updated dependencies [118ddd6]
+- Updated dependencies [caee211]
+- Updated dependencies [82b4ab6]
+- Updated dependencies [a466831]
+- Updated dependencies [e965b1e]
+- Updated dependencies [bcd834b]
+- Updated dependencies [99e9c6b]
+- Updated dependencies [34ae7ec]
+- Updated dependencies [e432d18]
+- Updated dependencies [2ae7ad2]
+- Updated dependencies [e053846]
+- Updated dependencies [b25af07]
+- Updated dependencies [55dd7e3]
+- Updated dependencies [6171a23]
+- Updated dependencies [4b236fc]
+- Updated dependencies [1331489]
+- Updated dependencies [3359961]
+- Updated dependencies [39891c6]
+- Updated dependencies [a78d28a]
+- Updated dependencies [e9be9ea]
+- Updated dependencies [94fa010]
+- Updated dependencies [37281db]
+- Updated dependencies [96c5e76]
+- Updated dependencies [70953b2]
+- Updated dependencies [891099b]
+- Updated dependencies [a3d88d9]
+- Updated dependencies [37a85a4]
+- Updated dependencies [3e6c114]
+  - @docs-sdk-dev/core@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

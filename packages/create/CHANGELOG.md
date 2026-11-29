@@ -1,5 +1,11 @@
 # create-docs-sdk
 
+## 0.3.0
+
+### Patch Changes
+
+- 891099b: Configure semantic tokens, presets, appearance, density and contrast through site.theme. Solid adds ArticleHeader and Pagination slots. Site CSS now extends the bundled theme. Set site.theme.cssMode to "replace" to retain the previous replacement behavior.
+
 ## 0.2.0
 
 No changes in this release.

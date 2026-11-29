@@ -1,4 +1,4 @@
-# Docs SDK agent guide (@docs-sdk-dev/cli 0.2.0)
+# Docs SDK agent guide (@docs-sdk-dev/cli 0.3.0)
 
 Docs SDK compiles a project's documentation into HTML, Markdown, a manifest and a semantic model of typed entities with sources. Use these operations to answer from that model instead of guessing. Run them as `docs op <id> '<input-json>'`, as `docs <command>`, or as MCP tools from `docs mcp`. Every result says where its facts come from.
 
