@@ -7,6 +7,65 @@ import { check } from "../packages/cli/src/check.ts"
 import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 
+test("contract checks pin their source snapshot and compare a verified older publication", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "pinned-check-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const config = resolve(root, "docs.config.ts")
+  const configure = (description: string) => writeFile(config, `
+    export default { providers: [{ id: "fields", revision: "1", collect() { return {
+      entities: [{ id: "field:items/Item#name", type: "field",
+        data: { name: "name", description: ${JSON.stringify(description)} }, provenance: [] }]
+    } } }] }
+  `)
+  await configure("The item name.")
+  const before = await buildSite(root)
+  await configure("")
+  const current = await buildSite(root)
+  assert.deepEqual((await check(root, { changed: true })).findings, [])
+  const against = "dist/revisions/" + before.buildRevision
+  const inputs = { against, baselinePin: before.inventoryRevision, expectedSnapshot: current.snapshotRevision }
+  const cli = resolve("packages/cli/dist/cli.js")
+  const report = JSON.parse(execFileSync(process.execPath, [cli, "check", "--against", against,
+    "--baseline-pin", inputs.baselinePin, "--expected-snapshot", inputs.expectedSnapshot, "--root", root], { encoding: "utf8" }))
+  assert.equal(report.snapshotRevision, current.snapshotRevision)
+  assert.deepEqual(report.baseline, { snapshot: before.snapshotRevision, buildRevision: before.buildRevision,
+    inventoryRevision: before.inventoryRevision, directory: against })
+  assert.equal(report.scope.mode, "changed")
+  assert.deepEqual(report.findings.map((finding: { contract: string }) => finding.contract), ["field-has-description"])
+
+  const client = new Client({ name: "contract-check-review", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--root", root] }))
+    await client.listTools()
+    const review = (extra: Record<string, unknown> = {}) => client.callTool({ name: "contracts_check", arguments: { ...inputs, ...extra } })
+    const response = await review()
+    assert.equal(response.isError, false, JSON.stringify(response.content))
+    assert.deepEqual(response.structuredContent, report)
+    for (const [extra, code] of [
+      [{ baselinePin: undefined }, "DOCS_OPERATION_INPUT"],
+      [{ baselinePin: current.inventoryRevision }, "DOCS_ARTIFACT_INTEGRITY"],
+    ] as const) {
+      const result = await review(extra)
+      assert.equal(result.isError, true)
+      assert.match(JSON.stringify(result.content), new RegExp(code))
+    }
+    await writeFile(config, 'throw new Error("Unreviewed configuration was loaded.")')
+    const stale = await review()
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_PLAN_STALE/)
+    await configure("")
+    await writeFile(resolve(root, against, "dependencies.json"), "{}")
+    const damaged = await review()
+    assert.equal(damaged.isError, true)
+    assert.match(JSON.stringify(damaged.content), /DOCS_ARTIFACT_INTEGRITY/)
+  } finally { await client.close() }
+})
+
 test("changed checks run all rules without a baseline and still report invalid baseline data", async t => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })

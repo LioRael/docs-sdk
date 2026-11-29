@@ -1,7 +1,7 @@
 import { buildSemanticIndex, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { impact } from "./impact.js"
-import { capture, digest, loadProject, project } from "./project.js"
+import { capture, captureExpected, digest, loadProject, project } from "./project.js"
 
 /**
  * Check documentation contracts against the current project, without building the site. With `changed`, only the
@@ -9,28 +9,39 @@ import { capture, digest, loadProject, project } from "./project.js"
  * prop is included), plus the translations of documents it reaches. If impact cannot compare facts, every entity is
  * checked rather than guessed at.
  */
-export async function check(root: string, options: { changed?: boolean } = {}) {
-  const snapshot = await capture(root)
+export async function check(root: string, options: {
+  changed?: boolean; expectedSnapshot?: string; against?: string; baselinePin?: string
+} = {}) {
+  const { against, baselinePin } = options
+  if ((against === undefined) !== (baselinePin === undefined))
+    throw new DocsError("DOCS_OPERATION_INPUT", "Supply both the publication directory and its inventory digest.",
+      { field: against === undefined ? "input.against" : "input.baselinePin" })
+  const snapshot = await captureExpected(root, options.expectedSnapshot)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
   const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   const reader = createSemanticReader(index)
+  const contractOptions = { config: definition.contracts, additionalContracts: definition.contractRules }
+  const contracts = checkContracts(index, reader, contractOptions)
 
   let only: Set<string> | undefined
+  let baseline: Awaited<ReturnType<typeof impact>>["baseline"] | undefined
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = { mode: "all" }
-  if (options.changed && definition.contractRules?.length) scope.reason = "Project contract rules can inspect the full graph."
-  else if (options.changed) {
+  const customRules = !!definition.contractRules?.length
+  if ((options.changed || against !== undefined) && customRules) scope.reason = "Project contract rules can inspect the full graph."
+  if (against !== undefined || (options.changed && !customRules)) {
     // Compare the graph that will be checked, including results from live providers.
-    const previous = await impact(root, {}, { snapshot, definition, documents, index }).catch(error => {
-      if (!isDocsError(error) || (error.code !== "DOCS_BUILD_MISSING" && error.code !== "DOCS_SNAPSHOT_MISSING")) throw error
+    const previous = await impact(root, { against, baselinePin }, { snapshot, definition, documents, index, contracts }).catch(error => {
+      if (against !== undefined || !isDocsError(error) || (error.code !== "DOCS_BUILD_MISSING" && error.code !== "DOCS_SNAPSHOT_MISSING")) throw error
     })
+    baseline = previous?.baseline
     if (!previous) scope.reason = "No usable publication baseline. Every entity is checked."
     else if (previous.mode !== "semantic") scope.reason = "Impact could not compare facts, so every entity is checked."
     else if (previous.contractPolicyChanged !== false)
       scope.reason = previous.contractPolicyChanged ? "Documentation contract configuration changed."
         : "The published build did not record its contract configuration."
-    else {
+    else if (!customRules) {
       // The semantic diff already compares the current sources with the build, including facts that are new.
       only = new Set([...previous.documents.map(document => document.variant),
         ...previous.dependants.map(item => item.document),
@@ -58,7 +69,8 @@ export async function check(root: string, options: { changed?: boolean } = {}) {
       for (const variant of entity.variants) if ((variant.data as { translation?: unknown }).translation) only.add(variant.variantId)
     scope.entities = only.size
   }
-  return { scope, ...checkContracts(index, reader, { config: definition.contracts, additionalContracts: definition.contractRules, only }) }
+  return { snapshotRevision: snapshot.revision, ...(baseline && { baseline }), scope,
+    ...(only ? checkContracts(index, reader, { ...contractOptions, only }) : contracts) }
 }
 
 /**
