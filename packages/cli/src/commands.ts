@@ -30,7 +30,8 @@ export const commands: readonly Command[] = [
   { name: "mdx-apply", arguments: "<request-json>", operation: "content.mdx.apply" },
   { name: "mdx-inspect", arguments: "<request-json>", operation: "content.mdx.inspect" },
   { name: "mdx", arguments: "<file> [<edit-json> <expected-revision>]", operation: "content.mdx.preview" },
-  { name: "inspect", arguments: "<binding>", operation: "template.inspect" },
+  { name: "inspect", arguments: "<binding> [--expected-snapshot <sha256>]", operation: "template.inspect" },
+  { name: "inspect-page", arguments: "<request-json>", operation: "template.inspect.page" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
   { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
   { name: "plan-inputs", arguments: "<planId> [offset] [limit]", operation: "template.inputs" },
@@ -116,7 +117,11 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "mdx-apply": return { operation: "content.mdx.apply", input: json(args[0], null) }
     case "mdx-inspect": return { operation: "content.mdx.inspect", input: json(args[0], null) }
     case "mdx": return { operation: "content.mdx.preview", input: { file: args[0] ?? "", ...(args[1] && !args[1].startsWith("--") && { edit: json(args[1], null), expectedRevision: args[2] ?? "" }) } }
-    case "inspect": return { operation: "template.inspect", input: { binding: args[0] ?? "" } }
+    case "inspect": {
+      const pin = args.indexOf("--expected-snapshot", 1)
+      return { operation: "template.inspect", input: { binding: args[0] ?? "", ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }) } }
+    }
+    case "inspect-page": return { operation: "template.inspect.page", input: json(args[0], null) }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
     case "plan-inputs":
     case "preview": return { operation: name === "preview" ? "template.preview" : "template.inputs", input: { planId: args[0] ?? "",

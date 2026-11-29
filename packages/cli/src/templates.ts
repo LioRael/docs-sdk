@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
+import { capture, captureExpected, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
 import { siteBasePath, siteRoot, withWeb, writeOutputs } from "./web.js"
@@ -15,8 +15,8 @@ type Plan = { binding: string; file: string; beforeRevision: string; afterRevisi
 type PlanSide = "before" | "after"
 type ImpactRow = { key: string; identity: Document["identity"]; route: string; changed: boolean; reason: string; before: string[]; after: string[] }
 
-export async function inspect(root: string, id: string) {
-  const snapshot = await capture(root)
+export async function inspect(root: string, id: string, expectedSnapshot?: string) {
+  const snapshot = await captureExpected(root, expectedSnapshot)
   const input = project(snapshot, await loadProject(root, snapshot))
   const { collection, file, ids, config } = await input.binding(id)
   const docs = (await input.compile()).filter(document => document.binding === id)
@@ -25,6 +25,8 @@ export async function inspect(root: string, id: string) {
     { type: "object", required: ["markdown"], additionalProperties: false, properties: { markdown: { type: "string" }, source: { type: "string" } } },
   ] }
   const insert = { oneOf: [fragment, { type: "array", items: fragment }, { type: "null" }] }
+  const evidence = (items: Document["provenance"]) => items.map(item =>
+    Object.fromEntries(Object.entries(item).filter(([, value]) => value !== undefined)) as typeof item)
   const patch = { type: "object", additionalProperties: false, properties: {
     before: insert, after: insert, replace: { oneOf: [fragment, { const: false }, { type: "null" }] },
     omit: { type: "boolean" }, title: { type: ["string", "null"] },
@@ -42,10 +44,26 @@ export async function inspect(root: string, id: string) {
       },
     } } : null, effectiveOrder: resolveOrder(ids, config.order ?? [], file ?? collection.template.source),
     config, consumers: docs.map(doc => ({ key: doc.key, identity: doc.identity, route: doc.route,
-      mode: doc.mode, customOrder: doc.customOrder, omitted: doc.omitted,
-      sections: doc.sections.map(section => ({ id: section.id, title: section.title,
-        provenance: section.artifacts.flatMap(artifact => artifact.provenance) })) })),
+      mode: doc.mode, ...(doc.customOrder !== undefined && { customOrder: doc.customOrder }),
+      omitted: doc.omitted.map(section => ({ id: section.id, provenance: evidence(section.provenance) })),
+      sections: doc.sections.map(section => ({ id: section.id, ...(section.title !== undefined && { title: section.title }),
+        provenance: evidence(section.artifacts.flatMap(artifact => artifact.provenance)) })) })),
   }
+}
+
+/** Read the consumers of a binding against a reviewed source snapshot and report. */
+export async function inspectPage(root: string, { binding, expectedSnapshot, limit = 25, cursor }: {
+  binding: string; expectedSnapshot?: string; limit?: number; cursor?: string
+}) {
+  const result = await inspect(root, binding, expectedSnapshot)
+  const reportRevision = digest(canonicalJson(result))
+  const invalid = () => new DocsError("DOCS_TEMPLATE_CURSOR", "Invalid or stale template inspector cursor. Restart the inspection.", { field: "input.cursor" })
+  const offset = chunkOffset(cursor, reportRevision, invalid)
+  const { snapshot, template, consumers } = result
+  if (offset > 0 && offset >= consumers.length) throw invalid()
+  const end = Math.min(consumers.length, offset + limit)
+  return { binding, snapshot, templateId: template.id, reportRevision, total: consumers.length,
+    consumers: consumers.slice(offset, end), ...(end < consumers.length && { nextCursor: reportRevision + ":" + end }) }
 }
 
 export async function plan(root: string, request: Request) {

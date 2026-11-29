@@ -18,7 +18,7 @@ import { impact, impactPage, impactSections, type ImpactSection } from "./impact
 import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
-import { apply, inspect, plan, planInputs, preview, readPlanContent } from "./templates.js"
+import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
@@ -310,6 +310,18 @@ const impactHeader = {
   fallback: { type: "object" },
 } satisfies Record<string, JsonSchema>
 
+const templateInspectInput: JsonSchema = { ...snapshotPinInput, required: ["binding"],
+  properties: { ...snapshotPinInput.properties, binding: text },
+}
+const templateConsumers: JsonSchema = { type: "array", items: {
+  type: "object", required: ["key", "identity", "route", "mode", "omitted", "sections"], properties: {
+    key: text, identity: documentIdentity, route: text, mode: { enum: ["template", "replacement", "markdown"] },
+    customOrder: { type: "boolean" },
+    omitted: { type: "array", items: { type: "object", required: ["id", "provenance"], properties: { id: text, provenance } } },
+    sections: { type: "array", items: { type: "object", required: ["id", "provenance"],
+      properties: { id: text, title: { type: "string" }, provenance } } },
+  },
+} }
 const planImpactRows: JsonSchema = { type: "array", items: {
   type: "object", required: ["key", "identity", "route", "changed", "reason", "before", "after"],
   properties: { key: text, identity: documentIdentity, route: text, changed: { type: "boolean" }, before: paths, after: paths,
@@ -618,9 +630,23 @@ export const operations = [
   defineOperation({
     id: "template.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Describe a template binding: sections, effective order, editable schema and consumers.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", required: ["binding"], additionalProperties: false, properties: { binding: text } },
-    output: { type: "object", required: ["schemaVersion", "binding", "snapshot", "template"] },
-    run: ({ binding }: { binding: string }, { root }: Host) => inspect(root, binding),
+    input: templateInspectInput,
+    output: { type: "object", required: ["schemaVersion", "binding", "snapshot", "template", "consumers"], properties: {
+      schemaVersion: { enum: [1] }, binding: text, snapshot: sha256, template: { type: "object" }, consumers: templateConsumers,
+    } },
+    run: ({ binding, expectedSnapshot }: { binding: string; expectedSnapshot?: string }, { root }: Host) => inspect(root, binding, expectedSnapshot),
+  }),
+  defineOperation({
+    id: "template.inspect.page", version: 1, reads: ["sources", "host-state"], projectCode: "required",
+    summary: "Read bounded consumer rows for a template binding. Continue with the binding, returned snapshot as expectedSnapshot, and nextCursor.",
+    effect: "read", changes: [], idempotent: true,
+    input: { ...templateInspectInput, dependentRequired: { cursor: ["expectedSnapshot"] }, properties: {
+      ...templateInspectInput.properties, limit: { type: "integer", minimum: 1, maximum: 100, description: "Consumers per page. Default 25." }, cursor: text,
+    } },
+    output: { type: "object", required: ["binding", "snapshot", "templateId", "reportRevision", "total", "consumers"], properties: {
+      binding: text, snapshot: sha256, templateId: text, reportRevision: sha256, total: offset, consumers: templateConsumers, nextCursor: text,
+    } },
+    run: (input: Parameters<typeof inspectPage>[1], { root }: Host) => inspectPage(root, input),
   }),
   defineOperation({
     id: "template.plan", version: 1, reads: ["sources", "host-state"], projectCode: "required",

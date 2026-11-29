@@ -323,7 +323,31 @@ test("a saved plan pages every collection sharing its editable config", async ()
     `)
     await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_PLAN_ENVIRONMENT"] }))
     const captured = await capture(root)
-    const proposed = await plan(root, { schemaVersion: 1, binding: "help", expectedSnapshot: (await inspect(root, "help")).snapshot,
+    const { execFileSync } = await import("node:child_process")
+    const cli = resolve("packages/cli/dist/cli.js")
+    const run = (...command: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...command, "--root", root], { encoding: "utf8" }))
+    const inspected = run("inspect", "help", "--expected-snapshot", captured.revision)
+    const selection = { binding: "help", expectedSnapshot: captured.revision, limit: 1 }
+    const consumers = run("inspect-page", JSON.stringify(selection))
+    assert.equal(consumers.snapshot, captured.revision)
+    assert.equal(consumers.total, 15)
+    assert.deepEqual(consumers.consumers, inspected.consumers.slice(0, 1))
+    const reviewer = createMcpServer({ root, allow: ["read"] })
+    await reviewer.handle({ jsonrpc: "2.0", id: 20, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    const nextConsumers = async (binding = "help") => {
+      const response = await reviewer.handle({ jsonrpc: "2.0", id: 21, method: "tools/call", params: {
+        name: "template_inspect_page", arguments: { ...selection, binding, cursor: consumers.nextCursor, limit: 100 } } }) as { result: any }
+      return response.result
+    }
+    const lastConsumers = await nextConsumers()
+    assert.equal(lastConsumers.isError, false, JSON.stringify(lastConsumers.content))
+    assert.deepEqual(lastConsumers.structuredContent.consumers, inspected.consumers.slice(1))
+    assert.equal(lastConsumers.structuredContent.reportRevision, consumers.reportRevision)
+    assert.equal(lastConsumers.structuredContent.nextCursor, undefined)
+    const wrongBinding = await nextConsumers("guide")
+    assert.equal(wrongBinding.isError, true)
+    assert.match(JSON.stringify(wrongBinding.content), /DOCS_TEMPLATE_CURSOR/)
+    const proposed = await plan(root, { schemaVersion: 1, binding: "help", expectedSnapshot: inspected.snapshot,
       operation: { type: "section.move", section: "b", before: "a" } })
     assert.ok(proposed.status === "ready" && proposed.planId, JSON.stringify(proposed))
     assert.equal(proposed.impact.changed, 32)
@@ -356,11 +380,12 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.equal((await stale()).source, "package.json")
     await writeFile(resolve(root, "package.json"), '{"type":"module"}')
     await writeFile(resolve(root, "content/order.json"), '{"order":["b","a"]}')
+    const staleConsumers = await nextConsumers()
+    assert.equal(staleConsumers.isError, true)
+    assert.match(JSON.stringify(staleConsumers.content), /DOCS_PLAN_STALE/)
     const { planInputs } = await import("../packages/cli/src/templates.ts")
     const agent = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
     await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
-    const { execFileSync } = await import("node:child_process")
-    const cli = resolve("packages/cli/dist/cli.js")
     const document = first.rows.find(row => row.route === "/guide/page-0/")!
     const selector = { planId: proposed.planId, target: "markdown", side: "after", key: document.key, maxBytes: 7 }
     const firstBytes = JSON.parse(execFileSync(process.execPath, [cli, "plan-read", JSON.stringify(selector), "--root", root], { encoding: "utf8" }))
