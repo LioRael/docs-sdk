@@ -1,0 +1,41 @@
+packages/cli/docs/contracts.md
+  s_34df4e8eda88a6::t_8bc192ca19e07b 40-41
+packages/cli/src/check.ts
+  s_34df4e8eda88a6::t_7b5707b0e0220c 4,12-19,25-26,29,31-33,35-36,38,44,72-73
+packages/cli/src/project.ts
+  s_34df4e8eda88a6::t_7b5707b0e0220c 52-59
+packages/cli/src/impact.ts
+  s_34df4e8eda88a6::t_7b5707b0e0220c 17,188
+content/pages/guide/contracts.md
+  s_34df4e8eda88a6::t_462ab22d6cb6eb 44-45
+packages/cli/src/operations.ts
+  s_34df4e8eda88a6::t_7b5707b0e0220c 20,869-881
+packages/cli/src/commands.ts
+  s_34df4e8eda88a6::t_7b5707b0e0220c 47,140-145
+tests/project-contract-rules.test.ts
+  s_34df4e8eda88a6::t_462ab22d6cb6eb 10-68
+.changeset/pin-contract-check.md
+  s_34df4e8eda88a6::t_462ab22d6cb6eb 1-5
+packages/cli/llms.txt
+  s_34df4e8eda88a6::t_8bc192ca19e07b 692,694-695
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_6118b85c1ab982 54
+content/reference-collections.ts
+  s_34df4e8eda88a6::t_711189e06b89af 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01686bee7896c3ca01d06738264cdbbc3aba289c",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
