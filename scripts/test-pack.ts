@@ -394,6 +394,17 @@ try {
   const built = docs(created, "build", "--expected-snapshot", snapshotRevision)
   assert.equal(built.documents, 2)
   assert.equal(built.snapshotRevision, snapshotRevision)
+  const cacheBuild = () => {
+    const result = spawnSync(join(created, "node_modules/.bin/docs"), ["build"], {
+      cwd: created, env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: "on" }, encoding: "utf8",
+    })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  assert.deepEqual(cacheBuild().projectionCache, { hits: 0, misses: 2 })
+  const cached = cacheBuild()
+  assert.deepEqual(cached.projectionCache, { hits: 2, misses: 0 })
+  assert.equal(cached.inventoryRevision, built.inventoryRevision)
   assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
   const markdownOnly = join(scratch, "markdown-only")
   await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
