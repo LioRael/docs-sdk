@@ -266,7 +266,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
     const original = inputs.get(page.file)!.text!
     const body = original.split("\n").slice(page.bodyLine - 1).join("\n")
     const offset = original.length - body.length
-    for (const { url, line, image, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
+    for (const { url, line, image, media, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue
       const assetUrl = URL.parse(url, "https://docs.invalid" + page.oldUrl)
@@ -278,6 +278,11 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
             message: `Keep the public asset at ${assetUrl.pathname} when the page moves.`,
             fix: { line: index + 1, from: url, to: assetUrl.pathname, range: { start: offset + range.start, end: offset + range.end } } })
         }
+        continue
+      }
+      if (media) {
+        diagnostics.push({ code: "MIGRATE_ASSET", severity: "warning", source: page.file, line: index + 1,
+          message: `Copy the media file ${url} into the project's public folder before publishing.` })
         continue
       }
       if (image) {

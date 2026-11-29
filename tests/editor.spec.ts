@@ -570,7 +570,7 @@ test("insert and revise a body recording, then reopen its published content in a
   await title.fill("Gate sounds")
   await source.fill("missing-scheme")
   await page.getByRole("button", { name: "Append audio" }).click()
-  await expect(page.getByRole("status")).toContainText("absolute HTTP")
+  await expect(page.getByRole("status")).toContainText("media URL starting with /")
   await expect(page.locator("#preview audio")).toHaveCount(0)
   const audio = "https://media.example.org/gate.wav?day=1&take=2"
   await source.fill(audio)
@@ -582,7 +582,7 @@ test("insert and revise a body recording, then reopen its published content in a
   await page.getByRole("button", { name: "Update selected media" }).click()
   await expect(page.locator("#preview figcaption a")).toHaveText(label)
   await title.fill("Gate tour")
-  await source.fill("https://media.example.org/tour.webm")
+  await source.fill("/media/tour.webm")
   const transcriptTitle = page.getByRole("textbox", { name: "Transcript title (optional)", exact: true })
   const transcriptUrl = page.getByRole("textbox", { name: "Transcript URL (optional)", exact: true })
   await page.getByText("Transcript title (optional)", { exact: true }).click()
@@ -612,7 +612,7 @@ test("insert and revise a body recording, then reopen its published content in a
   const content = composeView(file.view, createSemanticReader(file.index)).content
   expect(content.blocks.filter(block => block.type === "media")).toEqual([
     { type: "media", kind: "audio", title: label, url: audio },
-    { type: "media", kind: "video", title: "Gate tour", url: "https://media.example.org/tour.webm", transcript },
+    { type: "media", kind: "video", title: "Gate tour", url: "/media/tour.webm", transcript },
   ])
   const output = projectContent(content)
   expect(output.losses.filter(loss => loss.kind === "media-player").map(loss => loss.target)).toEqual(["markdown", "markdown"])
