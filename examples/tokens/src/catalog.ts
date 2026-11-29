@@ -1,0 +1,159 @@
+import { defineCollection, defineTemplate, DocsError, inlineCode, type ContentProvider, type EntityInput } from "@docs-sdk-dev/core"
+
+interface Token {
+  path: string
+  group: string
+  type?: string
+  inheritedType?: string
+  description?: string
+  authored: unknown
+}
+
+interface TokenFact {
+  path: string
+  group: string
+  type: string
+  description?: string
+  authored: unknown
+  resolved: unknown
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function tokenFact(value: unknown): value is TokenFact {
+  return object(value) && typeof value.path === "string" && typeof value.group === "string" && typeof value.type === "string"
+    && (value.description === undefined || typeof value.description === "string")
+    && Object.hasOwn(value, "authored") && Object.hasOwn(value, "resolved")
+}
+
+function alias(value: unknown) {
+  return typeof value === "string" ? /^\{([^{}]+)\}$/.exec(value)?.[1] : undefined
+}
+
+function readTokens(text: string, source: string) {
+  function fail(path: string, message: string): never {
+    throw new DocsError("DOCS_TOKEN_SOURCE", path ? `${path}: ${message}` : message, { source })
+  }
+
+  function optionalText(value: unknown, path: string, property: string) {
+    if (value === undefined) return
+    if (typeof value !== "string" || !value.trim()) fail(path, `${property} must be a nonempty string.`)
+    return value
+  }
+
+  let input: unknown
+  try { input = JSON.parse(text.replace(/^\uFEFF/, "")) } catch {
+    fail("", "Invalid design token JSON.")
+  }
+
+  const tokens = new Map<string, Token>()
+  function walk(value: unknown, segments: readonly string[], inheritedType?: string) {
+    const path = segments.join(".")
+    if (!object(value)) fail(path, "Expected a token or group object.")
+    if (Object.hasOwn(value, "$extends") || Object.hasOwn(value, "$ref"))
+      fail(path, "Group extensions and JSON Pointer references are unsupported.")
+    const type = optionalText(value.$type, path, "$type")
+    if (Object.hasOwn(value, "$value")) {
+      if (!path || Object.keys(value).some(key => !key.startsWith("$")))
+        fail(path, "A token needs a name and cannot contain children.")
+      tokens.set(path, { path, group: segments.slice(0, -1).join("."), type, inheritedType,
+        description: optionalText(value.$description, path, "$description"), authored: value.$value })
+      return
+    }
+    if (segments.at(-1) === "$root") fail(path, "$root must contain a token value.")
+    for (const [key, child] of Object.entries(value)) {
+      if (key.startsWith("$") && key !== "$root") continue
+      if (!key.trim() || /[{}.\r\n]/.test(key)) fail(path, `Invalid token or group name ${JSON.stringify(key)}.`)
+      walk(child, [...segments, key], type ?? inheritedType)
+    }
+  }
+  walk(input, [])
+  if (!tokens.size) fail("", "No tokens with $value were found.")
+
+  const resolved = new Map<string, { data: TokenFact; references: Set<string> }>()
+  const pending = new Set<string>()
+  function resolveToken(path: string, owner: string): { data: TokenFact; references: Set<string> } {
+    const cached = resolved.get(path)
+    if (cached) return cached
+    const token = tokens.get(path)
+    if (!token) fail(owner, `Unknown token alias {${path}}.`)
+    if (pending.has(path)) fail(owner, `Circular token alias: ${[...pending, path].join(" → ")}.`)
+    pending.add(path)
+
+    const target = alias(token.authored)
+    const referenced = target === undefined ? undefined : resolveToken(target, path).data
+    const type = token.type ?? referenced?.type ?? token.inheritedType
+    if (!type) fail(path, "Set $type on the token or its group.")
+    if (referenced && referenced.type !== type) fail(path, `Alias {${target}} has type ${referenced.type}, expected ${type}.`)
+
+    const references = new Set<string>(target === undefined ? [] : [target])
+    function resolveValue(value: unknown): unknown {
+      const reference = alias(value)
+      if (reference !== undefined) {
+        references.add(reference)
+        return resolveToken(reference, path).data.resolved
+      }
+      if (Array.isArray(value)) return value.map(resolveValue)
+      if (!object(value)) return value
+      if (Object.hasOwn(value, "$ref")) fail(path, "JSON Pointer references are unsupported.")
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveValue(item)]))
+    }
+
+    const result = { data: { path, group: token.group, type, description: token.description,
+      authored: token.authored, resolved: referenced ? referenced.resolved : resolveValue(token.authored) }, references }
+    pending.delete(path)
+    resolved.set(path, result)
+    return result
+  }
+  return [...tokens.keys()].map(path => resolveToken(path, path))
+}
+
+export function designTokenCatalog({ scope, source, title }: { scope: string; source: string; title: string }) {
+  const prefix = `token:${scope}/`
+  const id = (path: string) => prefix + encodeURIComponent(path)
+  const provider: ContentProvider = {
+    id: scope, revision: JSON.stringify([1, scope, source]), inputs: [source],
+    async collect(read) {
+      const file = await read(source)
+      return { entities: readTokens(file.text, source).map(({ data, references }) => ({
+        id: id(data.path), type: "token", data,
+        provenance: [{ source, symbol: data.path, revision: file.revision, git: file.git }],
+        relations: [...references].map(path => ({ type: "requires", target: id(path) })),
+      })) }
+    },
+  }
+
+  const template = defineTemplate<readonly TokenFact[]>({
+    id: scope, source, sections: [{
+      id: "values", title: "Token values",
+      build({ data }) {
+        const groups = new Map<string, TokenFact[]>()
+        for (const token of data) {
+          const group = groups.get(token.group) ?? []
+          group.push(token)
+          groups.set(token.group, group)
+        }
+        const markdown = [...groups].map(([group, tokens]) => [
+          group ? `### ${inlineCode(group)}` : "### Ungrouped tokens", "",
+          ...tokens.map(token => {
+            const authored = JSON.stringify(token.authored)
+            const resolved = JSON.stringify(token.resolved)
+            const reference = authored === resolved ? "" : ` from ${inlineCode(authored)}`
+            const description = token.description?.replace(/\s+/g, " ").replace(/[\\`*_\[\]<>&~]/g, "\\$&")
+            return `- ${inlineCode(token.path)} (${inlineCode(token.type)}) is ${inlineCode(resolved)}${reference}.${description ? " " + description : ""}`
+          }),
+        ].join("\n")).join("\n\n")
+        return { source, derivedFrom: data.map(token => id(token.path)), markdown }
+      },
+    }],
+  })
+
+  function reference(entities: readonly EntityInput[]) {
+    const data = entities.flatMap(entity => entity.id.startsWith(prefix) && tokenFact(entity.data) ? [entity.data] : [])
+    return defineCollection({ id: scope, scope, template, load: () => [{ id: "reference", title, source, data }] })
+  }
+
+  return { provider, reference }
+}
