@@ -43,6 +43,10 @@ bun run docs check
 
 To check a reviewed source snapshot, pass `--expected-snapshot <sha256>` from `docs validate`. To compare with a particular release, use `--against <dist-dir> --baseline-pin <sha256>` with the inventory revision from `docs verify` for that release. In MCP, `contracts_check` accepts `expectedSnapshot`, `against` and `baselinePin`. The report records the source snapshot and the baseline it compared. Project-defined rules still check the full graph.
 
+## Read a large findings report
+
+Run `docs check-page '{"limit":25}'` or call `contracts_check_page` in MCP. The findings, summary and exit status follow the regular check. The summary and total cover the whole report on every page. Continue with the same check options, the returned `snapshotRevision` as `expectedSnapshot`, and `nextCursor` as `cursor`. Stop when there is no next cursor. The `reportRevision` stays the same across pages. If the source snapshot or findings change, start a new check.
+
 ## Keep translations current
 
 A translated edition names the edition it translates and the revision it was made from:

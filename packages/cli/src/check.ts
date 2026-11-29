@@ -1,7 +1,15 @@
-import { buildSemanticIndex, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, canonicalJson, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { impact } from "./impact.js"
+import { chunkOffset } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, project } from "./project.js"
+
+export interface CheckOptions {
+  changed?: boolean
+  expectedSnapshot?: string
+  against?: string
+  baselinePin?: string
+}
 
 /**
  * Check documentation contracts against the current project, without building the site. With `changed`, only the
@@ -9,9 +17,7 @@ import { capture, captureExpected, digest, loadProject, project } from "./projec
  * prop is included), plus the translations of documents it reaches. If impact cannot compare facts, every entity is
  * checked rather than guessed at.
  */
-export async function check(root: string, options: {
-  changed?: boolean; expectedSnapshot?: string; against?: string; baselinePin?: string
-} = {}) {
+export async function check(root: string, options: CheckOptions = {}) {
   const { against, baselinePin } = options
   if ((against === undefined) !== (baselinePin === undefined))
     throw new DocsError("DOCS_OPERATION_INPUT", "Supply both the publication directory and its inventory digest.",
@@ -71,6 +77,19 @@ export async function check(root: string, options: {
   }
   return { snapshotRevision: snapshot.revision, ...(baseline && { baseline }), scope,
     ...(only ? checkContracts(index, reader, { ...contractOptions, only }) : contracts) }
+}
+
+/** Page through one contract report, even when providers can change without moving the source snapshot. */
+export async function checkPage(root: string, { limit = 25, cursor, ...options }: CheckOptions & { limit?: number; cursor?: string }) {
+  const report = await check(root, options)
+  const reportRevision = digest(canonicalJson([options.changed === true, report]))
+  const invalid = () => new DocsError("DOCS_CHECK_CURSOR", "Invalid or stale contract findings cursor. Restart the check.", { field: "input.cursor" })
+  const offset = chunkOffset(cursor, reportRevision, invalid)
+  const { findings, ...summary } = report
+  if (offset > 0 && offset >= findings.length) throw invalid()
+  const end = Math.min(findings.length, offset + limit)
+  return { ...summary, reportRevision, total: findings.length, findings: findings.slice(offset, end),
+    ...(end < findings.length && { nextCursor: `${reportRevision}:${end}` }) }
 }
 
 /**
