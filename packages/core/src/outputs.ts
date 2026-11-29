@@ -163,7 +163,7 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
       if (!known.has(url)) { links.push({ url }); known.add(url) }
     }
     for (const link of links) {
-      if (link.image) {
+      if (link.image || link.media) {
         if (!files || !checkImages) continue
         const routes = document === documents[0] && !link.url.startsWith("/") ? [document.route, "/"] : [document.route]
         const missing = routes.some(route => {

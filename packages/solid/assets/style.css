@@ -417,6 +417,13 @@ pre[data-highlighted] span[style] {
 :root[data-docs-theme] pre[data-highlighted] span[style] {
   color: light-dark(var(--docs-token-light), var(--docs-token-dark));
 }
+.prose :is(audio, video) { display: block; max-inline-size: 100%; }
+.prose :is(audio, video) + figcaption {
+  padding: .4rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
 /* A titled code block: the title sits on top of the block as one bordered unit. */
 .prose figure {
   margin: 1rem 0;

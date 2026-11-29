@@ -1,6 +1,6 @@
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
-import { isMediaBlock, type MediaBlock } from "./content-schema.js"
+import { isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
 import { checkInlineLink, projectAnnotation } from "./annotation-projection.js"
 import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
@@ -165,7 +165,7 @@ function tabLabel(node: Jsx) {
 }
 
 /** Built-in semantic components. Content may use them without imports. */
-export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "PackageInstall", "Changelog", "Release", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable"] as const
+export const semanticComponents = ["Callout", "Steps", "Step", "Tabs", "Tab", "CodeGroup", "PackageInstall", "Changelog", "Release", "Cards", "Card", "Accordions", "Accordion", "Files", "Folder", "File", "TypeTable", "Audio", "Video"] as const
 
 /**
  * The semantic components every target can express. Callout takes an optional type (note, warning, danger, tip and
@@ -355,7 +355,44 @@ function packageInstall(node: Jsx) {
   })) })
 }
 
+function semanticMedia(node: Jsx): MediaBlock | undefined {
+  if (node.type !== "mdxJsxFlowElement" || (node.name !== "Audio" && node.name !== "Video") || node.children?.length) return
+  const values = attributes(node)
+  if (!values || Object.keys(values).some(key => !["src", "title", "transcript", "transcriptTitle"].includes(key))) return
+  const { src, title, transcript, transcriptTitle } = values
+  const media = { type: "media", kind: node.name === "Audio" ? "audio" : "video", url: src, title,
+    ...(transcript !== undefined || transcriptTitle !== undefined ? { transcript: { url: transcript, title: transcriptTitle } } : {}) }
+  if (isMediaBlock(media)) return media
+}
+
+type MediaParagraph = Extract<Node, { type: "paragraph" }> & { data: { docsMedia: MediaBlock["kind"] } }
+
+function mediaParagraph(media: MediaBlock, position?: Node["position"]): MediaParagraph {
+  const links = [media, ...(media.transcript ? [media.transcript] : [])]
+  return { type: "paragraph", position, data: { docsMedia: media.kind }, children: links.flatMap(({ url, title }, i): MarkdownInline[] => [
+    ...(i ? [{ type: "text" as const, value: " · " }] : []),
+    { type: "link", url: mediaUrl(url)!, position, children: [{ type: "text", value: title }] },
+  ]) }
+}
+function prepareMediaHtml(node: MediaParagraph) {
+  const first = node.children[0] as Extract<MarkdownInline, { type: "link" }>
+  node.data.hName = "figure"
+  node.data.hChildren = [
+    { type: "element", tagName: node.data.docsMedia, properties: { controls: true, preload: "none",
+      ariaLabel: first.children[0]!.type === "text" ? first.children[0]!.value : undefined, src: first.url }, children: [] },
+    { type: "element", tagName: "figcaption", properties: {}, children: node.children.map(child =>
+      child.type === "link" ? { type: "element" as const, tagName: "a", properties: { href: child.url },
+        children: child.children.map(text => ({ type: "text" as const, value: text.type === "text" ? text.value : "" })) }
+        : { type: "text" as const, value: child.type === "text" ? child.value : "" }) },
+  ]
+}
+function mediaLoss(kind: MediaBlock["kind"], source: string, line?: number): ProjectionLoss {
+  return { target: "markdown", kind: "media-player", severity: "info", source, line,
+    message: `Rendered the ${kind} player as a file link.` }
+}
+
 function componentLoss(node: Node, name: string, source: string): ProjectionLoss {
+  if (name === "Audio" || name === "Video") return mediaLoss(name === "Audio" ? "audio" : "video", source, node.position?.start.line)
   return { target: "markdown", kind: "mdx-component", severity: "info", source, line: node.position?.start.line,
     message: `<${name}> uses its static content projection.` }
 }
@@ -382,6 +419,8 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
   const original = node as unknown as Jsx
   if (original.type === "mdxJsxFlowElement" && original.name) onElement?.(node, original.name)
   const element = codeGroup(original) ?? packageInstall(original) ?? original
+  const media = semanticMedia(element)
+  if (media) return mediaParagraph(media, node.position)
   const rows = typeTableRows(element)
   if (rows) return { ...typeTable(rows), position: node.position } as Node
   if (supportedFiles(element)) {
@@ -487,7 +526,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
     const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node)
+        supported: supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
       if (supportedFiles(node)) {
@@ -524,18 +563,18 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
 
 /**
  * Links and link definitions in Markdown or MDX, from the syntax tree, so text inside code is never mistaken for a
- * link, and the `href` of a built-in `<Card>`. Lines account for `lineOffset`, such as removed frontmatter.
+ * link. Includes the destinations of semantic cards and media. Lines account for removed frontmatter.
  */
 export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset?: number; sourceRanges?: boolean } = {}) {
   type Position = { start: { line: number; offset: number }; end: { offset: number } }
   type Range = { start: number; end: number }
-  const links: { url: string; line?: number; image?: true; range?: Range; pathRange?: Range }[] = []
+  const links: { url: string; line?: number; image?: true; media?: true; range?: Range; pathRange?: Range }[] = []
   const lineOf = (position?: Position) => position ? position.start.line + (options.lineOffset ?? 0) : undefined
   function destination(position: Position, kind: string) {
     const start = position.start.offset
     const source = text.slice(start, position.end.offset)
-    if (kind === "href") {
-      const prefix = /^href\s*=\s*(["'])/.exec(source)
+    if (kind === "attribute" || kind === "media") {
+      const prefix = /^(?:href|src|transcript)\s*=\s*(["'])/.exec(source)
       if (prefix && source.endsWith(prefix[1]!)) return { start: start + prefix[0].length, end: position.end.offset - 1 }
       return
     }
@@ -557,7 +596,7 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
     while (decoded.length < path.length) {
       const match = token.exec(raw)
       if (!match) return
-      if (kind === "href" && match[0].startsWith("\\") && match[0].length === 2) {
+      if ((kind === "attribute" || kind === "media") && match[0].startsWith("\\") && match[0].length === 2) {
         decoded += "\\"
         token.lastIndex--
       } else decoded += decodeString(match[0])
@@ -569,11 +608,11 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
   function record(url: string, kind: string, position?: Position) {
     const range = options.sourceRanges && position ? destination(position, kind) : undefined
     const path = range && pathRange(range, url, kind)
-    const link = { url, line: lineOf(position), ...(kind === "image" && { image: true as const }), ...(range && { range }), ...(path && { pathRange: path }) }
+    const link = { url, line: lineOf(position), ...(kind === "image" && { image: true as const }), ...(kind === "media" && { media: true as const }), ...(range && { range }), ...(path && { pathRange: path }) }
     links.push(link)
     return link
   }
-  function visit(node: { type: string; identifier?: string; url?: string; name?: string; attributes?: (NonNullable<Jsx["attributes"]>[number] & { position?: Position })[]; children?: unknown; position?: Position }) {
+  function visit(node: { type: string; identifier?: string; url?: string; name?: string; attributes?: (NonNullable<Jsx["attributes"]>[number] & { position?: Position })[]; children?: unknown[]; position?: Position }) {
     if ((node.type === "link" || node.type === "definition" || node.type === "image") && node.url !== undefined) {
       const link = record(node.url, node.type, node.position)
       if (node.type === "definition" && node.identifier && !definitions.has(node.identifier)) definitions.set(node.identifier, link)
@@ -581,9 +620,13 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
     if (node.type === "imageReference" && node.identifier) imageReferences.add(node.identifier)
     if ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === "Card") {
       const href = node.attributes?.find(attribute => attribute.type === "mdxJsxAttribute" && attribute.name === "href")
-      if (typeof href?.value === "string") record(href.value, "href", href.position)
+      if (typeof href?.value === "string") record(href.value, "attribute", href.position)
     }
-    if (Array.isArray(node.children)) node.children.forEach(visit)
+    if (semanticMedia(node)) for (const attr of node.attributes ?? []) {
+      if (typeof attr.value === "string" && (attr.name === "src" || attr.name === "transcript"))
+        record(attr.value, attr.name === "src" ? "media" : "attribute", attr.position)
+    }
+    if (Array.isArray(node.children)) node.children.forEach(child => visit(child as Parameters<typeof visit>[0]))
   }
   visit((options.mdx ? parseMdx(text) : parser.parse(text)) as never)
   for (const id of imageReferences) {
@@ -594,8 +637,8 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 }
 
 export type ResolveLink = (source: string, url: string) => string
-/** A site-absolute link or image, or a same-page `#fragment` link, after relative links are resolved to routes. */
-export interface SiteLink { url: string; line?: number; image?: true }
+/** A site link or asset URL after resolving relative document links. */
+export interface SiteLink { url: string; line?: number; image?: true; media?: true }
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string) {
   const isMdx = source.endsWith(".mdx")
   const tree = isMdx ? parseMdx(text) : parser.parse(text)
@@ -616,12 +659,12 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
   const definitions = new Map<string, string>()
   const references: { id: string; image: boolean; line?: number }[] = []
   const footnotes = new Map<string, { identifier?: string }[]>()
-  function recordLink(url: string, image: boolean, line?: number) {
+  function recordLink(url: string, image: boolean, line?: number, media = false) {
     const localImage = image && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)
     if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && /^[?#]/.test(url))
-      links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
+      links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }), ...(media && { media: true }) })
   }
-  function visit(node: { type: string; identifier?: string; label?: string | null; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
+  function visit(node: { type: string; identifier?: string; label?: string | null; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }, mediaSource = false) {
     if (node.identifier !== undefined && (node.type === "footnoteReference" || node.type === "footnoteDefinition")) {
       const identifier = node.identifier
       const nodes = footnotes.get(identifier) ?? []
@@ -654,8 +697,10 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
       if (!definitions.has(node.identifier)) definitions.set(node.identifier, node.url)
     } else if ((node.type === "imageReference" || node.type === "linkReference") && node.identifier) {
       references.push({ id: node.identifier, image: node.type === "imageReference", line })
-    } else if (node.url) recordLink(node.url, node.type === "image", line)
-    if (Array.isArray(node.children)) node.children.forEach(visit)
+    } else if (node.url) recordLink(node.url, node.type === "image", line, mediaSource)
+    const player = node.type === "paragraph" && (node as MediaParagraph).data?.docsMedia
+    if (Array.isArray(node.children)) node.children.forEach((child, index) => visit(child, !!player && index === 0))
+    if (player) prepareMediaHtml(node as MediaParagraph)
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
   const custom: (string | undefined)[] = []
@@ -826,9 +871,13 @@ export function parseContentMdx(source: string, options: MdxSourceOptions & {
   const blocks = tree.children.map((node, i) => {
     const element = node as unknown as Jsx
     if (options.aliases?.size) applyAliases(element)
+    const media = semanticMedia(element)
+    if (media) return media
     const start = losses.length
     const projected = projectMdx(node, file, undefined, (child, name) => {
-      losses.push(componentLoss(child, names.get(child) ?? name, file))
+      if (name === "Audio" || name === "Video") losses.push({ target: "web", kind: "media-player", severity: "warning",
+        source: file, line: child.position?.start.line, message: "A nested media player becomes file links in portable content." })
+      else losses.push(componentLoss(child, names.get(child) ?? name, file))
     })
     const block = portableBlock(projected, () => projected === node ? source.slice(ranges[i]!.start, ranges[i]!.end)
       : parser.stringify({ type: "root", children: [projected] }).trimEnd())
@@ -928,8 +977,6 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
     return { ...block, children: inlines(block.children) }
   }
   const mediaParts = new Map<number, MediaBlock>()
-  const mediaLinks = (media: MediaBlock) => [media, ...(media.transcript ? [media.transcript] : [])]
-    .map(({ url, title }) => ({ url: new URL(url).href, title }))
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
   function flush() {
@@ -945,12 +992,8 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       if (!isMediaBlock(block)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
       mediaParts.set(parts.length, block)
-      const links = mediaLinks(block).flatMap(({ url, title }, index): MarkdownInline[] => [
-        ...(index ? [{ type: "text" as const, value: " · " }] : []),
-        { type: "link", url, children: [{ type: "text", value: title }] },
-      ])
-      parts.push(blockPrinter.stringify({ type: "root", children: [{ type: "paragraph", children: links }] }).trimEnd())
-      losses.push({ target: "markdown", kind: "media-player", severity: "info", source, message: `Rendered the ${block.kind} player as a file link.` })
+      parts.push(blockPrinter.stringify({ type: "root", children: [mediaParagraph(block)] }).trimEnd())
+      losses.push(mediaLoss(block.kind, source))
     } else children.push(toNode(block))
   }
   flush()
@@ -965,14 +1008,8 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
         const node = roots.get(offset)
         if (node?.type !== "paragraph" || node.position?.end.offset !== offset + part.length || node.children[0]?.type !== "link")
           throw new DocsError("DOCS_CONTENT_INVALID", "Surrounding Markdown prevents rendering the media block.", { source })
-        const url = new URL(media.url).href
-        node.data = { hName: "figure", hChildren: [
-          { type: "element", tagName: media.kind, properties: { controls: true, preload: "none", ariaLabel: media.title, src: url }, children: [] },
-          { type: "element", tagName: "figcaption", properties: {}, children: mediaLinks(media).flatMap(({ url: href, title }, link) => [
-            ...(link ? [{ type: "text" as const, value: " · " }] : []),
-            { type: "element" as const, tagName: "a", properties: { href }, children: [{ type: "text" as const, value: title }] },
-          ]) },
-        ] }
+        const player = node as MediaParagraph
+        player.data = { docsMedia: media.kind }
       }
       offset += part.length + 2
     }

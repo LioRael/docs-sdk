@@ -24,10 +24,20 @@ export interface MediaBlock {
   losses?: ProjectionLoss[]
 }
 
+/** Media can be owned by the host site or served by an absolute HTTP(S) URL. */
+export function mediaUrl(value: string) {
+  if (value.startsWith("/")) {
+    if (value.startsWith("//") || /[\\\x00-\x20\x7f]/.test(value)) return
+    const url = new URL(value, "https://docs.invalid")
+    if (!url.pathname.startsWith("//") && !/%(?:2f|5c)/i.test(url.pathname)) return url.pathname + url.search + url.hash
+    return
+  }
+  const url = URL.parse(value)
+  if (url?.protocol === "http:" || url?.protocol === "https:") return url.href
+}
+
 function validMediaLink(value: Record<string, unknown>) {
-  if (typeof value.title !== "string" || !value.title.trim() || typeof value.url !== "string" || !URL.canParse(value.url)) return false
-  const url = new URL(value.url)
-  return url.protocol === "http:" || url.protocol === "https:"
+  return typeof value.title === "string" && !!value.title.trim() && typeof value.url === "string" && mediaUrl(value.url) !== undefined
 }
 
 export function isMediaBlock(value: unknown): value is MediaBlock {

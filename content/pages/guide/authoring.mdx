@@ -185,6 +185,16 @@ Use this option for a deterministic collection. Load its source files through th
 
 The development server checks the input revisions, project code, shared template configuration, provider entities and link routes before reuse. It still checks the assembled site for duplicate routes and broken links. The build event reports how many opted-in collections were reused and compiled.
 
+## Add an audio or video recording
+
+Use `<Audio>` or `<Video>` on its own line with literal `src` and `title` values. For a file served with the site, put it under `public/` and use its site path. You can also give an absolute HTTP or HTTPS URL. To link a text alternative, supply both `transcript` and `transcriptTitle`.
+
+```mdx
+<Audio src="/media/field.wav" title="Field sounds" transcript="/media/field.txt" transcriptTitle="Read the transcript" />
+```
+
+The published HTML has a native player and file links. Markdown readers get the file and transcript links. The build checks local recording files and prefixes their URLs when the site is mounted under a path.
+
 ## Display a formula
 
 Use a `math` fence for a display equation. The static site renders MathML at build time. A Markdown reader receives the TeX source.

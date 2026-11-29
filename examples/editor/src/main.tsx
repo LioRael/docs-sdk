@@ -126,8 +126,8 @@ function writeMedia(kind: MediaBlock["kind"], replace = false) {
   const block = { ...media, ...(transcript.title || transcript.url ? { transcript } : {}) }
   if (!isMediaBlock(block)) {
     element("status").textContent = isMediaBlock(media)
-      ? "Enter a transcript title and an absolute HTTP or HTTPS transcript URL, or clear both fields."
-      : "Enter a title and an absolute HTTP or HTTPS media URL."
+      ? "Enter a transcript title and a transcript URL starting with / or absolute HTTP(S), or clear both fields."
+      : "Enter a title and a media URL starting with / or absolute HTTP(S)."
     return
   }
   if (replace) {
@@ -203,9 +203,9 @@ render(() => <>
   </div>
   <Collapsible><CollapsibleTrigger>Audio and video</CollapsibleTrigger><CollapsiblePanel>
     <Field><FieldLabel>Media title</FieldLabel><Input value={mediaTitle()} onValueChange={setMediaTitle} /></Field>
-    <Field><FieldLabel>Media URL</FieldLabel><Input type="url" value={mediaUrl()} onValueChange={setMediaUrl} /></Field>
+    <Field><FieldLabel>Media URL</FieldLabel><Input inputmode="url" value={mediaUrl()} onValueChange={setMediaUrl} /></Field>
     <Field><FieldLabel>Transcript title (optional)</FieldLabel><Input value={transcriptTitle()} onValueChange={setTranscriptTitle} /></Field>
-    <Field><FieldLabel>Transcript URL (optional)</FieldLabel><Input type="url" value={transcriptUrl()} onValueChange={setTranscriptUrl} /></Field>
+    <Field><FieldLabel>Transcript URL (optional)</FieldLabel><Input inputmode="url" value={transcriptUrl()} onValueChange={setTranscriptUrl} /></Field>
     <Button onClick={() => writeMedia("audio")}>Append audio</Button>
     <Button onClick={() => writeMedia("video")}>Append video</Button>
     <Button disabled={!selectedMedia()} onClick={() => writeMedia(selectedMedia()!, true)}>Update selected media</Button>
