@@ -42,6 +42,8 @@ Run `docs migrate fumadocs content/docs --preview`. The response includes each c
 
 For a large plan, run `docs migrate-page '{"from":"fumadocs","section":"files","limit":25}'` or call the read-only MCP tool `docs_migrate_page`. Choose `pages`, `diagnostics`, `redirects`, `skipped` or `files`. The files section lists digests and byte lengths. To continue, pass `nextOffset` as `offset` and `planRevision` as `expectedPlan`. Keep the same source and scope. Use the same pin when starting a different section so every page remains tied to the reviewed migration.
 
+To inspect one candidate, pass its relative `path` and the plan's `expectedPlan` to `docs migrate-file '<request-json>'` or the read-only MCP tool `docs_migrate_file`. Include `"from":"fumadocs"` and the same source, source prefix and scope as the file list. Append the returned `text` verbatim. Repeat the request with `nextCursor` as `cursor` until it is absent. Each response includes the whole file's byte length and SHA-256. The `maxBytes` limit applies to each text fragment and defaults to 8192 bytes.
+
 The plan hashes the original source bytes. An input with invalid UTF-8 receives a diagnostic. A page with invalid UTF-8 or malformed MDX is skipped, along with pages that depend on it. Invalid navigation metadata produces a diagnostic and the folder falls back to alphabetical order.
 
 After review, run `docs migrate fumadocs content/docs --write --expected-plan <planRevision>`. Changes to the reviewed input or candidate return `DOCS_PLAN_STALE`. A retry against an identical target reports `already-current`. Extra files, different bytes and non-regular files in an existing target produce a conflict. Existing callers can continue using `--write` without a revision to create a new target.

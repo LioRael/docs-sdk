@@ -625,6 +625,25 @@ Input:
 - `limit` (integer): Rows per page. Default 25.
 - `expectedPlan` (string): Pin the migration plan revision returned by the first read.
 
+### docs.migrate.file (MCP `docs_migrate_file`)
+
+Read one candidate file from a pinned migration plan in bounded UTF-8 chunks. Repeat the same request with nextCursor and concatenate the text.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: sources.
+
+Input:
+
+- `from` ("fumadocs", required): The system to migrate from.
+- `source` (string): Project-relative content folder. Default content/docs.
+- `sourceBasePath` (string): Original Fumadocs URL prefix such as /docs or /support/docs. Defaults to the path of the selected scope.
+- `scope` (string): Docs SDK scope for the migrated pages. Default docs.
+- `path` (string, required): Candidate path relative to the target folder, as returned in the files section of the plan.
+- `expectedPlan` (string, required): Migration plan revision from the reviewed file list.
+- `maxBytes` (integer): Maximum UTF-8 bytes of text per response. Default 8192.
+- `cursor` (string)
+
 ### docs.migrate.apply (MCP `docs_migrate_apply`)
 
 Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.

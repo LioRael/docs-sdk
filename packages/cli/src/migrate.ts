@@ -5,6 +5,7 @@ import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
 import { canonicalJson, DocsError, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
 import { ignoredInput } from "./snapshot-inputs.js"
+import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 export interface MigrationDiagnostic {
   code: string
@@ -443,6 +444,24 @@ export async function migrationPage(root: string, options: MigrationOptions & {
   return { planRevision, target, ...(plan.sourceBasePath !== undefined && { sourceBasePath: plan.sourceBasePath }),
     summary: plan.summary, section, total: rows.length, items: rows.slice(offset, end),
     ...(end < rows.length && { nextOffset: end }) }
+}
+
+export async function migrationFile(root: string, options: MigrationOptions & {
+  path: string; expectedPlan: string; cursor?: string; maxBytes?: number
+}) {
+  const { path, cursor, maxBytes = 8192 } = options
+  const { outputs, files, result: { target, planRevision } } = await prepareMigration(root, options)
+  const scope = digest(canonicalJson([planRevision, path]))
+  const invalid = () => new DocsError("DOCS_MIGRATION_CURSOR", "Invalid migration file cursor. Restart the file read.", { field: "input.cursor" })
+  const offset = chunkOffset(cursor, scope, invalid)
+  const file = files.find(file => file.path === path)
+  if (!file) throw new DocsError("DOCS_MIGRATION_FILE", "No candidate file at this path in the migration plan.", { field: "input.path" })
+  const bytes = Buffer.from(outputs.get(path)!)
+  if (offset && (offset >= bytes.length || (bytes[offset]! & 0xc0) === 0x80)) throw invalid()
+  const remaining = bytes.subarray(offset)
+  const end = utf8ChunkEnd(remaining, maxBytes)
+  return { target, planRevision, file, text: remaining.toString("utf8", 0, end),
+    ...(end < remaining.length && { nextCursor: scope + ":" + (offset + end) }) }
 }
 
 async function matchesOutput(directory: string, outputs: Map<string, string>, prefix = ""): Promise<boolean> {

@@ -15,7 +15,8 @@ import { diffPublicationPage, diffPublications, type PublicationDiffSection } fr
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
-import { applyFumadocs, migrateFumadocs, migrationPage, type MigrationSection } from "./migrate.js"
+import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
+import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
 import { apply, inspect, plan, planInputs, preview } from "./templates.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
@@ -32,6 +33,7 @@ const blockSelector = { oneOf: [{ required: ["blockId"] }, { required: ["blockIn
 const reviewedSource = { file: text, snapshot: text, sourceRevision: text, candidateRevision: text }
 const paths: JsonSchema = { type: "array", items: text }
 const offset: JsonSchema = { type: "integer", minimum: 0 }
+const chunkByteLimit: JsonSchema = { type: "integer", minimum: 4, maximum: 65536 }
 const mdxElements: JsonSchema = { type: "array", items: { type: "object", required: ["component", "offset", "attributes"], properties: {
   component: { type: "string" }, offset, attributes: { type: "array", items: { type: "object",
     required: ["name", "value", "start", "end"], properties: {
@@ -593,7 +595,7 @@ export const operations = [
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["identity"], additionalProperties: false, properties: {
       identity: documentIdentity, section: text, cursor: text, expectedBuildRevision: buildRevisionPin, expectedInventoryRevision: markdownInventoryPin,
-      maxBytes: { type: "integer", minimum: 4, maximum: 65536, description: "Maximum UTF-8 bytes of Markdown per response. Default 8192." } } },
+      maxBytes: { ...chunkByteLimit, description: "Maximum UTF-8 bytes of Markdown per response. Default 8192." } } },
     output: { type: "object", required: ["revision", "status"], properties: {
       revision: text, inventoryRevision: sha256, status: { enum: ["found", "not-found"] }, markdown: { type: "string" }, nextCursor: text } },
     async run({ identity, section, cursor, maxBytes = 8192, expectedBuildRevision, expectedInventoryRevision }: {
@@ -606,12 +608,7 @@ export const operations = [
       const scope = digest(canonicalJson([revision, identity.scope, identity.id, identity.dimensions ?? {}, section ?? null,
         ...(expectedInventoryRevision === undefined ? [] : [expectedInventoryRevision])]))
       const invalidCursor = () => new DocsError("DOCS_READ_CURSOR", "Invalid or stale Markdown cursor. Restart the read.", { field: "input.cursor" })
-      let offset = 0
-      if (cursor !== undefined) {
-        const match = /^([0-9a-f]{64}):([1-9][0-9]{0,14})$/.exec(cursor)
-        if (!match || match[1] !== scope) throw invalidCursor()
-        offset = Number(match[2])
-      }
+      const offset = chunkOffset(cursor, scope, invalidCursor)
       const key = documentKey(identity)
       const doc = manifest.documents.find(doc => doc.key === key)
       const target = section === undefined ? doc : doc?.sections.find(item => item.id === section)
@@ -620,8 +617,7 @@ export const operations = [
       // One lookahead byte distinguishes EOF and identifies a partially read UTF-8 character.
       const bytes = await readArtifactRange(directory, target.markdown, offset, maxBytes + 1, expected)
       if (offset && (!bytes.length || (bytes[0]! & 0xc0) === 0x80)) throw invalidCursor()
-      let end = Math.min(bytes.length, maxBytes)
-      if (end < bytes.length) while (end && (bytes[end]! & 0xc0) === 0x80) end--
+      const end = utf8ChunkEnd(bytes, maxBytes)
       if (bytes.length && !end) throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid UTF-8 Markdown.", { source: target.markdown })
       const markdown = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, end))
       return { ...receipt, status: "found", markdown, ...(end < bytes.length && { nextCursor: scope + ":" + (offset + end) }) }
@@ -812,6 +808,20 @@ export const operations = [
       properties: { section: { enum: [section] }, items: { type: "array", items } },
     })) },
     run: (input: Parameters<typeof migrationPage>[1], { root }: Host) => migrationPage(root, input),
+  }),
+  defineOperation({
+    id: "docs.migrate.file", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Read one candidate file from a pinned migration plan in bounded UTF-8 chunks. Repeat the same request with nextCursor and concatenate the text.",
+    input: { type: "object", required: ["from", "path", "expectedPlan"], additionalProperties: false, properties: {
+      ...migrationSource,
+      path: { ...text, description: "Candidate path relative to the target folder, as returned in the files section of the plan." },
+      expectedPlan: { ...sha256, description: "Migration plan revision from the reviewed file list." },
+      maxBytes: { ...chunkByteLimit, description: "Maximum UTF-8 bytes of text per response. Default 8192." }, cursor: text,
+    } },
+    output: { type: "object", required: ["target", "planRevision", "file", "text"], properties: {
+      target: text, planRevision: sha256, file: migrationRows.files, text: { type: "string" }, nextCursor: text,
+    } },
+    run: (input: Parameters<typeof migrationFile>[1], { root }: Host) => migrationFile(root, input),
   }),
   defineOperation({
     id: "docs.migrate.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none",

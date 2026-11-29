@@ -5,6 +5,80 @@ import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
 
 const source = "tests/fixtures/fumadocs/content/docs"
 
+test("CLI and MCP read a pinned migration file in UTF-8 chunks whose bytes match apply", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { createHash } = await import("node:crypto")
+  const { mkdir, mkdtemp, readFile, readdir, rm, writeFile } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join, resolve } = await import("node:path")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  const root = await mkdtemp(join(tmpdir(), "docs-migration-file-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const input = { from: "fumadocs", source: "docs", scope: "manual", sourceBasePath: "/legacy/docs" }
+  const docs = join(root, input.source)
+  await mkdir(docs)
+  const original = "---\ntitle: 你好 🌱\n---\n\n讀取🌎。\n\n[Next](/legacy/docs/next#start)\n"
+  await writeFile(join(docs, "index.md"), original)
+  await writeFile(join(docs, "next.md"), "---\ntitle: Next\n---\n\n## Start\n\nNext step.\n")
+  const cli = resolve("packages/cli/dist/cli.js")
+  const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", root], { encoding: "utf8" }))
+  const review = run("migrate-page", JSON.stringify({ ...input, section: "files" }))
+  const path = "index.md"
+  const expectedPlan = review.planRevision as string
+  const request = { ...input, path, maxBytes: 7, expectedPlan }
+  const first = run("migrate-file", JSON.stringify(request))
+  const file = review.items.find((item: { path: string }) => item.path === path)
+  assert.deepEqual(first.file, file)
+  assert.equal(first.planRevision, expectedPlan)
+  assert.equal(first.target, "content/pages/manual")
+  assert.ok(first.nextCursor)
+  assert.ok(Buffer.byteLength(first.text) <= request.maxBytes)
+  let text = first.text as string
+  const client = new Client({ name: "migration-file-review", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    assert.ok((await client.listTools()).tools.some(tool => tool.name === "docs_migrate_file" && tool.outputSchema))
+    const read = (options: Record<string, unknown>) =>
+      client.callTool({ name: "docs_migrate_file", arguments: { ...request, ...options } })
+    for (const [options, error] of [
+      [{ path: "next.md", cursor: first.nextCursor }, "DOCS_MIGRATION_CURSOR"],
+      [{ path: "missing.md" }, "DOCS_MIGRATION_FILE"],
+      [{ expectedPlan: undefined }, "DOCS_OPERATION_INPUT"],
+    ] as const) {
+      const rejected = await read(options)
+      assert.equal(rejected.isError, true)
+      assert.match(JSON.stringify(rejected.content), new RegExp(error))
+    }
+    await writeFile(join(docs, "index.md"), original + "\nEdited during review.")
+    const stale = await read({ cursor: first.nextCursor })
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_PLAN_STALE/)
+    await writeFile(join(docs, "index.md"), original)
+    let cursor = first.nextCursor as string | undefined
+    for (let index = 0; cursor && index < file.bytes; index++) {
+      const response = await read({ cursor })
+      assert.equal(response.isError, false, JSON.stringify(response.content))
+      const next = response.structuredContent as { file: unknown; planRevision: string; text: string; nextCursor?: string }
+      assert.equal(next.planRevision, expectedPlan)
+      assert.deepEqual(next.file, file)
+      assert.ok(next.text && Buffer.byteLength(next.text) <= request.maxBytes)
+      text += next.text
+      cursor = next.nextCursor
+    }
+    assert.equal(cursor, undefined)
+    assert.deepEqual(await readdir(root), ["docs"])
+  } finally { await client.close() }
+  assert.match(text, /你好 🌱[\s\S]*讀取🌎。/)
+  assert.match(text, /\[Next\]\(next\.md#start\)/)
+  assert.equal(Buffer.byteLength(text), file.bytes)
+  assert.equal(createHash("sha256").update(text).digest("hex"), file.sha256)
+  const applied = run("migrate", "fumadocs", input.source, "--scope", input.scope, "--source-base", input.sourceBasePath,
+    "--write", "--expected-plan", expectedPlan)
+  assert.equal(applied.status, "applied")
+  assert.deepEqual(await readFile(join(root, applied.target, path)), Buffer.from(text))
+})
+
 test("migration reviews and publishes from the old URL prefix to a different scope", async t => {
   const { execFileSync } = await import("node:child_process")
   const { mkdir, mkdtemp, readFile, rm, symlink, writeFile } = await import("node:fs/promises")

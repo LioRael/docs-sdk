@@ -9,6 +9,7 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 const samples: Record<string, string[]> = {
   "docs.diff.page": ['{"against":"dist/previous","section":"artifacts"}'],
   "docs.migrate.page": ['{"from":"fumadocs","section":"files"}'],
+  "docs.migrate.file": ['{"from":"fumadocs","path":"index.md","expectedPlan":"' + "0".repeat(64) + '"}'],
   "content.replace": ["{}"], "block.inspect": ["inspect", "{}"], "block.read": ["read", "{}"], "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
   "content.upgrade.preview": ["preview", "{}"], "content.upgrade.apply": ["apply", "{}"],
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],
