@@ -55,6 +55,8 @@ const html = unified()
   .use(rehypeStringify)
 type Node = ReturnType<typeof parser.parse>["children"][number]
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
+const sanitizedIdPrefix = defaultSchema.clobberPrefix ?? ""
+const footnoteLabelId = sanitizedIdPrefix + "footnote-label"
 
 /** GitHub-style heading slug, as Fumadocs and most Markdown hosts produce: `## Install the CLI` → `install-the-cli`. */
 export function headingSlug(text: string) {
@@ -65,12 +67,21 @@ export function headingSlug(text: string) {
  * (`usage`, `usage-1`). `custom` holds the ids authors chose (`## Install [#setup]`), in heading order. Returns the
  * headings in order so links can be checked and search can point at them.
  */
-function anchorElements(root: HastNode, custom: (string | undefined)[] = []) {
+function anchorElements(root: HastNode, custom: (string | undefined)[], footnoteScope: string) {
   const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
   const indexes: number[] = []
+  const scopedFootnoteLabelId = footnoteLabelId + (footnoteScope ? "--" + footnoteScope : "")
   const text = (node: HastNode): string => node.type === "text" ? node.value ?? "" : (node.children ?? []).map(text).join("")
   const visit = (node: HastNode) => {
+    const properties = node.properties
+    if (properties && (properties.dataFootnoteRef === true || Object.hasOwn(properties, "dataFootnoteBackref"))) {
+      // The sanitizer prefixes IDs and ARIA ID references, but leaves local hrefs intact.
+      if (typeof properties.href === "string" && properties.href.startsWith("#"))
+        properties.href = "#" + sanitizedIdPrefix + properties.href.slice(1)
+      if (properties.dataFootnoteRef === true) properties.ariaDescribedBy = [scopedFootnoteLabelId]
+    }
+    if (properties?.id === footnoteLabelId) properties.id = scopedFootnoteLabelId
     if (node.tagName === "details" && typeof node.properties?.dataDocsAnchor === "string" && node.children) {
       const id = node.properties.dataDocsAnchor
       delete node.properties.dataDocsAnchor
@@ -585,7 +596,7 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 export type ResolveLink = (source: string, url: string) => string
 /** A site-absolute link or image, or a same-page `#fragment` link, after relative links are resolved to routes. */
 export interface SiteLink { url: string; line?: number; image?: true }
-export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink) {
+export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string) {
   const isMdx = source.endsWith(".mdx")
   const tree = isMdx ? parseMdx(text) : parser.parse(text)
   const losses: ProjectionLoss[] = []
@@ -593,23 +604,35 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     tree.children = tree.children.map(node => projectMdx(node, source, section,
       (child, name) => losses.push(componentLoss(child, name, source))))
   }
-  return compileTree(text, source, tree, { section, headingLevel, resolveLink, losses, reprint: isMdx })
+  return compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
 }
 
 function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
-  section, headingLevel = 1, resolveLink, losses = [], reprint = false,
-}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; losses?: ProjectionLoss[]; reprint?: boolean } = {}) {
+  section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false,
+}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean } = {}) {
   let changed = reprint
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const links: SiteLink[] = []
   const definitions = new Map<string, string>()
   const references: { id: string; image: boolean; line?: number }[] = []
+  const footnotes = new Map<string, { identifier?: string }[]>()
   function recordLink(url: string, image: boolean, line?: number) {
     const localImage = image && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)
     if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && /^[?#]/.test(url))
       links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }) })
   }
-  function visit(node: { type: string; identifier?: string; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
+  function visit(node: { type: string; identifier?: string; label?: string | null; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }) {
+    if (node.identifier !== undefined && (node.type === "footnoteReference" || node.type === "footnoteDefinition")) {
+      const identifier = node.identifier
+      const nodes = footnotes.get(identifier) ?? []
+      nodes.push(node)
+      footnotes.set(identifier, nodes)
+      if (footnoteScope) {
+        node.label = footnoteScope + "--" + (node.label ?? identifier)
+        node.identifier = footnoteScope + "--" + identifier
+        changed = true
+      }
+    }
     if (node.type === "html" && node.value?.trim() && !isBreakTag(node.value)) losses.push({ target: "web", kind: "raw-html", severity: "warning", source,
       line: node.position?.start.line,
       message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
@@ -662,11 +685,18 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
     const url = definitions.get(reference.id)
     if (url) recordLink(url, reference.image, reference.line)
   }
+  const markdown = (changed ? parser.stringify(tree) : text).trim()
+  // Distinct numeric IDs cannot collide with a repeated reference's generated suffix.
+  let index = 0
+  for (const nodes of footnotes.values()) {
+    const identifier = (footnoteScope ? footnoteScope + "--" : "") + ++index
+    for (const node of nodes) node.identifier = identifier
+  }
   return {
-    markdown: (changed ? parser.stringify(tree) : text).trim(),
+    markdown,
     ...(() => {
       const hast = html.runSync(tree)
-      const anchors = anchorElements(hast as HastNode, custom)
+      const anchors = anchorElements(hast as HastNode, custom, footnoteScope)
       return { html: String(html.stringify(hast)), ...anchors }
     })(),
     losses,

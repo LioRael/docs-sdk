@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { buildSemanticIndex, createCompiler, createManifest, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -16,6 +16,43 @@ const template = defineTemplate<{ note: string }>({ id: "t", source: "t.ts", sec
 ] })
 const collection = defineCollection({ id: "c", scope: "guide", template, load: () => [] })
 const compile = (note: string) => createCompiler(read).collection(collection, [{ id: "page", title: "Page", data: { note } }], { definitionRevision: "d" })
+
+test("footnotes link to the correct note and each reference when template fragments reuse a label", async () => {
+  const sharedNote = (name: string) => `${name} uses a note.[^shared] Again.[^shared]\n\n[^shared]: ${name} only.`
+  const template = defineTemplate({ id: "notes", source: "notes.ts", sections: [
+    { id: "first", build: () => [markdown(sharedNote("Alpha")), markdown(sharedNote("Beta"))] },
+    { id: "second", build: () => markdown(sharedNote("Gamma")) },
+  ] })
+  const collection = defineCollection({ id: "notes", scope: "guide", template, load: () => [] })
+  const [page] = await createCompiler(read).collection(collection, [{ id: "notes", title: "Notes", data: {} }], { definitionRevision: "d" })
+  const artifacts = page!.sections.flatMap(section => section.artifacts)
+  const allIds = artifacts.flatMap(artifact => [...artifact.html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]))
+  assert.equal(new Set(allIds).size, allIds.length)
+  for (const [index, artifact] of artifacts.entries()) {
+    const ownIds = new Set([...artifact.html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]))
+    const pointers = [...artifact.html.matchAll(/\b(href|aria-describedby)="(#?)([^"]+)"/g)]
+    assert.equal(pointers.length, 6)
+    for (const [, , , id] of pointers) assert.ok(ownIds.has(id), id)
+    assert.match(artifact.html, new RegExp(`${["Alpha", "Beta", "Gamma"][index]} only\\.`))
+  }
+
+  const { parseContentMarkdown, projectContent } = await import("@docs-sdk-dev/core/content")
+  const compiled = projectContent(parseContentMarkdown(documentMarkdown(page!)).content)
+  const notes = [...compiled.html.matchAll(/<li id="[^"]+">\s*<p>(\w+) only\./g)].map(match => match[1])
+  assert.deepEqual(notes, ["Alpha", "Beta", "Gamma"])
+})
+
+test("footnote IDs keep repeated references distinct from other labels", async () => {
+  const { parseContentMarkdown, projectContent } = await import("@docs-sdk-dev/core/content")
+  const source = "First[^note], again[^note], second[^note-2], third[^注].\n\n[^note]: First note.\n\n[^note-2]: Second note.\n\n[^注]: Third note."
+  const { html, markdown } = projectContent(parseContentMarkdown(source).content)
+  assert.equal(markdown, source)
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
+  assert.equal(new Set(ids).size, ids.length)
+  const references = [...html.matchAll(/\bhref="#([^"]+)"/g)].map(match => match[1])
+  assert.equal(references.length, 8)
+  assert.ok(references.every(id => ids.includes(id)))
+})
 
 test("raw HTML is reported as a web loss with its line, and inline HTML counts too", async () => {
   const [document] = await compile("notes/raw.md")
