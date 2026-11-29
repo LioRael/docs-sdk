@@ -1,0 +1,28 @@
+docs/content-foundation.md
+  s_34df4e8eda88a6::t_73640db7ebd30e 70
+examples/fumadocs/src/generated.mjs
+  s_34df4e8eda88a6::t_c0caac9c667188 18,31
+  s_34df4e8eda88a6::t_a15ef4733a8a4f 4,10-16,19,25
+examples/fumadocs/README.md
+  s_34df4e8eda88a6::t_a15ef4733a8a4f 32
+tests/fumadocs-generated.test.ts
+  s_34df4e8eda88a6::t_c0caac9c667188 4,73-75
+  s_34df4e8eda88a6::t_aa2456c0160110 7,43-72
+  s_34df4e8eda88a6::t_813fbf34e51b3f 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9602110093ca2248db1fa28b4f4228daef323667",
+  "prompts": {},
+  "sessions": {
+    "s_34df4e8eda88a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21dd4-be2d-7023-be38-0e0d03293751",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
