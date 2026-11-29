@@ -868,12 +868,15 @@ export const operations = [
     id: "docs.impact", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
     summary: "Explain changes to documents, sections, entities and their public asset links. Semantic mode compares facts and section content; files mode attributes changes to the published sources and asset links.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, dependentRequired: { baselinePin: ["against"] }, properties: {
+    input: { ...snapshotPinInput, dependentRequired: { baselinePin: ["against"] }, properties: {
+      ...snapshotPinInput.properties,
       mode: { enum: ["semantic", "files"], description: "semantic (default) compiles the project and compares facts; files uses file attribution only." },
       against: { ...text, description: "Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only." },
       baselinePin: { ...sha256, description: "Require this artifact inventory revision for the explicit baseline directory." } } },
-    output: { type: "object", required: ["mode", "coverage", "recommendation", "changes", "documents", "entities"],
-      properties: { assetDependants: { type: "array", items: { type: "object", required: ["path", "change", "documents"],
+    output: { type: "object", required: ["mode", "current", "baseline", "coverage", "recommendation", "changes", "documents", "entities"],
+      properties: { current: sha256, baseline: { type: "object", required: ["snapshot", "buildRevision"], properties: {
+        snapshot: sha256, buildRevision: text, directory: text, inventoryRevision: sha256,
+      } }, assetDependants: { type: "array", items: { type: "object", required: ["path", "change", "documents"],
         properties: { path: text, change: { enum: ["added", "modified", "removed"] },
           documents: { type: "array", items: { type: "object", required: ["route", "sections"],
             properties: { route: text, sections: paths } } } } } } } },
