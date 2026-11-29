@@ -1,0 +1,51 @@
+{
+  "v": 5,
+  "entries": {
+    "components-overlays-alertdialog--docs": {
+      "id": "components-overlays-alertdialog--docs",
+      "title": "Components/Overlays/AlertDialog",
+      "name": "Docs",
+      "importPath": "./stories/alert-dialog.stories.tsx",
+      "type": "docs",
+      "tags": [
+        "dev",
+        "test",
+        "manifest",
+        "autodocs"
+      ],
+      "storiesImports": []
+    },
+    "components-overlays-alertdialog--default": {
+      "type": "story",
+      "subtype": "story",
+      "id": "components-overlays-alertdialog--default",
+      "name": "Default",
+      "title": "Components/Overlays/AlertDialog",
+      "importPath": "./stories/alert-dialog.stories.tsx",
+      "componentPath": "../ui/dist/index.js",
+      "tags": [
+        "dev",
+        "test",
+        "manifest",
+        "autodocs"
+      ],
+      "exportName": "Default"
+    },
+    "components-overlays-alertdialog--statuses": {
+      "type": "story",
+      "subtype": "story",
+      "id": "components-overlays-alertdialog--statuses",
+      "name": "Statuses",
+      "title": "Components/Overlays/AlertDialog",
+      "importPath": "./stories/alert-dialog.stories.tsx",
+      "componentPath": "../ui/dist/index.js",
+      "tags": [
+        "dev",
+        "test",
+        "manifest",
+        "autodocs"
+      ],
+      "exportName": "Statuses"
+    }
+  }
+}
