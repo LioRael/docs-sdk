@@ -1,7 +1,10 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import fs, { writeFileSync } from "node:fs"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { syncBuiltinESMExports } from "node:module"
 import { resolve } from "node:path"
+import { setTimeout as delay } from "node:timers/promises"
 import { serveDev, type DevMessage } from "../packages/cli/src/dev.ts"
 import { rollbackPublication } from "../packages/cli/src/publications.ts"
 
@@ -123,6 +126,45 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await server?.close()
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test("dev catches a CommonJS edit made as the initial build finishes", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dev-startup-"))
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  const watch = t.mock.method(fs, "watch")
+  syncBuiltinESMExports()
+  t.after(async () => {
+    watch.mock.restore()
+    syncBuiltinESMExports()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  })
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  const helper = resolve(root, "site-title.cjs")
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(resolve(root, "docs.config.ts"), 'import site from "./site-title.cjs"; export default { site }')
+  await writeFile(helper, 'module.exports = { title: "Initial title" }')
+  await writeFile(resolve(pages, "start.md"), "# Start\n\nContent.")
+  let edited = false
+  let watching = false
+  server = await serveDev(root, { port: 0, log(line) {
+    if (edited || !line.startsWith("Built")) return
+    edited = true
+    watching = watch.mock.calls.some(call => call.arguments[0] === root)
+    writeFileSync(helper, 'module.exports = { title: "Edited during startup" }')
+  } })
+  assert.ok(watching, "the source directory is already subscribed when the initial build publishes")
+  const url = new URL("/guide/start/", server.url)
+  const expected = /<title>Start · Edited during startup<\/title>/
+  const deadline = Date.now() + 5000
+  let html = await (await fetch(url, { signal: AbortSignal.timeout(1000) })).text()
+  while (!expected.test(html) && Date.now() < deadline) {
+    await delay(50)
+    html = await (await fetch(url, { signal: AbortSignal.timeout(1000) })).text()
+  }
+  assert.match(html.match(/<title>[^<]*<\/title>/)?.[0] ?? "", expected)
 })
 
 test("dev refreshes native CommonJS configuration without moving the site URL", async t => {

@@ -130,8 +130,11 @@ export async function serveDev(root: string, options: { port?: number; host?: st
   async function build() {
     const start = performance.now()
     try {
-      selection = await snapshotSelection(root)
-      if (watchers.size && !closed) refreshWatchers()
+      try { selection = await snapshotSelection(root) }
+      finally {
+        // Keep watching the prior selection if an invalid edit prevents a new one from loading.
+        if (!closed) refreshWatchers()
+      }
       const reply = await nextBuild()
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
       const ms = Math.round(performance.now() - start)
@@ -156,12 +159,6 @@ export async function serveDev(root: string, options: { port?: number; host?: st
         await build()
       } while (queued && !closed)
     })().finally(() => { running = undefined })
-  }
-
-  await build()
-  if (last?.type === "failed" && !(await stat(resolve(root, "dist/site")).catch(() => null))) {
-    await worker?.close()
-    throw new DocsError(last.code, `The first build failed, so there is nothing to serve: ${last.message}`, { source: last.source, line: last.line })
   }
 
   let timer: NodeJS.Timeout | undefined
@@ -195,9 +192,17 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     }
     for (const [directory, { watcher }] of watchers) if (!seen.has(directory)) { watcher.close(); watchers.delete(directory) }
   }
-  refreshWatchers()
-
   const site = resolve(root, "dist/site")
+  schedule()
+  await running
+  const initial = last
+  if (initial?.type === "failed" && !(await stat(site).catch(() => null))) {
+    stopWatching()
+    await running
+    await worker?.close()
+    throw new DocsError(initial.code, `The first build failed, so there is nothing to serve: ${initial.message}`, { source: initial.source, line: initial.line })
+  }
+
   let mount: { directory: string; basePath: string } | undefined
   async function activeMount() {
     const directory = await realpath(site)
