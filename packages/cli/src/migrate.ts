@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer"
 import { createHash } from "node:crypto"
 import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
@@ -61,15 +62,26 @@ function frontmatter(text: string, source: string, diagnostics: MigrationDiagnos
 
 type Meta = { title?: string; pages?: string[] }
 
+function parseMeta(text: string): Meta {
+  const value: unknown = JSON.parse(text)
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a navigation object.")
+  const { title, pages } = value as Record<string, unknown>
+  if (title !== undefined && typeof title !== "string") throw new Error("Expected title to be a string.")
+  if (pages !== undefined && (!Array.isArray(pages) || pages.some(page => typeof page !== "string")))
+    throw new Error("Expected pages to be an array of strings.")
+  return { title, pages }
+}
+
 /**
  * Compile a Fumadocs content folder into a Docs SDK migration plan: pages with stable IDs and routes in Fumadocs
  * navigation order, a redirect for every URL that changes, and a located diagnostic for everything that does not
  * carry over as-is. It writes nothing.
  */
 type MigrationOptions = { source?: string; scope?: string; target?: string }
+type MigrationInput = { text?: string; revision: string }
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
-async function inspectMigration(root: string, options: MigrationOptions, texts: Map<string, string>, assets: Map<string, string>) {
+async function inspectMigration(root: string, options: MigrationOptions, inputs: Map<string, MigrationInput>, assets: Map<string, string>) {
   const source = options.source ?? "content/docs"
   const base = options.scope ?? "docs"
   const directory = resolve(root, source)
@@ -83,7 +95,18 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
   const pages: MigratedPage[] = []
   const project = (path: string) => posix.join(source, path)
 
+  async function readInput(path: string) {
+    const bytes = await readFile(resolve(directory, path))
+    const source = project(path)
+    const text = isUtf8(bytes) ? bytes.toString("utf8") : undefined
+    inputs.set(source, { text, revision: digest(bytes) })
+    if (text === undefined)
+      diagnostics.push({ code: "MIGRATE_ENCODING", severity: "error", source, message: "Expected a UTF-8 migration source file." })
+    return text
+  }
+
   const visitedPages = new Set<string>()
+  const unparsedPages = new Set<string>()
   async function directoryEntries(path: string) {
     const entries = await readdir(resolve(directory, path), { withFileTypes: true })
     const names = new Map<string, "page" | "folder">()
@@ -121,11 +144,10 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
     const metaFile = posix.join(path, "meta.json")
     if (entries.some(entry => entry.name === "meta.json")) {
       try {
-        const text = await readFile(resolve(directory, metaFile), "utf8")
-        texts.set(project(metaFile), text)
-        meta = JSON.parse(text)
+        const text = await readInput(metaFile)
+        if (text !== undefined) meta = parseMeta(text)
       } catch (error) {
-        diagnostics.push({ code: "MIGRATE_META", severity: "error", source: project(metaFile), message: `meta.json is not valid JSON: ${(error as Error).message}` })
+        diagnostics.push({ code: "MIGRATE_META", severity: "error", source: project(metaFile), message: `Cannot read Fumadocs navigation: ${(error as Error).message}` })
       }
     }
     // Fumadocs orders by meta.json `pages`; "...rest" places the unlisted items, alphabetically.
@@ -166,22 +188,30 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
       const relativeFile = posix.join(pagePath, file)
       if (visitedPages.has(relativeFile)) continue
       visitedPages.add(relativeFile)
-      const text = await readFile(resolve(directory, relativeFile), "utf8")
       const sourceFile = project(relativeFile)
-      texts.set(sourceFile, text)
-      const { fields, bodyLine } = frontmatter(text, sourceFile, diagnostics)
+      const text = await readInput(relativeFile)
+      if (text === undefined) unparsedPages.add(sourceFile)
+      const { fields, bodyLine } = frontmatter(text ?? "", sourceFile, diagnostics)
       for (const key of Object.keys(fields)) if (key !== "title" && key !== "description") diagnostics.push({ code: "MIGRATE_FIELD_DROPPED", severity: "info",
         source: sourceFile, message: `Frontmatter ${key} has no Docs SDK page field yet and is not carried over.` })
-      const title = fields.title ?? name
-      if (!fields.title) diagnostics.push({ code: "MIGRATE_TITLE", severity: "warning", source: sourceFile, line: 1,
+      const title = fields.title?.trim() ? fields.title : name
+      if (text !== undefined && !fields.title?.trim()) diagnostics.push({ code: "MIGRATE_TITLE", severity: "warning", source: sourceFile, line: 1,
         message: `No title in frontmatter; using ${JSON.stringify(name)}.` })
       const scope = [base, ...pagePath.split("/").filter(Boolean).map(slug)].join("/")
       const id = slug(name)
       if (id !== name) diagnostics.push({ code: "MIGRATE_RENAMED", severity: "info", source: sourceFile,
         message: `${name} becomes the ID ${id}, since Docs SDK IDs are lowercase letters, digits, dots and dashes.` })
       const oldUrl = "/" + [base, ...pagePath.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
-      const body = text.split("\n").slice(bodyLine - 1).join("\n")
-      const constructs = file.endsWith(".mdx") ? inspectMdx(body, { lineOffset: bodyLine - 1 }) : []
+      const body = (text ?? "").split("\n").slice(bodyLine - 1).join("\n")
+      let constructs: MdxConstruct[] = []
+      if (text !== undefined && file.endsWith(".mdx")) {
+        try { constructs = inspectMdx(body, { lineOffset: bodyLine - 1 }) } catch (error) {
+          if (!(error instanceof Error) || !("ruleId" in error) || typeof error.ruleId !== "string") throw error
+          unparsedPages.add(sourceFile)
+          diagnostics.push({ code: "MIGRATE_MDX_SYNTAX", severity: "error", source: sourceFile,
+            ...("line" in error && typeof error.line === "number" && { line: error.line + bodyLine - 1 }), message: error.message })
+        }
+      }
       const bodyLines = body.split("\n")
       for (const construct of constructs.filter(item => !item.supported && item.kind === "esm" && item.line)) {
         // Imports of Fumadocs UI components that Docs SDK provides built in can simply be removed. Adjacent import lines
@@ -228,7 +258,8 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
   // Fumadocs links omit extensions and may be relative to the page URL; Docs SDK links name the source file.
   const byUrl = new Map(pages.map(page => [page.oldUrl, page]))
   for (const page of pages) {
-    const original = texts.get(page.file)!
+    if (unparsedPages.has(page.file)) continue
+    const original = inputs.get(page.file)!.text!
     const body = original.split("\n").slice(page.bodyLine - 1).join("\n")
     const offset = original.length - body.length
     for (const { url, line, image, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
@@ -289,9 +320,9 @@ async function inspectMigration(root: string, options: MigrationOptions, texts: 
 
 /** Compute the reviewed output bytes from the same input strings that supplied diagnostics and link fixes. */
 async function prepareMigration(root: string, options: MigrationOptions & { expectedPlan?: string }) {
-  const texts = new Map<string, string>()
+  const inputs = new Map<string, MigrationInput>()
   const assets = new Map<string, string>()
-  const inspection = await inspectMigration(root, options, texts, assets)
+  const inspection = await inspectMigration(root, options, inputs, assets)
   const base = options.scope ?? "docs"
   const expected = `content/pages/${base}`
   const target = posix.normalize(options.target ?? expected).replace(/\/$/, "")
@@ -352,7 +383,7 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
     order.set(folder, names)
   }
   for (const page of ready) {
-    let source = texts.get(page.file)!
+    let source = inputs.get(page.file)!.text!
     const edits = fixes.get(page.file) ?? []
     for (const fix of edits.filter(fix => fix.range).sort((a, b) => b.range!.start - a.range!.start)) {
       const { start, end } = fix.range!
@@ -374,8 +405,8 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
     "// the project configuration to preserve the original URLs.",
     "export const migratedRedirects = [", ...redirects.map(redirect => `  ${JSON.stringify(redirect).replace(/":/g, '": ')},`), "]", ""].join("\n"))
   const files = [...outputs].map(([path, text]) => ({ path, bytes: Buffer.byteLength(text), sha256: digest(text) }))
-  const inputs = Object.fromEntries([...texts].map(([path, text]) => [path, digest(text)]))
-  const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs, ...(assets.size && { assets: Object.fromEntries(assets) }), files, plan }))
+  const inputRevisions = Object.fromEntries([...inputs].map(([path, input]) => [path, input.revision]))
+  const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs: inputRevisions, ...(assets.size && { assets: Object.fromEntries(assets) }), files, plan }))
   if (options.expectedPlan !== undefined && options.expectedPlan !== planRevision)
     throw new DocsError("DOCS_PLAN_STALE", "Migration inputs or candidate output changed. Review a fresh migration plan.")
   const result = {

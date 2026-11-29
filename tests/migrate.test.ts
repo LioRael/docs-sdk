@@ -341,6 +341,55 @@ test("meta.json problems are located diagnostics, and pages still migrate", asyn
   }
 })
 
+test("migration pins raw UTF-8 inputs and skips undecodable pages and their dependants", async t => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { join } = await import("node:path")
+  const { tmpdir } = await import("node:os")
+  const root = await mkdtemp(join(tmpdir(), "docs-migration-encoding-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const docs = join(root, "docs")
+  const options = { source: "docs", scope: "manual" }
+  await mkdir(docs)
+  await writeFile(join(docs, "index.md"), "---\ntitle: Index\n---\n\n[Open the page](./broken).")
+  await writeFile(join(docs, "ready.md"), "---\ntitle: Ready\n---\n\nValid 中文.")
+  const damaged = (byte: number) => Buffer.concat([Buffer.from("---\ntitle: Broken\n---\n\n"), Buffer.of(byte)])
+  await writeFile(join(docs, "broken.md"), damaged(0xc0))
+  const first = await migrateFumadocs(root, options)
+  assert.ok(first.diagnostics.some(item => item.code === "MIGRATE_ENCODING" && item.source === "docs/broken.md" && item.severity === "error"))
+  assert.deepEqual(first.skipped.map(page => page.file), ["docs/broken.md", "docs/index.md"])
+  assert.ok(first.files.some(file => file.path === "ready.md"))
+  assert.ok(!first.files.some(file => file.path === "broken.md" || file.path === "index.md"))
+  await writeFile(join(docs, "broken.md"), damaged(0xc1))
+  const updated = await migrateFumadocs(root, options)
+  assert.deepEqual(updated.diagnostics, first.diagnostics)
+  assert.deepEqual(updated.files, first.files)
+  assert.notEqual(updated.planRevision, first.planRevision)
+  await assert.rejects(applyFumadocs(root, { ...options, expectedPlan: first.planRevision }), { code: "DOCS_PLAN_STALE" })
+})
+
+test("invalid navigation metadata and malformed MDX receive located diagnostics without stopping ready pages", async t => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { join } = await import("node:path")
+  const { tmpdir } = await import("node:os")
+  const root = await mkdtemp(join(tmpdir(), "docs-migration-invalid-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const docs = join(root, "docs")
+  await mkdir(docs)
+  await writeFile(join(docs, "ready.md"), '---\ntitle: ""\n---\n\nValid text.')
+  await writeFile(join(docs, "broken.mdx"), "---\ntitle: Broken\n---\n\nIntro.\n\n<Callout title=>\n")
+  await writeFile(join(docs, "unclosed.mdx"), "---\ntitle: Unclosed\n---\n\n<Callout>\n\nUnclosed.\n")
+  for (const metadata of ["null", '{"pages":"ready"}', '{"pages":[42]}', '{"title":12}', Buffer.of(0xc0)]) {
+    await writeFile(join(docs, "meta.json"), metadata)
+    const plan = await migrateFumadocs(root, { source: "docs", includeContent: true })
+    assert.ok(plan.diagnostics.some(item => item.source === "docs/meta.json" && item.severity === "error"
+      && item.code === (typeof metadata === "string" ? "MIGRATE_META" : "MIGRATE_ENCODING")))
+    assert.deepEqual(plan.diagnostics.filter(item => item.code === "MIGRATE_MDX_SYNTAX").map(item => [item.source, item.line]),
+      [["docs/broken.mdx", 7], ["docs/unclosed.mdx", undefined]])
+    assert.deepEqual(plan.skipped.map(page => page.file), ["docs/broken.mdx", "docs/unclosed.mdx"])
+    assert.match(plan.files.find(file => file.path === "ready.md")!.text!, /^---\ntitle: "ready"\n---\n/)
+  }
+})
+
 test("migrated links preserve exact query and fragment suffixes for another page and the current page", async t => {
   const { mkdtemp, mkdir, writeFile, readFile, rm } = await import("node:fs/promises")
   const { tmpdir } = await import("node:os")
