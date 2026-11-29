@@ -1,0 +1,33 @@
+{
+  "color": {
+    "$type": "color",
+    "accent": {
+      "$root": {
+        "$description": "Indigo accent for links and interactive controls.",
+        "$value": { "colorSpace": "srgb", "components": [0.305882, 0.266667, 0.658824], "hex": "#4e44a8" }
+      }
+    },
+    "link": {
+      "$description": "Accent color used for links.",
+      "$value": "{color.accent.$root}"
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "control-gap": {
+      "$description": "Spacing between the search icon and its label.",
+      "$value": { "value": 0.65, "unit": "rem" }
+    }
+  },
+  "border": {
+    "note": {
+      "$type": "border",
+      "$description": "Accent border for a note.",
+      "$value": {
+        "color": "{color.accent.$root}",
+        "width": { "value": 0.22, "unit": "rem" },
+        "style": "solid"
+      }
+    }
+  }
+}
