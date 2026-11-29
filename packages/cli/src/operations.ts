@@ -14,7 +14,7 @@ import { check, checkPage, translations } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
-import { impact } from "./impact.js"
+import { impact, impactPage, impactSections, type ImpactSection } from "./impact.js"
 import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
@@ -264,6 +264,35 @@ const publicationDiffOutput: JsonSchema = {
     } },
   },
 }
+
+const impactInput: JsonSchema = { ...snapshotPinInput, dependentRequired: { baselinePin: ["against"] }, properties: {
+  ...snapshotPinInput.properties,
+  mode: { enum: ["semantic", "files"], description: "Semantic mode (default) compares facts. Files mode uses file attribution." },
+  against: { ...text, description: "Compare with another build's published directory instead of the last local build. Semantic mode only." },
+  baselinePin: { ...sha256, description: "Require this artifact inventory revision for the explicit baseline directory." },
+} }
+const impactAsset: JsonSchema = { type: "object", required: ["path", "change", "documents"],
+  properties: { path: text, change: changeKind,
+    documents: { type: "array", items: { type: "object", required: ["route", "sections"], properties: { route: text, sections: paths } } } },
+}
+const impactRows = {
+  changes: { type: "object", required: ["path", "change", "attribution"], properties: { ...diffRows.artifacts.properties,
+    attribution: text, dependants: offset } },
+  documents: { ...diffRows.documents, required: ["entity", "variant", "context", "sections", "causes"], properties: { ...diffRows.documents.properties,
+    sections: { type: "array", items: { oneOf: [text, diffRows.documents.properties.sections.items] } } },
+  },
+  entities: { ...diffRows.entities, required: ["type", "variant"] },
+  relations: diffRows.relations, evidence: diffRows.evidence, dependants: diffRows.dependants, externalReferences: diffRows.externalReferences,
+  assetDependants: impactAsset, providerAssets: text, providerReceipts: text, removedRoutes: text, unchecked: text,
+} satisfies Record<ImpactSection, JsonSchema>
+const impactSection: JsonSchema = { enum: impactSections, description: "Select one section of the impact report." }
+const impactHeader = {
+  current: sha256, baseline: baselineReceiptSchema, mode: { enum: ["semantic", "files"] },
+  coverage: { enum: ["complete", "conservative"] }, recommendation: { enum: ["none", "rebuild-affected", "rebuild-all"] },
+  environmentChanged: { type: "boolean" }, shardsRead: offset, navigation: { type: "boolean" },
+  contractsChanged: { type: "boolean" }, contractPolicyChanged: { type: "boolean" }, presentationChanged: { type: "boolean" },
+  fallback: { type: "object" },
+} satisfies Record<string, JsonSchema>
 
 const planImpactRows: JsonSchema = { type: "array", items: {
   type: "object", required: ["key", "identity", "route", "changed", "reason", "before", "after"],
@@ -904,17 +933,25 @@ export const operations = [
     id: "docs.impact", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
     summary: "Explain changes to documents, sections, entities and their public asset links. Semantic mode compares facts and section content; files mode attributes changes to the published sources and asset links.",
     effect: "read", changes: [], idempotent: true,
-    input: { ...snapshotPinInput, dependentRequired: { baselinePin: ["against"] }, properties: {
-      ...snapshotPinInput.properties,
-      mode: { enum: ["semantic", "files"], description: "semantic (default) compiles the project and compares facts; files uses file attribution only." },
-      against: { ...text, description: "Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only." },
-      baselinePin: { ...sha256, description: "Require this artifact inventory revision for the explicit baseline directory." } } },
+    input: impactInput,
     output: { type: "object", required: ["mode", "current", "baseline", "coverage", "recommendation", "changes", "documents", "entities"],
-      properties: { current: sha256, baseline: baselineReceiptSchema, assetDependants: { type: "array", items: { type: "object", required: ["path", "change", "documents"],
-        properties: { path: text, change: { enum: ["added", "modified", "removed"] },
-          documents: { type: "array", items: { type: "object", required: ["route", "sections"],
-            properties: { route: text, sections: paths } } } } } } } },
+      properties: { current: sha256, baseline: baselineReceiptSchema, assetDependants: { type: "array", items: impactAsset } },
+    },
     run: (input: NonNullable<Parameters<typeof impact>[1]>, { root }: Host) => impact(root, input),
+  }),
+  defineOperation({
+    id: "docs.impact.page", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
+    summary: "Read one page of an impact section. Continue with the same options, the returned current snapshot as expectedSnapshot, and nextCursor.",
+    effect: "read", changes: [], idempotent: true,
+    input: { ...impactInput, required: ["section"], dependentRequired: { ...impactInput.dependentRequired, cursor: ["expectedSnapshot"] }, properties: {
+      ...impactInput.properties, section: impactSection, limit: { type: "integer", minimum: 1, maximum: 100, description: "Rows per page. Default 25." },
+      cursor: text,
+    } },
+    output: { type: "object", required: ["mode", "current", "baseline", "coverage", "recommendation", "reportRevision", "section", "total", "items"],
+      properties: { ...impactHeader, reportRevision: sha256, section: impactSection, total: offset, items: { type: "array" }, nextCursor: text },
+      oneOf: Object.entries(impactRows).map(([section, items]) => ({ properties: { section: { enum: [section] }, items: { type: "array", items } } })),
+    },
+    run: (input: Parameters<typeof impactPage>[1], { root }: Host) => impactPage(root, input),
   }),
   defineOperation({
     id: "contracts.check", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Check documentation contracts, optionally only for what changed since the last build.",

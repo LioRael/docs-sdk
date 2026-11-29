@@ -23,7 +23,9 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   const configuration = 'export default ({ environment }) => ({ site: { title: environment.DOCS_TEST_SITE_TITLE } })'
   await writeFile(config, configuration)
   const source = resolve(root, "content/pages/guide/start.md")
+  const topic = resolve(root, "content/pages/guide/topic.md")
   await writeFile(source, "# Start\n\nOriginal content.")
+  await writeFile(topic, "# Topic\n\nOriginal topic.")
   const cli = resolve("packages/cli/dist/cli.js")
   const env = { ...process.env, DOCS_TEST_SITE_TITLE: "Reviewed site" }
   const args = (...command: string[]) => [cli, ...command, "--root", root]
@@ -47,6 +49,7 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   assert.match(changedEnv.stderr, /DOCS_PLAN_STALE/)
   assert.equal(await readFile(file, "utf8"), published)
   await writeFile(source, "# Start\n\nEdited content.")
+  await writeFile(topic, "# Topic\n\nEdited topic.")
 
   const currentSnapshot = run("validate").snapshotRevision as string
   const against = "dist/revisions/" + built.buildRevision
@@ -55,7 +58,16 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   assert.equal(compared.current, currentSnapshot)
   assert.equal(compared.baseline.snapshot, expectedSnapshot)
   assert.equal(compared.baseline.inventoryRevision, built.inventoryRevision)
-  assert.equal(compared.documents[0]?.route, "/guide/start/")
+  assert.deepEqual(compared.documents.map((item: { route: string }) => item.route), ["/guide/start/", "/guide/topic/"])
+  const impactArgs = { against, baselinePin: built.inventoryRevision, expectedSnapshot: currentSnapshot }
+  const firstPage = run("impact-page", JSON.stringify({ ...impactArgs, section: "documents", limit: 1 }))
+  assert.equal(firstPage.current, currentSnapshot)
+  assert.deepEqual(firstPage.baseline, compared.baseline)
+  assert.equal(firstPage.total, 2)
+  assert.deepEqual(firstPage.items, compared.documents.slice(0, 1))
+  const fileMode = run("impact-page", JSON.stringify({ mode: "files", section: "documents", expectedSnapshot: currentSnapshot }))
+  assert.equal(fileMode.mode, "files")
+  assert.deepEqual(fileMode.items, run("impact", "--files").documents)
   const rendered = execFileSync(process.execPath, args(...impactFlags, "--format", "markdown"), { env, encoding: "utf8" })
   assert.ok(rendered.includes(currentSnapshot))
   assert.ok(rendered.includes(built.inventoryRevision))
@@ -68,7 +80,25 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--allow", "read,write"),
       env: { DOCS_TEST_SITE_TITLE: env.DOCS_TEST_SITE_TITLE } }))
     await client.listTools()
-    const impactArgs = { against, baselinePin: built.inventoryRevision, expectedSnapshot: currentSnapshot }
+    const nextPage = { ...impactArgs, section: "documents", limit: 1, cursor: firstPage.nextCursor }
+    const page = (options: Record<string, unknown>) => client.callTool({ name: "docs_impact_page", arguments: options })
+    const lastPage = await page(nextPage)
+    assert.equal(lastPage.isError, false, JSON.stringify(lastPage.content))
+    const last = lastPage.structuredContent as { items: unknown[]; reportRevision: string; nextCursor?: string }
+    assert.deepEqual(last.items, compared.documents.slice(1))
+    assert.equal(last.reportRevision, firstPage.reportRevision)
+    assert.equal(last.nextCursor, undefined)
+    const wrongSection = await page({ ...nextPage, section: "changes" })
+    assert.equal(wrongSection.isError, true)
+    assert.match(JSON.stringify(wrongSection.content), /DOCS_IMPACT_CURSOR/)
+    for (const section of ["changes", "relations", "evidence", "externalReferences", "removedRoutes"] as const) {
+      const response = await page({ ...impactArgs, section })
+      assert.equal(response.isError, false, JSON.stringify(response.content))
+      const result = response.structuredContent as { items: unknown[]; reportRevision: string }
+      assert.equal(result.reportRevision, firstPage.reportRevision)
+      assert.deepEqual(result.items, compared[section] ?? [])
+    }
+
     const impactResult = await client.callTool({ name: "docs_impact", arguments: impactArgs })
     assert.equal(impactResult.isError, false, JSON.stringify(impactResult.content))
     assert.deepEqual(impactResult.structuredContent, compared)
@@ -85,6 +115,9 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     const staleImpact = await client.callTool({ name: "docs_impact", arguments: impactArgs })
     assert.equal(staleImpact.isError, true)
     assert.match(JSON.stringify(staleImpact.content), /DOCS_PLAN_STALE/)
+    const stalePage = await page(nextPage)
+    assert.equal(stalePage.isError, true)
+    assert.match(JSON.stringify(stalePage.content), /DOCS_PLAN_STALE/)
     await writeFile(config, configuration)
     const fresh = await client.callTool({ name: "docs_validate", arguments: {} })
     assert.equal(fresh.isError, false)
@@ -92,11 +125,14 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     assert.notEqual(snapshotRevision, expectedSnapshot)
     const rebuilt = await client.callTool({ name: "docs_build", arguments: { expectedSnapshot: snapshotRevision } })
     assert.equal(rebuilt.isError, false, JSON.stringify(rebuilt.content))
-    const receipt = rebuilt.structuredContent as { snapshotRevision: string; inventoryRevision: string }
+    const receipt = rebuilt.structuredContent as { snapshotRevision: string; inventoryRevision: string; buildRevision: string }
     assert.equal(receipt.snapshotRevision, snapshotRevision)
+    const wrongBaseline = await page({ ...nextPage, against: "dist/revisions/" + receipt.buildRevision, baselinePin: receipt.inventoryRevision })
+    assert.equal(wrongBaseline.isError, true)
+    assert.match(JSON.stringify(wrongBaseline.content), /DOCS_IMPACT_CURSOR/)
     const manifest = JSON.parse(await readFile(file, "utf8"))
     assert.equal(manifest.snapshot.revision, snapshotRevision)
-    assert.match(await readFile(resolve(root, "dist/site", manifest.documents[0].markdown), "utf8"), /Edited content\./)
+    assert.match(await readFile(resolve(root, "dist/site", manifest.documents.find((item: { route: string }) => item.route === "/guide/start/").markdown), "utf8"), /Edited content\./)
     assert.equal(run("verify", "--revision", receipt.inventoryRevision).inventoryRevision, receipt.inventoryRevision)
   } finally { await client.close() }
 })

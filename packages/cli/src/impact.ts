@@ -1,12 +1,13 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
-import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SemanticDiff, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { changedAssetReaders, assetReaders } from "./asset-impact.js"
 import { documentOrderDiffers } from "./artifacts.js"
 import { captureExpected, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
+import { chunkOffset } from "./read-chunk.js"
 import { siteBasePath, siteRoot } from "./web.js"
 
 type CompiledProject = {
@@ -22,6 +23,13 @@ function changedKeys(previous: Map<string, string | undefined>, current: Map<str
     previous.has(key) !== current.has(key) || previous.get(key) !== current.get(key)).sort()
 }
 
+export interface ImpactOptions {
+  mode?: "semantic" | "files"
+  against?: string
+  baselinePin?: string
+  expectedSnapshot?: string
+}
+
 /**
  * Compare the project with the snapshot of the published build and explain which documents the differences affect.
  * The baseline is the host's record of the last local build; a build made elsewhere has none and is refused rather
@@ -34,7 +42,7 @@ function changedKeys(previous: Map<string, string | undefined>, current: Map<str
  * to it, saying why, when the project does not compile. It also lists `removedRoutes`: URLs the baseline served, as a
  * page or a redirect, that the current project serves as neither, so links to them would break.
  */
-export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string; baselinePin?: string; expectedSnapshot?: string } = {}, compiled?: CompiledProject) {
+export async function impact(root: string, options: ImpactOptions = {}, compiled?: CompiledProject) {
   if (options.baselinePin && !options.against)
     throw new DocsError("DOCS_OPERATION_INPUT", "A baseline inventory pin requires an explicit build directory.", { field: "input.baselinePin" })
   if (options.against && options.mode === "files")
@@ -236,6 +244,44 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
+export const impactSections = [
+  "changes", "documents", "entities", "relations", "evidence", "dependants",
+  "externalReferences", "assetDependants", "providerAssets", "providerReceipts", "removedRoutes", "unchecked",
+] as const
+export type ImpactSection = typeof impactSections[number]
+
+/** Read a bounded part of the current impact report. Both source and findings must agree on continuation. */
+export async function impactPage(root: string, { section, limit = 25, cursor, ...options }: ImpactOptions & {
+  section: ImpactSection; limit?: number; cursor?: string
+}) {
+  const report = await impact(root, options)
+  const reportRevision = digest(canonicalJson(report))
+  const scope = digest(canonicalJson([reportRevision, section]))
+  const invalid = () => new DocsError("DOCS_IMPACT_CURSOR", "Invalid or stale impact cursor. Restart the report.", { field: "input.cursor" })
+  const offset = chunkOffset(cursor, scope, invalid)
+  const { baseline, current, mode, coverage, recommendation, environmentChanged, shardsRead } = report
+  const semantic = report.mode === "semantic" ? report : undefined
+  const entities: Record<string, readonly (string | SemanticDiff["entities"][string][number])[]> = report.entities
+  const rows = {
+    changes: report.changes, documents: report.documents,
+    entities: section === "entities" ? Object.entries(entities).flatMap(([type, group]) =>
+      group.map(item => typeof item === "string" ? { type, variant: item } : { type, ...item })) : [],
+    relations: semantic?.relations ?? [], evidence: semantic?.evidence ?? [], dependants: semantic?.dependants ?? [],
+    externalReferences: semantic?.externalReferences ?? [],
+    assetDependants: report.assetDependants ?? [], providerAssets: semantic?.providerAssets ?? [],
+    providerReceipts: semantic?.providerReceipts ?? [], removedRoutes: semantic?.removedRoutes ?? [], unchecked: report.unchecked ?? [],
+  }[section]
+  if (offset > 0 && offset >= rows.length) throw invalid()
+  const end = Math.min(rows.length, offset + limit)
+  const summary = semantic ? { navigation: semantic.navigation, contractsChanged: semantic.contractsChanged,
+    ...(semantic.contractPolicyChanged !== undefined && { contractPolicyChanged: semantic.contractPolicyChanged }),
+    ...(semantic.presentationChanged !== undefined && { presentationChanged: semantic.presentationChanged }) }
+    : "fallback" in report ? { fallback: report.fallback } : {}
+  return { baseline, current, mode, coverage, recommendation, shardsRead, ...summary,
+    ...(environmentChanged !== undefined && { environmentChanged }),
+    reportRevision, section, total: rows.length, items: rows.slice(offset, end), ...(end < rows.length && { nextCursor: scope + ":" + end }) }
+}
+
 const cell = (text: string) => text.replaceAll("|", "\\|")
 
 /** A readable impact report for people and CI summaries. Agents should read the JSON report instead. */

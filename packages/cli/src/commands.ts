@@ -44,6 +44,7 @@ export const commands: readonly Command[] = [
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
+  { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
@@ -87,6 +88,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }), ...(current >= 0 && { currentPin: args[current + 1] ?? "" }) } }
     }
     case "check-page": return { operation: "contracts.check.page", input: json(args[0], null) }
+    case "impact-page": return { operation: "docs.impact.page", input: json(args[0], null) }
     case "plan-read": return { operation: "template.read", input: json(args[0], null) }
     case "diff-page": return { operation: "docs.diff.page", input: json(args[0], null) }
     case "history": return { operation: "docs.history", ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }) }
