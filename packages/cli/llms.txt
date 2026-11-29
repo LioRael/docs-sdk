@@ -438,6 +438,23 @@ Input:
 - `offset` (integer)
 - `limit` (integer)
 
+### template.read (MCP `template_read`)
+
+Read saved before or after configuration bytes or a changed document's Markdown. Continue with the same selector and nextCursor.
+
+Effect `read`; changes nothing; safe to repeat; version 1. Project code: none.
+
+Reads: host-state.
+
+Input:
+
+- `planId` (string, required)
+- `side` ("before" | "after", required)
+- `target` ("configuration" | "markdown", required)
+- `key` (string): Document key returned by template.preview. Required for Markdown.
+- `cursor` (string)
+- `maxBytes` (integer): Maximum UTF-8 bytes of text per response. Default 8192.
+
 ### template.apply (MCP `template_apply`)
 
 Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild.

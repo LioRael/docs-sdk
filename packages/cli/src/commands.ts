@@ -32,6 +32,7 @@ export const commands: readonly Command[] = [
   { name: "mdx", arguments: "<file> [<edit-json> <expected-revision>]", operation: "content.mdx.preview" },
   { name: "inspect", arguments: "<binding>", operation: "template.inspect" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
+  { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
   { name: "plan-inputs", arguments: "<planId> [offset] [limit]", operation: "template.inputs" },
   { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
@@ -86,6 +87,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }), ...(current >= 0 && { currentPin: args[current + 1] ?? "" }) } }
     }
     case "check-page": return { operation: "contracts.check.page", input: json(args[0], null) }
+    case "plan-read": return { operation: "template.read", input: json(args[0], null) }
     case "diff-page": return { operation: "docs.diff.page", input: json(args[0], null) }
     case "history": return { operation: "docs.history", ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }) }
     case "rollback": return { operation: "docs.rollback", input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" } }
