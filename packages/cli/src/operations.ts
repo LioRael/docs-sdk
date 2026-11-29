@@ -54,6 +54,7 @@ const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 const migrationSource = {
   from: { enum: ["fumadocs"], description: "The system to migrate from." },
   source: { ...text, description: "Project-relative content folder. Default content/docs." },
+  sourceBasePath: { ...text, description: "Original Fumadocs URL prefix such as /docs or /support/docs. Defaults to the path of the selected scope." },
   scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
 } satisfies Record<string, JsonSchema>
 const sourceLine: JsonSchema = { type: "integer", minimum: 1 }
@@ -789,7 +790,7 @@ export const operations = [
     summary: "Compile another documentation system's content into a Docs SDK migration plan: pages with IDs, routes and order, redirects for changed URLs, and located diagnostics for what does not carry over. Writes nothing.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
-      ...migrationSource, scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs, which keeps /docs URLs." },
+      ...migrationSource,
       includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." } } },
     output: { type: "object", required: ["from", "summary", "pages", "redirects", "diagnostics", "planRevision", "files"] },
     run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
@@ -803,7 +804,7 @@ export const operations = [
       expectedPlan: { ...sha256, description: "Pin the migration plan revision returned by the first read." },
     } },
     output: { type: "object", required: ["planRevision", "target", "summary", "section", "total", "items"], properties: {
-      planRevision: sha256, target: text, section: { enum: Object.keys(migrationRows) }, total: offset, nextOffset: sourceLine,
+      planRevision: sha256, target: text, sourceBasePath: text, section: { enum: Object.keys(migrationRows) }, total: offset, nextOffset: sourceLine,
       summary: { type: "object", required: ["pages", "ready", "needsWork", "errors", "warnings"],
         properties: { pages: offset, ready: offset, needsWork: offset, errors: offset, warnings: offset } },
       items: { type: "array" },

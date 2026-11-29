@@ -5,6 +5,51 @@ import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
 
 const source = "tests/fixtures/fumadocs/content/docs"
 
+test("migration reviews and publishes from the old URL prefix to a different scope", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { mkdir, mkdtemp, readFile, rm, symlink, writeFile } = await import("node:fs/promises")
+  const { join, resolve } = await import("node:path")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk", "migrate-source-base-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await mkdir(join(root, "docs/guides"), { recursive: true })
+  await writeFile(join(root, "docs/meta.json"), '{"pages":["index","guides"]}')
+  await mkdir(join(root, "public/downloads"), { recursive: true })
+  await writeFile(join(root, "public/downloads/kit"), "Pinned asset")
+  await writeFile(join(root, "docs/index.md"), "---\ntitle: Home\n---\n\n[Start](/docs/guides/start?edition=v2#install).\n")
+  await writeFile(join(root, "docs/guides/start.md"), "---\ntitle: Start\n---\n\n## Install\n\n[Home](../index) and [Kit](../../downloads/kit).\n")
+  const cli = resolve("packages/cli/dist/cli.js")
+  const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", root], { encoding: "utf8" }))
+  const options = { from: "fumadocs", source: "docs", scope: "manual", sourceBasePath: "/docs/" }
+  const flags = ["fumadocs", options.source, "--scope", options.scope, "--source-base", options.sourceBasePath]
+  const preview = run("migrate", ...flags, "--preview")
+  assert.equal(preview.sourceBasePath, "/docs")
+  assert.deepEqual(preview.redirects, [
+    { from: "/docs", to: "/manual/index/" }, { from: "/docs/guides/start", to: "/manual/guides/start/" },
+  ])
+  assert.deepEqual(preview.skipped, [])
+  const files = run("migrate-page", JSON.stringify({ ...options, section: "files", expectedPlan: preview.planRevision }))
+  assert.equal(files.sourceBasePath, "/docs")
+  assert.equal(files.planRevision, preview.planRevision)
+  for (const sourceBasePath of ["/", "//docs", "/docs/../support", "/docs?query=true"]) {
+    await assert.rejects(migrateFumadocs(root, { ...options, sourceBasePath }), { code: "DOCS_OPERATION_INPUT" })
+  }
+  await assert.rejects(applyFumadocs(root, { ...options, sourceBasePath: "/support/docs", expectedPlan: preview.planRevision }), { code: "DOCS_PLAN_STALE" })
+  const applied = run("migrate", ...flags, "--write", "--expected-plan", preview.planRevision)
+  assert.equal(applied.planRevision, preview.planRevision)
+  assert.equal(applied.sourceBasePath, "/docs")
+  await writeFile(join(root, "docs.config.ts"), 'import { migratedRedirects } from "./content/pages/manual/redirects.ts"\nexport default { redirects: migratedRedirects }\n')
+  run("build")
+  const published = (file: string) => readFile(join(root, "dist/site", file), "utf8")
+  assert.match(await published("docs/index.html"), /url=\/manual\/index\//)
+  assert.match(await published("docs/guides/start/index.html"), /url=\/manual\/guides\/start\//)
+  assert.match(await published("manual/index/index.html"), /href="\/manual\/guides\/start\/\?edition=v2#install"/)
+  const start = await published("manual/guides/start/index.html")
+  assert.match(start, /href="\/manual\/index\/"/)
+  assert.match(start, /href="\/downloads\/kit"/)
+})
+
 test("CLI and MCP page through one reviewed migration and reject stale continuations", async t => {
   const { execFileSync } = await import("node:child_process")
   const { cp, mkdtemp, readFile, readdir, rm, writeFile } = await import("node:fs/promises")
@@ -14,7 +59,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
   const root = await mkdtemp(join(tmpdir(), "docs-migration-pages-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  const input = { from: "fumadocs", source: "docs", scope: "manual" }
+  const input = { from: "fumadocs", source: "docs", scope: "manual", sourceBasePath: "/docs" }
   await cp(source, join(root, input.source), { recursive: true })
   await writeFile(join(root, input.source, "custom.mdx"), "# Custom\n\n<CustomWidget />\n")
   await Promise.all(Array.from({ length: 101 }, (_, index) =>
@@ -44,14 +89,15 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
       const response = await page({ section, limit: 100, ...(start && { offset: start }) })
       assert.equal(response.isError, false, JSON.stringify(response.content))
       assert.deepEqual(response.structuredContent, {
-        planRevision: expectedPlan, target: complete.target, summary: complete.summary, section, total: complete[section].length,
+        planRevision: expectedPlan, target: complete.target, sourceBasePath: input.sourceBasePath,
+        summary: complete.summary, section, total: complete[section].length,
         items: JSON.parse(JSON.stringify(complete[section].slice(start, end))),
         ...(end < complete[section].length && { nextOffset: end }),
       })
     }
     const last = await page({ offset: 102 })
     assert.equal(last.isError, false)
-    assert.deepEqual(last.structuredContent, { planRevision: expectedPlan, target: complete.target, summary: complete.summary,
+    assert.deepEqual(last.structuredContent, { planRevision: expectedPlan, target: complete.target, sourceBasePath: input.sourceBasePath, summary: complete.summary,
       section: "files", total: complete.files.length, items: complete.files.slice(102) })
     const missingPin = await page({ offset: 2, expectedPlan: undefined })
     assert.equal(missingPin.isError, true)
@@ -65,7 +111,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
     assert.match(JSON.stringify(stale.content), /DOCS_PLAN_STALE/)
     await writeFile(edited, original)
   } finally { await client.close() }
-  const applied = JSON.parse(execFileSync(process.execPath, [cli, "migrate", "fumadocs", input.source, "--scope", input.scope,
+  const applied = JSON.parse(execFileSync(process.execPath, [cli, "migrate", "fumadocs", input.source, "--scope", input.scope, "--source-base", input.sourceBasePath,
     "--write", "--expected-plan", expectedPlan, "--root", root], { encoding: "utf8" }))
   assert.equal(applied.status, "applied")
   assert.equal(applied.planRevision, expectedPlan)

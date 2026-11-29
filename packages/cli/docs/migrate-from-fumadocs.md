@@ -6,6 +6,8 @@
 bun run docs migrate fumadocs content/docs --scope docs
 ```
 
+When changing the public path, pass the old Fumadocs prefix as `--source-base` and the destination as `--scope`. For example, `docs migrate fumadocs content/docs --source-base /docs --scope manual --preview` reviews a move from `/docs` to `/manual`. Use the same flags when applying the plan. For JSON requests, including `docs migrate-page` and MCP, send `sourceBasePath` and `scope`. If omitted, the source prefix follows the scope as in earlier migrations.
+
 ## The plan
 
 The plan lists:

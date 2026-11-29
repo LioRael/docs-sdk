@@ -77,7 +77,7 @@ function parseMeta(text: string): Meta {
  * navigation order, a redirect for every URL that changes, and a located diagnostic for everything that does not
  * carry over as-is. It writes nothing.
  */
-type MigrationOptions = { source?: string; scope?: string; target?: string }
+type MigrationOptions = { source?: string; sourceBasePath?: string; scope?: string; target?: string }
 type MigrationInput = { text?: string; revision: string }
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
@@ -90,6 +90,9 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
   }))
   if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The source must be inside the project.", { field: "input.source" })
   if (!base.split("/").every(part => identifier.test(part))) throw new DocsError("DOCS_OPERATION_INPUT", `Invalid scope ${base}.`, { field: "input.scope" })
+  const sourceBasePath = options.sourceBasePath?.replace(/\/$/, "") ?? `/${base}`
+  if (!/^\/[^?#\s\\]+$/.test(sourceBasePath) || sourceBasePath.slice(1).split("/").some(part => !part || part === "." || part === ".."))
+    throw new DocsError("DOCS_OPERATION_INPUT", "Expected an absolute, non-root Fumadocs path such as /docs.", { field: "input.sourceBasePath" })
 
   const diagnostics: MigrationDiagnostic[] = []
   const pages: MigratedPage[] = []
@@ -201,7 +204,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       const id = slug(name)
       if (id !== name) diagnostics.push({ code: "MIGRATE_RENAMED", severity: "info", source: sourceFile,
         message: `${name} becomes the ID ${id}, since Docs SDK IDs are lowercase letters, digits, dots and dashes.` })
-      const oldUrl = "/" + [base, ...pagePath.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
+      const oldUrl = [sourceBasePath, ...pagePath.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
       const body = (text ?? "").split("\n").slice(bodyLine - 1).join("\n")
       let constructs: MdxConstruct[] = []
       if (text !== undefined && file.endsWith(".mdx")) {
@@ -311,7 +314,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
   }
   const order = { error: 0, warning: 1, info: 2 }
   return {
-    from: "fumadocs" as const, source,
+    from: "fumadocs" as const, source, ...(sourceBasePath !== `/${base}` && { sourceBasePath }),
     pages,
     diagnostics: diagnostics.sort((left, right) => order[left.severity] - order[right.severity]
       || (left.source < right.source ? -1 : left.source > right.source ? 1 : (left.line ?? 0) - (right.line ?? 0))),
@@ -410,7 +413,8 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
   if (options.expectedPlan !== undefined && options.expectedPlan !== planRevision)
     throw new DocsError("DOCS_PLAN_STALE", "Migration inputs or candidate output changed. Review a fresh migration plan.")
   const result = {
-    target, planRevision, written: files.map(file => posix.join(target, file.path)),
+    target, planRevision, ...(plan.sourceBasePath !== undefined && { sourceBasePath: plan.sourceBasePath }),
+    written: files.map(file => posix.join(target, file.path)),
     skipped,
     next: `Import migratedRedirects from "./${target}/redirects.ts" in docs.config.ts and spread it into redirects. `
       + `For legacy content/project.ts use "./pages/${base}/redirects.ts". Run docs build to publish the pages and redirects.`,
@@ -436,7 +440,8 @@ export async function migrationPage(root: string, options: MigrationOptions & {
   if (offset && offset >= rows.length)
     throw new DocsError("DOCS_OPERATION_INPUT", "Offset is outside this section of the migration plan.", { field: "input.offset" })
   const end = offset + limit
-  return { planRevision, target, summary: plan.summary, section, total: rows.length, items: rows.slice(offset, end),
+  return { planRevision, target, ...(plan.sourceBasePath !== undefined && { sourceBasePath: plan.sourceBasePath }),
+    summary: plan.summary, section, total: rows.length, items: rows.slice(offset, end),
     ...(end < rows.length && { nextOffset: end }) }
 }
 
