@@ -362,7 +362,7 @@ test("a phone can close search on a page with long inline commands", async ({ br
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
     await page.getByRole("button", { name: "Search" }).tap()
     const search = page.getByRole("dialog")
-    await search.getByRole("combobox").fill("getting started")
+    await search.getByRole("combobox", { name: "Search query" }).fill("getting started")
     await expect(search.getByRole("option").first()).toBeVisible()
     await search.getByRole("button", { name: "Close search" }).tap()
     await expect(search).toBeHidden()
