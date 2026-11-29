@@ -16,7 +16,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   collections: (read: ReadSource, entities: readonly EntityInput[]) => Record<string, {
-    id: string; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision"> & {
+    id: string; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;

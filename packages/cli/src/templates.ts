@@ -37,6 +37,7 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
       definitionRevision: await input.templateRevision(collection.template), edit: "source-only",
       sections: collection.template.sections.map(({ id, title, required }) => ({ id, title, required: required ?? false })),
       defaultOrder: ids, targets: ["web", "markdown", "manifest"],
+      ...(collection.template.contract !== undefined && { contract: collection.template.contract }),
     }, editable: file ? { file, operations: ["section.move"], schema: {
       type: "object", additionalProperties: false, properties: {
         order: { type: "array", uniqueItems: true, items: { enum: ids } },

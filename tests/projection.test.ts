@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { buildSemanticIndex, createCompiler, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, createCompiler, createManifest, DocsError, defineCollection, defineTemplate, documentMarkdown, markdown, type Entry, type Template } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -72,6 +72,29 @@ test("interactive examples are an info loss for Markdown, and the manifest lists
   const manifest = createManifest([document!], "b")
   assert.deepEqual(manifest.documents[0]!.losses!.map(loss => [loss.section, loss.target, loss.kind, loss.severity, loss.source]),
     [["preview", "markdown", "interactive-example", "info", "examples/widget.tsx"]])
+})
+
+test("template contracts require associated entities and reject warnings only on declared targets", async () => {
+  const strictTemplate = { ...template, contract: { entityType: "api", requiredProjections: ["web", "markdown"] as const } }
+  const entities = [{ type: "api", id: "api:guide/page", data: {}, provenance: [{ source: "api.json" }] }]
+  const entry = { id: "page", title: "Page", source: "entry.ts", data: { note: "notes/plain.md" }, entities }
+  const compileEntry = (spec: Template<{ note: string }>, input: Entry<{ note: string }>) =>
+    createCompiler(read).collection({ ...collection, template: spec }, [input], { definitionRevision: "d" })
+
+  const [document] = await compileEntry(strictTemplate, entry)
+  assert.equal(document?.sections[1]?.artifacts[0]?.losses?.[0]?.severity, "info")
+  await assert.rejects(compileEntry(strictTemplate, { ...entry, entities: [{ ...entities[0]!, type: "schema" }] }),
+    (error: unknown) => error instanceof DocsError && error.code === "DOCS_TEMPLATE_INVALID_CONFIG"
+      && error.location.source === "entry.ts" && error.location.field === "entities")
+  const lossy = { ...entry, data: { note: "notes/raw.md" } }
+  await assert.rejects(compileEntry(strictTemplate, lossy), (error: unknown) => {
+    if (!(error instanceof DocsError) || error.code !== "DOCS_PROJECTION_MISSING") return false
+    assert.deepEqual(error.location, { source: "notes/raw.md", line: 3, section: "overview", document: document!.key })
+    return true
+  })
+  await compileEntry({ ...strictTemplate, contract: { requiredProjections: ["markdown"] } }, lossy)
+  const [replacement] = await compileEntry(strictTemplate, { id: entry.id, title: entry.title, replace: { file: "notes/raw.md" } })
+  assert.equal(replacement?.mode, "replacement")
 })
 
 test("projection-complete flags warnings with their location, ignores deliberate reductions, and is configurable", async () => {

@@ -735,6 +735,7 @@ type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string
 
 const template = defineTemplate<Page>({
   id: "api-reference", source: "@docs-sdk-dev/openapi", revision: version,
+  contract: { entityType: "api" },
   sections: [
     { id: "overview", required: true, build: ({ data }) => ({
       ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
