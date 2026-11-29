@@ -369,6 +369,23 @@ try {
   }, overrides: Object.fromEntries([...tarballs].filter(([name]) => name !== "site")
     .map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) }))
   run("npm", ["install", "--no-audit", "--no-fund"], created)
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { createHash } from "node:crypto"
+    import { resolve, relative } from "node:path"
+    import ts from "typescript"
+    import { extractSdkExports } from "@docs-sdk-dev/typescript"
+    const options = { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, types: [] }
+    const source = ts.resolveModuleName("@docs-sdk-dev/site/config", resolve("consumer.ts"), options, ts.sys,
+      undefined, undefined, ts.ModuleKind.ESNext).resolvedModule.resolvedFileName
+    const program = ts.createProgram([source], options)
+    const [fact] = extractSdkExports(program, { source, scope: "sdk/site-config", exports: ["defineConfig"] }, file => ({
+      source: relative(process.cwd(), file.fileName), revision: createHash("sha256").update(file.text).digest("hex"),
+    }))
+    assert.match(fact.data.declaration, /defineConfig.*DocsConfigFactory/)
+    assert.deepEqual([...new Set(fact.provenance.map(item => item.source))].sort(),
+      ["node_modules/@docs-sdk-dev/cli/dist/config.d.ts", "node_modules/@docs-sdk-dev/site/dist/config.d.ts"])
+  `], created)
   const { valid, documents, snapshotRevision } = docs(created, "validate")
   assert.equal(valid, true)
   assert.equal(documents, 2)

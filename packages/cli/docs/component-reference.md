@@ -62,6 +62,12 @@ const coverage = packageExportCoverage(program, entries, [{ specifier: "widgets"
 
 Here `manifest` is the target package's parsed package.json and `consumerFile` is an absolute path inside the consuming project. Pass an array of published file paths (such as `["./feature/modal.d.ts"]`) as the final argument to expand wildcard targets. TypeScript checks every candidate under the active export conditions and exclusions. Without a file inventory, wildcard entries appear in `diagnostics`. Coverage reports missing documentation, stale names within checked entries, and unchecked entries separately. For a CommonJS consumer, use its compiler options and `ts.ModuleKind.CommonJS`.
 
+## Extract declarations for an SDK reference
+
+`extractSdkExports(program, { source, scope, exports }, locate)` from `@docs-sdk-dev/typescript` returns symbol entities for the selected public names in a TypeScript module. Omit `exports` to use all public names in alphabetical order. Each entity carries the generated or existing declaration, its JSDoc and the source locations of the re-export and original declarations. `locate` receives each contributing TypeScript source file and returns its stable path and the digest of those bytes.
+
+Resolve a package entry under the consumer's TypeScript settings before creating the Program. Programs over implementation files need declaration emit enabled. For an installed declaration entry, the extractor reads the existing declarations. The Site configuration example captures three actual exports, preserves both overloads of `defineConfig`, and publishes the capture with `docs build --root examples/sdk-reference`.
+
 ## Publish recorded verification from Example Runtime
 
 `exampleRuntimeProvider(manifestPath, expectedSha256)` from `@docs-sdk-dev/cli/example-runtime` reads a pinned v1 snapshot manifest, its multi-file definition and the verification report. It checks the exact bytes it consumes and correlates the report with the example revision. Each example entity exposes the framework target, source files, runtime adapter and individual check outcomes. Rendering a reference page does not start a framework build or browser session.
