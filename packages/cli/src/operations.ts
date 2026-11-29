@@ -742,6 +742,32 @@ export const operations = [
     },
   }),
   defineOperation({
+    id: "docs.projections", version: 1, reads: ["output"], projectCode: "none",
+    summary: "Describe the emitted HTML and Markdown for an exact edition in a pinned publication, including recorded projection losses.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, required: ["identity", "expectedInventoryRevision"],
+      properties: { identity: documentIdentity, expectedInventoryRevision: markdownInventoryPin } },
+    output: { type: "object", required: ["status", "buildRevision", "inventoryRevision"], properties: {
+      status: { enum: ["found", "not-found"] },
+      identity: documentIdentity, buildRevision: text, inventoryRevision: sha256, provenance,
+      targets: { type: "array", items: { type: "object", required: ["target", "path", "bytes", "sha256", "losses"], properties: {
+        target: { enum: ["web", "markdown"] }, path: text, href: text, bytes: offset, sha256,
+        losses: { type: "array", items: { type: "object", required: ["target", "kind", "severity", "source", "message", "section"],
+          properties: { target: { enum: ["web", "markdown"] }, kind: text, severity: { enum: ["warning", "info"] },
+            source: { type: "string" }, line: sourceLine, message: text, section: text } } },
+      } } },
+    }, oneOf: [
+      { properties: { status: { enum: ["found"] } }, required: ["identity", "provenance", "targets"] },
+      { properties: { status: { enum: ["not-found"] } } },
+    ] },
+    async run({ identity, expectedInventoryRevision }: { identity: Identity; expectedInventoryRevision: string }, { root }: Host) {
+      const publication = await published(root, undefined, expectedInventoryRevision)
+      const result = "documentProjections" in publication ? publication.documentProjections(identity) : null
+      return result ? { status: "found", ...result }
+        : { status: "not-found", buildRevision: publication.manifest.buildRevision, inventoryRevision: expectedInventoryRevision }
+    },
+  }),
+  defineOperation({
     id: "docs.read.chunk", version: 1, reads: ["output"], projectCode: "none",
     summary: "Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent.",
     effect: "read", changes: [], idempotent: true,

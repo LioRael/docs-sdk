@@ -23,6 +23,8 @@ A view supplies its placement ID, authoritative content entity and context. Frag
 
 Run `bun run build:packages && node --import tsx examples/content/src/help.ts` for the standalone example. Run `bun run docs build --root examples/content` to build the same on-disk Markdown, JSON document and OpenAPI sources with the default Site. The Site and compatibility proofs run in `tests/content.test.ts`.
 
+Pinned readers can discover the emitted HTML and Markdown for an exact edition. The SDK, CLI and MCP report the file digests and target-specific projection losses without loading project code.
+
 Editing sessions can review their working draft against the committed revision. Core returns an exact Markdown patch, structured block splice or explicit replacement.
 
 Draft observation is an optional store capability. The memory and file adapters expose an abortable iterator over verified draft revisions. The file-store test observes a commit from a second adapter instance.
