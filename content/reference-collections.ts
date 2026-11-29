@@ -47,5 +47,6 @@ export function referenceCollections(read: ReadSource) {
   })
   const api = apiReference({ id: "api", scope: "reference", spec: "content/api/components.openapi.json" }, read)
   return { commands: cliCommands, cli: cliReference(read), components, releases,
-    api: { ...api, cache: { revision: "1", inputs: ["content/api/components.openapi.json"] } } }
+    api: { ...api, template: { ...api.template, contract: { entityType: "api" } },
+      cache: { revision: "2", inputs: ["content/api/components.openapi.json"] } } }
 }
