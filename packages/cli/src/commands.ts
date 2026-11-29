@@ -43,7 +43,7 @@ export const commands: readonly Command[] = [
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
-  { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--format markdown]", operation: "docs.impact" },
+  { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>]", operation: "docs.translations" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--preview]", operation: "docs.migrate" },
@@ -133,9 +133,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }) } }
     }
     case "impact": {
-      const against = args.indexOf("--against"), baselinePin = args.indexOf("--baseline-pin")
+      const against = args.indexOf("--against"), baselinePin = args.indexOf("--baseline-pin"), snapshot = args.indexOf("--expected-snapshot")
       return { operation: "docs.impact", input: { ...(args.includes("--files") && { mode: "files" }),
-        ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }) } }
+        ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
+        ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "check": {
       const against = args.indexOf("--against"), baselinePin = args.indexOf("--baseline-pin"), snapshot = args.indexOf("--expected-snapshot")

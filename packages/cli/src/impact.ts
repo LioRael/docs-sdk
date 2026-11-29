@@ -5,7 +5,7 @@ import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoad
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { changedAssetReaders, assetReaders } from "./asset-impact.js"
 import { documentOrderDiffers } from "./artifacts.js"
-import { capture, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
+import { captureExpected, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "./project.js"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
 import { siteBasePath, siteRoot } from "./web.js"
 
@@ -34,7 +34,7 @@ function changedKeys(previous: Map<string, string | undefined>, current: Map<str
  * to it, saying why, when the project does not compile. It also lists `removedRoutes`: URLs the baseline served, as a
  * page or a redirect, that the current project serves as neither, so links to them would break.
  */
-export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string; baselinePin?: string } = {}, compiled?: CompiledProject) {
+export async function impact(root: string, options: { mode?: "semantic" | "files"; against?: string; baselinePin?: string; expectedSnapshot?: string } = {}, compiled?: CompiledProject) {
   if (options.baselinePin && !options.against)
     throw new DocsError("DOCS_OPERATION_INPUT", "A baseline inventory pin requires an explicit build directory.", { field: "input.baselinePin" })
   if (options.against && options.mode === "files")
@@ -57,7 +57,7 @@ export async function impact(root: string, options: { mode?: "semantic" | "files
   if (!manifest.snapshot || !manifest.dependencies || manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SNAPSHOT_MISSING", "This build records no snapshot or dependencies. Rebuild with this version.")
   const sources = JSON.parse(await readBaseline(manifest.dependencies.path)) as SourceIndex
-  const current = compiled?.snapshot ?? await capture(root)
+  const current = compiled?.snapshot ?? await captureExpected(root, options.expectedSnapshot)
   const changes: FileChange[] = []
   let baseline: { revision: string; buildRevision?: string; directory?: string }
   let unchecked: string[] = []
@@ -243,6 +243,7 @@ export function impactMarkdown(report: Report) {
   const lines = ["## Documentation impact", ""]
   const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
   lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
+  lines.push(`Current source snapshot \`${report.current}\`.`, "")
   if (report.baseline.inventoryRevision) lines.push(`Baseline inventory \`${report.baseline.inventoryRevision}\`.`, "")
   if (report.environmentChanged) lines.push("Declared project environment inputs changed.", "")
   if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")

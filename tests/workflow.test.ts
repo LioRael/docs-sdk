@@ -10,7 +10,7 @@ import { check } from "../packages/cli/src/check.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
-test("a validated source snapshot pins a CLI or MCP build and remains in the publication", async t => {
+test("a validated source snapshot pins CLI and MCP builds and impact reports", async t => {
   const { execFileSync, spawnSync } = await import("node:child_process")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
@@ -38,6 +38,7 @@ test("a validated source snapshot pins a CLI or MCP build and remains in the pub
   const file = resolve(root, "dist/site/manifest.json")
   const published = await readFile(file, "utf8")
   assert.equal(JSON.parse(published).snapshot.revision, expectedSnapshot)
+  assert.equal(run("impact", "--files", "--expected-snapshot", expectedSnapshot).current, expectedSnapshot)
 
   const changedEnv = spawnSync(process.execPath, args("build", "--expected-snapshot", expectedSnapshot), {
     env: { ...env, DOCS_TEST_SITE_TITLE: "Unreviewed title" }, encoding: "utf8",
@@ -47,12 +48,31 @@ test("a validated source snapshot pins a CLI or MCP build and remains in the pub
   assert.equal(await readFile(file, "utf8"), published)
   await writeFile(source, "# Start\n\nEdited content.")
 
+  const currentSnapshot = run("validate").snapshotRevision as string
+  const against = "dist/revisions/" + built.buildRevision
+  const impactFlags = ["impact", "--against", against, "--baseline-pin", built.inventoryRevision, "--expected-snapshot", currentSnapshot]
+  const compared = run(...impactFlags)
+  assert.equal(compared.current, currentSnapshot)
+  assert.equal(compared.baseline.snapshot, expectedSnapshot)
+  assert.equal(compared.baseline.inventoryRevision, built.inventoryRevision)
+  assert.equal(compared.documents[0]?.route, "/guide/start/")
+  const rendered = execFileSync(process.execPath, args(...impactFlags, "--format", "markdown"), { env, encoding: "utf8" })
+  assert.ok(rendered.includes(currentSnapshot))
+  assert.ok(rendered.includes(built.inventoryRevision))
+  const staleFiles = spawnSync(process.execPath, args("impact", "--files", "--expected-snapshot", expectedSnapshot), { env, encoding: "utf8" })
+  assert.equal(staleFiles.status, 1)
+  assert.match(staleFiles.stderr, /DOCS_PLAN_STALE/)
+
   const client = new Client({ name: "snapshot-build-review", version: "1" })
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--allow", "read,write"),
       env: { DOCS_TEST_SITE_TITLE: env.DOCS_TEST_SITE_TITLE } }))
     await client.listTools()
-    for (const name of ["docs_validate", "docs_build"]) {
+    const impactArgs = { against, baselinePin: built.inventoryRevision, expectedSnapshot: currentSnapshot }
+    const impactResult = await client.callTool({ name: "docs_impact", arguments: impactArgs })
+    assert.equal(impactResult.isError, false, JSON.stringify(impactResult.content))
+    assert.deepEqual(impactResult.structuredContent, compared)
+    for (const name of ["docs_validate", "docs_build", "docs_impact"]) {
       const rejected = await client.callTool({ name, arguments: { expectedSnapshot } })
       assert.equal(rejected.isError, true)
       assert.match(JSON.stringify(rejected.content), /DOCS_PLAN_STALE/)
@@ -62,6 +82,9 @@ test("a validated source snapshot pins a CLI or MCP build and remains in the pub
     const unchecked = await client.callTool({ name: "docs_build", arguments: { expectedSnapshot } })
     assert.equal(unchecked.isError, true)
     assert.match(JSON.stringify(unchecked.content), /DOCS_PLAN_STALE/)
+    const staleImpact = await client.callTool({ name: "docs_impact", arguments: impactArgs })
+    assert.equal(staleImpact.isError, true)
+    assert.match(JSON.stringify(staleImpact.content), /DOCS_PLAN_STALE/)
     await writeFile(config, configuration)
     const fresh = await client.callTool({ name: "docs_validate", arguments: {} })
     assert.equal(fresh.isError, false)
