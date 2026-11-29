@@ -45,6 +45,7 @@ export const commands: readonly Command[] = [
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
+  { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>]", operation: "docs.translations" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--preview]", operation: "docs.migrate" },
   { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
@@ -84,6 +85,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: "docs.diff", input: { against: args[0] ?? "",
         ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }), ...(current >= 0 && { currentPin: args[current + 1] ?? "" }) } }
     }
+    case "check-page": return { operation: "contracts.check.page", input: json(args[0], null) }
     case "diff-page": return { operation: "docs.diff.page", input: json(args[0], null) }
     case "history": return { operation: "docs.history", ...(args[0] && !args[0].startsWith("--") && { input: json(args[0], {}) }) }
     case "rollback": return { operation: "docs.rollback", input: { revision: args[0] ?? "", expectedCurrent: args[1] ?? "" } }

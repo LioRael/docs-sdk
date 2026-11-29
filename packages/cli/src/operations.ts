@@ -10,7 +10,7 @@ import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewCo
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
-import { check, translations } from "./check.js"
+import { check, checkPage, translations } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
@@ -101,6 +101,24 @@ const provenance: JsonSchema = { type: "array", items: { type: "object", require
   git: { type: "object", required: ["source", "commit", "path", "ownership"],
     properties: { source: { type: "string" }, commit: { type: "string" }, path: { type: "string" }, ownership: { enum: ["upstream"] } } },
 } } }
+const baselineReceiptSchema: JsonSchema = { type: "object", required: ["snapshot", "buildRevision"], properties: {
+  snapshot: sha256, buildRevision: text, directory: text, inventoryRevision: sha256,
+} }
+const contractCheckInput: JsonSchema = { ...snapshotPinInput, dependentRequired: { against: ["baselinePin"], baselinePin: ["against"] }, properties: {
+  ...snapshotPinInput.properties, changed: { type: "boolean" },
+  against: { ...text, description: "Compare against this published directory instead of the active local build. Requires baselinePin." },
+  baselinePin: { ...sha256, description: "Verified artifact inventory revision of the explicit baseline." },
+} }
+const contractCheckOutput = {
+  type: "object", required: ["schemaVersion", "status", "checked", "summary", "findings", "scope", "snapshotRevision"], properties: {
+    schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, checked: offset, snapshotRevision: sha256,
+    scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
+    baseline: baselineReceiptSchema,
+    summary: { type: "object", required: ["errors", "warnings", "waived"], properties: { errors: offset, warnings: offset, waived: offset } },
+    findings: { type: "array", items: { type: "object", required: ["contract", "severity", "entity", "message", "evidence"],
+      properties: { contract: text, severity: { enum: ["error", "warning"] }, entity: text, message: { type: "string" }, evidence: provenance, waived: text } } },
+  },
+} satisfies JsonSchema
 const externalReference: JsonSchema = { type: "object", required: ["project", "inventoryRevision", "entity"],
   properties: { project: text, inventoryRevision: text, entity: text, context } }
 const variant: JsonSchema = { type: "object", required: ["variantId", "context", "revision", "provenance"], properties: {
@@ -874,9 +892,7 @@ export const operations = [
       against: { ...text, description: "Compare with another build's published directory, such as a base branch's dist/site, instead of the last local build. Semantic mode only." },
       baselinePin: { ...sha256, description: "Require this artifact inventory revision for the explicit baseline directory." } } },
     output: { type: "object", required: ["mode", "current", "baseline", "coverage", "recommendation", "changes", "documents", "entities"],
-      properties: { current: sha256, baseline: { type: "object", required: ["snapshot", "buildRevision"], properties: {
-        snapshot: sha256, buildRevision: text, directory: text, inventoryRevision: sha256,
-      } }, assetDependants: { type: "array", items: { type: "object", required: ["path", "change", "documents"],
+      properties: { current: sha256, baseline: baselineReceiptSchema, assetDependants: { type: "array", items: { type: "object", required: ["path", "change", "documents"],
         properties: { path: text, change: { enum: ["added", "modified", "removed"] },
           documents: { type: "array", items: { type: "object", required: ["route", "sections"],
             properties: { route: text, sections: paths } } } } } } } },
@@ -885,19 +901,19 @@ export const operations = [
   defineOperation({
     id: "contracts.check", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Check documentation contracts, optionally only for what changed since the last build.",
     effect: "read", changes: [], idempotent: true,
-    input: { ...snapshotPinInput, dependentRequired: { against: ["baselinePin"], baselinePin: ["against"] }, properties: {
-      ...snapshotPinInput.properties, changed: { type: "boolean" },
-      against: { ...text, description: "Compare against this published directory instead of the active local build. Requires baselinePin." },
-      baselinePin: { ...sha256, description: "Verified artifact inventory revision of the explicit baseline." },
-    } },
-    output: { type: "object", required: ["status", "checked", "summary", "findings", "scope", "snapshotRevision"], properties: {
-      snapshotRevision: sha256,
-      scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
-      baseline: { type: "object", required: ["snapshot", "buildRevision"], properties: {
-        snapshot: sha256, buildRevision: text, directory: text, inventoryRevision: sha256,
-      } },
-    } },
+    input: contractCheckInput, output: contractCheckOutput,
     run: (input: NonNullable<Parameters<typeof check>[1]>, { root }: Host) => check(root, input),
+  }),
+  defineOperation({
+    id: "contracts.check.page", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
+    summary: "Read bounded pages of contract findings. Continue with the same request, the returned snapshotRevision as expectedSnapshot, and nextCursor.",
+    effect: "read", changes: [], idempotent: true,
+    input: { ...contractCheckInput, dependentRequired: { ...contractCheckInput.dependentRequired, cursor: ["expectedSnapshot"] }, properties: {
+      ...contractCheckInput.properties, limit: { type: "integer", minimum: 1, maximum: 100, description: "Findings per page. Default 25." }, cursor: text,
+    } },
+    output: { ...contractCheckOutput, required: [...contractCheckOutput.required, "reportRevision", "total"],
+      properties: { ...contractCheckOutput.properties, reportRevision: sha256, total: offset, nextCursor: text } },
+    run: (input: Parameters<typeof checkPage>[1], { root }: Host) => checkPage(root, input),
   }),
   defineOperation({
     id: "docs.translations", version: 1, reads: ["sources", "host-state"], projectCode: "required",

@@ -66,6 +66,73 @@ test("contract checks pin their source snapshot and compare a verified older pub
   } finally { await client.close() }
 })
 
+test("CLI and MCP page through one findings report and reject drift in live results", async t => {
+  const { spawnSync } = await import("node:child_process")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  const dir = resolve(".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(resolve(dir, "contract-pages-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, ".docs-sdk"))
+  const live = resolve(root, ".docs-sdk/live.txt")
+  await writeFile(live, "")
+  await writeFile(resolve(root, "docs.config.ts"), `
+    import { readFile } from "node:fs/promises"
+    export default {
+      contracts: { "field-has-description": { severity: "error", exceptions: [{ entity: "field:a", reason: "Internal field." }] } },
+      providers: [{ id: "fields", revision: "1", async collect() {
+        const description = await readFile(new URL("./.docs-sdk/live.txt", import.meta.url), "utf8")
+        return { entities: ["a", "b", "c"].map((name) => ({
+          id: "field:" + name, type: "field", data: { name, description: name === "c" ? description : "" },
+          provenance: [{ source: "docs.config.ts" }],
+        })) }
+      } }],
+    }
+  `)
+  const cli = resolve("packages/cli/dist/cli.js")
+  const first = spawnSync(process.execPath, [cli, "check-page", '{"limit":1}', "--root", root], { encoding: "utf8" })
+  assert.equal(first.status, 1)
+  assert.ok(first.stdout, first.stderr)
+  const page = JSON.parse(first.stdout)
+  assert.equal(page.status, "fail")
+  assert.equal(page.checked, 3)
+  assert.equal(page.total, 3)
+  assert.deepEqual(page.summary, { errors: 2, warnings: 0, waived: 1 })
+  assert.equal(page.findings[0]?.waived, "Internal field.")
+  assert.deepEqual(page.findings[0]?.evidence, [{ source: "docs.config.ts" }])
+
+  const client = new Client({ name: "contract-pages", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--root", root] }))
+    await client.listTools()
+    const next = { expectedSnapshot: page.snapshotRevision, cursor: page.nextCursor, limit: 2 }
+    const fetchPage = (args: Record<string, unknown>) => client.callTool({ name: "contracts_check_page", arguments: args })
+    const second = await fetchPage(next)
+    assert.equal(second.isError, false, JSON.stringify(second.content))
+    const { findings, reportRevision, summary, nextCursor } = second.structuredContent as typeof page
+    assert.equal(reportRevision, page.reportRevision)
+    assert.deepEqual(summary, page.summary)
+    assert.equal(nextCursor, undefined)
+    const full = await check(root)
+    assert.deepEqual([...page.findings, ...findings], full.findings)
+    const unpinned = await fetchPage({ cursor: page.nextCursor })
+    assert.equal(unpinned.isError, true)
+    assert.match(JSON.stringify(unpinned.content), /DOCS_OPERATION_INPUT/)
+
+    await writeFile(live, "This field now has a description.")
+    assert.equal((await capture(root)).revision, page.snapshotRevision)
+    const stale = await fetchPage(next)
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_CHECK_CURSOR/)
+
+    await writeFile(resolve(root, "docs.config.ts"), 'throw new Error("Unreviewed configuration was loaded.")')
+    const changed = await fetchPage(next)
+    assert.equal(changed.isError, true)
+    assert.match(JSON.stringify(changed.content), /DOCS_PLAN_STALE/)
+  } finally { await client.close() }
+})
+
 test("changed checks run all rules without a baseline and still report invalid baseline data", async t => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
