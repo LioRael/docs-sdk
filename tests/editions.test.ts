@@ -106,3 +106,54 @@ test("edition folders publish editions of one document at named URLs, in the pro
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("translation report pages keep the reviewed sources, filters and full summary", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  const workspace = resolve(".docs-sdk")
+  await mkdir(workspace, { recursive: true })
+  const root = await mkdtemp(resolve(workspace, "translation-pages-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = resolve(root, "content/pages/guide")
+  await mkdir(resolve(guide, "@locale=en"), { recursive: true })
+  await mkdir(resolve(guide, "@locale=fr"), { recursive: true })
+  const config = resolve(root, "docs.config.ts")
+  await writeFile(config, 'export default { editions: { defaultLocale: "en", locales: ["en", "fr", "de"] } }')
+  await writeFile(resolve(guide, "@locale=en/account.md"), "# Account\n\nAccount help.")
+  await writeFile(resolve(guide, "@locale=en/sessions.md"), "# Sessions\n\nSession help.")
+  await writeFile(resolve(guide, "@locale=fr/account.md"), "# Compte\n\nAide du compte.")
+
+  const cli = resolve("packages/cli/dist/cli.js")
+  const args = (...command: string[]) => [cli, ...command, "--root", root]
+  const run = (...command: string[]) => JSON.parse(execFileSync(process.execPath, args(...command), { encoding: "utf8" }))
+  const { snapshotRevision: expectedSnapshot } = run("validate")
+  const full = run("translations", "--locale", "fr", "--expected-snapshot", expectedSnapshot)
+  assert.equal(full.snapshotRevision, expectedSnapshot)
+  assert.deepEqual(full.summary, { missing: 1, untracked: 1, stale: 0, current: 0 })
+  const first = run("translations-page", JSON.stringify({ locale: "fr", expectedSnapshot, limit: 1 }))
+  assert.equal(first.snapshotRevision, expectedSnapshot)
+  assert.equal(first.total, 2)
+  assert.deepEqual(first.rows, full.rows.slice(0, 1))
+
+  const client = new Client({ name: "translation-pages", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp") }))
+    await client.listTools()
+    const { nextCursor, ...summary } = first
+    assert.equal(typeof nextCursor, "string")
+    const request = { locale: "fr", expectedSnapshot, cursor: nextCursor, limit: 1 }
+    const read = (changes: Record<string, unknown> = {}) => client.callTool({ name: "docs_translations_page", arguments: { ...request, ...changes } })
+    const response = await read()
+    assert.equal(response.isError, false, JSON.stringify(response.content))
+    assert.deepEqual(response.structuredContent, { ...summary, rows: full.rows.slice(1) })
+    const crossFilter = await read({ locale: "de" })
+    assert.equal(crossFilter.isError, true)
+    assert.match(JSON.stringify(crossFilter.content), /DOCS_TRANSLATIONS_CURSOR/)
+
+    await writeFile(config, 'throw new Error("Unreviewed configuration was loaded.")')
+    const stale = await read()
+    assert.equal(stale.isError, true)
+    assert.match(JSON.stringify(stale.content), /DOCS_PLAN_STALE/)
+  } finally { await client.close() }
+})

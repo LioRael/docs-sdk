@@ -2,7 +2,7 @@ import { buildSemanticIndex, canonicalJson, DocsError, documentEntityId, edition
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
-import { capture, captureExpected, digest, loadProject, project } from "./project.js"
+import { captureExpected, digest, loadProject, project } from "./project.js"
 
 export interface CheckOptions {
   changed?: boolean
@@ -92,15 +92,32 @@ export async function checkPage(root: string, { limit = 25, cursor, ...options }
     ...(end < findings.length && { nextCursor: `${reportRevision}:${end}` }) }
 }
 
-/**
- * The translation report for the current project, as `docs translations` prints it: every original in the default
- * locale against every other locale the site offers, with the revision to record as `translatedFrom`.
- */
-export async function translations(root: string, filter: { scope?: string; locale?: string; version?: string } = {}) {
-  const snapshot = await capture(root)
+export interface TranslationOptions {
+  expectedSnapshot?: string
+  scope?: string
+  locale?: string
+  version?: string
+}
+
+/** Check the current authored revisions of translations without publishing the project. */
+export async function translations(root: string, { expectedSnapshot, ...filter }: TranslationOptions = {}) {
+  const snapshot = await captureExpected(root, expectedSnapshot)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
   const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
-  return translationReport(index, editionPolicy(definition.editions), filter)
+  return { snapshotRevision: snapshot.revision, ...translationReport(index, editionPolicy(definition.editions), filter) }
+}
+
+/** Read a page of translations while keeping the filters and checked report attached to its continuation. */
+export async function translationsPage(root: string, { limit = 25, cursor, ...options }: TranslationOptions & { limit?: number; cursor?: string }) {
+  const report = await translations(root, options)
+  const reportRevision = digest(canonicalJson([options.scope, options.locale, options.version, report]))
+  const invalid = () => new DocsError("DOCS_TRANSLATIONS_CURSOR", "Invalid or stale translations cursor. Restart the report.", { field: "input.cursor" })
+  const offset = chunkOffset(cursor, reportRevision, invalid)
+  const { rows, ...summary } = report
+  if (offset > 0 && offset >= rows.length) throw invalid()
+  const end = Math.min(rows.length, offset + limit)
+  return { ...summary, reportRevision, total: rows.length, rows: rows.slice(offset, end),
+    ...(end < rows.length && { nextCursor: reportRevision + ":" + end }) }
 }

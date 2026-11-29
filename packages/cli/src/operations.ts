@@ -10,7 +10,7 @@ import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewCo
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 import { updateGitSource } from "./source-operations.js"
-import { check, checkPage, translations } from "./check.js"
+import { check, checkPage, translations, translationsPage } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
@@ -117,6 +117,22 @@ const contractCheckOutput = {
     summary: { type: "object", required: ["errors", "warnings", "waived"], properties: { errors: offset, warnings: offset, waived: offset } },
     findings: { type: "array", items: { type: "object", required: ["contract", "severity", "entity", "message", "evidence"],
       properties: { contract: text, severity: { enum: ["error", "warning"] }, entity: text, message: { type: "string" }, evidence: provenance, waived: text } } },
+  },
+} satisfies JsonSchema
+const translationsInput: JsonSchema = { ...snapshotPinInput, properties: {
+  ...snapshotPinInput.properties,
+  scope: { ...text, description: "Only this scope and its nested scopes, such as guide." },
+  locale: { ...text, description: "Only translations into this locale, such as fr." },
+  version: { ...text, description: "Only translations for this version, such as v2." },
+} }
+const translationsOutput = {
+  type: "object", required: ["snapshotRevision", "defaultLocale", "locales", "rows", "summary"], properties: {
+    snapshotRevision: sha256, defaultLocale: text, locales: paths,
+    rows: { type: "array", items: { type: "object", required: ["document", "original", "locale", "context", "status", "revision"],
+      properties: { document: text, original: text, locale: text, context, status: { enum: ["missing", "untracked", "stale", "current"] },
+        revision: { type: "string" }, translation: text } } },
+    summary: { type: "object", required: ["missing", "untracked", "stale", "current"],
+      properties: { missing: offset, untracked: offset, stale: offset, current: offset } },
   },
 } satisfies JsonSchema
 const externalReference: JsonSchema = { type: "object", required: ["project", "inventoryRevision", "entity"],
@@ -974,12 +990,19 @@ export const operations = [
     id: "docs.translations", version: 1, reads: ["sources", "host-state"], projectCode: "required",
     summary: "Report every translation the project should have: each original in the default locale against each other offered locale, as missing, untracked, stale or current, with the revision to record as translatedFrom.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: {
-      scope: { ...text, description: "Only this scope and the scopes nested in it, such as guide." },
-      locale: { ...text, description: "Only translations into this locale, such as fr." },
-      version: { ...text, description: "Only this version, such as v2." } } },
-    output: { type: "object", required: ["defaultLocale", "locales", "rows", "summary"] },
-    run: (filter: { scope?: string; locale?: string; version?: string }, { root }: Host) => translations(root, filter),
+    input: translationsInput, output: translationsOutput,
+    run: (input: NonNullable<Parameters<typeof translations>[1]>, { root }: Host) => translations(root, input),
+  }),
+  defineOperation({
+    id: "docs.translations.page", version: 1, reads: ["sources", "host-state"], projectCode: "required",
+    summary: "Read one page of a translation report. Continue with the same filters, the source snapshot and nextCursor.",
+    effect: "read", changes: [], idempotent: true,
+    input: { ...translationsInput, dependentRequired: { cursor: ["expectedSnapshot"] }, properties: {
+      ...translationsInput.properties, limit: { type: "integer", minimum: 1, maximum: 100, description: "Rows per page. Default 25." }, cursor: text,
+    } },
+    output: { ...translationsOutput, required: [...translationsOutput.required, "reportRevision", "total"],
+      properties: { ...translationsOutput.properties, reportRevision: sha256, total: offset, nextCursor: text } },
+    run: (input: Parameters<typeof translationsPage>[1], { root }: Host) => translationsPage(root, input),
   }),
 ]
 

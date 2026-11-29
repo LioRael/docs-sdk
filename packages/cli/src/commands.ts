@@ -48,7 +48,8 @@ export const commands: readonly Command[] = [
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
-  { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>]", operation: "docs.translations" },
+  { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
+  { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
   { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--preview]", operation: "docs.migrate" },
   { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
   { name: "migrate-file", arguments: "<request-json>", operation: "docs.migrate.file" },
@@ -88,6 +89,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(baseline >= 0 && { baselinePin: args[baseline + 1] ?? "" }), ...(current >= 0 && { currentPin: args[current + 1] ?? "" }) } }
     }
     case "check-page": return { operation: "contracts.check.page", input: json(args[0], null) }
+    case "translations-page": return { operation: "docs.translations.page", input: json(args[0], null) }
     case "impact-page": return { operation: "docs.impact.page", input: json(args[0], null) }
     case "plan-read": return { operation: "template.read", input: json(args[0], null) }
     case "diff-page": return { operation: "docs.diff.page", input: json(args[0], null) }
@@ -180,7 +182,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
     case "translations": {
       const value = (flag: string) => { const index = args.indexOf(flag); return index === -1 ? undefined : args[index + 1] ?? "" }
-      const input = { scope: value("--scope"), locale: value("--locale"), version: value("--version") }
+      const input = { scope: value("--scope"), locale: value("--locale"), version: value("--version"), expectedSnapshot: value("--expected-snapshot") }
       return { operation: "docs.translations", input: Object.fromEntries(Object.entries(input).filter(([, item]) => item !== undefined)) }
     }
     default: return null

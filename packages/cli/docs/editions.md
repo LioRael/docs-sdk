@@ -46,6 +46,8 @@ A section's title can give one text per language, in its folder's `_meta.json` o
 bun run docs translations --locale fr
 ```
 
+Pass `--expected-snapshot <sha256>` with the revision from `docs validate` to check the reviewed sources. For a large report, use `docs translations-page '{"locale":"fr","limit":25}'` or the MCP tool `docs_translations_page`. Continue with the same filters, the returned `snapshotRevision` as `expectedSnapshot`, and `nextCursor` as `cursor`. Each page contains the summary of the whole filtered report. A changed snapshot, filter or result starts a new report.
+
 Each row gives the original's current revision. Once a translation is reviewed, record that revision in the translation's frontmatter:
 
 ```md title="content/pages/cli/@version=v2/@locale=fr/installer.md"
