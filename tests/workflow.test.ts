@@ -10,6 +10,74 @@ import { check } from "../packages/cli/src/check.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
+test("a validated source snapshot pins a CLI or MCP build and remains in the publication", async t => {
+  const { execFileSync, spawnSync } = await import("node:child_process")
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+  const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk", "validated-build-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_SITE_TITLE"] }))
+  const config = resolve(root, "docs.config.ts")
+  const configuration = 'export default ({ environment }) => ({ site: { title: environment.DOCS_TEST_SITE_TITLE } })'
+  await writeFile(config, configuration)
+  const source = resolve(root, "content/pages/guide/start.md")
+  await writeFile(source, "# Start\n\nOriginal content.")
+  const cli = resolve("packages/cli/dist/cli.js")
+  const env = { ...process.env, DOCS_TEST_SITE_TITLE: "Reviewed site" }
+  const args = (...command: string[]) => [cli, ...command, "--root", root]
+  const run = (...command: string[]) => JSON.parse(execFileSync(process.execPath, args(...command), { env, encoding: "utf8" }))
+  const validated = run("validate")
+  assert.equal(validated.valid, true)
+  assert.match(validated.snapshotRevision, /^[0-9a-f]{64}$/)
+  const expectedSnapshot = validated.snapshotRevision as string
+  assert.deepEqual(run("validate", "--expected-snapshot", expectedSnapshot), validated)
+  const built = run("build", "--expected-snapshot", expectedSnapshot)
+  assert.equal(built.snapshotRevision, expectedSnapshot)
+  const file = resolve(root, "dist/site/manifest.json")
+  const published = await readFile(file, "utf8")
+  assert.equal(JSON.parse(published).snapshot.revision, expectedSnapshot)
+
+  const changedEnv = spawnSync(process.execPath, args("build", "--expected-snapshot", expectedSnapshot), {
+    env: { ...env, DOCS_TEST_SITE_TITLE: "Unreviewed title" }, encoding: "utf8",
+  })
+  assert.equal(changedEnv.status, 1)
+  assert.match(changedEnv.stderr, /DOCS_PLAN_STALE/)
+  assert.equal(await readFile(file, "utf8"), published)
+  await writeFile(source, "# Start\n\nEdited content.")
+
+  const client = new Client({ name: "snapshot-build-review", version: "1" })
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--allow", "read,write"),
+      env: { DOCS_TEST_SITE_TITLE: env.DOCS_TEST_SITE_TITLE } }))
+    await client.listTools()
+    for (const name of ["docs_validate", "docs_build"]) {
+      const rejected = await client.callTool({ name, arguments: { expectedSnapshot } })
+      assert.equal(rejected.isError, true)
+      assert.match(JSON.stringify(rejected.content), /DOCS_PLAN_STALE/)
+    }
+    assert.equal(await readFile(file, "utf8"), published)
+    await writeFile(config, 'throw new Error("Unreviewed configuration was loaded.")')
+    const unchecked = await client.callTool({ name: "docs_build", arguments: { expectedSnapshot } })
+    assert.equal(unchecked.isError, true)
+    assert.match(JSON.stringify(unchecked.content), /DOCS_PLAN_STALE/)
+    await writeFile(config, configuration)
+    const fresh = await client.callTool({ name: "docs_validate", arguments: {} })
+    assert.equal(fresh.isError, false)
+    const { snapshotRevision } = fresh.structuredContent as { snapshotRevision: string }
+    assert.notEqual(snapshotRevision, expectedSnapshot)
+    const rebuilt = await client.callTool({ name: "docs_build", arguments: { expectedSnapshot: snapshotRevision } })
+    assert.equal(rebuilt.isError, false, JSON.stringify(rebuilt.content))
+    const receipt = rebuilt.structuredContent as { snapshotRevision: string; inventoryRevision: string }
+    assert.equal(receipt.snapshotRevision, snapshotRevision)
+    const manifest = JSON.parse(await readFile(file, "utf8"))
+    assert.equal(manifest.snapshot.revision, snapshotRevision)
+    assert.match(await readFile(resolve(root, "dist/site", manifest.documents[0].markdown), "utf8"), /Edited content\./)
+    assert.equal(run("verify", "--revision", receipt.inventoryRevision).inventoryRevision, receipt.inventoryRevision)
+  } finally { await client.close() }
+})
+
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
   const source = process.cwd()
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })

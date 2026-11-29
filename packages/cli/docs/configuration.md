@@ -25,6 +25,8 @@ Older projects can keep their named exports in `content/project.ts`. When that f
 
 `docs validate` checks these settings before a build does, and reports a mistake as `DOCS_SITE_INVALID` with the field it found it in.
 
+Validation returns a `snapshotRevision` for the captured project inputs. To publish from those inputs, pass it to `docs build --expected-snapshot <sha256>`. In MCP, pass it as `expectedSnapshot` to `docs_build`. The build rejects a stale snapshot before loading project code. A successful build returns the same revision and records it as `snapshot.revision` in the manifest. The separate `inventoryRevision` verifies the published output bytes.
+
 ## Title and URL
 
 `title` names the site in page titles, the header and `llms.txt`. Without one the site is called "Documentation".

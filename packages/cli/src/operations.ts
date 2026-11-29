@@ -17,7 +17,7 @@ import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact } from "./impact.js"
 import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
-import { capture, digest, loadProject, project, type createPageAssemblyCache } from "./project.js"
+import { capture, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, plan, planInputs, preview } from "./templates.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
@@ -53,6 +53,9 @@ const mdxAttributeEdit: JsonSchema = {
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
+const snapshotPinInput: JsonSchema = { type: "object", additionalProperties: false, properties: {
+  expectedSnapshot: { ...sha256, description: "Require the source snapshot revision returned by docs.validate." },
+} }
 const migrationSource = {
   from: { enum: ["fumadocs"], description: "The system to migrate from." },
   source: { ...text, description: "Project-relative content folder. Default content/docs." },
@@ -299,18 +302,30 @@ const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", 
     expect: { type: "object", required: ["section"], additionalProperties: false, properties: {
       section: { type: ["string", "array"], items: text }, source: text } } } } } } }
 
-/** Every Docs SDK operation the Node host offers. The CLI, SDK callers and Agent tool adapters share this list. */
+async function captureExpected(root: string, expectedSnapshot?: string) {
+  const snapshot = await capture(root)
+  if (expectedSnapshot !== undefined && snapshot.revision !== expectedSnapshot)
+    throw new DocsError("DOCS_PLAN_STALE", "Project inputs differ from the reviewed snapshot. Validate the current inputs before publishing.",
+      { field: "input.expectedSnapshot" })
+  return snapshot
+}
+
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
 export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
-  const snapshot = await capture(root)
+  return buildSnapshot(root, await capture(root), projections, providers, assemblies, builders)
+}
+async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
+  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
   const definition = await loadProject(root, snapshot, undefined, providers)
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions }, builders)
+  const receipt = { ...result, snapshotRevision: snapshot.revision }
   if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
-    return { ...result, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
-  return result
+    return { ...receipt, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
+  return receipt
 }
 
+/** Every Docs SDK operation the Node host offers. The CLI, SDK callers and MCP share this list. */
 export const operations = [
   ...(["sync", "restore"] as const).map(action => defineOperation({
     id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",
@@ -451,9 +466,13 @@ export const operations = [
   }),
   defineOperation({
     id: "docs.build", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
-    effect: "write", changes: ["output", "host-state"], idempotent: false, input: none,
-    output: { type: "object", required: ["buildRevision", "documents", "directory"] },
-    run: (_input: Record<string, never>, { root }: Host) => buildSite(root),
+    effect: "write", changes: ["output", "host-state"], idempotent: false, input: snapshotPinInput,
+    output: { type: "object", required: ["snapshotRevision", "buildRevision", "inventoryRevision", "documents", "directory"], properties: {
+      snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset, directory: text,
+    } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      return buildSnapshot(root, await captureExpected(root, expectedSnapshot))
+    },
   }),
   defineOperation({
     id: "docs.diff", version: 1, reads: ["output"], projectCode: "none", summary: "Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers.",
@@ -508,10 +527,12 @@ export const operations = [
   }),
   defineOperation({
     id: "docs.validate", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Compile the project without writing output.",
-    effect: "read", changes: [], idempotent: true, input: none,
-    output: { type: "object", required: ["valid", "documents"] },
-    async run(_input: Record<string, never>, { root }: Host) {
-      const snapshot = await capture(root)
+    effect: "read", changes: [], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["valid", "documents", "snapshotRevision"], properties: {
+      valid: { enum: [true] }, documents: offset, snapshotRevision: sha256,
+    } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const snapshot = await captureExpected(root, expectedSnapshot)
       const definition = await loadProject(root, snapshot)
       const documents = await project(snapshot, definition).compile()
       const publicFiles = assetFiles(snapshot, definition.providerAssets)
@@ -519,7 +540,8 @@ export const operations = [
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
       validateSemantics(documents, definition)
       const migration = configMigration(snapshot.files)
-      return { valid: true, ...(migration && { diagnostics: [migration] }), documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }
+      return { valid: true, snapshotRevision: snapshot.revision, ...(migration && { diagnostics: [migration] }),
+        documents: documents.length, ...(definition.providerReceipts && { providers: definition.providerReceipts }) }
     },
   }),
   defineOperation({
