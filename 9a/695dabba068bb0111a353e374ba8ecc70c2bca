@@ -1,0 +1,59 @@
+.changeset/lean-search-startup.md
+  s_4a5a5b7d82a829::t_20725ee314d123 1-6
+bun.lock
+  s_3c2a3d8c27ddab::t_8c12528af62871 201
+docs/search-lazy-benchmark.md
+  s_3c2a3d8c27ddab::t_71e9673be63f83 1-37
+packages/framework-solid/src/search-ui.ts
+  s_4a5a5b7d82a829::t_663031851533c0 12-13,45,49-51
+packages/solid/assets/appearance-select.tsx
+  s_4a5a5b7d82a829::t_b6ff9ae8e1273a 1-16
+packages/solid/assets/appearance.tsx
+  s_4a5a5b7d82a829::t_5e141a16b73ddc 34
+packages/solid/assets/client.tsx
+  s_3c2a3d8c27ddab::t_9289b307a5034c 8,81,88-95
+packages/solid/assets/fonts/README.md
+  s_4a5a5b7d82a829::t_8ee9c814625e7f 1-13
+packages/solid/assets/search-command.tsx
+  s_4a5a5b7d82a829::t_947f64f15f7f6f 1-21
+packages/solid/assets/search-index.ts
+  s_3c2a3d8c27ddab::t_b5e2c3e7e9d9d9 12,33-44
+packages/solid/assets/search.tsx
+  s_3c2a3d8c27ddab::t_dc35136f4d3709 1,5,8-11,18-51,53,68,82-102,125-126,131,156,162-163,175
+packages/solid/package.json
+  s_3c2a3d8c27ddab::t_983797ed158ea3 43
+packages/solid/src/index.ts
+  s_3c2a3d8c27ddab::t_6340c2d68c356c 10,367-371
+packages/solid/src/theme.ts
+  s_3c2a3d8c27ddab::t_32b97030e59efa 13-14,24-33
+scripts/bench-search-interaction.mjs
+  s_3c2a3d8c27ddab::t_859e43fe787c49 1-113
+tests/site-search.test.ts
+  s_4a5a5b7d82a829::t_de3d444d65f455 1-40
+tests/site.spec.ts
+  s_3c2a3d8c27ddab::t_20998db85efdfb 183-187,189-196,201-202,207-215,218-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a695dabba068bb0111a353e374ba8ecc70c2bca",
+  "prompts": {},
+  "sessions": {
+    "s_3c2a3d8c27ddab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22774-226f-7a13-a7e9-9fe6cb2209d3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_4a5a5b7d82a829": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c71-800b-7eb1-8a43-5bc44eec12db",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
