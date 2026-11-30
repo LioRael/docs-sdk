@@ -10,6 +10,8 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
 
+const geistLatin = "U+0000-017F,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD"
+
 export async function themeStyles(theme: ResolvedTheme, output: string, digest: (value: Uint8Array) => string) {
   const readAsset = (file: string) => readFile(new URL(`../assets/${file}`, import.meta.url), "utf8")
   const presetAsset = theme.preset === "default" ? "ui-sdk.css" : theme.preset === "fumadocs" ? "fumadocs.css" : undefined
@@ -19,12 +21,16 @@ export async function themeStyles(theme: ResolvedTheme, output: string, digest: 
     fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
     fumadocs ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(files => files.join("\n")) : "",
   ])
-  const fonts = theme.preset === "default" ? await Promise.all(["Geist", "Geist-Mono"].map(async name => {
-    const font = await readFile(new URL(`../assets/fonts/${name}.woff2`, import.meta.url))
-    const file = `${name}-${digest(font).slice(0, 12)}.woff2`
-    await writeFile(join(output, "assets", file), font)
-    return `@font-face { font-family: "${name.replace("-", " ")}"; src: url("./${file}") format("woff2"); font-weight: 100 900; font-display: swap; }`
-  })) : []
+  const fonts = theme.preset === "default" ? await Promise.all(["Geist", "Geist-Mono"].flatMap(name =>
+    [false, true].map(async latin => {
+      const source = latin ? `${name}-Latin` : name
+      const font = await readFile(new URL(`../assets/fonts/${source}.woff2`, import.meta.url))
+      const file = `${source}-${digest(font).slice(0, 12)}.woff2`
+      await writeFile(join(output, "assets", file), font)
+      const range = latin ? ` unicode-range: ${geistLatin};` : ""
+      return `@font-face { font-family: "${name.replace("-", " ")}"; src: url("./${file}") format("woff2"); font-weight: 100 900; font-display: swap;${range} }`
+    }),
+  )) : []
   const notice = fonts.length ? await readAsset("fonts/Geist-OFL.txt") : license
   const declarations = (scheme: "light" | "dark") => Object.entries(theme[scheme]).flatMap(([domain, tokens]) =>
     Object.entries(tokens).filter(([key, value]) => scheme === "light" ||

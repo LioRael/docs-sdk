@@ -7,6 +7,7 @@ import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve,
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
+import { transform } from "lightningcss"
 import type { Manifest, Plugin } from "vite"
 
 export interface ThemeRegionProps {
@@ -363,8 +364,11 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   }
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
-  if (design.cssMode === "extend")
-    await stylesheet(await themeStyles(design, output, digest))
+  if (design.cssMode === "extend") {
+    const code = Buffer.from(await themeStyles(design, output, digest))
+    const compact = transform({ filename: "docs.css", code, minify: true }).code
+    await stylesheet(new TextDecoder().decode(compact))
+  }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset } = design
   const theme: SiteRenderTheme = { appearance, density, contrast, preset, code: {

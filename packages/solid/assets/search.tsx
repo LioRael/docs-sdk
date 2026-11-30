@@ -1,22 +1,56 @@
-import { languageName } from "@docs-sdk-dev/core/reader"
-import { SectionSearch } from "@docs-sdk-dev/framework-solid/search-ui"
+import type { SectionSearch, SearchLanguage } from "./search-command.tsx"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
-import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
-import { createSignal, flush, For } from "solid-js"
+import { createSignal, flush, Show } from "solid-js"
 import { fill, readClientLabels } from "./labels.ts"
 
-function Search(props: { context: Record<string, string>; baseUrl: string; locales: string[]; scope?: string; navigate: (route: string) => void; onMount: (close: () => void) => void }) {
+const loadCommand = () => import("./search-command.tsx")
+type SearchCommand = { SectionSearch: typeof SectionSearch; SearchLanguage: typeof SearchLanguage }
+
+function Search(props: { context: Record<string, string>; baseUrl: string; locales: string[]; scope?: string; navigate: (route: string) => void; command?: SearchCommand; onMount: (close: () => void) => void }) {
   const labels = readClientLabels()
   const [open, setOpen] = createSignal(false)
   const [query, setQuery] = createSignal("")
   const [contextOnly, setContextOnly] = createSignal(false)
   const [selectedLocale, setSelectedLocale] = createSignal<string>()
   const locale = () => selectedLocale() ?? props.context.locale
-  const languages = () => props.locales.map(value => ({ value, label: languageName(value) }))
+  const [command, setCommand] = createSignal(props.command)
+  const [loadFailed, setLoadFailed] = createSignal(false)
+  let input: HTMLInputElement | undefined
+  let loaded = props.command
+  let loading = false
+  let composing = false
+  let pendingText = ""
+  let selection: [number | null, number | null, "forward" | "backward" | "none" | null] | undefined
+
+  function installCommand() {
+    if (!loaded || composing) return
+    if (input) {
+      pendingText = input.value
+      if (open() && document.activeElement === input)
+        selection = [input.selectionStart, input.selectionEnd, input.selectionDirection]
+    }
+    setCommand(loaded)
+  }
+
+  function changeOpen(next: boolean) {
+    setOpen(next)
+    if (!next) {
+      composing = false
+      selection = undefined
+      if (!command()) installCommand()
+    } else if (!loaded && !loading) {
+      loading = true
+      setLoadFailed(false)
+      void loadCommand().then(module => {
+        loaded = module
+        installCommand()
+      }, () => setLoadFailed(true)).finally(() => { loading = false })
+    }
+  }
   props.onMount(() => {
-    setOpen(false)
+    changeOpen(false)
     setSelectedLocale(undefined)
   })
   const preset = document.documentElement.dataset.docsPreset
@@ -31,7 +65,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
     return text.split(new RegExp(`(${pattern})`, "giu")).map((part, index) => index % 2 ? <mark>{part}</mark> : part)
   }
   return (
-    <Dialog open={open()} onOpenChange={next => setOpen(next)}>
+    <Dialog open={open()} onOpenChange={changeOpen}>
       <DialogTrigger shortcut="mod+k" class={fumadocs ? "search-trigger" : undefined} aria-label={fumadocs || uiSdk ? labels.search : undefined}>
         {(fumadocs || preset === "default") && icon(fumadocs ? "fumadocs-search-icon" : "search-icon")}
         <span class={fumadocs ? "search-trigger-label" : "search-label"}>{labels.search}</span>
@@ -45,7 +79,27 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </DialogClose>}
-        <SectionSearch label={labels.searchQuery} placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
+        <Show when={command()} keyed fallback={
+          <div data-slot="command">
+            <input ref={element => { input = element }} data-slot="command-input" role="combobox"
+              aria-label={labels.searchQuery} aria-expanded="false" placeholder={labels.searchPlaceholder}
+              autocomplete="off" onCompositionStart={() => { composing = true }}
+              onCompositionEnd={() => {
+                composing = false
+                requestAnimationFrame(() => { if (!command()) installCommand() })
+              }} onInput={() => { void import("./search-index.ts").catch(() => {}) }} />
+            <div data-slot="command-empty" data-empty="" role="status">{loadFailed() ? labels.searchFailed : labels.searchLoading}</div>
+          </div>
+        }>{module => <module.SectionSearch label={labels.searchQuery} placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
+          initialQuery={pendingText} inputRef={element => {
+            const saved = selection
+            selection = undefined
+            if (saved) queueMicrotask(() => {
+              if (!open() || !element.isConnected) return
+              element.focus()
+              element.setSelectionRange(saved[0], saved[1], saved[2] ?? undefined)
+            })
+          }}
           loading={fumadocs ? labels.searchLoading : undefined}
           renderInput={fumadocs ? (input, text, clear) => <div class="search-heading" ref={element => {
             element.addEventListener("keydown", event => {
@@ -68,18 +122,13 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           renderFooter={props.locales.length > 1 || (fumadocs && props.scope) ? (text, refresh) =>
             <div class={fumadocs ? "search-footer search-filters" : "search-filters"}
               hidden={props.locales.length < 2 && !text().trim() && !contextOnly()}>
-              {props.locales.length > 1 && <div class="search-language">
-                <Select virtualFocus items={languages()} value={locale()} onValueChange={value => {
+              {props.locales.length > 1 && <module.SearchLanguage locales={props.locales} value={locale()}
+                label={labels.searchLanguage} onChange={value => {
                   setSelectedLocale(value ?? undefined)
                   // Search reruns synchronously and needs the committed locale.
                   flush()
                   refresh()
-                }}>
-                  <SelectLabel>{labels.searchLanguage}</SelectLabel>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent side="top"><For each={languages()}>{item => <SelectItem value={item.value}>{item.label}</SelectItem>}</For></SelectContent>
-                </Select>
-              </div>}
+                }} />}
               {fumadocs && props.scope && <Toggle class="search-context-toggle" pressed={contextOnly()} onPressedChange={pressed => {
                 setContextOnly(pressed)
                 refresh()
@@ -104,13 +153,14 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           </> : <>
             <span data-search="title">{[result.title, result.heading, result.subheading].filter(Boolean).join(" › ")}</span>
             <span data-search="snippet">{result.snippet}</span>
-          </>} />
+          </>} />}</Show>
       </DialogContent>
     </Dialog>
   )
 }
 
-export function mountSearch(container: HTMLElement, navigate: (route: string) => void) {
+export async function mountSearch(container: HTMLElement, navigate: (route: string) => void, eager: boolean) {
+  const command = eager ? await loadCommand() : undefined
   function readContext() {
     const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
     const locales = JSON.parse(container.dataset.docsSearchLocales ?? "[]") as string[]
@@ -122,6 +172,6 @@ export function mountSearch(container: HTMLElement, navigate: (route: string) =>
   let close = () => {}
   container.replaceChildren()
   render(() => <Search context={settings().context} baseUrl={settings().baseUrl} locales={settings().locales} scope={settings().scope}
-    navigate={navigate} onMount={callback => { close = callback }} />, container)
+    navigate={navigate} command={command} onMount={callback => { close = callback }} />, container)
   return { close: () => close(), update: () => setSettings(readContext()) }
 }

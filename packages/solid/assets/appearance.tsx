@@ -1,6 +1,5 @@
 import { appearance, prefer } from "./preference.ts"
 import { render } from "@solidjs/web"
-import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle"
 import { createSignal } from "solid-js"
 import { readClientLabels } from "./labels.ts"
@@ -32,10 +31,6 @@ export function mount(host: HTMLElement) {
           stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={icons[value]} /></svg>
       </Toggle>)}
     </ToggleGroup>, host)
-  } else render(() => <Select value={appearance()} onValueChange={prefer}>
-      <SelectLabel>{labels.appearance}</SelectLabel>
-      <SelectTrigger><SelectValue>{names[appearance()]}</SelectValue></SelectTrigger>
-      <SelectContent>{themes.map(value => <SelectItem value={value}>{names[value]}</SelectItem>)}</SelectContent>
-    </Select>, host)
+  }
   host.hidden = false
 }

@@ -9,6 +9,7 @@ export type SearchResult = { title: string; heading?: string; subheading?: strin
 // needs. Titles count most, then headings; body text least.
 const fields = ["title", "heading", "segmentedLabels", "subheadingText", "description", "text"]
 const boost = { title: 4, heading: 3, segmentedLabels: 3, subheadingText: 2, description: 2 }
+const visibleHits = 8
 
 const clients = new Map<string, Promise<StaticSearchClient>>()
 function load(baseUrl: string) {
@@ -29,9 +30,18 @@ const compatible = (record: Hit["context"], context: { [key: string]: string }) 
 export async function search(text: string, context: Record<string, string>, baseUrl: string, scope?: string) {
   // The words that carry the question, as agent search ranks them: "how do I" and "the" do not count.
   const term = queryTerms(text, context.locale).join(" ")
-  const hits = (await (await load(baseUrl)).search<Hit>({ term, properties: fields, boost, limit: scope ? 100 : 40 })).hits
-  return hits.map(hit => hit.document).filter(record =>
-    compatible(record.context, context) && (!scope || record.document?.startsWith(`document:${scope}/`))).slice(0, 8)
+  const client = await load(baseUrl)
+  const find = async (limit: number) => (await client.search<Hit>({ term, properties: fields, boost, limit })).hits
+  const matching = (record: Hit) =>
+    compatible(record.context, context) && (!scope || record.document?.startsWith(`document:${scope}/`))
+  // The published locale index normally makes the first eight candidates sufficient. Edition and scope filters
+  // can discard candidates, so keep their wider search and backfill if a locale-only query encounters a mismatch.
+  const limit = scope ? 100 : Object.keys(context).every(key => key === "locale") ? visibleHits : 40
+  const hits = await find(limit)
+  let records = hits.map(hit => hit.document).filter(matching)
+  if (limit === visibleHits && hits.length === visibleHits && records.length < visibleHits)
+    records = (await find(40)).map(hit => hit.document).filter(matching)
+  return records.slice(0, visibleHits)
     .map((record): SearchResult => {
       const subheading = closestSubheading(record.subheadings, text, context.locale)
       return { title: record.title, ...(record.heading ? { heading: record.heading } : {}), snippet: record.snippet,
