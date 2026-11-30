@@ -180,20 +180,43 @@ test("search opens from the header, ranks sections and navigates to the chosen o
 })
 
 test("what a reader types while search is still loading reaches the search input", async ({ page }) => {
+  const commandChunk = /\/search-command-[^/]*\.js$/
+  const commandRequests: string[] = []
+  page.on("request", request => {
+    if (commandChunk.test(request.url())) commandRequests.push(request.url())
+  })
   await openSite(page, "", "/guide/getting-started/")
-  // Hold the search chunk back while the reader types into the mounted dialog.
+  expect(commandRequests).toEqual([])
+  let releaseCommand!: () => void
+  const commandPaused = new Promise<void>(resolve => { releaseCommand = resolve })
+  await page.route(commandChunk, async request => {
+    await commandPaused
+    await request.fallback()
+  })
+  // Hold the command UI and the search engine independently.
   await page.route(/\/search-index-[^/]*\.js$/, async request => {
     await new Promise(resolve => setTimeout(resolve, 600))
     await request.fallback()
   })
-  await page.getByRole("button", { name: /^Search/ }).click()
+  await page.getByRole("button", { name: /^Search/ }).waitFor()
+  await page.keyboard.press("ControlOrMeta+k")
   await page.keyboard.type("filter componentz")
   await page.keyboard.press("Backspace")
   await page.keyboard.type("s by framework")
   const input = page.getByRole("combobox", { name: "Search query" })
+  try {
+    await expect.poll(() => commandRequests.length).toBe(1)
+    await expect(input).toBeFocused()
+    await expect(input).toHaveValue("filter components by framework")
+    await input.press("ArrowLeft")
+  } finally {
+    releaseCommand()
+  }
+  await expect(page.getByRole("option").first()).toContainText("List components › Parameters")
   await expect(input).toBeFocused()
   await expect(input).toHaveValue("filter components by framework")
-  await expect(page.getByRole("option").first()).toContainText("List components › Parameters")
+  expect(await input.evaluate(element => (element as HTMLInputElement).selectionStart)).toBe("filter components by framewor".length)
+  await input.press("End")
   await page.keyboard.type(" now")
   await expect(input, "typing after the input has focus is not doubled").toHaveValue("filter components by framework now")
 })

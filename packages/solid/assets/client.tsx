@@ -5,7 +5,7 @@ import { mountSearch } from "./search.tsx"
 const agentMode = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("agent") === "1"
 const container = document.querySelector<HTMLElement>("[data-docs-search]")
 let navigation: typeof import("./navigation.tsx") | undefined
-let search: ReturnType<typeof mountSearch> | undefined
+let search: Awaited<ReturnType<typeof mountSearch>> | undefined
 let lifecycle: AbortController | undefined
 
 async function mountPage() {
@@ -78,14 +78,19 @@ async function start() {
     },
   })
   if (container) {
-    search = mountSearch(container, navigate)
+    search = await mountSearch(container, navigate, agentMode || document.documentElement.dataset.docsPreset !== "default")
     container.hidden = false
   }
   await mountPage()
 }
 
 syncAppearance()
-const appearance = document.querySelectorAll<HTMLElement>("[data-docs-appearance]")
-if (appearance.length && CSS.supports("color", "light-dark(white, black)"))
-  void import("./appearance.tsx").then(module => appearance.forEach(module.mount))
+if (CSS.supports("color", "light-dark(white, black)")) {
+  for (const host of document.querySelectorAll<HTMLElement>("[data-docs-appearance]")) {
+    const control = host.matches(".rail-appearance, .footer-appearance")
+      ? import("./appearance.tsx")
+      : import("./appearance-select.tsx")
+    void control.then(module => module.mount(host)).catch(report)
+  }
+}
 void start().catch(report)

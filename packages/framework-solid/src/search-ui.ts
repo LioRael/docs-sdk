@@ -9,6 +9,8 @@ export function SectionSearch(props: {
   search(text: string): Promise<readonly SectionHit[]>
   navigate(route: string): void
   label: string
+  initialQuery?: string
+  inputRef?(input: HTMLInputElement): void
   placeholder?: string
   empty(query: string): string
   loading?: string
@@ -40,10 +42,13 @@ export function SectionSearch(props: {
       if (request === revision) setPending(false)
     }
   }
+  if (props.initialQuery) void query(props.initialQuery)
   return createComponent(Command, {
     filter: false, get query() { return text() }, onQueryChange: query, onAction: route => props.navigate(route),
     get children() {
-      const input = createComponent(CommandInput, { get "aria-label"() { return props.label }, get placeholder() { return props.placeholder } })
+      const input = createComponent(CommandInput, {
+        get "aria-label"() { return props.label }, get placeholder() { return props.placeholder }, ref: props.inputRef,
+      })
       return [
         props.renderInput ? props.renderInput(input, text, () => void query("")) : input,
         createComponent(CommandEmpty, {
