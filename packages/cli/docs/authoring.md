@@ -75,6 +75,21 @@ A folder is ordered by its `_meta.json`, which can also name it in the navigatio
 { "title": "Guides", "pages": ["overview", "deploy"] }
 ```
 
+## Check frontmatter with a schema
+
+Set `frontmatter` in `docs.config.ts` to a schema from any library that implements [Standard Schema](https://standardschema.dev), such as Zod, Valibot or ArkType. Every page's frontmatter must then match it, and `docs validate`, `docs check` and builds fail with `DOCS_PAGE_INVALID`, the field and its line otherwise. Pass a function to choose a schema per page from its `scope`, `id`, `dimensions` or `file`, or to return `undefined` and skip it.
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { z } from "zod"
+
+const post = z.object({ author: z.string(), tags: z.array(z.string()).default([]) }).passthrough()
+
+export default defineConfig({ frontmatter: page => page.scope === "blog" ? post : undefined })
+```
+
+The schema reads the whole frontmatter, so it can require `description` too. Docs SDK still reads its own fields (`title`, `description`, `order` and the rest) from the file. The other validated fields, with the schema's defaults and transforms, become the page's `meta`, which the manifest, themes and agents read. Keep unknown fields with `.passthrough()` (or your library's equivalent) unless the schema should drop them.
+
 ## Review a folder's navigation order
 
 Run `docs nav preview '{"file":"content/pages/guide/_meta.json","pages":["overview","getting-started"]}'` to review the ordered source paths, including nested folders. Unlisted pages follow in their usual order. The preview reads the folder metadata and pages directly.

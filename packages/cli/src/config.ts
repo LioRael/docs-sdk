@@ -1,7 +1,7 @@
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
-export { defineComponent, type ComponentDefinition, type ComponentProp } from "@docs-sdk-dev/core"
-import type { ComponentDefinition, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
+export { defineComponent, type ComponentDefinition, type ComponentProp, type FrontmatterSchema, type StandardSchemaV1 } from "@docs-sdk-dev/core"
+import type { ComponentDefinition, FrontmatterSchema, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
 type Collections = readonly Collection<any>[]
@@ -21,6 +21,11 @@ export interface DocsConfig {
    * Markdown, search and agents read, and an optional Solid module the site mounts in its place.
    */
   components?: readonly ComponentDefinition<any>[];
+  /**
+   * A Standard Schema (Zod, Valibot, ArkType…) every page's frontmatter must match, or a function choosing one per page
+   * by scope, ID or edition. Fields Docs SDK does not read become the page's `meta`, with the schema's defaults.
+   */
+  frontmatter?: FrontmatterSchema;
   /** Severity overrides and reasoned exceptions for documentation contracts. */
   contracts?: ContractConfig;
   /** Additional deterministic checks over the compiled graph. */
