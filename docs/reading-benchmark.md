@@ -1,0 +1,44 @@
+# Reading benchmark
+
+The fixture builds a complete Fumadocs site and a default Docs Site from the same three documents. The two products receive identical frontmatter, prose, headings and shell commands. Only the filename extensions and framework content roots differ.
+
+## Reproduction
+
+From a built checkout, with Git, Node, npm, Bun and Playwright Chromium available:
+
+```sh
+bun install --frozen-lockfile
+bun run build:packages
+bunx playwright install chromium
+node scripts/competitive/reading-setup.mjs
+node scripts/competitive/reading.mjs <directory-printed-by-setup>
+```
+
+The setup command fetches the official Next minimal starter at a pinned commit and installs its UI, MDX integration and search API. It removes the Google-hosted font request and pins Node declarations for standalone type checking. Docs Site installs workspace tarballs with local overrides for unpublished packages and builds with zero site configuration. Both builds run production commands. The starter uses Next's server. Docs Site serves the generated directory over loopback HTTP. The fixture leaves the results, installations and exact lockfiles in the printed directory. [Official starter](https://github.com/fuma-nama/fumadocs/tree/910b8486cb0ff87ff443e35fd6e604b881698ddb/examples/next-min) · [Fumadocs installation guide](https://www.fumadocs.dev/docs/next/manual-installation)
+
+## Tasks
+
+The driver repeats each task three times at 1280 × 900 and 390 × 844. Each product and viewport starts a fresh Chromium context on every trial. Each task starts on the same corresponding page. The five-second action timeout applies equally to both sites.
+
+| Task | Successful observable outcome |
+| --- | --- |
+| Navigate | From Overview, use the visible navigation to open the Recovery page, opening the mobile menu when needed. |
+| Find | From Maintenance, open Search, type `retry window` at 80 ms per character, choose a matching result and find the answer “The retry window lasts 45 seconds.” |
+| Copy | Use the code block's copy button. Read the system clipboard in Chromium and check the complete command `relay replay --safe`. |
+| Permalink | Click a visible link to Replay command, open its resulting URL in another tab, and verify the targeted element is the intended heading. |
+
+These tasks exercise accessible roles, controls and observable navigation. The mobile trials use a touch-enabled Chromium viewport. Scripted action times exclude initial page loading and human decision time. The benchmark covers local English-language reading, includes warm package caches, and does not measure screen-reader proficiency, physical-device behavior or subjective visual preference.
+
+## Baseline before the mobile reading fix
+
+On detached Docs SDK commit `8ed6a92`, Fumadocs completed 24 of 24 task attempts. Docs Site completed 21 of 24. All three failures were mobile permalinks. The page displayed the target heading, but the phone layout offered no visible heading link or table-of-contents control. Both sites passed every navigation, clipboard and search attempt. A separate exploratory mixed-version SDK install intermittently lost the beginning of a search typed immediately after opening the dialog. The scored builds used local tarballs for every SDK package.
+
+| Baseline cost | Fumadocs | Docs Site |
+| --- | ---: | ---: |
+| Cached install, seconds | 0.598 | 0.293 |
+| Allocated `node_modules`, MiB | 545.0 | 135.2 |
+| Dependency entries from `bun pm ls --all` | 263 | 176 |
+| Clean production build, seconds | 9.895 | 0.712 |
+| Non-content starter files including package manifest | 12 | 1 |
+
+Fumadocs ships those files in its starter. Docs Site takes a Markdown directory and the site dependency. Installing unpublished workspace tarballs requires benchmark-only overrides. Installation and build measurements are single runs with populated package download caches. Git fetch, SDK compilation/packing and Chromium installation are outside those timings. The measured machine ran macOS 27.2.1 on an M2 Pro, Node 26.10.0, Bun 1.4.4 and Chromium 159.0.8154.6.
