@@ -981,7 +981,7 @@ export const operations = [
         const url = new URL(input.page, "https://docs.invalid")
         const target = reader.route(url.pathname)
         if (target.status !== "document") return { ...receipt, ...target }
-        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"))
+        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
       }
       const documents = new Map(manifest.documents.map(document =>
         [variantId(documentEntityId(document.identity), document.identity.dimensions), document]))

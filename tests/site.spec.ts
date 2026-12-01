@@ -307,7 +307,7 @@ test("an agent can open search, query it and run a result through the Agent Brid
     .find(entry => entry.component === "command")?.value)).toBe("/reference/list-components/#parameters")
   // Running the result navigates away at once, so the step's own result never returns to this page.
   await page.evaluate(() => { void (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [{ ref: "Search query", action: "run" }] }) })
-  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
+  await expect(page).toHaveURL(/\/reference\/list-components\/\?ctx\.locale=en#parameters$/)
 })
 
 test("the 404 page offers navigation and search, and names no canonical URL", async ({ page }) => {
@@ -524,6 +524,53 @@ test("authored tabs switch with the keyboard and keep both panels in the static 
     await expect(reader.getByText("Open the generated Markdown file in a text editor.")).toBeVisible()
     await expect(reader.getByText("Open the published route in a browser.")).toBeVisible()
   } finally { await context.close() }
+})
+
+test("a phone reader can share a heading and immediately type into a cold search", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  try {
+    const page = await context.newPage()
+    await openSite(page, "", "/guide/getting-started/")
+    await page.getByRole("button", { name: "On this page", exact: true }).tap()
+    await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Start locally" }).tap()
+    await expect(page.locator("h2:target")).toHaveText("Start locally")
+    await page.reload()
+    await expect(page.locator("h2:target")).toHaveText("Start locally")
+    let release!: () => void
+    const downloading = new Promise<void>(done => { release = done })
+    await page.route(/\/search-command-[^/]*\.js$/, async request => {
+      await downloading
+      await request.fallback()
+    })
+    const query = page.getByRole("combobox", { name: "Search query" })
+    try {
+      await page.getByRole("button", { name: /^Search/ }).tap()
+      await query.fill("filter components by framework")
+    } finally { release() }
+    await expect(page.getByRole("option").first()).toContainText("List components")
+    await expect(query).toHaveValue("filter components by framework")
+  } finally { await context.close() }
+})
+
+test("edition context follows a reader to a neutral guide and agrees with the Agent Bridge and search", async ({ page }) => {
+  await openSite(page, "?agent=1&pm=pnpm")
+  await page.getByRole("link", { name: "Quickstart", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
+  const shared = new URL(page.url())
+  expect(shared.searchParams.get("ctx.version")).toBe("v1")
+  expect(shared.searchParams.get("ctx.locale")).toBe("en")
+  expect(shared.searchParams.get("pm")).toBe("pnpm")
+  type Bridge = { context(): { dimensions: Record<string, string>; markdown: string; buildRevision: string; url: string } }
+  const evidence = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.context())
+  expect(evidence).toEqual({ dimensions: { version: "v1", locale: "en", packageManager: "pnpm" },
+    url: shared.href, markdown: "/content/guide/getting-started/index.md", buildRevision: expect.stringMatching(/^[0-9a-f]{64}$/) })
+  shared.searchParams.set("ctx.version", "missing-release")
+  await page.goto(shared.href)
+  await page.getByRole("button", { name: /^Search/ }).click()
+  await page.getByRole("combobox", { name: "Search query" }).fill("disclosure defaultOpen")
+  await expect(page.locator('[data-slot="command-input"]')).toHaveValue("disclosure defaultOpen")
+  await expect(page.getByRole("option").first()).toBeVisible()
+  await expect(page.getByRole("option").filter({ hasText: /^Disclosure › Props/ })).toHaveCount(0)
 })
 
 test("a shared package-manager selection applies to install commands, clipboard and navigation", async ({ page, context }) => {

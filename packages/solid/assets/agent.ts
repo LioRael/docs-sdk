@@ -1,4 +1,5 @@
 import { createAgent } from "@ui-sdk/solid/agent"
+import { pageContext } from "./package-manager.ts"
 import { readClientLabels } from "./labels.ts"
 
 // Agents may open example previews and use search; nothing on the site changes data, so no step needs a person.
@@ -8,7 +9,13 @@ export function connect() {
   const agent = createAgent({ allow: ({ component, label, action }) => allowed.has(component)
     || (component === "tabs" && action === "setValue")
     || (component === "select" && action === "setValue" && label === readClientLabels().searchLanguage) })
-  Object.defineProperty(window, "docsAgent", { value: agent })
+  const context = () => ({
+    url: location.href,
+    dimensions: pageContext(),
+    buildRevision: document.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
+    markdown: document.querySelector<HTMLElement>("main")?.dataset.docsMarkdown,
+  })
+  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { context }) })
   Object.defineProperty(window, "docsExamples", { value: agent })
   return agent
 }

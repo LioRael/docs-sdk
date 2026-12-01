@@ -1,9 +1,18 @@
 import { sharedPageContext } from "@docs-sdk-dev/core/document-reader"
+
 export const managerChange = "docs-package-manager-change"
 
-export function packageManager(url = new URL(location.href)) {
-  const fixed = document.querySelector<HTMLElement>("main[data-docs-edition-manager]")?.dataset.docsEditionManager
-  return sharedPageContext(fixed ? { packageManager: fixed } : {}, url.searchParams.get("pm")).packageManager
+function edition(page: Document) {
+  const value = page.querySelector<HTMLElement>("main[data-docs-edition]")?.dataset.docsEdition
+  return value ? JSON.parse(value) as Record<string, string> : {}
+}
+
+export function pageContext(url = new URL(location.href)) {
+  return sharedPageContext(edition(document), url.searchParams.get("pm"), url.searchParams)
+}
+
+export function packageManager() {
+  return pageContext().packageManager
 }
 
 export function selectPackageManager(value: string) {
@@ -19,12 +28,20 @@ export function watchPackageManager(listener: () => void, signal: AbortSignal) {
   window.addEventListener("popstate", listener, { signal })
 }
 
-export function withPackageManager(href: string) {
-  const manager = packageManager()
-  if (!manager) return href
+export function withPageContext(href: string, context = pageContext()) {
+  if (!Object.keys(context).length) return href
   const url = new URL(href, location.href)
   const root = document.documentElement.dataset.docsRoot ?? "/"
-  if (url.origin === location.origin && url.pathname.startsWith(root) && url.pathname.endsWith("/") && !url.searchParams.has("pm"))
-    url.searchParams.set("pm", manager)
+  if (url.origin === location.origin && url.pathname.startsWith(root) && url.pathname.endsWith("/")) {
+    for (const [dimension, value] of Object.entries(context)) {
+      const key = dimension === "packageManager" ? "pm" : "ctx." + dimension
+      if (!url.searchParams.has(key)) url.searchParams.set(key, value)
+    }
+  }
   return url.href
+}
+
+export function canonicalContextUrl(url: URL, page: Document) {
+  for (const dimension of Object.keys(edition(page))) url.searchParams.delete(dimension === "packageManager" ? "pm" : "ctx." + dimension)
+  return url
 }

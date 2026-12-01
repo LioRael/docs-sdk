@@ -5,8 +5,15 @@ import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
 /** Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages. */
-export function sharedPageContext(dimensions: Context, manager: string | null): Context {
-  return manager && ["npm", "pnpm", "yarn", "bun"].includes(manager) ? { packageManager: manager, ...dimensions } : dimensions
+export function sharedPageContext(dimensions: Context, manager: string | null, parameters?: Iterable<readonly [string, string]>): Context {
+  const inherited: [string, string][] = []
+  for (const [key, value] of parameters ?? []) {
+    if (/^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(key) && value && key !== "ctx.packageManager")
+      inherited.push([key.slice(4), value])
+  }
+  const context: Context = Object.fromEntries(inherited)
+  if (manager && ["npm", "pnpm", "yarn", "bun"].includes(manager)) context.packageManager = manager
+  return { ...context, ...dimensions }
 }
 
 /** Select the most specific applicable document without applying a navigation preference. */

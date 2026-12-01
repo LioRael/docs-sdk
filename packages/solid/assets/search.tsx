@@ -1,4 +1,4 @@
-import { packageManager } from "./package-manager.ts"
+import { pageContext, withPageContext } from "./package-manager.ts"
 import type { SectionSearch, SearchLanguage } from "./search-command.tsx"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
 import { Toggle } from "@ui-sdk/solid/toggle"
@@ -22,17 +22,14 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
   let loaded = props.command
   let loading = false
   let composing = false
-  let pendingText = ""
   let selection: [number | null, number | null, "forward" | "backward" | "none" | null] | undefined
 
   function installCommand() {
     if (!loaded || composing) return
-    if (input) {
-      pendingText = input.value
-      if (open() && document.activeElement === input)
-        selection = [input.selectionStart, input.selectionEnd, input.selectionDirection]
-    }
+    if (input && open() && document.activeElement === input)
+      selection = [input.selectionStart, input.selectionEnd, input.selectionDirection]
     setCommand(loaded)
+    flush()
   }
 
   function changeOpen(next: boolean) {
@@ -92,7 +89,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             <div data-slot="command-empty" data-empty="" role="status">{loadFailed() ? labels.searchFailed : labels.searchLoading}</div>
           </div>
         }>{module => <module.SectionSearch label={labels.searchQuery} placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
-          initialQuery={pendingText} inputRef={element => {
+          initialQuery={input?.value} inputRef={element => {
             const saved = selection
             selection = undefined
             if (saved) queueMicrotask(() => {
@@ -141,13 +138,18 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           search={async text => {
             if (fumadocs) setQuery(text)
             const language = locale()
-            const manager = packageManager()
-            const context = { ...(manager && { packageManager: manager }), ...props.context, ...(language && { locale: language }) }
-            const baseUrl = language && selectedLocale() && language !== props.context.locale
+            const context = { ...props.context, ...pageContext(), ...(language && { locale: language }) }
+            const baseUrl = language && !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") && props.locales.includes(language)
               ? new URL(`../${encodeURIComponent(language)}/`, new URL(props.baseUrl, document.baseURI)).pathname : props.baseUrl
             return (await import("./search-index.ts")).search(text, context, baseUrl, contextOnly() ? props.scope : undefined)
           }}
-          navigate={route => { setOpen(false); props.navigate(route) }}
+          navigate={route => {
+            const context = pageContext()
+            const language = selectedLocale()
+            if (language) context.locale = language
+            setOpen(false)
+            props.navigate(withPageContext(route, context))
+          }}
           renderResult={result => fumadocs ? <>
             <strong data-search="title">{highlight(result.title)}</strong>
             {result.heading && <span data-search="heading">{highlight([result.heading, result.subheading].filter(Boolean).join(" › "))}</span>}
@@ -164,10 +166,10 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
 export async function mountSearch(container: HTMLElement, navigate: (route: string) => void, eager: boolean) {
   const command = eager ? await loadCommand() : undefined
   function readContext() {
-    const context = JSON.parse(container.dataset.docsContext ?? "{}") as Record<string, string>
+    const context = pageContext()
     const locales = JSON.parse(container.dataset.docsSearchLocales ?? "[]") as string[]
     const pageLocale = context.locale ?? document.documentElement.lang
-    if (pageLocale) context.locale = locales.length && !locales.includes(pageLocale) ? locales[0]! : pageLocale
+    if (pageLocale) context.locale ??= locales.length && !locales.includes(pageLocale) ? locales[0]! : pageLocale
     return { context, locales, baseUrl: container.dataset.docsSearchIndex ?? "/search/all/", scope: container.dataset.docsSearchScope }
   }
   const [settings, setSettings] = createSignal(readContext())

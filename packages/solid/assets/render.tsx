@@ -330,7 +330,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <nav id="docs-toc-panel" aria-label={labels.onThisPage} data-fumadocs-toc>{fumaLinks()}</nav>
           </details>
         </div>}
-        <main id="main" data-docs-page-region="article" data-docs-edition-manager={document.identity.dimensions.packageManager}>
+        <main id="main" data-docs-page-region="article" data-docs-markdown={markdownHref} data-docs-edition={Object.keys(document.identity.dimensions).length ? JSON.stringify(document.identity.dimensions) : undefined} data-docs-edition-manager={document.identity.dimensions.packageManager}>
           <ArticleHeader {...region}>{home ? <header class={fumadocs ? "article-head" : "hero"}>
             <h1>{site.title}</h1>
             {document.description && <p class={fumadocs ? "intro" : "lead"}>{document.description}</p>}
@@ -365,6 +365,10 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             {builtIn && document.description && <p class={fumadocs ? "intro" : "article-lead"}>{document.description}</p>}
           </Heading>}</ArticleHeader>
           {!fumadocs && editionNavigation()}
+          {uiSdk && !theme.Outline && !home && outline.length > 0 && <details class="ui-mobile-outline">
+            <summary role="button">{labels.onThisPage}</summary>
+            <nav aria-label={labels.onThisPage} data-docs-toc>{outlineLinks()}</nav>
+          </details>}
           {document.sections.map(section =>
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}
               class={fumadocs && section.artifacts.some(artifact => artifact.example) ? "doc-preview" : undefined}>

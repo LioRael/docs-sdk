@@ -466,6 +466,7 @@ main .prose :not(pre) > code {
   background: color-mix(in srgb, var(--fg) 5.5%, transparent);
   font-size: .85em;
 }
+.ui-mobile-outline { display: none; }
 .ui-outline-rail {
   min-inline-size: 0;
   border-inline-start: var(--docs-shape-divider-width) solid var(--docs-rail-line);
@@ -524,6 +525,16 @@ main .prose :not(pre) > code {
 @media (max-width: /* narrow */900px) {
   .layout { grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr); }
   .ui-outline-rail { display: none; }
+  .ui-mobile-outline {
+    display: block;
+    margin-block: 1rem;
+    border-block: var(--docs-shape-divider-width) solid var(--line);
+    font-size: .875rem;
+  }
+  .ui-mobile-outline summary { padding-block: .75rem; cursor: pointer; font-weight: 500; }
+  .ui-mobile-outline nav { display: grid; max-block-size: 45dvh; overflow: auto; padding-block-end: .5rem; }
+  .ui-mobile-outline a { padding-block: .375rem; }
+  .ui-mobile-outline a[data-level="2"] { padding-inline-start: 1rem; }
   .footer-edit { display: inline; }
 }
 @media (/* mobile */560px < width <= /* narrow */900px) {
