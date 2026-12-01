@@ -50,8 +50,15 @@ function decodeRecipes(raw: unknown, source: string): IntegrationRecipe[] {
   })
 }
 
+type Publication = Extract<Awaited<ReturnType<typeof discoverDocumentation>>, { status: "opened" }>
+type Guide = Extract<Awaited<ReturnType<Publication["readExport"]>>, { kind: "markdown" }>
+export type IntegrationResult =
+  | { status: "exact"; guide: Guide; lock: IntegrationLock; gaps: DocumentationGap[] }
+  | { status: "ambiguous"; candidates: IntegrationLock[]; gaps: DocumentationGap[] }
+  | { status: "no-applicable-guide"; intent: string; gaps: DocumentationGap[] }
+
 /** Resolve only the supplied providers. The caller owns discovery, authorization and persistence. */
-export async function resolveIntegration(fromDirectory: string, intent: string, options: LinkOptions) {
+export async function resolveIntegration(fromDirectory: string, intent: string, options: LinkOptions): Promise<IntegrationResult> {
   const context = Object.fromEntries(Object.entries(options.context ?? {}).sort(([a], [b]) => byName(a, b)))
   const gaps: DocumentationGap[] = []
   const cache = new Map<string, ReturnType<typeof discoverDocumentation>>()
@@ -89,6 +96,7 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
     if (docs.status !== "opened") { gaps.push({ package: provider, reason: docs.status }); return }
     const guide = await docs.readExport(recipe.guide, context)
     if (guide.status !== "exact") { gaps.push({ package: provider, reason: guide.status, export: recipe.guide }); return }
+    if (guide.kind !== "markdown") { gaps.push({ package: provider, reason: "guide-kind-mismatch", export: recipe.guide }); return }
     pins.set(provider, { name: provider, version: docs.software.version, inventoryRevision: docs.inventoryRevision })
     const lock: IntegrationLock = { schemaVersion: 1, provider, guide: recipe.guide, context,
       recipeDigest: createHash("sha256").update(JSON.stringify(recipe)).digest("hex"),

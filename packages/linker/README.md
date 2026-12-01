@@ -31,3 +31,5 @@ if (result.status === "exact") {
 ```
 
 An exact result includes a version for every required package, inventory pins for the documentation consulted, a digest of the selected recipe, and the context. Re-resolve at the same consumer location and compare the old and new locks with `compareIntegrationLocks` before accepting an update. Missing and incompatible requirements produce local diagnostics in `gaps`. Multiple matches return `ambiguous`. Hosts explicitly authorize remote publication directories using `remoteBases`. Package versions use npm semver ranges, including its default prerelease matching rules.
+
+For a project-level JSON lock, use `captureDocumentationLock(directory, {packages, intents, overlays}, options)` from `@docs-sdk-dev/linker/lock`. Pass the named overlays' current receipts from `composeOverlays`. The host chooses the filename and persists a successful result. Before using the knowledge, call `verifyDocumentationLock` with the saved lock and the same host-selected inputs. A changed package, guide or overlay blocks the verified result. The host can review the reported differences and deliberately replace the lock.

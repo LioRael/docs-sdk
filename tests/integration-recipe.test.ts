@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
+import { captureDocumentationLock, verifyDocumentationLock } from "@docs-sdk-dev/linker/lock"
 import { compareIntegrationLocks, resolveIntegration } from "@docs-sdk-dev/linker"
 
 test("a third-party guide links two installed packages, public exports and a replayable receipt", async t => {
@@ -38,8 +39,16 @@ test("a third-party guide links two installed packages, public exports and a rep
   assert.equal(result.status, "exact")
   assert.match(result.guide.value.markdown, /Bind the db client/)
   assert.deepEqual(result.lock.pins.map(p => p.name), ["db", "router", "router-db-guide"])
+  const selection = { packages: ["router"], intents: [recipe.intent] }
+  const locked = await captureDocumentationLock(from, selection, options)
+  assert.equal(locked.status, "locked")
+  const portable = JSON.parse(JSON.stringify(locked.lock))
+  assert.equal((await verifyDocumentationLock(from, portable, selection, options)).status, "verified")
   const previous = JSON.parse(JSON.stringify(result.lock))
   await install(join(root, "apps/web"), "db", "1.8.0")
+  const drift = await verifyDocumentationLock(from, portable, selection, options)
+  assert.equal(drift.status, "stale")
+  assert.deepEqual(drift.fields, ["integrations"])
   const next = await lookup()
   assert.equal(next.status, "exact")
   assert.equal(compareIntegrationLocks(previous, next.lock).changed[0]?.after?.version, "1.8.0")
