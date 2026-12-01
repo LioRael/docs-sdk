@@ -282,7 +282,9 @@ test("a Markdown-only Site serves and builds with no configuration", async t => 
     assert.match(html, /Inspect this page/)
     const inspector = await fetch(new URL("/__docs/inspect?route=/guide/start/", dev.url))
     assert.equal(inspector.status, 200)
-    assert.match(await inspector.text(), /content\/pages\/guide\/start\.md/)
+    const details = await inspector.text()
+    assert.match(details, /content\/pages\/guide\/start\.md/)
+    assert.match(details, /document:guide\/start · authored · no recorded verifier check/)
     assert.equal((await fetch(new URL("/__docs/inspect?route=/missing/", dev.url))).status, 404)
   } finally { await dev.close() }
   assert.equal((await buildSite(root)).documents, 1)
