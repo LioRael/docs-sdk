@@ -8,7 +8,7 @@
 }
 .reading-archive .archive-mast { color: #f9f4ee; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .reading-archive .archive-mast [data-slot="docs-header"] { background: transparent; color: inherit; margin: 0; }
-.reading-archive .archive-mast .brand { color: inherit; }
+.reading-archive .archive-mast [data-slot="docs-header"] a { color: #f9f4ee; }
 .reading-archive .archive-drawer {
   margin-block-start: 1rem; padding: clamp(.6rem,2vw,1.5rem) clamp(.5rem,3vw,2.5rem) 0;
   background: linear-gradient(#434b52, #282e32); border: 1px solid #798087; border-radius: 1rem 1rem 0 0;
