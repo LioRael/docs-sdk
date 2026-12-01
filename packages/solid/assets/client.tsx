@@ -46,6 +46,11 @@ async function mountPage() {
     if (signal.aborted) return
     module.mount(signal)
   }
+  if (document.querySelector('[data-docs-widget="api-request"]')) {
+    const module = await import("./api-request-panel.tsx")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
   if (document.querySelector("[data-docs-example]")) {
     const module = await import("./examples.tsx")
     if (signal.aborted) return

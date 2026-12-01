@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -436,6 +436,17 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   }
 
   async function compile() {
+    // The project's frontmatter schema checks each discovered page and supplies its meta, defaults applied.
+    const schema = definition.frontmatter
+    const validated = schema ? await Promise.all(pages.map(async page => {
+      if (!page.file.startsWith(pagesDirectory + "/")) return page
+      const text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text
+      if (text === undefined) return page
+      const meta = await validateFrontmatter(schema, { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {}, file: page.file }, text)
+      if (meta === undefined) return page
+      const { meta: _previous, ...rest } = page as typeof page & { meta?: unknown }
+      return Object.keys(meta).length ? { ...rest, meta } : rest
+    })) : pages
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
       const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
@@ -459,11 +470,11 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
 
     const standalone = assemblies && componentsRevision !== undefined
-      ? await assemblies.assemble(pages, compiler.page, page => {
+      ? await assemblies.assemble(validated, compiler.page, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
       })
-      : await Promise.all(pages.map(page => compiler.page(page)))
+      : await Promise.all(validated.map(page => compiler.page(page)))
     const documents: Document[] = [
       ...standalone,
       ...(await Promise.all(Object.values(registry).map(compileCollection))).flat(),
