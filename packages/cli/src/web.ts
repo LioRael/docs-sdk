@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:f
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
@@ -154,7 +154,7 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
 
 /** Top-level outputs the build writes; a public file may not replace them or sit inside a generated directory. */
 const generated = new Set([inventoryPath, "index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
-  "llms.txt", "_redirects"])
+  "llms.txt", "llms-full.txt", "_redirects"])
 const generatedDirectories = ["assets/", "content/", "semantic/", "search/"]
 
 /** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
@@ -391,6 +391,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     if (writeError !== undefined) throw writeError
   }
   let home: string | undefined
+  const fullText: Parameters<typeof llmsFullText>[0][number][] = []
   for (const [index, document] of documents.entries()) {
     for (const section of document.sections) {
       for (const { example } of section.artifacts) {
@@ -404,7 +405,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     const rendered = render(document, { root, preview: true })
     home ??= rendered
     await write(`${document.route}index.html`, rendered)
-    await write(listed.markdown, markdown(documentMarkdown(document)))
+    const pageMarkdown = markdown(documentMarkdown(document))
+    fullText.push({ route: prefix + document.route, dimensions: document.identity.dimensions, markdown: pageMarkdown })
+    await write(listed.markdown, pageMarkdown)
     for (const [position, section] of document.sections.entries())
       await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
   }
@@ -430,7 +433,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
   for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
   await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale))))
+  await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt")))
+  await write("llms-full.txt", llmsFullText(fullText, title))
   await flush()
 }
 

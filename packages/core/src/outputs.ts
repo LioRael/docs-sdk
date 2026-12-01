@@ -239,7 +239,7 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
  * its edition when it has one and its description when it has one, so an agent can choose what to read. `titles`
  * names scopes as the site's navigation does.
  */
-export function llmsText(manifest: Pick<Manifest, "documents">, title: string, titles?: Readonly<Record<string, string>>) {
+export function llmsText(manifest: Pick<Manifest, "documents">, title: string, titles?: Readonly<Record<string, string>>, full?: string) {
   const text = (value: string) => value.replace(/[[\]\n]/g, " ")
   const scopes = new Map<string, string[]>()
   for (const document of manifest.documents) {
@@ -250,5 +250,19 @@ export function llmsText(manifest: Pick<Manifest, "documents">, title: string, t
     if (lines) lines.push(line)
     else scopes.set(document.identity.scope, [line])
   }
-  return [`# ${title}`, "", ...[...scopes].flatMap(([scope, lines]) => [`## ${titles?.[scope] ?? scopeLabel(scope)}`, "", ...lines, ""])].join("\n")
+  return [`# ${title}`, "", ...(full ? [`> Every page in one file: [llms-full.txt](${full})`, ""] : []),
+    ...[...scopes].flatMap(([scope, lines]) => [`## ${titles?.[scope] ?? scopeLabel(scope)}`, "", ...lines, ""])].join("\n")
+}
+
+/**
+ * The site's `llms-full.txt`: every page's published Markdown in one file, in manifest order, for an agent that reads a
+ * whole site at once. Each page follows a `---` line and its URL, with its edition when it has one, so a reader can cite
+ * the page and tell editions apart. `pages` holds each page's Markdown as published, links already mounted.
+ */
+export function llmsFullText(pages: readonly { route: string; dimensions: Readonly<Record<string, string>>; markdown: string }[], title: string) {
+  return [`# ${title}`, "", `> Every page of ${title} in Markdown, in navigation order. Each page follows a --- line and its URL.`, "",
+    ...pages.flatMap(page => {
+      const edition = editionLabel({ ...page.dimensions })
+      return ["---", "", `URL: ${page.route}${edition ? ` (${edition})` : ""}`, "", page.markdown.trimEnd(), ""]
+    })].join("\n")
 }
