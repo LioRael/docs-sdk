@@ -13,7 +13,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["core", "typescript", "openapi", "cli", "solid", "site", "framework-solid"]
+const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "solid", "site", "framework-solid"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -48,7 +48,7 @@ try {
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)
-  install(embedded, ["core", "framework-solid"])
+  install(embedded, ["reader", "core", "framework-solid"])
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { createDocsRuntime } from "@docs-sdk-dev/framework-solid"
@@ -167,9 +167,65 @@ try {
   assert.doesNotMatch(publishedMarkdown, /Maintenance window/)
   const pinnedUri = "docs://site/" + edited.markdown + "?inventoryRevision=" + published.inventoryRevision
 
+  const readerOnly = join(scratch, "reader-only")
+  await createProject(readerOnly)
+  const readerInstallStart = performance.now()
+  install(readerOnly, ["reader"])
+  const readerInstallMs = Math.round(performance.now() - readerInstallStart)
+  const installed = JSON.parse(await readFile(join(readerOnly, "package-lock.json"), "utf8"))
+  assert.deepEqual(Object.keys(installed.packages).sort(), ["", "node_modules/@docs-sdk-dev/reader"])
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { createHash } from "node:crypto"
+    import { readFile } from "node:fs/promises"
+    import { join } from "node:path"
+    const start = performance.now()
+    const { openPinnedReader, createSemanticReader } = await import("@docs-sdk-dev/reader")
+    const importMs = performance.now() - start
+    const reads = []
+    const host = {
+      readBytes(path) { reads.push(path); return readFile(join(process.argv[1], path)) },
+      sha256(bytes) { return createHash("sha256").update(bytes).digest("hex") },
+    }
+    const publication = await openPinnedReader(process.argv[2], host)
+    const page = publication.manifest.documents.find(document => document.identity.id === "deploy")
+    const section = page.sections.find(section => section.headings?.some(heading => heading.id === "hosting"))
+    const queryStart = performance.now()
+    const result = await publication.reader.read(page.identity, section.id, "hosting")
+    assert.match(result.markdown, /Serve the generated static files/)
+    assert.deepEqual(reads, ["artifacts.json", "manifest.json", section.markdown])
+    console.log(JSON.stringify({ recipe: "standalone-heading", importMs, headingQueryMs: performance.now() - queryStart,
+      rssBytes: process.memoryUsage().rss, filesRead: reads.length }))
+    const { composeView } = await import("@docs-sdk-dev/reader/composition")
+    const fact = (id, blocks) => ({ id, type: "fragment", variants: [{ variantId: id, context: {}, revision: "v1",
+      provenance: [], data: { schemaVersion: 1, blocks } }] })
+    const view = composeView({ id: "embedded", document: "fragment:wrapper", context: {} },
+      createSemanticReader({ schemaVersion: 1, relations: [], entities: [
+        fact("fragment:wrapper", [{ type: "include", target: "fragment:guide" }]),
+        fact("fragment:guide", [{ type: "markdown", value: result.markdown }]),
+      ] }))
+    assert.equal(view.content.blocks[0].value, result.markdown)
+    assert.deepEqual(view.dependencies.map(dep => dep.entity), ["fragment:wrapper", "fragment:guide"])
+  `, output, published.inventoryRevision], readerOnly).trim().split("\n").forEach(line => console.log(line))
+  await writeFile(join(readerOnly, "entry.mjs"), 'export { openPinnedReader } from "@docs-sdk-dev/reader"')
+  run("bun", ["build", "--target=browser", "--minify", "entry.mjs", "--outfile=browser.js"], readerOnly)
+  const readerBundle = await readFile(join(readerOnly, "browser.js"))
+  assert.ok(gzipSync(readerBundle).length <= 8192, "pinned browser reader exceeds 8 KiB compressed")
+  console.log(JSON.stringify({ recipe: "standalone-install", transitivePackages: 0, installMs: readerInstallMs,
+    tarballBytes: (await stat(tarballs.get("reader")!)).size, browserBytes: readerBundle.length,
+    browserGzipBytes: gzipSync(readerBundle).length }))
+  install(readerOnly, ["linker"])
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { resolveIntegration } from "@docs-sdk-dev/linker"
+    const result = await resolveIntegration(process.cwd(), "integrate", { providers: ["absent-provider"] })
+    assert.equal(result.status, "no-applicable-guide")
+    assert.deepEqual(result.gaps, [{ package: "absent-provider", reason: "provider-missing" }])
+    assert.throws(() => import.meta.resolve("@docs-sdk-dev/core"), { code: "ERR_MODULE_NOT_FOUND" })
+  `], readerOnly)
   await createProject(headless)
   const coreInstallStart = performance.now()
-  install(headless, ["core"])
+  install(headless, ["reader", "core"])
   const coreInstallMs = Math.round(performance.now() - coreInstallStart)
   const installedCore = join(headless, "node_modules/@docs-sdk-dev/core")
   const coreReadme = await readFile(join(installedCore, "README.md"), "utf8")

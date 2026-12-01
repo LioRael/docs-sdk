@@ -113,6 +113,7 @@
       },
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
+        "@docs-sdk-dev/reader": "0.3.0",
         "parse5": "8.1.1",
         "tsx": "4.23.15",
       },
@@ -127,6 +128,7 @@
       "name": "@docs-sdk-dev/core",
       "version": "0.3.0",
       "dependencies": {
+        "@docs-sdk-dev/reader": "0.3.0",
         "jsonc-parser": "3.3.1",
         "micromark": "4.0.3",
         "micromark-util-decode-string": "2.0.1",
@@ -164,6 +166,17 @@
         "@ui-sdk/solid",
       ],
     },
+    "packages/linker": {
+      "name": "@docs-sdk-dev/linker",
+      "version": "0.3.0",
+      "dependencies": {
+        "@docs-sdk-dev/reader": "0.3.0",
+        "semver": "7.8.6",
+      },
+      "devDependencies": {
+        "@types/semver": "7.8.0",
+      },
+    },
     "packages/openapi": {
       "name": "@docs-sdk-dev/openapi",
       "version": "0.3.0",
@@ -172,6 +185,10 @@
         "typescript": "6.0.3",
         "yaml": "2.9.1",
       },
+    },
+    "packages/reader": {
+      "name": "@docs-sdk-dev/reader",
+      "version": "0.3.0",
     },
     "packages/site": {
       "name": "@docs-sdk-dev/site",
@@ -287,7 +304,11 @@
 
     "@docs-sdk-dev/framework-solid": ["@docs-sdk-dev/framework-solid@workspace:packages/framework-solid"],
 
+    "@docs-sdk-dev/linker": ["@docs-sdk-dev/linker@workspace:packages/linker"],
+
     "@docs-sdk-dev/openapi": ["@docs-sdk-dev/openapi@workspace:packages/openapi"],
+
+    "@docs-sdk-dev/reader": ["@docs-sdk-dev/reader@workspace:packages/reader"],
 
     "@docs-sdk-dev/site": ["@docs-sdk-dev/site@workspace:packages/site"],
 
@@ -564,6 +585,8 @@
     "@types/react": ["@types/react@19.3.3", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog=="],
 
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
+
+    "@types/semver": ["@types/semver@7.8.0", "", {}, "sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ=="],
 
     "@types/trusted-types": ["@types/trusted-types@2.0.7", "", {}, "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="],
 

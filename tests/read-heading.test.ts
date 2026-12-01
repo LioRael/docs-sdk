@@ -86,6 +86,7 @@ test("heading reads keep anchor positions and section boundaries around unanchor
 
 test("manifest headings from older builds still resolve by position", async () => {
   const old = structuredClone(manifest)
+  delete old.documents[0]!.sections[0]!.headingRanges
   assert.equal(old.documents[0]!.sections[0]!.headingIndexes, undefined)
   const reader = createReader(old, async path => files.get(path)!)
   assert.equal((await reader.read(identity, "body", "configure"))?.markdown, "## Configure\n\nSet colors.\n")

@@ -17,7 +17,8 @@ export interface SourceIndex {
  * (the project definition, which can change any document) invalidate everything; `projection` (such as a stylesheet)
  * changes rendered output but no facts.
  */
-export type SourceRole = "toolchain" | "project" | "projection"
+export type { SourceRole } from "@docs-sdk-dev/reader"
+import type { SourceRole } from "@docs-sdk-dev/reader"
 export interface FileChange { path: string; change: "modified" | "added" | "removed" }
 
 export interface ImpactReport {

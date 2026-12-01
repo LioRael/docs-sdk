@@ -94,7 +94,8 @@ export function queryTerms(text: string, locale?: string): string[] {
   return meaningful.length ? meaningful : terms
 }
 
-export type CodeSearchPolicy = "include" | "exclude"
+export type { CodeSearchPolicy } from "@docs-sdk-dev/reader"
+import type { CodeSearchPolicy } from "@docs-sdk-dev/reader"
 
 /** Index visible Markdown text and image alternatives. Inline identifiers are searchable in both policies. */
 function searchText(markdown: string, code: CodeSearchPolicy) {

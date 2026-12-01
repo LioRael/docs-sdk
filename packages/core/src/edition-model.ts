@@ -1,4 +1,4 @@
-import { resolveContext, type Context, type Resolution } from "./semantic.js"
+import type { Context, Resolution } from "./semantic.js"
 import type { EditionPolicy } from "./editions.js"
 import type { NavigableDocument } from "./navigation.js"
 
@@ -56,11 +56,8 @@ export interface EditionsOptions {
 const order = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 /** Values sort as people read them: v2 before v10. */
 const natural = (left: string, right: string) => left.localeCompare(right, "en", { numeric: true })
-/** Select the most specific applicable document without applying a navigation preference. */
-export function resolveDocumentContext<Document extends NavigableDocument>(documents: readonly Document[], context: Context): Resolution<Document> {
-  const result = resolveContext(documents.map(document => ({ context: document.identity.dimensions, document })), context)
-  return result.status === "exact" ? { status: "exact", value: result.value.document } : result
-}
+export { resolveDocumentContext } from "@docs-sdk-dev/reader"
+import { resolveDocumentContext } from "@docs-sdk-dev/reader"
 
 export function createEditions<Document extends NavigableDocument>(documents: readonly Document[], options: EditionsOptions = {}) {
   const policy = options.editions ?? {}

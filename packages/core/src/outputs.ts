@@ -1,3 +1,4 @@
+import { headingRanges } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
@@ -12,7 +13,6 @@ export function documentMarkdown(document: Document) {
 function publishedHeadings(section: Section) {
   const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
   if (!headings.length) return {}
-  if (!section.artifacts.some(artifact => artifact.headingIndexes)) return { headings }
   const indexes: number[] = []
   let count = 0
   for (const artifact of section.artifacts) {
@@ -20,7 +20,9 @@ function publishedHeadings(section: Section) {
     for (const index of locations?.indexes ?? artifact.headings?.keys() ?? []) indexes.push(count + index)
     count += locations?.count ?? artifact.headings?.length ?? 0
   }
-  return { headings, headingIndexes: { count, indexes } }
+  const headingIndexes = section.artifacts.some(artifact => artifact.headingIndexes) ? { count, indexes } : undefined
+  return { headings, ...(headingIndexes && { headingIndexes }),
+    headingRanges: headingRanges(sectionMarkdown(section), { title: section.title, headings, headingIndexes }) }
 }
 export function createManifest(documents: Document[], buildRevision: string): Manifest {
   return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
