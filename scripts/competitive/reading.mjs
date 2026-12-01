@@ -92,8 +92,9 @@ try {
           const heading = page.getByRole("heading", { name: "Replay command", exact: true })
           const links = page.locator('a[href$="#replay-command"]')
           if (!await visible(links).isVisible()) {
-            await heading.hover()
-            const toc = visible(page.getByRole("button", { name: /on this page|table of contents/i }))
+            if (!mobile) await heading.hover()
+            const name = /on this page|table of contents/i
+            const toc = visible(page.getByRole("button", { name }).or(page.locator("summary").filter({ hasText: name })))
             if (!await visible(links).isVisible() && await toc.isVisible()) await toc.click()
           }
           const link = visible(links)

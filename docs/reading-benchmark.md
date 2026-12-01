@@ -42,3 +42,16 @@ On detached Docs SDK commit `8ed6a92`, Fumadocs completed 24 of 24 task attempts
 | Non-content starter files including package manifest | 12 | 1 |
 
 Fumadocs ships those files in its starter. Docs Site takes a Markdown directory and the site dependency. Installing unpublished workspace tarballs requires benchmark-only overrides. Installation and build measurements are single runs with populated package download caches. Git fetch, SDK compilation/packing and Chromium installation are outside those timings. The measured machine ran macOS 27.2.1 on an M2 Pro, Node 26.10.0, Bun 1.4.4 and Chromium 159.0.8154.6.
+
+## Results after the mobile fix
+
+At detached commit `b33430b`, each site completed all 24 attempts. Docs Site now exposes a mobile page outline with heading links. All three fresh mobile contexts could open the outline and share the exact heading. The same run measured a 9.734 s Fumadocs build and a 0.944 s Docs Site build. Cache-warm installs took 1.376 s and 0.384 s respectively.
+
+| Product | Viewport | Navigate | Find | Copy | Permalink |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Fumadocs | 1280 px | 68 ms | 1195 ms | 105 ms | 222 ms |
+| Fumadocs | 390 px | 464 ms | 1176 ms | 93 ms | 191 ms |
+| Docs Site | 1280 px | 52 ms | 1103 ms | 98 ms | 208 ms |
+| Docs Site | 390 px | 104 ms | 1087 ms | 88 ms | 175 ms |
+
+Each cell is the median scripted interaction time across three successful attempts. Search includes paced typing of the same query. The install footprint and build measurements favor Docs Site for this small corpus. Task completion alone provides no evidence of a user preference for either reading interface. [Per-trial timings and build receipts](../scripts/competitive/reading-results.json)
