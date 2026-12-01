@@ -28,9 +28,14 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   props?: D
   /** Markdown (not MDX) for the element. `children` is the element's content, already compiled, as Markdown. */
   markdown(input: { props: ComponentProps<D>; children: string }): string
-  /** A project-relative Solid module whose default export renders the component on the web. */
+  /** A project-relative module whose default export renders the component on the web. */
   web?: string
+  /** The framework `web` is written for: `solid` (the default) or `react`, which needs react and react-dom installed. */
+  framework?: ComponentFramework
 }
+
+export type ComponentFramework = "solid" | "react"
+export const componentFrameworks: readonly ComponentFramework[] = ["solid", "react"]
 
 export function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D> {
   return definition
@@ -55,6 +60,9 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
     if (typeof definition.markdown !== "function") invalid(index, `${name} needs a markdown projection, the text agents and Markdown read.`)
     if (definition.web !== undefined && (typeof definition.web !== "string" || !definition.web || definition.web.startsWith("/") || definition.web.split("/").includes("..")))
       invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
+    if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))
+      invalid(index, `${name}.framework is ${componentFrameworks.join(" or ")}.`)
+    if (definition.framework !== undefined && definition.web === undefined) invalid(index, `${name}.framework needs a web module to render.`)
     for (const [prop, spec] of Object.entries<ComponentProp>(definition.props ?? {})) {
       if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(prop) || prop === "children") invalid(index, `${name} declares an invalid prop name ${prop}.`)
       if (!spec || !propTypes.has(spec.type)) invalid(index, `${name}.${prop} needs a type: string, number, boolean or json.`)

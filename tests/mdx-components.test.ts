@@ -20,6 +20,10 @@ test("a declared component becomes its Markdown projection in Markdown and a wra
   assert.equal(block.markdown, "Intro.\n\nClick **here**.\n\n> Nested.\n\nCounter starting at 3.")
   assert.match(block.html, /^<p>Intro\.<\/p>\n<div data-docs-component="Counter" data-docs-props="\{&#x26;quot;start&#x26;quot;|^<p>Intro\.<\/p>\n<div data-docs-component="Counter" data-docs-props="/)
   assert.match(block.html, /<div data-docs-children="" hidden>[^]*<strong>here<\/strong>/, "an island receives its compiled children")
+  assert.deepEqual(block.islands, [{ name: "Counter", module: "site/counter.tsx" }])
+  const react = componentRegistry([defineComponent({ name: "Chart", markdown: () => "A chart.", web: "site/chart.tsx", framework: "react" })])
+  assert.deepEqual(compileMarkdown("<Chart />\n", "c.mdx", undefined, 1, undefined, undefined, react).islands,
+    [{ name: "Chart", module: "site/chart.tsx", framework: "react" }])
   const props = /data-docs-props="([^"]*)"/.exec(block.html)![1]!.replaceAll("&#x22;", '"').replaceAll("&quot;", '"')
   assert.deepEqual(JSON.parse(props), { start: 3, tone: "info", data: { a: [1] }, open: true })
   assert.deepEqual(block.losses.map(loss => [loss.kind, loss.severity, loss.message]).filter(([kind]) => kind === "mdx-component" ),
@@ -67,6 +71,8 @@ test("declarations are checked when the project loads, and inspectMdx reports de
   invalid([{ name: "X", markdown: () => "", web: "../x.tsx" }], /project-relative module/)
   invalid([{ name: "X", markdown: () => "", props: { a: { type: "date" } } }], /needs a type/)
   invalid([{ name: "X", markdown: () => "", props: { a: { type: "number", values: ["1"] } } }], /values lists strings/)
+  invalid([{ name: "X", markdown: () => "", web: "site/x.tsx", framework: "vue" }], /framework is solid or react/)
+  invalid([{ name: "X", markdown: () => "", framework: "react" }], /framework needs a web module/)
   assert.deepEqual(inspectMdx('<Since version="1" />\n<Other />\n', { components: registry }).map(item => [item.name, item.supported]),
     [["Since", true], ["Other", false]])
 })

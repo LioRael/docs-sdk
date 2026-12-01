@@ -24,7 +24,9 @@ test("project components read as their projection without scripts and mount as i
     await staticPage.goto(url)
     await expect(staticPage.locator('[data-docs-component="Since"]')).toHaveText("Since 0.4")
     await expect(staticPage.locator('[data-docs-component="Counter"]')).toContainText("Retries: 3.")
-    await expect(staticPage.locator("[data-docs-children]")).toBeHidden()
+    for (const slot of await staticPage.locator("[data-docs-children]").all()) await expect(slot).toBeHidden()
+    await expect(staticPage.locator('[data-docs-component="Toggle"]')).toContainText("Networks drop requests.")
+    expect(markdown).toContain("**Why retry?**\n\nNetworks **drop** requests.")
 
     const errors: string[] = []
     page.on("pageerror", error => errors.push(error.message))
@@ -36,6 +38,13 @@ test("project components read as their projection without scripts and mount as i
     await button.click()
     await expect(page.getByRole("button", { name: "Retries: 4" })).toBeVisible()
     await expect(page.locator('[data-docs-component="Since"]')).toHaveText("Since 0.4")
+    // A React island on the same page, with a local JSX module it imports compiled for React too.
+    const toggle = page.getByRole("button", { name: "Why retry?" })
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await expect(page.locator(".toggle-label")).toHaveText("Why retry?")
+    await toggle.click()
+    await expect(page.locator(".toggle-body")).toHaveText("Networks drop requests.")
+    await expect(page.locator(".toggle-body strong")).toHaveText("drop")
     expect(errors).toEqual([])
   } finally {
     await staticContext.close()

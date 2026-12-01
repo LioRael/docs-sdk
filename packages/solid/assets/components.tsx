@@ -17,13 +17,16 @@ export function mount(signal: AbortSignal) {
     try { props = JSON.parse(wrapper.dataset.docsProps ?? "{}") } catch { return }
     const slot = wrapper.querySelector<HTMLElement>(":scope > [data-docs-children]")
     const children = slot ? [...slot.childNodes] : []
+    const island = components[name]!
+    const inline = wrapper.tagName === "SPAN"
     try {
-      const { default: Component } = await components[name]!()
+      const [{ default: Component }, runtime] = await Promise.all([island.load(), island.framework === "react" ? island.runtime() : undefined])
       if (signal.aborted) return
       // Replace the projection only once the component is ready, so the reader never sees an empty box.
-      const host = document.createElement(wrapper.tagName === "SPAN" ? "span" : "div")
+      const host = document.createElement(inline ? "span" : "div")
       host.dataset.docsComponentRoot = ""
-      disposers.push(render(() => <Component {...props}>{children.length ? children : undefined}</Component>, host))
+      disposers.push(runtime ? runtime.mount(Component, props, children, host, inline)
+        : render(() => <Component {...props}>{children.length ? children : undefined}</Component>, host))
       wrapper.replaceChildren(host)
       wrapper.dataset.docsMounted = ""
     } catch (error) {

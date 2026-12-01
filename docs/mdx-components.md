@@ -45,6 +45,7 @@ Click to count retries.
 | --- | --- |
 | Published Markdown, search, `llms-full.txt`, Context | The projection, in place of the element. |
 | Web HTML | The projection, wrapped in `<div data-docs-component="Name" data-docs-props='…'>` (or `<span>` inline). This works without JavaScript, and CSS can style `[data-docs-component="Since"]`. |
+| Web with `web` and `framework: "react"` | The same, mounted with `react-dom` from the project. The module and the local modules it imports compile with React's JSX runtime. React loads only on pages with a React component. |
 | Web with `web` | The same wrapper. On the client, the Site mounts the module's default export with the props, once the wrapper is near the viewport. The children's HTML is passed in as `children`. The projection is the fallback and the no-JS view. |
 
 A component with a `web` module records an `info` projection loss for Markdown ("`<Counter>` is interactive on the web; Markdown shows its text projection"). This matches interactive examples, so `projection-complete` stays quiet but the reduction is visible.
@@ -56,5 +57,5 @@ Component definitions are project code. Projection reuse in `docs dev` and page 
 ## Not in this change
 
 - Server-rendering the island. The first paint is the projection, which is also the no-JS and agent view.
-- Components for frameworks other than Solid, and component props from TypeScript types. The descriptor can be generated later.
+- Components for frameworks other than Solid and React, and component props from TypeScript types. The descriptor can be generated later.
 - Components in the Fumadocs migrator. `inspectMdx` accepts a registry, so `docs migrate` can report declared components as supported once the CLI passes it.

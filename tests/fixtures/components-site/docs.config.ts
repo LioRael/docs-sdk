@@ -14,5 +14,12 @@ export default defineConfig({
       markdown: ({ props, children }) => `${children}\n\n${props.label}: ${props.start ?? 0}.`,
       web: "site/counter.tsx",
     }),
+    defineComponent({
+      name: "Toggle",
+      props: { title: { type: "string", required: true } },
+      markdown: ({ props, children }) => `**${props.title}**\n\n${children}`,
+      web: "site/toggle.tsx",
+      framework: "react",
+    }),
   ],
 })
