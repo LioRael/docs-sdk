@@ -4,7 +4,7 @@ Edit Markdown and MDX under `content/pages` with your usual editor or agent file
 
 ## Ask a question
 
-`docs context` finds published sections for a task, selects the most specific applicable edition, and returns source provenance. A missing edition or an equally specific match appears in the gaps.
+`docs context` finds published sections for a task, selects the most specific applicable edition, and returns the Markdown of the matching heading or section with its source provenance. Each excerpt is limited to 1,600 characters. A truncated excerpt includes the route and section ID for a longer read. A missing edition or an equally specific match appears in the gaps.
 
 ```sh
 bun run docs context "disclosure defaultOpen" '{"version":"v1","locale":"en"}'

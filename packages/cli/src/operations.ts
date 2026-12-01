@@ -997,12 +997,18 @@ export const operations = [
           : resolved.status === "unsupported-context" ? resolved.available : [] })
         return false
       } })
-      const results = matches.results.map(match => {
+      const results = await Promise.all(matches.results.map(async match => {
         const document = documents.get(match.document)!
         const section = document.sections.find(section =>
           variantId(sectionEntityId(document.identity, section.id), match.context) === match.section)
-        return { ...match, provenance: section?.provenance ?? [] }
-      })
+        const heading = match.subheading ? match.route.split("#")[1] : undefined
+        const excerpt = section && await reader.read(document.identity, section.id, heading)
+        if (!excerpt) throw new DocsError("DOCS_SEARCH_INVALID", "Search result does not match a published section or heading.", { source: match.route })
+        const limit = 1600
+        return { title: match.title, route: (manifest.basePath ?? "") + match.route, document: match.document, section: match.section,
+          context: match.context, markdown: excerpt.markdown.slice(0, limit), truncated: excerpt.markdown.length > limit,
+          provenance: section.provenance }
+      }))
       return { status: results.length ? "found" : "no-applicable-results", ...receipt, context: requested, results,
         gaps: [...gaps.values()].slice(0, 3), totalGaps: gaps.size }
     },
