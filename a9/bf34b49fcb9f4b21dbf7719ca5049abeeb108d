@@ -1,0 +1,25 @@
+scripts/bench-reader-install.mjs
+  s_9b9bf92fc6e66d::t_6092e1c426b58b 1-40
+scripts/competitive/run.mjs
+  s_9b9bf92fc6e66d::t_771b59a0d0c9bf 1-82,84-152
+  s_9b9bf92fc6e66d::t_639c1b88513b3b 83
+  s_9b9bf92fc6e66d::t_7d09e3a624da0b 153-157
+scripts/competitive/fumadocs.mjs
+  s_9b9bf92fc6e66d::t_2d01d43d2721de 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9bf34b49fcb9f4b21dbf7719ca5049abeeb108d",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
