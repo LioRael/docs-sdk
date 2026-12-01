@@ -1,5 +1,6 @@
 ---
 description: "Answer agents from the documentation's structure: search, sections, traced facts, an MCP server that is read-only until you allow edits, and the agent guide."
+tags: [agents, search]
 ---
 
 # Agents

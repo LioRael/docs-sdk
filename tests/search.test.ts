@@ -233,3 +233,22 @@ test("cached assemblies reuse the parser's search text only for the exact unmodi
   assert.doesNotMatch(builder.records([original])[0]!.text, /Changed words/)
   assert.equal(builder.stats().parsed, 1)
 })
+
+test("result highlighting marks query words as ranking matches them", async () => {
+  const { matchedRanges } = await import("@docs-sdk-dev/core/reader")
+  const marked = (text: string, query: string, locale?: string) =>
+    matchedRanges(text, query, locale).map(([start, end]) => text.slice(start, end))
+  // Function words do not count, unless the query has nothing else.
+  assert.deepEqual(marked("How the cache works", "how does the cache work"), ["cache", "work"])
+  assert.deepEqual(marked("How to do it", "how to"), ["How", "to"])
+  // camelCase parts match on their own; adjacent matches join into one mark.
+  assert.deepEqual(marked("Set defaultOpen to start expanded", "open"), ["Open"])
+  assert.deepEqual(marked("Set defaultOpen", "default open"), ["defaultOpen"])
+  // Words of four or more letters mark the start of longer words; shorter ones match whole words only.
+  assert.deepEqual(marked("Validation and validity", "valid"), ["Valid", "valid"])
+  assert.deepEqual(marked("Caching and cat", "cat"), ["cat"])
+  assert.deepEqual(marked("Comment installer le paquet", "comment installer", "fr"), ["installer"])
+  assert.deepEqual(marked("管理用戶權限", "權限", "zh-TW"), ["權限"])
+  assert.deepEqual(marked("<b>tags</b> & more", "tags"), ["tags"])
+  assert.deepEqual(matchedRanges("Anything", "  "), [])
+})

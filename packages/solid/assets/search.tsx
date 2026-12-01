@@ -1,5 +1,6 @@
 import { pageContext, withPageContext } from "./package-manager.ts"
-import type { SectionSearch, SearchLanguage } from "./search-command.tsx"
+import type { Marked, SectionSearch, SearchFilterControls, SearchLanguage } from "./search-command.tsx"
+import type { SearchFilters } from "./search-index.ts"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
@@ -7,12 +8,18 @@ import { createSignal, flush, Show } from "solid-js"
 import { fill, readClientLabels } from "./labels.ts"
 
 const loadCommand = () => import("./search-command.tsx")
-type SearchCommand = { SectionSearch: typeof SectionSearch; SearchLanguage: typeof SearchLanguage }
+type SearchCommand = { SectionSearch: typeof SectionSearch; SearchLanguage: typeof SearchLanguage; SearchFilterControls: typeof SearchFilterControls; Marked: typeof Marked }
 
 function Search(props: { context: Record<string, string>; baseUrl: string; locales: string[]; scope?: string; navigate: (route: string) => void; command?: SearchCommand; onMount: (close: () => void) => void }) {
   const labels = readClientLabels()
   const [open, setOpen] = createSignal(false)
+  // The query and language the shown results answer, for marking their words.
   const [query, setQuery] = createSignal("")
+  const [queryLocale, setQueryLocale] = createSignal<string>()
+  const [filters, setFilters] = createSignal<SearchFilters>()
+  const [section, setSection] = createSignal<string>()
+  const [tags, setTags] = createSignal<string[]>([])
+  const filterable = () => !!filters() && (filters()!.sections.length > 1 || filters()!.tags.length > 0)
   const [contextOnly, setContextOnly] = createSignal(false)
   const [selectedLocale, setSelectedLocale] = createSignal<string>()
   const locale = () => selectedLocale() ?? props.context.locale
@@ -50,18 +57,14 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
   props.onMount(() => {
     changeOpen(false)
     setSelectedLocale(undefined)
+    setSection(undefined)
+    setTags([])
   })
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
   const uiSdk = preset === "default"
   const icon = (className: string) => <svg class={className} width="16" height="16" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-  function highlight(text: string) {
-    const terms = query().trim().split(/\s+/).filter(Boolean)
-    if (!terms.length) return text
-    const pattern = terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")
-    return text.split(new RegExp(`(${pattern})`, "giu")).map((part, index) => index % 2 ? <mark>{part}</mark> : part)
-  }
   return (
     <Dialog open={open()} onOpenChange={changeOpen}>
       <DialogTrigger shortcut="mod+k" class={fumadocs ? "search-trigger" : undefined} aria-label={fumadocs || uiSdk ? labels.search : undefined}>
@@ -117,9 +120,10 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             </button>
             <DialogClose class="close-search" aria-label={labels.closeSearch}>×</DialogClose>
           </div> : undefined}
-          renderFooter={props.locales.length > 1 || (fumadocs && props.scope) ? (text, refresh) =>
+          renderFooter={(text, refresh) =>
             <div class={fumadocs ? "search-footer search-filters" : "search-filters"}
-              hidden={props.locales.length < 2 && !text().trim() && !contextOnly()}>
+              hidden={!(props.locales.length > 1 || (fumadocs && props.scope) || filterable())
+                || props.locales.length < 2 && !text().trim() && !contextOnly() && !section() && !tags().length}>
               {props.locales.length > 1 && <module.SearchLanguage locales={props.locales} value={locale()}
                 label={labels.searchLanguage} onChange={value => {
                   setSelectedLocale(value ?? undefined)
@@ -131,17 +135,34 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
                 setContextOnly(pressed)
                 refresh()
               }}>{labels.searchCurrentContext}</Toggle>}
-            </div> : undefined}
+              {filterable() && <module.SearchFilterControls filters={filters()!} section={section()} tags={tags()}
+                labels={{ section: labels.searchSection, allSections: labels.searchAllSections, tags: labels.searchTags }}
+                onSectionChange={value => {
+                  setSection(value)
+                  flush()
+                  refresh()
+                }} onTagsChange={value => {
+                  setTags(value)
+                  flush()
+                  refresh()
+                }} />}
+            </div>}
           listClass={fumadocs ? "search-results" : undefined} emptyClass={fumadocs ? "search-status" : undefined}
           empty={query => query.trim() ? fill(labels.searchNoResults, { query }) : fumadocs ? "" : labels.searchHint}
           failure={labels.searchFailed}
           search={async text => {
-            if (fumadocs) setQuery(text)
             const language = locale()
+            setQuery(text)
+            setQueryLocale(language)
             const context = { ...props.context, ...pageContext(), ...(language && { locale: language }) }
             const baseUrl = language && !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") && props.locales.includes(language)
               ? new URL(`../${encodeURIComponent(language)}/`, new URL(props.baseUrl, document.baseURI)).pathname : props.baseUrl
-            return (await import("./search-index.ts")).search(text, context, baseUrl, contextOnly() ? props.scope : undefined)
+            const index = await import("./search-index.ts")
+            const results = await index.search(text, context, baseUrl,
+              { ...(contextOnly() && props.scope ? { scope: props.scope } : {}), section: section(), tags: tags() })
+            // The index's filters arrive with its manifest, which the query has just read.
+            setFilters(await index.searchFilters(baseUrl))
+            return results
           }}
           navigate={route => {
             const context = pageContext()
@@ -150,14 +171,17 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             setOpen(false)
             props.navigate(withPageContext(route, context))
           }}
-          renderResult={result => fumadocs ? <>
-            <strong data-search="title">{highlight(result.title)}</strong>
-            {result.heading && <span data-search="heading">{highlight([result.heading, result.subheading].filter(Boolean).join(" › "))}</span>}
-            <span data-search="snippet">{highlight(result.snippet)}</span>
-          </> : <>
-            <span data-search="title">{[result.title, result.heading, result.subheading].filter(Boolean).join(" › ")}</span>
-            <span data-search="snippet">{result.snippet}</span>
-          </>} />}</Show>
+          renderResult={result => {
+            const marked = (text: string) => <module.Marked text={text} query={query()} locale={queryLocale()} />
+            return fumadocs ? <>
+              <strong data-search="title">{marked(result.title)}</strong>
+              {result.heading && <span data-search="heading">{marked([result.heading, result.subheading].filter(Boolean).join(" › "))}</span>}
+              <span data-search="snippet">{marked(result.snippet)}</span>
+            </> : <>
+              <span data-search="title">{marked([result.title, result.heading, result.subheading].filter(Boolean).join(" › "))}</span>
+              <span data-search="snippet">{marked(result.snippet)}</span>
+            </>
+          }} />}</Show>
       </DialogContent>
     </Dialog>
   )

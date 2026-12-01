@@ -39,6 +39,9 @@ export const englishLabels = {
   searchHint: "Type a question or a name.",
   searchLoading: "Searching…",
   searchCurrentContext: "Current context",
+  searchSection: "Section",
+  searchAllSections: "All sections",
+  searchTags: "Tags",
   searchNoResults: "No sections match “{query}”.",
   searchFailed: "Search is unavailable. Close and try again.",
   runExample: "Run example",
@@ -101,6 +104,9 @@ const builtIn: Record<string, Labels> = {
     agentIndex: "Index pour les agents",
     searchLoading: "Recherche en cours…",
     searchCurrentContext: "Contexte actuel",
+    searchSection: "Section",
+    searchAllSections: "Toutes les sections",
+    searchTags: "Étiquettes",
     searchNoResults: "Aucune section ne correspond à « {query} ».",
     searchFailed: "La recherche est indisponible. Fermez puis réessayez.",
     runExample: "Lancer l’exemple",
@@ -138,7 +144,7 @@ export const fill = (text: string, values: Record<string, string>) => text.repla
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
 export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchDocs", "closeSearch", "clearSearch", "searchTitle", "searchQuery", "searchLanguage", "searchPlaceholder", "searchHint", "searchNoResults",
-  "searchLoading", "searchCurrentContext", "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleRequires", "exampleFailed", "retryExample", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
+  "searchLoading", "searchCurrentContext", "searchSection", "searchAllSections", "searchTags", "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleRequires", "exampleFailed", "retryExample", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
 export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
 export function readClientLabels(): ClientLabels {
   try {
