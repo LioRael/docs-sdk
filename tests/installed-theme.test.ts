@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
+import { captureThemePackage } from "../packages/cli/src/theme-packages.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 
 test("theme module configuration accepts package entries without executing them", () => {
@@ -79,4 +80,23 @@ test("builds a package export and lazy client from the consumer, and detects edi
   assert.ok(staticTheme.scripts.every(([, code]) => !code.includes("theme-client-B")))
   await writeFile(join(root, "docs.config.ts"), 'export default {site:{theme:{module:"@manual/theme/private"}}}')
   await assert.rejects(build, /private/)
+})
+
+test("workspace theme capture excludes its own immutable Docs Site publications and retains distribution files", async t => {
+  const base = resolve(".docs-sdk")
+  await mkdir(base, { recursive: true })
+  const root = await mkdtemp(join(base, "linked-theme-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const workspace = join(root, "packages/theme")
+  const name = "linked-theme"
+  const release = "a".repeat(64)
+  await mkdir(join(root, "node_modules"), { recursive: true })
+  await mkdir(join(workspace, "dist/revisions", release), { recursive: true })
+  await writeFile(join(workspace, "package.json"), JSON.stringify({ name, version: "1.0.0", exports: "./dist/theme.js" }))
+  await writeFile(join(workspace, "dist/theme.js"), "export default {}")
+  await writeFile(join(workspace, "dist/revisions", release, "index.html"), "published")
+  await symlink("revisions/" + release, join(workspace, "dist/site"), "dir")
+  await symlink(workspace, join(root, "node_modules", name), "dir")
+  const captured = await captureThemePackage(root, name)
+  assert.deepEqual([...captured!.files.keys()], ["dist/theme.js", "package.json"])
 })
