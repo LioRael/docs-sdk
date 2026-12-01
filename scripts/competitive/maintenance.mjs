@@ -1,10 +1,11 @@
 /** Use only public package data and the generated relay fleet in model sessions. */
 import assert from "node:assert/strict"
 import { spawn, execFileSync } from "node:child_process"
-import { mkdir, mkdtemp, readFile, writeFile, readdir, rm, rename, cp, symlink, realpath } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, writeFile, readdir, rm, rename } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import { setTimeout as delay } from "node:timers/promises"
+import { render } from "./maintenance-render.mjs"
 import { grade } from "./maintenance-grade.mjs"
 import { apps, libraries, provider, names, arms, scenarios, task, expected, fixture, prepare, save, hash } from "./maintenance-fixture.mjs"
 
@@ -58,27 +59,7 @@ async function broker(root, control) {
     await delay(25)
   }
 }
-async function render(root, arm, outputRoot) {
-  await mkdir(outputRoot, { recursive: true })
-  await cp(join(root, "content"), join(outputRoot, "content"), { recursive: true })
-  if (arm.startsWith("fumadocs")) {
-    await mkdir(join(outputRoot, "node_modules"))
-    for (const name of ["fumadocs-core", "fumadocs-mdx", "react", "react-dom"])
-      await symlink(await realpath(join(checkout, "node_modules", name)), join(outputRoot, "node_modules", name))
-    await writeFile(join(outputRoot, "register.mjs"), 'import {register} from "fumadocs-mdx/node"; register({outDir:".source"})\n')
-    await cp(new URL("./fumadocs.mjs", import.meta.url), join(outputRoot, "build.mjs"))
-  }
-  const start = performance.now()
-  let pages
-  if (arm.startsWith("fumadocs")) pages = JSON.parse(command("node", ["--import", "./register.mjs", "build.mjs"], outputRoot))
-  else {
-    command("node", [cli, "build", "--root", outputRoot], outputRoot)
-    pages = await Promise.all([...apps, "operator-matrix"].map(async id => ({ route: "/guide/" + id,
-      html: await readFile(join(outputRoot, "dist/site/guide", id, "index.html"), "utf8") })))
-  }
-  return { ms: Math.round(performance.now() - start), pages }
-}
-async function trial(scenario, arm, round, ready) {
+async function setupTrial(scenario, arm, round) {
   const label = [scenario, round, arm].join("-"), root = join(session, label)
   await mkdir(root)
   await fixture(session, root, scenario, arm, captured)
@@ -92,7 +73,9 @@ async function trial(scenario, arm, round, ready) {
   command("git", ["-c", "core.hooksPath=/dev/null", "-c", "user.name=Benchmark", "-c", "user.email=benchmark@example.invalid",
     "-c", "commit.gpgSign=false", "commit", "-qm", "Generated baseline"], root)
   const baseline = command("git", ["rev-parse", "HEAD"], root).trim()
-  await ready()
+  return { scenario, arm, round, label, root, enhanced, baseline }
+}
+async function trial({ scenario, arm, round, label, root, enhanced, baseline }) {
   const control = { stop: false, calls: [] }
   const serving = enhanced ? broker(root, control) : Promise.resolve()
   const prompt = task[scenario] + (enhanced ?
@@ -125,7 +108,7 @@ async function trial(scenario, arm, round, ready) {
   // Render only recognized fixture Markdown, avoiding the execution of novel MDX or tool code.
   let renderMs = null, rendered = false
   if (![...wrong, ...missed, ...collateral].some(path => path.startsWith("content/"))) {
-    const built = await render(root, arm, join(session, "render-" + label)); renderMs = built.ms
+    const built = await render(root, arm, join(session, "render-" + label), checkout); renderMs = built.ms
     rendered = [...apps, "operator-matrix"].every(id => {
       const page = built.pages.find(p => p.route.replace(/\/$/, "") === "/guide/" + id)
       const affected = id === "operator-matrix" ? apps : [id]
@@ -140,20 +123,7 @@ async function trial(scenario, arm, round, ready) {
   await save(join(session, label + ".result.json"), row)
   console.log(JSON.stringify(row)); return row
 }
-if (process.env.BENCH_RENDER_REPLAY) {
-  const input = JSON.parse(await readFile(join(session, "results.json")))
-  for (const row of input.filter(item => item.rendered)) {
-    const label = [row.scenario, row.round, row.arm].join("-")
-    const root = join(session, label)
-    const truth = expected(row.scenario)
-    for (const [path, text] of Object.entries(truth)) if (path.startsWith("content/"))
-      assert.equal(await readFile(join(root, path), "utf8"), text)
-    const out = await mkdtemp(join(session, "replay-render-" + label + "-"))
-    const result = await render(root, row.arm, out)
-    assert.ok(result.pages.find(page => page.route.replace(/\/$/, "") === "/guide/operator-matrix")?.html.includes("fork-relay"))
-    console.log("Rebuilt", label, result.ms)
-  }
-} else if (process.env.BENCH_PREPARE_ONLY) {
+if (process.env.BENCH_PREPARE_ONLY) {
   for (const scenario of scenarios) {
     const root = join(session, "preflight-" + scenario); await mkdir(root)
     await fixture(session, root, scenario, "site-context", captured)
@@ -163,7 +133,7 @@ if (process.env.BENCH_RENDER_REPLAY) {
     }
     for (const [path, value] of Object.entries(expected(scenario))) await writeFile(join(root, path), value)
     for (const arm of ["fumadocs", "site-context"]) {
-      const built = await render(root, arm, join(session, "preflight-render-" + scenario + arm))
+      const built = await render(root, arm, join(session, "preflight-render-" + scenario + arm), checkout)
       assert.ok(built.pages.some(p => p.html.includes("fork-relay")))
     }
   }
@@ -182,10 +152,11 @@ if (process.env.BENCH_RENDER_REPLAY) {
       for (const name of stale) await rename(join(session, name), join(archived, name))
     }
     // Four balanced blocks, all five isolated arms start in each block. Timing includes provider queueing.
-    let arrived = 0, release
-    const gate = new Promise(done => { release = done })
-    function ready() { if (++arrived === order.length) release(); return gate }
-    results.push(...await Promise.all(order.map(arm => trial(scenario, arm, round, ready))))
+    const setups = await Promise.all(order.map(arm => setupTrial(scenario, arm, round)))
+    const completed = await Promise.allSettled(setups.map(trial))
+    const incomplete = completed.filter(item => item.status === "rejected")
+    if (incomplete.length) throw new AggregateError(incomplete.map(item => item.reason), "Incomplete benchmark block")
+    results.push(...completed.map(item => item.value))
     await save(join(session, "results.json"), results)
   }
 }

@@ -1,6 +1,6 @@
 # Version-aware maintenance experiment
 
-A generated fleet has three consumer applications with independently installed copies of Vite 5.4.11 or 6.0.0 and Vitest 1.6.0 or 2.1.9. Each installed library carries the same official tagged configuration section in plain text and a pinned, pure-data publication. A synthetic third-party package publishes two tested-by-declaration pairing recipes. The mixed pair has no applicable recipe. Every arm gets the same packages, recipes, corpus, archive and historical snapshot. No customer project is used.
+A generated fleet has three consumer applications with independently installed copies of Vite 5.4.11 or 6.0.0 and Vitest 1.6.0 or 2.1.9. Each installed library carries the same official tagged configuration section in plain text and a pinned, pure-data publication. The fixture adds Docs SDK declarations to those releases. A synthetic third-party package declares two pairing recipes with explicit version constraints. The mixed pair has no applicable recipe. Every arm gets the same packages, recipes, corpus, archive and historical snapshot. No customer project is used.
 
 The model does two different maintenance jobs:
 
@@ -25,6 +25,42 @@ The enhanced arms can ask the actual local CLI about a package export or an inte
 
 The graders compare every requested field and every affected file. Semantic JSON equality is accepted for changed targets. They compare untouched targets byte-for-byte and use Git to detect changes to other tracked or newly created files. A pass requires a successful agent exit within budget, correct edits with zero collateral changes, and successful verification of the rendered pages. Rendering uses copies of recognized fixture Markdown without executing model-authored build configuration. File tools are identical in the two native arms. Measured differences between them during editing cannot be attributed to their web framework. The separate full-interface benchmark exercises product reading differences. [Reading benchmark](./reading-benchmark.md)
 
+## Results
+
+All five arms completed both matrix repairs and the first upgrade review. In the second upgrade block all five sessions started, inspected fixture files, and reached the 180-second cutoff before changing a required file. No agent returned final token usage for that block. Those five timeouts count as failures. Each arm completed 109 of 128 required field changes across four trials, missed 19, made zero incorrect edits and changed zero unrelated fields or files. Across all arms, the offline grader reproduced the scores and independent renderer rebuilt all 15 passing submissions from four distinct combinations of engine and page content. [Machine-readable receipt](../scripts/competitive/maintenance-results.json)
+
+| Arm | Pass | Matrix secs, R1 / R2 | Upgrade secs, R1 / R2 | Total secs | Reported input | Of which cached | Reported output |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fumadocs | 3/4 | 122 / 132 | 119 / 180 | 553.0 | 946,836 | 817,152 | 7,078 |
+| Fumadocs + Docs SDK | 3/4 | 108 / 110 | 119 / 180 | 516.5 | 1,146,256 | 991,232 | 5,904 |
+| Docs Site + files | 3/4 | 107 / 113 | 111 / 180 | 510.9 | 1,004,804 | 850,560 | 6,602 |
+| Docs Site + Context/Check | 3/4 | 129 / 113 | 114 / 180 | 535.2 | 1,182,647 | 1,009,920 | 6,840 |
+| Fumadocs + Context7 | 3/4 | 135 / 146 | 143 / 180 | 603.5 | 1,165,591 | 955,136 | 8,312 |
+
+Token totals cover the three completed sessions per arm. Input includes repeated model turns and cached input. Wall time includes all four sessions and the shared exposure to concurrent execution and model-service latency. The timeout block has no provider-reported cause. The earlier first upgrade block was interrupted by an incompatible intermediate build in the shared development checkout. All five attempts in that interrupted block were excluded together. The runner restarted the complete block against an isolated checkout and reverified the first matrix block's rendered outputs on that checkout.
+
+Relative to native Fumadocs, Docs Site + Context/Check took 3.2% less total wall time and used 24.7% more reported input plus output tokens across completed trials. Relative to Fumadocs + Docs SDK, Docs Site + Context/Check took 3.6% more total time. The 50% time and token reduction target was not reached. Two repetitions per cell and a shared timeout block limit generalization.
+
+### Tool uptake and configuration
+
+All arms maintained the same seven matrix targets and four upgrade targets, including overlapping representations that can drift. The consumer workspace contains one root and three app package manifests. All arms receive identical producer declarations and versioned documentation artifacts. No trial required the model to write framework configuration.
+
+| Agent environment | Extra files exposed in each trial | Observed use |
+| --- | --- | --- |
+| Fumadocs | 0 | Native files |
+| Fumadocs + Docs SDK | 1 generated 622-byte local CLI adapter | Used in 1/4 sessions, nine package/recipe lookups and one Check |
+| Docs Site + files | 0 | Native files |
+| Docs Site + Context/Check | 1 generated 622-byte local CLI adapter | Used in 1/4 sessions, nine package/recipe lookups and one Check |
+| Fumadocs + Context7 | 1 generated 12,286-byte response file | Explicit reads yielding response content in 4/4 sessions, five read commands |
+
+The adapter exists to isolate the benchmark checkout. Its size measures the fixture setup, not an installation requirement. Context7 returned nearby versions for three of four requests (Vite 5.4.21 and 6.0.15, Vitest 1.6.1), and exact Vitest 2.1.9 for the fourth. It was evaluated with a fixed prefetched query set. The trial did not measure interactive Context7 query selection or network latency. [Version and passage receipts](../scripts/competitive/maintenance-results.json)
+
+### When the site itself adds value
+
+The editing arms had the same file tools. Their scores provide no demonstrated reason to migrate an existing Fumadocs frontend solely for Agent edits. A team that already has a working site can consume version-aware knowledge there. A separate three-page **production-site** comparison measured 12 non-content starter files in the Fumadocs setup and one package manifest in Docs Site, with no handwritten Docs Site config. Both sites passed 24/24 scripted reading attempts after the mobile fixes. The measured clean builds took 9.734 s and 0.944 s respectively. Starter files are supplied by the projects; counts describe the app surface a team owns, not developer-hours spent writing it. [Full reading comparison and limits](./reading-benchmark.md)
+
+Docs Site also integrates shared reading context across navigation, search, example selection and Agent output. Its development Inspector follows the current context to sources and change impact. These behaviors have executable product tests. A team needing them and the static Markdown starter has a concrete reason to evaluate the complete site. This experiment did not implement an equivalent custom Fumadocs integration or measure its maintenance cost or reader preference. [Edition and search browser test](../tests/site.spec.ts) · [Contextual example and Inspector browser test](../tests/contextual-example.spec.ts) · [Development Inspector test](../tests/dev.test.ts)
+
 ## Reproduction
 
 To verify archived edits and counts, run the following from a checkout containing the result receipt. This uses Node's standard library and makes no network or model request.
@@ -32,6 +68,8 @@ To verify archived edits and counts, run the following from a checkout containin
 ```sh
 node scripts/competitive/maintenance-report.mjs
 ```
+
+To independently rebuild matching, archived targets with both frameworks, run `node scripts/competitive/maintenance-render.mjs` against a built checkout. It checks saved bytes against the fixture oracle before compiling them.
 
 To run new model trials, use a built, isolated Docs SDK checkout as the benchmark host. Run the driver from the checkout containing the benchmark scripts. The host for this experiment was `c7f3a72`. Exact package versions, upstream section digests, Context7 response hashes, model usage, artifact bytes and scores are in the result receipt. Fresh model answers, package download times and live Context7 passages can change.
 

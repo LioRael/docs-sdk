@@ -1,5 +1,7 @@
 # Agent task benchmark
 
+The follow-up fleet experiment repeats two larger maintenance tasks across five arms and includes independently replayable edits and rendering. [Version-aware maintenance benchmark](./competitive-maintenance.md)
+
 Both tasks required editing two guides for two different software versions while preserving an archived guide and all other source bytes. Each arm used a fresh local project, a fresh Codex CLI session, gpt-6.2-sol with medium reasoning, identical task wording apart from tool availability, native file access and a 180-second wall-time limit. One observation per task and arm. Build timings exclude installation and model time. The Fumadocs builder runs its MDX macro, source loader and React server renderer. Docs Site runs its complete static build. These two build timings measure different output scopes.
 
 The first corpus used an independently published synthetic package. The second installed Vite 5.4.11 and 6.0.0 from npm and used the tagged shared-options documentation. The fixture added the same local documentation exports to both installed versions in all arms. Enhanced arms could run the ordinary Docs Context command; native arms could inspect the same local artifacts, package manifests, tagged prose and source files. Context7 additionally supplied its live version-specific Search responses to the agent before timing. The model inspected both responses. This measures assisted use after retrieval; it excludes Context7 network latency.

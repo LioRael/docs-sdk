@@ -30,7 +30,8 @@ async function capture(session) {
     assert.equal(hash(raw), result.traceSha256)
     const events = raw.trim().split("\n").map(line => JSON.parse(line))
     const explicitContext7Reads = events.filter(e => e.type === "item.completed" && e.item?.type === "command_execution" &&
-      e.item.exit_code === 0 && e.item.command?.includes("context7.json")).length
+      e.item.exit_code === 0 && e.item.command?.includes("context7.json") &&
+      /codeSnippets|infoSnippets|pageId|\/(?:vitejs|vitest-dev)\//.test(e.item.aggregated_output ?? "")).length
     trials.push({ scenario: result.scenario, round: result.round, arm: result.arm, files, outside,
       exitCode: result.code, timedOut: result.timedOut, elapsedMs: result.elapsedMs, rendered: result.rendered, renderMs: result.renderMs,
       usage: result.usage, contextCalls: result.calls, explicitContext7Reads, traceSha256: result.traceSha256 })
@@ -56,7 +57,7 @@ for (const scenario of scenarios) for (const arm of arms) for (const round of [1
     assert.ok(key === null || Object.hasOwn(receipt.content, key))
     return [path, receipt.content[key] ?? null]
   }))
-  const score = grade(scenario, files, t.outside, t.rendered, t.exitCode === 0 && !t.timedOut)
+  const score = grade(scenario, files, t.outside, t.rendered, t.exitCode === 0 && !t.timedOut && t.elapsedMs <= receipt.timeoutMs)
   const sum = field => t.usage.length ? t.usage.reduce((n, item) => n + item[field], 0) : null
   rows.push({ scenario, arm, round, ...score, ms: t.elapsedMs, timeout: t.timedOut,
     facts: gradeFields(scenario, files), input: sum("input_tokens"), cached: sum("cached_input_tokens"), output: sum("output_tokens"),
