@@ -1,0 +1,35 @@
+packages/linker/src/upgrade.ts
+  s_9b9bf92fc6e66d::t_f9dd3273288068 49,65,69,72-76,95
+  s_9b9bf92fc6e66d::t_ffe21af2d339f3 2
+packages/cli/src/dependency.ts
+  s_9b9bf92fc6e66d::t_f9dd3273288068 28-37,39-51,54-55,62,65-66
+tests/upgrade-dependency.test.ts
+  s_9b9bf92fc6e66d::t_a935a1628d6863 35-38,72,93-111
+  s_9b9bf92fc6e66d::t_05ee92ea36e1bf 112
+packages/typescript/src/upgrade.ts
+  s_9b9bf92fc6e66d::t_a935a1628d6863 20-43,46-50,53-65,85,87,90
+packages/reader/src/node.ts
+  s_9b9bf92fc6e66d::t_535efa19fce364 2-3,16,20-23,26-28,32,34,36,39-54,107-112
+  s_9b9bf92fc6e66d::t_f5e9cadc9e433d 115,118
+tests/documentation-dependency.test.ts
+  s_9b9bf92fc6e66d::t_535efa19fce364 170-183
+  s_9b9bf92fc6e66d::t_a935a1628d6863 120-169
+docs/documentation-dependencies.md
+  s_9b9bf92fc6e66d::t_3e947891461976 88-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff9a26760a7b8b45996c11762668d5737c06e072",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
