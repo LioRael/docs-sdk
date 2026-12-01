@@ -7,6 +7,12 @@ export interface ArtifactInventory {
   files: Record<string, { sha256: string; bytes: number }>
 }
 
+/** Raw publication filenames are relative to one host-owned directory. URL hosts encode the individual segments. */
+export function isPublicationPath(path: string) {
+  return typeof path === "string" && path === path.trimStart() && !/[\\:\x00-\x1f]|%(?:25|2e|2f|5c)/i.test(path)
+    && path.split("/").every(part => !!part && part !== "." && part !== "..")
+}
+
 /** Stable paths, including assets only one publication contains. */
 export function diffArtifacts(before: ArtifactInventory, after: ArtifactInventory) {
   const added: string[] = [], modified: string[] = [], removed: string[] = []
@@ -25,7 +31,7 @@ export function decodeArtifactInventory(bytes: Uint8Array): ArtifactInventory {
     throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory JSON.", { source: "artifacts.json" })
   }
   if (inventory?.schemaVersion !== 1 || typeof inventory.buildRevision !== "string" || !inventory.files || typeof inventory.files !== "object"
-    || Array.isArray(inventory.files) || Object.hasOwn(inventory.files, "artifacts.json") || !Object.values(inventory.files).every(item => item && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256)
+    || Array.isArray(inventory.files) || Object.hasOwn(inventory.files, "artifacts.json") || !Object.entries(inventory.files).every(([path, item]) => isPublicationPath(path) && item && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256)
       && Number.isSafeInteger(item.bytes) && item.bytes >= 0))
     throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid artifact inventory schema.", { source: "artifacts.json" })
   return inventory

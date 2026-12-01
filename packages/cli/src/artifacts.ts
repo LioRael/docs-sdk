@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs"
 import { lstat, open, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
-import { decodeArtifactInventory, diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
+import { decodeArtifactInventory, diffArtifacts, isPublicationPath, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
 
 export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -53,6 +53,7 @@ async function scan(directory: string, buildRevision: string, captureManifest = 
   async function visit(prefix: string) {
     for (const entry of await readdir(join(directory, prefix), { withFileTypes: true })) {
       const path = prefix + entry.name
+      if (!isPublicationPath(path)) throw invalid("Expected a relative publication artifact path.", path)
       if (path === inventoryPath && entry.isFile()) continue
       if (entry.isDirectory()) await visit(path + "/")
       else if (entry.isFile()) paths.push(path)

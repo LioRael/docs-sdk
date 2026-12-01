@@ -188,3 +188,20 @@ test("an enclosing workspace name and a missing nearest manifest never select an
   await mkdir(join(app, "node_modules/widgets"), { recursive: true })
   await assert.rejects(findInstalledPackage(app, "widgets", { projectRoot: root }), /metadata missing/)
 })
+
+test("portable inventories reject nonlocal artifact names before a generic host reads publication data", async () => {
+  const { openPinnedReader } = await import("@docs-sdk-dev/reader")
+  const { createHash } = await import("node:crypto")
+  const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
+  for (const path of ["../elsewhere", "https://other.invalid/data", "/absolute", "%2e%2e/data"]) {
+    const inventory = Buffer.from(JSON.stringify({ schemaVersion: 1, buildRevision: "fixture", files: {
+      [path]: { bytes: 0, sha256: sha256(new Uint8Array()) },
+    } }))
+    const reads: string[] = []
+    await assert.rejects(openPinnedReader(sha256(inventory), { sha256, async readBytes(name) {
+      reads.push(name)
+      return inventory
+    } }), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    assert.deepEqual(reads, ["artifacts.json"])
+  }
+})
