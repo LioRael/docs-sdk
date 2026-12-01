@@ -1,5 +1,5 @@
 import { canonicalJson, type OpenDocumentModule, type ReadDocumentExport } from "@docs-sdk-dev/reader"
-import { compareDocumentExports, discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
+import { compareDocumentExports, discoverDocumentation } from "@docs-sdk-dev/reader/node"
 
 export interface InstalledSnapshot {
   fromDirectory: string
@@ -46,6 +46,7 @@ export interface UpgradeReport {
     previous: ReadDocumentExport
     current: ReadDocumentExport
   }[]
+  removedEditions: { name: string; context: Record<string, string> }[]
   migration?: ReadDocumentExport
   examples: { name: string; result: ReadDocumentExport }[]
 }
@@ -61,15 +62,18 @@ export async function reviewDocumentationUpgrade(options: UpgradeOptions): Promi
     return result
   }
   const [before, after] = await Promise.all([open(options.before), open(options.after)])
-  const baselineLocation = await findInstalledPackage(options.before.fromDirectory, options.software, options)
-  if (!baselineLocation || baselineLocation.manifest.version !== before.software.version)
-    throw new Error("Baseline installation changed during upgrade review.")
-  const inspected = options.inspect ? await options.inspect({ directory: baselineLocation.directory, publication: before, context }) : undefined
+  const inspected = options.inspect ? await options.inspect({ directory: before.directory, publication: before, context }) : undefined
   const changes: UpgradeReport["changes"] = []
   const interfaceChanges = compareDocumentExports({ schemaVersion: 1, software: before.software, exports: before.exports },
     { schemaVersion: 1, software: after.software, exports: after.exports })
+  const removedEditions: UpgradeReport["removedEditions"] = []
   const keys = new Set([...Object.keys(before.exports), ...Object.keys(after.exports)])
   for (const name of [...keys].sort()) {
+    if (Object.hasOwn(before.exports, name) && Object.hasOwn(after.exports, name)) {
+      const previousContexts = await before.exportContexts(name)
+      const candidateContexts = new Set((await after.exportContexts(name)).map(canonicalJson))
+      for (const context of previousContexts) if (!candidateContexts.has(canonicalJson(context))) removedEditions.push({ name, context })
+    }
     const [previous, current] = await Promise.all([before.readExport(name, context), after.readExport(name, context)])
     const interfaceChange = interfaceChanges.find(item => item.name === name)?.reason
     const changed = interfaceChange === "narrowed-to-section" ? interfaceChange : difference(previous, current)
@@ -88,7 +92,7 @@ export async function reviewDocumentationUpgrade(options: UpgradeOptions): Promi
   const examples = []
   for (const name of options.examples ?? []) examples.push({ name, result: await after.readExport(name, context) })
   const snapshot = ({ fromDirectory, version, inventoryRevision }: InstalledSnapshot) => ({ fromDirectory, version, inventoryRevision })
-  return { software: options.software, before: snapshot(options.before), after: snapshot(options.after), context, changes, migration, examples }
+  return { software: options.software, before: snapshot(options.before), after: snapshot(options.after), context, changes, removedEditions, migration, examples }
 }
 
 function difference(previous: ReadDocumentExport, current: ReadDocumentExport) {

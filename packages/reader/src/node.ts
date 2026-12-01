@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { readFile, realpath } from "node:fs/promises"
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { lstat, readFile, realpath } from "node:fs/promises"
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { openDocumentModule } from "./module.js"
 export * from "./module.js"
 
@@ -13,29 +13,44 @@ const packageName = /^(?:@[a-z0-9_~-][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/
 export async function findInstalledPackage(fromDirectory: string, name: string, options: { projectRoot?: string } = {}): Promise<Location | undefined> {
   if (!packageName.test(name)) throw new Error(`Invalid package name: ${name}`)
   const boundary = options.projectRoot ? await realpath(options.projectRoot) : undefined
-  async function locate(directory: string, self: boolean) {
-    let manifest
+  async function metadata(directory: string) {
     try {
       const path = await realpath(join(directory, "package.json"))
       if (boundary) within(boundary, path)
-      manifest = JSON.parse(await readFile(path, "utf8"))
-    }
-    catch (error) { if (missing(error)) return; throw error }
-    if (self && manifest?.name !== name) return
+      return JSON.parse(await readFile(path, "utf8"))
+    } catch (error) { if (missing(error)) return; throw error }
+  }
+  async function location(directory: string, manifest: Software) {
     if (manifest?.name !== name || typeof manifest.version !== "string" || !manifest.version)
       throw new Error(`Installed package does not identify ${name} and an exact version at ${directory}.`)
-    const location = await realpath(directory)
-    if (boundary && location !== boundary) within(boundary, location)
-    return { directory: location, manifest: manifest as Software }
+    const path = await realpath(directory)
+    if (boundary && path !== boundary) within(boundary, path)
+    return { directory: path, manifest }
   }
   let directory = await realpath(fromDirectory)
   if (boundary && directory !== boundary) within(boundary, directory)
+  const ancestors = []
   for (;;) {
-    const found = await locate(directory, true) ?? await locate(join(directory, "node_modules", name), false)
-    if (found) return found
+    ancestors.push(directory)
     const parent = dirname(directory)
-    if (parent === directory || boundary === directory) return
+    if (parent === directory || boundary === directory) break
     directory = parent
+  }
+  // Only the closest package scope can be a self-reference. An enclosing monorepo is a different package.
+  for (const current of ancestors) {
+    if (basename(current) === "node_modules") break
+    const manifest = await metadata(current)
+    if (manifest === undefined) continue
+    if (manifest?.name === name) return location(current, manifest)
+    break
+  }
+  for (const current of ancestors) {
+    if (basename(current) === "node_modules") continue
+    const directory = join(current, "node_modules", name)
+    try { await lstat(directory) } catch (error) { if (missing(error)) continue; throw error }
+    const manifest = await metadata(directory)
+    if (manifest === undefined) throw new Error(`Installed package metadata missing for ${name} at ${directory}.`)
+    return location(directory, manifest)
   }
 }
 
@@ -89,10 +104,16 @@ export async function discoverDocumentation(fromDirectory: string, name: string,
   } else {
     const owner = source.distribution === "embedded" ? installed : await findInstalledPackage(fromDirectory, source.package, options)
     if (!owner) return { status: "sidecar-missing" as const, software }
-    const root = within(owner.directory, await realpath(resolve(owner.directory, "docs", inventoryRevision)))
+    const release = await realpath(resolve(owner.directory, "docs", inventoryRevision)).catch(error => {
+      if (missing(error)) return undefined
+      throw error
+    })
+    if (!release) return { status: "publication-missing" as const, software, inventoryRevision }
+    const root = within(owner.directory, release)
     readBytes = async path => readFile(within(root, await realpath(join(root, relativeArtifact(path)))))
   }
-  return openDocumentModule(inventoryRevision, software, {
+  const module = await openDocumentModule(inventoryRevision, software, {
     readBytes, sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
   })
+  return module.status === "opened" ? { ...module, directory: installed.directory } : module
 }

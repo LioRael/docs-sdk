@@ -25,31 +25,45 @@ export async function publishDocumentation(options: {
   const projectDefinition = await loadProject(root, snapshot)
   const compiled = await project(snapshot, projectDefinition).compile()
   const { index } = validateSemantics(compiled, projectDefinition)
-  const targets = Object.values(module.exports).filter((target): target is Extract<DocumentExport, { scope: string }> => "scope" in target)
-  const entities = new Set(Object.values(module.exports).flatMap(target => "entity" in target ? [target.entity] : []))
-  const documents = compiled.flatMap(document => {
-    const matching = targets.filter(target => target.scope === document.identity.scope && target.id === document.identity.id)
-    if (!matching.length) return []
-    if (matching.some(target => target.section === undefined)) return [document]
-    return [{ ...document, sections: document.sections.filter(section => matching.some(target => target.section === section.id)) }]
-  })
-  const publishesFacts = entities.size > 0
-  if (publishesFacts) for (const document of documents) {
-    entities.add(documentEntityId(document.identity))
-    for (const section of document.sections) entities.add(sectionEntityId(document.identity, section.id))
+  const pages = new Map<string, Set<string | undefined>>()
+  const entities = new Set<string>()
+  for (const target of Object.values(module.exports)) {
+    if ("entity" in target) { entities.add(target.entity); continue }
+    const key = documentEntityId(target)
+    const sections = pages.get(key) ?? new Set()
+    sections.add(target.section)
+    pages.set(key, sections)
   }
+  const publishesFacts = entities.size > 0
+  const documents = compiled.flatMap(document => {
+    const id = documentEntityId(document.identity)
+    const requested = pages.get(id)
+    if (!requested) return []
+    const whole = requested.has(undefined)
+    const sections = whole ? document.sections : document.sections.filter(section => requested.has(section.id))
+    if (publishesFacts) {
+      if (whole) entities.add(id)
+      for (const section of sections) entities.add(sectionEntityId(document.identity, section.id))
+    }
+    if (whole) return [document]
+    // Only a section is public. Its enclosing page may contain private frontmatter, source paths and references.
+    return [{ key: document.key, route: document.route, identity: document.identity, mode: document.mode,
+      title: document.identity.id, sections, omitted: [], provenance: sections.flatMap(section => section.artifacts.flatMap(a => a.provenance)) }]
+  })
   const exported = index.entities.filter(entity => entities.has(entity.id))
-  for (const id of entities) if (!exported.some(entity => entity.id === id)) throw new Error(`Missing public entity ${id}.`)
+  const found = new Set(exported.map(entity => entity.id))
+  for (const id of entities) if (!found.has(id)) throw new Error(`Missing public entity ${id}.`)
   const semantic = publishesFacts ? encodeSemanticShards({ schemaVersion: 1, entities: exported,
     relations: index.relations.filter(edge => entities.has(edge.source) && entities.has(edge.target)) }, { digest }) : undefined
   const examples = exported.filter(entity => entity.type === "example").flatMap(entity => entity.variants)
   const receipts = projectDefinition.providerReceipts?.filter(receipt => receipt.inputs.length > 0 && examples.some(example =>
     example.provenance.some(source => receipt.id === "example-runtime:" + source.source && receipt.revision === "v1:" + source.revision)
     && receipt.inputs.every(input => example.provenance.some(source => source.source === input.source && source.revision === input.revision))))
-  const revision = digest(canonicalJson([module, documents, semantic?.pointer.revision ?? null, receipts ?? []]))
-  const manifest = createManifest(documents, revision)
+  const manifest = createManifest(documents, "")
   if (receipts?.length) manifest.providers = receipts
   if (semantic) manifest.semantic = semantic.pointer
+  const revision = digest(canonicalJson([module, manifest, documents.map(document => digest(documentMarkdown(document)))]))
+  manifest.buildRevision = revision
   validateDocumentExports(module, manifest)
   await mkdir(output, { recursive: true })
   const stage = await mkdtemp(join(output, ".publish-"))

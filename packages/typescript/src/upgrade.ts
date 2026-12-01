@@ -17,27 +17,53 @@ export function inspectTypeScriptUses(program: ts.Program, input: {
   facts: Record<string, readonly Provenance[]>
 }) {
   const checker = program.getTypeChecker()
-  const hashes = new Map<ts.SourceFile, string>()
-  const declarations = new Map<ts.SourceFile, { name: string; symbol: string; start: number; end: number }[]>()
+  const indexes = new Map<ts.SourceFile, { hash: string; symbols: Map<string, ts.Declaration[]> }>()
+  const names = new Map<ts.Declaration, Set<string>>()
+  function declarations(file: ts.SourceFile) {
+    let index = indexes.get(file)
+    if (index) return index
+    const symbols = new Map<string, ts.Declaration[]>()
+    function visit(node: ts.Node) {
+      if (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) {
+        const symbol = checker.getSymbolAtLocation(node)
+        for (const declaration of symbol?.declarations ?? []) {
+          if ((declaration as ts.NamedDeclaration).name !== node) continue
+          const key = checker.getFullyQualifiedName(symbol!).replace(/^".*"\./, "")
+          const group = symbols.get(key) ?? []
+          group.push(declaration)
+          symbols.set(key, group)
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(file)
+    index = { hash: createHash("sha256").update(file.text).digest("hex"), symbols }
+    indexes.set(file, index)
+    return index
+  }
   const evidence: Record<string, Evidence> = Object.create(null)
-  const matched = new Set<string>()
   for (const [name, sources] of Object.entries(input.facts)) {
-    const result = evidence[name] = { complete: false, uses: [], unchecked: [] } as Evidence
-    for (const source of sources) {
-      if (source.evidence !== "extracted" || !source.revision || !source.range || !source.symbol) continue
+    const result: Evidence = { complete: false, uses: [], unchecked: [] }
+    evidence[name] = result
+    const extracted = sources.filter(source => source.evidence === "extracted")
+    if (!extracted.length) result.unchecked.push("No extracted declaration.")
+    for (const source of extracted) {
       const path = resolve(input.packageDirectory, source.source)
       const local = relative(input.packageDirectory, path)
-      if (local === ".." || local.startsWith(".." + sep)) continue
-      const file = program.getSourceFile(path)
-      if (!file) continue
-      if (!hashes.has(file)) hashes.set(file, createHash("sha256").update(file.text).digest("hex"))
-      if (hashes.get(file) !== source.revision) continue
-      const rows = declarations.get(file) ?? []
-      rows.push({ name, symbol: source.symbol.split(".").at(-1)!, ...source.range })
-      declarations.set(file, rows)
-      matched.add(name)
+      const file = local === ".." || local.startsWith(".." + sep) ? undefined : program.getSourceFile(path)
+      const index = file && declarations(file)
+      const matches = file && index && index.hash === source.revision && source.symbol && source.range
+        ? (index.symbols.get(source.symbol) ?? []).filter(decl => {
+          const line = file.getLineAndCharacterOfPosition(decl.getStart()).line + 1
+          return line >= source.range!.start && line <= source.range!.end
+        }) : []
+      if (!matches.length) result.unchecked.push(`Unmatched declaration: ${source.source}#${source.symbol ?? ""}`)
+      for (const declaration of matches) {
+        const exports = names.get(declaration) ?? new Set()
+        exports.add(name)
+        names.set(declaration, exports)
+      }
     }
-    if (!matched.has(name)) result.unchecked.push("No exact extracted declaration in this TypeScript program.")
   }
   const unchecked = []
   for (const { path, role } of input.files) {
@@ -56,15 +82,12 @@ export function inspectTypeScriptUses(program: ts.Program, input: {
         if ((ts.isPropertyAssignment(parent) || ts.isShorthandPropertyAssignment(parent)) && node === parent.name)
           symbol = checker.getContextualType(parent.parent)?.getProperty(node.text) ?? symbol
         for (const decl of symbol?.getDeclarations() ?? []) {
-          const file = decl.getSourceFile()
-          const line = file.getLineAndCharacterOfPosition(decl.getStart()).line + 1
-          for (const row of declarations.get(file) ?? []) {
-            if (line < row.start || line > row.end || symbol!.name !== row.symbol) continue
+          for (const name of names.get(decl) ?? []) {
             const location = source!.getLineAndCharacterOfPosition(node.getStart()).line + 1
-            const key = JSON.stringify([row.name, location])
+            const key = JSON.stringify([name, location])
             if (seen.has(key)) continue
             seen.add(key)
-            evidence[row.name]!.uses.push({ source: path, line: location, role })
+            evidence[name]!.uses.push({ source: path, line: location, role })
           }
         }
       }

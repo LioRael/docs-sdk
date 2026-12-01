@@ -32,7 +32,10 @@ test("review an installed TypeScript API change, stale documentation pin, failin
       }}]}`)
     await writeFile(join(page, "usage.md"), `---\nreferences:\n  - object: prop:widgets/button#label\n${beforePin ? "    revision: " + beforePin + "\n" : ""}---\n# Usage\n\nSupply a label.\n`)
     await writeFile(join(page, "migration.md"), `# Migration\n\nUse a ${labelType} label.\n`)
-    const exports = { label: { entity: "prop:widgets/button#label" }, spare: { entity: "prop:widgets/button#spare" },
+    for (const locale of beforePin ? ["en"] : ["en", "zh"]) {
+      await writeFile(join(page, locale + ".md"), `---\nid: localized\ndimensions:\n  locale: ${locale}\n---\n# Help\n\n${locale}\n`)
+    }
+    const exports = { localHelp: { scope: "guide", id: "localized" }, label: { entity: "prop:widgets/button#label" }, spare: { entity: "prop:widgets/button#spare" },
       usage: { scope: "guide", id: "usage" }, migration: { scope: "guide", id: "migration" },
       ...(beforePin ? { newOption: { entity: "prop:widgets/button#newOption" } } : {}) }
     const artifact = await publishDocumentation({ root: library, output: join(root, "releases"), exports })
@@ -66,6 +69,7 @@ test("review an installed TypeScript API change, stale documentation pin, failin
       }
       return inspectTypeScriptUses(before.program, { packageDirectory: directory, files: before.files, facts })
     } })
+  assert.deepEqual(report.removedEditions, [{ name: "localHelp", context: { locale: "zh" } }])
   const label = report.changes.find(change => change.name === "label")!
   assert.equal(label.reason, "fact-changed")
   assert.equal(label.relevance, "related")
@@ -85,4 +89,24 @@ test("review an installed TypeScript API change, stale documentation pin, failin
   }
   assert.deepEqual(await historical.readExport("label"), original)
   await assert.rejects(reviewDocumentationUpgrade({ software: name, before, after: { ...after, inventoryRevision: before.inventoryRevision } }), /differs/)
+})
+
+test("same-line props owned by different types are tracked independently", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-prop-identity-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const declarations = "export interface Alpha { label: string }; export interface Beta { label: string }"
+  await writeFile(join(root, "api.ts"), declarations)
+  const path = join(root, "app.ts")
+  await writeFile(path, 'import type { Beta } from "./api"\nexport const beta = (x: Beta) => x.label')
+  const program = ts.createProgram([path], { noEmit: true, types: [], skipLibCheck: true })
+  const { createHash } = await import("node:crypto")
+  const source = { source: "api.ts", revision: createHash("sha256").update(declarations).digest("hex"),
+    range: { start: 1, end: 1 }, evidence: "extracted" as const }
+  const report = inspectTypeScriptUses(program, { packageDirectory: root, files: [{ path, role: "source" }], facts: {
+    alpha: [{ ...source, symbol: "Alpha.label" }], beta: [{ ...source, symbol: "Beta.label" }], typo: [{ ...source, symbol: "Wrong.label" }],
+  } })
+  assert.equal(report.alpha!.complete, true)
+  assert.deepEqual(report.alpha!.uses, [])
+  assert.deepEqual(report.beta!.uses.map(use => use.line), [2])
+  assert.equal(report.typo!.complete, false)
 })

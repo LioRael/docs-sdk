@@ -85,3 +85,5 @@ An optional `inspect` callback associates changes with verified usage in a parti
 - `compareTypeScriptDiagnostics(beforeProgram, afterProgram, files)` checks corresponding source and example files with the actual compiler. It reports baseline diagnostics and candidate diagnostics newly observed at a location. A moved diagnostic can appear newly observed. Run this check alongside the review to distinguish a potential impact from a concrete compile error.
 
 The executable upgrade fixture changes a TypeScript prop from string to number, retains a stale reference in an authored page, and finds both consumer and example errors at their actual source lines. It also reads the historical pin after the candidate is produced. Run `node --import tsx --test tests/upgrade-dependency.test.ts`.
+
+The upgrade report also records removed editions for public names present in both releases, even when the requested locale still resolves. A removed edition is reported separately from changes in the selected context. Static usage checks qualify declaration names by their owning type, so two interfaces can define a same-line property with the same spelling independently.

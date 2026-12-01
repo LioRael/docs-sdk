@@ -117,3 +117,67 @@ test("embedded documentation survives an offline npm pack/install with zero soft
   assert.equal(exported.kind, "markdown")
   assert.match(exported.value.markdown, /Offline content/)
 })
+
+test("section exports omit sibling text, enclosing metadata and unrelated facts, and obey producer contracts", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-public-section-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, "package.json"), '{"name":"widgets","version":"1.0.0","type":"module"}')
+  const config = `import { markdown } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core"))}
+    export default {
+      providers: [{id: "rows", revision:"1", collect() { return {entities: [
+        {id:"record:public",type:"record",data:{value:"allowed"},provenance:[]},
+        {id:"field:unlisted",type:"field",data:{name:"private-fact-marker",description:""},provenance:[]}
+      ]} }}],
+      collections: [{ id:"parts",scope:"guide",template:{id:"guide", source:"docs.config.ts", sections:[
+        {id:"visible", build:()=>markdown("Public text.")},
+        {id:"hidden", build:()=>markdown("private-text-marker")}
+      ]},load:()=>[{ id:"intro",title:"private-title-marker",description:"private-description-marker",data:{} }]}]
+    }`
+  await writeFile(join(root, "docs.config.ts"), config)
+  const options = { root, output: join(root, "dist/published"), exports: { visible: { scope: "guide", id: "intro", section: "visible" }, fact: { entity: "record:public" } } }
+  const release = await publishDocumentation(options)
+  const inventory = JSON.parse(await readFile(join(release.directory, "artifacts.json"), "utf8"))
+  const contents = await Promise.all(Object.keys(inventory.files).map(path => readFile(join(release.directory, path), "utf8")))
+  const serialized = contents.join("\n")
+  assert.match(serialized, /Public text/)
+  assert.doesNotMatch(serialized, /private-(?:text|title|description|fact)-marker|field:unlisted|sections\/hidden/)
+  await writeFile(join(root, "docs.config.ts"), config.replace("providers: [",
+    'contracts: {"field-has-description": {severity:"error"}}, providers: ['))
+  await assert.rejects(publishDocumentation(options), { code: "DOCS_CONTRACT_FAILED" })
+})
+
+test("project boundaries contain nested package lookups, symlinked sidecars and declarations", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-reader-boundary-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const app = join(root, "apps/a")
+  await mkdir(join(app, "node_modules"), { recursive: true })
+  await mkdir(join(root, "node_modules/widgets"), { recursive: true })
+  const pin = "a".repeat(64)
+  const sidecarPackage = { name: "widgets", version: "1.0.0", docsSdk: { schemaVersion: 1, inventoryRevision: pin, distribution: "sidecar", package: "widgets-help" } }
+  await writeFile(join(root, "node_modules/widgets/package.json"), JSON.stringify(sidecarPackage))
+  assert.equal(await findInstalledPackage(app, "widgets", { projectRoot: app }), undefined)
+  await symlink(join(root, "node_modules/widgets"), join(app, "node_modules/widgets"), "dir")
+  await assert.rejects(discoverDocumentation(app, "widgets", { projectRoot: app }), /escapes/)
+  await rm(join(app, "node_modules/widgets"))
+  await mkdir(join(app, "node_modules/widgets"))
+  await writeFile(join(app, "node_modules/widgets/package.json"), JSON.stringify(sidecarPackage))
+  await mkdir(join(root, "sidecar"))
+  await writeFile(join(root, "sidecar/package.json"), '{"name":"widgets-help","version":"1.0.0"}')
+  await symlink(join(root, "sidecar"), join(app, "node_modules/widgets-help"), "dir")
+  await assert.rejects(discoverDocumentation(app, "widgets", { projectRoot: app }), /escapes/)
+  await assert.rejects(findInstalledPackage(root, "widgets", { projectRoot: app }), /escapes/)
+})
+
+test("an enclosing workspace name and a missing nearest manifest never select an unrelated installation", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-reader-scope-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const app = join(root, "workspace/app")
+  await mkdir(join(app, "src"), { recursive: true })
+  await writeFile(join(app, "package.json"), '{"name":"consumer","version":"1.0.0"}')
+  await writeFile(join(root, "package.json"), '{"name":"widgets","version":"9.9.9"}')
+  assert.equal(await findInstalledPackage(join(app, "src"), "widgets", { projectRoot: root }), undefined)
+  await mkdir(join(root, "node_modules/widgets"), { recursive: true })
+  await writeFile(join(root, "node_modules/widgets/package.json"), '{"name":"widgets","version":"2.0.0"}')
+  await mkdir(join(app, "node_modules/widgets"), { recursive: true })
+  await assert.rejects(findInstalledPackage(app, "widgets", { projectRoot: root }), /metadata missing/)
+})
