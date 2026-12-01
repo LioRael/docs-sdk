@@ -62,6 +62,22 @@ For an attachment from an exact publication, append `?inventoryRevision=<sha256>
 
 The MCP server starts in read-only mode. To let an agent apply edits, start it with `docs mcp --advanced --allow read,write`. The agent can then plan, apply and build. Every request that would change state, including refused ones, is recorded in `.docs-sdk/audit.jsonl`.
 
+## Connect an agent to a deployed site
+
+`docs mcp --remote <site-url>` serves any deployed Docs SDK site over MCP with no project, no build and no server of its own. Pass the URL the site is served from, including its mount path, such as `https://example.com/docs/`. The server reads the site's static files over HTTPS: `docs_search` ranks the published `search.json`, `docs_read` returns a document, section or heading, `docs_context` answers a question in the edition of a page, and `semantic_entity` and `semantic_trace` appear when the site publishes a semantic index. Published pages and semantic subjects are attachable resources, as in a local project. It is always read-only and never loads project code.
+
+Every file is checked against the size and SHA-256 recorded in the site's `artifacts.json`, and each result reports the `inventoryRevision` it was verified against. The server fetches only the files a call needs and keeps verified bytes in memory by digest, so a repeat read costs one inventory request. To stay on a publication you have reviewed, add `--pin <inventoryRevision>`. If the site later publishes another inventory, every call fails with `DOCS_REMOTE_PIN_MISMATCH` and names both digests. A URL without `artifacts.json` fails with `DOCS_REMOTE_PUBLICATION_MISSING` before the client connects.
+
+```json
+{
+  "mcpServers": {
+    "acme-docs": { "command": "npx", "args": ["-y", "@docs-sdk-dev/cli", "mcp", "--remote", "https://docs.example.com/", "--pin", "<sha256>"] }
+  }
+}
+```
+
+With Claude Code, run `claude mcp add acme-docs -- npx -y @docs-sdk-dev/cli mcp --remote https://docs.example.com/`. In code, `serveRemoteMcp({ url, pin })` from `@docs-sdk-dev/cli` serves stdio, and `createRemoteMcpServer({ url, pin })` returns a server whose `handle` accepts JSON-RPC messages from any transport.
+
 ## Read without a browser
 
 Every build publishes `llms.txt`, which lists each page's Markdown with its edition and description, and `llms-full.txt`, which holds the Markdown of every page in navigation order. In `llms-full.txt` each page follows a `---` line and its URL, with its edition when it has one, so an agent can cite the page it read. Every edition is included. Use `llms.txt` to pick pages on a large site.
