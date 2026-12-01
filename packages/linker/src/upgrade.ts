@@ -38,7 +38,7 @@ export interface UpgradeReport {
   context: Record<string, string>
   changes: {
     name: string
-    reason: "added" | "removed" | "export-kind-changed" | "content-changed" | "fact-changed" | "unchecked-context" | "narrowed-to-section" | "stale-reference"
+    reason: "added" | ReturnType<typeof compareDocumentExports>[number]["reason"] | "content-changed" | "fact-changed" | "unchecked-context" | "stale-reference"
     relevance: "related" | "unchecked" | "unrelated-in-checked-scope"
     documents: Awaited<ReturnType<OpenDocumentModule["consumersOf"]>>
     staleReferences: Awaited<ReturnType<OpenDocumentModule["consumersOf"]>>
@@ -64,8 +64,8 @@ export async function reviewDocumentationUpgrade(options: UpgradeOptions): Promi
   const [before, after] = await Promise.all([open(options.before), open(options.after)])
   const inspected = options.inspect ? await options.inspect({ directory: before.directory, publication: before, context }) : undefined
   const changes: UpgradeReport["changes"] = []
-  const interfaceChanges = compareDocumentExports({ schemaVersion: 1, software: before.software, exports: before.exports },
-    { schemaVersion: 1, software: after.software, exports: after.exports })
+  const interfaceChanges = new Map(compareDocumentExports({ schemaVersion: 1, software: before.software, exports: before.exports },
+    { schemaVersion: 1, software: after.software, exports: after.exports }).map(change => [change.name, change.reason]))
   const removedEditions: UpgradeReport["removedEditions"] = []
   const keys = new Set([...Object.keys(before.exports), ...Object.keys(after.exports)])
   for (const name of [...keys].sort()) {
@@ -75,8 +75,7 @@ export async function reviewDocumentationUpgrade(options: UpgradeOptions): Promi
       for (const context of previousContexts) if (!candidateContexts.has(canonicalJson(context))) removedEditions.push({ name, context })
     }
     const [previous, current] = await Promise.all([before.readExport(name, context), after.readExport(name, context)])
-    const interfaceChange = interfaceChanges.find(item => item.name === name)?.reason
-    const changed = interfaceChange === "narrowed-to-section" ? interfaceChange : difference(previous, current)
+    const changed = interfaceChanges.get(name) ?? (Object.hasOwn(before.exports, name) ? difference(previous, current) : "added")
     const evidence = inspected && Object.hasOwn(inspected, name) ? inspected[name] : undefined
     const staleReferences = current.status === "exact" && current.kind === "entity"
       ? (await after.consumersOf(name, context)).filter(source => source.expectedRevision && source.expectedRevision !== current.value.revision)

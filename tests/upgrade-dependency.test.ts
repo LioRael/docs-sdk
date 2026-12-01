@@ -37,7 +37,8 @@ test("review an installed TypeScript API change, stale documentation pin, failin
     }
     const exports = { localHelp: { scope: "guide", id: "localized" }, label: { entity: "prop:widgets/button#label" }, spare: { entity: "prop:widgets/button#spare" },
       usage: { scope: "guide", id: "usage" }, migration: { scope: "guide", id: "migration" },
-      ...(beforePin ? { newOption: { entity: "prop:widgets/button#newOption" } } : {}) }
+      ...(beforePin ? { newOption: { entity: "prop:widgets/button#newOption" }, newHelp: { scope: "guide", id: "localized" } }
+        : { retiredHelp: { scope: "guide", id: "localized" } }) }
     const artifact = await publishDocumentation({ root: library, output: join(root, "releases"), exports })
     await mkdir(join(library, "docs"), { recursive: true })
     await cp(artifact.directory, join(library, "docs", artifact.inventoryRevision), { recursive: true })
@@ -70,6 +71,11 @@ test("review an installed TypeScript API change, stale documentation pin, failin
       return inspectTypeScriptUses(before.program, { packageDirectory: directory, files: before.files, facts })
     } })
   assert.deepEqual(report.removedEditions, [{ name: "localHelp", context: { locale: "zh" } }])
+  for (const [name, reason] of [["retiredHelp", "removed"], ["newHelp", "added"]]) {
+    const change = report.changes.find(change => change.name === name)!
+    assert.equal(change.reason, reason)
+    assert.equal(change.relevance, "unchecked")
+  }
   const label = report.changes.find(change => change.name === "label")!
   assert.equal(label.reason, "fact-changed")
   assert.equal(label.relevance, "related")

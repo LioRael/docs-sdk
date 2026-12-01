@@ -48,9 +48,10 @@ export function validateDocumentExports(module: DocumentModule, manifest: Manife
 }
 
 /** Report removals and narrowing that can break an existing name. Internal identity moves are compatible. */
-export function compareDocumentExports(before: DocumentModule, after: DocumentModule) {
+export function compareDocumentExports(before: DocumentModule, after: DocumentModule): { name: string; reason: "removed" | "export-kind-changed" | "entity-type-changed" | "narrowed-to-section" }[] {
   if (before.software.name !== after.software.name) throw new Error("Expected releases of the same software package.")
-  return Object.entries(before.exports).flatMap(([name, old]) => {
+  type Change = ReturnType<typeof compareDocumentExports>[number]
+  return Object.entries(before.exports).flatMap<Change>(([name, old]) => {
     if (!Object.hasOwn(after.exports, name)) return [{ name, reason: "removed" }]
     const updated = after.exports[name]!
     if (("entity" in old) !== ("entity" in updated)) return [{ name, reason: "export-kind-changed" }]
