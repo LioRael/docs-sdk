@@ -1,0 +1,99 @@
+packages/core/src/edition-model.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 59-60
+  s_9b9bf92fc6e66d::t_cac4d543e0f52f 1
+packages/reader/src/artifacts.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-32
+tests/read-heading.test.ts
+  s_9b9bf92fc6e66d::t_c4d887c0bae73a 89
+packages/reader/src/reader.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-314
+.changeset/config.json
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 7
+  s_9b9bf92fc6e66d::t_bb929df402b586 8
+packages/reader/tsconfig.json
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-11
+packages/core/src/outputs.ts
+  s_9b9bf92fc6e66d::t_c4d887c0bae73a 1,23-25
+packages/reader/README.md
+  s_9b9bf92fc6e66d::t_6964d10d7ac835 1-17
+packages/core/src/projection-catalog.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1
+packages/core/src/annotation-projection.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 1
+packages/core/src/content.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 1-6,9-10
+packages/reader/package.json
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-29,42-44
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 30-41
+packages/reader/src/model.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-57
+packages/core/tsconfig.json
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 10-14
+packages/core/package.json
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 65
+packages/core/src/providers.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 4-5
+  s_9b9bf92fc6e66d::t_fbb9a106449495 1-2
+packages/core/src/reader.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 2
+packages/reader/src/index.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-6
+packages/reader/src/document-reader.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-196
+  s_9b9bf92fc6e66d::t_f8a5668db73fe9 197-198
+packages/reader/src/annotation-projection.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 1-41
+packages/core/src/impact.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 20-21
+scripts/test-pack.ts
+  s_9b9bf92fc6e66d::t_bb929df402b586 16,177-178,217-225
+  s_9b9bf92fc6e66d::t_6964d10d7ac835 183-208
+  s_9b9bf92fc6e66d::t_c4d887c0bae73a 51,228
+  s_9b9bf92fc6e66d::t_a230536992b3fb 170-176,179-182,209-216
+packages/reader/src/composition.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 1-160
+packages/reader/src/projection-catalog.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-32
+packages/reader/src/publication.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-33
+packages/core/src/document-reader.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-2,4-6,10,13-14
+packages/core/src/artifacts.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1
+packages/reader/src/content-schema.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 1-283
+packages/core/src/search.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 97-98
+packages/core/src/semantic.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 3-9
+  s_9b9bf92fc6e66d::t_cf16ff6c3f5a22 2
+packages/core/src/markdown-parser.ts
+  s_9b9bf92fc6e66d::t_c4d887c0bae73a 19-41
+packages/core/src/content-schema.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 1
+packages/reader/src/semantic.ts
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-173
+packages/core/src/model.ts
+  s_9b9bf92fc6e66d::t_6660c5b29fcff4 3
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-2,5
+packages/reader/LICENSE
+  s_9b9bf92fc6e66d::t_8e623d44bfd1fc 1-21
+bun.lock
+  s_9b9bf92fc6e66d::t_6948b0d44d98d5 116,131,169-179,189-192,307-308,311-312,589-590
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e1c7d41966a559ddeccad0b2921980b029b1939",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
