@@ -1,6 +1,8 @@
 # Docs SDK
 
-Docs SDK turns shared document structure into a static Solid 2 site, Markdown, and a manifest that applications and agents can read directly. The framework-independent Core owns document identity, templates, overrides and output contracts. The local project host owns files and reviewed writes. The Solid site uses UI SDK for preview interaction and builds its own documentation.
+**Documentation, as composable as software.** Authors can publish Markdown and semantic facts with their software. Applications can import a public documentation export for the version they actually use, combine it with team knowledge, and verify the source. Docs Site builds a Solid 2 website from the same content.
+
+This checkout includes the next-generation Reader and Linker. The npm starter below uses the released 0.3.0 packages. To exercise the new capabilities locally, follow the [documentation dependency example](docs/documentation-dependencies.md).
 
 ## Start a project
 
@@ -8,7 +10,7 @@ Create a project with `npm create docs-sdk@0.3.0 my-docs`, or install the packag
 
 - **Docs Site** uses `@docs-sdk-dev/site`. Add Markdown under `content/pages` and run `docs-site dev` or `docs-site build`. The creator writes a typed root config, two pages and project instructions.
 - **Solid Framework** uses `@docs-sdk-dev/framework-solid` with an application's own reader, router and layout. See [the embedded help example](examples/embedded-solid/src/help.tsx).
-- **Foundation** uses `@docs-sdk-dev/core` for reading, composition and queries. A query view selects records in context and supplies placement-specific navigation with source receipts on the selected records.
+- **Foundation** uses the standalone Reader for published documents, semantic queries and composition. Producers use Core to compile sources. A query view selects records in context and supplies placement-specific navigation with source receipts on the selected records.
 
 To try the latest source from a local checkout, generate a project from the checkout in an empty or new directory.
 
@@ -24,11 +26,13 @@ The generated workspace includes the SDK source and its lockfile so it can build
 
 ## npm packages
 
-The eight packages ship ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
+The workspace packages build ESM JavaScript and TypeScript declarations. They use the same version and require Node 22.12+.
 
 | Package | Public surface |
 | --- | --- |
-| `@docs-sdk-dev/core` | Framework-independent model, templates, compiler and artifact contracts. Use `@docs-sdk-dev/core/reader` for standalone reads. |
+| `@docs-sdk-dev/reader` | Dependency-free publication and semantic reads, indexed headings and composition. Node package discovery is an optional subpath. |
+| `@docs-sdk-dev/linker` | Resolve integration guides, compare pinned dependency upgrades and verify local documentation locks. |
+| `@docs-sdk-dev/core` | Producer model, templates, compiler and artifact contracts, plus compatibility Reader entry points. |
 | `@docs-sdk-dev/typescript` | Framework-independent code provider. `extractComponent` and `componentEntities` turn an exported component and its props interface into symbol, component and prop entities. |
 | `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON or YAML) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and headless project operations. Reads and validation of a plain project work without Solid. |
@@ -43,6 +47,10 @@ Build and test the installable packages with `bun run test:pack`. To retain the 
 
 ```sh
 npm pack --pack-destination /path/to/output \
+  --workspace @docs-sdk-dev/reader \
+  --workspace @docs-sdk-dev/linker \
+  --workspace @docs-sdk-dev/framework-solid \
+  --workspace @docs-sdk-dev/site \
   --workspace @docs-sdk-dev/core \
   --workspace @docs-sdk-dev/typescript \
   --workspace @docs-sdk-dev/openapi \
@@ -53,11 +61,11 @@ npm pack --pack-destination /path/to/output \
 
 ## Release packages
 
-Run `bun run changeset` in a PR that changes a published package. The eight public packages share a fixed version because they pin one another and the project creator installs CLI and Solid at its own version.
+Run `bun run changeset` in a PR that changes a published package. The packages share a fixed version because they pin one another and the project creator installs CLI and Solid at its own version.
 
 On a release branch from `main`, run `bun run release:version` and open a PR with the version bumps, changelogs, Bun lockfile and regenerated CLI guides. After merging the version PR, run **Publish Docs SDK** from `main` in GitHub Actions. The default run validates the packages and prints the publish plan. Enable **Publish new package versions to npm** to publish through the `npm-release` environment and npm Trusted Publishing.
 
-npm may accept a publish before making the version installable. Check the public registry for all eight packages before announcing the release. If a run stops after publishing part of a release, wait for npm to finish validating the accepted versions and rerun the workflow from the same release commit.
+npm may accept a publish before making the version installable. Check the public registry for every package in the release before announcing the release. If a run stops after publishing part of a release, wait for npm to finish validating the accepted versions and rerun the workflow from the same release commit.
 
 ## Set up with an agent
 

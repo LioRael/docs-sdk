@@ -2,9 +2,9 @@
 
 Guidance for coding agents working in this repository.
 
-Docs SDK compiles shared document structure into a static Solid 2 site, Markdown, a manifest and a semantic index that applications and agents read directly. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
+Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders a static Solid 2 site. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
 
-The design source of truth is the Notion "Docs SDK — Project Design Hub" and its child pages, especially "Document Runtime & Semantic Model v0.2". Record significant architecture changes there.
+Record current architectural decisions and verification in the [Docs SDK Space](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11). The [next-generation RFC](docs/next-generation-architecture.md) builds on the existing Runtime, Template and Content Foundation decisions.
 
 ## UI SDK
 
