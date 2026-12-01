@@ -43,21 +43,69 @@ function examplesPlugin(examples: readonly string[]): Plugin {
 }
 
 const virtualComponents = "virtual:docs-components"
+const virtualReactIslands = "virtual:docs-react-islands"
+type ComponentModules = Readonly<Record<string, { module: string; framework?: "react" }>>
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
- * client mounts one only where its wrapper is on the page.
+ * client mounts one only where its wrapper is on the page. A React component also loads the React mount runtime.
  */
-function componentsPlugin(components: Readonly<Record<string, string>>): Plugin {
-  for (const [name, file] of Object.entries(components)) {
-    if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
-      throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative JavaScript or TypeScript module.`, { source: file })
+function componentsPlugin(components: ComponentModules): Plugin {
+  for (const [name, { module }] of Object.entries(components)) {
+    if (module.startsWith("/") || module.split("/").includes("..") || !/\.[jt]sx?$/.test(module))
+      throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative JavaScript or TypeScript module.`, { source: module })
   }
   const resolved = "\0" + virtualComponents
   return {
     name: "docs-sdk-components",
     resolveId: source => source === virtualComponents ? resolved : undefined,
     load: id => id === resolved ? `export default {${Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([name, file]) => `${JSON.stringify(name)}: () => import(${JSON.stringify("/" + file)})`).join(",\n")}}` : undefined,
+      .map(([name, { module, framework }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${framework === "react"
+        ? `, framework: "react", runtime: () => import(${JSON.stringify(virtualReactIslands)})` : ""} }`).join(",\n")}}` : undefined,
+  }
+}
+
+/** Mount a React component with the compiled children an island received, kept as live DOM nodes. */
+const reactIslandsRuntime = `import { createElement, useLayoutEffect, useRef } from "react"
+import { createRoot } from "react-dom/client"
+function Children({ nodes, inline }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => { ref.current?.replaceChildren(...nodes) }, [])
+  return createElement(inline ? "span" : "div", { ref, "data-docs-children-root": "", style: { display: "contents" } })
+}
+export function mount(Component, props, nodes, host, inline) {
+  const root = createRoot(host)
+  root.render(createElement(Component, props, nodes.length ? createElement(Children, { nodes, inline }) : undefined))
+  return () => root.unmount()
+}
+`
+
+/**
+ * Compile React component modules, and the local modules they import, with React's JSX runtime instead of Solid's.
+ * It runs before the Solid compiler, which then finds no JSX left in them. React and react-dom come from the project.
+ */
+function reactIslandsPlugin(components: ComponentModules): Plugin {
+  const entries = new Set(Object.values(components).filter(item => item.framework === "react").map(item => "/" + item.module))
+  const react = new Set<string>()
+  const runtime = "\0" + virtualReactIslands
+  return {
+    name: "docs-sdk-react-islands", enforce: "pre",
+    // The runtime imports React from the project, which installs it; this package does not depend on React.
+    load: id => id === runtime ? reactIslandsRuntime : undefined,
+    async resolveId(source, importer, options) {
+      if (source === virtualReactIslands) return entries.size ? runtime : undefined
+      const entry = importer === "\0" + virtualComponents && entries.has(source)
+      if (!entry && !(importer && react.has(importer))) return
+      if (!entry && !source.startsWith(".") && !source.startsWith("/")) return
+      const found = await this.resolve(source, importer, { ...options, skipSelf: true })
+      if (found && !found.external && /\.[cm]?[jt]sx?$/.test(found.id.split("?")[0]!) && !found.id.includes("/node_modules/")) react.add(found.id)
+      return found
+    },
+    async transform(code, id) {
+      if (!react.has(id)) return
+      const { transformWithOxc } = await import("vite")
+      const result = await transformWithOxc(code, id.split("?")[0]!, { jsx: { runtime: "automatic", importSource: "react" } })
+      return { code: result.code, map: result.map }
+    },
   }
 }
 
@@ -120,7 +168,7 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
     name: "docs-sdk-captured-modules", enforce: "pre",
     async resolveId(specifier, importer) {
       if (!source || !importer) return
-      const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme
+      const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme || importer === "\0" + virtualComponents
       if (!entry && !revisions.has(importer)) return
       const config = this.environment.getTopLevelConfig()
       const name = specifier.split("?")[0]!
@@ -279,7 +327,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; components?: Readonly<Record<string, string>>; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -340,7 +388,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       ssr: { noExternal: ["katex", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), componentsPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, solid(solidOptions), examplesPlugin(examples), componentsPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.

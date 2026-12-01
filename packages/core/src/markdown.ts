@@ -729,14 +729,17 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     }, components))
   }
   const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
-  const islands = new Map<string, string>()
+  const islands = new Map<string, { module: string; framework?: "react" }>()
   const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
-    if (node.type === "docsComponent" && node.island) islands.set(node.name!, components!.get(node.name!)!.web!)
+    if (node.type === "docsComponent" && node.island) {
+      const { web, framework } = components!.get(node.name!)!
+      islands.set(node.name!, { module: web!, ...(framework === "react" && { framework }) })
+    }
     if (Array.isArray(node.children)) node.children.forEach(collect)
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
   }
   if (components) tree.children.forEach(collect as never)
-  return islands.size ? { ...compiled, islands: [...islands].sort().map(([name, module]) => ({ name, module })) } : compiled
+  return { ...compiled, ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
 }
 
 function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {

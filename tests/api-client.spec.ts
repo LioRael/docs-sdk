@@ -5,6 +5,8 @@ import { buildSite } from "../packages/cli/src/operations.ts"
 import { createApiClientServer } from "../examples/api-client/src/server.ts"
 
 test("the SDK console and an external Swagger UI execute the same verified API", async ({ page }) => {
+  // A full, uncached site build runs first; on a busy CI runner it alone can approach the default 30 seconds.
+  test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/api-client-"))
   try {

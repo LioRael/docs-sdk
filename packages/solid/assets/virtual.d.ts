@@ -21,6 +21,10 @@ declare module "virtual:docs-theme-client" {
 
 declare module "virtual:docs-components" {
   /** Project component names mapped to their on-demand Solid modules, generated per build. */
-  const components: Record<string, () => Promise<{ default: (props: Record<string, unknown>) => import("@solidjs/web").JSX.Element }>>
+  type Island = { load: () => Promise<{ default: any }> } & ({ framework?: undefined } | {
+    framework: "react"
+    runtime: () => Promise<{ mount(component: unknown, props: Record<string, unknown>, children: Node[], host: HTMLElement, inline: boolean): () => void }>
+  })
+  const components: Record<string, Island>
   export default components
 }
