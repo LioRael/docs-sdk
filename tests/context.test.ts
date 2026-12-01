@@ -21,6 +21,11 @@ test("Context resolves the published edition while Check reads current source di
     "--no-project-code", "--root", root], { encoding: "utf8" })
   assert.equal(publishedOnly.status, 0, publishedOnly.stderr)
   assert.equal(JSON.parse(publishedOnly.stdout).status, "found")
+  const fromPage = spawnSync(process.execPath, [cli, "context", "orchard", "--page",
+    "https://manual.example/guide/version/v2/install/?pm=pnpm", "--root", root], { encoding: "utf8" })
+  assert.equal(fromPage.status, 0, fromPage.stderr)
+  assert.deepEqual(JSON.parse(fromPage.stdout).context, { version: "v2", packageManager: "pnpm" })
+  assert.deepEqual(JSON.parse(fromPage.stdout).results, JSON.parse(publishedOnly.stdout).results)
   const denied = spawnSync(process.execPath, [cli, "check", "--root", root, "--no-project-code"], { encoding: "utf8" })
   assert.equal(denied.status, 1)
   assert.equal(JSON.parse(denied.stderr).diagnostics[0].code, "DOCS_PROJECT_CODE_DENIED")

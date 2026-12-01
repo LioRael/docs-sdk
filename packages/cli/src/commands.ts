@@ -45,7 +45,7 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
-  { name: "context", arguments: "<query> [context-json] | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
+  { name: "context", arguments: "<query> [context-json | --page <url>] | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
@@ -163,6 +163,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     }
     case "context": {
       if (!args[0]?.startsWith("--")) {
+        if (args.length === 3 && args[1] === "--page") return { operation: "docs.context", input: { query: args[0], page: args[2] } }
         if (args.length > 2 || args[1]?.startsWith("--")) throw new Error("Expected a query and optional context JSON.")
         return { operation: "docs.context", input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) } }
       }

@@ -3,7 +3,7 @@ import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
+import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
@@ -416,6 +416,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
     indexes && !builders.semantic ? openBuildCache(root, "semantic-shards", isText) : undefined,
   ])
   const outputBuilders = {
+    manifest: builders.manifest,
     search: search ? createSearchRecordBuilder(search.cache).records : builders.search,
     semantic: semantic ? createSemanticShardEncoder({ digest }, semantic.cache).encode : builders.semantic,
   }
@@ -944,14 +945,15 @@ export const operations = [
     id: "docs.context", version: 1, reads: ["output", "upstream"], projectCode: "none",
     summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Includes source evidence and edition diagnostics.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: { query: text, context,
+    input: { type: "object", additionalProperties: false, properties: { query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
       package: text, export: text, intent: text, providers: paths, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
       oneOf: [{ required: ["query"], additionalProperties: false, properties: { query: text, context } },
+        { required: ["query", "page"], additionalProperties: false, properties: { query: text, page: text } },
         { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
         { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
     output: { type: "object", required: ["status"], properties: { status: text } },
-    async run(input: { query?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, { root }: Host) {
-      const requested = input.context ?? {}
+    async run(input: { query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, { root }: Host) {
+      let requested = input.context ?? {}
       if (input.intent !== undefined || input.package !== undefined) {
         const base = await realpath(root)
         const directory = await realpath(resolve(base, input.from ?? "."))
@@ -974,6 +976,13 @@ export const operations = [
       }
       const { search, receipt, manifest, readText } = await searchIndex(root)
       const reader = createReader(manifest, readText)
+      if (input.page !== undefined) {
+        if (!/^(?:https?:\/\/|\/(?!\/))/.test(input.page)) throw new DocsError("DOCS_CONTEXT_PAGE", "Expected a Site URL or absolute route.", { field: "input.page" })
+        const url = new URL(input.page, "https://docs.invalid")
+        const target = reader.route(url.pathname)
+        if (target.status !== "document") return { ...receipt, ...target }
+        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"))
+      }
       const documents = new Map(manifest.documents.map(document =>
         [variantId(documentEntityId(document.identity), document.identity.dimensions), document]))
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()

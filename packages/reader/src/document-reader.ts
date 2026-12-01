@@ -4,6 +4,11 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
+/** Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages. */
+export function sharedPageContext(dimensions: Context, manager: string | null): Context {
+  return manager && ["npm", "pnpm", "yarn", "bun"].includes(manager) ? { packageManager: manager, ...dimensions } : dimensions
+}
+
 /** Select the most specific applicable document without applying a navigation preference. */
 export function resolveDocumentContext<Document extends { identity: { dimensions: Context } }>(documents: readonly Document[], context: Context): Resolution<Document> {
   const result = resolveContext(documents.map(document => ({ context: document.identity.dimensions, document })), context)

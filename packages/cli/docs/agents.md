@@ -8,10 +8,13 @@ Edit Markdown and MDX under `content/pages` with your usual editor or agent file
 
 ```sh
 bun run docs context "disclosure defaultOpen" '{"version":"v1","locale":"en"}'
+bun run docs context "disclosure defaultOpen" --page "/components/version/v1/locale/en/disclosure/?pm=pnpm"
 bun run docs context --package example-ui --export button --from apps/store
 bun run docs context --intent route-to-db --provider router-db-guide --from apps/store
 bun run docs check --changed
 ```
+
+The page form resolves the URL path against the local publication and reads every dimension declared by that edition. Its package-manager preference selects the same installation context as the browser. A shared URL never triggers a remote fetch. Use the host of the matching publication. Browser search also allows discovery across editions when a dimension is unspecified. Agent Context only returns an applicable edition and reports missing selections.
 
 Install the optional `@docs-sdk-dev/linker` alongside the CLI for the intent form. Name one or more providers with repeated `--provider` flags. The result identifies the applicable recipe and its pinned dependencies, or explains conflicts and ambiguity.
 

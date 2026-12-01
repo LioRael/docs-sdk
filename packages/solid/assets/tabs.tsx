@@ -10,6 +10,7 @@ function linkedElement() {
 
 function enhance(list: HTMLUListElement, signal: AbortSignal) {
   const install = list.hasAttribute("data-docs-package-install")
+  const fixed = install && list.closest<HTMLElement>("main[data-docs-edition-manager]")?.dataset.docsEditionManager
   const panels = Array.from(list.children, (item, index) => {
     const heading = item.firstElementChild
     const label = heading?.textContent.trim()
@@ -41,7 +42,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal) {
       if (install && next) selectPackageManager(next)
     }} hiddenUntilFound>
       <TabsList class={fumadocs ? "code-group-tabs" : undefined} aria-label={panels.map(panel => panel.label).join(" / ")}>
-        {panels.map(panel => <TabsTab value={panel.value}>{panel.label}</TabsTab>)}
+        {panels.map(panel => <TabsTab value={panel.value} disabled={!!fixed && fixed !== panel.value}>{panel.label}</TabsTab>)}
       </TabsList>
       {panels.map(panel => <TabsPanel value={panel.value}>
         <div ref={element => { containers.set(panel.value, element); element.append(...panel.nodes) }} />

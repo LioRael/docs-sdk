@@ -1,13 +1,13 @@
-const managers = new Set(["npm", "pnpm", "yarn", "bun"])
+import { sharedPageContext } from "@docs-sdk-dev/core/document-reader"
 export const managerChange = "docs-package-manager-change"
 
 export function packageManager(url = new URL(location.href)) {
-  const value = url.searchParams.get("pm")
-  return value && managers.has(value) ? value : undefined
+  const fixed = document.querySelector<HTMLElement>("main[data-docs-edition-manager]")?.dataset.docsEditionManager
+  return sharedPageContext(fixed ? { packageManager: fixed } : {}, url.searchParams.get("pm")).packageManager
 }
 
 export function selectPackageManager(value: string) {
-  if (!managers.has(value) || value === packageManager()) return
+  if (value === packageManager() || !sharedPageContext({}, value).packageManager) return
   const url = new URL(location.href)
   url.searchParams.set("pm", value)
   history.replaceState(history.state, "", url.href)

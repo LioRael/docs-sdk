@@ -330,7 +330,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <nav id="docs-toc-panel" aria-label={labels.onThisPage} data-fumadocs-toc>{fumaLinks()}</nav>
           </details>
         </div>}
-        <main id="main" data-docs-page-region="article">
+        <main id="main" data-docs-page-region="article" data-docs-edition-manager={document.identity.dimensions.packageManager}>
           <ArticleHeader {...region}>{home ? <header class={fumadocs ? "article-head" : "hero"}>
             <h1>{site.title}</h1>
             {document.description && <p class={fumadocs ? "intro" : "lead"}>{document.description}</p>}
