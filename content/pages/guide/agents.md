@@ -63,6 +63,8 @@ The MCP server starts in read-only mode. To let an agent apply edits, start it w
 
 ## Read without a browser
 
+Every build publishes `llms.txt`, which lists each page's Markdown with its edition and description, and `llms-full.txt`, which holds the Markdown of every page in navigation order. In `llms-full.txt` each page follows a `---` line and its URL, with its edition when it has one, so an agent can cite the page it read. Every edition is included. Use `llms.txt` to pick pages on a large site.
+
 The build's manifest and semantic index are plain files, so a service reads them without a build toolchain. `createReader(manifest, readText)` from `@docs-sdk-dev/core/reader` loads only the section it is asked for, and `createSemanticLoader(manifest.semantic, readText)` reads only the parts of the semantic index a query reaches.
 
 ## The agent guide
