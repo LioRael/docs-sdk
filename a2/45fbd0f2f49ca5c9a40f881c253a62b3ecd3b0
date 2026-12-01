@@ -1,0 +1,21 @@
+examples/solid-reading-themes/src/archive.css
+  s_9b9bf92fc6e66d::t_5e309104b7b130 10-11
+examples/solid-reading-themes/src/scrub.css
+  s_9b9bf92fc6e66d::t_35b3c3618c186d 11-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a245fbd0f2f49ca5c9a40f881c253a62b3ecd3b0",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
