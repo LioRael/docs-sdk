@@ -1,3 +1,4 @@
+import { loadThemeClient } from "virtual:docs-theme-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import { mountSearch } from "./search.tsx"
@@ -12,6 +13,9 @@ async function mountPage() {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
+  if (loadThemeClient) void loadThemeClient().then(({ mountTheme }) => {
+    if (!signal.aborted) mountTheme(document, signal)
+  }).catch(report)
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
     if (signal.aborted) return

@@ -105,6 +105,29 @@
         "@types/react-dom": "19.3.0",
       },
     },
+    "examples/reading-themes": {
+      "name": "@docs-sdk-dev/example-reading-theme-host",
+      "dependencies": {
+        "@docs-sdk-dev/example-reading-themes": "workspace:*",
+        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@solidjs/web": "2.0.3",
+      },
+      "devDependencies": {
+        "@solidjs/vite-plugin": "3.0.1",
+        "vite": "8.3.8",
+      },
+    },
+    "examples/solid-reading-themes": {
+      "name": "@docs-sdk-dev/example-reading-themes",
+      "version": "0.0.0",
+      "dependencies": {
+        "@docs-sdk-dev/core": "workspace:*",
+        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@solidjs/web": "2.0.3",
+        "@ui-sdk/solid": "0.1.0-beta.16",
+        "solid-js": "2.0.3",
+      },
+    },
     "packages/cli": {
       "name": "@docs-sdk-dev/cli",
       "version": "0.3.0",
@@ -303,6 +326,10 @@
     "@docs-sdk-dev/example-fumadocs": ["@docs-sdk-dev/example-fumadocs@workspace:examples/fumadocs"],
 
     "@docs-sdk-dev/example-react": ["@docs-sdk-dev/example-react@workspace:examples/react"],
+
+    "@docs-sdk-dev/example-reading-theme-host": ["@docs-sdk-dev/example-reading-theme-host@workspace:examples/reading-themes"],
+
+    "@docs-sdk-dev/example-reading-themes": ["@docs-sdk-dev/example-reading-themes@workspace:examples/solid-reading-themes"],
 
     "@docs-sdk-dev/framework-solid": ["@docs-sdk-dev/framework-solid@workspace:packages/framework-solid"],
 

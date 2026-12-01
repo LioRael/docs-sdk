@@ -45,6 +45,10 @@ type Override<T> = T extends Token<"color" | "syntax"> ? Scalar<T> | Partial<Rec
 export type ThemeTokens = { [D in keyof Schema]?: { [K in keyof Schema[D]]?: Override<Schema[D][K]> } }
 export interface ThemePreset { id: string; title: string; tokens?: ThemeTokens }
 export interface ThemeConfig {
+  /** Installed package entry for trusted Web builds. */
+  module?: string
+  /** Optional lazily mounted browser enhancement from an installed package. */
+  clientModule?: string
   preset?: string
   presets?: readonly ThemePreset[]
   appearance?: Appearance
@@ -159,7 +163,12 @@ export function defineTheme(preset: ThemePreset): ThemePreset {
 }
 
 export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
-  checkFields(config, "site.theme", ["preset", "presets", "appearance", "density", "contrast", "tokens", "cssMode"])
+  checkFields(config, "site.theme", ["preset", "presets", "appearance", "density", "contrast", "tokens", "cssMode", "module", "clientModule"])
+  for (const field of ["module", "clientModule"] as const) {
+    const entry = config[field]
+    if (entry !== undefined && (typeof entry !== "string" || !/^(?:@[a-z0-9_~-][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*(?:\/[a-z0-9_~-][a-z0-9._~-]*)*$/i.test(entry) || entry.split("/").includes("node_modules")))
+      invalid("site.theme." + field, "expected an installed package name or public package subpath")
+  }
   const presets = new Map<string, ThemeTokens | undefined>()
   if (config.presets !== undefined && !Array.isArray(config.presets)) invalid("site.theme.presets", "expected an array")
   for (const entry of config.presets ?? []) {

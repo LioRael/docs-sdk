@@ -14,3 +14,7 @@ declare module "virtual:docs-math" {
   const renderMath: ((tex: string) => string | null) | undefined
   export default renderMath
 }
+
+declare module "virtual:docs-theme-client" {
+  export const loadThemeClient: undefined | (() => Promise<{ mountTheme: import("@docs-sdk-dev/framework-solid/theme").MountTheme }>)
+}

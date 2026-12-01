@@ -10,14 +10,7 @@ import { buildStaticIndex } from "@zbsearch/static"
 import { transform } from "lightningcss"
 import type { Manifest, Plugin } from "vite"
 
-export interface ThemeRegionProps {
-  document: Document
-  navigation: import("@docs-sdk-dev/core/reader").Navigation
-  locale: string
-  siteTitle: string
-  children: import("@solidjs/web").JSX.Element
-}
-export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
+export type { SolidDocsTheme as SiteTheme, ThemeRegionProps, DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
 
 export type { SiteRenderTheme, CodePresentation } from "./theme.js"
 type Assets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string }
@@ -56,12 +49,24 @@ function mathPlugin(enabled: boolean): Plugin {
     load: key => key === "\0" + id ? "export default undefined" : undefined }
 }
 
-function themePlugin(file?: string): Plugin {
+function themePlugin(file?: string, installed?: string, client = false): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
-  const id = virtualTheme
-  return { name: "docs-sdk-theme", resolveId: key => key === id ? "\0" + id : undefined,
-    load: key => key === "\0" + id ? file ? `export { default } from ${JSON.stringify("/" + file)}` : "export default {}" : undefined }
+  const id = client ? "virtual:docs-theme-client" : virtualTheme
+  const virtual = "\0" + id
+  return { name: "docs-sdk-theme", async resolveId(key, importer) {
+    if (key === id) return virtual
+    if (installed && importer === virtual && key === installed) {
+      const entry = await this.resolve(key, join(this.environment.getTopLevelConfig().root, "package.json"), { skipSelf: true })
+      if (!entry || entry.external) throw new DocsError("DOCS_SITE_INVALID", `Cannot bundle installed theme entry ${installed}.`)
+      return entry
+    }
+  }, load(key) {
+    if (key !== virtual) return
+    if (client) return installed ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})` : "export const loadThemeClient = undefined"
+    const source = installed ?? (file && "/" + file)
+    return source ? `export { default } from ${JSON.stringify(source)}` : "export default {}"
+  } }
 }
 
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -202,6 +207,27 @@ function modulesPlugin(modules: Set<string>, captured: Map<string, string>, stag
   }
 }
 
+/** An installed module's public export target can change while the previous file still exists. */
+async function includePackageManifests(modules: Set<string>) {
+  const visited = new Set<string>()
+  for (const file of [...modules]) {
+    let directory = dirname(file)
+    while (!visited.has(directory)) {
+      visited.add(directory)
+      const manifest = join(directory, "package.json")
+      if (await stat(manifest).then(info => info.isFile(), (error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error
+        return false
+      })) {
+        modules.add(manifest)
+        break
+      }
+      if (directory === dirname(directory)) break
+      directory = dirname(directory)
+    }
+  }
+}
+
 async function unchanged(modules: Record<string, string>) {
   for (const [file, expected] of Object.entries(modules)) {
     const actual = await readFile(file).then(digest, () => null)
@@ -234,7 +260,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; theme?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -253,7 +279,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const common = { root: projectRoot, envDir, mode, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv(mode, envDir)
-  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, math: !!options.math, root,
+  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
   const slot = cache && key ? join(cache.directory, key) : undefined
@@ -291,10 +317,10 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       experimental: { renderBuiltUrl(file, { hostType }) {
         if (hostType === "css") return "./" + posix.relative("assets", file)
       } },
-      ssr: { noExternal: ["katex"] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+      ssr: { noExternal: ["katex", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.
@@ -336,6 +362,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
         await mkdir(temporary, { recursive: true })
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
+        if (options.themePackage || options.themeClientPackage) await includePackageManifests(modules)
         const recorded = Object.fromEntries(await Promise.all([...modules].sort().map(async file => [file, digest(await readFile(file))])))
         const metadata = JSON.stringify({ modules: recorded, captured: inputs })
         await writeFile(join(temporary, "meta.json"), metadata)

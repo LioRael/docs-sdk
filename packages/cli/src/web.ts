@@ -12,6 +12,8 @@ import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
 import { capture, digest, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
+import { captureThemePackage, themePackageName, themePackagePrefix } from "./theme-packages.js"
+
 type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
 type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -39,10 +41,20 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
     const projectRoot = await realpath(root)
-    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache,
-      { resolvedTheme: resolveTheme(theme), theme: snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+    const resolvedTheme = resolveTheme(theme)
+    const names = [...new Set([theme?.module, theme?.clientModule].flatMap(entry => entry ? [themePackageName(entry)] : []))]
+    const packages = await Promise.all(names.map(async name => {
+      const captured = await captureThemePackage(root, name)
+      if (!captured) throw new DocsError("DOCS_SITE_INVALID", `Install the configured theme package ${name} in this project.`)
+      return captured
+    }))
+    const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))
+    const packageFiles = new Map(packages.flatMap(pkg => [...pkg.files].map(([path, file]) => ["node_modules/" + pkg.name + "/" + path, file] as const)))
+    const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
+      { resolvedTheme, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
+          await Promise.all(packages.map(pkg => pkg.stage(directory)))
           const directories = new Set([directory])
           for (const [path, file] of snapshot.files) {
             const target = resolve(directory, path)
@@ -57,6 +69,8 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
         },
         moduleSource(file, phase) {
           const local = relative(projectRoot, file).split(sep).join("/")
+          const packaged = packageFiles.get(local)
+          if (packaged) return { get text() { return packaged.bytes.toString("utf8") }, revision: packaged.revision, bytes: () => packaged.bytes }
           if (local.startsWith("../") || isAbsolute(local) || local.split("/").some(ignoredInput)) return
           const captured = snapshot.files.get(local)
           if (!captured && phase === "load") {
@@ -68,7 +82,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
         },
         math: hasFence("math"), diagrams: hasFence("mermaid") })
     const { capturedInputs, ...build } = web
-    const projectionInputs: Record<string, string | null> = Object.create(null)
+    const projectionInputs: Record<string, string | null> = Object.assign(Object.create(null), packageRevisions)
     for (const [id, revision] of Object.entries(capturedInputs)) {
       const path = relative(projectRoot, id.split("?")[0]!).split(sep).join("/")
       if (!webEnvironmentInput(path) && path && path !== ".." && !path.startsWith("../") && !isAbsolute(path) && !path.split("/").some(ignoredInput))
@@ -450,6 +464,10 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     }
     await withPublicationLock(root, async () => {
       if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
+      for (const [key, revision] of Object.entries(web.projectionInputs)) {
+        if (key.startsWith(themePackagePrefix) && (await captureThemePackage(root, key.slice(themePackagePrefix.length)))?.revision !== revision)
+          throw new Error("Theme package changed during build. Retry.")
+      }
       const dist = resolve(root, "dist")
       const versions = join(dist, "revisions")
       await mkdir(versions, { recursive: true })

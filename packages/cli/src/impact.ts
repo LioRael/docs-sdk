@@ -1,3 +1,4 @@
+import { captureThemePackage, themePackagePrefix } from "./theme-packages.js"
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
@@ -111,6 +112,7 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
     const projectionInputs = manifest.snapshot.projectionInputs ?? {}
     const changedPaths = new Set(changes.map(change => change.path))
     for (const [path, before] of Object.entries(projectionInputs)) {
+      if (path.startsWith(themePackagePrefix)) continue
       const after = current.files.get(path)?.revision ?? null
       if (before !== after && !changedPaths.has(path))
         changes.push({ path, change: before === null ? "added" : after === null ? "removed" : "modified" })
@@ -134,6 +136,11 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
     }
     for (const path of Object.keys(local.files)) if (!current.files.has(path)) changes.push({ path, change: "removed" })
     baseline = { revision: local.revision, buildRevision: manifest.buildRevision }
+  }
+  for (const [path, before] of Object.entries(manifest.snapshot.projectionInputs ?? {})) {
+    if (!path.startsWith(themePackagePrefix)) continue
+    const after = await captureThemePackage(root, path.slice(themePackagePrefix.length))
+    if (before !== after?.revision) changes.push({ path, change: after ? "modified" : "removed" })
   }
   const semantic = createSemanticLoader(manifest.semantic, readBaseline, { digest })
   const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }

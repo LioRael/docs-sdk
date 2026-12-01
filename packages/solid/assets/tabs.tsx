@@ -10,7 +10,7 @@ function linkedElement() {
 
 function enhance(list: HTMLUListElement, signal: AbortSignal) {
   const install = list.hasAttribute("data-docs-package-install")
-  const fixed = install && list.closest<HTMLElement>("main[data-docs-edition-manager]")?.dataset.docsEditionManager
+  const fixed = install && list.closest<HTMLElement>("[data-docs-edition-manager]")?.dataset.docsEditionManager
   const panels = Array.from(list.children, (item, index) => {
     const heading = item.firstElementChild
     const label = heading?.textContent.trim()
