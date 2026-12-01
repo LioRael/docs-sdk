@@ -277,9 +277,16 @@ test("a Markdown-only Site serves and builds with no configuration", async t => 
   try {
     const page = await fetch(new URL("/guide/start/", dev.url))
     assert.equal(page.status, 200)
-    assert.match(await page.text(), /Hello from a file/)
+    const html = await page.text()
+    assert.match(html, /Hello from a file/)
+    assert.match(html, /Inspect this page/)
+    const inspector = await fetch(new URL("/__docs/inspect?route=/guide/start/", dev.url))
+    assert.equal(inspector.status, 200)
+    assert.match(await inspector.text(), /content\/pages\/guide\/start\.md/)
+    assert.equal((await fetch(new URL("/__docs/inspect?route=/missing/", dev.url))).status, 404)
   } finally { await dev.close() }
   assert.equal((await buildSite(root)).documents, 1)
+  assert.doesNotMatch(await readFile(resolve(root, "dist/site/guide/start/index.html"), "utf8"), /__docs\/inspect/)
   const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
   assert.equal(manifest.documents[0].identity.id, "start")
 })

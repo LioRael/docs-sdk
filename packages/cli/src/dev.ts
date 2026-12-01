@@ -250,6 +250,12 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     }
     // Resolve the pointer once so routing and file reads use the same publication.
     const { directory: base, basePath } = await activeMount()
+    if (url.pathname === "/__docs/inspect") {
+      const { inspectPage } = await import("./dev-inspector.js")
+      const page = await inspectPage(root, base, url.searchParams.get("route") ?? "/")
+      response.writeHead(page ? 200 : 404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
+      return response.end(page ?? "No published document for this route.")
+    }
     if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
       response.writeHead(302, { location: basePath + "/" + url.search })
       return response.end()
@@ -281,7 +287,8 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       const type = types[extname(path)] ?? "application/octet-stream"
       const html = type.startsWith("text/html")
       response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
-      response.end(html ? bytes.toString("utf8").replace("</body>", `${client}</body>`) : bytes)
+      const inspect = status === 200 ? `<a href="/__docs/inspect?route=${encodeURIComponent(url.pathname)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>` : ""
+      response.end(html ? bytes.toString("utf8").replace("</body>", `${inspect}${client}</body>`) : bytes)
     }
   }
   const server = createServer((request, response) => {
