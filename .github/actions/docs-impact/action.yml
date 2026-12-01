@@ -1,0 +1,55 @@
+name: Documentation impact
+description: Build the pull request's base branch, report which pages, editions and sections the change reaches, and keep one up-to-date pull request comment with the report.
+inputs:
+  base-ref:
+    description: The branch to compare with. Defaults to the pull request's base branch.
+    default: ${{ github.base_ref }}
+  build:
+    description: The command that builds the site in a checkout, writing dist/site.
+    default: bun --silent run build
+  impact:
+    description: The command that prints the Markdown impact report for a baseline directory, which is appended.
+    default: bun --silent run docs impact --format markdown --against
+  install:
+    description: The command that installs dependencies in the base checkout.
+    default: bun install --frozen-lockfile
+  comment:
+    description: Post or update a pull request comment. Needs pull-requests write permission; read-only tokens, as on forks, keep the job summary only.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Build the base branch
+      shell: bash
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
+        INSTALL: ${{ inputs.install }}
+        BUILD: ${{ inputs.build }}
+      run: |
+        git fetch --no-tags --depth=1 origin "$BASE_REF"
+        git worktree add "$RUNNER_TEMP/docs-impact-base" FETCH_HEAD
+        (cd "$RUNNER_TEMP/docs-impact-base" && eval "$INSTALL" && eval "$BUILD")
+    - name: Report the impact
+      shell: bash
+      env:
+        IMPACT: ${{ inputs.impact }}
+      run: |
+        eval "$IMPACT \"\$RUNNER_TEMP/docs-impact-base/dist/site\"" > "$RUNNER_TEMP/docs-impact.md"
+        cat "$RUNNER_TEMP/docs-impact.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Update the pull request comment
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.repository }}
+        NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        marker='<!-- docs-sdk-impact -->'
+        { echo "$marker"; cat "$RUNNER_TEMP/docs-impact.md"; } > "$RUNNER_TEMP/docs-impact-comment.md"
+        id=$(gh api "repos/$REPOSITORY/issues/$NUMBER/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPOSITORY/issues/comments/$id" -F "body=@$RUNNER_TEMP/docs-impact-comment.md" > /dev/null
+        else
+          gh api "repos/$REPOSITORY/issues/$NUMBER/comments" -F "body=@$RUNNER_TEMP/docs-impact-comment.md" > /dev/null
+        fi
