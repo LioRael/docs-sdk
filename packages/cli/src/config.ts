@@ -1,6 +1,7 @@
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
-import type { Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
+export { defineComponent, type ComponentDefinition, type ComponentProp } from "@docs-sdk-dev/core"
+import type { ComponentDefinition, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
 type Collections = readonly Collection<any>[]
@@ -15,6 +16,11 @@ export interface DocsConfig {
    * without being listed here (see `discoverPages`).
    */
   pages?: readonly PageInput[];
+  /**
+   * Components MDX pages may use, made with defineComponent: literal props, a required Markdown projection that
+   * Markdown, search and agents read, and an optional Solid module the site mounts in its place.
+   */
+  components?: readonly ComponentDefinition<any>[];
   /** Severity overrides and reasoned exceptions for documentation contracts. */
   contracts?: ContractConfig;
   /** Additional deterministic checks over the compiled graph. */

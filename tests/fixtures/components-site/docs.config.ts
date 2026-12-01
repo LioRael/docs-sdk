@@ -1,0 +1,18 @@
+import { defineComponent, defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  site: { title: "Components" },
+  components: [
+    defineComponent({
+      name: "Since",
+      props: { version: { type: "string", required: true } },
+      markdown: ({ props }) => `*Since ${props.version}*`,
+    }),
+    defineComponent({
+      name: "Counter",
+      props: { start: { type: "number" }, label: { type: "string", required: true } },
+      markdown: ({ props, children }) => `${children}\n\n${props.label}: ${props.start ?? 0}.`,
+      web: "site/counter.tsx",
+    }),
+  ],
+})

@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -379,6 +379,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   }
   const origins = [...snapshot.files].flatMap(([path, file]) => file.git ? [[path, file.git.source, file.git.path]] : [])
   const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets], origins]))
+  // Components run project code, so their projections are reused only while that code is unchanged.
+  const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
+  const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
   const compiler = createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
@@ -396,7 +399,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions, linkRevision })
+  }, { dimensions, linkRevision, components, componentsRevision })
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
@@ -442,10 +445,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     }
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
 
-    const standalone = assemblies
+    const standalone = assemblies && componentsRevision !== undefined
       ? await assemblies.assemble(pages, compiler.page, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
-        return JSON.stringify([dimensions, linkRevision, page, sourceRevision])
+        return JSON.stringify([dimensions, linkRevision, page, sourceRevision, componentsRevision])
       })
       : await Promise.all(pages.map(page => compiler.page(page)))
     const documents: Document[] = [

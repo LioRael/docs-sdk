@@ -1,1 +1,2 @@
-export { defineConfig, defineTheme, type ThemeConfig, type ThemeTokens, type ThemePreset, type DocsConfig, type DocsConfigFactory } from "@docs-sdk-dev/cli/config"
+export { defineConfig, defineTheme, defineComponent, type ThemeConfig, type ThemeTokens, type ThemePreset, type DocsConfig, type DocsConfigFactory,
+  type ComponentDefinition, type ComponentProp } from "@docs-sdk-dev/cli/config"

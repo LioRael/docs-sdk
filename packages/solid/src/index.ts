@@ -42,6 +42,25 @@ function examplesPlugin(examples: readonly string[]): Plugin {
   }
 }
 
+const virtualComponents = "virtual:docs-components"
+/**
+ * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
+ * client mounts one only where its wrapper is on the page.
+ */
+function componentsPlugin(components: Readonly<Record<string, string>>): Plugin {
+  for (const [name, file] of Object.entries(components)) {
+    if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
+      throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative JavaScript or TypeScript module.`, { source: file })
+  }
+  const resolved = "\0" + virtualComponents
+  return {
+    name: "docs-sdk-components",
+    resolveId: source => source === virtualComponents ? resolved : undefined,
+    load: id => id === resolved ? `export default {${Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1)
+      .map(([name, file]) => `${JSON.stringify(name)}: () => import(${JSON.stringify("/" + file)})`).join(",\n")}}` : undefined,
+  }
+}
+
 function mathPlugin(enabled: boolean): Plugin {
   const id = "virtual:docs-math"
   const renderer = fileURLToPath(new URL("../assets/math.ts", import.meta.url))
@@ -260,7 +279,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; components?: Readonly<Record<string, string>>; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -281,7 +300,8 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const environment = cache && vite.loadEnv(mode, envDir)
   const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
-    environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort() }))
+    environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(),
+    components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1) }))
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
   const found = slot ? await lookup(slot, options.moduleSource) : null
@@ -320,7 +340,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       ssr: { noExternal: ["katex", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), examplesPlugin(examples), componentsPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.

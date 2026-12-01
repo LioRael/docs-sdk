@@ -12,8 +12,17 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
 import { pageBodyOffset } from "./pages.js"
+import { componentProps, type ComponentRegistry } from "./components.js"
 
-const parser = markdownParser().use(remarkStringify)
+/**
+ * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
+ * `fallback` keeps the compiled children for an island to mount with.
+ */
+interface ComponentNode { type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; children: Node[]; content: Node[]; position?: Node["position"] }
+const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
+  return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
+} }
+const parser = markdownParser().use(remarkStringify, { handlers: componentPrinter as never })
 const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined
@@ -24,6 +33,17 @@ export function codeTitle(meta: string | null | undefined) {
   return match ? (match[1] ?? match[2] ?? match[3])!.trim() || undefined : undefined
 }
 const isBreakTag = (value: string | undefined) => value !== undefined && /^<br\s*\/?>$/i.test(value.trim())
+
+const componentHtml = { docsComponent(state: any, node: unknown) {
+  const component = node as ComponentNode
+  const tagName = component.inline ? "span" : "div"
+  const children = state.all(component)
+  // An island receives the compiled children; the projection is what readers see until it mounts.
+  const content = component.island && component.content.length
+    ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
+  return { type: "element", tagName, properties: { dataDocsComponent: component.name, dataDocsProps: component.props,
+    ...(component.island && { dataDocsIsland: "" }) }, children: [...children, ...content] }
+} } as {}
 
 // A titled code block becomes a figure captioned with its title. The sanitizer allows figure and figcaption, which
 // carry no attributes, on top of its default schema.
@@ -38,7 +58,7 @@ const html = unified()
     const title = codeTitle(node.meta)
     return title ? { type: "element", tagName: "figure", properties: {}, children: [
       { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
-  } } })
+  }, ...componentHtml } })
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time", "audio", "video"],
     attributes: {
       ...defaultSchema.attributes,
@@ -48,7 +68,8 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
@@ -398,8 +419,60 @@ function componentLoss(node: Node, name: string, source: string): ProjectionLoss
 }
 type ProjectedElement = (node: Node, name: string) => void
 
-function projectMdx(node: Node, source: string, section?: string, onElement?: ProjectedElement): Node {
-  const project = (child: Node) => projectMdx(child, source, section, onElement)
+/** Every node of a projection points at the element it came from, so diagnostics name the page's line. */
+function relocate(nodes: readonly Node[], position: Node["position"]) {
+  const visit = (node: { position?: Node["position"]; children?: unknown }) => {
+    node.position = position
+    if (Array.isArray(node.children)) node.children.forEach(visit)
+  }
+  nodes.forEach(visit)
+  return nodes as Node[]
+}
+
+/**
+ * A project component: its children compile first, then its declared Markdown projection replaces it. The projection
+ * is plain Markdown, so it cannot contain further MDX.
+ */
+function projectComponent(element: Jsx & { position?: Node["position"] }, inline: boolean, components: ComponentRegistry, source: string,
+  section: string | undefined, project: (node: Node) => Node, projectInline: (nodes: readonly Node[]) => Node[]): ComponentNode {
+  const definition = components.get(element.name!)!
+  const location = { source, section, line: element.position?.start.line }
+  const props = componentProps(definition, element.attributes, location)
+  const content = inline ? projectInline(element.children as Node[] ?? []) : (element.children as Node[] ?? []).map(project)
+  for (const child of content) assertProjectedTree(child, source, section)
+  const children = parser.stringify({ type: "root", children: inline ? [{ type: "paragraph", children: content } as Node] : content } as never).trim()
+  let text: unknown
+  try { text = definition.markdown({ props: props as never, children }) } catch (error) {
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> markdown projection failed: ${(error as Error)?.message ?? String(error)}`, location)
+  }
+  if (typeof text !== "string")
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> markdown projection must return Markdown text.`, location)
+  let projected = parser.parse(text).children as Node[]
+  if (inline) {
+    if (projected.length > 1 || projected.some(node => node.type !== "paragraph"))
+      throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
+    projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
+  }
+  return { type: "docsComponent", name: definition.name, props: JSON.stringify(props), inline, island: !!definition.web,
+    children: relocate(projected, element.position), content, position: element.position }
+}
+
+function projectMdx(node: Node, source: string, section?: string, onElement?: ProjectedElement, components?: ComponentRegistry): Node {
+  const project = (child: Node) => projectMdx(child, source, section, onElement, components)
+  // Project components used inside a line, at any depth of formatting, such as a badge in a heading.
+  const projectInline = (nodes: readonly Node[]): Node[] => nodes.map(child => {
+    const element = child as unknown as Jsx & { position?: Node["position"] }
+    if (components && element.type === "mdxJsxTextElement" && element.name && components.has(element.name)) {
+      onElement?.(child, element.name)
+      return projectComponent(element, true, components, source, section, project, projectInline) as unknown as Node
+    }
+    const children = (child as { children?: Node[] }).children
+    return Array.isArray(children) && components ? { ...child, children: projectInline(children) } as Node : child
+  })
+  if (components?.size && (node.type === "paragraph" || node.type === "heading"))
+    return { ...node, children: projectInline(node.children as Node[]) } as Node
+  if (components?.size && node.type === "table")
+    return { ...node, children: node.children.map(row => ({ ...row, children: row.children.map(cell => ({ ...cell, children: projectInline(cell.children as Node[]) })) })) } as Node
   function childrenOf(children: Block[]): Block[] {
     const projected = children.map(project)
     // Block projections stay in block positions. Preserve identity for unchanged Markdown source slices.
@@ -418,6 +491,8 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
   }
   const original = node as unknown as Jsx
   if (original.type === "mdxJsxFlowElement" && original.name) onElement?.(node, original.name)
+  if (components && original.type === "mdxJsxFlowElement" && original.name && components.has(original.name))
+    return projectComponent(original, false, components, source, section, project, projectInline) as unknown as Node
   const element = codeGroup(original) ?? packageInstall(original) ?? original
   const media = semanticMedia(element)
   if (media) return mediaParagraph(media, node.position)
@@ -518,7 +593,7 @@ export interface MdxConstruct {
  * List the MDX constructs in a document without compiling it, using the same rule as compilation (see `supported`). `lineOffset` accounts for lines a caller removed, such as
  * frontmatter, so lines point into the original file.
  */
-export function inspectMdx(text: string, options: { lineOffset?: number } = {}): MdxConstruct[] {
+export function inspectMdx(text: string, options: { lineOffset?: number; components?: ComponentRegistry } = {}): MdxConstruct[] {
   const constructs: MdxConstruct[] = []
   const offset = options.lineOffset ?? 0
   function visit(node: Jsx & { position?: { start: { line: number }; end: { line: number } } }, insideSteps = false, item?: (node: Jsx) => boolean) {
@@ -528,7 +603,8 @@ export function inspectMdx(text: string, options: { lineOffset?: number } = {}):
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
         supported: supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
-          || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false) })
+          || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false)
+          || (!!node.name && !!options.components?.has(node.name)) })
       if (supportedFiles(node)) {
         // Every entry of a supported tree is supported; list them so migration reports name each element.
         const walk = (entries: Jsx[]) => entries.forEach(entry => {
@@ -639,15 +715,28 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 export type ResolveLink = (source: string, url: string) => string
 /** A site link or asset URL after resolving relative document links. */
 export interface SiteLink { url: string; line?: number; image?: true; media?: true }
-export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string) {
+export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string,
+  components?: ComponentRegistry) {
   const isMdx = source.endsWith(".mdx")
   const tree = isMdx ? parseMdx(text) : parser.parse(text)
   const losses: ProjectionLoss[] = []
   if (isMdx) {
-    tree.children = tree.children.map(node => projectMdx(node, source, section,
-      (child, name) => losses.push(componentLoss(child, name, source))))
+    tree.children = tree.children.map(node => projectMdx(node, source, section, (child, name) => {
+      const component = components?.get(name)
+      if (!component) losses.push(componentLoss(child, name, source))
+      else if (component.web) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
+        message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
+    }, components))
   }
-  return compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
+  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
+  const islands = new Map<string, string>()
+  const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
+    if (node.type === "docsComponent" && node.island) islands.set(node.name!, components!.get(node.name!)!.web!)
+    if (Array.isArray(node.children)) node.children.forEach(collect)
+    if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
+  }
+  if (components) tree.children.forEach(collect as never)
+  return islands.size ? { ...compiled, islands: [...islands].sort().map(([name, module]) => ({ name, module })) } : compiled
 }
 
 function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {

@@ -109,6 +109,8 @@ export interface Artifact {
   /** Additional fragment targets emitted in the web projection. */
   anchors?: string[]
   example?: Fragment["example"]
+  /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
+  islands?: { name: string; module: string }[]
   derivedFrom?: readonly string[]
 }
 export interface Section {

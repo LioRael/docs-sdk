@@ -35,6 +35,10 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const examples = documents.flatMap(document => document.sections.flatMap(section =>
       // A playground also loads the component itself, to render it with the reader's props.
       section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source, ...artifact.example.controls ? [artifact.example.controls.source] : []] : [])))
+    // Project components the pages mount on the web, by name; every page agrees on a name's module.
+    const components: Record<string, string> = Object.create(null)
+    for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
+      for (const island of artifact.islands ?? []) components[island.name] = island.module
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
@@ -51,7 +55,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))
     const packageFiles = new Map(packages.flatMap(pkg => [...pkg.files].map(([path, file]) => ["node_modules/" + pkg.name + "/" + path, file] as const)))
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
-      { resolvedTheme, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { resolvedTheme, components, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))

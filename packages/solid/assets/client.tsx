@@ -41,6 +41,11 @@ async function mountPage() {
     if (signal.aborted) return
     module.mount(signal)
   }
+  if (document.querySelector("[data-docs-island]")) {
+    const module = await import("./components.tsx")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
   if (document.querySelector("[data-docs-example]")) {
     const module = await import("./examples.tsx")
     if (signal.aborted) return
