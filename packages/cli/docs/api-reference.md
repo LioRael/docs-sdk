@@ -21,7 +21,13 @@ A parameter, request body, response, example or security scheme can also referen
 
 ## Pages
 
-Each page has Overview, Parameters, Request body and Responses sections, without the empty ones. Body schemas get a field table with type, required and description; fields of inline objects follow their parent, as `address.street`. Composition reads as types: `oneOf` as `A | B`, `allOf` as `A & B`, enums as literals. If an operation redeclares a path-level parameter with the same name and location, its Parameters table shows the operation’s definition. The same name in a different location remains a separate parameter. Deprecated operations, parameters and fields say so. Media type examples print as code blocks, and the Overview states each operation's security schemes.
+Each page has Overview, Parameters, Request body, Code samples and Responses sections, without the empty ones. Body schemas get a field table with type, required and description; fields of inline objects follow their parent, as `address.street`. Composition reads as types: `oneOf` as `A | B`, `allOf` as `A & B`, enums as literals. If an operation redeclares a path-level parameter with the same name and location, its Parameters table shows the operation’s definition. The same name in a different location remains a separate parameter. Deprecated operations, parameters and fields say so. Media type examples print as code blocks, and the Overview states each operation's security schemes.
+
+## Code samples
+
+When an operation has an absolute server URL, its page shows how to call it in cURL, JavaScript (`fetch`) and Python (`requests`). The URL comes from the first server that applies: the operation's, then the path's, then the document's, with each server variable at its default. Samples fill in path parameters that have an example and list required query parameters, required headers, the credentials of the first security alternative that needs any, and the request body. The body is the first example when one exists, otherwise the required top-level fields with a placeholder for each type. Values the spec does not give appear as placeholders such as `<token>`.
+
+Samples an operation declares with `x-codeSamples` (each a `lang`, an optional `label` and the `source`) replace the generated ones. Choose languages with `codeSamples: ["curl", "python"]`, or turn generated samples off with `codeSamples: false`. Declared samples still show. Samples are Markdown code blocks, so agents read the same requests as the site shows.
 
 ## Large APIs
 

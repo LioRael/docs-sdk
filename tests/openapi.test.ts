@@ -380,9 +380,9 @@ test("reference pages omit empty sections and pass the API contracts", async () 
   const collection = apiReference({ id: "api", scope: "reference", spec }, read)
   const documents = await createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
   assert.deepEqual(documents.map(document => [document.identity.id, document.sections.map(section => section.id)]), [
-    ["list-components", ["overview", "parameters", "responses"]],
-    ["get-component", ["overview", "parameters", "responses"]],
-    ["update-component", ["overview", "parameters", "request", "responses"]],
+    ["list-components", ["overview", "parameters", "samples", "responses"]],
+    ["get-component", ["overview", "parameters", "samples", "responses"]],
+    ["update-component", ["overview", "parameters", "request", "samples", "responses"]],
   ])
   assert.match(documentMarkdown(documents[2]!), /```http\nPUT \/components\/\{id\}\n```/)
   // Response body fields are documented once per schema, after the status table; request bodies keep their own table.
@@ -932,4 +932,42 @@ test("a split Path Item publishes the mounted URL and resolves encoded component
   await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Conflicting Path Item field description/ })
   await writeFile(resolve(root, endpoint), "$ref: '../api.yaml#/components/pathItems/Stock'\n")
   await assert.rejects(extractOpenApi(readLocal, spec), { code: "DOCS_OPENAPI_REF", message: /Circular/ })
+})
+
+test("code samples call the server with required parameters, credentials and the body example", async () => {
+  const spec = { openapi: "3.1.0", info: { title: "Shop", version: "1" },
+    servers: [{ url: "https://{region}.shop.example/api/", variables: { region: { default: "eu" } } }],
+    components: { securitySchemes: { key: { type: "apiKey", in: "header", name: "X-Api-Key" } } },
+    paths: {
+      "/orders/{id}": { patch: { operationId: "updateOrder", security: [{ key: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" }, example: "o-1" },
+          { name: "dryRun", in: "query", required: true, schema: { type: "boolean" } },
+          { name: "verbose", in: "query", schema: { type: "boolean" } }],
+        requestBody: { content: { "application/json": { schema: { type: "object" }, example: { paid: true, note: null, items: ["a"] } } } },
+        responses: { "200": { description: "Updated." } } } },
+      "/health": { servers: [{ url: "/relative" }], get: { operationId: "health", responses: { "200": { description: "Up." } } } },
+      "/status": { get: { operationId: "status", "x-codeSamples": [{ lang: "Go", label: "Go client", source: "client.Status()\n" }],
+        responses: { "200": { description: "Up." } } } },
+    } }
+  files.set("shop.json", JSON.stringify(spec, null, 2))
+  const compile = async (options: { codeSamples?: false | ("curl" | "python")[] } = {}) => {
+    const collection = apiReference({ id: "shop", scope: "shop", spec: "shop.json", ...options }, read)
+    return createCompiler(read).collection(collection, await collection.load(), { definitionRevision: "d" })
+  }
+  const [update, health, status] = await compile()
+  const samples = update!.sections.find(section => section.id === "samples")!
+  assert.ok(samples.artifacts[0]!.provenance?.some(item => item.source === "shop.json"), "samples cite the spec")
+  const text = documentMarkdown(update!)
+  assert.match(text, /```bash title="cURL"\ncurl -X PATCH "https:\/\/eu\.shop\.example\/api\/orders\/o-1\?dryRun=<dryRun>" \\\n  -H "X-Api-Key: <api-key>" \\\n  -H "Content-Type: application\/json" \\\n  -d '\{/)
+  assert.doesNotMatch(text.slice(text.indexOf("## Code samples"), text.indexOf("## Responses")), /verbose/, "optional query parameters stay out")
+  assert.match(text, /json=\{\n        "paid": True,\n        "note": None,\n        "items": \[\n            "a",\n        \],\n    \},/)
+  assert.match(text, /method: "PATCH",/)
+  assert.equal(health!.sections.some(section => section.id === "samples"), false, "a relative server cannot be called")
+  assert.match(documentMarkdown(status!), /```go title="Go client"\nclient\.Status\(\)\n```/, "declared samples win")
+  const curlOnly = documentMarkdown((await compile({ codeSamples: ["curl"] }))[0]!)
+  assert.match(curlOnly, /title="cURL"/)
+  assert.doesNotMatch(curlOnly, /title="Python"/)
+  const none = await compile({ codeSamples: false })
+  assert.deepEqual(none.map(document => document.sections.some(section => section.id === "samples")), [false, false, true])
+  await assert.rejects(compile({ codeSamples: ["ruby" as "curl"] }), (error: unknown) => error instanceof DocsError && error.code === "DOCS_OPENAPI_INVALID")
 })

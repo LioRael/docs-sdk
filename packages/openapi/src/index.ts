@@ -1,6 +1,8 @@
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
+import { codeSampleBlocks, codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample } from "./samples.js"
+export { codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample } from "./samples.js"
 import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Provenance,
   type ReadSource } from "@docs-sdk-dev/core"
 
@@ -25,7 +27,9 @@ export interface MediaType extends Examples { contentType: string; schema: strin
 export type ResponseHeader = NamedValue
 export interface Response extends Examples { status: string; description: string; contentType?: string; schema?: string; schemaReferences?: string[]; alternatives?: MediaType[]; headers?: ResponseHeader[] }
 /** A security scheme an operation requires. `label` describes it for readers, e.g. "HTTP bearer" or "API key in header `X-Key`". */
-export interface SecurityScheme { name: string; type: string; label: string; scopes: string[] }
+export interface SecurityScheme { name: string; type: string; label: string; scopes: string[]
+  /** For an API key: where it goes (`header`, `query` or `cookie`) and the parameter that carries it. */
+  in?: string; parameter?: string }
 export interface ApiOperation {
   operationId: string
   method: string
@@ -48,6 +52,10 @@ export interface ApiOperation {
   declaration?: { source: string; revision: string }
   /** Declarations the operation reached through references, including Path Item mount points. */
   components: { source: string; revision: string; pointer: string; range: LineRange }[]
+  /** The first server URL that applies (operation, then path, then document), with variables at their defaults. */
+  server?: string
+  /** Request samples the spec declares with `x-codeSamples`, in order. */
+  codeSamples?: DeclaredCodeSample[]
 }
 export interface ApiSpec { gitSources?: Record<string, NonNullable<Provenance["git"]>>; source: string; revision: string; title: string; version: string; operations: ApiOperation[]; schemas: Schema[] }
 
@@ -477,7 +485,8 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
       const label = type === "http" ? `HTTP ${scheme.scheme ?? ""}`.trim()
         : type === "apiKey" ? `API key in ${scheme.in} ${inlineCode(scheme.name)}`
         : type === "oauth2" ? "OAuth 2" : type === "openIdConnect" ? "OpenID Connect" : type === "mutualTLS" ? "Mutual TLS" : type
-      return { name, type, label, scopes: Array.isArray(scopes) ? scopes.map(String) : [] }
+      return { name, type, label, scopes: Array.isArray(scopes) ? scopes.map(String) : [],
+        ...(type === "apiKey" && typeof scheme.in === "string" && typeof scheme.name === "string" && { in: scheme.in, parameter: scheme.name }) }
     }))
   }
 
@@ -515,6 +524,31 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
     return { fields, mounts }
   }
 
+  /** The first server of a `servers` list, with each `{variable}` at its default. */
+  function serverOf(servers: unknown, pointer: string, file: Loaded): string | undefined {
+    if (servers === undefined) return undefined
+    const first = Array.isArray(servers) ? servers[0] : undefined
+    if (first === undefined) return undefined
+    if (!mapping(first) || typeof first.url !== "string")
+      throw new DocsError("DOCS_OPENAPI_INVALID", "Expected servers to list Server objects with a url.", { source: file.source, line: rangeIn(file, pointer).start })
+    return first.url.replace(/\{([^}]+)\}/g, (match: string, name: string) => {
+      const value = first.variables?.[name]?.default
+      return typeof value === "string" ? value : match
+    })
+  }
+  /** `x-codeSamples` (or the older `x-code-samples`): each needs a language and its source. */
+  function declaredSamples(operation: Json, pointer: string, file: Loaded): DeclaredCodeSample[] | undefined {
+    const key = "x-codeSamples" in operation ? "x-codeSamples" : "x-code-samples" in operation ? "x-code-samples" : undefined
+    if (!key) return undefined
+    const samples = operation[key]
+    const at = `${pointer}/${key}`
+    if (!Array.isArray(samples) || samples.some(sample => !mapping(sample) || typeof sample.lang !== "string" || !sample.lang
+      || typeof sample.source !== "string" || (sample.label !== undefined && typeof sample.label !== "string")))
+      throw new DocsError("DOCS_OPENAPI_INVALID", `Expected ${key} to list objects with a lang and source.`, { source: file.source, line: rangeIn(file, at).start })
+    return samples.map((sample: Json) => ({ lang: sample.lang, ...(sample.label && { label: sample.label }), source: sample.source }))
+  }
+  const documentServer = serverOf(spec.servers, "/servers", root)
+
   const operations: ApiOperation[] = []
   for (const [path, item] of Object.entries<Json>(spec.paths ?? {})) {
     if (path.startsWith("x-")) continue
@@ -550,6 +584,10 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
           parameters.set(key, located)
         }
       }
+      const pathServers = fields.get("servers")
+      const server = serverOf(operation.servers, `${pointer}/servers`, file)
+        ?? (pathServers ? serverOf(pathServers.value, pathServers.pointer, pathServers.file) : undefined) ?? documentServer
+      const samples = declaredSamples(operation, pointer, file)
       const body = operation.requestBody ? component(operation.requestBody, `${pointer}/requestBody`, file, "requestBodies") : undefined
       const [first, ...alternatives] = body ? mediaTypes(body) : []
       operations.push({
@@ -569,6 +607,7 @@ export async function extractOpenApi(read: ReadSource, source: string): Promise<
         range: rangeIn(file, pointer),
         ...(file !== root && { declaration: { source: file.source, revision: file.revision } }),
         components: reached,
+        ...(server !== undefined && { server }), ...(samples && { codeSamples: samples }),
       })
     }
   }
@@ -731,7 +770,20 @@ function authentication(security: SecurityScheme[][], text: ApiText) {
   return `${text.authentication} ${options.join(`, ${text.or} `)}.`
 }
 
-type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[]; text: ApiText }
+type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[]; text: ApiText; samples?: CodeSampleLanguage[] }
+
+/** Placeholder values by type, for a request body sample when the spec gives no example. */
+const placeholder = (type: string): unknown => type.endsWith("[]") ? [] : type === "string" ? "string"
+  : type === "integer" || type === "number" ? 0 : type === "boolean" ? false : null
+/** The body a sample sends: the first example, or the required top-level fields of its schema with placeholders. */
+function sampleBody(spec: ApiSpec, body: ApiOperation["requestBody"]) {
+  if (!body) return undefined
+  const example = body.examples?.[0]?.value
+  if (example !== undefined) return { contentType: body.contentType, example }
+  const [schema] = mediaSchemas(spec, body)
+  const fields = schema?.fields.filter(field => field.required && !field.name.includes(".") && !field.name.includes("[]")) ?? []
+  return { contentType: body.contentType, ...(schema && { example: Object.fromEntries(fields.map(field => [field.name, placeholder(field.type)])) }) }
+}
 
 const template = defineTemplate<Page>({
   id: "api-reference", source: "@docs-sdk-dev/openapi", revision: version,
@@ -758,6 +810,14 @@ const template = defineTemplate<Page>({
           ...exampleBlocks(media, data.text)]
       })
       return { ...markdown(lines.join("\n\n"), data.spec.source), derivedFrom: [...sources] }
+    } },
+    { id: "samples", title: "Code samples", build: ({ data }) => {
+      const blocks = codeSampleBlocks(data.operation, data.samples ?? codeSampleLanguages, sampleBody(data.spec, data.operation.requestBody))
+      if (!blocks.length) return null
+      const body = data.operation.requestBody
+      const models = body && !data.operation.codeSamples?.length && body.examples?.[0] === undefined ? mediaSchemas(data.spec, body).slice(0, 1) : []
+      return { ...markdown(blocks.join("\n\n"), data.spec.source),
+        derivedFrom: [data.api, ...models.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
     { id: "responses", title: "Responses", required: true, build: ({ data }) => {
       // Each response body schema with fields gets one table, in first-use order, so readers see what a response holds.
@@ -801,7 +861,15 @@ export function apiReference(options: { id: string; scope: string; spec: string;
   /** The scope of entity IDs (api:, schema:, field:), when collections of one spec share them; defaults to `scope`. */
   entityScope?: string;
   /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
-  text?: Record<string, Partial<ApiText>> }, read: ReadSource) {
+  text?: Record<string, Partial<ApiText>>;
+  /**
+   * The languages of generated request samples, when an operation has an absolute server URL; `false` writes none.
+   * Samples a spec declares with `x-codeSamples` are always shown. Defaults to cURL, JavaScript and Python.
+   */
+  codeSamples?: readonly CodeSampleLanguage[] | false }, read: ReadSource) {
+  const samples = options.codeSamples === false ? [] : [...options.codeSamples ?? codeSampleLanguages]
+  for (const language of samples) if (!codeSampleLanguages.includes(language))
+    throw new DocsError("DOCS_OPENAPI_INVALID", `codeSamples lists ${String(language)}; use ${codeSampleLanguages.join(", ")} or false.`, { source: options.spec, field: "codeSamples" })
   // Pages are written in the language of the collection's context; check overrides when the project loads.
   const text = apiTextFor(options.context?.locale, options.text)
   return defineCollection({
@@ -817,7 +885,7 @@ export function apiReference(options: { id: string; scope: string; spec: string;
         const extracted = apiEntities(spec, operation, { scope: options.entityScope ?? options.scope, context: options.context })
         return { id: kebab(operation.operationId), title: operation.summary || operation.operationId, source: options.spec,
           ...(options.context && Object.keys(options.context).length ? { dimensions: options.context } : {}),
-          data: { spec, operation, scope: options.entityScope ?? options.scope, api: extracted.id, schemas: extracted.schemas, text }, entities: extracted.entities }
+          data: { spec, operation, scope: options.entityScope ?? options.scope, api: extracted.id, schemas: extracted.schemas, text, samples }, entities: extracted.entities }
       })
     },
   })
