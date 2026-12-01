@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "description": "Read the components a design system publishes."
   },
+  "servers": [{ "url": "https://registry.example.com/v1" }],
   "paths": {
     "/components": {
       "get": {
