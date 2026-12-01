@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs"
+import { shortAgentGuide } from "./guide-summary.js"
 import type { JsonSchema, Operation } from "@docs-sdk-dev/core"
 import { toolName } from "./mcp.js"
 import { operations } from "./operations.js"
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 
 function fields(schema: JsonSchema, prefix = ""): string[] {
   const required = new Set(schema.required ?? [])
@@ -32,14 +31,6 @@ function reference(operation: Operation) {
  * that do not exist. `packages/cli/llms.txt` is a copy that a test keeps identical.
  */
 export function agentGuide(advanced = false) {
-  return [
-    `# Docs SDK agent guide (@docs-sdk-dev/cli ${version})`, "",
-    "Use your editor or file tools to find and change Markdown under content/pages. Generated references belong to their cited source files.", "",
-    "Use `docs context QUERY [context-json]` to find applicable published sections and source evidence.",
-    "Use `docs check --changed` after an edit to check references, links and documentation contracts against the local publication. Run `docs build` to publish local output, or `docs dev` for live preview.", "",
-    "For installed software, use `docs context --package <name> --export <name> --from <directory>` from the consumer project. Supply the directory of the actual consumer in a workspace.", "",
-    "Run `docs mcp --root <project>` for Context and Check over stdio. Check runs trusted local project code. For data-only reads, launch with `--no-project-code`.", "",
-    "For transactional edits, publication history and pinned reads, consult `docs guide --advanced`. Expose those operations with `docs mcp --advanced`. Write operations also require `--allow read,write`.", "",
-    ...(advanced ? ["## Advanced operations", "", ...operations.flatMap(reference)] : []),
-  ].join("\n").trimEnd() + "\n"
+  const guide = shortAgentGuide()
+  return advanced ? [guide, "## Advanced operations", "", ...operations.flatMap(reference)].join("\n").trimEnd() + "\n" : guide
 }

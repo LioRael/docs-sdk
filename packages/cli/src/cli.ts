@@ -1,13 +1,8 @@
 #!/usr/bin/env node
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
-import { describeOperations, type OperationEffect } from "@docs-sdk-dev/core"
-import { execute, operations } from "./operations.js"
-import { serveMcp } from "./mcp.js"
-import { agentGuide } from "./guide.js"
-import { impactMarkdown } from "./impact.js"
+import type { OperationEffect } from "@docs-sdk-dev/core"
 import { commands, parseCommand, usage } from "./commands.js"
-import { serveDev } from "./dev.js"
 
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
 const argv = process.argv.slice(2)
@@ -22,24 +17,33 @@ const failed = (result: unknown) => !!result && typeof result === "object" && "s
 try {
   if (command === "context" && args.includes("--help")) console.log("Usage: docs context " + commands.find(item => item.name === "context")!.arguments + " [--gap-report]")
   else if (command === "--help" || command === "help") console.log(usage)
-  else if (command === "guide") process.stdout.write(agentGuide(args.includes("--advanced")))
+  else if (command === "guide") {
+    const guide = args.includes("--advanced") ? (await import("./guide.js")).agentGuide(true) : (await import("./guide-summary.js")).shortAgentGuide()
+    process.stdout.write(guide)
+  }
   else if (command === "dev") {
     if (args.includes("--no-project-code")) throw new Error("docs dev requires permission to execute project code.")
     const portFlag = args.indexOf("--port")
     const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
     if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) throw new Error("--port takes a port number, such as 4173.")
+    const { serveDev } = await import("./dev.js")
     await serveDev(root, { port })
   }
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
     const allowFlag = args.indexOf("--allow")
+    const { serveMcp } = await import("./mcp.js")
     await serveMcp({ root, advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
-  } else if (command === "operations") console.log(JSON.stringify(describeOperations(operations), null, 2))
-  else if (command === "op") {
+  } else if (command === "operations") {
+    const { describeOperations } = await import("@docs-sdk-dev/core")
+    const { operations } = await import("./operations.js")
+    console.log(JSON.stringify(describeOperations(operations), null, 2))
+  } else if (command === "op") {
     const allowFlag = args.indexOf("--allow")
     const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
     const positional = args.filter((arg, index) => arg !== "--no-project-code" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
     const input = positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
+    const { execute } = await import("./operations.js")
     const response = await execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"))
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
@@ -48,6 +52,7 @@ try {
     const gapReport = command === "context" && args.includes("--gap-report")
     const request = parseCommand(command, args.filter(arg => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")))
     if (!request) throw new Error(usage)
+    const { execute } = await import("./operations.js")
     const response = await execute(root, request, undefined, allowProjectCode)
     if (response.status !== "ok") {
       console.error(JSON.stringify({ diagnostics: response.diagnostics }))
@@ -57,9 +62,10 @@ try {
       if (gapReport) {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
-      } else if (command === "impact" && args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown")
+      } else if (command === "impact" && args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown") {
+        const { impactMarkdown } = await import("./impact.js")
         process.stdout.write(impactMarkdown(response.result as Parameters<typeof impactMarkdown>[0]))
-      else console.log(JSON.stringify(response.result, null, 2))
+      } else console.log(JSON.stringify(response.result, null, 2))
     }
   }
 } catch (error) {
