@@ -1,0 +1,23 @@
+tests/overlay.test.ts
+  s_9b9bf92fc6e66d::t_2e9a6fb50bfae5 1-47
+packages/reader/README.md
+  s_9b9bf92fc6e66d::t_13cc80ee7cce8a 18-32
+packages/reader/src/composition.ts
+  s_9b9bf92fc6e66d::t_dba271ce4cedb9 4,161-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7b63cb7b24f86281ac61001605a4c52f8129c38",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
