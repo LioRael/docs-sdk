@@ -22,8 +22,8 @@ export function headingRanges(markdown: string, section: {
   title?: string
   headings?: readonly unknown[]
   headingIndexes?: { count: number; indexes: number[] }
-}): [number, number][] {
-  const positions = headingPositions(markdown).slice(section.title ? 1 : 0)
+}, locate = headingPositions): [number, number][] {
+  const positions = locate(markdown).slice(section.title ? 1 : 0)
   if (positions.length !== (section.headingIndexes?.count ?? section.headings?.length)) return []
   const lineStarts = [0]
   for (let offset = markdown.indexOf("\n"); offset !== -1; offset = markdown.indexOf("\n", offset + 1))

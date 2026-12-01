@@ -289,6 +289,7 @@ export function validateSemantics(documents: readonly Document[],
 }
 
 export interface OutputBuilders {
+  manifest?: typeof createManifest
   search?: typeof searchRecords
   semantic?: (index: SemanticIndex) => ReturnType<typeof encodeSemanticShards>
 }
@@ -307,7 +308,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const prefix = siteBasePath(root)
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
-  const manifest = createManifest(documents, revision, markdown)
+  const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
   if (providerReceipts?.length) manifest.providers = providerReceipts
@@ -433,7 +434,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
     const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
-    revision = digest(canonicalJson(["artifact-inventory-v10", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
+    revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
       { ...settings, ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(web.output, revision)

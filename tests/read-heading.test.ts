@@ -123,3 +123,15 @@ test("a small heading on a mounted, large page reads only its inventoried chunk"
   assert.deepEqual(fetched, [target.headingFiles?.[1]])
   assert.ok(artifacts.get(fetched[0]!)!.length < 64)
 })
+
+test("incremental manifest indexes match a clean build across source and deployment-prefix changes", async () => {
+  const { createManifestBuilder } = await import("@docs-sdk-dev/core")
+  const { mountMarkdown } = await import("../packages/cli/src/site-mount.ts")
+  const cached = createManifestBuilder()
+  for (const [prefix, text] of [["", "Read this."], ["/manual", "Read this."], ["/manual", "Changed."], ["", ""]]) {
+    const compiler = createCompiler(async () => ({ text: "## A\n\n[Setup](/setup/)\n\n## Next\n\n" + text, revision: text }))
+    const page = await compiler.page({ ...identity, title: "Setup", file: "setup.md" })
+    const mounted = (text: string) => prefix ? mountMarkdown(text, prefix) : text
+    assert.deepEqual(cached([page], "b", mounted), createManifest([page], "b", mounted))
+  }
+})

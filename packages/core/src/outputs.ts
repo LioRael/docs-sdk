@@ -1,4 +1,4 @@
-import { headingRanges } from "./markdown-parser.js"
+import { headingPositions, headingRanges } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
@@ -10,7 +10,7 @@ export function sectionMarkdown(section: Section) {
 export function documentMarkdown(document: Document) {
   return [`# ${heading(document.title)}`, ...document.sections.map(section => sectionMarkdown(section).trimEnd())].join("\n\n") + "\n"
 }
-function publishedHeadings(section: Section, projectMarkdown: (markdown: string) => string) {
+function publishedHeadings(section: Section, projectMarkdown: (markdown: string) => string, locate: typeof headingPositions) {
   const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
   if (!headings.length) return {}
   const indexes: number[] = []
@@ -22,9 +22,26 @@ function publishedHeadings(section: Section, projectMarkdown: (markdown: string)
   }
   const headingIndexes = section.artifacts.some(artifact => artifact.headingIndexes) ? { count, indexes } : undefined
   return { headings, ...(headingIndexes && { headingIndexes }),
-    headingRanges: headingRanges(projectMarkdown(sectionMarkdown(section)), { title: section.title, headings, headingIndexes }) }
+    headingRanges: headingRanges(projectMarkdown(sectionMarkdown(section)), { title: section.title, headings, headingIndexes }, locate) }
 }
-export function createManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text): Manifest {
+/** Retain parses for only the last successful manifest. Anchors and section titles are remapped on every build. */
+export function createManifestBuilder() {
+  let previous = new Map<string, ReturnType<typeof headingPositions>>()
+  return (documents: Document[], buildRevision: string, projectMarkdown?: (text: string) => string) => {
+    const current = new Map<string, ReturnType<typeof headingPositions>>()
+    const manifest = assembleManifest(documents, buildRevision, projectMarkdown, text => {
+      const positions = current.get(text) ?? previous.get(text) ?? headingPositions(text)
+      current.set(text, positions)
+      return positions
+    })
+    previous = current
+    return manifest
+  }
+}
+export function createManifest(documents: Document[], buildRevision: string, projectMarkdown?: (text: string) => string): Manifest {
+  return assembleManifest(documents, buildRevision, projectMarkdown, headingPositions)
+}
+function assembleManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text, locate: typeof headingPositions): Manifest {
   return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
     const base = `content${document.route}`
     return {
@@ -34,7 +51,7 @@ export function createManifest(documents: Document[], buildRevision: string, pro
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
-        ...publishedHeadings(section, projectMarkdown),
+        ...publishedHeadings(section, projectMarkdown, locate),
       })),
       ...(() => {
         const losses = document.sections.flatMap(section => section.artifacts.flatMap(artifact =>

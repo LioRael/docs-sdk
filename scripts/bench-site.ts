@@ -1,4 +1,4 @@
-import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
+import { createManifestBuilder, createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { parseArgs } from "node:util"
 import { performance } from "node:perf_hooks"
@@ -12,6 +12,7 @@ import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
  * build. It reports build phases and the work reused after one source edit.
  */
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+  "verify-clean": { type: "boolean", default: false },
   sidebar: { type: "string", default: "section" },
   "group-size": { type: "string", default: "100" },
 } })
@@ -52,6 +53,7 @@ for (const size of sizes) {
     const snapshot = await time("capture", () => capture(root))
     const loaded = await time("load project", () => loadProject(root, snapshot))
     const assemblies = createPageAssemblyCache()
+    const manifest = createManifestBuilder()
     const semantic = createSemanticShardEncoder({ digest })
     const search = createSearchRecordBuilder()
     const projections = createProjectionCache()
@@ -80,7 +82,7 @@ for (const size of sizes) {
       const previousPages = assemblies.stats()
       const previousCollections = assemblies.collectionStats()
       const before = projections.stats()
-      const result = await time(label, () => buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode }))
+      const result = await time(label, () => buildSite(root, projections, providers, assemblies, { manifest, search: search.records, semantic: semantic.encode }))
       const after = projections.stats()
       return { collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled }, shards: { encoded: semantic.stats().encoded - beforeShards.encoded, reused: semantic.stats().reused - beforeShards.reused }, search: { reused: search.stats().reused - previousSearch.reused, parsed: search.stats().parsed - previousSearch.parsed }, pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled }, reused: after.hits - before.hits, compiled: after.misses - before.misses, webCache: result.webCache }
     }
@@ -90,7 +92,18 @@ for (const size of sizes) {
       await appendFile(resolve(root, "content/pages/generated/part-0/page-0.md"), "\nUpdated benchmark instructions.\n")
       changed = await rebuild("one-page rebuild")
     }
-    console.log(JSON.stringify({ pages: size, groupSize, sidebar, documents: documents.length, htmlBytes, sidebarBytes, largestSidebarBytes, ms: phases, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
+    let cleanInventory: string | undefined
+    if (values["verify-clean"]) {
+      const incremental = await readFile(resolve(root, "dist/site/artifacts.json"))
+      // Only disposable benchmark output and cache directories are removed.
+      await rm(resolve(root, "dist"), { recursive: true, force: true })
+      await rm(resolve(root, ".docs-sdk"), { recursive: true, force: true })
+      const clean = await time("clean rebuild", () => buildSite(root))
+      if (!incremental.equals(await readFile(resolve(root, "dist/site/artifacts.json"))))
+        throw new Error("Incremental and clean inventories differ.")
+      cleanInventory = clean.inventoryRevision
+    }
+    console.log(JSON.stringify({ cleanInventory, pages: size, groupSize, sidebar, documents: documents.length, htmlBytes, sidebarBytes, largestSidebarBytes, ms: phases, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
   } finally {
     await rm(root, { recursive: true, force: true })
   }
