@@ -363,6 +363,18 @@ The server is read-only by default and lists only tools that change nothing. `--
 }
 ```
 
+`docs mcp --remote <site-url> [--pin <inventory-sha256>]` serves a deployed static site instead, with no project, build or project code. The URL is where the site is served, including its mount path. Tools `docs_search` (ranked with the published `search.json`), `docs_read` (document, section or heading) and `docs_context` (a question, optionally from one of the site's pages) are always offered; `semantic_entity` and `semantic_trace` appear when the site publishes a semantic index. Markdown editions and semantic subjects are resources. Every file is verified against the size and SHA-256 in the site's `artifacts.json`, results carry the `inventoryRevision`, and only the files a call needs are fetched, cached in memory by digest. With `--pin`, a different active publication fails every call with `DOCS_REMOTE_PIN_MISMATCH`. `serveRemoteMcp({ url, pin })` and `createRemoteMcpServer` from `@docs-sdk-dev/cli` are the library forms. `tests/remote-mcp.test.ts` serves a built site under a mount path on a local HTTP server.
+
+```json
+{
+  "mcpServers": {
+    "acme-docs": { "command": "npx", "args": ["-y", "@docs-sdk-dev/cli", "mcp", "--remote", "https://docs.example.com/", "--pin", "<sha256>"] }
+  }
+}
+```
+
+With Claude Code: `claude mcp add acme-docs -- npx -y @docs-sdk-dev/cli mcp --remote https://docs.example.com/`.
+
 Tested with Claude Code 2.1.325 as the client, loading only this server with `--mcp-config` and `--strict-mcp-config`. It connected, listed the seven read-only tools and answered from `semantic_trace` and `docs_read` with correct facts, line numbers and a verbatim French section. Other clients have not been tested.
 
 In code, `execute(root, request, allow)` from `@docs-sdk-dev/cli` runs a host operation, and `executeOperation`, `defineOperation` and `describeOperations` from `@docs-sdk-dev/core` define and run your own.

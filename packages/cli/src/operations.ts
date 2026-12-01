@@ -22,7 +22,15 @@ import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
-export interface Host { root: string }
+/**
+ * A published site that read operations consult instead of the project's `dist/site`, such as a deployed static site.
+ * Every read it returns is verified against the artifact inventory of the publication it opened.
+ */
+export interface PublicationSource {
+  /** Open the active publication. With an inventory SHA-256, refuse any other active publication. */
+  open(expectedInventoryRevision?: string): Promise<Awaited<ReturnType<typeof openPinnedReader>> & { inventoryRevision: string }>
+}
+export interface Host { root: string; publication?: PublicationSource }
 
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
@@ -218,19 +226,36 @@ export async function published(root: string, expectedBuildRevision?: string, ex
     throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
   return { directory, artifactPath, ...publication }
 }
-async function semantic(root: string, { expectedRevision, expectedBuildRevision, expectedInventoryRevision }: SemanticPins) {
-  const { manifest, readText } = await published(root, expectedBuildRevision, expectedInventoryRevision)
+/** The publication a read operation consults: the host's source when it has one, otherwise the local build. */
+async function publicationFor(host: Host, expectedBuildRevision?: string, expectedInventoryRevision?: string) {
+  if (!host.publication) return published(host.root, expectedBuildRevision, expectedInventoryRevision)
+  const publication = await host.publication.open(expectedInventoryRevision)
+  if (expectedBuildRevision !== undefined && publication.manifest.buildRevision !== expectedBuildRevision)
+    throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
+  return publication
+}
+/** The inventory a read was verified against: the caller's pin, or the one a verifying source opened. */
+const verifiedInventory = (publication: object, expectedInventoryRevision?: string) => expectedInventoryRevision
+  ?? ("inventoryRevision" in publication && typeof publication.inventoryRevision === "string" ? publication.inventoryRevision : undefined)
+
+async function semantic(host: Host, { expectedRevision, expectedBuildRevision, expectedInventoryRevision }: SemanticPins) {
+  const publication = await publicationFor(host, expectedBuildRevision, expectedInventoryRevision)
+  const { manifest, readText } = publication
   if (manifest.semantic?.schemaVersion !== 2)
     throw new DocsError("DOCS_SEMANTIC_MISSING", "This build has no sharded semantic index. Rebuild with this version.")
   const reader = createSemanticLoader(manifest.semantic, readText, { digest })
   if (expectedRevision !== undefined && reader.revision !== expectedRevision)
     throw new DocsError("DOCS_SEMANTIC_REVISION", "The published semantic index differs from the expected revision.", { field: "input.expectedRevision" })
-  const receipt = { revision: reader.revision, ...(expectedInventoryRevision !== undefined && { inventoryRevision: expectedInventoryRevision }) }
+  const inventoryRevision = verifiedInventory(publication, expectedInventoryRevision)
+  const receipt = { revision: reader.revision, ...(inventoryRevision !== undefined && { inventoryRevision }) }
   return { reader, receipt }
 }
 
-async function searchIndex(root: string, expectedBuildRevision?: string, expectedInventoryRevision?: string) {
-  const publication = await published(root, expectedBuildRevision, expectedInventoryRevision)
+/** The last ranked index, keyed by its content digest, so a long-lived host parses an unchanged index once. */
+let rankedIndex: { revision: string; entries: number; search: ReturnType<typeof createSearch> } | undefined
+
+async function searchIndex(host: Host, expectedBuildRevision?: string, expectedInventoryRevision?: string) {
+  const publication = await publicationFor(host, expectedBuildRevision, expectedInventoryRevision)
   const { manifest } = publication
   if (!manifest.search) throw new DocsError("DOCS_SEARCH_MISSING", "This build has no search index. Rebuild with this version.")
   const { path, revision, entries } = manifest.search
@@ -245,15 +270,19 @@ async function searchIndex(root: string, expectedBuildRevision?: string, expecte
   // The publisher hashes the canonical JSON payload, then writes one final line feed.
   const payload = bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes
   if (digest(payload) !== revision) throw invalid("Search index revision differs from the manifest.")
-  let index: SearchIndex
-  try { index = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload)) } catch {
-    throw invalid("Invalid published search index JSON.")
+  if (rankedIndex?.revision !== revision) {
+    let index: SearchIndex
+    try { index = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(payload)) } catch {
+      throw invalid("Invalid published search index JSON.")
+    }
+    if (index?.schemaVersion !== 1 || !Array.isArray(index.entries))
+      throw invalid("Search index schema or entry count differs from the manifest.")
+    rankedIndex = { revision, entries: index.entries.length, search: createSearch(index) }
   }
-  if (index?.schemaVersion !== 1 || !Array.isArray(index.entries) || index.entries.length !== entries)
-    throw invalid("Search index schema or entry count differs from the manifest.")
-  const receipt = { indexRevision: revision, buildRevision: manifest.buildRevision,
-    ...(expectedInventoryRevision !== undefined && { inventoryRevision: expectedInventoryRevision }) }
-  return { search: createSearch(index), receipt, path, manifest, readText: publication.readText }
+  if (rankedIndex.entries !== entries) throw invalid("Search index schema or entry count differs from the manifest.")
+  const inventoryRevision = verifiedInventory(publication, expectedInventoryRevision)
+  const receipt = { indexRevision: revision, buildRevision: manifest.buildRevision, ...(inventoryRevision !== undefined && { inventoryRevision }) }
+  return { search: rankedIndex.search, receipt, path, manifest, readText: publication.readText }
 }
 
 const searchInventoryPin = { ...sha256, description: "Verify the published manifest and search index against this retained artifact inventory SHA-256." }
@@ -758,14 +787,14 @@ export const operations = [
       markdown: { type: "string" }, buildRevision: text, inventoryRevision: sha256 } },
     async run({ identity, section, heading, expectedBuildRevision, expectedInventoryRevision }: {
       identity: Identity; section?: string; heading?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
-    }, { root }: Host) {
+    }, host: Host) {
       if (heading !== undefined && section === undefined)
         throw new DocsError("DOCS_OPERATION_INPUT", "A heading is read within a section; pass section too.", { field: "input.heading" })
-      const publication = await published(root, expectedBuildRevision, expectedInventoryRevision)
+      const publication = await publicationFor(host, expectedBuildRevision, expectedInventoryRevision)
       const reader = "reader" in publication ? publication.reader : createReader(publication.manifest, publication.readText)
       const result = await reader.read(identity, section, heading)
-      return result && { ...result, buildRevision: publication.manifest.buildRevision, ...(expectedInventoryRevision !== undefined && {
-        inventoryRevision: expectedInventoryRevision }) }
+      const inventoryRevision = verifiedInventory(publication, expectedInventoryRevision)
+      return result && { ...result, buildRevision: publication.manifest.buildRevision, ...(inventoryRevision !== undefined && { inventoryRevision }) }
     },
   }),
   defineOperation({
@@ -865,8 +894,8 @@ export const operations = [
     } },
     async run({ subjectPrefix = "", type, limit = 25, cursor, ...pins }: SemanticPins & {
       subjectPrefix?: string; type?: string; limit?: number; cursor?: string
-    }, { root }: Host) {
-      const { reader, receipt } = await semantic(root, pins)
+    }, host: Host) {
+      const { reader, receipt } = await semantic(host, pins)
       const cursorFor = (id: string) => digest(canonicalJson([receipt.revision, subjectPrefix, type ?? null, id,
         ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])])) + ":" + id
       const after = cursor?.slice(65)
@@ -895,8 +924,8 @@ export const operations = [
     ] },
     async run({ id, context = {}, includeRelations = true, ...pins }: SemanticPins & {
       id: string; context?: Context; includeRelations?: boolean
-    }, { root }: Host) {
-      const { reader, receipt } = await semantic(root, pins)
+    }, host: Host) {
+      const { reader, receipt } = await semantic(host, pins)
       const entity = await reader.entity(id)
       if (!entity) return { id, status: "not-found" as const, ...receipt }
       return { id, status: "found" as const, ...receipt, type: entity.type, resolution: await reader.resolve(id, context),
@@ -913,8 +942,8 @@ export const operations = [
       total: { type: "integer", minimum: 0 }, nextCursor: text } },
     async run({ id, context = {}, direction = "out", type, limit = 25, cursor, ...pins }: SemanticPins & {
       id: string; context?: Context; direction?: "out" | "in"; type?: RelationType; limit?: number; cursor?: string
-    }, { root }: Host) {
-      const { reader, receipt } = await semantic(root, pins)
+    }, host: Host) {
+      const { reader, receipt } = await semantic(host, pins)
       const scope = digest(canonicalJson([receipt.revision, id, context, direction, type ?? null,
         ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
       let offset = 0
@@ -944,8 +973,8 @@ export const operations = [
     } },
     async run({ id, context = {}, maxSteps, includeEditions, ...pins }: SemanticPins & {
       id: string; context?: Context; maxSteps?: number; includeEditions?: boolean
-    }, { root }: Host) {
-      const { reader, receipt } = await semantic(root, pins)
+    }, host: Host) {
+      const { reader, receipt } = await semantic(host, pins)
       return { id, ...receipt, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
     },
   }),
@@ -960,10 +989,12 @@ export const operations = [
         { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
         { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
     output: { type: "object", required: ["status"], properties: { status: text } },
-    async run(input: { query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, { root }: Host) {
+    async run(input: { query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
       let requested = input.context ?? {}
       if (input.intent !== undefined || input.package !== undefined) {
-        const base = await realpath(root)
+        if (host.publication) throw new DocsError("DOCS_CONTEXT_REMOTE", "Installed packages and integration guides are read from a local project, not a published site.",
+          { field: input.package !== undefined ? "input.package" : "input.intent" })
+        const base = await realpath(host.root)
         const directory = await realpath(resolve(base, input.from ?? "."))
         const path = relative(base, directory)
         if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
@@ -986,7 +1017,7 @@ export const operations = [
         const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
         return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
       }
-      const { search, receipt, manifest, readText } = await searchIndex(root)
+      const { search, receipt, manifest, readText } = await searchIndex(host)
       const reader = createReader(manifest, readText)
       if (input.page !== undefined) {
         if (!/^(?:https?:\/\/|\/(?!\/))/.test(input.page)) throw new DocsError("DOCS_CONTEXT_PAGE", "Expected a Site URL or absolute route.", { field: "input.page" })
@@ -1039,9 +1070,9 @@ export const operations = [
       properties: { query: text, terms: paths, results: searchResults, indexRevision: sha256, buildRevision: text, inventoryRevision: sha256, nextCursor: text } },
     async run({ query, context, limit = 5, cursor, expectedBuildRevision, expectedInventoryRevision }: {
       query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
-    }, { root }: Host) {
+    }, host: Host) {
       if (limit < 1 || limit > 20) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      const { search, receipt } = await searchIndex(root, expectedBuildRevision, expectedInventoryRevision)
+      const { search, receipt } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
       const scope = digest(canonicalJson([receipt.buildRevision, receipt.indexRevision, query, context ?? {},
         ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
       const invalid = () => new DocsError("DOCS_SEARCH_CURSOR", "Invalid or stale search cursor. Restart the query.", { field: "input.cursor" })
@@ -1083,7 +1114,7 @@ export const operations = [
       const parsed: unknown = JSON.parse(bytes.toString("utf8"))
       const issues = validateSchema(datasetSchema, parsed, "dataset")
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
-      const { search, receipt, path: indexPath } = await searchIndex(root, undefined, expectedInventoryRevision)
+      const { search, receipt, path: indexPath } = await searchIndex({ root }, undefined, expectedInventoryRevision)
       if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The search index differs from the expected revision.", { source: indexPath })
       return { dataset, datasetRevision, ...receipt, ...evaluateRetrieval(parsed as RetrievalDataset, search) }

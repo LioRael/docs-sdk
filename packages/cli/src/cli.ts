@@ -40,8 +40,22 @@ try {
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
     const allowFlag = args.indexOf("--allow")
-    const { serveMcp } = await import("./mcp.js")
-    await serveMcp({ root, advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+    const remoteFlag = args.indexOf("--remote")
+    const pinFlag = args.indexOf("--pin")
+    if (remoteFlag !== -1) {
+      // A published site is always read-only and runs no project code.
+      const url = args[remoteFlag + 1]
+      if (!url || url.startsWith("--")) throw new Error("--remote takes the URL the site is served from, such as https://example.com/docs/.")
+      if (allowFlag !== -1 && (args[allowFlag + 1] ?? "").split(",").includes("write")) throw new Error("docs mcp --remote is read-only; it cannot allow write.")
+      const pin = pinFlag === -1 ? undefined : args[pinFlag + 1]
+      if (pinFlag !== -1 && !pin) throw new Error("--pin takes an artifacts.json SHA-256.")
+      const { serveRemoteMcp } = await import("./mcp.js")
+      await serveRemoteMcp({ url, ...(pin !== undefined && { pin }) })
+    } else if (pinFlag !== -1) throw new Error("--pin applies to docs mcp --remote <site-url>.")
+    else {
+      const { serveMcp } = await import("./mcp.js")
+      await serveMcp({ root, advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+    }
   } else if (command === "operations") {
     const { describeOperations } = await import("@docs-sdk-dev/core")
     const { operations } = await import("./operations.js")
@@ -81,6 +95,8 @@ try {
     }
   }
 } catch (error) {
-  printDiagnostics([{ code: "DOCS_COMMAND_FAILED", severity: "error", message: String(error) }])
+  const diagnostic = error instanceof Error && "diagnostic" in error && typeof error.diagnostic === "function"
+    ? error.diagnostic() as Record<string, unknown> : undefined
+  printDiagnostics([diagnostic ?? { code: "DOCS_COMMAND_FAILED", severity: "error", message: String(error) }])
   process.exitCode = 1
 }
