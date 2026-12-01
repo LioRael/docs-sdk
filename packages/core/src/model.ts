@@ -1,5 +1,5 @@
 export { DocsError, isDocsError, type Identity, type Provenance, type ProjectionLoss, type MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
-import type { Identity, Provenance, ProjectionLoss, MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
+import type { Context, Identity, Provenance, ProjectionLoss, MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
 export type { ViewPlacement } from "@docs-sdk-dev/reader/composition"
 
 import type { EntityInput, EntityType } from "./semantic.js"
@@ -26,7 +26,8 @@ export interface Fragment {
   losses?: readonly ProjectionLoss[]
   markdown: string
   source?: string
-  example?: { id: string; source: string; controls?: ExampleControls }
+  /** Optional dimensions restrict when the browser can run this example. */
+  example?: { id: string; source: string; context?: Context; controls?: ExampleControls }
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
   derivedFrom?: readonly string[]
 }

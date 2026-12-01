@@ -1,7 +1,9 @@
-import { createSignal, For, onCleanup, onSettled, untrack } from "solid-js"
+import { createSignal, For, Show, onCleanup, onSettled, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
 import { Button } from "@ui-sdk/solid/button"
+import { resolveContext } from "@docs-sdk-dev/core/document-reader"
+import { pageContext, watchPackageManager } from "./package-manager.ts"
 import examples from "virtual:docs-examples"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
@@ -108,7 +110,14 @@ export function mount(signal: AbortSignal) {
     if (load) {
       element.replaceChildren()
       element.hidden = false
-      const dispose = render(() => <Playground name={name} load={load} inline={inline} controls={component ? controls : undefined} component={component} />, element)
+      const required: Record<string, string> | undefined = element.dataset.docsExampleContext ? JSON.parse(element.dataset.docsExampleContext) : undefined
+      const matches = () => !required || resolveContext([{ context: required }], pageContext()).status === "exact"
+      const [available, setAvailable] = createSignal(matches())
+      if (required) watchPackageManager(() => setAvailable(matches()), signal)
+      const requirements = Object.entries(required ?? {}).map(([key, value]) => key + "=" + value).join(", ")
+      const dispose = render(() => <Show when={available()} fallback={
+        <p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>
+      }><Playground name={name} load={load} inline={inline} controls={component ? controls : undefined} component={component} /></Show>, element)
       signal.addEventListener("abort", dispose, { once: true })
     }
   }

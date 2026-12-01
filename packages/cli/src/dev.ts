@@ -99,6 +99,10 @@ function workerBuilder(root: string) {
 
 /** The script dev adds to every page: reload after a build, show a build error until the next one succeeds. */
 const client = `<script type="module">
+document.addEventListener("click", event => {
+  const inspector = event.target instanceof Element && event.target.closest("a[data-docs-dev-inspect]")
+  if (inspector) inspector.search = new URLSearchParams({ route: location.pathname + location.search })
+}, true)
 const events = new EventSource("/__docs/events")
 events.addEventListener("message", event => {
   const message = JSON.parse(event.data)
@@ -287,8 +291,9 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       const type = types[extname(path)] ?? "application/octet-stream"
       const html = type.startsWith("text/html")
       response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
-      const inspect = status === 200 ? `<a href="/__docs/inspect?route=${encodeURIComponent(url.pathname)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>` : ""
-      response.end(html ? bytes.toString("utf8").replace("</body>", `${inspect}${client}</body>`) : bytes)
+      if (!html) return response.end(bytes)
+      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>` : ""
+      response.end(bytes.toString("utf8").replace("</main>", inspect + "</main>").replace("</body>", client + "</body>"))
     }
   }
   const server = createServer((request, response) => {
