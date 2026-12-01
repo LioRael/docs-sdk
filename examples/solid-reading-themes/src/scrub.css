@@ -8,8 +8,10 @@
   background: var(--docs-color-canvas,Canvas); padding-inline: clamp(.5rem,3vw,2rem);
 }
 .reading-scrub .scrub-chapters { max-block-size: 8rem; overflow: auto; }
-.reading-scrub .scrub-chapters nav { display: flex; align-items: center; gap: .75rem; }
-.reading-scrub .scrub-chapters a { flex: 0 0 auto; padding: .55rem; color: inherit; }
+.reading-scrub .scrub-chapters ul { list-style: none; padding: 0; margin: 0; }
+.reading-scrub .scrub-chapters nav, .reading-scrub .scrub-chapters ul { display: flex; align-items: center; gap: .75rem; }
+.reading-scrub .scrub-chapters li { flex: none; }
+.reading-scrub .scrub-chapters a { display: block; flex: 0 0 auto; padding: .55rem; color: inherit; }
 .reading-scrub .scrub-control [data-slot="slider-control"] { padding: .75rem .5rem; }
 .reading-scrub .scrub-control [data-slot="slider-track"] { position: relative; height: .3rem; background: var(--docs-color-control,GrayText); }
 .reading-scrub .scrub-control [data-slot="slider-thumb"] { width: 1rem; height: 1rem; border-radius: 50%; background: var(--docs-color-accent,Highlight); }
