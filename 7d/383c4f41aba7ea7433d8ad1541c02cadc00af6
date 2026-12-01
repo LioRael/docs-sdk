@@ -7,6 +7,7 @@ packages/solid/src/index.ts
   s_ecdd1db99423ad::t_4fd1fbaf5e7078 480-481
   s_ecdd1db99423ad::t_ac21b8343d0dcf 234
   s_ecdd1db99423ad::t_973b0541e2030b 46-49,52-53,56-59,66-67,71-77,89-170
+  s_ecdd1db99423ad::t_257a160cacfff3 8
 packages/core/src/model.ts
   s_ecdd1db99423ad::t_eb700945f160ae 128
 tests/fixtures/components-site/site/tally.vue
