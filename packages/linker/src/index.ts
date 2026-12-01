@@ -7,6 +7,7 @@ import { createDocumentationResolver, type discoverDocumentation } from "@docs-s
 export interface IntegrationRecipe {
   intent: string
   guide: string
+  examples?: string[]
   requires: Record<string, { version: string; exports?: string[] }>
 }
 
@@ -40,6 +41,7 @@ function decodeRecipes(raw: unknown, source: string): IntegrationRecipe[] {
     if (!object(recipe) || typeof recipe.intent !== "string" || !recipe.intent.trim()
       || typeof recipe.guide !== "string" || !recipe.guide.trim() || !object(recipe.requires)
       || !Object.keys(recipe.requires).length) throw invalid()
+    if (recipe.examples !== undefined && (!Array.isArray(recipe.examples) || !recipe.examples.every(name => typeof name === "string" && name.trim()))) throw invalid()
     const requires: IntegrationRecipe["requires"] = Object.create(null)
     for (const [name, spec] of Object.entries(recipe.requires).sort(([a], [b]) => byName(a, b))) {
       if (!object(spec) || typeof spec.version !== "string" || !spec.version.trim() || !semver.validRange(spec.version)
@@ -47,14 +49,15 @@ function decodeRecipes(raw: unknown, source: string): IntegrationRecipe[] {
         throw invalid()
       requires[name] = { version: spec.version, ...(spec.exports && { exports: [...new Set<string>(spec.exports)].sort() }) }
     }
-    return { intent: recipe.intent, guide: recipe.guide, requires }
+    return { intent: recipe.intent, guide: recipe.guide, requires, ...(recipe.examples?.length && { examples: [...new Set<string>(recipe.examples)] }) }
   })
 }
 
 type Publication = Extract<Awaited<ReturnType<typeof discoverDocumentation>>, { status: "opened" }>
 type Guide = Extract<Awaited<ReturnType<Publication["readExport"]>>, { kind: "markdown" }>
+type RecipeExample = { content: Extract<Awaited<ReturnType<Publication["readExport"]>>, { status: "exact" }>; evidence: Awaited<ReturnType<Publication["evidenceFor"]>> }
 export type IntegrationResult =
-  | { status: "exact"; guide: Guide; lock: IntegrationLock; gaps: DocumentationGap[] }
+  | { status: "exact"; guide: Guide; examples?: RecipeExample[]; lock: IntegrationLock; gaps: DocumentationGap[] }
   | { status: "ambiguous"; candidates: IntegrationLock[]; gaps: DocumentationGap[] }
   | { status: "no-applicable-guide"; intent: string; gaps: DocumentationGap[] }
 
@@ -100,13 +103,19 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
     const guide = await docs.readExport(recipe.guide, context)
     if (guide.status !== "exact") { gaps.push({ package: provider, reason: guide.status, export: recipe.guide }); return }
     if (guide.kind !== "markdown") { gaps.push({ package: provider, reason: "guide-kind-mismatch", export: recipe.guide }); return }
+    const examples: RecipeExample[] = []
+    for (const name of recipe.examples ?? []) {
+      const content = await docs.readExport(name, context)
+      if (content.status !== "exact") { gaps.push({ package: provider, export: name, reason: content.status }); return }
+      examples.push({ content, evidence: await docs.evidenceFor(name, context) })
+    }
     const checked = await pinPublication(docs)
     if (!checked) return
     pins.set(provider, checked)
     const lock: IntegrationLock = { schemaVersion: 1, provider, guide: recipe.guide, context,
       recipeDigest: createHash("sha256").update(JSON.stringify(recipe)).digest("hex"),
       pins: [...pins.values()].sort((a, b) => byName(a.name, b.name)) }
-    return { guide, lock }
+    return { guide, lock, ...(examples.length && { examples }) }
   }
 
   const candidates = []

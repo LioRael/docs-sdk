@@ -9,6 +9,7 @@ A recipe publisher declares an ordinary Docs SDK public export named `setup` in 
   "docsSdkIntegrations": [{
     "intent": "connect-database",
     "guide": "setup",
+    "examples": ["middleware-demo"],
     "requires": {
       "router": { "version": "^2", "exports": ["middleware"] },
       "database": { "version": "~3.1" }
@@ -29,6 +30,8 @@ if (result.status === "exact") {
   // Store result.lock as JSON to pin the inputs used for this guide.
 }
 ```
+
+The optional `examples` list names public exports from the guide provider. Each selected example includes its edition-specific content and the evidence recorded by that publication. A missing example or unsupported edition makes the recipe inapplicable. The recorded check identifies its original validator and environment. Call `assessFactCheck` before reusing that outcome in another environment.
 
 An exact result includes a version for every required package, inventory pins for the documentation consulted, a digest of the selected recipe, and the context. Re-resolve at the same consumer location and compare the old and new locks with `compareIntegrationLocks` before accepting an update. Missing and incompatible requirements produce local diagnostics in `gaps`. Multiple matches return `ambiguous`. Hosts explicitly authorize remote publication directories using `remoteBases`. Package versions use npm semver ranges, including its default prerelease matching rules.
 

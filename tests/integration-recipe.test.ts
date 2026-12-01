@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
@@ -63,6 +63,43 @@ test("a third-party guide links two installed packages, public exports and a rep
   const shared = await resolveIntegration(root, recipe.intent, options)
   assert.equal(shared.status, "exact")
   assert.deepEqual(shared.lock, previous)
+  const withExamples = { ...recipe, examples: ["usage"] }
+  await install(root, "router-db-guide", "2.1.0", { docsSdk, docsSdkIntegrations: [withExamples] })
+  const exampleResult = await resolveIntegration(root, recipe.intent, options)
+  assert.equal(exampleResult.status, "exact")
+  assert.deepEqual(exampleResult.examples?.map(e => [e.content.export, e.content.inventoryRevision, e.evidence.status]),
+    [["usage", docsSdk.inventoryRevision, "not-found"]])
+  assert.equal(compareIntegrationLocks(previous, exampleResult.lock).recipeChanged, true)
+  await install(root, "router-db-guide", "2.1.0", { docsSdk, docsSdkIntegrations: [{ ...recipe, examples: ["retired-example"] }] })
+  assert.deepEqual((await resolveIntegration(root, recipe.intent, options)).gaps,
+    [{ package: "router-db-guide", export: "retired-example", reason: "not-found" }])
   await install(root, "router-db-guide", "2.1.0", { docsSdk, docsSdkIntegrations: [recipe, recipe] })
   assert.equal((await resolveIntegration(root, recipe.intent, options)).status, "ambiguous")
+})
+
+test("an installed recipe serves recorded checks and the runnable source of its pinned example", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk", "recipe-evidence-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = join(root, "producer")
+  const installed = join(root, "node_modules", "counter-recipes")
+  await cp("examples/runtime/content", join(source, "content"), { recursive: true })
+  const software = { name: "counter-recipes", version: "1.0.0", type: "module" }
+  await writeFile(join(source, "package.json"), JSON.stringify(software))
+  const release = await publishDocumentation({ root: source, output: join(installed, "docs"), exports: {
+    tutorial: { scope: "examples", id: "solid-counter" }, counter: { entity: "example:solid/counter" },
+  } })
+  await writeFile(join(installed, "package.json"), JSON.stringify({ ...software,
+    docsSdk: { schemaVersion: 1, distribution: "embedded", inventoryRevision: release.inventoryRevision },
+    docsSdkIntegrations: [{ intent: "build-counter", guide: "tutorial", requires: { "counter-recipes": { version: "^1" } }, examples: ["counter"] }],
+  }))
+  const result = await resolveIntegration(root, "build-counter", { projectRoot: root, providers: ["counter-recipes"] })
+  assert.equal(result.status, "exact")
+  const example = result.examples![0]!
+  assert.equal(example.content.kind, "entity")
+  assert.equal(example.content.inventoryRevision, release.inventoryRevision)
+  assert.equal(Object.keys((example.content.value.data as { files: object }).files).length, 3)
+  assert.equal(example.evidence.status, "exact")
+  assert.deepEqual(example.evidence.checks.map(c => [c.check, c.outcome]),
+    ["build", "smoke", "accessibility", "screenshot"].map(kind => [kind, "passed"]))
 })

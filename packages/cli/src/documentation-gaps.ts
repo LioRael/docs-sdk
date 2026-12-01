@@ -5,7 +5,8 @@ const record = (value: unknown): value is Record<string, unknown> => value !== n
 export function documentationGapReport(input: unknown, result: unknown) {
   if (!record(result) || typeof result.status !== "string") throw new Error("Expected a documentation Context result.")
   const gaps: Gap[] = []
-  for (const item of Array.isArray(result.gaps) ? result.gaps : []) {
+  const source = result.status === "unresolved-imports" && record(result.imports) ? result.imports : result
+  for (const item of Array.isArray(source.gaps) ? source.gaps : []) {
     if (!record(item)) continue
     const reason = item.reason ?? item.status
     if (typeof reason !== "string") continue
