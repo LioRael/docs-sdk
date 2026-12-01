@@ -34,6 +34,24 @@ export function defineSolidTheme({ extends: parent, ...overrides }: SolidDocsThe
   return { ...parent, ...overrides }
 }
 
+/** The first-party Site shell. Each host supplies its own region contents. */
+export const uiSdkTheme = defineSolidTheme({
+  Layout(props) {
+    const Grid = dynamic(() => "div" as const)
+    return [
+      props.regions.header(),
+      props.regions.search(),
+      Grid({
+        class: "layout",
+        "data-docs-layout": "",
+        get "data-layout"() { return props.document.meta?.layout === "home" ? "home" : undefined },
+        get children() { return [props.regions.navigation(), props.regions.article(), props.regions.outline()] },
+      }),
+      props.regions.footer(),
+    ]
+  },
+})
+
 const empty = () => null
 const articleOnly: Layout = props => props.regions.article()
 

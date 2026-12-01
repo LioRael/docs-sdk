@@ -15,6 +15,6 @@ Open `/guide/recovery/`. The config imports `scrub` from the package’s data-on
 
 ## Embed in a Solid app
 
-From the example directory, run `bunx vite` and open `/?theme=archive` or `/?theme=scrub`. The embedded app passes the same theme object to `DocsLayout`, supplies its own article and navigation, and mounts the Scrub client within its own root. The host owns routes, edition selection and the lifetime of the mount. Each Archive navigation item's route should point to its corresponding page in that host.
+From the example directory, run `bunx vite` and open `/?theme=archive`, `/?theme=scrub` or `/?theme=default` (the official UI SDK layout). The embedded app passes the same theme object to `DocsLayout`, supplies its own article and navigation, and mounts the Scrub client within its own root. The host owns routes, edition selection and the lifetime of the mount. Each Archive navigation item's route should point to its corresponding page in that host.
 
 Run `bunx playwright test tests/reading-layouts.spec.ts` from the repository root to exercise both Site and Framework, static chapter links, directory access and keyboard chapter selection.

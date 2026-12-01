@@ -3,7 +3,7 @@ import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
-import type { ThemeRegionProps } from "@docs-sdk-dev/framework-solid/theme"
+import { uiSdkTheme, type ThemeRegionProps } from "@docs-sdk-dev/framework-solid/theme"
 import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
 import { frameCodeHtml, highlightHtml } from "./highlight.ts"
@@ -82,6 +82,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const compact = site.sidebar === "section" || windowed
   // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
+  const customLayout = theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default" ? undefined : theme.Layout
   const home = document.meta?.layout === "home"
   const actions = home && Array.isArray(document.meta?.actions) ? (document.meta.actions as unknown[]).flatMap(item =>
     typeof item === "object" && item !== null && typeof (item as { text?: unknown }).text === "string" && typeof (item as { href?: unknown }).href === "string"
@@ -219,12 +220,12 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     </nav>}
     {uiSdk ? <div class="ui-header-actions">
       {quickstartHref && <a class="ui-quickstart" href={quickstartHref}>{labels.quickstart}</a>}
-      {!theme.Layout && searchControl()}
+      {!customLayout && searchControl()}
       {repository && <a class="ui-repository" href={repository} target="_blank" rel="noreferrer" aria-label="GitHub">
         <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" fill-rule="evenodd"
           d="M8 .13c-4.42 0-8 3.6-8 8.07 0 3.57 2.3 6.58 5.47 7.65.4.08.55-.17.55-.39L6 13.96c-2.23.49-2.7-.95-2.7-.95-.35-.94-.88-1.18-.88-1.18-.73-.5.05-.5.05-.5.8.06 1.23.84 1.23.84.72 1.22 1.87.88 2.33.66.07-.52.28-.88.5-1.08-1.77-.19-3.64-.88-3.64-3.98 0-.88.32-1.6.82-2.16-.07-.2-.35-1.03.08-2.14 0 0 .68-.21 2.2.83a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.83 2.2-.83.45 1.11.17 1.94.09 2.14.52.56.82 1.28.82 2.16 0 3.1-1.87 3.78-3.66 3.98.3.26.54.74.54 1.5v2.21c0 .22.14.47.54.4A8.1 8.1 0 0 0 16 8.2 8 8 0 0 0 8 .13" /></svg>
       </a>}
-    </div> : !theme.Layout && searchControl()}
+    </div> : !customLayout && searchControl()}
     {fumadocs && sectionPicker(true)}
   </>
   const header = () => <Header {...region}><header class={fumadocs ? "topbar" : "bar"} data-slot="docs-header">
@@ -342,7 +343,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     {!fumadocs && editionNavigation()}
   </>
   const content = () => <>
-    {!theme.Layout && compactOutline()}
+    {!customLayout && compactOutline()}
     {document.sections.map(section =>
       <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}
         class={fumadocs && section.artifacts.some(artifact => artifact.example) ? "doc-preview" : undefined}>
@@ -386,7 +387,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     "data-docs-edition": Object.keys(document.identity.dimensions).length ? JSON.stringify(document.identity.dimensions) : undefined,
     "data-docs-edition-manager": document.identity.dimensions.packageManager,
   }
-  const article = () => <main id="main" data-docs-page-region="article" {...(!theme.Layout && articleMetadata)}>
+  const article = () => <main id="main" data-docs-page-region="article" {...(!customLayout && articleMetadata)}>
     {articleHeader()}{content()}{pagination()}
   </main>
   const desktopOutline = () => !home && <Outline {...region}>{uiSdk ? <div class="ui-outline-rail" data-docs-page-region="outline">
@@ -421,7 +422,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     {!fumadocs && <a class="download" href={`/content${document.route}index.md`}>{labels.readAsMarkdown}</a>}
     {!fumadocs && edit && <a class="edit" href={edit}>{labels.editPage}</a>}
   </aside>}</Outline>
-  const footer = () => (!fumadocs || theme.Footer || theme.Layout) && <Footer {...region}><footer class="site-footer" data-slot="docs-footer">
+  const footer = () => (!fumadocs || theme.Footer || customLayout) && <Footer {...region}><footer class="site-footer" data-slot="docs-footer">
     {uiSdk ? <>
       <nav class="footer-agent-links" data-docs-nav="footer" aria-label={labels.forAgents}>
         {agentLinks()}{edit && <a class="footer-edit" href={edit}>{labels.editPage}</a>}
@@ -432,8 +433,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     </> : <><span>{labels.forAgents}</span>{agentLinks()}</>}
     <div class={uiSdk ? "appearance footer-appearance" : "appearance"} data-docs-appearance hidden />
   </footer></Footer>
-  const Layout = theme.Layout
-  const softNavigation = builtIn && Object.entries(theme).every(([name, component]) => name === "EmbeddedLayout" || !component)
+  const Layout = customLayout ?? (uiSdk ? uiSdkTheme.Layout : undefined)
+  const softNavigation = builtIn && Object.entries(theme).every(([name, component]) => name === "EmbeddedLayout" || (name === "Layout" && !customLayout) || !component)
   const defaultLayout = () => <>
     {!fumadocs && header()}
     <div class={fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={home ? "home" : undefined}>
@@ -469,13 +470,13 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         <script defer data-docs-mermaid src={assets.diagramScript}></script>}
       {assets.script && <script type="module" data-docs-client src={assets.script}></script>}
     </head>
-    <body data-docs-labels={clientLabels} {...(theme.Layout && articleMetadata)}>
+    <body data-docs-labels={clientLabels} {...(customLayout && articleMetadata)}>
       <a class={fumadocs ? "skip-link" : "skip"} href="#main">{labels.skipToContent}</a>
       {Layout ? <Layout document={{ identity: document.identity, title: document.title, description: document.description, route: document.route, meta: document.meta, template: document.template }}
         siteTitle={site.title} locale={lang} navigation={navigation} regions={{
-          header, article, articleHeader, content, pagination, footer, search: searchControl,
-          navigation: () => <Sidebar {...region}><nav data-slot="docs-sidebar" aria-label={labels.documentationNavigation}>{navigationTree(false)}</nav></Sidebar>,
-          outline: () => <Outline {...region}>{outline.length > 0 && <nav data-slot="docs-outline" aria-label={labels.onThisPage} data-docs-toc><ul>{outline.map(item => <li>{outlineLink(item)}</li>)}</ul></nav>}</Outline>,
+          header, article, articleHeader, content, pagination, footer, search: customLayout ? searchControl : () => null,
+          navigation: customLayout ? () => <Sidebar {...region}><nav data-slot="docs-sidebar" aria-label={labels.documentationNavigation}>{navigationTree(false)}</nav></Sidebar> : navigationRegion,
+          outline: customLayout ? () => <Outline {...region}>{outline.length > 0 && <nav data-slot="docs-outline" aria-label={labels.onThisPage} data-docs-toc><ul>{outline.map(item => <li>{outlineLink(item)}</li>)}</ul></nav>}</Outline> : desktopOutline,
         }} /> : defaultLayout()}
     </body>
   </html>)

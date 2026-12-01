@@ -66,3 +66,34 @@ export default { site: { title: "Delivery handbook", theme: ${theme} } }`)
     }
   })
 }
+
+test("the official shell serves an inherited Site and a responsive embedded panel", async ({ page }) => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/official-layout-"))
+  const embedded = await createServer({ root: fixture, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  let site: Awaited<ReturnType<typeof serveDev>> | undefined
+  try {
+    await cp(resolve(fixture, "content"), resolve(root, "content"), { recursive: true })
+    await mkdir(resolve(root, "site"))
+    await writeFile(resolve(root, "site/theme.tsx"), `import { defineSolidTheme, uiSdkTheme } from "@docs-sdk-dev/framework-solid/theme"
+export default defineSolidTheme({ extends: uiSdkTheme, Header: p => <div data-custom-header>{p.children}</div> })`)
+    site = await serveDev(root, { port: 0, log() {} })
+    await page.goto(new URL("/guide/recovery/", site.url).href)
+    await expect(page.locator("[data-custom-header] [data-slot=docs-header]")).toBeVisible()
+    await expect(page.locator("[data-docs-layout] > main")).toBeVisible()
+    await expect(page.locator(".ui-sidebar-rail")).toHaveCount(1)
+    await embedded.listen()
+    await page.goto(new URL("?theme=default", embedded.resolvedUrls!.local[0]!).href)
+    const grid = page.locator(".docs-ui-panel [data-docs-layout]")
+    await expect(grid.locator(":scope > article")).toBeVisible()
+    const columns = () => grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)
+    await page.setViewportSize({ width: 1200, height: 800 })
+    await expect.poll(columns).toBe(3)
+    await page.setViewportSize({ width: 390, height: 800 })
+    await expect.poll(columns).toBe(1)
+  } finally {
+    await site?.close()
+    await embedded.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

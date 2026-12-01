@@ -3,7 +3,7 @@ import test from "node:test"
 import { renderToString } from "@solidjs/web"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { DocsLayout, defineSolidTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
+import { DocsLayout, defineSolidTheme, uiSdkTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
 
 const props = {
   document: { identity: { scope: "help", id: "install", dimensions: {} }, title: "Install", route: "/help/install/" },
@@ -30,4 +30,12 @@ test("a host can emit the same resolved tokens within its help panel", () => {
   assert.ok(css.includes(".product-help"))
   assert.ok(css.includes("--docs-color-accent: #527") && css.includes("--docs-color-accent: #dbf"))
   assert.ok(css.includes('[data-docs-theme="dark"]'))
+})
+
+test("the first-party Site shell composes an embedded host's regions in reading order", () => {
+  const html = renderToString(() => DocsLayout({ ...props, theme: defineSolidTheme({ extends: uiSdkTheme }),
+    regions: { header: () => "Header", search: () => "Search", navigation: () => "Nav",
+      article: () => "Article", outline: () => "Outline", footer: () => "Footer" },
+  })).replace(/<!--.*?-->/g, "")
+  assert.match(html, /HeaderSearch<div[^>]*data-docs-layout[^>]*>NavArticleOutline<\/div>Footer/)
 })

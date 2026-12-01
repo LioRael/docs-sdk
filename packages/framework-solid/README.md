@@ -26,3 +26,16 @@ function Panel(props) {
 ```
 
 By default the host uses `EmbeddedLayout`, then `Layout`, then its own article. Pass `surface="page"` to prefer the full-page layout. A host can opt into layout without adopting Site routing, global styles or browser state. If the layout expects the SDK token variables, generate a stylesheet with `themeTokenStyles(resolveTheme(config), ".product-help")` from `@docs-sdk-dev/core/theme/css` and `@docs-sdk-dev/core/theme`. Apply `data-docs-theme="light"` or `"dark"` to that element for a local appearance. A host using a theme's browser module calls its `mountTheme(panel, signal)` after mounting and aborts the signal when the panel unmounts.
+
+### Use the built-in UI SDK layout
+
+Docs Site selects this shell automatically for its default preset. Embedded apps can select the same shell explicitly and load its optional, container-responsive grid. Wrap the panel in `class="docs-ui-panel"`. Supply a top-level `nav` for navigation, an `article` or `main` for the document, and an `aside` for the outline. Missing regions collapse. The host controls its fonts, content and interactive components.
+
+```tsx
+import { DocsLayout, uiSdkTheme } from "@docs-sdk-dev/framework-solid/theme"
+import "@docs-sdk-dev/framework-solid/ui-sdk-layout.css"
+
+const Help = props => <section class="docs-ui-panel">
+  <DocsLayout {...props} theme={uiSdkTheme} />
+</section>
+```

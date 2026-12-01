@@ -218,6 +218,8 @@ export default defineSolidTheme({
 
 Each region is a function; call the regions you want once at their placement. `article()` supplies a complete main landmark. To move the title or pagination independently, render `articleHeader()`, `content()` and `pagination()` instead, and supply a `<main id="main" tabindex="-1">` for the skip link. Use CSS grid areas or media queries to reposition an existing region on mobile. Rendering a second search or article creates duplicate interaction hosts or IDs.
 
+The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/framework-solid/theme`. In a Site theme module, `defineSolidTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
+
 Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineSolidTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
 
 A theme that needs browser enhancement may expose a separate optional entry, e.g. `site.theme.clientModule: "@acme/manual/client"`. Export `mountTheme(root, signal)` from that module. Bind events to the signal and dispose observers when it aborts. The initial layout and links should work before enhancement or with JavaScript disabled. Only install and configure theme code you trust; portable document publications carry data.
