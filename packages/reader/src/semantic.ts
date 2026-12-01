@@ -183,4 +183,3 @@ export function canonicalJson(value: unknown): string {
 export const documentEntityId = (identity: { scope: string; id: string }) => `document:${identity.scope}/${identity.id}`
 export const sectionEntityId = (identity: { scope: string; id: string }, section: string) =>
   `section:${identity.scope}/${identity.id}#${section}`
-

@@ -70,17 +70,17 @@ The default MCP catalogue contains Context and Check. The shipped Agent guide is
 
 ### Cost and correctness
 
-A local npm tarball comparison on arm64, Node v26.13.1, used seven fresh Node processes per import median and an identical minified browser entry exporting `openPinnedReader`. Baseline was main at `58f5faa`; the Reader sample was `e2b30ea`. Installation time depends on the local npm cache.
+A local npm tarball comparison on arm64, Node v26.13.1, used seven fresh Node processes per import median and an identical minified browser entry exporting `openPinnedReader`. Baseline was main at `58f5faa`; the Reader was measured at `1247980` with its updated README. Installation time depends on the local npm cache.
 
 | Measurement | Core document-reader on main | Standalone Reader |
 | --- | ---: | ---: |
 | Transitive npm packages | 115 | 0 |
-| Installed regular-file bytes | 5,749,577 | 153,168 |
-| Package tarball | 120,379 B | 33,660 B |
-| Browser JavaScript, gzip | 47,498 B | 2,070 B |
-| Install wall time | 757 ms | 303 ms |
-| Fresh-process import median | 2.54 ms | 3.60 ms |
-| Fresh-process RSS median | 13,322,232 B | 14,010,360 B |
+| Installed regular-file bytes | 5,749,577 | 173,285 |
+| Package tarball | 120,379 B | 36,499 B |
+| Browser JavaScript, gzip | 47,498 B | 2,292 B |
+| Install wall time | 757 ms | 284 ms |
+| Fresh-process import median | 2.54 ms | 3.21 ms |
+| Fresh-process RSS median | 13,322,232 B | 13,699,040 B |
 
 Run `node scripts/bench-reader-install.mjs <built-main-checkout> core` and `node scripts/bench-reader-install.mjs . reader` for current figures. Smaller downloads did not translate into a measured startup or RSS improvement in this sample. Short headings in sections above 32,768 UTF-16 code units and at most half the section length have their own verified file. Smaller sections use indexed ranges. Deployment prefixes are applied before indexing. The standalone package reports when a legacy publication needs the Core compatibility reader.
 
@@ -89,3 +89,11 @@ Run `node scripts/bench-reader-install.mjs <built-main-checkout> core` and `node
 ### Interpretation and remaining validation
 
 Nine real model sessions passed across two corpora, including a Context7-assisted arm on public Vite versions. Adding the SDK to Fumadocs was competitive on both tasks. The Site-specific adoption case rests on the cost of maintaining a coherent published Site, navigation and shareable context, the developer Inspector and the out-of-box reading experience. These experiments alone do not establish a reason for every existing Fumadocs project to migrate. Human reading preference, broad ecosystem adoption and consistent 50% savings on complex tasks remain open. Continue testing outside the included fixtures. The initial Node discovery host supports physical node_modules installations and workspace symlinks. Virtual package systems require a host adapter. No registry service or npm release was needed for these demos.
+
+### Final acceptance run
+
+A detached checkout at `c023b77` passed the TypeScript build, all 457 Node tests, the static site build and all 71 Chromium tests. The retrieval dataset measured recall@3 of 1.0, MRR of 0.9095 and 25 correct citations out of 25. A module's public imports resolve transitively from the importing software installation. Tests exercise two nested versions, missing or incompatible exports, cycles and dependency drift under an existing documentation lock.
+
+The production reading comparison used the same three guides in the official Fumadocs starter and Docs Site. Both completed 24 of 24 scripted attempts after the mobile permalink fix. A clean build took 9.734 seconds and 0.944 seconds respectively in that run. The [reading benchmark](reading-benchmark.md) includes individual timings, cache conditions, configuration and the three pre-fix failures.
+
+The isolated npm tarball suite passed, including an independent Reader and browser bundle, local discovery, installed declarations and a scaffolded consumer build. A paired three-run 1,075-document benchmark found a one-page rebuild median of 1.529 seconds on main and 1.924 seconds at `8ed6a92`; warm rebuilds were 1.840 and 2.323 seconds. The newer pipeline writes additional verified outputs. Later final-tree runs also retained a build-time regression, with substantial variation under concurrent machine load. The clean and incremental inventories matched in both final fixture sizes.

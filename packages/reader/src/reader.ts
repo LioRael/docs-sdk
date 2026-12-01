@@ -311,4 +311,3 @@ export function createSemanticLoader(pointer: SemanticPointer, readText: (path: 
     },
   }
 }
-

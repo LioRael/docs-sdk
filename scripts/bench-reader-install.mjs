@@ -21,7 +21,8 @@ async function size(dir) {
   return bytes
 }
 try {
-  const [packed] = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", pkg], checkout))
+  const packs = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", pkg], checkout))
+  const packed = Array.isArray(packs) ? packs[0] : packs[pkg]
   await writeFile(join(scratch, "package.json"), '{"private":true,"type":"module"}')
   const start = performance.now()
   run("npm", ["install", "--ignore-scripts", "--no-fund", "--no-audit", "./" + packed.filename])
