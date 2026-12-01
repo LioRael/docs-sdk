@@ -93,3 +93,22 @@ The upgrade report also records removed editions for public names present in bot
 An application can use its existing error or command identifier as a public export name, for example `errors/timeout`. Map that name to a section in the producer's export table. The handler calls `readExport("errors/timeout", context)`; the CLI can display the same guidance with `docs context --package client-lib --export errors/timeout --from apps/editor`. A file move affects only the producer's mapping. Applications still authorize their own users and choose which publications are visible.
 
 To retain a local gap report, run the same Context command with `--gap-report > docs-gaps.json`. Reports contain resolution reasons and the relevant package, export or document identifiers when available. They omit free-text queries, source paths, page content, user context values and network endpoints. Hosts decide whether to share the file.
+
+## Import another module
+
+Publish an optional `imports` map alongside the producer's `exports`. Its keys are local names. Its values identify a software package, a semver requirement and a stable public export. The producer saves these declarations in the pinned `module.json`; a consuming host decides when to resolve them.
+
+```js
+await publishDocumentation({
+  root: "/workspace/recipes",
+  output: "/workspace/recipes-docs/docs",
+  exports: { guide: { scope: "guide", id: "integration" } },
+  imports: {
+    routerSetup: { package: "@acme/router", version: "^2", export: "setup" },
+  },
+})
+```
+
+`docs context --package recipes --export guide` uses the optional Linker when the published module declares imports. It returns the guide with the verified imported values, or an unresolved report with the failing aliases. An application can call `resolveModuleImports(openedModule, { projectRoot, remoteBases, context })` from `@docs-sdk-dev/linker` directly. Pure Reader clients can inspect declarations and read individual exports without installing the Linker.
+
+The Linker resolves each dependency from the importing software's physical package directory. A receipt records each selected release, each local alias, and the exact pinned semantic reference. Numeric positions distinguish two installations of the same package. Sorted aliases make traversal deterministic. Missing packages or exports, nonmatching ranges, incompatible editions and cycles produce explicit diagnostics. The optional lock records this receipt and reports drift when a transitive pin changes. The executable nested-version example is in `tests/module-imports.test.ts`.

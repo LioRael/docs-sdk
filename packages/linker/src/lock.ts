@@ -1,6 +1,7 @@
 import { canonicalJson } from "@docs-sdk-dev/reader"
 import type { OverlayReceipt } from "@docs-sdk-dev/reader/composition"
 import { discoverDocumentation } from "@docs-sdk-dev/reader/node"
+import { resolveModuleImports, type ImportReceipt } from "./imports.js"
 import { resolveIntegration, type IntegrationLock, type LinkOptions } from "./index.js"
 
 export interface DocumentationSelection {
@@ -11,7 +12,7 @@ export interface DocumentationSelection {
 }
 export interface DocumentationLock {
   schemaVersion: 1
-  packages: { name: string; version: string; inventoryRevision: string }[]
+  packages: { name: string; version: string; inventoryRevision: string; imports?: ImportReceipt }[]
   integrations: Record<string, IntegrationLock>
   overlays: Record<string, OverlayReceipt>
 }
@@ -24,7 +25,11 @@ export async function captureDocumentationLock(directory: string, selection: Doc
   for (const name of [...new Set(selection.packages)].sort()) {
     const doc = await discoverDocumentation(directory, name, options)
     if (doc.status !== "opened") gaps.push({ subject: name, reason: doc.status })
-    else lock.packages.push({ ...doc.software, inventoryRevision: doc.inventoryRevision })
+    else if (Object.keys(doc.imports ?? {}).length) {
+      const imports = await resolveModuleImports(doc, options)
+      if (imports.status === "unresolved") gaps.push(...imports.gaps.map(gap => ({ subject: gap.package, reason: gap.reason })))
+      else lock.packages.push({ ...doc.software, inventoryRevision: doc.inventoryRevision, imports: imports.receipt })
+    } else lock.packages.push({ ...doc.software, inventoryRevision: doc.inventoryRevision })
   }
   for (const intent of [...new Set(selection.intents)].sort()) {
     const integration = await resolveIntegration(directory, intent, { ...options, providers: options.providers ?? [] })

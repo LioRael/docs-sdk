@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
-import { decodeDocumentModule, validateDocumentExports, type DocumentExport } from "@docs-sdk-dev/reader/node"
+import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type ModuleImport } from "@docs-sdk-dev/reader/node"
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { validateSemantics } from "./web.js"
@@ -13,6 +13,7 @@ export async function publishDocumentation(options: {
   /** Parent of content-addressed releases, e.g. the sidecar's docs/ directory. */
   output: string
   exports: Record<string, DocumentExport>
+  imports?: Record<string, ModuleImport>
 }) {
   const root = resolve(options.root)
   const output = resolve(options.output)
@@ -21,7 +22,7 @@ export async function publishDocumentation(options: {
     throw new Error("Place releases in dist/, .docs-sdk/, or outside the source project.")
   const snapshot = await capture(root)
   const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
-  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: options.exports })
+  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: options.exports, ...(options.imports && { imports: options.imports }) })
   const projectDefinition = await loadProject(root, snapshot)
   const compiled = await project(snapshot, projectDefinition).compile()
   const { index } = validateSemantics(compiled, projectDefinition)

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto"
 import semver from "semver"
+import { canonicalJson } from "@docs-sdk-dev/reader"
+import { resolveModuleImports, type ImportReceipt } from "./imports.js"
 import { createDocumentationResolver, type discoverDocumentation } from "@docs-sdk-dev/reader/node"
 
 export interface IntegrationRecipe {
@@ -16,7 +18,7 @@ export interface LinkOptions {
   remoteBases?: string[]
 }
 
-type Pin = { name: string; version: string; inventoryRevision?: string }
+type Pin = { name: string; version: string; inventoryRevision?: string; imports?: ImportReceipt }
 export interface IntegrationLock {
   schemaVersion: 1
   provider: string
@@ -62,6 +64,13 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
   const gaps: DocumentationGap[] = []
   const resolver = createDocumentationResolver(fromDirectory, options)
 
+  async function pinPublication(doc: Publication): Promise<Pin | undefined> {
+    const pin: Pin = { ...doc.software, inventoryRevision: doc.inventoryRevision }
+    if (!Object.keys(doc.imports ?? {}).length) return pin
+    const imports = await resolveModuleImports(doc, options)
+    if (imports.status === "exact") return { ...pin, imports: imports.receipt }
+    gaps.push(...imports.gaps)
+  }
   async function evaluate(provider: string, recipe: IntegrationRecipe) {
     const pins = new Map<string, Pin>()
     for (const [name, requirement] of Object.entries(recipe.requires)) {
@@ -77,7 +86,9 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
         const doc = await resolver.open(name)
         if (doc.status !== "opened") { gaps.push({ package: name, reason: doc.status }); return }
         if (doc.software.version !== pin.version) { gaps.push({ package: name, reason: "version-conflict" }); return }
-        pin.inventoryRevision = doc.inventoryRevision
+        const checked = await pinPublication(doc)
+        if (!checked) return
+        pins.set(name, checked)
         for (const key of requirement.exports) {
           const value = await doc.readExport(key, context)
           if (value.status !== "exact") { gaps.push({ package: name, reason: value.status, export: key }); return }
@@ -89,7 +100,9 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
     const guide = await docs.readExport(recipe.guide, context)
     if (guide.status !== "exact") { gaps.push({ package: provider, reason: guide.status, export: recipe.guide }); return }
     if (guide.kind !== "markdown") { gaps.push({ package: provider, reason: "guide-kind-mismatch", export: recipe.guide }); return }
-    pins.set(provider, { name: provider, version: docs.software.version, inventoryRevision: docs.inventoryRevision })
+    const checked = await pinPublication(docs)
+    if (!checked) return
+    pins.set(provider, checked)
     const lock: IntegrationLock = { schemaVersion: 1, provider, guide: recipe.guide, context,
       recipeDigest: createHash("sha256").update(JSON.stringify(recipe)).digest("hex"),
       pins: [...pins.values()].sort((a, b) => byName(a.name, b.name)) }
@@ -118,10 +131,12 @@ export function compareIntegrationLocks(before: IntegrationLock, after: Integrat
   const changes = before.pins.flatMap(pin => {
     const next = byPackage.get(pin.name)
     byPackage.delete(pin.name)
-    return next?.version === pin.version && next.inventoryRevision === pin.inventoryRevision ? [] : [{ before: pin, after: next }]
+    return next?.version === pin.version && next.inventoryRevision === pin.inventoryRevision && canonicalJson(next.imports ?? null) === canonicalJson(pin.imports ?? null) ? [] : [{ before: pin, after: next }]
   })
   const contextChanged = Object.keys(before.context).length !== Object.keys(after.context).length ||
     Object.entries(before.context).some(([key, value]) => after.context[key] !== value)
   return { changed: changes, added: [...byPackage.values()], contextChanged,
     recipeChanged: before.recipeDigest !== after.recipeDigest || before.provider !== after.provider || before.guide !== after.guide }
 }
+
+export { resolveModuleImports, type ImportReceipt, type ImportGap, type LinkedImports } from "./imports.js"

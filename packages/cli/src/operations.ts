@@ -961,18 +961,22 @@ export const operations = [
         if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
           throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
         const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
+        const loadLinker = () => import("@docs-sdk-dev/linker").catch(error => {
+          if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
+            throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.")
+          throw error
+        })
         if (input.intent !== undefined) {
-          const linker = await import("@docs-sdk-dev/linker").catch(error => {
-            if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
-              throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve integration guides.")
-            throw error
-          })
+          const linker = await loadLinker()
           return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
         }
         const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
         const dependency = await discoverDocumentation(directory, input.package!, options)
         if (dependency.status !== "opened") return dependency
-        return dependency.readExport(input.export!, requested)
+        const content = await dependency.readExport(input.export!, requested)
+        if (content.status !== "exact" || !Object.keys(dependency.imports ?? {}).length) return content
+        const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
+        return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
       }
       const { search, receipt, manifest, readText } = await searchIndex(root)
       const reader = createReader(manifest, readText)

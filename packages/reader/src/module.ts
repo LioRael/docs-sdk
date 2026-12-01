@@ -4,10 +4,13 @@ import { openPinnedReader, type PublicationHost, type Manifest } from "./documen
 
 /** A stable public name maps to an identity across editions, optionally restricted to one section. */
 export type DocumentExport = { scope: string; id: string; section?: string } | { entity: string }
+export const isSoftwarePackageName = (name: string) => /^(?:@[a-z0-9_~-][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/i.test(name)
+export interface ModuleImport { package: string; version: string; export: string }
 export interface DocumentModule {
   schemaVersion: 1
   software: { name: string; version: string }
   exports: Record<string, DocumentExport>
+  imports?: Record<string, ModuleImport>
 }
 
 export function decodeDocumentModule(value: unknown): DocumentModule {
@@ -19,6 +22,9 @@ export function decodeDocumentModule(value: unknown): DocumentModule {
       || ("entity" in target ? typeof target.entity !== "string" || !isEntityId(target.entity) || "scope" in target || "id" in target || "section" in target
         : !string(target.scope) || !string(target.id) || (target.section !== undefined && !string(target.section)))))
     throw new Error("Invalid version 1 document module or public export.")
+  if (value.imports !== undefined && (!object(value.imports) || Object.entries(value.imports).some(([name, target]) =>
+    !string(name) || !object(target) || !string(target.package) || !isSoftwarePackageName(target.package) || !string(target.version) || !string(target.export))))
+    throw new Error("Invalid public document import. Each name needs a package, version range and export.")
   return value as unknown as DocumentModule
 }
 
@@ -66,7 +72,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
   const documentContexts = validateDocumentExports(module, pinned.manifest)
   const facts = pinned.manifest.semantic && createSemanticLoader(pinned.manifest.semantic, pinned.readText)
   let evidence: Promise<ReturnType<typeof import("./evidence.js").createEvidenceReader>> | undefined
-  return { status: "opened" as const, software, inventoryRevision, exports: module.exports,
+  return { status: "opened" as const, software, inventoryRevision, exports: module.exports, imports: module.imports,
     async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!

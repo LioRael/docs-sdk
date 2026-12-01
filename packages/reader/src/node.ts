@@ -1,17 +1,16 @@
 import { createHash } from "node:crypto"
 import { lstat, readFile, realpath } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
-import { openDocumentModule } from "./module.js"
+import { isSoftwarePackageName, openDocumentModule } from "./module.js"
 export * from "./module.js"
 
 type Software = { name: string; version: string; docsSdk?: unknown }
 type Location = { directory: string; manifest: Software }
 const missing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === "ENOENT"
-const packageName = /^(?:@[a-z0-9_~-][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/i
 
 /** Resolve physical node_modules installs (including workspace symlinks) from the actual importing directory. */
 export async function findInstalledPackage(fromDirectory: string, name: string, options: { projectRoot?: string } = {}): Promise<Location | undefined> {
-  if (!packageName.test(name)) throw new Error(`Invalid package name: ${name}`)
+  if (!isSoftwarePackageName(name)) throw new Error(`Invalid package name: ${name}`)
   const boundary = options.projectRoot ? await realpath(options.projectRoot) : undefined
   async function metadata(directory: string) {
     try {
@@ -60,7 +59,7 @@ type Declaration = { schemaVersion: 1; inventoryRevision: string } & (
 function declaration(value: unknown): Declaration {
   const item = value as Partial<Declaration> | null
   if (!item || item.schemaVersion !== 1 || typeof item.inventoryRevision !== "string" || !/^[a-f0-9]{64}$/.test(item.inventoryRevision)
-    || !(item.distribution === "embedded" || item.distribution === "sidecar" && typeof item.package === "string" && packageName.test(item.package)
+    || !(item.distribution === "embedded" || item.distribution === "sidecar" && typeof item.package === "string" && isSoftwarePackageName(item.package)
       || item.distribution === "remote" && typeof item.base === "string"))
     throw new Error("Invalid version 1 docsSdk package declaration.")
   return item as Declaration
