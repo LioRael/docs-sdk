@@ -2,6 +2,8 @@ import { createHash } from "node:crypto"
 import { posix } from "node:path"
 import { canonicalJson, DocsError, type ContentProvider, type ReadSource } from "@docs-sdk-dev/core"
 
+import { evidenceEnvironmentPayload } from "@docs-sdk-dev/reader/evidence"
+
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
 const stringMap = (value: unknown): value is Record<string, string> => record(value) && Object.values(value).every(item => typeof item === "string")
@@ -40,8 +42,14 @@ export function exampleRuntimeProvider(manifestPath: string, expectedDigest: str
         && ["passed", "failed", "skipped"].includes(String(check.status))))
       return invalid(report.provenance.source, "Invalid verification report or mismatched example revision.")
     const checks = evidence.checks.map(check => ({ kind: check.kind, status: check.status }))
-    return { entities: [{ id: "example:" + metadata.id, type: "example", data: { title: example.title, entry: example.entry,
-      files: example.files, revision: metadata.revision, target: metadata.target, adapter: metadata.adapter, status: evidence.status, checks },
+    const verification = stringMap(metadata.dependencies) && Object.keys(metadata.dependencies).length && stringMap(metadata.toolchain)
+      && Object.keys(metadata.toolchain).length && record(metadata.lockfile) && typeof metadata.lockfile.sha256 === "string"
+      && /^[a-f0-9]{64}$/.test(metadata.lockfile.sha256) ? {
+        manifest: manifestPath, reportDigest: report.provenance.revision, software: metadata.dependencies,
+        environmentDigest: digest(evidenceEnvironmentPayload(metadata.target, metadata.toolchain, metadata.lockfile.sha256)),
+      } : undefined
+    return { recordFactRevisions: true, entities: [{ id: "example:" + metadata.id, type: "example", data: { title: example.title, entry: example.entry,
+      files: example.files, revision: metadata.revision, target: metadata.target, adapter: metadata.adapter, status: evidence.status, checks, ...(verification && { verification }) },
       provenance: [{ source: manifestPath, revision: expectedDigest }, definition.provenance, report.provenance] }] }
   }
   return { id: "example-runtime:" + manifestPath, revision: "v1:" + expectedDigest,

@@ -30,3 +30,9 @@ const result = composeOverlays(view, [{
 ```
 
 A ready result holds the composed blocks, source dependencies and a portable receipt for all candidates, including shadowed owners. The highest priority wins each slot. Equal winning priorities, competing placement overrides, missing targets and changed upstream pins return diagnostics. The host selects eligible overlay providers and grants projection permissions.
+
+### Inspect verification evidence
+
+`createEvidenceReader(publication)` from `@docs-sdk-dev/reader/evidence` queries individual facts from an opened publication. For example, `await evidence("example:solid/counter", {}, { contracts: true })` returns per-check Example Runtime outcomes, versioned source provenance and contract findings for that variant. An older publication without a matching verifier receipt returns empty checks. A contract finding can be waived and still appears with its reason.
+
+`assessFactCheck(receipt, current)` checks the exact entity and revision, installed dependency versions, validator identity and version, and measured environment digest before reusing a result. Compute the environment digest by hashing the UTF-8 bytes of `evidenceEnvironmentPayload(target, toolchain, lockfileSha256)` with SHA-256. A skipped check stays unverified, and a stale result names the fields that changed. The host decides which pinned publication and validator it trusts.

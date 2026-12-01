@@ -10,6 +10,9 @@ export { type EntityType, relationTypes, type RelationType, type Context, type E
 const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "supersedes"])
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 
+/** Canonical producer bytes shared by semantic variants and a provider’s output receipt. */
+export const factPayload = (type: string, data: unknown) => canonicalJson({ type, data })
+
 function dedupe(provenance: readonly Provenance[]) {
   const seen = new Set<string>()
   return provenance.filter(item => {
@@ -45,7 +48,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     const id = variantId(input.id, context)
     const provenance = dedupe(input.provenance)
     const next: EntityVariant = { variantId: id, context, revision: revision(input.type, input.data, provenance),
-      factRevision: options.digest(canonicalJson({ type: input.type, data: input.data })),
+      factRevision: options.digest(factPayload(input.type, input.data)),
       provenanceRevision: evidenceRevision(provenance), data: input.data, provenance }
     let entity = entities.get(input.id)
     if (!entity) entities.set(input.id, entity = { id: input.id, type: input.type, variants: [] })

@@ -21,6 +21,7 @@ export interface ProviderDeclaration {
 }
 
 export interface ProviderReceipt {
+  facts?: { variant: string; revision: string }[]
   id: string
   revision: string
   declaration?: ProviderDeclaration & { refresh: "captured-inputs" | "per-run" }

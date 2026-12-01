@@ -39,6 +39,10 @@
     "./annotation-projection": {
       "types": "./dist/annotation-projection.d.ts",
       "default": "./dist/annotation-projection.js"
+    },
+    "./evidence": {
+      "types": "./dist/evidence.d.ts",
+      "default": "./dist/evidence.js"
     }
   }
 }

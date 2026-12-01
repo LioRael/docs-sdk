@@ -1,5 +1,5 @@
 import { DocsError, type ReadSource } from "./model.js"
-import type { EntityInput, RelationContribution } from "./semantic.js"
+import { factPayload, variantId, type EntityInput, type RelationContribution } from "./semantic.js"
 
 export { type ProviderDiagnostic, type ProviderDeclaration, type ProviderOutputKind, type ProviderReceipt } from "@docs-sdk-dev/reader"
 import { providerOutputKinds, type ProviderDiagnostic, type ProviderDeclaration, type ProviderReceipt } from "@docs-sdk-dev/reader"
@@ -8,7 +8,10 @@ export function isProviderAssetPath(path: string) {
 }
 
 export interface ProviderAsset { path: string; bytes: Uint8Array }
-export interface ProviderOutput { relations?: readonly RelationContribution[]; assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
+export interface ProviderOutput {
+  /** Bind the exact emitted fact bytes to this provider's input receipt when the host supplies a digest. */
+  recordFactRevisions?: boolean
+  relations?: readonly RelationContribution[]; assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
 export interface ContentProvider {
   id: string
   /** Identifies the provider implementation and its configuration. */
@@ -101,7 +104,11 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
     if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
-    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
+    const facts = result.recordFactRevisions && digestAsset ? result.entities.map(entity => ({
+      variant: variantId(entity.id, entity.context),
+      revision: digestAsset(new TextEncoder().encode(factPayload(entity.type, entity.data))),
+    })) : undefined
+    receipts.push({ ...(facts && { facts }), ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
       diagnostics: result.diagnostics ?? [],
       ...(declaration && { declaration: { ...declaration, refresh: declared ? "captured-inputs" : "per-run" } }) })
   }
