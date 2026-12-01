@@ -10,6 +10,17 @@ export function sectionMarkdown(section: Section) {
 export function documentMarkdown(document: Document) {
   return [`# ${heading(document.title)}`, ...document.sections.map(section => sectionMarkdown(section).trimEnd())].join("\n\n") + "\n"
 }
+/** Clone an assembly for an independent caller while retaining evidence from parsing its exact Markdown. */
+export function cloneCompiledDocument(document: Document): Document {
+  const copy = structuredClone(document)
+  for (const [i, section] of document.sections.entries()) {
+    for (const [j, artifact] of section.artifacts.entries()) {
+      const evidence = artifact.headings && projectedHeadings.get(artifact.headings)
+      if (evidence) projectedHeadings.set(copy.sections[i]!.artifacts[j]!.headings!, evidence)
+    }
+  }
+  return copy
+}
 function publishedHeadings(section: Section, projectMarkdown: (markdown: string) => string, locate: typeof headingPositions) {
   const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
   if (!headings.length) return {}

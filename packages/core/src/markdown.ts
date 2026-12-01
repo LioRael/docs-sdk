@@ -4,7 +4,7 @@ import { isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
 import { checkInlineLink, projectAnnotation } from "./annotation-projection.js"
 import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
-import { markdownParser, projectedHeadings, treeHeadingPositions } from "./markdown-parser.js"
+import { markdownParser, projectedHeadings, treeHeadingPositions, visibleMarkdownText } from "./markdown-parser.js"
 import remarkMdx from "remark-mdx"
 import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
@@ -747,7 +747,8 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
         // Trimming indentation can change CommonMark block structure. Only reuse exact lines.
         const prefix = text.slice(0, first)
         if (/^\n*$/.test(prefix) && /^\n*$/.test(text.slice(first + markdown.length)))
-          projectedHeadings.set(anchors.headings, { text: markdown + "\n", positions: treeHeadingPositions(tree, prefix.length) })
+          projectedHeadings.set(anchors.headings, { text: markdown + "\n", positions: treeHeadingPositions(tree, prefix.length),
+            words: { include: visibleMarkdownText(tree, true), exclude: visibleMarkdownText(tree, false) } })
       }
       return { html: String(html.stringify(hast)), ...anchors }
     })(),

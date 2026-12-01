@@ -215,3 +215,21 @@ test("constructor remains a numeric search term after full and sharded publicati
     assert.ok(hits.every(hit => Number.isFinite(hit.score)))
   }
 })
+
+test("cached assemblies reuse the parser's search text only for the exact unmodified section", async () => {
+  const { cloneCompiledDocument, createCompiler, searchRecords, createSearchRecordBuilder } = await import("@docs-sdk-dev/core")
+  const text = "## Options\n\n![A diagram](icon.png) and `inlineValue`.\n\n```ts\nblockIdentifier()\n```"
+  const compiler = createCompiler(async () => ({ revision: "test", text }))
+  const original = await compiler.page({ scope: "guide", id: "test", title: "Test", file: "input.md" })
+  const copy = cloneCompiledDocument(original)
+  const builder = createSearchRecordBuilder()
+  for (const policy of ["include", "exclude"] as const) {
+    const expected = searchRecords([structuredClone(copy)], policy)
+    assert.deepEqual(builder.records([copy], policy), expected)
+  }
+  assert.deepEqual(builder.stats(), { reused: 2, parsed: 0 })
+  copy.sections[0]!.artifacts[0]!.markdown += "\n\nChanged words."
+  assert.match(builder.records([copy])[0]!.text, /Changed words/)
+  assert.doesNotMatch(builder.records([original])[0]!.text, /Changed words/)
+  assert.equal(builder.stats().parsed, 1)
+})

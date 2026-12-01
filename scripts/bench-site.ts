@@ -1,5 +1,7 @@
-import { createManifestBuilder, createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
+import * as core from "@docs-sdk-dev/core"
+import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "../packages/cli/src/operations.ts"
+import { createInterface } from "node:readline"
 import { parseArgs } from "node:util"
 import { performance } from "node:perf_hooks"
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
@@ -13,6 +15,8 @@ import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
  */
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   "verify-clean": { type: "boolean", default: false },
+  "fixture-root": { type: "string" },
+  "step-stdin": { type: "string" },
   sidebar: { type: "string", default: "section" },
   "group-size": { type: "string", default: "100" },
 } })
@@ -23,12 +27,13 @@ if (!Number.isSafeInteger(groupSize) || groupSize < 1) throw new Error("Use a po
 const sizes = positionals.map(Number)
 if (!sizes.length || sizes.some(size => !Number.isSafeInteger(size) || size < 0 || size > 5000)) throw new Error("Use page counts from 0 to 5000.")
 const checkout = process.cwd()
+const corpus = resolve(values["fixture-root"] ?? checkout)
 await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
 
 for (const size of sizes) {
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/bench-site-"))
   try {
-    await Promise.all(["docs.config.ts", "content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["docs.config.ts", "content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(corpus, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     for (let index = 0; index < size; index++) {
       const folder = resolve(root, `content/pages/generated/part-${Math.floor(index / groupSize)}`)
@@ -44,16 +49,21 @@ for (const size of sizes) {
     await appendFile(definition, `\nObject.assign(site.navigation, { sidebar: ${JSON.stringify(sidebar)} });\n`)
 
     const phases: Record<string, number> = {}
+    const cpuMs: Record<string, number> = {}
     const time = async <T>(label: string, run: () => Promise<T>) => {
+      const cpu = process.cpuUsage()
       const start = performance.now()
       const result = await run()
+      const spent = process.cpuUsage(cpu)
+      cpuMs[label] = Number(((spent.user + spent.system) / 1000).toFixed(1))
       phases[label] = Number((performance.now() - start).toFixed(1))
       return result
     }
     const snapshot = await time("capture", () => capture(root))
     const loaded = await time("load project", () => loadProject(root, snapshot))
     const assemblies = createPageAssemblyCache()
-    const manifest = createManifestBuilder()
+    // The same benchmark can run against a baseline that predates the manifest cache.
+    const manifest = core.createManifestBuilder?.()
     const semantic = createSemanticShardEncoder({ digest })
     const search = createSearchRecordBuilder()
     const projections = createProjectionCache()
@@ -63,6 +73,8 @@ for (const size of sizes) {
     }))
     phases["vite builds"] = Number((phases["vite builds + outputs (no publish)"]! - phases["render, index and write outputs"]!).toFixed(1))
     delete phases["vite builds + outputs (no publish)"]
+    cpuMs["vite builds"] = Number((cpuMs["vite builds + outputs (no publish)"]! - cpuMs["render, index and write outputs"]!).toFixed(1))
+    delete cpuMs["vite builds + outputs (no publish)"]
     await time("full publish (same inputs)", () => publish(root, snapshot, documents, { contracts: loaded.contracts, site: loaded.site }))
     // Measure the published HTML of the same document set as the timed build, including both responsive menu copies.
     let htmlBytes = 0, sidebarBytes = 0, largestSidebarBytes = 0
@@ -88,7 +100,23 @@ for (const size of sizes) {
     }
     const warm = await rebuild("warm rebuild")
     let changed
-    if (size > 0) {
+    const steps = values["step-stdin"]
+    if (steps !== undefined) {
+      if (!size || sizes.length !== 1 || !["edit", "warm", "clean"].includes(steps))
+        throw new Error("--step-stdin expects edit, warm or clean and one positive page count.")
+      const lines = createInterface({ input: process.stdin })
+      console.log(JSON.stringify({ event: "ready", documents: documents.length }))
+      for await (const line of lines) {
+        if (steps === "edit")
+          await appendFile(resolve(root, "content/pages/generated/part-0/page-0.md"), "\n" + line + "\n")
+        if (steps === "clean") {
+          await rm(resolve(root, "dist"), { recursive: true, force: true })
+          await rm(resolve(root, ".docs-sdk"), { recursive: true, force: true })
+          await time("step", () => buildSite(root))
+        } else changed = await rebuild("step")
+        console.log(JSON.stringify({ event: "step", kind: steps, ms: phases.step, cpuMs: cpuMs.step, changed }))
+      }
+    } else if (size > 0) {
       await appendFile(resolve(root, "content/pages/generated/part-0/page-0.md"), "\nUpdated benchmark instructions.\n")
       changed = await rebuild("one-page rebuild")
     }
@@ -103,7 +131,7 @@ for (const size of sizes) {
         throw new Error("Incremental and clean inventories differ.")
       cleanInventory = clean.inventoryRevision
     }
-    console.log(JSON.stringify({ cleanInventory, pages: size, groupSize, sidebar, documents: documents.length, htmlBytes, sidebarBytes, largestSidebarBytes, ms: phases, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
+    console.log(JSON.stringify({ cleanInventory, pages: size, groupSize, sidebar, documents: documents.length, htmlBytes, sidebarBytes, largestSidebarBytes, ms: phases, cpuMs, warm, changed, rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)) }))
   } finally {
     await rm(root, { recursive: true, force: true })
   }

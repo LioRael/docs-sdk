@@ -98,6 +98,8 @@ The production reading comparison used the same three guides in the official Fum
 
 The isolated npm tarball suite passed, including an independent Reader and browser bundle, local discovery, installed declarations and a scaffolded consumer build. A paired three-run 1,075-document benchmark found a one-page rebuild median of 1.529 seconds on main and 1.924 seconds at `8ed6a92`; warm rebuilds were 1.840 and 2.323 seconds. The newer pipeline writes additional verified outputs. Later final-tree runs also retained a build-time regression, with substantial variation under concurrent machine load. The clean and incremental inventories matched in both final fixture sizes.
 
+The [thousand-page publication study](thousand-page-build.md) profiles the regression, verifies byte equality across the fix, and measures interleaved edits, clean builds and warm rebuilds against main.
+
 ## Extended acceptance
 
 | Capability | Reproduction and acceptance boundary |
