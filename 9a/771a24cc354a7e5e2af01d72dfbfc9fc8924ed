@@ -1,0 +1,75 @@
+.changeset/shared-solid-layouts.md
+  s_9b9bf92fc6e66d::t_5d1850ec3a82a9 1-9
+bun.lock
+  s_9b9bf92fc6e66d::t_f7fb1b98084412 108-130,330-333
+content/pages/guide/configuration.md
+  s_9b9bf92fc6e66d::t_3229985e369af9 189-224
+examples/reading-themes/README.md
+  s_9b9bf92fc6e66d::t_647aae933660b1 1-20
+examples/reading-themes/content/pages/guide/overview.md
+  s_9b9bf92fc6e66d::t_96f11da8da83a0 1-3
+examples/reading-themes/content/pages/guide/recovery.md
+  s_9b9bf92fc6e66d::t_5c29c5f23cee60 1-13
+examples/reading-themes/docs.config.ts
+  s_9b9bf92fc6e66d::t_d5bf87d99966e9 1-3
+examples/reading-themes/index.html
+  s_9b9bf92fc6e66d::t_d3f3f434092cec 1-3
+examples/reading-themes/package.json
+  s_9b9bf92fc6e66d::t_9ce0f033f67351 1-14
+examples/reading-themes/src/embedded.tsx
+  s_9b9bf92fc6e66d::t_24ec82119bd6ed 1-28
+examples/reading-themes/vite.config.ts
+  s_9b9bf92fc6e66d::t_4bd8d7d0d1f1fa 1-4
+examples/solid-reading-themes/README.md
+  s_9b9bf92fc6e66d::t_c47fabb59919c5 1-5
+examples/solid-reading-themes/package.json
+  s_9b9bf92fc6e66d::t_5c131b46bc57f2 1-22
+examples/solid-reading-themes/src/archive.css
+  s_9b9bf92fc6e66d::t_79b97a056dde2b 1-34
+examples/solid-reading-themes/src/archive.tsx
+  s_9b9bf92fc6e66d::t_c2d5bac7d092fe 1-28
+examples/solid-reading-themes/src/client.tsx
+  s_9b9bf92fc6e66d::t_0807a95914cb4c 1-69
+examples/solid-reading-themes/src/config.ts
+  s_9b9bf92fc6e66d::t_30110912d1635e 1-8
+examples/solid-reading-themes/src/scrub.css
+  s_9b9bf92fc6e66d::t_cd2d13a8826631 1-21
+examples/solid-reading-themes/src/scrub.tsx
+  s_9b9bf92fc6e66d::t_4aadc20ec57aab 1-18
+packages/cli/docs/configuration.md
+  s_9b9bf92fc6e66d::t_cfc1cfef0bed0c 185-220
+packages/framework-solid/README.md
+  s_9b9bf92fc6e66d::t_30cd24d616489c 12-28
+packages/framework-solid/src/theme.ts
+  s_9b9bf92fc6e66d::t_3d139041580ad9 13,52
+packages/solid/assets/agent.ts
+  s_9b9bf92fc6e66d::t_7084d662433164 16
+packages/solid/assets/package-manager.ts
+  s_9b9bf92fc6e66d::t_0ebe025b02a209 6
+packages/solid/assets/render.tsx
+  s_9b9bf92fc6e66d::t_33d3fb0c82583d 6-7,166-167,171-172,222,227,248-249,276-443,446,472,474-479
+packages/solid/assets/tabs.tsx
+  s_9b9bf92fc6e66d::t_f7e8df3362bf18 13
+packages/solid/src/index.ts
+  s_9b9bf92fc6e66d::t_3c7d1182913def 13
+tests/reading-layouts.spec.ts
+  s_9b9bf92fc6e66d::t_9b629adfc43c2d 1-68
+tests/theme.spec.ts
+  s_9b9bf92fc6e66d::t_c0f46980999049 384-481
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a771a24cc354a7e5e2af01d72dfbfc9fc8924ed",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
