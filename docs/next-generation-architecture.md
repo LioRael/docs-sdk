@@ -51,3 +51,41 @@ Acceptance also requires changing a real software API, checking affected documen
 Budget zero compiler/parser, UI, CLI and MCP runtime dependencies in the standalone document reader. Fetch only the requested export's metadata and content for a pinned read. Verify affected shards against trusted digests; exclude host authorization from public cache keys or scope caches to an authorized host. Budget two default MCP tools. Report actual npm install size and package count, gzip browser code, fresh-process startup/RSS, bytes/read count, exact results, incremental and clean build results and search latency. Measurements must name the commit, command, corpus and warm/cold conditions.
 
 Baseline on main, single local runs with Bun's frozen lock: `bun run bench 1000` read 1,000 exact sections in 0.50 ms (in-memory benchmark), ran 100 queries in 85.47 ms. `bun run bench:site 100 1000` measured 1,074 documents at the larger size: 1,512 ms same-input full publish, 1,560 ms warm rebuild, 1,559 ms one-page rebuild, RSS 950.3 MiB. A one-page change reused 1,131 of 1,132 semantic shards. These measurements establish the starting point, not an improvement claim.
+
+## Implementation and reproducible acceptance
+
+The private implementation is tracked in [PR #494](https://github.com/LioRael/docs-sdk/pull/494). The maintained decision log is the [Space RFC](https://chatgpt.com/space/page_6b0eacf7ad6881918c0f4c6be9e8df9f).
+
+| Required demonstration | Executable evidence |
+| --- | --- |
+| Two consumers install different software versions | `tests/documentation-dependency.test.ts` publishes two distinct inventories, changes an internal page identity, resolves the same public alias through a workspace sidecar and explicitly allowed HTTP origin, and exercises offline npm tarball installation. |
+| A real API change with history | `tests/upgrade-dependency.test.ts` compares two pinned installations, changes an extracted TypeScript property, checks application and example usage locations, inspects affected public documentation and reads the historical release. Uninspected code remains visible in coverage. |
+| A third-party guide for two independent libraries | `tests/integration-recipe.test.ts` discovers the guide from installed package metadata. A nested dependency upgrade rejects the formerly applicable guide. Duplicate matches produce ambiguity. Optional locks detect changed software and publication pins. |
+| Independent read and composition | `bun run test:pack` installs the Reader in an empty npm project, exercises composition and pinned heading reads, bundles a browser entry and checks installed dependencies. `tests/overlay.test.ts` covers ownership, precedence and upstream drift. |
+| A plain Markdown Site | The Markdown-only test in `tests/dev.test.ts` builds and serves a single file with no project config. It verifies the development Inspector links source locations and records the page as authored; production HTML omits Inspector support. |
+
+Portable modules support stable names for pages, sections and semantic entities. Versioned software declares its data source with optional `docsSdk` metadata. See [publication, consumption, upgrade and feedback examples](documentation-dependencies.md). The [Reader](../packages/reader/README.md) and [Linker](../packages/linker/README.md) document their separate install boundaries. The Core compatibility entry retains historical heading reads that require the legacy Markdown grammar.
+
+The default MCP catalogue contains Context and Check. The shipped Agent guide is 1,031 bytes, down from 34,514 bytes. Advanced MCP hosts opt in to the full catalogue. Code-disabled hosts expose the operations they can perform on data alone. Evidence is recorded for exact subjects and verifier environments. Host authorization is independent of context filtering.
+
+### Cost and correctness
+
+A local npm tarball comparison on arm64, Node v26.13.1, used seven fresh Node processes per import median and an identical minified browser entry exporting `openPinnedReader`. Baseline was main at `58f5faa`; the Reader sample was `e2b30ea`. Installation time depends on the local npm cache.
+
+| Measurement | Core document-reader on main | Standalone Reader |
+| --- | ---: | ---: |
+| Transitive npm packages | 115 | 0 |
+| Installed regular-file bytes | 5,749,577 | 153,168 |
+| Package tarball | 120,379 B | 33,660 B |
+| Browser JavaScript, gzip | 47,498 B | 2,070 B |
+| Install wall time | 757 ms | 303 ms |
+| Fresh-process import median | 2.54 ms | 3.60 ms |
+| Fresh-process RSS median | 13,322,232 B | 14,010,360 B |
+
+Run `node scripts/bench-reader-install.mjs <built-main-checkout> core` and `node scripts/bench-reader-install.mjs . reader` for current figures. Smaller downloads did not translate into a measured startup or RSS improvement in this sample. Short headings in sections above 32,768 UTF-16 code units and at most half the section length have their own verified file. Smaller sections use indexed ranges. Deployment prefixes are applied before indexing. The standalone package reports when a legacy publication needs the Core compatibility reader.
+
+`bun run bench:site --verify-clean 100 1000` checks a real one-page edit with in-memory caches, removes output and disk caches in the disposable fixture, then compares the entire inventory with a fresh build. Both corpora produced byte-identical inventories. On the larger corpus (1,075 documents) the edit reused 1,133 of 1,134 semantic shards. Additional phase timings and the controlled adoption comparison are reported separately in the [Agent benchmark](competitive-agent-benchmark.md).
+
+### Interpretation and remaining validation
+
+Nine real model sessions passed across two corpora, including a Context7-assisted arm on public Vite versions. Adding the SDK to Fumadocs was competitive on both tasks. The Site-specific adoption case rests on the cost of maintaining a coherent published Site, navigation and shareable context, the developer Inspector and the out-of-box reading experience. These experiments alone do not establish a reason for every existing Fumadocs project to migrate. Human reading preference, broad ecosystem adoption and consistent 50% savings on complex tasks remain open. Continue testing outside the included fixtures. The initial Node discovery host supports physical node_modules installations and workspace symlinks. Virtual package systems require a host adapter. No registry service or npm release was needed for these demos.

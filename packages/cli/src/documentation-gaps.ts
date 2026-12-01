@@ -23,5 +23,8 @@ export function documentationGapReport(input: unknown, result: unknown) {
     if (record(result.software) && typeof result.software.version === "string") gap.actual = result.software.version
     gaps.push(gap)
   }
-  return { schemaVersion: 1, gaps, ...(typeof result.totalGaps === "number" && result.totalGaps > gaps.length && { total: result.totalGaps }) }
+  return { schemaVersion: 1,
+    ...(record(input) && typeof input.intent === "string" && { intent: input.intent }),
+    ...(result.status === "ambiguous" && { status: result.status }),
+    gaps, ...(typeof result.totalGaps === "number" && result.totalGaps > gaps.length && { total: result.totalGaps }) }
 }
