@@ -29,6 +29,17 @@ When an operation has an absolute server URL, its page shows how to call it in c
 
 Samples an operation declares with `x-codeSamples` (each a `lang`, an optional `label` and the `source`) replace the generated ones. Choose languages with `codeSamples: ["curl", "python"]`, or turn generated samples off with `codeSamples: false`. Declared samples still show. Samples are Markdown code blocks, so agents read the same requests as the site shows.
 
+## Try it
+
+On the web, an operation with an absolute `http` or `https` server gets a Try it panel after its Overview. Readers fill in path, query and header parameters, enter credentials and edit the request body, then send the request from their browser with `fetch`. The panel shows the response status, the headers the browser can read and the body, and announces the status to screen readers.
+
+- Fields start from the parameter examples and the body the code samples use. JSON bodies must parse before they are sent.
+- Credentials follow the first security alternative that needs any: a bearer token for HTTP bearer, OAuth 2 and OpenID Connect, a user and password for HTTP Basic, and API keys in a header or the query. Cookie parameters and cookie API keys are left out, since a browser request cannot set them. Credentials stay in the page's memory. They are never stored and are gone after the reader leaves the page.
+- Bodies are sent as text for JSON, XML, `text/*` and form-encoded media types. Other bodies, such as `multipart/form-data`, are not sent.
+- Requests go from the reader's browser to the API, so the API must allow the site's origin with CORS. The panel says so, and reports a failed request when the browser blocks it.
+
+The panel is web-only. Published Markdown, search, `llms-full.txt` and Context keep the same text, and the Overview records an `info` projection loss for Markdown. A relative server or one with an unresolved variable gets no panel. Turn the panel off with `tryIt: false`. Its text is part of the collection's `text`, so `text: { fr: { send: "Lancer" } }` replaces one label.
+
 ## Large APIs
 
 Give each tag its own navigation group with one `apiReference` per tag. The same `entityScope` keeps operations and schemas shared between groups instead of copied:

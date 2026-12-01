@@ -21,6 +21,19 @@ export interface ExampleControls {
   /** Props the example passes that no control edits; the playground passes them as they are. */
   fixed?: Readonly<Record<string, string | number | boolean>>
 }
+/**
+ * An interactive part of a page that only the web shows, such as an API request panel. The web projection ends with an
+ * empty `<div data-docs-widget="name" data-docs-props="…">` that the Site mounts; Markdown keeps only the fragment's
+ * text and records an `info` projection loss.
+ */
+export interface Widget {
+  /** Lowercase letters, digits and hyphens, such as `api-request`. The Site mounts the widgets it knows by name. */
+  name: string
+  /** JSON values only: the web reads them back with `JSON.parse`. */
+  props: { readonly [key: string]: unknown }
+  /** What Markdown readers miss, for the projection loss, such as "API request panel". */
+  description: string
+}
 export interface Fragment {
   /** Losses reported while producing this fragment from another source. */
   losses?: readonly ProjectionLoss[]
@@ -28,6 +41,8 @@ export interface Fragment {
   source?: string
   /** Optional dimensions restrict when the browser can run this example. */
   example?: { id: string; source: string; context?: Context; controls?: ExampleControls }
+  /** A web-only widget shown after the fragment's content. The fragment still needs Markdown text of its own. */
+  widget?: Widget
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
   derivedFrom?: readonly string[]
 }
