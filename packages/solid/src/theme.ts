@@ -1,3 +1,4 @@
+import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { ResolvedTheme, SyntaxPalette } from "@docs-sdk-dev/core/theme"
@@ -32,12 +33,6 @@ export async function themeStyles(theme: ResolvedTheme, output: string, digest: 
     }),
   )) : []
   const notice = fonts.length ? await readAsset("fonts/Geist-OFL.txt") : license
-  const declarations = (scheme: "light" | "dark") => Object.entries(theme[scheme]).flatMap(([domain, tokens]) =>
-    Object.entries(tokens).filter(([key, value]) => scheme === "light" ||
-      (theme.light[domain as keyof typeof theme.light] as Record<string, string>)[key] !== value).map(([key, value]) => {
-      const name = key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase())
-      return `--docs-${domain === "colors" ? "color" : domain}-${name}: ${value};`
-    })).join("\n")
   const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
   const lensoStyles = upstream.join("\n")
     .replaceAll("48rem <= width < 80rem", `width > ${mobileBreakpoint}) and (width <= ${narrowBreakpoint}`)
@@ -50,17 +45,9 @@ export async function themeStyles(theme: ResolvedTheme, output: string, digest: 
 ${lensoStyles}
 @layer adapter { ${presetStyles} }` : components + presetStyles
   const responsive = styles.replaceAll("/* mobile */560px", mobileBreakpoint).replaceAll("/* narrow */900px", narrowBreakpoint)
-  const shadows = theme.light.shape.elevation === "raised"
   return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
 ${fonts.join("\n")}
-@layer docs.tokens {
-  :root { ${declarations("light")}
-    --docs-dialog-shadow: ${shadows ? "0 20px 50px rgb(0 0 0 / .25)" : "none"};
-    --docs-menu-shadow: ${shadows ? "0 8px 24px rgb(0 0 0 / .12)" : "none"};
-  }
-  @media (prefers-color-scheme: dark) { :root:not([data-docs-theme="light"]) { ${declarations("dark")} } }
-  :root[data-docs-theme="dark"] { ${declarations("dark")} }
-}
+${themeTokenStyles(theme)}
 @layer docs.components {
 ${responsive}
 }

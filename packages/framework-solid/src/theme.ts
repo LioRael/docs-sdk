@@ -1,0 +1,56 @@
+import { dynamic, type JSX } from "@solidjs/web"
+import type { Document } from "@docs-sdk-dev/core"
+import type { Navigation } from "@docs-sdk-dev/core/reader"
+
+export interface ThemeRegionProps {
+  document: Document
+  navigation: Navigation
+  locale: string
+  siteTitle: string
+  children: JSX.Element
+}
+
+export type DocsRegions = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search", () => JSX.Element>
+
+/** Both a compiled site and a manifest-only host can supply these values. */
+export interface DocsLayoutProps {
+  document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
+  navigation: Navigation
+  locale: string
+  siteTitle: string
+  regions: DocsRegions
+}
+
+type Layout = (props: DocsLayoutProps) => JSX.Element
+type Region = (props: ThemeRegionProps) => JSX.Element
+
+export type SolidDocsTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", Region>> & {
+  Layout?: Layout
+  EmbeddedLayout?: Layout
+}
+
+/** Extend only the layouts or region components that change. */
+export function defineSolidTheme({ extends: parent, ...overrides }: SolidDocsTheme & { extends?: SolidDocsTheme }): SolidDocsTheme {
+  return { ...parent, ...overrides }
+}
+
+const empty = () => null
+const articleOnly: Layout = props => props.regions.article()
+
+/** Render public document metadata with host-owned routing, article content and controls. */
+export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
+  theme?: SolidDocsTheme
+  surface?: "page" | "embedded"
+  regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
+}): JSX.Element {
+  const Layout = dynamic(() => (props.surface !== "page" && props.theme?.EmbeddedLayout) || props.theme?.Layout || articleOnly)
+  return Layout({
+    get document() { return props.document },
+    get navigation() { return props.navigation },
+    get locale() { return props.locale },
+    get siteTitle() { return props.siteTitle },
+    get regions() { return { header: empty, navigation: empty, outline: empty, footer: empty, search: empty, ...props.regions } },
+  })
+}
+
+export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
