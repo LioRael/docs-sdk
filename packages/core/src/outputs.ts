@@ -181,14 +181,14 @@ export function duplicateAnchors(documents: readonly Document[]) {
  * redirect are not checked, since the redirect may be to another site. Queries are ignored.
  */
 export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>, generatedAssets?: ReadonlySet<string>,
-  { checkImages = true } = {}): BrokenLink[] {
+  { checkImages = true, check }: { checkImages?: boolean; /** Read only these documents' links; all documents still count as targets. */ check?: (document: Document) => boolean } = {}): BrokenLink[] {
   const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
   if (documents[0]) anchors.set("/", anchors.get(documents[0].route)!)
   const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
   const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
     ...document.sections.map(section => `/content${document.route}sections/${section.id}.md`)]))
   const broken: BrokenLink[] = []
-  for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts) {
+  for (const document of documents) for (const section of check && !check(document) ? [] : document.sections) for (const artifact of section.artifacts) {
     const links = [...artifact.links ?? []]
     // Generated HTML can contribute an anchor without a Markdown source token.
     const known = new Set(links.map(link => link.url))

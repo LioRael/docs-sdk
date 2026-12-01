@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, DocsError, editionPolicy, editionRoute, validateConfig, type BrokenLink, type DiscoveredPage, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -348,10 +348,14 @@ export function createPageAssemblyCache() {
 export function project(snapshot: Snapshot, definition: ProjectDefinition,
   candidate?: { file: string; text: string }, fragments?: Parameters<typeof createCompiler>[1], assemblies?: ReturnType<typeof createPageAssemblyCache>) {
   const restrictions = new AsyncLocalStorage<ReadonlySet<string>>()
+  // An unsaved page an editor compiles with `draft` replaces the file for that compilation only.
+  const drafts = new AsyncLocalStorage<{ file: string; text: string }>()
   const read: ReadSource = async source => {
     const allowed = restrictions.getStore()
     if (allowed && !allowed.has(source))
       throw new DocsError("DOCS_SOURCE_MISSING", "Declare this collection input before using it.", { source })
+    const draft = drafts.getStore()
+    if (draft?.file === source) return { text: draft.text, revision: digest(draft.text) }
     if (candidate?.file === source) return { text: candidate.text, revision: digest(candidate.text) }
     const file = snapshot.files.get(source)
     if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Source was absent in the project snapshot.", { source })
@@ -360,7 +364,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const registry = definition.collections(read, definition.entities ?? [])
   const policy = editionPolicy(definition.editions)
   // A discovered translation names the revision of its original, the same page in the default locale.
-  const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages.map(({ translatedFrom, ...page }) => {
+  const pageInput = ({ translatedFrom, ...page }: DiscoveredPage) => {
     const git = snapshot.files.get(page.file)?.git
     const input = git ? { ...page, git } : page
     if (translatedFrom === undefined) return input
@@ -368,7 +372,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       throw new DocsError("DOCS_PAGE_INVALID", policy.defaultLocale ? "translatedFrom marks a translation; this page is in the default locale."
         : "translatedFrom needs editions.defaultLocale in the project configuration to identify the language of the originals.", { source: page.file, field: "translatedFrom" })
     return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
-  }), ...definition.pages ?? []]
+  }
+  const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages.map(pageInput), ...definition.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
     editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
@@ -382,7 +387,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   // Components run project code, so their projections are reused only while that code is unchanged.
   const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
-  const compiler = createCompiler(read, fragments, (source, url) => {
+  const resolveLink = (source: string, url: string) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const sourceDirectory = posix.dirname(source)
@@ -399,7 +404,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions, linkRevision, components, componentsRevision })
+  }
+  const compiler = createCompiler(read, fragments, resolveLink, { dimensions, linkRevision, components, componentsRevision })
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
@@ -422,46 +428,55 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return template.revision ?? (await read(template.source)).revision
   }
 
-  async function compile() {
-    // The project's frontmatter schema checks each discovered page and supplies its meta, defaults applied.
+  async function compileCollection(collection: (typeof registry)[string]) {
+    const current = await binding(collection.id)
+    const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
+    const host = collectionHost.get(definition)
+    const build = () => collection.compile(compiler, options)
+    const compile = host ? () => host.verifyResult(build) : build
+    if (!collection.cache) return compile()
+    const { revision, inputs } = collection.cache
+    const allowed = new Set(inputs)
+    if (!revision || allowed.size !== inputs.length || inputs.some(input => !input))
+      throw new DocsError("DOCS_PROJECT_INVALID", "A cached collection needs a revision and distinct input paths.", { source: collection.id })
+    const captured = await Promise.all(inputs.map(async source => {
+      const file = await read(source)
+      return [source, file.revision, file.git]
+    }))
+    const checked = () => restrictions.run(allowed, compile)
+    if (!assemblies || !host?.revision) return checked()
+    const key = digest(JSON.stringify([host.revision, revision, captured, dimensions, linkRevision, options, definition.entities]))
+    return assemblies.collection(collection.id, key, checked)
+  }
+
+  /** Site links among `documents` that resolve to nothing, as builds check them. `check` limits whose links are read. */
+  function siteLinks(documents: readonly Document[], check?: (document: Document) => boolean): BrokenLink[] {
+    const assetPaths = new Set([...snapshot.publicAssets.keys()].map(path => path.slice("public".length)))
+    for (const path of definition.providerAssets?.keys() ?? []) assetPaths.add("/" + path)
+    return brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions),
+      assetPaths, undefined, { checkImages: false, check })
+  }
+
+  /** The project's frontmatter schema checks a discovered page and supplies its meta, defaults applied. */
+  async function validated<P extends (typeof pages)[number]>(page: P, text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text): Promise<P> {
     const schema = definition.frontmatter
-    const validated = schema ? await Promise.all(pages.map(async page => {
-      if (!page.file.startsWith(pagesDirectory + "/")) return page
-      const text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text
-      if (text === undefined) return page
-      const meta = await validateFrontmatter(schema, { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {}, file: page.file }, text)
-      if (meta === undefined) return page
-      const { meta: _previous, ...rest } = page as typeof page & { meta?: unknown }
-      return Object.keys(meta).length ? { ...rest, meta } : rest
-    })) : pages
-    async function compileCollection(collection: (typeof registry)[string]) {
-      const current = await binding(collection.id)
-      const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
-      const host = collectionHost.get(definition)
-      const build = () => collection.compile(compiler, options)
-      const compile = host ? () => host.verifyResult(build) : build
-      if (!collection.cache) return compile()
-      const { revision, inputs } = collection.cache
-      const allowed = new Set(inputs)
-      if (!revision || allowed.size !== inputs.length || inputs.some(input => !input))
-        throw new DocsError("DOCS_PROJECT_INVALID", "A cached collection needs a revision and distinct input paths.", { source: collection.id })
-      const captured = await Promise.all(inputs.map(async source => {
-        const file = await read(source)
-        return [source, file.revision, file.git]
-      }))
-      const checked = () => restrictions.run(allowed, compile)
-      if (!assemblies || !host?.revision) return checked()
-      const key = digest(JSON.stringify([host.revision, revision, captured, dimensions, linkRevision, options, definition.entities]))
-      return assemblies.collection(collection.id, key, checked)
-    }
+    if (!schema || !page.file.startsWith(pagesDirectory + "/") || text === undefined) return page
+    const meta = await validateFrontmatter(schema, { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {}, file: page.file }, text)
+    if (meta === undefined) return page
+    const { meta: _previous, ...rest } = page as P & { meta?: unknown }
+    return (Object.keys(meta).length ? { ...rest, meta } : rest) as P
+  }
+
+  async function compile() {
+    const validPages = definition.frontmatter ? await Promise.all(pages.map(page => validated(page))) : pages
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
 
     const standalone = assemblies && componentsRevision !== undefined
-      ? await assemblies.assemble(validated, compiler.page, page => {
+      ? await assemblies.assemble(validPages, compiler.page, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([dimensions, linkRevision, page, sourceRevision, componentsRevision])
       })
-      : await Promise.all(validated.map(page => compiler.page(page)))
+      : await Promise.all(validPages.map(page => compiler.page(page)))
     const documents: Document[] = [
       ...standalone,
       ...(await Promise.all(Object.values(registry).map(compileCollection))).flat(),
@@ -474,15 +489,50 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       identities.add(document.key)
       routes.set(document.route.toLowerCase(), document)
     }
-    const assetPaths = new Set([...snapshot.publicAssets.keys()].map(path => path.slice("public".length)))
-    for (const path of definition.providerAssets?.keys() ?? []) assetPaths.add("/" + path)
-    const [broken] = brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions),
-      assetPaths, undefined, { checkImages: false })
+    const [broken] = siteLinks(documents)
     if (broken) throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${broken.url}.`,
       { source: broken.source, section: broken.section, document: broken.document, line: broken.line })
     return documents
   }
 
-  return { binding, compile, read, templateRevision, bindingsForFile: (file: string) => Object.values(registry)
-    .filter(collection => collection.templateConfig === file).map(collection => collection.id) }
+  /**
+   * Compile every page and collection on its own, for editors: a failure stays with its file instead of stopping the
+   * site, and site-wide link checks are left to `siteLinks`. A document whose identity or route repeats is a failure.
+   */
+  async function compileEach() {
+    const failures: unknown[] = []
+    const settle = async (run: () => Promise<Document[]>) => {
+      try { return await run() } catch (error) { failures.push(error); return [] }
+    }
+    const compiled = await Promise.all([...pages.map(page => settle(async () => [await compiler.page(await validated(page))])),
+      ...Object.values(registry).map(collection => settle(() => compileCollection(collection)))])
+    const documents: Document[] = []
+    const seen = new Set<string>()
+    for (const document of compiled.flat()) {
+      if (seen.has(document.key) || seen.has(document.route.toLowerCase())) {
+        failures.push(new DocsError("DOCS_DOCUMENT_DUPLICATE", `Duplicate identity or route for ${document.route}.`,
+          { source: document.provenance[0]?.source, document: document.key }))
+        continue
+      }
+      seen.add(document.key).add(document.route.toLowerCase())
+      documents.push(document)
+    }
+    return { documents, failures }
+  }
+
+  /**
+   * Compile one page under `content/pages` from text that may be unsaved, with the project's compiler, components and
+   * link resolution, and nothing else. Frontmatter, projection and component errors throw with their line.
+   */
+  async function draft(file: string, text: string) {
+    if (!file.startsWith(pagesDirectory + "/") || !/\.mdx?$/.test(file))
+      throw new DocsError("DOCS_PAGE_INVALID", `Expected a Markdown or MDX page under ${pagesDirectory}/.`, { source: file })
+    const { order: _order, ...discovered } = readPage(file.slice(pagesDirectory.length + 1), text, file)
+    const page = await validated(pageInput(discovered), text)
+    return { page, document: await drafts.run({ file, text }, () => compiler.page(page)) }
+  }
+
+  return { binding, compile, compileEach, draft, siteLinks, resolveLink, components, pages, read, templateRevision,
+    bindingsForFile: (file: string) => Object.values(registry)
+      .filter(collection => collection.templateConfig === file).map(collection => collection.id) }
 }
