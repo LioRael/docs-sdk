@@ -18,3 +18,9 @@ declare module "virtual:docs-math" {
 declare module "virtual:docs-theme-client" {
   export const loadThemeClient: undefined | (() => Promise<{ mountTheme: import("@docs-sdk-dev/framework-solid/theme").MountTheme }>)
 }
+
+declare module "virtual:docs-components" {
+  /** Project component names mapped to their on-demand Solid modules, generated per build. */
+  const components: Record<string, () => Promise<{ default: (props: Record<string, unknown>) => import("@solidjs/web").JSX.Element }>>
+  export default components
+}

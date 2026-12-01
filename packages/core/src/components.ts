@@ -1,0 +1,103 @@
+import { DocsError } from "./model.js"
+
+/** A JSON value, the only kind of prop a page can pass: pages never run code. */
+export type ComponentValue = null | boolean | number | string | ComponentValue[] | { [key: string]: ComponentValue }
+
+export interface ComponentProp {
+  type: "string" | "number" | "boolean" | "json"
+  required?: boolean
+  /** The strings a `string` prop accepts. */
+  values?: readonly string[]
+  description?: string
+}
+
+type PropValue<P extends ComponentProp> = P["type"] extends "string" ? (P["values"] extends readonly (infer V)[] ? V : string)
+  : P["type"] extends "number" ? number : P["type"] extends "boolean" ? boolean : ComponentValue
+/** The props a projection receives: required ones always, the others when the page gives them. */
+export type ComponentProps<D extends Record<string, ComponentProp>> =
+  { [K in keyof D as D[K]["required"] extends true ? K : never]: PropValue<D[K]> } &
+  { [K in keyof D as D[K]["required"] extends true ? never : K]?: PropValue<D[K]> }
+
+/**
+ * A component MDX pages can use. `markdown` is required: it is what published Markdown, search, agents and the Site's
+ * first paint read. `web` optionally names a Solid module whose default export the Site mounts in its place.
+ */
+export interface ComponentDefinition<D extends Record<string, ComponentProp> = Record<string, ComponentProp>> {
+  name: string
+  description?: string
+  props?: D
+  /** Markdown (not MDX) for the element. `children` is the element's content, already compiled, as Markdown. */
+  markdown(input: { props: ComponentProps<D>; children: string }): string
+  /** A project-relative Solid module whose default export renders the component on the web. */
+  web?: string
+}
+
+export function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D> {
+  return definition
+}
+
+export type ComponentRegistry = ReadonlyMap<string, ComponentDefinition>
+
+const propTypes = new Set(["string", "number", "boolean", "json"])
+
+/** Check declarations once, when the project loads: names, props and modules. */
+export function componentRegistry(definitions: readonly ComponentDefinition<any>[] = [], reserved: readonly string[] = [], source?: string): ComponentRegistry {
+  const registry = new Map<string, ComponentDefinition>()
+  const invalid = (index: number, message: string): never => {
+    throw new DocsError("DOCS_PROJECT_INVALID", message, { source, field: `components[${index}]` })
+  }
+  if (!Array.isArray(definitions)) invalid(0, "components lists component definitions made with defineComponent.")
+  for (const [index, definition] of definitions.entries()) {
+    const name = definition?.name
+    if (typeof name !== "string" || !/^[A-Z][A-Za-z0-9]*$/.test(name)) invalid(index, "A component name is capitalized letters and digits, such as Since.")
+    if (reserved.includes(name)) invalid(index, `${name} is a built-in component.`)
+    if (registry.has(name)) invalid(index, `Two components are named ${name}.`)
+    if (typeof definition.markdown !== "function") invalid(index, `${name} needs a markdown projection, the text agents and Markdown read.`)
+    if (definition.web !== undefined && (typeof definition.web !== "string" || !definition.web || definition.web.startsWith("/") || definition.web.split("/").includes("..")))
+      invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
+    for (const [prop, spec] of Object.entries<ComponentProp>(definition.props ?? {})) {
+      if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(prop) || prop === "children") invalid(index, `${name} declares an invalid prop name ${prop}.`)
+      if (!spec || !propTypes.has(spec.type)) invalid(index, `${name}.${prop} needs a type: string, number, boolean or json.`)
+      if (spec.values !== undefined && (spec.type !== "string" || !Array.isArray(spec.values) || !spec.values.length || spec.values.some(value => typeof value !== "string")))
+        invalid(index, `${name}.${prop}.values lists strings for a string prop.`)
+    }
+    registry.set(name, definition as ComponentDefinition)
+  }
+  return registry
+}
+
+type Attribute = { type: string; name?: string; value?: unknown }
+
+/**
+ * An element's props from literal attributes: strings, bare attributes (true) and JSON in braces. Anything that would
+ * need to run code is refused with its line, and props are checked against the declaration.
+ */
+export function componentProps(definition: ComponentDefinition, attributes: readonly Attribute[] = [],
+  location: { source: string; section?: string; line?: number }): Record<string, ComponentValue> {
+  const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, location) }
+  const declared = definition.props ?? {}
+  const props: Record<string, ComponentValue> = {}
+  for (const attribute of attributes) {
+    if (attribute.type !== "mdxJsxAttribute" || !attribute.name) fail(`<${definition.name}> takes named literal props, not a spread.`)
+    const name = attribute.name!
+    if (!Object.hasOwn(declared, name)) fail(`<${definition.name}> has no prop ${name}.${Object.keys(declared).length ? ` It takes ${Object.keys(declared).join(", ")}.` : ""}`)
+    let value: ComponentValue
+    if (attribute.value === null || attribute.value === undefined) value = true
+    else if (typeof attribute.value === "string") value = attribute.value
+    else {
+      const expression = (attribute.value as { value?: string }).value ?? ""
+      try { value = JSON.parse(expression.trim()) as ComponentValue } catch {
+        value = fail(`<${definition.name}> ${name}={${expression.trim()}} is not a literal. Use a string, number, boolean, null or JSON.`)
+      }
+    }
+    const spec = declared[name]!
+    const kind = value === null ? "null" : Array.isArray(value) ? "array" : typeof value
+    const accepted = spec.type === "json" || kind === spec.type
+    if (!accepted) fail(`<${definition.name}> ${name} is a ${spec.type}, not ${kind === "array" || kind === "object" ? "an" : "a"} ${kind}.`)
+    if (spec.values && !spec.values.includes(value as string)) fail(`<${definition.name}> ${name} is one of ${spec.values.join(", ")}.`)
+    props[name] = value
+  }
+  for (const [name, spec] of Object.entries(declared))
+    if (spec.required && !Object.hasOwn(props, name)) fail(`<${definition.name}> needs ${name}.`)
+  return props
+}

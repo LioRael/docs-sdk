@@ -8,6 +8,42 @@ Wrap the message in a `<Callout>` element in an MDX page. Its optional `title` n
 
 > Keep section IDs stable when editing titles or translating an edition.
 
+## Use your own components
+
+Declare a component in `docs.config.ts` with `defineComponent`, then use it in any MDX page without an import. Its `markdown` function is required. It returns the Markdown that published Markdown, search, `llms-full.txt` and agents read in place of the element, and it is what the page shows first.
+
+```ts title="docs.config.ts"
+import { defineComponent, defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  components: [
+    defineComponent({
+      name: "Since",
+      props: { version: { type: "string", required: true } },
+      markdown: ({ props }) => `*Since ${props.version}*`,
+    }),
+    defineComponent({
+      name: "Counter",
+      props: { label: { type: "string", required: true }, start: { type: "number" } },
+      markdown: ({ props, children }) => `${children}\n\n${props.label}: ${props.start ?? 0}.`,
+      web: "site/counter.tsx",
+    }),
+  ],
+})
+```
+
+```mdx title="content/pages/guide/retries.mdx"
+## Retry window <Since version="0.4" />
+
+<Counter label="Retries" start={3}>
+Each click counts one **retry**.
+</Counter>
+```
+
+Props are literals: a string, a bare attribute for `true`, or a number, boolean, `null` or JSON value in braces. Each prop declares a `type` (`string`, `number`, `boolean` or `json`) and can be `required` or limited to `values`. Expressions, spreads and undeclared props fail the build with `DOCS_COMPONENT_PROPS` and the line, so pages never run code. Children compile first, so built-in and project components nest, and `markdown` receives them as Markdown. A component used inside a line, like `<Since>` in the heading above, must project to one line of text.
+
+On the web, the projection sits in an element marked `data-docs-component="Since"` that CSS can style. With `web`, the site loads that Solid module when the element nears the viewport and mounts its default export with the props and the compiled children, replacing the projection. Readers without JavaScript keep the projection. Pages that use an interactive component record an `info` projection loss for Markdown, as interactive examples do. Editing a component's `markdown` function recompiles the pages that use it, including in `docs dev`.
+
 ## Add a page
 
 Every Markdown or MDX file under `content/pages` is a page; nothing is registered by hand. The folder is the page's section and the file name its ID, so `content/pages/guide/deploy.md` is published at `/guide/deploy/`. The first `#` heading is the title.

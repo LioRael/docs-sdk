@@ -1,3 +1,4 @@
+import type { ComponentRegistry } from "./components.js"
 import { compileMarkdown, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig } from "./model.js"
@@ -159,18 +160,24 @@ export function createCompiler(read: ReadSource,
   resolveLink?: ResolveLink,
   options: { /** Dimension order in edition URLs; defaults to version, then locale. */ dimensions?: readonly string[];
     /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
-    linkRevision?: string } = {}) {
-  const reusable = !resolveLink || options.linkRevision !== undefined
+    linkRevision?: string
+    /** Components MDX pages may use, with their Markdown projections. */
+    components?: ComponentRegistry
+    /** Revision of the code that defines `components`. Omit when it is unknown, and projections are not reused. */
+    componentsRevision?: string } = {}) {
+  const components = options.components?.size ? options.components : undefined
+  const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const order = options.dimensions ?? defaultDimensions
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     const file = "file" in content ? await read(source) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
-    const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope])
+    const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
+      components ? options.componentsRevision : null])
     let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope)
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components)
       if (reusable) cache.set(key, rendered)
     }
     const losses = [

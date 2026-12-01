@@ -1,0 +1,93 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { componentRegistry, defineComponent, DocsError, inspectMdx } from "@docs-sdk-dev/core"
+import { compileMarkdown } from "../packages/core/src/markdown.ts"
+
+const since = defineComponent({
+  name: "Since", props: { version: { type: "string", required: true } },
+  markdown: ({ props }) => `*Since ${props.version}*`,
+})
+const counter = defineComponent({
+  name: "Counter", props: { start: { type: "number" }, tone: { type: "string", values: ["info", "warn"] }, data: { type: "json" }, open: { type: "boolean" } },
+  markdown: ({ props, children }) => `${children}\n\nCounter starting at ${props.start ?? 0}.`,
+  web: "site/counter.tsx",
+})
+const registry = componentRegistry([since, counter])
+const compile = (text: string) => compileMarkdown(text, "page.mdx", undefined, 1, undefined, undefined, registry)
+
+test("a declared component becomes its Markdown projection in Markdown and a wrapper on the web", () => {
+  const block = compile('Intro.\n\n<Counter start={3} tone="info" data={{"a":[1]}} open>\nClick **here**.\n\n<Callout>\nNested.\n</Callout>\n</Counter>\n')
+  assert.equal(block.markdown, "Intro.\n\nClick **here**.\n\n> Nested.\n\nCounter starting at 3.")
+  assert.match(block.html, /^<p>Intro\.<\/p>\n<div data-docs-component="Counter" data-docs-props="\{&#x26;quot;start&#x26;quot;|^<p>Intro\.<\/p>\n<div data-docs-component="Counter" data-docs-props="/)
+  assert.match(block.html, /<div data-docs-children="" hidden>[^]*<strong>here<\/strong>/, "an island receives its compiled children")
+  const props = /data-docs-props="([^"]*)"/.exec(block.html)![1]!.replaceAll("&#x22;", '"').replaceAll("&quot;", '"')
+  assert.deepEqual(JSON.parse(props), { start: 3, tone: "info", data: { a: [1] }, open: true })
+  assert.deepEqual(block.losses.map(loss => [loss.kind, loss.severity, loss.message]).filter(([kind]) => kind === "mdx-component" ),
+    [["mdx-component", "info", "<Counter> is interactive on the web; Markdown shows its text projection."],
+      ["mdx-component", "info", "<Callout> uses its static content projection."]])
+})
+
+test("a component used inside a line projects inline, in headings, emphasis and tables", () => {
+  const result = compile('## Retry <Since version="0.4" />\n\nA *note <Since version="1" />*.\n\n| A |\n| - |\n| <Since version="2" /> |\n')
+  assert.equal(result.markdown, "## Retry *Since 0.4*\n\nA *note _Since 1_*.\n\n| A         |\n| --------- |\n| *Since 2* |")
+  assert.match(result.html, /<h2 id="retry-since-04">Retry <span data-docs-component="Since" data-docs-props="[^"]*"><em>Since 0\.4<\/em><\/span><\/h2>/)
+  assert.equal(result.losses.length, 0, "a static inline component loses nothing")
+})
+
+test("props are literal and checked against the declaration, with the line", () => {
+  const fails = (text: string, message: RegExp) => assert.throws(() => compile(text), (error: unknown) =>
+    error instanceof DocsError && error.code === "DOCS_COMPONENT_PROPS" && error.location.line === 3 && message.test(error.message))
+  fails("Text.\n\n<Since />\n", /needs version/)
+  fails("Text.\n\n<Since version={version} />\n", /is not a literal/)
+  fails('Text.\n\n<Since version="1" extra="x" />\n', /has no prop extra/)
+  fails("Text.\n\n<Counter start=\"3\" />\n", /start is a number, not a string/)
+  fails('Text.\n\n<Counter tone="loud" />\n', /tone is one of info, warn/)
+  fails("Text.\n\n<Since {...props} />\n", /not a spread/)
+  assert.throws(() => compile("<Unknown />\n"), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING")
+  assert.throws(() => compile("<Counter>\nA <Unknown /> b.\n</Counter>\n"), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING")
+})
+
+test("projections must be Markdown text, one line when inline, and their failures name the element", () => {
+  const broken = componentRegistry([defineComponent({ name: "Broken", markdown: () => { throw new Error("boom") } }),
+    defineComponent({ name: "Block", markdown: () => "One.\n\nTwo." }),
+    defineComponent({ name: "Wrong", markdown: () => 3 as never })])
+  const run = (text: string) => compileMarkdown(text, "x.mdx", undefined, 1, undefined, undefined, broken)
+  assert.throws(() => run("<Broken />\n"), /<Broken> markdown projection failed: boom/)
+  assert.throws(() => run("A <Block /> b.\n"), /used inside a line, so its projection must be one line/)
+  assert.throws(() => run("<Wrong />\n"), /must return Markdown text/)
+})
+
+test("declarations are checked when the project loads, and inspectMdx reports declared components as supported", () => {
+  const invalid = (definitions: unknown[], message: RegExp) => assert.throws(() => componentRegistry(definitions as never, ["Callout"]),
+    (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECT_INVALID" && message.test(error.message))
+  invalid([{ name: "lower", markdown: () => "" }], /capitalized/)
+  invalid([{ name: "Callout", markdown: () => "" }], /built-in/)
+  invalid([since, since], /Two components are named Since/)
+  invalid([{ name: "X" }], /needs a markdown projection/)
+  invalid([{ name: "X", markdown: () => "", web: "../x.tsx" }], /project-relative module/)
+  invalid([{ name: "X", markdown: () => "", props: { a: { type: "date" } } }], /needs a type/)
+  invalid([{ name: "X", markdown: () => "", props: { a: { type: "number", values: ["1"] } } }], /values lists strings/)
+  assert.deepEqual(inspectMdx('<Since version="1" />\n<Other />\n', { components: registry }).map(item => [item.name, item.supported]),
+    [["Since", true], ["Other", false]])
+})
+
+test("docs dev recompiles pages that use a component when its projection code changes", async t => {
+  const { cp, mkdir, mkdtemp, readFile, rm, writeFile } = await import("node:fs/promises")
+  const { resolve } = await import("node:path")
+  const { serveDev } = await import("../packages/cli/src/dev.ts")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dev-components-"))
+  const server = await (async () => {
+    await cp(resolve("tests/fixtures/components-site"), root, { recursive: true })
+    return serveDev(root, { port: 0, log() {} })
+  })()
+  t.after(async () => { await server.close(); await rm(root, { recursive: true, force: true }) })
+  const markdown = async () => (await fetch(new URL("/content/guide/start/index.md", server.url))).text()
+  assert.match(await markdown(), /Retries: 3\./)
+  const config = resolve(root, "docs.config.ts")
+  const next = server.next()
+  await writeFile(config, (await readFile(config, "utf8")).replace("${props.label}: ", "${props.label} = "))
+  assert.equal((await next).type, "built")
+  await server.settled()
+  assert.match(await markdown(), /Retries = 3\./, "the edited projection is served, not a reused one")
+})
