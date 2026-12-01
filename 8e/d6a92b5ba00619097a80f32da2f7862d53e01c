@@ -1,0 +1,25 @@
+docs/documentation-dependencies.md
+  s_9b9bf92fc6e66d::t_88b92aa805ceb6 90-95
+packages/cli/src/cli.ts
+  s_9b9bf92fc6e66d::t_2cfee9f495c541 23,48-49,57-60
+packages/cli/src/documentation-gaps.ts
+  s_9b9bf92fc6e66d::t_90c7246fd44a80 1-27
+tests/documentation-feedback.test.ts
+  s_9b9bf92fc6e66d::t_6de245c7fbb616 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ed6a92b5ba00619097a80f32da2f7862d53e01c",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
