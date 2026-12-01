@@ -72,6 +72,35 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
 /** Every command accepts `--root <dir>` to name the project, for callers that cannot set the working directory. */
 export const usage = "Usage: docs dev | build | check [--changed] | context <query> [context-json]. See docs guide --advanced for all operations."
 
+/** The commands most projects use, with what each does; `docs --help` prints them. */
+const everyday: readonly [string, string][] = [
+  ["dev [--port <port>]", "Build, serve on http://localhost:4173, rebuild on every save and reload open pages."],
+  ["build", "Publish the site to dist/site."],
+  ["validate", "Compile the project and check links without writing anything."],
+  ["check [--changed]", "Check references, links and documentation contracts."],
+  ["context <query> [context-json]", "Find the published sections that answer a question, with their sources."],
+  ["search <query> [context-json]", "Rank published sections for a query."],
+  ["impact [--against <dist-dir>]", "List the pages and facts a change makes stale."],
+  ["translations", "Report missing and stale translations."],
+  ["migrate fumadocs [source]", "Plan a migration from a Fumadocs content folder; add --write to apply it."],
+  ["mcp", "Serve Context and Check to an agent over MCP on stdio."],
+  ["guide [--advanced]", "Print the agent guide; --advanced lists every operation."],
+]
+
+export const help = [
+  "Usage: docs <command> [options]",
+  "",
+  "Commands:",
+  ...everyday.map(([command, summary]) => `  ${command.padEnd(32)}${summary}`),
+  "",
+  "Options:",
+  `  ${"--root <dir>".padEnd(32)}The project directory, when the caller cannot set the working directory.`,
+  `  ${"--json, --format json|text".padEnd(32)}Choose the output. A terminal gets text and a pipe gets JSON.`,
+  "",
+  "Run docs guide --advanced for every operation and docs op <id> <input-json> to run one.",
+  "",
+].join("\n")
+
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
 
 /** The operation request a command spells, or null when `name` is not one of `commands`. */

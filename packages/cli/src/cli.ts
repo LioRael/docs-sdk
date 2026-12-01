@@ -2,13 +2,21 @@
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
 import type { OperationEffect } from "@docs-sdk-dev/core"
-import { commands, parseCommand, usage } from "./commands.js"
+import { commands, help, parseCommand, usage } from "./commands.js"
+import { formatDiagnostics, formatResult, outputFormat, styleFor, withoutOutputFlags } from "./human.js"
 
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
 const argv = process.argv.slice(2)
 const rootFlag = argv.indexOf("--root")
 const root = resolve(rootFlag === -1 ? process.cwd() : argv[rootFlag + 1] ?? ".")
-const [command, ...args] = rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
+const [command, ...rawArgs] = rootFlag === -1 ? argv : argv.filter((_, index) => index !== rootFlag && index !== rootFlag + 1)
+// A terminal gets text, a pipe gets JSON; --json or --format json|text overrides. The flags never reach the commands.
+const format = outputFormat(rawArgs, !!process.stdout.isTTY)
+const args = withoutOutputFlags(rawArgs)
+const style = styleFor(!!process.stdout.isTTY, process.env)
+const printDiagnostics = (diagnostics: readonly Record<string, unknown>[]) => format === "text"
+  ? process.stderr.write(formatDiagnostics(diagnostics, root, styleFor(!!process.stderr.isTTY, process.env)))
+  : console.error(JSON.stringify({ diagnostics }))
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
 
 const failed = (result: unknown) => !!result && typeof result === "object" && "status" in result
@@ -16,7 +24,7 @@ const failed = (result: unknown) => !!result && typeof result === "object" && "s
 
 try {
   if (command === "context" && args.includes("--help")) console.log("Usage: docs context " + commands.find(item => item.name === "context")!.arguments + " [--gap-report]")
-  else if (command === "--help" || command === "help") console.log(usage)
+  else if (command === undefined || command === "--help" || command === "-h" || command === "help") process.stdout.write(help)
   else if (command === "guide") {
     const guide = args.includes("--advanced") ? (await import("./guide.js")).agentGuide(true) : (await import("./guide-summary.js")).shortAgentGuide()
     process.stdout.write(guide)
@@ -55,7 +63,7 @@ try {
     const { execute } = await import("./operations.js")
     const response = await execute(root, request, undefined, allowProjectCode)
     if (response.status !== "ok") {
-      console.error(JSON.stringify({ diagnostics: response.diagnostics }))
+      printDiagnostics(response.diagnostics)
       process.exitCode = 1
     } else {
       if (failed(response.result)) process.exitCode = 1
@@ -65,10 +73,14 @@ try {
       } else if (command === "impact" && args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown") {
         const { impactMarkdown } = await import("./impact.js")
         process.stdout.write(impactMarkdown(response.result as Parameters<typeof impactMarkdown>[0]))
-      } else console.log(JSON.stringify(response.result, null, 2))
+      } else {
+        const text = format === "text" ? formatResult(command, response.result, root, style) : undefined
+        if (text !== undefined) process.stdout.write(text)
+        else console.log(JSON.stringify(response.result, null, 2))
+      }
     }
   }
 } catch (error) {
-  console.error(JSON.stringify({ diagnostics: [{ code: "DOCS_COMMAND_FAILED", severity: "error", message: String(error) }] }))
+  printDiagnostics([{ code: "DOCS_COMMAND_FAILED", severity: "error", message: String(error) }])
   process.exitCode = 1
 }
