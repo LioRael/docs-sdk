@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -104,8 +104,10 @@ export function projectDimensions(dimensions: unknown, source?: string) {
 /** All routes the publisher redirects, including generated edition aliases. */
 export function projectRedirects(documents: readonly Document[], declared: readonly Redirect[] = [], editions?: EditionPolicy, dimensions?: readonly string[]) {
   const from = declared.map(redirect => typeof redirect?.from === "string" && !redirect.from.endsWith("/") ? redirect.from + "/" : redirect?.from)
-  return resolveRedirects([...declared, ...defaultEditionRedirects(documents, editionPolicy(editions), projectDimensions(dimensions), from)],
-    documents.map(document => document.route))
+  const policy = editionPolicy(editions)
+  const aliases = defaultEditionRedirects(documents, policy, projectDimensions(dimensions), from)
+  const roots = scopeRootRedirects(documents, policy, [...from, ...aliases.map(redirect => redirect.from)])
+  return resolveRedirects([...declared, ...aliases, ...roots], documents.map(document => document.route))
 }
 
 /**

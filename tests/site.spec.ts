@@ -336,6 +336,20 @@ test("the 404 page offers navigation and search, and names no canonical URL", as
   await expect(page.locator("main .scope"), "a page outside the navigation names no scope").toHaveCount(0)
 })
 
+test("a short page's footer starts below the sidebar on a desktop screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await openSite(page, "", "/404.html")
+  const sidebar = await page.locator('[data-slot="docs-sidebar"]').boundingBox()
+  const footer = await page.locator('[data-slot="docs-footer"]').boundingBox()
+  expect(footer!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height)
+})
+
+test("a section's own URL opens its first page", async ({ page }) => {
+  await openSite(page, "", "/components/")
+  await expect(page).toHaveURL(/\/components\/version\/v1\/locale\/en\/disclosure\/$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Disclosure" })).toBeVisible()
+})
+
 test("a code block's Copy button copies its code and says so", async ({ page, browserName }) => {
   const readClipboard = await clipboardReader(page, browserName)
   await openSite(page, "", "/guide/getting-started/")

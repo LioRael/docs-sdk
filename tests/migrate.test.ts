@@ -355,13 +355,13 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
     assert.match(await readFile(resolve(root, "dist/site/docs/changelog/index.html"), "utf8"), /href="\/docs\/guides\/install\/"/,
       "the rewritten link resolves to the migrated page")
 
-    // Dropping the migrated redirects would break the old URL; impact names it before anything is published.
+    // The old section URL is also the scope's own URL, which opens its first page, so dropping the migrated redirect
+    // breaks nothing.
     await writeFile(definition, (await readFile(definition, "utf8")).replace("  ...migratedRedirects,\n", ""))
-    const { impact, impactMarkdown } = await import("../packages/cli/src/impact.ts")
+    const { impact } = await import("../packages/cli/src/impact.ts")
     const report = await impact(root)
     assert.ok(report.mode === "semantic")
-    assert.deepEqual(report.removedRoutes, ["/docs/"])
-    assert.match(impactMarkdown(report), /URLs that would break[\s\S]*- `\/docs\/`/)
+    assert.deepEqual(report.removedRoutes, [])
   } finally {
     await rm(root, { recursive: true, force: true })
   }
