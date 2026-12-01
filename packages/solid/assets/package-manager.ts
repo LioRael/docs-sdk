@@ -3,7 +3,7 @@ import { sharedPageContext } from "@docs-sdk-dev/core/document-reader"
 export const managerChange = "docs-package-manager-change"
 
 function edition(page: Document) {
-  const value = page.querySelector<HTMLElement>("main[data-docs-edition]")?.dataset.docsEdition
+  const value = page.querySelector<HTMLElement>("[data-docs-edition]")?.dataset.docsEdition
   return value ? JSON.parse(value) as Record<string, string> : {}
 }
 

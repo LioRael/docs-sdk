@@ -381,3 +381,101 @@ export default {
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("a Site layout places the page regions independently and keeps a single working search", async ({ browser, page }) => {
+  test.setTimeout(90_000)
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/layout-site-"))
+  const plain = await browser.newPage({ javaScriptEnabled: false })
+  let dev: Awaited<ReturnType<typeof serveDev>> | undefined
+  try {
+    await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+    await mkdir(resolve(root, "site"))
+    await mkdir(resolve(root, "content/pages/guide/@version=v2"))
+    await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\n## Begin\n\nStart the server.\n")
+    await writeFile(resolve(root, "content/pages/guide/@version=v2/recovery.md"), "---\nreaderLayout: chapters\n---\n# Recovery\n\n## Retry window\n\nWait forty seconds.\n")
+    await writeFile(resolve(root, "site/theme.tsx"), `
+      import type { SolidDocsTheme } from "@docs-sdk-dev/framework-solid/theme"
+      export default {
+        Header: ({ children }) => <div data-custom-header>{children}</div>,
+        Layout: ({ regions, document, siteTitle, locale }) => (
+          <div data-manual={document.route} lang={locale} aria-label={siteTitle}>
+            <section data-area="find">{regions.search()}</section>
+            <div data-area="brand">{regions.header()}</div>
+            {document.meta?.readerLayout === "chapters" ? <>
+              <div data-area="title">{regions.articleHeader()}</div>
+              <main id="main" tabindex="-1" data-area="body">{regions.content()}</main>
+              <div data-area="neighbors">{regions.pagination()}</div>
+            </> : <div data-area="read">{regions.article()}</div>}
+            <div data-area="contents">{regions.outline()}</div>
+            <div data-area="chapters">{regions.navigation()}</div>
+            <div data-area="links">{regions.footer()}</div>
+          </div>
+        ),
+      } satisfies SolidDocsTheme
+    `)
+    dev = await serveDev(root, { port: 0, log() {} })
+    const start = new URL("/guide/start/", dev.url).href
+    const html = await readFile(resolve(root, "dist/site/guide/start/index.html"), "utf8")
+    expect(html).toContain('data-manual="/guide/start/"')
+    await plain.goto(start)
+    const reading = plain.locator('[data-area="read"]')
+    await expect(reading.getByRole("heading", { name: "Start", exact: true })).toBeVisible()
+    await expect(plain.locator('[data-area="brand"] [data-custom-header] header')).toHaveCount(1)
+    await expect(plain.locator('[data-area="chapters"] [data-slot="docs-sidebar"]')).toHaveCount(1)
+    const contents = plain.locator('[data-area="contents"]').getByRole("navigation", { name: "On this page" })
+    const begin = contents.getByRole("link", { name: "Begin" })
+    await expect(begin).toHaveCount(1)
+    await expect(contents.getByRole("list")).toHaveCount(1)
+    await expect(contents.locator("summary")).toHaveCount(0)
+    const chapter = plain.locator('[data-area="chapters"]').getByRole("link", { name: "Recovery", exact: true })
+    await expect(chapter).toHaveCount(1)
+    await begin.hover()
+    await begin.focus()
+    await begin.press("Enter")
+    await expect(plain.locator("h2:target")).toHaveText("Begin")
+    await expect(reading.locator(".ui-mobile-outline")).toHaveCount(0)
+    await expect(plain.locator('[data-area="links"] footer')).toHaveCount(1)
+    const skip = plain.getByRole("link", { name: "Skip to content" })
+    await skip.focus()
+    await skip.press("Enter")
+    await expect(plain.locator("main:target")).toHaveAttribute("id", "main")
+    await page.goto(start)
+    await expect(page.locator("[data-docs-search]")).toHaveCount(1)
+    await page.locator('[data-area="find"]').getByRole("button", { name: /^Search/ }).click()
+    const query = page.getByRole("combobox", { name: "Search query" })
+    await query.fill("retry window")
+    await page.getByRole("option").filter({ hasText: "Recovery" }).first().click()
+    await expect(page.getByRole("heading", { name: "Recovery", exact: true })).toBeVisible()
+    await expect(page.locator("[data-manual]")).toHaveAttribute("data-manual", "/guide/version/v2/recovery/")
+    await expect(page.locator('[data-area="title"] h1')).toHaveText("Recovery")
+    await expect(page.locator("main")).toHaveCount(1)
+    await expect(page.locator("main")).toContainText("Wait forty seconds.")
+    await expect(page.locator("main h1")).toHaveCount(0)
+    await expect(page.locator('[data-area="neighbors"] nav')).toHaveCount(1)
+    const selected = new URL(page.url())
+    selected.searchParams.set("agent", "1")
+    await page.goto(selected.href)
+    await expect.poll(() => page.evaluate(() => (window as unknown as {
+      docsAgent?: { context(): { markdown: string; dimensions: Record<string, string> } }
+    }).docsAgent?.context())).toMatchObject({
+      markdown: "/content/guide/version/v2/recovery/index.md", dimensions: { version: "v2" },
+    })
+    const skipToBody = page.getByRole("link", { name: "Skip to content" })
+    await skipToBody.focus()
+    await skipToBody.press("Enter")
+    await expect(page.locator("main")).toBeFocused()
+
+    const next = dev.next()
+    await writeFile(resolve(root, "site/theme.tsx"), 'export default { EmbeddedLayout: () => <aside>Embedded only</aside> }')
+    expect((await next).type).toBe("built")
+    await expect(page.locator("html")).toHaveAttribute("data-docs-soft-navigation", "")
+    await expect(page.getByRole("banner").getByRole("button", { name: /^Search/ })).toBeVisible()
+    await expect(page.getByText("Embedded only")).toHaveCount(0)
+  } finally {
+    await plain.close()
+    await page.close()
+    await dev?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

@@ -13,7 +13,7 @@ export function connect() {
     url: location.href,
     dimensions: pageContext(),
     buildRevision: document.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
-    markdown: document.querySelector<HTMLElement>("main")?.dataset.docsMarkdown,
+    markdown: document.querySelector<HTMLElement>("[data-docs-markdown]")?.dataset.docsMarkdown,
   })
   Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { context }) })
   Object.defineProperty(window, "docsExamples", { value: agent })

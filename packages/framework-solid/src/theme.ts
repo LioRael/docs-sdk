@@ -10,7 +10,7 @@ export interface ThemeRegionProps {
   children: JSX.Element
 }
 
-export type DocsRegions = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search", () => JSX.Element>
+export type DocsRegions = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search" | "articleHeader" | "content" | "pagination", () => JSX.Element>
 
 /** Both a compiled site and a manifest-only host can supply these values. */
 export interface DocsLayoutProps {
@@ -49,7 +49,7 @@ export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
     get navigation() { return props.navigation },
     get locale() { return props.locale },
     get siteTitle() { return props.siteTitle },
-    get regions() { return { header: empty, navigation: empty, outline: empty, footer: empty, search: empty, ...props.regions } },
+    get regions() { return { header: empty, navigation: empty, outline: empty, footer: empty, search: empty, articleHeader: empty, content: props.regions.article, pagination: empty, ...props.regions } },
   })
 }
 

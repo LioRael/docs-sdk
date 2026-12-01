@@ -1,0 +1,14 @@
+{
+  "name": "@docs-sdk-dev/example-reading-theme-host",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@docs-sdk-dev/example-reading-themes": "workspace:*",
+    "@docs-sdk-dev/framework-solid": "workspace:*",
+    "@solidjs/web": "2.0.3"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "vite": "8.3.8"
+  }
+}

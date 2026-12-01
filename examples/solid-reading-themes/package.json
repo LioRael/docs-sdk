@@ -1,0 +1,22 @@
+{
+  "name": "@docs-sdk-dev/example-reading-themes",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./config": "./src/config.ts",
+    "./archive": "./src/archive.tsx",
+    "./scrub": "./src/scrub.tsx",
+    "./client": "./src/client.tsx"
+  },
+  "dependencies": {
+    "@docs-sdk-dev/framework-solid": "workspace:*",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "solid-js": "2.0.3",
+    "@docs-sdk-dev/core": "workspace:*"
+  },
+  "files": [
+    "src"
+  ]
+}

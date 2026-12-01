@@ -1,0 +1,34 @@
+.reading-archive {
+  --archive-paper: var(--docs-color-canvas, Canvas);
+  --archive-ink: var(--docs-color-text, CanvasText);
+  background: #242b30;
+  color: var(--archive-ink);
+  padding: clamp(.45rem, 2vw, 2rem);
+  container-type: inline-size;
+}
+.reading-archive .archive-mast { color: #f9f4ee; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.reading-archive .archive-drawer {
+  margin-block-start: 1rem; padding: clamp(.6rem,2vw,1.5rem) clamp(.5rem,3vw,2.5rem) 0;
+  background: linear-gradient(#434b52, #282e32); border: 1px solid #798087; border-radius: 1rem 1rem 0 0;
+}
+.reading-archive .archive-folders { display: flex; align-items: end; gap: .2rem; }
+.reading-archive .archive-folders a {
+  flex: 1; min-width: 0; padding: .6rem .5rem; border-radius: .6rem .6rem 0 0; overflow-wrap: anywhere;
+  background: #e8ded1; color: #232127; font-weight: 600; text-decoration: none;
+}
+.reading-archive .archive-folders [aria-current] { padding-block: 1rem; background: #3d5485; color: white; }
+.reading-archive .archive-directory { background: #343e48; color: #faf6ee; padding: .45rem 1rem; }
+.reading-archive summary { cursor: pointer; }
+.reading-archive .archive-paper { display: grid; grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); gap: 1rem;
+  background: var(--archive-paper); border-radius: 1.5rem 1.5rem 0 0; padding: clamp(1rem,4vw,3rem); }
+.reading-archive .archive-copy { min-width: 0; max-width: 75ch; overflow-wrap: anywhere; }
+.reading-archive .archive-index { align-self: start; }
+.reading-archive .archive-index summary { border-block: 1px solid currentColor; padding-block: .6rem; }
+.reading-archive .archive-index a { display: block; }
+.reading-archive > :last-child { background: var(--archive-paper); }
+.reading-archive :focus-visible { outline: 3px solid var(--docs-color-focus, Highlight); outline-offset: 2px; }
+@container (max-width: 46rem) {
+  .reading-archive .archive-paper { display: flex; flex-direction: column; }
+  .reading-archive .archive-index { align-self: stretch; }
+  .reading-archive .archive-folders a { font-size: .85rem; }
+}

@@ -10,14 +10,7 @@ import { buildStaticIndex } from "@zbsearch/static"
 import { transform } from "lightningcss"
 import type { Manifest, Plugin } from "vite"
 
-export interface ThemeRegionProps {
-  document: Document
-  navigation: import("@docs-sdk-dev/core/reader").Navigation
-  locale: string
-  siteTitle: string
-  children: import("@solidjs/web").JSX.Element
-}
-export type SiteTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", (props: ThemeRegionProps) => import("@solidjs/web").JSX.Element>>
+export type { SolidDocsTheme as SiteTheme, ThemeRegionProps, DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
 
 export type { SiteRenderTheme, CodePresentation } from "./theme.js"
 type Assets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string }

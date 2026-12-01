@@ -186,6 +186,42 @@ export default {
 
 The default header hosts UI SDK search, and the footer hosts the appearance picker. A replacement that omits its children also removes that region's controls. CSS-only customization can target `docs-header`, `docs-sidebar`, `docs-outline` and `docs-footer` through `data-slot`. A custom Sidebar can use `navigation.groups` to render the same links for desktop and mobile. Put the desktop list in `.nav-desktop` and the mobile list inside `<details class="nav-mobile">` with a named summary. The summary works with scripts disabled. Its inline markup, accessible name and description carry over to the enhanced menu button. A summary containing a link or form control keeps its native disclosure so the nested control remains usable. Use `item.route` for each link and `aria-current="page"` when `item.current` is true. Code blocks, tabs and callouts follow the document's content projection. Document Views select and organize content independently of the theme, so Guide, API and Component Reference pages can share one configuration.
 
+## Replace the page layout
+
+A token preset controls presentation values. A Solid layout controls the DOM: it can move the outline into the article, put navigation below the page or give reference pages their own composition. For one site, export the theme from `site/theme.tsx`. To share it, put the same export and its CSS in an installed package and point Site at its public module:
+
+```ts title="docs.config.ts"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({ site: { theme: { module: "@acme/manual/layout" } } })
+```
+
+An explicit module takes precedence over the local theme file. A theme package can export a small data-only config such as `{ module: "@acme/manual/layout", tokens: { /* brand values */ } }` for consumers to use as `site.theme`. Import its styles in the layout entry so the web build handles CSS and fonts alongside the layout. Plain Markdown sites need no theme configuration.
+
+```tsx title="layout.tsx"
+import { defineSolidTheme } from "@docs-sdk-dev/framework-solid/theme"
+import "./manual.css"
+
+export default defineSolidTheme({
+  Layout: ({ regions }) => <div class="manual">
+    <header>{regions.header()}{regions.search()}</header>
+    <div class="manual-spread">
+      <aside>{regions.navigation()}</aside>
+      {regions.article()}
+      <aside>{regions.outline()}</aside>
+    </div>
+    {regions.footer()}
+  </div>,
+  EmbeddedLayout: ({ regions }) => <section class="manual-help">{regions.article()}</section>,
+})
+```
+
+Each region is a function; call the regions you want once at their placement. `article()` supplies a complete main landmark. To move the title or pagination independently, render `articleHeader()`, `content()` and `pagination()` instead, and supply a `<main id="main" tabindex="-1">` for the skip link. Use CSS grid areas or media queries to reposition an existing region on mobile. Rendering a second search or article creates duplicate interaction hosts or IDs.
+
+Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineSolidTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
+
+A theme that needs browser enhancement may expose a separate optional entry, e.g. `site.theme.clientModule: "@acme/manual/client"`. Export `mountTheme(root, signal)` from that module. Bind events to the signal and dispose observers when it aborts. The initial layout and links should work before enhancement or with JavaScript disabled. Only install and configure theme code you trust; portable document publications carry data.
+
 ## Limit project snapshot discovery
 
 In a larger repository, add `docs.inputs.json` to keep unrelated work out of the documentation revision. The development server watches the same selection. Editing the configuration adds and removes directory subscriptions while the server is running.
