@@ -120,13 +120,13 @@ A `<CodeGroup>` displays one labelled panel per code block. The panel reads its 
 * **npm**
 
   ```sh title="npm"
-  npm create docs-sdk@0.0.3 my-docs
+  npm create docs-sdk@0.3.0 my-docs
   ```
 
 * **Bun**
 
   ```sh title="Bun"
-  bunx create-docs-sdk@0.0.3 my-docs
+  bunx create-docs-sdk@0.3.0 my-docs
   ```
 
 ## Show package installation commands
