@@ -37,7 +37,7 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 
 `navigation.sidebar` sets how much each page lists:
 
-- By default, the UI SDK and Fumadocs presets show the current section in the sidebar. The header or mobile menu links to the other sections.
+- By default, the UI SDK and Fumadocs presets show the current section in the sidebar. In Archive, open the drawer handle to browse the site. In Scrub, open the site title to browse the index.
 - `"all"` lists every section. This is the default for custom presets.
 - `"auto"` lists the full directory through 100 distinct pages and uses `"window"` above that size. Locales and versions of the same page count once.
 - `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
@@ -96,7 +96,10 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { theme: { preset: "fumadocs" } } })
 ```
 
-Both presets start with system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
+- Set `site.theme.preset` to `"archive"` for the filing drawer. Its folder tabs open nearby pages in the current section. The margin index follows the section in view.
+- Set `site.theme.preset` to `"scrub"` for the chapter track. Click a chapter to open it, or drag the handle to preview a chapter and release to jump. The focused handle also accepts arrow keys.
+
+All built-in presets start with system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
 
 To change just the accent for both appearances, use one token.
 
@@ -106,7 +109,7 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { theme: { tokens: { colors: { accent: "#7366d9" } } } } })
 ```
 
-For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default` and `fumadocs` are reserved.
+For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default`, `fumadocs`, `archive` and `scrub` are reserved.
 
 ```ts title="manual.ts"
 import { defineTheme } from "@docs-sdk-dev/site/config"
@@ -148,7 +151,7 @@ Each row lists the keys accepted under `site.theme.tokens`. The full resolved li
 | layout | `contentWidth`, `sidebarWidth`, `outlineWidth` size the wide layout. `headerHeight`, `columnGap`, `scrollOffset` control header height, column spacing and anchor scroll margin. `stickyOffset` sets the top inset of the sticky sidebar and reduces its available height. `readingMeasure` caps the home lead. `mobileBreakpoint` and `narrowBreakpoint` switch navigation and column layouts. |
 | spacing | `pageInset` horizontal desktop inset, `paragraphGap` prose paragraph margins, `sectionGap` space before section headings, `navigationInset` vertical link padding, `codeInset` block padding. Compact density tightens page, section, navigation and code spacing. |
 | shape | `panelRadius` panel corners, `dividerWidth` line thickness and `elevation` (raised or flat) for dialog and menu shadows. |
-| code | `background`, `border`, `header` color the code block and its caption. `syntax` selects `github` (default), `github-high-contrast` or `ayu`. Use one palette for both appearances or override `light` and `dark` separately. `lineNumbers` accepts `hidden` (default) or `visible`. Static code fences show numbers without scripts. Copy and Markdown output preserve the original source. |
+| code | `background`, `border`, `header` color the code block and its caption. `syntax` selects `github` (default), `github-high-contrast` or `ayu`. Use one palette for both appearances or override `light` and `dark` separately. `lineNumbers` accepts `hidden` or `visible`. The default preset numbers multiline source blocks. Other presets start with numbers hidden. Static code fences show numbers without scripts. Copy and Markdown output preserve the original source. |
 | motion | `duration` and `easing` control switch travel. Reduced-motion preferences suppress this transition. |
 
 Colors accept three-, four-, six- or eight-digit hex. Selection also accepts the browser defaults `Highlight` and `HighlightText` for its background and foreground respectively. Lengths accept zero or nonnegative px, rem, em, ch, %, vw and vh values. Breakpoints take positive whole pixels, with mobile smaller than narrow. Tracking accepts signed em or px. Line height is a positive unitless number written as a string, and weight is an integer string from 1 to 1000. Fonts accept comma-separated family names. Duration uses ms or s. Easing accepts linear, ease, ease-in, ease-out and ease-in-out.

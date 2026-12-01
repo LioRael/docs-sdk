@@ -22,6 +22,12 @@ async function mountPage() {
     if (signal.aborted) return
     module.mount(signal)
   }
+  const scrubber = document.querySelector<HTMLElement>("[data-scrub-slider]")
+  if (scrubber) {
+    const module = await import("./scrub.tsx")
+    if (signal.aborted) return
+    module.mount(scrubber, signal)
+  }
   if (document.querySelector("[data-fumadocs-toc]")) {
     void import("./fumadocs-toc.ts").then(module => {
       if (!signal.aborted) module.mount(signal)
@@ -60,7 +66,7 @@ function report(error: unknown) {
 
 async function start() {
   if (agentMode) (await import("./agent.ts")).connect()
-  if (document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")) {
+  if (document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder, [data-reading-index]")) {
     navigation = await import("./navigation.tsx")
     navigation.mount()
   }

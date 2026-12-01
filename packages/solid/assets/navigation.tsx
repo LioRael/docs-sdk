@@ -52,6 +52,14 @@ function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSi
 }
 
 export function revealCurrent() {
+  const drawer = document.querySelector<HTMLElement>(".archive-track")
+  const currentFolder = drawer?.querySelector<HTMLAnchorElement>('[aria-current="page"]')
+  if (drawer && currentFolder && drawer.scrollWidth > drawer.clientWidth) {
+    const viewport = drawer.getBoundingClientRect()
+    const folder = currentFolder.getBoundingClientRect()
+    if (folder.left < viewport.left || folder.right > viewport.right)
+      currentFolder.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" })
+  }
   for (const list of document.querySelectorAll(".docs-rail [data-docs-nav=sidebar], .docs-rail [data-docs-nav=mobile-sidebar]")) {
     const current = list.querySelector('a[aria-current="page"]')
     for (let folder = current?.closest<HTMLDetailsElement>("details.sidebar-folder"); folder;
@@ -80,6 +88,19 @@ export function enhanceEditions(signal: AbortSignal) {
 
 export function mount() {
   enhanceDisclosures(document, "details.nav-folder, details.nav-mobile:not([data-fumadocs-fallback])")
+  if (document.querySelector("[data-reading-index]")) {
+    document.addEventListener("click", event => {
+      const open = document.querySelector<HTMLDetailsElement>("details[data-reading-index][open]")
+      if (open && event.target instanceof Node && !open.contains(event.target)) open.open = false
+    })
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      const open = document.querySelector<HTMLDetailsElement>("details[data-reading-index][open]")
+      if (!open) return
+      open.open = false
+      open.querySelector("summary")?.focus()
+    })
+  }
   revealCurrent()
   mountFumadocsRail()
 }
@@ -89,6 +110,7 @@ export function closeNavigation() {
   const mobile = document.querySelector(".nav-mobile:not([data-fumadocs-fallback])")
   if (mobile) disclosures.get(mobile)?.setOpen(false)
   for (const picker of document.querySelectorAll<HTMLDetailsElement>("details.section-picker[open]")) picker.open = false
+  for (const index of document.querySelectorAll<HTMLDetailsElement>("details[data-reading-index][open]")) index.open = false
 }
 
 function mountFumadocsRail() {

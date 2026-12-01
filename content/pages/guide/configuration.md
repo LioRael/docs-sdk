@@ -41,7 +41,7 @@ Scopes nest by path: a page in `reference/api/pets` sits in the Reference sectio
 
 `navigation.sidebar` sets how much each page lists:
 
-- By default, the UI SDK and Fumadocs presets show the current section in the sidebar. The header or mobile menu links to the other sections.
+- By default, the UI SDK and Fumadocs presets show the current section in the sidebar. In Archive, open the drawer handle to browse the site. In Scrub, open the site title to browse the index.
 - `"all"` lists every section. This is the default for custom presets.
 - `"auto"` lists the full directory through 100 distinct pages and uses `"window"` above that size. Locales and versions of the same page count once.
 - `"section"` lists the current section in full, and every other section or folder as one link to its first page. Large sites need it: listing every page on every page makes a site grow with its page count squared.
@@ -100,7 +100,10 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { theme: { preset: "fumadocs" } } })
 ```
 
-Both presets start with system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
+- Set `site.theme.preset` to `"archive"` for the filing drawer. Its folder tabs open nearby pages in the current section. The margin index follows the section in view.
+- Set `site.theme.preset` to `"scrub"` for the chapter track. Click a chapter to open it, or drag the handle to preview a chapter and release to jump. The focused handle also accepts arrow keys.
+
+All built-in presets start with system appearance, comfortable spacing and standard contrast. A reader's saved appearance takes precedence over the configured appearance. Without scripts, an explicit light or dark configuration still works and system appearance follows the browser. Density and contrast are site settings.
 
 To change just the accent for both appearances, use one token.
 
@@ -110,7 +113,7 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { theme: { tokens: { colors: { accent: "#7366d9" } } } } })
 ```
 
-For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default` and `fumadocs` are reserved.
+For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default`, `fumadocs`, `archive` and `scrub` are reserved.
 
 ```ts title="manual.ts"
 import { defineTheme } from "@docs-sdk-dev/site/config"

@@ -14,6 +14,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; scope
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
   const uiSdk = preset === "default"
+  const reading = preset === "archive" || preset === "scrub"
   const icon = (className: string) => <svg class={className} width="16" height="16" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
   function highlight(text: string) {
@@ -24,8 +25,8 @@ function Search(props: { context: Record<string, string>; baseUrl: string; scope
   }
   return (
     <Dialog open={open()} onOpenChange={next => setOpen(next)}>
-      <DialogTrigger shortcut="mod+k" class={fumadocs ? "search-trigger" : undefined} aria-label={fumadocs || uiSdk ? labels.search : undefined}>
-        {(fumadocs || preset === "default") && icon(fumadocs ? "fumadocs-search-icon" : "search-icon")}
+      <DialogTrigger shortcut="mod+k" class={fumadocs ? "search-trigger" : undefined} aria-label={fumadocs || uiSdk || reading ? labels.search : undefined}>
+        {(fumadocs || uiSdk || reading) && icon(fumadocs ? "fumadocs-search-icon" : "search-icon")}
         <span class={fumadocs ? "search-trigger-label" : "search-label"}>{labels.search}</span>
         {uiSdk && <span class="search-label-wide">{labels.searchDocs}</span>}
         {fumadocs ? <span class="shortcut" aria-hidden="true"><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"}</kbd><kbd>K</kbd></span> : <DialogShortcut />}

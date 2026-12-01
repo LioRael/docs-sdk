@@ -262,7 +262,7 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
     throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", { field: "site.searchCode" })
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   const sidebar = siteSidebar(site)
-  const scopedByDefault = (theme.preset === "default" || theme.preset === "fumadocs") && siteNavigation(site).sidebar === undefined
+  const scopedByDefault = ["default", "fumadocs", "archive", "scrub"].includes(theme.preset) && siteNavigation(site).sidebar === undefined
   return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles),
     sidebar: scopedByDefault ? undefined : sidebar,
     titles: siteNavigationTitles(site) }

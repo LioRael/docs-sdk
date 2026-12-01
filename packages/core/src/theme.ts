@@ -96,6 +96,48 @@ const builtInPresets = new Map<string, ThemeTokens>([
     spacing: { paragraphGap: "1.25rem", sectionGap: "3rem", navigationInset: ".5rem" },
     code: { background: { light: "#f1f1f1", dark: "#191919" } },
   }],
+  ["archive", {
+    colors: {
+      canvas: { light: "#fffbf7", dark: "#25292e" }, surface: { light: "#ebe4da", dark: "#343a42" },
+      elevated: { light: "#fbf8f1", dark: "#292e35" }, text: { light: "#222121", dark: "#f5efe6" },
+      muted: { light: "#535051", dark: "#bfbcc0" }, border: { light: "#c6bcb0", dark: "#555b65" },
+      control: { light: "#8b8074", dark: "#888c95" }, accent: { light: "#254d85", dark: "#acc9ff" },
+      focus: { light: "#254d85", dark: "#acc9ff" }, onAccent: { light: "#ffffff", dark: "#192d4c" },
+      selection: { light: "#d5e1f1", dark: "#b6cefb" }, selectionText: "#16243a",
+    },
+    typography: {
+      body: "Georgia,serif", heading: "Geist,system-ui,sans-serif", code: "Geist Mono,ui-monospace,monospace",
+      titleSize: "clamp(2.5rem,5vw,4.4rem)", titleTracking: "-.06em", sectionSize: "2.25rem", brandSize: "1.75rem",
+      bodySize: "18px", bodyLineHeight: "1.6", leadSize: "1.25rem", smallSize: "15px",
+    },
+    layout: { contentWidth: "980px", outlineWidth: "298px", headerHeight: "76px", columnGap: "4.15rem", readingMeasure: "48rem",
+      mobileBreakpoint: "735px", narrowBreakpoint: "960px" },
+    spacing: { pageInset: "3.4rem", sectionGap: "2.1rem", paragraphGap: "1rem" },
+    shape: { panelRadius: "8px", elevation: "flat" },
+    code: { background: { light: "#f9f6f0", dark: "#25292f" }, header: { light: "#ece7de", dark: "#343a43" },
+      border: { light: "#9a9085", dark: "#737986" } },
+  }],
+  ["scrub", {
+    colors: {
+      canvas: { light: "#f6f6f4", dark: "#1a211e" }, surface: { light: "#e3e7df", dark: "#2b3932" },
+      elevated: { light: "#fafbf8", dark: "#24312a" }, text: { light: "#132821", dark: "#eef4ee" },
+      muted: { light: "#44534a", dark: "#bbcbbf" }, border: { light: "#bcc5ba", dark: "#4d5e53" },
+      control: { light: "#778579", dark: "#80968a" }, accent: { light: "#254b3b", dark: "#b7e0bf" },
+      focus: { light: "#254b3b", dark: "#b7e0bf" }, onAccent: { light: "#f5f8f3", dark: "#142b1e" },
+      selection: { light: "#cce0cd", dark: "#bcdec3" }, selectionText: "#142b1e",
+    },
+    typography: {
+      body: "Georgia,serif", heading: "Geist,system-ui,sans-serif", code: "Geist Mono,ui-monospace,monospace",
+      titleSize: "clamp(2.55rem,5.15vw,4.4rem)", titleTracking: "-.06em", sectionSize: "2.2rem", brandSize: "1.65rem",
+      bodySize: "18px", bodyLineHeight: "1.6", leadSize: "1.25rem", smallSize: "15px",
+    },
+    layout: { contentWidth: "780px", headerHeight: "86px", readingMeasure: "44rem",
+      scrollOffset: "6.65rem", mobileBreakpoint: "735px", narrowBreakpoint: "1080px" },
+    spacing: { pageInset: "2.75rem", sectionGap: "2rem", paragraphGap: "1rem" },
+    shape: { panelRadius: "8px", elevation: "flat" },
+    code: { background: { light: "#f6f6f4", dark: "#202a25" }, header: { light: "#e9ece6", dark: "#2d3a32" },
+      border: { light: "#8b978d", dark: "#6e8075" } },
+  }],
 ])
 
 function invalid(field: string, message: string): never {

@@ -131,13 +131,17 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     </details>
   const fumadocs = assets.theme?.preset === "fumadocs"
   const uiSdk = assets.theme?.preset === "default"
+  const archive = assets.theme?.preset === "archive"
+  const scrub = assets.theme?.preset === "scrub"
+  const reading = archive || scrub
+  const scrubHeadings = sectionOutline.length ? sectionOutline : outline
   const activeSection = navigation.sections.find(activeNode)
   const scopedRail = fumadocs && site.sidebar !== "all" && navigation.sections.length > 1
   const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
-  const scopedUiSidebar = uiSdk && site.sidebar === undefined
-  const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
+  const scopedSidebar = (uiSdk || reading) && site.sidebar === undefined
+  const sidebarSections = scopedSidebar && activeSection ? [activeSection] : railSections
   const groups = (desktop: boolean) => <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
-    {scopedUiSidebar && !desktop && navigation.sections.length > 1 && <div class="nav-group">
+    {scopedSidebar && !desktop && navigation.sections.length > 1 && <div class="nav-group">
       <p>{labels.primaryNavigation}</p>
       {navigation.sections.map(section => <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>{section.label}</a>)}
     </div>}
@@ -174,7 +178,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const ArticleHeader = theme.ArticleHeader ?? fallback, Pagination = theme.Pagination ?? fallback
   const appearance = assets.theme?.appearance ?? "system"
   const region = { document, navigation, siteTitle: site.title, locale: lang }
-  const builtIn = fumadocs || uiSdk
+  const builtIn = fumadocs || uiSdk || reading
   const sidebarIcon = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
   const sectionPicker = (desktop: boolean) => scopedRail && <div class={desktop ? "scope-switchers scope-header-switchers" : "scope-switchers scope-sidebar-switchers"}
@@ -211,16 +215,44 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const homePage = documents[0]
   const quickstartActions: unknown = uiSdk && homePage?.meta?.layout === "home" ? homePage.meta.actions : undefined
   const quickstartHref = Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string" ? quickstartActions[0].href : undefined
+  const folderItems = archive ? navigation.groups.find(group => group.scope === document.identity.scope)?.items ?? activeSection?.items ?? [] : []
+  const readingIndex = (drawer = false) => <Sidebar {...region}>
+    <details class={drawer ? "reading-index archive-index" : "reading-index"} data-reading-index>
+      <summary title={labels.documentationNavigation}>
+        {drawer ? <span class="visually-hidden">{labels.documentationNavigation}</span> : site.title}
+      </summary>
+      <nav aria-label={labels.documentationNavigation} class="reading-index-pages">
+        <a class="reading-index-home" href="/">{site.title}</a>
+        {groups(false)}
+      </nav>
+    </details>
+  </Sidebar>
   const headerContents = () => <>
-    <a class="brand" href="/">{site.title}</a>
+    {scrub || archive && folderItems.length === 0 ? readingIndex() :
+      <a class="brand" href="/">{site.title}</a>}
     {fumadocs && <button type="button" class="rail-toggle fumadocs-sidebar-toggle" data-docs-rail-toggle hidden aria-label={labels.toggleSidebar}
       aria-controls="docs-sidebar" aria-expanded="true">{sidebarIcon()}</button>}
     {fumadocs && <button type="button" class="drawer-toggle fumadocs-drawer-toggle" hidden aria-label={labels.menu}
       aria-haspopup="dialog" aria-controls="docs-fumadocs-drawer">{sidebarIcon()}</button>}
-    {!fumadocs && <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
+    {!fumadocs && !reading && <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
       {siblings(navigation.sections, activeNode, section => <a aria-current={section.active ? "true" : undefined}
         href={firstRoute(section)}>{section.label}</a>)}
     </nav>}
+    {scrub && <Outline {...region}><div class="scrub-index" data-docs-nav="scrub">
+      {!home && scrubHeadings.length > 0 && <>
+        <div class="scrub-scroll">
+          <div class="scrub-tape" style={{ "--scrub-count": String(scrubHeadings.length) }}>
+            <nav aria-label={labels.onThisPage} data-docs-toc>
+              {scrubHeadings.map((heading, position) => <a
+                aria-current={position === 0 ? "location" : undefined}
+                href={`#${encodeURIComponent(heading.anchor)}`}><span>{heading.text}</span></a>)}
+            </nav>
+            {scrubHeadings.length > 1 && <div class="scrub-slider" data-scrub-slider={labels.onThisPage} hidden />}
+          </div>
+        </div>
+        <div class="scrub-preview" data-scrub-preview />
+      </>}
+    </div></Outline>}
     {uiSdk ? <div class="ui-header-actions">
       {quickstartHref && <a class="ui-quickstart" href={quickstartHref}>{labels.quickstart}</a>}
       {searchControl()}
@@ -243,18 +275,35 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     </div>
   </div> : <nav data-slot="docs-sidebar"
     class="sidebar" aria-label={labels.documentationNavigation}>
-    <div class="nav-desktop">{groups(true)}</div>
+    {!reading && <div class="nav-desktop">{groups(true)}</div>}
     <details class="nav-mobile">
       <summary>{uiSdk ? <span class="visually-hidden">{labels.menu}</span> : labels.menu}</summary>
       {groups(false)}
     </details>
   </nav>}</Sidebar>
   const outlineLinks = () => outline.map(item => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>)
+  const archiveFolders = () => {
+    const current = Math.max(0, folderItems.findIndex(item => item.current))
+    const start = Math.min(Math.max(0, current - 1), Math.max(0, folderItems.length - 4))
+    const visible = folderItems.slice(start, start + 4)
+    const active = visible.findIndex(item => item.current)
+    return visible.length > 0 && <div class="archive-drawer" data-docs-page-region="folders"
+      style={{ "--archive-folders": String(visible.length), "--archive-active": String(Math.max(0, active)) }}>
+      <div class="archive-track">
+        <nav class="archive-folders" aria-label={scope ?? labels.documentationNavigation}>
+          {visible.map(item => <a aria-current={item.current ? "page" : undefined} href={item.route} title={item.title}>
+            <span>{item.title}</span>
+          </a>)}
+        </nav>
+      </div>
+      <div class="archive-front">{readingIndex(true)}</div>
+    </div>
+  }
   const markdownHref = `/content${document.route}index.md`
   const agentLinks = () => <>
     <a href="/llms.txt">llms.txt</a>
     <a href="/manifest.json">manifest.json</a>
-    <a href={markdownHref}>{labels.pageAsMarkdown}</a>
+    {(!reading || home) && <a href={markdownHref}>{labels.pageAsMarkdown}</a>}
   </>
   const fumaHeadings = fumadocs && !home ? document.sections.flatMap(section => [
     ...(section.title ? [{ id: section.id, text: section.title, depth: 2 }] : []),
@@ -317,7 +366,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
               </form></div></div>
             </div>
           </dialog>
-        </div> : uiSdk ? <div class="ui-sidebar-rail">{sidebar()}</div> : sidebar()}
+        </div> : uiSdk ? <div class="ui-sidebar-rail">{sidebar()}</div> : !reading && sidebar()}
+        {archive && archiveFolders()}
         {fumaHeadings.length > 0 && <div class="fumadocs-toc-popover" data-docs-page-region="popover">
           <details>
             <summary aria-label={labels.onThisPage}>
@@ -336,6 +386,11 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <nav id="docs-toc-panel" aria-label={labels.onThisPage} data-fumadocs-toc>{fumaLinks()}</nav>
           </details>
         </div>}
+        {archive && <aside class="archive-outline" data-docs-page-region="outline">
+          {!home && outline.length > 0 && <Outline {...region}><nav aria-label={labels.onThisPage} data-docs-toc>
+            <p>{labels.onThisPage}</p>{outlineLinks()}
+          </nav></Outline>}
+        </aside>}
         <main id="main" data-docs-page-region="article">
           <ArticleHeader {...region}>{home ? <header class={fumadocs ? "article-head" : "hero"}>
             <h1>{site.title}</h1>
@@ -355,7 +410,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
                   : <span>{node.label}</span>}
               </li>)}</ol>
             </nav>}
-            {!fumadocs && scope && (!uiSdk || editions.dimensions.length > 0) && <p class="scope">{scope}</p>}
+            {!fumadocs && !reading && scope && (!uiSdk || editions.dimensions.length > 0) && <p class="scope">{scope}</p>}
             {uiSdk ? <div class="article-title">
               <h1>{document.title}</h1>
               {(previous || next) && <div class="article-neighbors">
@@ -371,6 +426,10 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             {builtIn && document.description && <p class={fumadocs ? "intro" : "article-lead"}>{document.description}</p>}
           </Heading>}</ArticleHeader>
           {!fumadocs && editionNavigation()}
+          {archive && !home && outline.length > 0 && <details class="archive-contents">
+            <summary>{labels.onThisPage}</summary>
+            <nav aria-label={labels.onThisPage} data-docs-toc>{outlineLinks()}</nav>
+          </details>}
           {document.sections.map(section =>
             <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}
               class={fumadocs && section.artifacts.some(artifact => artifact.example) ? "doc-preview" : undefined}>
@@ -379,7 +438,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
                 <div class="prose" innerHTML={(() => {
                   const html = highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
                     `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
-                  return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
+                  return scrollableTables(uiSdk || reading ? frameCodeHtml(html) : html, labels.table)
                 })()}></div>
                 {artifact.example && <>
                   <div class={fumadocs ? "doc-preview-surface" : "example"}
@@ -391,9 +450,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
                 </>}
               </>)}
             </section>)}
-          {fumadocs && <div class="source-links fumadocs-source-links">
+          {(fumadocs || reading && !home) && <div class={fumadocs ? "source-links fumadocs-source-links" : "reading-source-links"}>
             <a href={`/content${document.route}index.md`}>{labels.viewAsMarkdown} <span aria-hidden="true">↗</span></a>
-            <a href="/llms.txt">{labels.agentIndex} <span aria-hidden="true">↗</span></a>
+            {fumadocs && <a href="/llms.txt">{labels.agentIndex} <span aria-hidden="true">↗</span></a>}
             {edit && <a href={edit}>{labels.editPage}</a>}
           </div>}
           {(previous || next) && <Pagination {...region}><nav class={fumadocs ? "adjacent fumadocs-adjacent" : "pager"} aria-label={labels.pagination}>
@@ -408,7 +467,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             })}
           </nav></Pagination>}
         </main>
-        {!home && <Outline {...region}>{uiSdk ? <div class="ui-outline-rail" data-docs-page-region="outline">
+        {!home && !reading && <Outline {...region}>{uiSdk ? <div class="ui-outline-rail" data-docs-page-region="outline">
           <aside class="outline" data-slot="docs-outline">
             {outline.length > 1 && <nav aria-label={labels.onThisPage} data-docs-toc>
               <p>{labels.onThisPage}</p>
