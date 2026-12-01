@@ -7,7 +7,7 @@ const view = { id: "in-product", document: "fragment:install", context: { versio
 const support: SlotOverlay = { owner: "support", entity: "fragment:team", priority: 1, slot: "example",
   upstreamFactRevision: "release-2", context: { version: "2" } }
 const product = { ...support, owner: "product", entity: "fragment:product", priority: 2 }
-function source(revision = "release-2") {
+function source(revision = "release-2", nested?: string) {
   function fragment(id: string, blocks: ContentBlock[], factRevision: string) {
     const variant: EntityVariant = { context: {}, variantId: id, revision: factRevision, factRevision,
       data: { schemaVersion: 1, blocks }, provenance: [{ source: id.slice("fragment:".length) + ".md" }] }
@@ -15,7 +15,8 @@ function source(revision = "release-2") {
   }
   return createSemanticReader({ schemaVersion: 1, relations: [], entities: [
     fragment(view.document, [{ type: "slot", name: "example", fallback: [{ type: "markdown", value: "upstream" }] }], revision),
-    fragment(support.entity, [{ type: "markdown", value: "support example" }], "team-1"),
+    fragment(support.entity, nested ? [{ type: "include", target: "fragment:nested" }] : [{ type: "markdown", value: "support example" }], "team-1"),
+    ...(nested ? [fragment("fragment:nested", [{ type: "markdown", value: nested }], nested)] : []),
     fragment(product.entity, [{ type: "markdown", value: "product example" }], "product-2"),
   ] })
 }
@@ -98,4 +99,23 @@ test("a consumer overlays an independently published team Markdown export and pi
   const conflict = composePublishedOverlays(view, official, [{ ...overlay, content: revised }], [team])
   assert.equal(conflict.status, "blocked")
   assert.equal(conflict.diagnostics[0]?.reason, "conflicting-publications")
+})
+
+
+test("a documentation lock detects a transitive include change under an unchanged overlay", async () => {
+  const { captureDocumentationLock, verifyDocumentationLock } = await import("@docs-sdk-dev/linker/lock")
+  const old = composeOverlays(view, [support], source("release-2", "First instructions"))
+  const next = composeOverlays(view, [support], source("release-2", "Revised instructions"))
+  assert.equal(old.status, "ready")
+  assert.equal(next.status, "ready")
+  assert.notDeepEqual(next.content.blocks, old.content.blocks)
+  assert.deepEqual(next.receipt.slots, old.receipt.slots)
+  const locked = await captureDocumentationLock(".", { overlays: { support: old.receipt } })
+  assert.equal(locked.status, "locked")
+  const saved = JSON.parse(JSON.stringify(locked.lock))
+  const stable = await verifyDocumentationLock(".", saved, { overlays: { support: old.receipt } })
+  assert.equal(stable.status, "verified")
+  const changed = await verifyDocumentationLock(".", saved, { overlays: { support: next.receipt } })
+  assert.equal(changed.status, "stale")
+  assert.deepEqual(changed.fields, ["overlays"])
 })

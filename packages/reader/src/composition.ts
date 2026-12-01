@@ -174,6 +174,8 @@ export interface SlotOverlay {
 }
 
 export interface OverlayReceipt {
+  /** Resolved includes and facts read by projections, including their provenance revision. */
+  dependencies: Omit<ViewDependency, "provenance">[]
   publications?: { package: string; version: string; inventoryRevision: string; export: string; entity: string }[]
   upstream: { entity: string; variant: string; revision: string; factRevision: string }
   slots: {
@@ -192,7 +194,7 @@ export function composeOverlays(view: DocumentView, overlays: readonly SlotOverl
       reason: upstream.status === "exact" ? "unversioned-or-invalid-content" : upstream.status }] as OverlayDiagnostic[] }
   const fact = upstream.value
   const slots = new Set(upstream.value.data.blocks.flatMap(block => block.type === "slot" ? [block.name] : []))
-  const receipt: OverlayReceipt = { upstream: { entity: view.document, variant: fact.variantId,
+  const receipt: OverlayReceipt = { dependencies: [], upstream: { entity: view.document, variant: fact.variantId,
     revision: fact.revision, factRevision: upstream.value.factRevision }, slots: [] }
   const groups = new Map<string, OverlayReceipt["slots"]>()
   // A copied declaration order must not choose a winner or perturb a lock.
@@ -233,7 +235,10 @@ export function composeOverlays(view: DocumentView, overlays: readonly SlotOverl
     overrides[slot] = [{ type: "include", target: winner.entity }]
   }
   if (diagnostics.length) return { status: "blocked" as const, diagnostics }
-  return { status: "ready" as const, receipt, ...composeView({ ...view, overrides }, reader, extensions) }
+  const composed = composeView({ ...view, overrides }, reader, extensions)
+  receipt.dependencies = composed.dependencies.map(({ entity, variant, revision, provenanceRevision }) =>
+    ({ entity, variant, revision, ...(provenanceRevision && { provenanceRevision }) }))
+  return { status: "ready" as const, receipt, ...composed }
 }
 
 type PublishedContent = Extract<ReadDocumentExport, { status: "exact" }>
