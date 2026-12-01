@@ -84,8 +84,37 @@ function remoteBase(value: string) {
   return url.href
 }
 
-export async function discoverDocumentation(fromDirectory: string, name: string, options: { remoteBases?: readonly string[]; projectRoot?: string } = {}) {
-  const installed = await findInstalledPackage(fromDirectory, name, options)
+type DiscoveryOptions = { remoteBases?: readonly string[]; projectRoot?: string }
+class MissingPublication extends Error {}
+
+/** A single operation sees each installed package declaration and opened publication exactly once. */
+export function createDocumentationResolver(fromDirectory: string, options: DiscoveryOptions = {}) {
+  const locations = new Map<string, Promise<Location | undefined>>()
+  const publications = new Map<string, ReturnType<typeof openInstalled>>()
+  function find(name: string) {
+    let location = locations.get(name)
+    if (!location) {
+      location = findInstalledPackage(fromDirectory, name, options)
+      locations.set(name, location)
+    }
+    return location
+  }
+  return { find, open(name: string) {
+    let publication = publications.get(name)
+    if (!publication) {
+      publication = openInstalled(name, find, options)
+      publications.set(name, publication)
+    }
+    return publication
+  } }
+}
+
+export function discoverDocumentation(fromDirectory: string, name: string, options: DiscoveryOptions = {}) {
+  return createDocumentationResolver(fromDirectory, options).open(name)
+}
+
+async function openInstalled(name: string, find: (name: string) => Promise<Location | undefined>, options: DiscoveryOptions) {
+  const installed = await find(name)
   if (!installed) return { status: "package-missing" as const, package: name }
   const software = { name, version: installed.manifest.version }
   if (installed.manifest.docsSdk === undefined) return { status: "declaration-missing" as const, software }
@@ -98,11 +127,12 @@ export async function discoverDocumentation(fromDirectory: string, name: string,
     readBytes = async path => {
       const encoded = relativeArtifact(path).split("/").map(encodeURIComponent).join("/")
       const response = await fetch(new URL(inventoryRevision + "/" + encoded, base), { redirect: "error", credentials: "omit" })
+      if (path === "artifacts.json" && (response.status === 404 || response.status === 410)) throw new MissingPublication()
       if (!response.ok) throw new Error(`Missing remote documentation artifact ${path} (HTTP ${response.status}).`)
       return new Uint8Array(await response.arrayBuffer())
     }
   } else {
-    const owner = source.distribution === "embedded" ? installed : await findInstalledPackage(fromDirectory, source.package, options)
+    const owner = source.distribution === "embedded" ? installed : await find(source.package)
     if (!owner) return { status: "sidecar-missing" as const, software }
     const release = await realpath(resolve(owner.directory, "docs", inventoryRevision)).catch(error => {
       if (missing(error)) return undefined
@@ -110,10 +140,18 @@ export async function discoverDocumentation(fromDirectory: string, name: string,
     })
     if (!release) return { status: "publication-missing" as const, software, inventoryRevision }
     const root = within(owner.directory, release)
-    readBytes = async path => readFile(within(root, await realpath(join(root, relativeArtifact(path)))))
+    readBytes = async path => {
+      try { return await readFile(within(root, await realpath(join(root, relativeArtifact(path))))) }
+      catch (error) { if (path === "artifacts.json" && missing(error)) throw new MissingPublication(); throw error }
+    }
   }
-  const module = await openDocumentModule(inventoryRevision, software, {
-    readBytes, sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
-  })
-  return module.status === "opened" ? { ...module, directory: installed.directory } : module
+  try {
+    const module = await openDocumentModule(inventoryRevision, software, {
+      readBytes, sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+    })
+    return module.status === "opened" ? { ...module, directory: installed.directory } : module
+  } catch (error) {
+    if (error instanceof MissingPublication) return { status: "publication-missing" as const, software, inventoryRevision }
+    throw error
+  }
 }

@@ -7,7 +7,7 @@ import { once } from "node:events"
 import type { AddressInfo } from "node:net"
 import test from "node:test"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
-import { compareDocumentExports, discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
+import { compareDocumentExports, createDocumentationResolver, discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
 
 test("two physical installs import one public name from a sidecar and an explicitly allowed HTTP publication", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-module-"))
@@ -68,7 +68,14 @@ test("two physical installs import one public name from a sidecar and an explici
   }
   assert.deepEqual(requests.slice(0, 4).map(path => path.split("/").slice(2).join("/")), ["artifacts.json", "manifest.json", "module.json", "content/guide/new-name/index.md"])
   assert.equal(requests.length, 5)
+  await json(softwareFile(second), { ...v2!.software, docsSdk: { ...remote, inventoryRevision: "0".repeat(64) } })
+  assert.equal((await discoverDocumentation(second, name, { remoteBases: [base] })).status, "publication-missing")
+  const resolver = createDocumentationResolver(first, { projectRoot: root })
+  assert.equal((await resolver.find(name))?.manifest.version, "1.0.0")
   await json(softwareFile(first), { ...v2!.software, docsSdk: locator })
+  const captured = await resolver.open(name)
+  assert.equal(captured.status, "opened")
+  assert.equal(captured.software.version, "1.0.0")
   assert.equal((await discoverDocumentation(first, name)).status, "version-conflict")
   await json(softwareFile(first), { ...v1!.software, docsSdk: locator })
   const old = await discoverDocumentation(first, name)

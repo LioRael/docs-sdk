@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import semver from "semver"
-import { discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
+import { createDocumentationResolver, type discoverDocumentation } from "@docs-sdk-dev/reader/node"
 
 export interface IntegrationRecipe {
   intent: string
@@ -60,19 +60,12 @@ export type IntegrationResult =
 export async function resolveIntegration(fromDirectory: string, intent: string, options: LinkOptions): Promise<IntegrationResult> {
   const context = Object.fromEntries(Object.entries(options.context ?? {}).sort(([a], [b]) => byName(a, b)))
   const gaps: DocumentationGap[] = []
-  const cache = new Map<string, ReturnType<typeof discoverDocumentation>>()
-  function publication(name: string) {
-    const existing = cache.get(name)
-    if (existing) return existing
-    const result = discoverDocumentation(fromDirectory, name, options)
-    cache.set(name, result)
-    return result
-  }
+  const resolver = createDocumentationResolver(fromDirectory, options)
 
   async function evaluate(provider: string, recipe: IntegrationRecipe) {
     const pins = new Map<string, Pin>()
     for (const [name, requirement] of Object.entries(recipe.requires)) {
-      const pkg = await findInstalledPackage(fromDirectory, name, options)
+      const pkg = await resolver.find(name)
       if (!pkg || !semver.satisfies(pkg.manifest.version, requirement.version)) {
         gaps.push({ package: name, reason: pkg ? "version-conflict" : "package-missing",
           wanted: requirement.version, actual: pkg?.manifest.version })
@@ -81,7 +74,7 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
       const pin: Pin = { name, version: pkg.manifest.version }
       pins.set(name, pin)
       if (requirement.exports?.length) {
-        const doc = await publication(name)
+        const doc = await resolver.open(name)
         if (doc.status !== "opened") { gaps.push({ package: name, reason: doc.status }); return }
         if (doc.software.version !== pin.version) { gaps.push({ package: name, reason: "version-conflict" }); return }
         pin.inventoryRevision = doc.inventoryRevision
@@ -91,7 +84,7 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
         }
       }
     }
-    const docs = await publication(provider)
+    const docs = await resolver.open(provider)
     if (docs.status !== "opened") { gaps.push({ package: provider, reason: docs.status }); return }
     const guide = await docs.readExport(recipe.guide, context)
     if (guide.status !== "exact") { gaps.push({ package: provider, reason: guide.status, export: recipe.guide }); return }
@@ -105,7 +98,7 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
 
   const candidates = []
   for (const name of [...new Set(options.providers)].sort()) {
-    const installed = await findInstalledPackage(fromDirectory, name, options)
+    const installed = await resolver.find(name)
     if (!installed) { gaps.push({ package: name, reason: "provider-missing" }); continue }
     const metadata = installed.manifest
     for (const recipe of decodeRecipes("docsSdkIntegrations" in metadata ? metadata.docsSdkIntegrations : undefined, name)) {
