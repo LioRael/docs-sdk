@@ -2,6 +2,9 @@ import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
 import { codeSampleBlocks, codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample } from "./samples.js"
+import { requestPanel, requestPanelWidget, type RequestPanelText } from "./request-panel.js"
+export { canTryOperation, requestPanel, requestPanelWidget, type RequestPanel, type RequestPanelCredential, type RequestPanelParameter,
+  type RequestPanelText } from "./request-panel.js"
 export { codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample } from "./samples.js"
 import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Provenance,
   type ReadSource } from "@docs-sdk-dev/core"
@@ -716,6 +719,14 @@ export const englishApiText = {
   name: "Name", in: "In", type: "Type", required: "Required", description: "Description", field: "Field", status: "Status",
   body: "Body", yes: "Yes", no: "No", requiredBody: "required", optionalBody: "optional", example: "Example",
   deprecated: "Deprecated.", authentication: "Authentication:", none: "none", and: "and", or: "or", scopes: "scopes",
+  tryIt: "Try it",
+  tryItNote: "Requests go from your browser to {server}. The browser blocks the response unless the server allows this site with CORS.",
+  tryItCredentials: "Credentials stay in this page and are never stored.",
+  pathParameters: "Path parameters", queryParameters: "Query parameters", headerParameters: "Headers", credentials: "Credentials",
+  token: "Bearer token", username: "Username", password: "Password", showSecret: "Show", bodyLabel: "Body",
+  send: "Send request", sending: "Sending…", response: "Response", responseHeaders: "Response headers", responseBody: "Response body",
+  requestFailed: "The request failed. The server may be unreachable, or its CORS policy does not allow this site.",
+  invalidJson: "The body is not valid JSON.", emptyBody: "No body.",
 }
 export type ApiText = typeof englishApiText
 const builtInApiText: Record<string, ApiText> = {
@@ -724,6 +735,14 @@ const builtInApiText: Record<string, ApiText> = {
     name: "Nom", in: "Emplacement", type: "Type", required: "Requis", description: "Description", field: "Champ", status: "Statut",
     body: "Corps", yes: "Oui", no: "Non", requiredBody: "requis", optionalBody: "facultatif", example: "Exemple",
     deprecated: "Obsolète.", authentication: "Authentification :", none: "aucune", and: "et", or: "ou", scopes: "portées",
+    tryIt: "Essayer",
+    tryItNote: "Les requêtes partent de votre navigateur vers {server}. Le navigateur bloque la réponse si le serveur n’autorise pas ce site par CORS.",
+    tryItCredentials: "Les identifiants restent dans cette page et ne sont jamais enregistrés.",
+    pathParameters: "Paramètres de chemin", queryParameters: "Paramètres de requête", headerParameters: "En-têtes", credentials: "Identifiants",
+    token: "Jeton Bearer", username: "Nom d’utilisateur", password: "Mot de passe", showSecret: "Afficher", bodyLabel: "Corps",
+    send: "Envoyer la requête", sending: "Envoi…", response: "Réponse", responseHeaders: "En-têtes de réponse", responseBody: "Corps de réponse",
+    requestFailed: "La requête a échoué. Le serveur est peut-être injoignable, ou sa politique CORS n’autorise pas ce site.",
+    invalidJson: "Le corps n’est pas du JSON valide.", emptyBody: "Aucun corps.",
   },
 }
 /** The text for a locale: project overrides, then built-in text for the locale or its language, then English. */
@@ -770,7 +789,15 @@ function authentication(security: SecurityScheme[][], text: ApiText) {
   return `${text.authentication} ${options.join(`, ${text.or} `)}.`
 }
 
-type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[]; text: ApiText; samples?: CodeSampleLanguage[] }
+type Page = { spec: ApiSpec; operation: ApiOperation; scope: string; api: string; schemas: string[]; text: ApiText; samples?: CodeSampleLanguage[]; tryIt?: boolean }
+
+const panelText = (text: ApiText): RequestPanelText => ({
+  tryIt: text.tryIt, tryItNote: text.tryItNote, tryItCredentials: text.tryItCredentials, pathParameters: text.pathParameters,
+  queryParameters: text.queryParameters, headerParameters: text.headerParameters, authentication: text.credentials, token: text.token,
+  username: text.username, password: text.password, showSecret: text.showSecret, bodyLabel: text.bodyLabel, send: text.send,
+  sending: text.sending, response: text.response, responseHeaders: text.responseHeaders, responseBody: text.responseBody,
+  requestFailed: text.requestFailed, invalidJson: text.invalidJson, emptyBody: text.emptyBody,
+})
 
 /** Placeholder values by type, for a request body sample when the spec gives no example. */
 const placeholder = (type: string): unknown => type.endsWith("[]") ? [] : type === "string" ? "string"
@@ -788,10 +815,16 @@ function sampleBody(spec: ApiSpec, body: ApiOperation["requestBody"]) {
 const template = defineTemplate<Page>({
   id: "api-reference", source: "@docs-sdk-dev/openapi", revision: version,
   sections: [
-    { id: "overview", required: true, build: ({ data }) => ({
-      ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
-        data.operation.security ? authentication(data.operation.security, data.text) : ""]
-        .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api] }) },
+    { id: "overview", required: true, build: ({ data }) => {
+      // The request panel is web-only: it follows the overview text and adds nothing to Markdown, search or agents.
+      const panel = data.tryIt === false ? undefined
+        : requestPanel(data.operation, sampleBody(data.spec, data.operation.requestBody), panelText(data.text))
+      return {
+        ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
+          data.operation.security ? authentication(data.operation.security, data.text) : ""]
+          .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api],
+        ...(panel && { widget: { name: requestPanelWidget, props: panel, description: "API request panel" } }) }
+    } },
     { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, scope, text } }) => operation.parameters.length ? {
       ...markdown([table([text.name, text.in, text.type, text.required, text.description], operation.parameters.map(parameter =>
         [inlineCode(parameter.name), parameter.in, [parameter.type, parameter.contentType].filter((item): item is string => !!item).map(inlineCode).join(" · "),
@@ -866,7 +899,12 @@ export function apiReference(options: { id: string; scope: string; spec: string;
    * The languages of generated request samples, when an operation has an absolute server URL; `false` writes none.
    * Samples a spec declares with `x-codeSamples` are always shown. Defaults to cURL, JavaScript and Python.
    */
-  codeSamples?: readonly CodeSampleLanguage[] | false }, read: ReadSource) {
+  codeSamples?: readonly CodeSampleLanguage[] | false;
+  /**
+   * A web-only "Try it" panel on pages whose operation has an absolute http(s) server: readers fill in parameters,
+   * credentials and the body, and send the request from their browser. `false` turns it off. Defaults to on.
+   */
+  tryIt?: boolean }, read: ReadSource) {
   const samples = options.codeSamples === false ? [] : [...options.codeSamples ?? codeSampleLanguages]
   for (const language of samples) if (!codeSampleLanguages.includes(language))
     throw new DocsError("DOCS_OPENAPI_INVALID", `codeSamples lists ${String(language)}; use ${codeSampleLanguages.join(", ")} or false.`, { source: options.spec, field: "codeSamples" })
@@ -885,7 +923,7 @@ export function apiReference(options: { id: string; scope: string; spec: string;
         const extracted = apiEntities(spec, operation, { scope: options.entityScope ?? options.scope, context: options.context })
         return { id: kebab(operation.operationId), title: operation.summary || operation.operationId, source: options.spec,
           ...(options.context && Object.keys(options.context).length ? { dimensions: options.context } : {}),
-          data: { spec, operation, scope: options.entityScope ?? options.scope, api: extracted.id, schemas: extracted.schemas, text, samples }, entities: extracted.entities }
+          data: { spec, operation, scope: options.entityScope ?? options.scope, api: extracted.id, schemas: extracted.schemas, text, samples, tryIt: options.tryIt !== false }, entities: extracted.entities }
       })
     },
   })

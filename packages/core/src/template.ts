@@ -1,7 +1,7 @@
 import type { ComponentRegistry } from "./components.js"
 import { compileMarkdown, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
-  type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig } from "./model.js"
+  type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
 import { documentKey } from "./reader.js"
 
 export interface PageInput {
@@ -125,6 +125,20 @@ function array(contents: Contents | null | undefined): readonly Content[] {
   return contents == null ? [] : Array.isArray(contents) ? contents : [contents as Content]
 }
 
+function checkWidget(widget: Widget, markdown: string, source: string, section?: string) {
+  const location = { source, section }
+  if (!object(widget) || typeof widget.name !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(widget.name))
+    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "A widget name is lowercase words joined by hyphens, such as api-request.", location)
+  if (!object(widget.props) || typeof widget.description !== "string" || !widget.description.trim())
+    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", `The ${widget.name} widget needs props and a description.`, location)
+  // A fragment without text is dropped from its section, so the widget would vanish without a trace.
+  if (!markdown.trim()) throw new DocsError("DOCS_PROJECTION_MISSING", `The ${widget.name} widget needs Markdown text around it.`, location)
+}
+const attribute = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+/** The empty element the Site mounts a widget into. Its props are JSON in an attribute, so the page's text never holds them. */
+const widgetHtml = (widget: Widget) =>
+  `\n<div data-docs-widget="${widget.name}" data-docs-props="${attribute(JSON.stringify(widget.props))}"></div>`
+
 type Projection = ReturnType<typeof compileMarkdown>
 export interface ProjectionCache {
   get(key: string): Projection | undefined
@@ -180,16 +194,21 @@ export function createCompiler(read: ReadSource,
       rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components)
       if (reusable) cache.set(key, rendered)
     }
+    const widget = "widget" in content ? content.widget : undefined
+    if (widget) checkWidget(widget, rendered.markdown, source, section)
     const losses = [
       ...("losses" in content ? content.losses ?? [] : []),
       ...rendered.losses.map(loss => ({ ...loss, source })),
       ...("example" in content && content.example ? [{ target: "markdown" as const, kind: "interactive-example" as const,
         severity: "info" as const, source: content.example.source,
         message: `The interactive ${content.example.id} example appears in Markdown as its description and source only.` }] : []),
+      ...(widget ? [{ target: "markdown" as const, kind: "interactive-example" as const, severity: "info" as const, source,
+        message: `The interactive ${widget.description} appears on the web only.` }] : []),
     ]
     const { losses: _losses, ...output } = rendered
     return {
-      ...output, example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
+      ...output, ...(widget && { html: output.html + widgetHtml(widget) }),
+      example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...("derivedFrom" in content && content.derivedFrom?.length ? { derivedFrom: content.derivedFrom } : {}),
       provenance: [{ source, revision: loaded.revision }, assembly],
     }
