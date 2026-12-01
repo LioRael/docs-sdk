@@ -129,11 +129,24 @@ export type Resolution<Value> =
 
 export function resolveContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
   if (!variants.length) return { status: "not-found" }
-  const matches = variants.filter(variant => Object.entries(variant.context).every(([key, value]) => request[key] === value))
-  if (!matches.length) return { status: "unsupported-context", available: variants.map(variant => variant.context) }
-  const size = Math.max(...matches.map(variant => Object.keys(variant.context).length))
-  const best = matches.filter(variant => Object.keys(variant.context).length === size)
-  return best.length === 1 ? { status: "exact", value: best[0]! } : { status: "ambiguous", candidates: best.map(item => item.context) }
+  let specificity = -1
+  let best: Value | undefined
+  let tied: Context[] | undefined
+  for (const variant of variants) {
+    const keys = Object.keys(variant.context)
+    if (keys.length < specificity || !keys.every(key => Object.hasOwn(request, key) && request[key] === variant.context[key])) continue
+    if (keys.length === specificity && best) {
+      tied ??= [best.context]
+      tied.push(variant.context)
+    } else {
+      best = variant
+      specificity = keys.length
+      tied = undefined
+    }
+  }
+  if (tied) return { status: "ambiguous", candidates: tied }
+  if (best) return { status: "exact", value: best }
+  return { status: "unsupported-context", available: variants.map(variant => variant.context) }
 }
 
 export const variantId = (entity: string, context?: Context) => {

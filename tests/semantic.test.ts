@@ -369,3 +369,12 @@ test("edition traces follow pinned variants, carry their context to dependencies
     await assert.rejects(async () => reader.trace(guide, { locale: "fr" }, { includeEditions: true, maxSteps: 4 }), { code: "DOCS_TRACE_LIMIT" })
   }
 })
+
+test("context selection handles a large candidate set and keeps only the most specific ties", async () => {
+  const { resolveContext } = await import("@docs-sdk-dev/reader")
+  const generic = { context: {} }
+  const specific = { context: { locale: "en" } }
+  assert.deepEqual(resolveContext([...Array(150000).fill(generic), specific], { locale: "en" }), { status: "exact", value: specific })
+  assert.deepEqual(resolveContext([generic, specific, specific], { locale: "en" }), { status: "ambiguous", candidates: [specific.context, specific.context] })
+  assert.equal(resolveContext([specific], Object.create({ locale: "en" })).status, "unsupported-context")
+})
