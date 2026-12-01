@@ -18,7 +18,7 @@ test("official MCP client discovers and validates tools, searches a site and rea
   await writeFile(resolve(root, "content/pages/guide/orchard.md"), "# Orchard\n\nPrune dormant pear trees. 果樹🍐。\n")
   await buildSite(root)
   const client = new Client({ name: "docs-consumer", version: "1.0.0" })
-  const transport = new StdioClientTransport({ command: process.execPath, args: [resolve("packages/cli/dist/cli.js"), "mcp", "--root", root, "--no-project-code"] })
+  const transport = new StdioClientTransport({ command: process.execPath, args: [resolve("packages/cli/dist/cli.js"), "mcp", "--advanced", "--root", root, "--no-project-code"] })
   try {
     await client.connect(transport)
     assert.equal(client.getServerVersion()?.name, "docs-sdk")
@@ -256,7 +256,7 @@ test("CLI and MCP pin the active build from ranked search through document reads
   assert.ok(first.nextCursor)
   const client = new Client({ name: "search-reader", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--no-project-code", "--root", root] }))
     await client.listTools()
     const search = (args: Record<string, unknown>) => client.callTool({ name: "docs_search", arguments: { query, context, ...args } })
     const expectedBuildRevision: string = first.buildRevision
@@ -362,7 +362,7 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
   assert.deepEqual(first.relations.map((edge: { order: number }) => edge.order), Array.from({ length: 25 }, (_, i) => i))
   const client = new Client({ name: "catalog-reader", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--no-project-code", "--root", root] }))
     const { tools } = await client.listTools()
     const entityTool = tools.find(tool => tool.name === "semantic_entity")!
     const relationOption = entityTool.inputSchema.properties?.includeRelations
@@ -507,7 +507,7 @@ test("a resources-only MCP consumer can attach verified facts in a publication w
   const client = new Client({ name: "attachment-reader", version: "1" })
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath,
-      args: [resolve("packages/cli/dist/cli.js"), "mcp", "--root", root, "--no-project-code"] }))
+      args: [resolve("packages/cli/dist/cli.js"), "mcp", "--advanced", "--root", root, "--no-project-code"] }))
     const first = await client.listResources()
     assert.equal(first.resources.length, 100)
     assert.ok(first.nextCursor)

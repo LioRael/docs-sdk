@@ -46,6 +46,8 @@ The controls come from the same facts as the props table, so they always match t
 
 Entries with the same `id` and different `dimensions`, such as `{ version: "v1", locale: "fr" }`, are editions of one page. Each edition can rename sections in its language, and generated text, such as table headings, follows its locale: English and French are built in, and `text` supplies other languages. A translated edition records the revision it was made from, so contracts flag it when the original's prose moves on.
 
+A custom template can restrict a preview on a shared guide by setting `example.context` on its fragment. For example, `{ markdown: "Legacy cloud preview.", example: { id: "legacy", source: "site/legacy.tsx", context: { version: "v1", product: "cloud" } } }` runs when the reader has both dimensions, including on a neutral guide opened with `?ctx.version=v1&ctx.product=cloud`. An unavailable preview shows its requirements and leaves its code unloaded. Context-independent examples need only an ID and source. Section facts record the declared example and its dimensions so readers can inspect why it applies.
+
 ## Facts
 
 Every page is built from entities with `component:`, `prop:`, `symbol:` and `example:` IDs, each citing the file, revision and lines it came from. `docs trace` follows a section to them, `docs impact` reports the pages a source edit reaches, and contracts check that each input is described and each element has an example.

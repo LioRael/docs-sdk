@@ -1,0 +1,48 @@
+{
+  "name": "@docs-sdk-dev/reader",
+  "version": "0.3.0",
+  "description": "Dependency-free reader for published Docs SDK documents and semantic shards",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/reader"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./composition": {
+      "types": "./dist/composition.d.ts",
+      "default": "./dist/composition.js"
+    },
+    "./content-schema": {
+      "types": "./dist/content-schema.d.ts",
+      "default": "./dist/content-schema.js"
+    },
+    "./annotation-projection": {
+      "types": "./dist/annotation-projection.d.ts",
+      "default": "./dist/annotation-projection.js"
+    },
+    "./evidence": {
+      "types": "./dist/evidence.d.ts",
+      "default": "./dist/evidence.js"
+    }
+  }
+}

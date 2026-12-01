@@ -1,17 +1,24 @@
 # Agents
 
-Docs SDK answers agents from the documentation's structure, not from scraped pages. Every answer names where its facts come from: the section, the source file and the lines.
+Edit Markdown and MDX under `content/pages` with your usual editor or agent file tools. Generated references identify the source files to edit.
 
 ## Ask a question
 
-Search ranks sections, then a read returns the one that answers. Ask in the language of the edition you want, and pass its context:
+`docs context` finds published sections for a task, selects the most specific applicable edition, and returns the Markdown of the matching heading or section with its source provenance. Each excerpt is limited to 1,600 characters. A truncated excerpt includes the route and section ID for a longer read. A missing edition or an equally specific match appears in the gaps.
 
 ```sh
-bun run docs search "disclosure defaultOpen" '{"version":"v1","locale":"en"}'
-bun run docs read '{"scope":"components","id":"disclosure","dimensions":{"locale":"en","version":"v1"}}' props
+bun run docs context "disclosure defaultOpen" '{"version":"v1","locale":"en"}'
+bun run docs context "disclosure defaultOpen" --page "/components/version/v1/locale/en/disclosure/?pm=pnpm"
+bun run docs context --package example-ui --export button --from apps/store
+bun run docs context --intent route-to-db --provider router-db-guide --from apps/store
+bun run docs check --changed
 ```
 
-Each result has a section ID, a document ID and a route. When a heading inside the section matches the question best, the route points at it and the result names it, and a read with that heading returns only its part of the section. A context never falls back to another edition: a French question gets French pages, or pages without editions.
+The page form resolves the URL path against the local publication and reads every dimension declared by that edition. When a reader navigates to a general guide, the URL retains their edition in `ctx.version`, `ctx.locale` and other public `ctx.*` parameters. A destination with its own edition selects its declared values. `pm` carries the package-manager selection. The local browser Agent Bridge exposes the same dimensions, publication revision and Markdown source through `window.docsAgent.context()`. A shared URL never triggers a remote fetch. Use the host of the matching publication. Browser search also allows discovery across editions when a dimension is unspecified. Agent Context only returns an applicable edition and reports missing selections.
+
+Install the optional `@docs-sdk-dev/linker` alongside the CLI for the intent form. Name one or more providers with repeated `--provider` flags. The result identifies the applicable recipe and its pinned dependencies, or explains conflicts and ambiguity.
+
+The package form opens the software installed at the consuming directory and reads its public documentation export. For Remote, the host sets `DOCS_SDK_REMOTE_BASE` to the exact trusted HTTP(S) publication directory before starting the CLI or MCP server. The package declaration alone cannot authorize network access. Check compares current sources with the local publication and reports affected document editions, link errors and contract findings.
 
 ## Explain a fact
 
@@ -36,7 +43,7 @@ A context that matches no edition returns the editions that exist instead of a g
 
 ## Connect an agent to the MCP server
 
-`docs mcp` serves the same operations as Model Context Protocol tools, and exposes published pages and semantic subjects as resources an agent can attach. A listing returns up to 100 resources, with Markdown editions first and JSON subjects next. Each subject includes its entity variants, provenance and touching relations, even in a project without pages. Pass its `nextCursor` to the next `resources/list` request. If the publication changes between requests, restart from the first page. Point the client at the project's own `docs` binary:
+`docs mcp` serves Context and Check as Model Context Protocol tools, and exposes published pages and semantic subjects as resources an agent can attach. A listing returns up to 100 resources, with Markdown editions first and JSON subjects next. Each subject includes its entity variants, provenance and touching relations, even in a project without pages. Pass its `nextCursor` to the next `resources/list` request. If the publication changes between requests, restart from the first page. Point the client at the project's own `docs` binary:
 
 ```json title="MCP client configuration"
 {
@@ -48,7 +55,7 @@ A context that matches no edition returns the editions that exist instead of a g
 
 For an attachment from an exact publication, append `?inventoryRevision=<sha256>` to a listed URI using the digest retained from `docs verify`. For example, use `docs://semantic/guide%2Foverview?inventoryRevision=<sha256>`. The server verifies the manifest and the selected Markdown or semantic shard. If the active release differs, the attachment fails and reports the verification error.
 
-The MCP server starts in read-only mode. To let an agent apply edits, start it with `docs mcp --allow read,write`. The agent can then plan, apply and build. Every request that would change state, including refused ones, is recorded in `.docs-sdk/audit.jsonl`.
+The MCP server starts in read-only mode. To let an agent apply edits, start it with `docs mcp --advanced --allow read,write`. The agent can then plan, apply and build. Every request that would change state, including refused ones, is recorded in `.docs-sdk/audit.jsonl`.
 
 ## Read without a browser
 
@@ -56,7 +63,7 @@ The build's manifest and semantic index are plain files, so a service reads them
 
 ## The agent guide
 
-`docs guide` prints a guide for agents generated from the operations the installed version offers: entity ID shapes, edition rules, workflows and every operation's tool name and inputs. `@docs-sdk-dev/cli` ships the same text as `llms.txt`.
+`docs guide` prints the short everyday workflow. `docs guide --advanced` prints the complete operation reference. `@docs-sdk-dev/cli` ships the same text as `llms.txt`.
 
 ## Read shared content without a site
 
@@ -80,7 +87,7 @@ After planning a template edit, run `docs plan-inputs <planId> [offset] [limit]`
 
 Use `docs plan-read '{"planId":"…","target":"configuration","side":"after"}'` to review the exact candidate bytes that apply will write. Set `side` to `before` for the original binding. To review a changed document's projected Markdown, use `target:"markdown"` with its `key` from `docs preview`. The response includes the full text's SHA-256 and byte count. If it returns `nextCursor`, repeat the selector with that value as `cursor` and concatenate the text chunks in order. MCP exposes the same read as `template_read`. It reads the saved plan, so it works after live inputs change and with project-code execution disabled.
 
-A host that serves published content can start `docs mcp --no-project-code`. Search, exact document reads, semantic queries, static verification and saved template previews can run in this mode. Project validation and template inspection load the project's own modules and require project-code permission even though their declared effect is read. Every built-in operation describes its requirement in `docs operations`. Use `docs op docs.validate --no-project-code` to see the structured denial before any project module loads. Write permission remains a separate host decision.
+A host that serves published content can start `docs mcp --advanced --no-project-code`. Search, exact document reads, semantic queries, static verification and saved template previews can run in this mode. Project validation and template inspection load the project's own modules and require project-code permission even though their declared effect is read. Every built-in operation describes its requirement in `docs operations`. Use `docs op docs.validate --no-project-code` to see the structured denial before any project module loads. Write permission remains a separate host decision.
 
 ## Edit a shared Markdown fragment
 

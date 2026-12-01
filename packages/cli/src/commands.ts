@@ -45,6 +45,7 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
+  { name: "context", arguments: "<query> [context-json | --page <url>] | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
@@ -64,13 +65,12 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   { name: "dev", arguments: "[--port <port>]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
   { name: "op", arguments: "<id> [input-json|-] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
   { name: "operations", arguments: "", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
-  { name: "guide", arguments: "", summary: "Print the agent guide for the installed version." },
-  { name: "mcp", arguments: "[--allow read|read,write] [--no-project-code]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write." },
+  { name: "guide", arguments: "[--advanced]", summary: "Print the agent guide for the installed version." },
+  { name: "mcp", arguments: "[--advanced] [--allow read|read,write] [--no-project-code]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write." },
 ]
 
 /** Every command accepts `--root <dir>` to name the project, for callers that cannot set the working directory. */
-export const usage = `Usage: docs <${[...commands, ...utilityCommands]
-  .map(command => [command.name, command.arguments].filter(Boolean).join(" ")).join("|")}> [--root <dir>]`
+export const usage = "Usage: docs dev | build | check [--changed] | context <query> [context-json]. See docs guide --advanced for all operations."
 
 const json = (value: string | undefined, fallback: unknown) => value === undefined ? fallback : JSON.parse(value)
 
@@ -160,6 +160,27 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: "contracts.check", input: { ...(args.includes("--changed") && { changed: true }),
         ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
+    }
+    case "context": {
+      if (!args[0]?.startsWith("--")) {
+        if (args.length === 3 && args[1] === "--page") return { operation: "docs.context", input: { query: args[0], page: args[2] } }
+        if (args.length > 2 || args[1]?.startsWith("--")) throw new Error("Expected a query and optional context JSON.")
+        return { operation: "docs.context", input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) } }
+      }
+      const input: Record<string, unknown> = {}
+      const providers: string[] = []
+      for (let i = 0; i < args.length; i += 2) {
+        const flag = args[i]!, value = args[i + 1]
+        if (!value || value.startsWith("--")) throw new Error(`Missing value for ${flag}.`)
+        if (flag === "--provider") providers.push(value)
+        else {
+          const key = flag.slice(2)
+          if (!["--package", "--export", "--from", "--context", "--intent"].includes(flag) || Object.hasOwn(input, key))
+            throw new Error(`Unexpected option ${flag}.`)
+          input[key] = flag === "--context" ? json(value, {}) : value
+        }
+      }
+      return { operation: "docs.context", input: { ...input, ...(providers.length && { providers }) } }
     }
     case "search": {
       const limit = args.indexOf("--limit", 1), cursor = args.indexOf("--cursor", 1)

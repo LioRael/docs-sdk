@@ -40,7 +40,7 @@ test("contract checks pin their source snapshot and compare a verified older pub
 
   const client = new Client({ name: "contract-check-review", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--root", root] }))
     await client.listTools()
     const review = (extra: Record<string, unknown> = {}) => client.callTool({ name: "contracts_check", arguments: { ...inputs, ...extra } })
     const response = await review()
@@ -104,7 +104,7 @@ test("CLI and MCP page through one findings report and reject drift in live resu
 
   const client = new Client({ name: "contract-pages", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--root", root] }))
     await client.listTools()
     const next = { expectedSnapshot: page.snapshotRevision, cursor: page.nextCursor, limit: 2 }
     const fetchPage = (args: Record<string, unknown>) => client.callTool({ name: "contracts_check_page", arguments: args })
@@ -190,6 +190,7 @@ test("changed checks include unchanged pages whose referenced facts or source ev
     assert.deepEqual(report.findings.filter(finding => finding.contract === "reference-current"),
       (await check(root)).findings.filter(finding => finding.contract === "reference-current"))
     assert.ok(report.findings.some(finding => finding.contract === "reference-current" && finding.entity === "document:guide/intro"))
+    assert.ok(report.affected?.includes("document:guide/intro"))
   }
 })
 

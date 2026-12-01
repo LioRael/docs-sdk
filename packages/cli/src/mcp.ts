@@ -61,12 +61,13 @@ function tool(operation: Operation, structured: boolean) {
   }
 }
 
-interface McpOptions { root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
+interface McpOptions { advanced?: boolean; root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
 
 export function createMcpServer(options: McpOptions) {
   const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
-  const available = operations.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length)
+  const enabled = options.advanced ? operations : operations.filter(operation => ["docs.context", "contracts.check"].includes(operation.id))
+  const available = enabled.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length)
     && (options.allowProjectCode !== false || operation.projectCode === "none"))
   let negotiated: string = protocolVersions[0]
   const reply = (id: Id | null, result: unknown): Response => ({ jsonrpc: "2.0", id, result })
@@ -91,16 +92,12 @@ export function createMcpServer(options: McpOptions) {
           protocolVersion: negotiated,
           capabilities: { tools: { listChanged: false }, ...(reads && { resources: { listChanged: false, subscribe: false } }) },
           serverInfo: { name: "docs-sdk", title: "Docs SDK", version },
-          instructions: "Docs SDK operations for this project. " + (reads ? "Entity IDs: document:<scope>/<id>, section:<scope>/<id>#<section>, "
-            + "component:<scope>/<id>, prop:<scope>/<id>#<name>, symbol:<file>#<export>, example:<file>. Contexts such as "
-            + "{\"version\":\"v1\",\"locale\":\"fr\"} select editions. Use semantic_entities to discover provider facts by type or subject prefix. For a question, use docs_search: "
-            + "it ranks sections for a question and returns their section and document IDs. semantic_trace returns the facts (data) and sources of everything "
-            + "an entity is built from in one call; semantic_entity resolves one entity and lists its relations; docs_read returns "
-            + "Markdown for document:<scope>/<id> as {scope, id}. "
-            + (options.allowProjectCode === false ? "Project-code execution is disabled. " : "docs_impact explains what a change affects; contracts_check runs documentation contracts. ")
-            + "Each published page is also a resource (docs://site/content/...): attach it to read the whole page. Attach a docs://semantic/ resource for one subject’s facts, sources and relations. "
-            + "Results quote their sources; prefer them over guessing." : "")
-            + (available.some(operation => operation.effect === "write") ? " Write tools change project files or published output; plan before apply." : ""),
+          instructions: [
+            available.some(operation => operation.id === "docs.context") && "Use docs_context for applicable published knowledge and cited sources.",
+            available.some(operation => operation.id === "contracts.check") && "Use contracts_check with changed=true to check local edits.",
+            "Edit ordinary Markdown with your native file tools.",
+            options.advanced && "Advanced operations are enabled. Inspect each tool's inputs and effects before use.",
+          ].filter(Boolean).join(" "),
         })
       }
       case "ping": return reply(id, {})
@@ -110,7 +107,7 @@ export function createMcpServer(options: McpOptions) {
           return fail(id, -32602, "Tool arguments must be an object.")
         const name = String(params.name ?? "")
         const operation = operations.find(item => toolName(item.id) === name)
-        if (!operation) return fail(id, -32602, `Unknown tool ${name}.`)
+        if (!operation || !enabled.includes(operation)) return fail(id, -32602, `Unknown tool ${name}.`)
         if (!available.includes(operation)) {
           const restricted = options.allowProjectCode === false && operation.projectCode !== "none"
           const diagnostics = [{ code: restricted ? "DOCS_PROJECT_CODE_DENIED" : "DOCS_OPERATION_DENIED", severity: "error",

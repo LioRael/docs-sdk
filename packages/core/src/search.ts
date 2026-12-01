@@ -1,4 +1,4 @@
-import { markdownParser } from "./markdown-parser.js"
+import { markdownParser, projectedHeadings, visibleMarkdownText } from "./markdown-parser.js"
 import type { Document } from "./model.js"
 import { documentEntityId, sectionEntityId, variantId, type Context, type IndexTextCache } from "./semantic.js"
 
@@ -94,18 +94,12 @@ export function queryTerms(text: string, locale?: string): string[] {
   return meaningful.length ? meaningful : terms
 }
 
-export type CodeSearchPolicy = "include" | "exclude"
+export type { CodeSearchPolicy } from "@docs-sdk-dev/reader"
+import type { CodeSearchPolicy } from "@docs-sdk-dev/reader"
 
 /** Index visible Markdown text and image alternatives. Inline identifiers are searchable in both policies. */
-function searchText(markdown: string, code: CodeSearchPolicy) {
-  const words: string[] = []
-  function visit(node: ReturnType<typeof markdownParser.parse>["children"][number]) {
-    if (node.type === "text" || node.type === "inlineCode" || node.type === "code" && code === "include") words.push(node.value)
-    else if (node.type === "image" || node.type === "imageReference") words.push(node.alt ?? "")
-    else if ("children" in node) node.children.forEach(visit)
-  }
-  markdownParser.parse(markdown).children.forEach(visit)
-  return words.join(" ").replace(/\s+/g, " ").trim()
+function searchText(markdown: string, code: CodeSearchPolicy, projected?: string) {
+  return projected ?? visibleMarkdownText(markdownParser.parse(markdown), code === "include")
 }
 
 /** Each section edition with the text search reads from it; one traversal, so both kinds of index see the same text. */
@@ -114,7 +108,9 @@ function* searchSections(documents: readonly Document[], code: CodeSearchPolicy,
     const context = document.identity.dimensions
     for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map(artifact => artifact.markdown).join("\n\n")
-      const text = extract(body, code)
+      const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
+      const projection = headings && projectedHeadings.get(headings)
+      const text = extract(body, code, projection && projection.text === body + "\n" ? projection.words[code] : undefined)
       const subheadings = section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
       yield {
         text,
@@ -176,7 +172,7 @@ export function createSearchRecordBuilder(cache?: IndexTextCache) {
     stats: () => ({ reused, parsed }),
     records(documents: readonly Document[], code: CodeSearchPolicy = "exclude") {
       const next = new Map<string, string>()
-      const records = collectRecords(documents, code, body => {
+      const records = collectRecords(documents, code, (body, policy, projected) => {
         const key = cache ? JSON.stringify([code, body]) : body
         const cached = next.get(body) ?? (code === previousCode ? previous.get(body) : undefined) ?? cache?.get(key)
         if (cached !== undefined) {
@@ -184,9 +180,10 @@ export function createSearchRecordBuilder(cache?: IndexTextCache) {
           next.set(body, cached)
           return cached
         }
-        const text = searchText(body, code)
+        const text = searchText(body, policy, projected)
         cache?.set(key, text)
-        parsed++
+        if (projected === undefined) parsed++
+        else reused++
         next.set(body, text)
         return text
       })
@@ -271,7 +268,7 @@ export function createSearch(index: SearchIndex) {
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(text: string, options: { context?: Context; limit?: number; offset?: number } = {}) {
+    query(text: string, options: { context?: Context; limit?: number; offset?: number; acceptDocument?: (variant: string) => boolean } = {}) {
       const terms = queryTerms(text, options.context?.locale)
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text)) for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -308,6 +305,7 @@ export function createSearch(index: SearchIndex) {
       // Entries in index order and terms in expansion order, so scores and ties match a full scan exactly.
       for (const position of [...candidates].sort((left, right) => left - right)) {
         const entry = index.entries[position]!
+        if (options.acceptDocument && !options.acceptDocument(entry.document)) continue
         if (options.context && !compatible(entry.context, options.context)) continue
         let score = 0
         for (const group of groups) {

@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -315,11 +315,11 @@ export function createPageAssemblyCache() {
       const previous = collections.get(id)
       if (previous?.key === key) {
         collectionsReused++
-        return structuredClone(previous.documents)
+        return previous.documents.map(cloneCompiledDocument)
       }
       const documents = await compile()
       collectionsCompiled++
-      collections.set(id, { key, documents: structuredClone(documents) })
+      collections.set(id, { key, documents: documents.map(cloneCompiledDocument) })
       return documents
     },
     async assemble(pages: readonly Page[], compile: (page: Page) => Promise<Document>, key: (page: Page) => string) {
@@ -330,11 +330,11 @@ export function createPageAssemblyCache() {
         if (cached) {
           reused++
           next.set(identity, cached)
-          return structuredClone(cached)
+          return cloneCompiledDocument(cached)
         }
         const document = await compile(page)
         compiled++
-        next.set(identity, structuredClone(document))
+        next.set(identity, cloneCompiledDocument(document))
         return document
       }))
       previous = next

@@ -1,31 +1,17 @@
-import { DocsError, type ReadSource, type Provenance } from "./model.js"
-import type { EntityInput, EntityType, RelationContribution } from "./semantic.js"
+import { DocsError, type ReadSource } from "./model.js"
+import { factPayload, variantId, type EntityInput, type RelationContribution } from "./semantic.js"
 
-export interface ProviderDiagnostic {
-  code: string
-  severity: "warning" | "error"
-  message: string
-  source?: string
-  line?: number
-}
+export { type ProviderDiagnostic, type ProviderDeclaration, type ProviderOutputKind, type ProviderReceipt } from "@docs-sdk-dev/reader"
+import { providerOutputKinds, type ProviderDiagnostic, type ProviderDeclaration, type ProviderReceipt } from "@docs-sdk-dev/reader"
 export function isProviderAssetPath(path: string) {
   return typeof path === "string" && !/[\\:?#%\x00-\x1f]/.test(path) && path.split("/").every(part => part && part !== "." && part !== "..")
 }
 
 export interface ProviderAsset { path: string; bytes: Uint8Array }
-export interface ProviderOutput { relations?: readonly RelationContribution[]; assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
-const providerOutputKinds = ["entities", "relations", "assets", "diagnostics"] as const
-export type ProviderOutputKind = typeof providerOutputKinds[number]
-
-export interface ProviderDeclaration {
-  outputs: readonly ProviderOutputKind[]
-  entityTypes?: readonly EntityType[]
-  /** Runtime used by the implementation, such as `node`. */
-  runtime?: string
-  /** Names of host-supplied credentials. Values stay with the host. */
-  credentialNames?: readonly string[]
-}
-
+export interface ProviderOutput {
+  /** Bind the exact emitted fact bytes to this provider's input receipt when the host supplies a digest. */
+  recordFactRevisions?: boolean
+  relations?: readonly RelationContribution[]; assets?: readonly ProviderAsset[]; entities: readonly EntityInput[]; diagnostics?: readonly ProviderDiagnostic[] }
 export interface ContentProvider {
   id: string
   /** Identifies the provider implementation and its configuration. */
@@ -45,15 +31,6 @@ export interface ProviderCacheStore {
   /** A Map returns itself, a database may return a completion promise. Both are accepted. */
   set(provider: string, entry: ProviderCacheEntry): unknown
 }
-export interface ProviderReceipt {
-  id: string
-  revision: string
-  declaration?: ProviderDeclaration & { refresh: "captured-inputs" | "per-run" }
-  inputs: { source: string; revision: string; git?: Provenance["git"] }[]
-  diagnostics: readonly ProviderDiagnostic[]
-  assets?: { path: string; bytes: number; revision?: string }[]
-}
-
 function distinctNames(values: unknown): values is readonly string[] {
   return Array.isArray(values) && values.every(value => typeof value === "string" && value.trim() === value && value.length > 0)
     && new Set(values).size === values.length
@@ -127,7 +104,11 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
     if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
-    receipts.push({ ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
+    const facts = result.recordFactRevisions && digestAsset ? result.entities.map(entity => ({
+      variant: variantId(entity.id, entity.context),
+      revision: digestAsset(new TextEncoder().encode(factPayload(entity.type, entity.data))),
+    })) : undefined
+    receipts.push({ ...(facts && { facts }), ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
       diagnostics: result.diagnostics ?? [],
       ...(declaration && { declaration: { ...declaration, refresh: declared ? "captured-inputs" : "per-run" } }) })
   }

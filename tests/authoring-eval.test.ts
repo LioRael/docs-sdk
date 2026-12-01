@@ -94,7 +94,7 @@ test("an MCP author can recover a stale review handoff without losing a concurre
   const before = await readFile(path, "utf8")
   const client = new Client({ name: "review-handoff", version: "1" })
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [resolve("packages/cli/dist/cli.js"),
-    "mcp", "--allow", "read,write", "--no-project-code", "--root", task.root] }))
+    "mcp", "--advanced", "--allow", "read,write", "--no-project-code", "--root", task.root] }))
   t.after(() => client.close())
   const { tools } = await client.listTools()
   const apply = tools.find(tool => tool.name === task.handoff!.operation.replace(".", "_"))

@@ -1,4 +1,4 @@
-import { createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
+import { createManifestBuilder, createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "./operations.js"
 import { digest, createPageAssemblyCache } from "./project.js"
 import { StaleCommonJsModule } from "./project-commonjs.js"
@@ -9,6 +9,7 @@ export type DevBuildReply =
   | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
 
 export function createDevBuilder(root: string) {
+  const manifest = createManifestBuilder()
   const semantic = createSemanticShardEncoder({ digest })
   const search = createSearchRecordBuilder()
   const assemblies = createPageAssemblyCache()
@@ -19,7 +20,7 @@ export function createDevBuilder(root: string) {
     const previousCollections = assemblies.collectionStats()
     const before = projections.stats()
     try {
-      const result = await buildSite(root, projections, providers, assemblies, { search: search.records, semantic: semantic.encode })
+      const result = await buildSite(root, projections, providers, assemblies, { manifest, search: search.records, semantic: semantic.encode })
       const after = projections.stats()
       return { event: { type: "built", documents: result.documents, webCache: result.webCache,
         collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },

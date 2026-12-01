@@ -1,0 +1,43 @@
+{
+  "name": "@docs-sdk-dev/linker",
+  "version": "0.3.0",
+  "description": "Resolve documentation recipes against installed software and pinned public exports",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/linker"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./lock": {
+      "types": "./dist/lock.d.ts",
+      "default": "./dist/lock.js"
+    },
+    "./upgrade": {
+      "types": "./dist/upgrade.d.ts",
+      "default": "./dist/upgrade.js"
+    }
+  },
+  "dependencies": {
+    "@docs-sdk-dev/reader": "0.3.0",
+    "semver": "7.8.6"
+  },
+  "devDependencies": {
+    "@types/semver": "7.8.0"
+  }
+}

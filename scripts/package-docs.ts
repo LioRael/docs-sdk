@@ -17,7 +17,7 @@ export async function packagedDocs(root: string) {
   const local = (text: string) => text.replace(/\]\(\/guide\/([a-z0-9.-]+)\/(#[^)]*)?\)/g, (_, id: string, hash = "") => `](./${id}.md${hash})`)
   for (const document of documents) files.set(`${document.identity.id}.md`, local(documentMarkdown(document)))
   files.set("index.md", [`# Docs SDK guides (@docs-sdk-dev/cli ${manifest.version})`, "",
-    "The guides for this installed version. Read the one a task needs; `../llms.txt` lists every operation, and `docs guide` prints it.", "",
+    "The guides for this installed version. Read the guide for your task. `../llms.txt` covers everyday agent workflows. Run `docs guide --advanced` for the operation reference.", "",
     ...documents.map(document => `- [${document.title}](./${document.identity.id}.md)${document.description ? `: ${document.description}` : ""}`), ""].join("\n"))
   return files
 }

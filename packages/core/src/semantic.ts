@@ -1,176 +1,17 @@
 import type { Document, Provenance } from "./model.js"
-
-/** Entity types with first-party meaning. Providers may contribute other lowercase types. */
-export type EntityType = "document" | "section" | "component" | "prop" | "api" | "example" | "symbol" | (string & {})
-export const relationTypes = ["contains", "references", "implements", "demonstrates", "requires",
-  "supersedes", "derivedFrom", "localizedFrom", "variantOf"] as const
-export type RelationType = typeof relationTypes[number]
-export type Context = Record<string, string>
-/** A reference to one independently verified publication, with an explicit target edition request. */
-export interface ExternalReference { project: string; inventoryRevision: string; entity: string; context?: Context }
-export type Evidence = "declared" | "extracted" | "inferred"
-
-export interface RelationInput {
-  type: RelationType
-  target: string
-  evidence?: Evidence
-  /** Limits the relation to a context. Omit when it holds wherever the source variant holds. */
-  context?: Context
-  /** Exact target variant of a localizedFrom, supersedes or variantOf edge. */
-  targetContext?: Context
-  /** Position among the source's relations of the same type, when order is meaningful (sections, props). */
-  order?: number
-}
-
-/** A source-owned edge contributed separately from either endpoint. The source edition is exact. */
-export interface RelationContribution extends RelationInput {
-  source: string
-  sourceContext?: Context
-  provenance: readonly Provenance[]
-}
-
-/** An entity variant contributed by a provider or preset. Identical contributions merge; differing data conflicts. */
-export interface EntityInput<Data = unknown> {
-  id: string
-  type: EntityType
-  context?: Context
-  data: Data
-  provenance: readonly Provenance[]
-  externalReferences?: readonly ExternalReference[]
-  relations?: readonly RelationInput[]
-}
-
-export interface EntityVariant<Data = unknown> {
-  variantId: string
-  externalReferences?: ExternalReference[]
-  context: Context
-  revision: string
-  /** Available on indexes compiled with the content foundation. */
-  factRevision?: string
-  provenanceRevision?: string
-  data: Data
-  provenance: Provenance[]
-}
-
-export interface SemanticEntity<Data = unknown> {
-  id: string
-  type: EntityType
-  variants: EntityVariant<Data>[]
-}
-
-export interface Relation {
-  factRevision?: string
-  provenanceRevision?: string
-  id: string
-  type: RelationType
-  source: string
-  target: string
-  evidence: Evidence
-  context?: Context
-  targetContext?: Context
-  order?: number
-  provenance: Provenance[]
-}
-
-export interface SemanticIndex {
-  schemaVersion: 1
-  entities: SemanticEntity[]
-  relations: Relation[]
-}
-
-/** Manifest pointer to a sharded semantic index. Shards are keyed by subject; see `shardKey`. */
-export interface SemanticPointer {
-  schemaVersion: 2
-  revision: string
-  entities: number
-  relations: number
-  shards: Record<string, { path: string; revision: string }>
-}
-
-/**
- * One subject's entities and every relation that starts or ends at them. Provenance records are stored once per shard
- * and referenced by position; variant and relation IDs are derived on load.
- */
-export interface SemanticShard {
-  schemaVersion: 1
-  subject: string
-  sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
-  relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
-}
-
-export interface SemanticDiagnostic {
-  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
-  severity: "error"
-  message: string
-  entity?: string
-  relation?: string
-  source?: string
-}
-
+import { type Context, type ExternalReference, type RelationType, type RelationInput, type RelationContribution,
+  type EntityInput, type EntityVariant, type SemanticEntity, type Relation, type SemanticIndex, type SemanticPointer,
+  type SemanticShard, type SemanticDiagnostic, variantId, relationId, isEntityId, shardKey, canonicalJson,
+  documentEntityId, sectionEntityId } from "@docs-sdk-dev/reader"
+export { type EntityType, relationTypes, type RelationType, type Context, type ExternalReference, type Evidence,
+  type RelationInput, type RelationContribution, type EntityInput, type EntityVariant, type SemanticEntity, type Relation,
+  type SemanticIndex, type SemanticPointer, type SemanticShard, type SemanticDiagnostic, contextKey, type Resolution,
+  resolveContext, variantId, relationId, isEntityId, shardKey, canonicalJson, documentEntityId, sectionEntityId } from "@docs-sdk-dev/reader"
 const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "supersedes"])
-const entityPattern = /^[a-z][a-z0-9-]*:[^\s@]+$/
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 
-const escapeDimension = (value: string) => value.replace(/[%=,]/g, char => "%" + char.charCodeAt(0).toString(16))
-
-export function contextKey(context: Context | undefined) {
-  return Object.entries(context ?? {}).sort(([left], [right]) => sort(left, right))
-    .map(([key, value]) => `${escapeDimension(key)}=${escapeDimension(value)}`).join(",")
-}
-/**
- * Exact means every dimension the variant declares equals the request. Extra requested dimensions are ignored, so a
- * locale-independent entity resolves under any locale. No partial match is ever returned as a fallback.
- */
-export type Resolution<Value> =
-  | { status: "exact"; value: Value }
-  | { status: "not-found" }
-  | { status: "unsupported-context"; available: Context[] }
-  | { status: "ambiguous"; candidates: Context[] }
-
-export function resolveContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
-  if (!variants.length) return { status: "not-found" }
-  const matches = variants.filter(variant => Object.entries(variant.context).every(([key, value]) => request[key] === value))
-  if (!matches.length) return { status: "unsupported-context", available: variants.map(variant => variant.context) }
-  const size = Math.max(...matches.map(variant => Object.keys(variant.context).length))
-  const best = matches.filter(variant => Object.keys(variant.context).length === size)
-  return best.length === 1 ? { status: "exact", value: best[0]! } : { status: "ambiguous", candidates: best.map(item => item.context) }
-}
-
-export const variantId = (entity: string, context?: Context) => {
-  const key = contextKey(context)
-  return key ? `${entity}@${key}` : entity
-}
-/** Escape delimiters within endpoint IDs while retaining the common human-readable form. */
-export function relationId(type: RelationType, source: string, target: string, context?: Context, targetContext?: Context) {
-  const escape = (id: string) => id.replaceAll("%", "%25").replaceAll("->", "%2D%3E")
-  const id = variantId(`${type}:${escape(source)}->${escape(target)}`, context)
-  return targetContext === undefined ? id : `edition:${canonicalJson([id, targetContext])}`
-}
-export const isEntityId = (id: string) => entityPattern.test(id)
-/**
- * The subject an entity belongs to: its ID without the type prefix and `#` fragment. A document, its sections, a
- * component and its props share a subject, so one shard answers most questions about one page or component.
- */
-export function shardKey(id: string) {
-  const path = id.slice(id.indexOf(":") + 1)
-  const hash = path.indexOf("#")
-  return hash === -1 ? path : path.slice(0, hash)
-}
-
-/** Stable, ordering-independent JSON used for revisions. */
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value).filter(([, item]) => item !== undefined).sort(([left], [right]) => sort(left, right))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`
-  }
-  return JSON.stringify(value) ?? "null"
-}
-
-export const documentEntityId = (identity: { scope: string; id: string }) => `document:${identity.scope}/${identity.id}`
-export const sectionEntityId = (identity: { scope: string; id: string }, section: string) =>
-  `section:${identity.scope}/${identity.id}#${section}`
+/** Canonical producer bytes shared by semantic variants and a provider’s output receipt. */
+export const factPayload = (type: string, data: unknown) => canonicalJson({ type, data })
 
 function dedupe(provenance: readonly Provenance[]) {
   const seen = new Set<string>()
@@ -207,7 +48,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     const id = variantId(input.id, context)
     const provenance = dedupe(input.provenance)
     const next: EntityVariant = { variantId: id, context, revision: revision(input.type, input.data, provenance),
-      factRevision: options.digest(canonicalJson({ type: input.type, data: input.data })),
+      factRevision: options.digest(factPayload(input.type, input.data)),
       provenanceRevision: evidenceRevision(provenance), data: input.data, provenance }
     let entity = entities.get(input.id)
     if (!entity) entities.set(input.id, entity = { id: input.id, type: input.type, variants: [] })
@@ -299,8 +140,11 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     for (const section of document.sections) {
       const provenance = section.artifacts.flatMap(artifact => artifact.provenance)
       const derivedFrom = [...new Set(section.artifacts.flatMap(artifact => artifact.derivedFrom ?? []))]
+      const examples = section.artifacts.flatMap(({ example }) => example
+        ? [{ id: example.id, source: example.source, ...(example.context && { context: example.context }) }] : [])
       add({ id: sectionEntityId(document.identity, section.id), type: "section", context, provenance,
         data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),
+          ...(examples.length ? { examples } : {}),
           ...(section.artifacts.some(artifact => artifact.losses?.length)
             ? { losses: section.artifacts.flatMap(artifact => artifact.losses ?? []) } : {}) },
         relations: derivedFrom.map(target => ({ type: "derivedFrom" as const, target })),

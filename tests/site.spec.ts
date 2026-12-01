@@ -14,6 +14,22 @@ async function openSite(page: Page, query = "", path = route) {
   await page.goto("http://localhost" + path + query)
 }
 
+async function clipboardReader(page: Page, browserName: string) {
+  if (browserName !== "firefox") {
+    const permissions = browserName === "webkit" ? ["clipboard-read"] : ["clipboard-read", "clipboard-write"]
+    await page.context().grantPermissions(permissions, { origin: "http://localhost" })
+    return () => page.evaluate(() => navigator.clipboard.readText())
+  }
+  // Firefox grants paste from a user gesture and has no clipboard-read permission override.
+  return async () => {
+    const field = await page.evaluateHandle(() => document.body.appendChild(document.createElement("textarea")))
+    try {
+      await field.press("ControlOrMeta+v")
+      return await field.inputValue()
+    } finally { await field.evaluate(element => element.remove()) }
+  }
+}
+
 test("the home page opens with the site's name, the page's description and its actions; every page links agent outputs", async ({ page }) => {
   await openSite(page, "", "/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
@@ -216,7 +232,7 @@ test("what a reader types while search is still loading reaches the search input
   await expect(input).toBeFocused()
   await expect(input).toHaveValue("filter components by framework")
   expect(await input.evaluate(element => (element as HTMLInputElement).selectionStart)).toBe("filter components by framewor".length)
-  await input.press("End")
+  await input.press("ArrowRight")
   await page.keyboard.type(" now")
   await expect(input, "typing after the input has focus is not doubled").toHaveValue("filter components by framework now")
 })
@@ -307,7 +323,7 @@ test("an agent can open search, query it and run a result through the Agent Brid
     .find(entry => entry.component === "command")?.value)).toBe("/reference/list-components/#parameters")
   // Running the result navigates away at once, so the step's own result never returns to this page.
   await page.evaluate(() => { void (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [{ ref: "Search query", action: "run" }] }) })
-  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
+  await expect(page).toHaveURL(/\/reference\/list-components\/\?ctx\.locale=en#parameters$/)
 })
 
 test("the 404 page offers navigation and search, and names no canonical URL", async ({ page }) => {
@@ -320,8 +336,8 @@ test("the 404 page offers navigation and search, and names no canonical URL", as
   await expect(page.locator("main .scope"), "a page outside the navigation names no scope").toHaveCount(0)
 })
 
-test("a code block's Copy button copies its code and says so", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+test("a code block's Copy button copies its code and says so", async ({ page, browserName }) => {
+  const readClipboard = await clipboardReader(page, browserName)
   await openSite(page, "", "/guide/getting-started/")
   const block = page.locator(".prose pre").first()
   // The button's name changes from "Copy" to "Copied", so hold it by its place, not its name.
@@ -330,7 +346,7 @@ test("a code block's Copy button copies its code and says so", async ({ page, co
   await button.click()
   await expect(button).toHaveText("Copied")
   await expect(page.getByRole("status")).toHaveText("Copied")
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await block.locator("code").textContent())
+  expect(await readClipboard()).toBe(await block.locator("code").textContent())
 })
 
 test("on a phone, a wide table scrolls in its own named, focusable box instead of widening the page", async ({ page }) => {
@@ -340,13 +356,13 @@ test("on a phone, a wide table scrolls in its own named, focusable box instead o
   await expect(box.locator("table")).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page itself never scrolls sideways").toBeLessThanOrEqual(375)
   expect(await box.evaluate(element => element.scrollWidth > element.clientWidth), "the table is wider than its box").toBe(true)
-  await box.focus()
-  await page.keyboard.press("ArrowRight")
+  await box.scrollIntoViewIfNeeded()
+  await box.press("ArrowRight", { delay: 100 })
   await expect.poll(() => box.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
 })
 
-test("on a phone, an untitled code frame scrolls independently of its floating Copy button", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+test("on a phone, an untitled code frame scrolls independently of its floating Copy button", async ({ page, browserName }) => {
+  const readClipboard = await clipboardReader(page, browserName)
   await page.setViewportSize({ width: 375, height: 812 })
   await openSite(page, "", "/guide/getting-started/")
   const frames = page.locator(".prose [data-docs-code-frame]")
@@ -366,12 +382,12 @@ test("on a phone, an untitled code frame scrolls independently of its floating C
   await block.scrollIntoViewIfNeeded()
   await block.focus()
   const before = await button.boundingBox()
-  await page.keyboard.press("ArrowRight")
+  await block.press("ArrowRight", { delay: 100 })
   await expect.poll(() => block.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
   expect(await button.boundingBox()).toEqual(before)
   await button.click()
   await expect(button).toHaveAccessibleName("Copied")
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await code.textContent())
+  expect(await readClipboard()).toBe(await code.textContent())
   const multiline = frames.filter({ has: page.locator("code", { hasText: 'bun install --frozen-lockfile' }) }).first()
   const lineNumbers = multiline.locator("[data-docs-line]")
   await expect(lineNumbers).toHaveCount(2)
@@ -457,6 +473,7 @@ test.describe("without JavaScript", () => {
 })
 
 test("authored accordions use the SDK keyboard navigation and single selection", async ({ page, browserName }) => {
+  const readClipboard = await clipboardReader(page, browserName)
   await openSite(page, "", "/guide/authoring/")
   const first = page.getByRole("button", { name: "How do I keep only one answer open?" })
   const second = page.getByRole("button", { name: "What will a Markdown reader see?" })
@@ -524,6 +541,85 @@ test("authored tabs switch with the keyboard and keep both panels in the static 
     await expect(reader.getByText("Open the generated Markdown file in a text editor.")).toBeVisible()
     await expect(reader.getByText("Open the published route in a browser.")).toBeVisible()
   } finally { await context.close() }
+})
+
+test("the default header keeps the site name readable at 320 CSS pixels", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await openSite(page, "", "/guide/getting-started/")
+  const brand = page.getByRole("banner").getByRole("link", { name: "Docs SDK", exact: true })
+  expect(await brand.evaluate(link => link.scrollWidth <= link.clientWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test("a phone reader can share a heading and immediately type into a cold search", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  try {
+    const page = await context.newPage()
+    await openSite(page, "", "/guide/getting-started/")
+    await page.getByRole("button", { name: "On this page", exact: true }).tap()
+    await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Start locally" }).tap()
+    await expect(page.locator("h2:target")).toHaveText("Start locally")
+    await page.reload()
+    await expect(page.locator("h2:target")).toHaveText("Start locally")
+    let release!: () => void
+    const downloading = new Promise<void>(done => { release = done })
+    await page.route(/\/search-command-[^/]*\.js$/, async request => {
+      await downloading
+      await request.fallback()
+    })
+    const query = page.getByRole("combobox", { name: "Search query" })
+    try {
+      await page.getByRole("button", { name: /^Search/ }).tap()
+      await query.fill("filter components by framework")
+    } finally { release() }
+    await expect(page.getByRole("option").first()).toContainText("List components")
+    await expect(query).toHaveValue("filter components by framework")
+  } finally { await context.close() }
+})
+
+test("edition context follows a reader to a neutral guide and agrees with the Agent Bridge and search", async ({ page }) => {
+  await openSite(page, "?agent=1&pm=pnpm")
+  await page.getByRole("link", { name: "Quickstart", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
+  const shared = new URL(page.url())
+  expect(shared.searchParams.get("ctx.version")).toBe("v1")
+  expect(shared.searchParams.get("ctx.locale")).toBe("en")
+  expect(shared.searchParams.get("pm")).toBe("pnpm")
+  type Bridge = { context(): { dimensions: Record<string, string>; markdown: string; buildRevision: string; url: string } }
+  const evidence = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.context())
+  expect(evidence).toEqual({ dimensions: { version: "v1", locale: "en", packageManager: "pnpm" },
+    url: shared.href, markdown: "/content/guide/getting-started/index.md", buildRevision: expect.stringMatching(/^[0-9a-f]{64}$/) })
+  shared.searchParams.set("ctx.version", "missing-release")
+  await page.goto(shared.href)
+  await page.getByRole("button", { name: /^Search/ }).click()
+  await page.getByRole("combobox", { name: "Search query" }).fill("disclosure defaultOpen")
+  await expect(page.locator('[data-slot="command-input"]')).toHaveValue("disclosure defaultOpen")
+  await expect(page.getByRole("option").first()).toBeVisible()
+  await expect(page.getByRole("option").filter({ hasText: /^Disclosure › Props/ })).toHaveCount(0)
+})
+
+test("a shared package-manager selection applies to install commands, clipboard and navigation", async ({ page, browserName }) => {
+  const readClipboard = await clipboardReader(page, browserName)
+  await openSite(page, "?pm=pnpm&agent=1", "/guide/authoring/")
+  const install = page.getByRole("tablist", { name: "npm / pnpm / Yarn / Bun" })
+  await expect(install.getByRole("tab", { name: "pnpm" })).toHaveAttribute("aria-selected", "true")
+  await page.getByRole("tabpanel", { name: "pnpm" }).getByRole("button").click()
+  expect(await readClipboard()).toContain("pnpm add @docs-sdk-dev/core")
+  type Bridge = { snapshot(): { component: string; label: string; ref: string; value?: unknown }[];
+    act(input: unknown): Promise<{ ok: boolean; error?: { message: string } }> }
+  const action = await page.evaluate(async () => {
+    const bridge = (window as unknown as { docsAgent: Bridge }).docsAgent
+    const tab = bridge.snapshot().find(entry => entry.component === "tabs" && entry.value === "pnpm")
+    if (!tab) throw new Error("The agent cannot find the selected package-manager tabs.")
+    return bridge.act({ steps: [{ ref: tab.ref, action: "setValue", args: ["bun"] }] })
+  })
+  expect(action.ok, action.error?.message).toBe(true)
+  await expect(install.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
+  expect(new URL(page.url()).searchParams.get("pm")).toBe("bun")
+  await page.getByRole("link").filter({ hasText: "Getting started" }).first().click()
+  await expect(page).toHaveURL(/getting-started\/\?pm=bun/)
+  await page.goBack()
+  await expect(install.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
 })
 
 test("package manager code groups retain both commands and support keyboard selection", async ({ page, browser }) => {
@@ -624,7 +720,7 @@ test("Mermaid diagrams load on their own page and preserve readable source", asy
 test.describe("long documentation navigation", () => {
   test.use({ javaScriptEnabled: false })
   for (const width of [390, 800, 1280]) {
-    test(`keyboard navigation keeps the article in place at ${width}px`, async ({ page }) => {
+    test(`keyboard navigation keeps the article in place at ${width}px`, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 480 })
       await openSite(page, "", "/guide/getting-started/")
       const sidebar = page.getByRole("navigation", { name: "Documentation" })
@@ -635,7 +731,9 @@ test.describe("long documentation navigation", () => {
       const before = await page.locator("main").boundingBox()
       await links.first().focus()
       const linkCount = await links.count()
-      for (let i = 1; i < linkCount; i++) await page.keyboard.press("Tab")
+      // macOS Safari uses Option+Tab to include links with its default keyboard settings.
+      const nextLink = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab"
+      for (let i = 1; i < linkCount; i++) await page.keyboard.press(nextLink)
       await expect(links.last()).toBeFocused()
       await expect(links.last()).toBeInViewport()
       expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0)

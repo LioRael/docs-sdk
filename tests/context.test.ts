@@ -1,0 +1,64 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { spawnSync } from "node:child_process"
+import { resolve } from "node:path"
+import { buildSite, execute } from "../packages/cli/src/operations.ts"
+import { createMcpServer } from "../packages/cli/src/mcp.ts"
+
+test("Context resolves the published edition while Check reads current source diagnostics", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/context-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const version of ["v1", "v2"]) {
+    const directory = resolve(root, "content/pages/guide/@version=" + version)
+    await mkdir(directory, { recursive: true })
+    await writeFile(resolve(directory, "install.md"), "# Install\n\n## Orchard\n\nRun orchard-" + version + ".\n\n## Unrelated\n\nOther instructions.")
+  }
+  await buildSite(root)
+  const cli = resolve("packages/cli/dist/cli.js")
+  const publishedOnly = spawnSync(process.execPath, [cli, "context", "orchard", '{"version":"v2"}',
+    "--no-project-code", "--root", root], { encoding: "utf8" })
+  assert.equal(publishedOnly.status, 0, publishedOnly.stderr)
+  assert.equal(JSON.parse(publishedOnly.stdout).status, "found")
+  await writeFile(resolve(root, "content/pages/guide/home.md"), "# Garden guide")
+  await buildSite(root)
+  const fromPage = spawnSync(process.execPath, [cli, "context", "orchard", "--page",
+    "https://manual.example/guide/version/v2/install/?pm=pnpm", "--root", root], { encoding: "utf8" })
+  assert.equal(fromPage.status, 0, fromPage.stderr)
+  assert.deepEqual(JSON.parse(fromPage.stdout).context, { version: "v2", packageManager: "pnpm" })
+  assert.deepEqual(JSON.parse(fromPage.stdout).results, JSON.parse(publishedOnly.stdout).results)
+  const shared = await execute(root, { operation: "docs.context", input: { query: "orchard", page: "/guide/home/?ctx.version=v1&ctx.product=orchard&pm=bun" } })
+  assert.equal(shared.status, "ok")
+  const answer = shared.result as { context: Record<string, string>; results: { markdown: string }[] }
+  assert.deepEqual(answer.context, { version: "v1", product: "orchard", packageManager: "bun" })
+  assert.match(answer.results[0]!.markdown, /orchard-v1/)
+  const denied = spawnSync(process.execPath, [cli, "check", "--root", root, "--no-project-code"], { encoding: "utf8" })
+  assert.equal(denied.status, 1)
+  assert.equal(JSON.parse(denied.stderr).diagnostics[0].code, "DOCS_PROJECT_CODE_DENIED")
+  const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+  const context = async (dimensions: Record<string, string>) => {
+    const response = await server.handle({ jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "docs_context", arguments: { query: "orchard", context: dimensions } } })
+    assert.ok(response && "result" in response)
+    const body = response.result as { structuredContent: { status: string; results: { markdown: string; provenance: { source: string }[] }[];
+      gaps: { status: string }[] } }
+    return body.structuredContent
+  }
+  const missing = await context({})
+  assert.equal(missing.status, "no-applicable-results")
+  assert.deepEqual(missing.results, [])
+  assert.equal(missing.gaps[0]?.status, "unsupported-context")
+  const file = "content/pages/guide/@version=v2/install.md"
+  await writeFile(resolve(root, file), "# Install\n\n![Missing diagram](/gone.png)")
+  const published = await context({ version: "v2" })
+  assert.equal(published.results.length, 1)
+  assert.match(published.results[0]!.markdown, /## Orchard[\s\S]*orchard-v2/)
+  assert.doesNotMatch(published.results[0]!.markdown, /Unrelated/)
+  assert.ok(published.results[0]!.provenance.some(p => p.source === file))
+  const checked = await execute(root, { operation: "contracts.check", input: { changed: true } })
+  assert.equal(checked.diagnostics[0]?.code, "DOCS_LINK_BROKEN")
+  assert.equal(checked.diagnostics[0]?.source, file)
+  const mixed = await execute(root, { operation: "docs.context", input: { query: "orchard", from: "../" } })
+  assert.equal(mixed.status, "invalid")
+})

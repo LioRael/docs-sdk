@@ -14,6 +14,12 @@
     },
     {
       "path": "../solid"
+    },
+    {
+      "path": "../reader"
+    },
+    {
+      "path": "../linker"
     }
   ]
 }

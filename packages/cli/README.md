@@ -1,19 +1,21 @@
 # Docs SDK CLI
 
-`@docs-sdk-dev/cli` provides the `docs` command and the `registerCollection` helper for project definitions. Run it from the root of a Node 22.12+ ESM project with `content/project.ts`.
+`@docs-sdk-dev/cli` provides the `docs` executable for Node 22.12+. Create Markdown or MDX pages under `content/pages`. A root `docs.config.ts` can register reference collections, redirects and documentation contracts.
 
-- `docs read <identity-json> [section-id]` reads an artifact from `dist/site`.
-- `docs inspect <binding>` describes a collection's template and editable configuration.
-- `docs plan <request-json>` validates a candidate shared section reorder against the current snapshot and lockfile. Install `@docs-sdk-dev/solid` for Web validation.
-- `docs apply <plan-id>` writes the validated JSON configuration. Run `docs build` with the Solid adapter to publish a new set of artifacts.
+| Command | Result |
+| --- | --- |
+| `docs dev` | Preview the Site and rebuild after edits. |
+| `docs build` | Publish a local revision with the Solid adapter. |
+| `docs context "question" --page <url>` | Find applicable sections and source evidence using the shared page's edition. |
+| `docs context --package <name> --export <key> --from <directory>` | Read the installed software version's public documentation export. |
+| `docs context --intent <goal> --provider <name> --from <directory>` | Resolve a third-party integration guide. Install the optional `@docs-sdk-dev/linker` for this form. |
+| `docs check --changed` | Check current source, with contract findings, affected editions and locations to edit. |
 
-Use `npm exec -- docs` to run the installed command. The standalone `read` operation can run with Core and CLI alone.
+Use `npm exec -- docs` to run the installed command. Every command accepts `--root <directory>`. Use native file tools for ordinary Markdown edits.
 
-Every command is an operation with a versioned contract. `docs operations` lists them, and `docs op <id> <input-json> [--allow read]` runs one and returns an envelope with status, result, diagnostics and a request digest. Use `execute(root, request, allow)` from this package to run the same operations from code. Requests to operations that change state are appended to `.docs-sdk/audit.jsonl`.
+`docs mcp` serves Context and Check over stdio. Check evaluates trusted local project configuration. Use `--no-project-code` for published reads. `docs guide` prints the short guide supplied in `llms.txt`.
 
-`docs mcp` serves the same operations as Model Context Protocol tools over stdio, read-only unless started with `--allow read,write`. Every command accepts `--root <dir>` to name the project.
-
-`llms.txt` in this package is the agent guide for this version, generated from the operation registry. `docs guide` prints the same text.
+For transactional editing, publication history, pinned reads and other advanced operations, use `docs guide --advanced` or inspect schemas with `docs operations`. The advanced MCP profile requires `docs mcp --advanced`. Writes also require `--allow read,write`. Requests to state-changing operations are recorded in `.docs-sdk/audit.jsonl`. The Node API accepts the same operation contracts through `execute(root, request, allow)`.
 
 ## File-backed content revisions
 

@@ -99,6 +99,10 @@ function workerBuilder(root: string) {
 
 /** The script dev adds to every page: reload after a build, show a build error until the next one succeeds. */
 const client = `<script type="module">
+document.addEventListener("click", event => {
+  const inspector = event.target instanceof Element && event.target.closest("a[data-docs-dev-inspect]")
+  if (inspector) inspector.search = new URLSearchParams({ route: location.pathname + location.search })
+}, true)
 const events = new EventSource("/__docs/events")
 events.addEventListener("message", event => {
   const message = JSON.parse(event.data)
@@ -250,6 +254,12 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     }
     // Resolve the pointer once so routing and file reads use the same publication.
     const { directory: base, basePath } = await activeMount()
+    if (url.pathname === "/__docs/inspect") {
+      const { inspectPage } = await import("./dev-inspector.js")
+      const page = await inspectPage(root, base, url.searchParams.get("route") ?? "/")
+      response.writeHead(page ? 200 : 404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
+      return response.end(page ?? "No published document for this route.")
+    }
     if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
       response.writeHead(302, { location: basePath + "/" + url.search })
       return response.end()
@@ -281,7 +291,9 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       const type = types[extname(path)] ?? "application/octet-stream"
       const html = type.startsWith("text/html")
       response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
-      response.end(html ? bytes.toString("utf8").replace("</body>", `${client}</body>`) : bytes)
+      if (!html) return response.end(bytes)
+      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>` : ""
+      response.end(bytes.toString("utf8").replace("</main>", inspect + "</main>").replace("</body>", client + "</body>"))
     }
   }
   const server = createServer((request, response) => {

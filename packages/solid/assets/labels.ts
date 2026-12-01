@@ -44,6 +44,7 @@ export const englishLabels = {
   runExample: "Run example",
   runExampleNamed: "Run {name} example",
   exampleLoading: "Loading example…",
+  exampleRequires: "This example requires {context}.",
   exampleFailed: "Example could not load. Close and reopen to retry.",
   diagramSource: "Diagram source",
   copyCode: "Copy",
@@ -105,6 +106,7 @@ const builtIn: Record<string, Labels> = {
     runExample: "Lancer l’exemple",
     runExampleNamed: "Lancer l’exemple {name}",
     exampleLoading: "Chargement de l’exemple…",
+    exampleRequires: "Cet exemple nécessite {context}.",
     exampleFailed: "L’exemple n’a pas pu être chargé. Fermez puis rouvrez pour réessayer.",
     diagramSource: "Source du diagramme",
     copyCode: "Copier",
@@ -136,7 +138,7 @@ export const fill = (text: string, values: Record<string, string>) => text.repla
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
 export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchDocs", "closeSearch", "clearSearch", "searchTitle", "searchQuery", "searchLanguage", "searchPlaceholder", "searchHint", "searchNoResults",
-  "searchLoading", "searchCurrentContext", "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleFailed", "retryExample", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
+  "searchLoading", "searchCurrentContext", "searchFailed", "runExample", "runExampleNamed", "exampleLoading", "exampleRequires", "exampleFailed", "retryExample", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
 export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
 export function readClientLabels(): ClientLabels {
   try {

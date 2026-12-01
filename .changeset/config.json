@@ -4,6 +4,8 @@
   "commit": false,
   "fixed": [
     [
+      "@docs-sdk-dev/reader",
+      "@docs-sdk-dev/linker",
       "@docs-sdk-dev/core",
       "@docs-sdk-dev/typescript",
       "@docs-sdk-dev/openapi",

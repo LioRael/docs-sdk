@@ -1,29 +1,8 @@
-/** A location chosen by a consuming application. Embedded placements can omit a route. */
-export interface ViewPlacement {
-  id: string
-  route?: string
-}
+export { DocsError, isDocsError, type Identity, type Provenance, type ProjectionLoss, type MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
+import type { Context, Identity, Provenance, ProjectionLoss, MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
+export type { ViewPlacement } from "@docs-sdk-dev/reader/composition"
 
-export interface Identity {
-  scope: string
-  id: string
-  dimensions?: Record<string, string>
-}
-
-import type { EntityInput, EntityType, Evidence } from "./semantic.js"
-
-export interface Provenance {
-  git?: { source: string; commit: string; path: string; ownership: "upstream" }
-  source: string
-  revision?: string
-  symbol?: string
-  layer?: "template" | "collection" | "entry"
-  position?: "before" | "body" | "after"
-  /** 1-based inclusive line range in the source. */
-  range?: { start: number; end: number }
-  extractor?: { name: string; version: string }
-  evidence?: Evidence
-}
+import type { EntityInput, EntityType } from "./semantic.js"
 
 /** One prop a reader can change in an example's playground, and the value it starts with. */
 export interface ExampleControl {
@@ -47,7 +26,8 @@ export interface Fragment {
   losses?: readonly ProjectionLoss[]
   markdown: string
   source?: string
-  example?: { id: string; source: string; controls?: ExampleControls }
+  /** Optional dimensions restrict when the browser can run this example. */
+  example?: { id: string; source: string; context?: Context; controls?: ExampleControls }
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
   derivedFrom?: readonly string[]
 }
@@ -116,22 +96,6 @@ export interface Collection<Data> {
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
 }
 
-/**
- * Something a projection target cannot express. `warning` means readers of that target lose content; `info` means a
- * deliberate reduction, such as an interactive example shown as text in Markdown.
- */
-export interface ProjectionLoss {
-  target: "web" | "markdown"
-  kind: "raw-html" | "interactive-example" | "mdx-component" | "custom-block" | "custom-mark" | "media-player"
-  severity: "warning" | "info"
-  source: string
-  line?: number
-  message: string
-}
-
-/** The authored Markdown heading count and the zero-based positions of rendered anchors in that sequence. */
-export interface MarkdownHeadingIndexes { count: number; indexes: number[] }
-
 export interface Artifact {
   markdown: string
   html: string
@@ -177,25 +141,4 @@ export interface Document {
 export interface ReadSource {
   /** Byte-capable hosts can also expose an independent copy of the original input on demand. */
   (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>
-}
-
-const docsErrorBrand = Symbol.for("@docs-sdk-dev/core/DocsError")
-
-/** Project modules loaded in a separate module namespace can use another copy of this class. */
-export function isDocsError(value: unknown): value is DocsError {
-  return value instanceof DocsError || value instanceof Error && docsErrorBrand in value
-}
-
-export class DocsError extends Error {
-  readonly [docsErrorBrand] = true
-  readonly severity = "error"
-  constructor(readonly code: string, message: string, readonly location: {
-    source?: string; section?: string; field?: string; document?: string; line?: number
-  } = {}) {
-    super(message)
-  }
-
-  diagnostic() {
-    return { code: this.code, severity: this.severity, message: this.message, ...this.location }
-  }
 }

@@ -212,7 +212,7 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
   const review = await previewMdx(root, input)
   const request = { ...input, candidateRevision: review.candidateRevision }
   const call = async (allow: ("read" | "write")[], args = request) => {
-    const server = createMcpServer({ root, allow, allowProjectCode: false })
+    const server = createMcpServer({ advanced: true, root, allow, allowProjectCode: false })
     await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
     const response = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
       params: { name: "content_mdx_apply", arguments: args } }) as { result: { isError: boolean; content: { text: string }[] } }
@@ -254,7 +254,7 @@ test("CLI and read-only MCP page through MDX elements pinned to the inspected so
   assert.equal(listing.elements.length, 1)
   assert.ok(!("preview" in listing))
 
-  const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+  const server = createMcpServer({ advanced: true, root, allow: ["read"], allowProjectCode: false })
   await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
   const call = async (expectedRevision?: string) => {
     const result = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",

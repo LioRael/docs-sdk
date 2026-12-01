@@ -113,7 +113,7 @@ test("a native v2 upgrade crosses CLI review and MCP apply while preserving the 
 
   const request = { file, expectedSourceRevision: expected.sourceRevision, candidateRevision: expected.candidateRevision }
   async function mcp(allow: ("read" | "write")[], input = request) {
-    const server = createMcpServer({ root, allow, allowProjectCode: false })
+    const server = createMcpServer({ advanced: true, root, allow, allowProjectCode: false })
     await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
     const reply = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
       params: { name: "content_upgrade_apply", arguments: input } }) as { result: { content: { text: string }[] } }
@@ -151,7 +151,7 @@ test("a CLI consumer discovers a nested block, pins its position and edits only 
   const first = call("inspect", { file, limit: 3 })
   assert.deepEqual(first.blocks.map((b: { type: string }) => b.type), ["slot", "include", "blockquote"])
   const { createMcpServer } = await import("../packages/cli/src/mcp.ts")
-  const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+  const server = createMcpServer({ advanced: true, root, allow: ["read"], allowProjectCode: false })
   await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
   const rpc = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/call",
     params: { name: "block_inspect", arguments: { file, limit: 3 } } }) as { result: { structuredContent: unknown } }
@@ -208,7 +208,7 @@ test("CLI and MCP review and commit an embedded Markdown command at a pinned sou
   const first = JSON.parse(inspect.stdout)
   assert.deepEqual(first.blocks.map((block: { type: string }) => block.type), ["list", "paragraph"])
   const client = new Client({ name: "markdown-editor", version: "1" })
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--allow", "read,write", "--no-project-code", "--root", root] }))
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--allow", "read,write", "--no-project-code", "--root", root] }))
   t.after(() => client.close())
   const call = async (name: string, args: Record<string, unknown>) => {
     const result = await client.callTool({ name, arguments: args })

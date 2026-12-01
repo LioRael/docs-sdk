@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs"
 import { lstat, open, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
-import { decodeArtifactInventory, diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
+import { decodeArtifactInventory, diffArtifacts, isPublicationPath, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
 
 export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -50,19 +50,28 @@ export async function readArtifactRange(directory: string, path: string, offset:
 async function scan(directory: string, buildRevision: string, captureManifest = false) {
   const files: ArtifactInventory["files"] = Object.create(null)
   const paths: string[] = []
+  const directories = [""]
   async function visit(prefix: string) {
     for (const entry of await readdir(join(directory, prefix), { withFileTypes: true })) {
       const path = prefix + entry.name
+      if (!isPublicationPath(path)) throw invalid("Expected a relative publication artifact path.", path)
       if (path === inventoryPath && entry.isFile()) continue
-      if (entry.isDirectory()) await visit(path + "/")
+      if (entry.isDirectory()) directories.push(path + "/")
       else if (entry.isFile()) paths.push(path)
       else throw invalid("Expected a regular artifact file.", path)
     }
   }
-  await visit("")
+  // Static pages have many small sibling directories. List a bounded batch rather than serializing each syscall.
+  let listed = 0
+  while (listed < directories.length) {
+    const batch = directories.slice(listed, listed + 16)
+    listed += batch.length
+    await Promise.all(batch.map(visit))
+  }
   let manifestBytes: Buffer | undefined
   let cursor = 0
   async function worker() {
+    const buffer = Buffer.allocUnsafe(64 * 1024)
     while (cursor < paths.length) {
       const path = paths[cursor++]!
       if (captureManifest && path === "manifest.json") {
@@ -73,10 +82,15 @@ async function scan(directory: string, buildRevision: string, captureManifest = 
       }
       const digest = createHash("sha256")
       let bytes = 0
-      for await (const chunk of createReadStream(join(directory, path))) {
-        bytes += chunk.length
-        digest.update(chunk)
-      }
+      const file = await open(join(directory, path), "r")
+      try {
+        for (;;) {
+          const { bytesRead } = await file.read(buffer)
+          if (!bytesRead) break
+          bytes += bytesRead
+          digest.update(buffer.subarray(0, bytesRead))
+        }
+      } finally { await file.close() }
       files[path] = { bytes, sha256: digest.digest("hex") }
     }
   }

@@ -1,3 +1,4 @@
+import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
@@ -9,10 +10,20 @@ export function sectionMarkdown(section: Section) {
 export function documentMarkdown(document: Document) {
   return [`# ${heading(document.title)}`, ...document.sections.map(section => sectionMarkdown(section).trimEnd())].join("\n\n") + "\n"
 }
-function publishedHeadings(section: Section) {
+/** Clone an assembly for an independent caller while retaining evidence from parsing its exact Markdown. */
+export function cloneCompiledDocument(document: Document): Document {
+  const copy = structuredClone(document)
+  for (const [i, section] of document.sections.entries()) {
+    for (const [j, artifact] of section.artifacts.entries()) {
+      const evidence = artifact.headings && projectedHeadings.get(artifact.headings)
+      if (evidence) projectedHeadings.set(copy.sections[i]!.artifacts[j]!.headings!, evidence)
+    }
+  }
+  return copy
+}
+function publishedHeadings(section: Section, projectMarkdown: (markdown: string) => string, locate: typeof headingPositions) {
   const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
   if (!headings.length) return {}
-  if (!section.artifacts.some(artifact => artifact.headingIndexes)) return { headings }
   const indexes: number[] = []
   let count = 0
   for (const artifact of section.artifacts) {
@@ -20,9 +31,32 @@ function publishedHeadings(section: Section) {
     for (const index of locations?.indexes ?? artifact.headings?.keys() ?? []) indexes.push(count + index)
     count += locations?.count ?? artifact.headings?.length ?? 0
   }
-  return { headings, headingIndexes: { count, indexes } }
+  const headingIndexes = section.artifacts.some(artifact => artifact.headingIndexes) ? { count, indexes } : undefined
+  const markdown = projectMarkdown(sectionMarkdown(section))
+  const original = section.artifacts.length === 1 && !section.title ? section.artifacts[0]!.headings : undefined
+  const projection = original && projectedHeadings.get(original)
+  return { headings, ...(headingIndexes && { headingIndexes }),
+    headingRanges: headingRanges(markdown, { title: section.title, headings, headingIndexes },
+      projection?.text === markdown ? () => projection.positions : locate) }
 }
-export function createManifest(documents: Document[], buildRevision: string): Manifest {
+/** Retain parses for only the last successful manifest. Anchors and section titles are remapped on every build. */
+export function createManifestBuilder() {
+  let previous = new Map<string, ReturnType<typeof headingPositions>>()
+  return (documents: Document[], buildRevision: string, projectMarkdown?: (text: string) => string) => {
+    const current = new Map<string, ReturnType<typeof headingPositions>>()
+    const manifest = assembleManifest(documents, buildRevision, projectMarkdown, text => {
+      const positions = current.get(text) ?? previous.get(text) ?? headingPositions(text)
+      current.set(text, positions)
+      return positions
+    })
+    previous = current
+    return manifest
+  }
+}
+export function createManifest(documents: Document[], buildRevision: string, projectMarkdown?: (text: string) => string): Manifest {
+  return assembleManifest(documents, buildRevision, projectMarkdown, headingPositions)
+}
+function assembleManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text, locate: typeof headingPositions): Manifest {
   return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
     const base = `content${document.route}`
     return {
@@ -32,7 +66,7 @@ export function createManifest(documents: Document[], buildRevision: string): Ma
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
-        ...publishedHeadings(section),
+        ...publishedHeadings(section, projectMarkdown, locate),
       })),
       ...(() => {
         const losses = document.sections.flatMap(section => section.artifacts.flatMap(artifact =>

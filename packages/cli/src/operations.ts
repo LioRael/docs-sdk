@@ -1,9 +1,9 @@
 import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
-import { isAbsolute, relative, resolve } from "node:path"
-import { canonicalJson, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
+import { isAbsolute, relative, resolve, sep } from "node:path"
+import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
+import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
@@ -120,7 +120,7 @@ const contractCheckInput: JsonSchema = { ...snapshotPinInput, dependentRequired:
 const contractCheckOutput = {
   type: "object", required: ["schemaVersion", "status", "checked", "summary", "findings", "scope", "snapshotRevision"], properties: {
     schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, checked: offset, snapshotRevision: sha256,
-    scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
+    affected: paths, scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
     baseline: baselineReceiptSchema,
     summary: { type: "object", required: ["errors", "warnings", "waived"], properties: { errors: offset, warnings: offset, waived: offset } },
     findings: { type: "array", items: { type: "object", required: ["contract", "severity", "entity", "message", "evidence"],
@@ -189,14 +189,26 @@ export async function published(root: string, expectedBuildRevision?: string, ex
     if (error.code !== "ENOENT") throw error
     throw new DocsError("DOCS_BUILD_MISSING", "Build the project before reading it.")
   })
-  const readText = (file: string) => readFile(resolve(directory, file), "utf8")
+  const dist = resolve(await realpath(root), "dist")
+  const local = relative(dist, directory).split(sep).join("/")
+  if (local !== "site" && !/^revisions\/[a-f0-9]{64}$/.test(local))
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "The active publication must be a directory inside dist.")
+  const artifactPath = async (file: string) => {
+    const path = await realpath(resolve(directory, file))
+    const child = relative(directory, path)
+    if (!child || child === ".." || child.startsWith(".." + sep) || isAbsolute(child))
+      throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Artifact resolves outside the publication.", { source: file })
+    return path
+  }
+  const readBytes = async (file: string) => readFile(await artifactPath(file))
+  const readText = async (file: string) => (await readBytes(file)).toString("utf8")
   const publication = expectedInventoryRevision === undefined
-    ? { manifest: JSON.parse(await readText("manifest.json")) as Manifest, readText }
-    : await openPinnedReader(expectedInventoryRevision, { sha256: digest, readBytes: file => readFile(resolve(directory, file)) })
+    ? { manifest: JSON.parse(await readText("manifest.json")) as Manifest, readText, readBytes }
+    : await openPinnedReader(expectedInventoryRevision, { sha256: digest, readBytes })
   const { manifest } = publication
   if (expectedBuildRevision !== undefined && manifest.buildRevision !== expectedBuildRevision)
     throw new DocsError("DOCS_BUILD_REVISION", "The published build differs from the expected revision.", { field: "input.expectedBuildRevision" })
-  return { directory, ...publication }
+  return { directory, artifactPath, ...publication }
 }
 async function semantic(root: string, { expectedRevision, expectedBuildRevision, expectedInventoryRevision }: SemanticPins) {
   const { manifest, readText } = await published(root, expectedBuildRevision, expectedInventoryRevision)
@@ -211,13 +223,13 @@ async function semantic(root: string, { expectedRevision, expectedBuildRevision,
 
 async function searchIndex(root: string, expectedBuildRevision?: string, expectedInventoryRevision?: string) {
   const publication = await published(root, expectedBuildRevision, expectedInventoryRevision)
-  const { directory, manifest } = publication
+  const { manifest } = publication
   if (!manifest.search) throw new DocsError("DOCS_SEARCH_MISSING", "This build has no search index. Rebuild with this version.")
   const { path, revision, entries } = manifest.search
   const invalid = (message: string) => new DocsError("DOCS_SEARCH_INVALID", message, { source: path })
   if (typeof path !== "string" || /[:\\?#%]/.test(path) || path.split("/").some(part => !part || part === "." || part === ".."))
     throw invalid("Expected a publication-relative search index path.")
-  const readBytes = "readBytes" in publication ? publication.readBytes(path) : readFile(resolve(directory, path))
+  const readBytes = publication.readBytes(path)
   const bytes = await readBytes.catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") throw invalid("Published search index is missing.")
     throw error
@@ -233,7 +245,7 @@ async function searchIndex(root: string, expectedBuildRevision?: string, expecte
     throw invalid("Search index schema or entry count differs from the manifest.")
   const receipt = { indexRevision: revision, buildRevision: manifest.buildRevision,
     ...(expectedInventoryRevision !== undefined && { inventoryRevision: expectedInventoryRevision }) }
-  return { search: createSearch(index), receipt, path }
+  return { search: createSearch(index), receipt, path, manifest, readText: publication.readText }
 }
 
 const searchInventoryPin = { ...sha256, description: "Verify the published manifest and search index against this retained artifact inventory SHA-256." }
@@ -404,6 +416,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
     indexes && !builders.semantic ? openBuildCache(root, "semantic-shards", isText) : undefined,
   ])
   const outputBuilders = {
+    manifest: builders.manifest,
     search: search ? createSearchRecordBuilder(search.cache).records : builders.search,
     semantic: semantic ? createSemanticShardEncoder({ digest }, semantic.cache).encode : builders.semantic,
   }
@@ -826,7 +839,7 @@ export const operations = [
       if (!target) return { ...receipt, status: "not-found" }
       const expected = "artifact" in publication ? publication.artifact(target.markdown) : undefined
       // One lookahead byte distinguishes EOF and identifies a partially read UTF-8 character.
-      const bytes = await readArtifactRange(directory, target.markdown, offset, maxBytes + 1, expected)
+      const bytes = await readArtifactRange(directory, relative(directory, await publication.artifactPath(target.markdown)), offset, maxBytes + 1, expected)
       if (offset && (!bytes.length || (bytes[0]! & 0xc0) === 0x80)) throw invalidCursor()
       const end = utf8ChunkEnd(bytes, maxBytes)
       if (bytes.length && !end) throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Invalid UTF-8 Markdown.", { source: target.markdown })
@@ -926,6 +939,82 @@ export const operations = [
     }, { root }: Host) {
       const { reader, receipt } = await semantic(root, pins)
       return { id, ...receipt, ...await reader.trace(id, context, { maxSteps, includeEditions }), shardsRead: reader.loaded().length }
+    },
+  }),
+  defineOperation({
+    id: "docs.context", version: 1, reads: ["output", "upstream"], projectCode: "none",
+    summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Includes source evidence and edition diagnostics.",
+    effect: "read", changes: [], idempotent: true,
+    input: { type: "object", additionalProperties: false, properties: { query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
+      package: text, export: text, intent: text, providers: paths, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
+      oneOf: [{ required: ["query"], additionalProperties: false, properties: { query: text, context } },
+        { required: ["query", "page"], additionalProperties: false, properties: { query: text, page: text } },
+        { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
+        { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
+    output: { type: "object", required: ["status"], properties: { status: text } },
+    async run(input: { query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, { root }: Host) {
+      let requested = input.context ?? {}
+      if (input.intent !== undefined || input.package !== undefined) {
+        const base = await realpath(root)
+        const directory = await realpath(resolve(base, input.from ?? "."))
+        const path = relative(base, directory)
+        if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
+          throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
+        const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
+        const loadLinker = () => import("@docs-sdk-dev/linker").catch(error => {
+          if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
+            throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.")
+          throw error
+        })
+        if (input.intent !== undefined) {
+          const linker = await loadLinker()
+          return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
+        }
+        const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
+        const dependency = await discoverDocumentation(directory, input.package!, options)
+        if (dependency.status !== "opened") return dependency
+        const content = await dependency.readExport(input.export!, requested)
+        if (content.status !== "exact" || !Object.keys(dependency.imports ?? {}).length) return content
+        const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
+        return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
+      }
+      const { search, receipt, manifest, readText } = await searchIndex(root)
+      const reader = createReader(manifest, readText)
+      if (input.page !== undefined) {
+        if (!/^(?:https?:\/\/|\/(?!\/))/.test(input.page)) throw new DocsError("DOCS_CONTEXT_PAGE", "Expected a Site URL or absolute route.", { field: "input.page" })
+        const url = new URL(input.page, "https://docs.invalid")
+        const target = reader.route(url.pathname)
+        if (target.status !== "document") return { ...receipt, ...target }
+        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
+      }
+      const documents = new Map(manifest.documents.map(document =>
+        [variantId(documentEntityId(document.identity), document.identity.dimensions), document]))
+      const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()
+      const matches = search.query(input.query!, { context: requested, limit: 3, acceptDocument(variant) {
+        const document = documents.get(variant)
+        if (!document) return false
+        const identity = document.identity
+        const resolved = reader.resolveCompatible({ ...identity, dimensions: requested })
+        if (resolved.status === "exact") return resolved.value.key === document.key
+        const id = documentEntityId(identity)
+        gaps.set(id, { document: id, status: resolved.status, editions: resolved.status === "ambiguous" ? resolved.candidates
+          : resolved.status === "unsupported-context" ? resolved.available : [] })
+        return false
+      } })
+      const results = await Promise.all(matches.results.map(async match => {
+        const document = documents.get(match.document)!
+        const section = document.sections.find(section =>
+          variantId(sectionEntityId(document.identity, section.id), match.context) === match.section)
+        const heading = match.subheading ? match.route.split("#")[1] : undefined
+        const excerpt = section && await reader.read(document.identity, section.id, heading)
+        if (!excerpt) throw new DocsError("DOCS_SEARCH_INVALID", "Search result does not match a published section or heading.", { source: match.route })
+        const limit = 1600
+        return { title: match.title, route: (manifest.basePath ?? "") + match.route, document: match.document, section: match.section,
+          context: match.context, markdown: excerpt.markdown.slice(0, limit), truncated: excerpt.markdown.length > limit,
+          provenance: section.provenance }
+      }))
+      return { status: results.length ? "found" : "no-applicable-results", ...receipt, context: requested, results,
+        gaps: [...gaps.values()].slice(0, 3), totalGaps: gaps.size }
     },
   }),
   defineOperation({

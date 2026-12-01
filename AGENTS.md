@@ -2,9 +2,9 @@
 
 Guidance for coding agents working in this repository.
 
-Docs SDK compiles shared document structure into a static Solid 2 site, Markdown, a manifest and a semantic index that applications and agents read directly. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
+Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders a static Solid 2 site. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
 
-The design source of truth is the Notion "Docs SDK — Project Design Hub" and its child pages, especially "Document Runtime & Semantic Model v0.2". Record significant architecture changes there.
+Record current architectural decisions and verification in the [Docs SDK Space](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11). The [next-generation RFC](docs/next-generation-architecture.md) builds on the existing Runtime, Template and Content Foundation decisions.
 
 ## UI SDK
 
@@ -35,7 +35,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 
 ## CLI
 
-`bun run docs <command>` (`packages/cli/src/cli.ts`): `build`, `validate`, `inspect <binding>`, `plan <request-json>`, `apply <planId>`, `read <identity-json> [section]`, `entity <id> [context-json]`, `trace <id> [context-json]`, `impact [--files] [--against <dist-dir>]`, `check [--changed]`, `search <query> [context-json]`, `eval [dataset]`, `migrate fumadocs [source] [--scope s] [--write <new-folder>]`, `operations`, `op <id> [input-json] [--allow read|read,write]`, `mcp [--allow read|read,write]`, `guide`; every command accepts `--root <dir>`. After changing an operation, run `bun run guide` to regenerate `packages/cli/llms.txt`; `tests/guide.test.ts` fails on drift. Each command is an operation in `packages/cli/src/operations.ts`; add new commands there, with input and output schemas, effect and changed state, rather than in `cli.ts`. The README shows the inspect → plan → apply → build edit loop and semantic queries.
+Use `bun run docs dev`, `build`, `context` and `check` for routine work. Edit Markdown with native file tools. The operation registry in `packages/cli/src/operations.ts` supplies advanced transaction, inspection, publishing and MCP APIs. Use `docs guide --advanced` for the full catalog. Keep changes, effects and schemas accurate. Run `bun run guide` and `bun run docs:package` after changing agent guidance.
 
 ## Architecture
 

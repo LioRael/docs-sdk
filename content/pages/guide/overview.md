@@ -16,31 +16,35 @@ Docs SDK keeps pages, sections and the facts they are built from, each with a st
 
 - **Builds a site.** Static HTML with navigation, search, highlighted code and live examples, in every edition you publish, such as a version or a language.
 - **Generates reference pages from code.** Solid UI elements and OpenAPI operations become pages whose tables are read from the source, so they cannot drift from it.
-- **Serves agents.** Search, section reads, traced facts and planned edits are operations with the same inputs on the command line and over MCP.
+- **Serves agents.** Context resolves knowledge for the consumer’s edition and installed software. Check explains the effects of local edits. The same operations serve the CLI and MCP.
 - **Checks itself.** Contracts flag undocumented code and stale translations, `docs impact` lists what an edit reaches, and a retrieval evaluation keeps search answering known questions.
 
 ## Three layers
 
 | Layer | What it is | Status |
 | --- | --- | --- |
-| Docs SDK | The foundation: document model, templates, compiler, outputs, search and agent operations. No UI, no DOM, no router. | Available on npm |
+| Docs SDK | Identity, content, context and references support reading and composition. Templates, compilation, search and agent operations are optional capabilities. | Core is available on npm. The standalone Reader and Linker are in this checkout. |
 | Docs Site | A complete documentation website built on the SDK, with Solid 2 and UI SDK. This site is built with it. | Available on npm |
-| Docs Framework | Adapters that bring the SDK into your own application, with your routing and layout. | Planned; a React consumer is verified in `examples/react` |
+| Docs Framework | Adapters that bring the SDK into your own application, with your routing and layout. | The Solid adapter is available on npm. The independent React consumer is in `examples/react`. |
 
-Using only the foundation never installs the site: a service can read and search a build with `@docs-sdk-dev/core/reader` alone.
+A service can read immutable publications using the standalone Reader. The Core compatibility entry also supplies section search.
 
 ## Packages
 
 | Package | Use it for |
 | --- | --- |
-| `@docs-sdk-dev/core` | The document model, templates and compiler; `/reader` reads a build without them |
+| `@docs-sdk-dev/reader` | Read, resolve and compose published data without a Site or compiler |
+| `@docs-sdk-dev/linker` | Resolve documentation imports, integrations and upgrades against installed software |
+| `@docs-sdk-dev/core` | Templates, compiler and compatibility Reader entry points |
+| `@docs-sdk-dev/framework-solid` | Embed published content in an application’s router and layout |
+| `@docs-sdk-dev/site` | Build a complete documentation site from Markdown |
 | `@docs-sdk-dev/cli` | The `docs` command, the MCP server and project configuration |
 | `@docs-sdk-dev/solid` | The site, and reference pages for Solid UI elements |
 | `@docs-sdk-dev/openapi` | Reference pages from an OpenAPI 3 document |
 | `@docs-sdk-dev/typescript` | Facts extracted from TypeScript source |
 | `create-docs-sdk` | A new documentation project, with pages, site and agent setup |
 
-Run `npm create docs-sdk@0.0.3 my-docs` to create a project with the published packages. To try Content Foundation changes on this branch, use `bun run starter ../my-docs` from the checkout. See [Getting started](/guide/getting-started/) for the setup steps.
+Run `npm create docs-sdk@0.3.0 my-docs` to create a project with the published packages. To try the standalone Reader and documentation dependencies, use `bun run starter ../my-docs` from the checkout. See [Getting started](/guide/getting-started/) for the setup steps.
 
 ## Samples on this site
 

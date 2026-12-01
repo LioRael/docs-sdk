@@ -2,7 +2,7 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { markdownLinks } from "@docs-sdk-dev/core"
 
 const local = (url: string) => url.startsWith("/") && !url.startsWith("//")
-const urlAttributes = new Set(["href", "src", "poster", "action", "formaction", "data-docs-search-index"])
+const urlAttributes = new Set(["href", "src", "poster", "action", "formaction", "data-docs-search-index", "data-docs-root", "data-docs-markdown"])
 
 // A srcset URL extends to whitespace, including commas inside data URLs. A trailing comma ends a candidate.
 function mountCandidates(value: string, prefix: string) {

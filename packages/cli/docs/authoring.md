@@ -120,18 +120,18 @@ A `<CodeGroup>` displays one labelled panel per code block. The panel reads its 
 * **npm**
 
   ```sh title="npm"
-  npm create docs-sdk@0.0.3 my-docs
+  npm create docs-sdk@0.3.0 my-docs
   ```
 
 * **Bun**
 
   ```sh title="Bun"
-  bunx create-docs-sdk@0.0.3 my-docs
+  bunx create-docs-sdk@0.3.0 my-docs
   ```
 
 ## Show package installation commands
 
-Use `<PackageInstall packages="@docs-sdk-dev/core" />` to show the npm, pnpm, Yarn and Bun commands for the same dependencies. Separate registry names with spaces. A name may include a scope, version or tag. Use CodeGroup to supply custom commands, flags or version ranges.
+Use `<PackageInstall packages="@docs-sdk-dev/core" />` to show the npm, pnpm, Yarn and Bun commands for the same dependencies. Selecting a manager updates every package installation block and adds `?pm=pnpm` (or the selected manager) to the address. Share that URL to reproduce the commands. Separate registry names with spaces. A name may include a scope, version or tag. Use CodeGroup to supply custom commands, flags or version ranges.
 
 * **npm**
 

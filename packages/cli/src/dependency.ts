@@ -1,0 +1,95 @@
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
+import { dirname, join, relative, resolve, sep } from "node:path"
+import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
+import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type ModuleImport } from "@docs-sdk-dev/reader/node"
+import { writeSectionMarkdown } from "./section-markdown.js"
+import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
+import { validateSemantics } from "./web.js"
+import { capture, digest, loadProject, project } from "./project.js"
+
+/** Produce a pure-data, immutable release for an installed software package, without invoking a Web adapter. */
+export async function publishDocumentation(options: {
+  root: string
+  /** Parent of content-addressed releases, e.g. the sidecar's docs/ directory. */
+  output: string
+  exports: Record<string, DocumentExport>
+  imports?: Record<string, ModuleImport>
+}) {
+  const root = resolve(options.root)
+  const output = resolve(options.output)
+  const inside = relative(root, output)
+  if (inside === "" || (!inside.startsWith(".." + sep) && inside !== ".." && !["dist", ".docs-sdk"].includes(inside.split(sep)[0]!)))
+    throw new Error("Place releases in dist/, .docs-sdk/, or outside the source project.")
+  const snapshot = await capture(root)
+  const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
+  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: options.exports, ...(options.imports && { imports: options.imports }) })
+  const projectDefinition = await loadProject(root, snapshot)
+  const compiled = await project(snapshot, projectDefinition).compile()
+  const { index } = validateSemantics(compiled, projectDefinition)
+  const pages = new Map<string, Set<string | undefined>>()
+  const entities = new Set<string>()
+  for (const target of Object.values(module.exports)) {
+    if ("entity" in target) { entities.add(target.entity); continue }
+    const key = documentEntityId(target)
+    const sections = pages.get(key) ?? new Set()
+    sections.add(target.section)
+    pages.set(key, sections)
+  }
+  const publishesFacts = entities.size > 0
+  const documents = compiled.flatMap(document => {
+    const id = documentEntityId(document.identity)
+    const requested = pages.get(id)
+    if (!requested) return []
+    const whole = requested.has(undefined)
+    const sections = whole ? document.sections : document.sections.filter(section => requested.has(section.id))
+    if (publishesFacts) {
+      if (whole) entities.add(id)
+      for (const section of sections) entities.add(sectionEntityId(document.identity, section.id))
+    }
+    if (whole) return [document]
+    // Only a section is public. Its enclosing page may contain private frontmatter, source paths and references.
+    return [{ key: document.key, route: document.route, identity: document.identity, mode: document.mode,
+      title: document.identity.id, sections, omitted: [], provenance: sections.flatMap(section => section.artifacts.flatMap(a => a.provenance)) }]
+  })
+  const exported = index.entities.filter(entity => entities.has(entity.id))
+  const found = new Set(exported.map(entity => entity.id))
+  for (const id of entities) if (!found.has(id)) throw new Error(`Missing public entity ${id}.`)
+  const semantic = publishesFacts ? encodeSemanticShards({ schemaVersion: 1, entities: exported,
+    relations: index.relations.filter(edge => entities.has(edge.source) && entities.has(edge.target)) }, { digest }) : undefined
+  const examples = exported.filter(entity => entity.type === "example").flatMap(entity => entity.variants)
+  const receipts = projectDefinition.providerReceipts?.filter(receipt => receipt.inputs.length > 0 && examples.some(example =>
+    example.provenance.some(source => receipt.id === "example-runtime:" + source.source && receipt.revision === "v1:" + source.revision)
+    && receipt.inputs.every(input => example.provenance.some(source => source.source === input.source && source.revision === input.revision))))
+  const manifest = createManifest(documents, "")
+  if (receipts?.length) manifest.providers = receipts
+  if (semantic) manifest.semantic = semantic.pointer
+  const revision = digest(canonicalJson([module, manifest, documents.map(document => digest(documentMarkdown(document)))]))
+  manifest.buildRevision = revision
+  validateDocumentExports(module, manifest)
+  await mkdir(output, { recursive: true })
+  const stage = await mkdtemp(join(output, ".publish-"))
+  try {
+    const write = async (path: string, text: string) => {
+      const filename = resolve(stage, path)
+      if (!filename.startsWith(stage + sep)) throw new Error("Invalid publication path.")
+      await mkdir(dirname(filename), { recursive: true })
+      await writeFile(filename, text, { flag: "wx" })
+    }
+    for (const [i, doc] of documents.entries()) {
+      const entry = manifest.documents[i]!
+      await write(entry.markdown, documentMarkdown(doc))
+      for (const [j, section] of doc.sections.entries()) await writeSectionMarkdown(entry.sections[j]!, sectionMarkdown(section), write)
+    }
+    for (const shard of semantic?.files ?? []) await write(shard.path, shard.text)
+    await write("module.json", canonicalJson(module) + "\n")
+    await write("manifest.json", canonicalJson(manifest) + "\n")
+    const { revision: inventoryRevision } = await sealArtifacts(stage, revision)
+    const directory = join(output, inventoryRevision)
+    try { await rename(stage, directory) }
+    catch (error) {
+      if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
+      await verifyArtifacts(directory, inventoryRevision)
+    }
+    return { directory, software: module.software, inventoryRevision, buildRevision: revision }
+  } finally { await rm(stage, { recursive: true, force: true }) }
+}
