@@ -1,0 +1,44 @@
+packages/solid/assets/search.tsx
+  s_9b9bf92fc6e66d::t_2dfa7d32b977b9 1,29-30,32,92,141-142,146-152,169,172
+packages/solid/assets/ui-sdk.css
+  s_9b9bf92fc6e66d::t_2dfa7d32b977b9 469,528-537
+packages/solid/assets/render.tsx
+  s_9b9bf92fc6e66d::t_2dfa7d32b977b9 333,368,370-371
+  s_9b9bf92fc6e66d::t_2d532948167e9a 369
+content/pages/guide/agents.md
+  s_9b9bf92fc6e66d::t_27eadc52a55cc9 21
+packages/cli/src/operations.ts
+  s_9b9bf92fc6e66d::t_6120af3f8ad0a0 984
+packages/cli/src/site-mount.ts
+  s_9b9bf92fc6e66d::t_c9e07a8b64bdca 5
+packages/reader/src/document-reader.ts
+  s_9b9bf92fc6e66d::t_c59e1b60e91c64 8-16
+packages/solid/assets/agent.ts
+  s_9b9bf92fc6e66d::t_239a07e028f118 2,12-18
+packages/solid/assets/package-manager.ts
+  s_9b9bf92fc6e66d::t_f90e85aaf6da42 2,5-15,31-32,35-40,43-47
+packages/solid/assets/routes.ts
+  s_9b9bf92fc6e66d::t_cbf8c06959108d 1,17-18,24,31,97-98,104,142
+tests/context.test.ts
+  s_9b9bf92fc6e66d::t_09255468e4c1d7 24-25,31-35
+tests/site.spec.ts
+  s_9b9bf92fc6e66d::t_a9e512085b5c8c 310,529-575
+packages/cli/docs/agents.md
+  s_9b9bf92fc6e66d::t_a2bc2b84af2de8 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b33430b4b2363fe7c29813429fdff0ae0e6bac70",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
