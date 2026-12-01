@@ -519,6 +519,8 @@ main .prose :not(pre) > code {
   .layout > main { max-inline-size: calc(var(--docs-layout-content-width) + var(--docs-spacing-page-inset) * 2 + 96px); }
 }
 @media (width > /* mobile */560px) {
+  /* The rail contains its size, so the row would end with a short article and the sticky sidebar would cover the footer. */
+  .layout { min-block-size: calc(100dvh - var(--docs-layout-header-height)); }
   .sidebar { inset-block-start: calc(var(--docs-layout-header-height) + var(--docs-layout-sticky-offset)); }
   main :is(section, h2, h3, h4, h5, h6) { scroll-margin-top: calc(var(--docs-layout-header-height) + var(--docs-layout-scroll-offset)); }
 }

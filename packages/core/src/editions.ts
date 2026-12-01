@@ -1,6 +1,7 @@
 import { DocsError } from "./model.js"
 import type { Redirect } from "./outputs.js"
 import { editionRoute } from "./template.js"
+import { createNavigation, type NavigableDocument, type NavigationNode } from "./navigation.js"
 
 /**
  * How a project publishes its editions, as Lenso Docs' `editions` setting does. Every field is optional.
@@ -71,4 +72,30 @@ export function defaultEditionRedirects(documents: readonly { route: string; ide
     }
   }
   return [...redirects].map(([from, to]) => ({ from, to })).sort((left, right) => left.from < right.from ? -1 : 1)
+}
+
+/**
+ * A scope's own URL, such as `/components/` or `/reference/api/`, opens its first page in navigation order, the page
+ * its header tab and breadcrumb link to, in the default edition where one exists. A URL a page or another redirect
+ * already owns (pass the redirects' `from` routes as `taken`) stays theirs.
+ */
+export function scopeRootRedirects(documents: readonly NavigableDocument[], policy: EditionPolicy = {}, taken: Iterable<string> = []): Redirect[] {
+  const dimensions: Record<string, string> = {}
+  if (policy.defaultVersion) dimensions.version = policy.defaultVersion
+  if (policy.defaultLocale) dimensions.locale = policy.defaultLocale
+  // Navigation prefers the edition sharing the most dimensions with the current page; a reader arriving at a scope's
+  // URL has none, so read navigation from a page in the default edition that is not itself listed.
+  const reader: NavigableDocument = { key: "", route: "", title: "", identity: { scope: "", id: "", dimensions } }
+  const { sections } = createNavigation(documents, { editions: policy }).for(reader)
+  const routes = new Set([...documents.map(document => document.route), ...taken])
+  const redirects: Redirect[] = []
+  const first = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(first).find(Boolean)
+  const visit = (node: NavigationNode) => {
+    const from = `/${node.scope}/`
+    const to = first(node)
+    if (node.scope && to && !routes.has(from)) redirects.push({ from, to })
+    node.children.forEach(visit)
+  }
+  sections.forEach(visit)
+  return redirects.sort((left, right) => left.from < right.from ? -1 : 1)
 }

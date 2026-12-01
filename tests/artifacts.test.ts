@@ -259,7 +259,7 @@ test("publication reports compare the public routes of differently mounted build
   const cli = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
     [resolve("packages/cli/dist/cli.js"), ...args, "--root", root], { encoding: "utf8" }))
   const impact = cli("impact", "--against", baseline, "--baseline-pin", baselinePin)
-  assert.deepEqual(impact.removedRoutes, ["/original/external/", "/original/guide/start/", "/original/legacy/"])
+  assert.deepEqual(impact.removedRoutes, ["/original/external/", "/original/guide/", "/original/guide/start/", "/original/legacy/"])
 
   await buildSite(root)
   const currentPin = (await verifyArtifacts(join(root, "dist/site"))).revision
@@ -268,8 +268,10 @@ test("publication reports compare the public routes of differently mounted build
     [["/original/guide/start/", "/latest/guide/start/"]])
   assert.deepEqual(diff.routes.redirects, [
     { key: "/latest/external/", before: null, after: external },
+    { key: "/latest/guide/", before: null, after: "/latest/guide/start/" },
     { key: "/latest/legacy/", before: null, after: "/latest/guide/start/?edition=1#details" },
     { key: "/original/external/", before: external, after: null },
+    { key: "/original/guide/", before: "/original/guide/start/", after: null },
     { key: "/original/legacy/", before: "/original/guide/start/?edition=1#details", after: null },
   ])
   for (const section of ["pages", "redirects"]) {

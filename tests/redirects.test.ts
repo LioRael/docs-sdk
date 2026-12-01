@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { brokenLinks, DocsError, duplicateAnchors, hostRedirects, redirectHtml, removedRoutes, resolveRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
+import { brokenLinks, DocsError, duplicateAnchors, editionRoute, hostRedirects, redirectHtml, removedRoutes, resolveRedirects, scopeRootRedirects, type Document, type Manifest } from "@docs-sdk-dev/core"
 import { compileMarkdown, headingSlug } from "../packages/core/src/markdown.ts"
 
 const routes = ["/guide/getting-started/", "/components/disclosure/"]
@@ -72,7 +72,22 @@ test("the build refuses a site with a broken link, naming the file and line; a r
   assert.throws(() => checkSite(documents), (error: unknown) => error instanceof DocsError && error.code === "DOCS_LINK_BROKEN"
     && error.location.source === "content/guides/a.md" && error.location.line === 3 && /\/guide\/start\//.test(error.message))
   assert.deepEqual(checkSite(documents, [{ from: "/guide/start", to: "/guide/getting-started/" }]),
-    [{ from: "/guide/start/", to: "/guide/getting-started/" }])
+    [{ from: "/guide/", to: "/guide/a/" }, { from: "/guide/start/", to: "/guide/getting-started/" }])
+})
+
+test("a scope's own URL opens its first page in the default edition, unless a page or redirect owns it", () => {
+  const doc = (scope: string, id: string, dimensions: Record<string, string> = {}) => ({ key: `${scope}/${id}@${JSON.stringify(dimensions)}`,
+    route: editionRoute({ scope, id, dimensions }, id), title: id, identity: { scope, id, dimensions } })
+  const documents = [
+    doc("components", "card", { version: "v1", locale: "fr" }), doc("components", "card", { version: "v1", locale: "en" }),
+    doc("reference/api", "pets"), doc("reference", "overview"), doc("reference", "api"), doc("guide", "start"),
+  ]
+  assert.deepEqual(scopeRootRedirects(documents, { defaultLocale: "en" }, ["/guide/"]), [
+    { from: "/components/", to: "/components/version/v1/locale/en/card/" },
+    { from: "/reference/", to: "/reference/overview/" },
+  ])
+  assert.deepEqual(scopeRootRedirects(documents).find(redirect => redirect.from === "/components/"),
+    { from: "/components/", to: "/components/version/v1/locale/fr/card/" }, "without a default, the first edition listed")
 })
 
 test("headings get GitHub-style anchors that survive sanitizing; repeats are numbered", () => {
