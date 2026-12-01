@@ -6,6 +6,8 @@ packages/cli/src/project.ts
   s_ecdd1db99423ad::t_c769a445b2574c 407-408
   s_ecdd1db99423ad::t_b8b74efb6d1687 390
   s_ecdd1db99423ad::t_f3219533716dbe 351-352,357-358
+  s_ecdd1db99423ad::t_c5ff3b051e9237 475,479,507,531
+  s_ecdd1db99423ad::t_0985cc88e22dd9 460-461,463-471
 packages/core/src/outputs.ts
   s_ecdd1db99423ad::t_2b1a4dcb6a5dd4 191
   s_ecdd1db99423ad::t_ae2ce15fcde254 184
