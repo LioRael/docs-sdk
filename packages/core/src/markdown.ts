@@ -12,7 +12,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
 import { pageBodyOffset } from "./pages.js"
-import { componentProps, type ComponentRegistry } from "./components.js"
+import { componentProps, type ComponentFramework, type ComponentRegistry } from "./components.js"
 
 /**
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
@@ -729,11 +729,11 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     }, components))
   }
   const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
-  const islands = new Map<string, { module: string; framework?: "react" }>()
+  const islands = new Map<string, { module: string; framework?: Exclude<ComponentFramework, "solid"> }>()
   const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
     if (node.type === "docsComponent" && node.island) {
       const { web, framework } = components!.get(node.name!)!
-      islands.set(node.name!, { module: web!, ...(framework === "react" && { framework }) })
+      islands.set(node.name!, { module: web!, ...(framework && framework !== "solid" && { framework }) })
     }
     if (Array.isArray(node.children)) node.children.forEach(collect)
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)

@@ -24,6 +24,12 @@ test("a declared component becomes its Markdown projection in Markdown and a wra
   const react = componentRegistry([defineComponent({ name: "Chart", markdown: () => "A chart.", web: "site/chart.tsx", framework: "react" })])
   assert.deepEqual(compileMarkdown("<Chart />\n", "c.mdx", undefined, 1, undefined, undefined, react).islands,
     [{ name: "Chart", module: "site/chart.tsx", framework: "react" }])
+  const frameworks = componentRegistry([defineComponent({ name: "Poll", markdown: () => "A poll.", web: "site/poll.vue", framework: "vue" }),
+    defineComponent({ name: "Quiz", markdown: () => "A quiz.", web: "site/quiz.svelte", framework: "svelte" }),
+    defineComponent({ name: "Plain", markdown: () => "Plain.", web: "site/plain.tsx", framework: "solid" })])
+  assert.deepEqual(compileMarkdown("<Quiz />\n\n<Poll />\n\n<Plain />\n", "f.mdx", undefined, 1, undefined, undefined, frameworks).islands,
+    [{ name: "Plain", module: "site/plain.tsx" }, { name: "Poll", module: "site/poll.vue", framework: "vue" },
+      { name: "Quiz", module: "site/quiz.svelte", framework: "svelte" }], "an explicit solid framework is the default")
   const props = /data-docs-props="([^"]*)"/.exec(block.html)![1]!.replaceAll("&#x22;", '"').replaceAll("&quot;", '"')
   assert.deepEqual(JSON.parse(props), { start: 3, tone: "info", data: { a: [1] }, open: true })
   assert.deepEqual(block.losses.map(loss => [loss.kind, loss.severity, loss.message]).filter(([kind]) => kind === "mdx-component" ),
@@ -71,8 +77,14 @@ test("declarations are checked when the project loads, and inspectMdx reports de
   invalid([{ name: "X", markdown: () => "", web: "../x.tsx" }], /project-relative module/)
   invalid([{ name: "X", markdown: () => "", props: { a: { type: "date" } } }], /needs a type/)
   invalid([{ name: "X", markdown: () => "", props: { a: { type: "number", values: ["1"] } } }], /values lists strings/)
-  invalid([{ name: "X", markdown: () => "", web: "site/x.tsx", framework: "vue" }], /framework is solid or react/)
+  invalid([{ name: "X", markdown: () => "", web: "site/x.tsx", framework: "angular" }], /framework is solid, react, vue or svelte/)
   invalid([{ name: "X", markdown: () => "", framework: "react" }], /framework needs a web module/)
+  invalid([{ name: "X", markdown: () => "", web: "site/x.tsx", framework: "vue" }], /web is a Vue single-file component \(\.vue\) for framework vue/)
+  invalid([{ name: "X", markdown: () => "", web: "site/x.vue", framework: "svelte" }], /web is a Svelte component \(\.svelte\) for framework svelte/)
+  invalid([{ name: "X", markdown: () => "", web: "site/x.svelte" }], /web is a JavaScript or TypeScript module .* for framework solid/)
+  invalid([{ name: "X", markdown: () => "", web: "site/x.vue", framework: "react" }], /for framework react/)
+  assert.equal(componentRegistry([{ name: "A", markdown: () => "", web: "site/a.vue", framework: "vue" },
+    { name: "B", markdown: () => "", web: "site/b.svelte", framework: "svelte" }]).size, 2)
   assert.deepEqual(inspectMdx('<Since version="1" />\n<Other />\n', { components: registry }).map(item => [item.name, item.supported]),
     [["Since", true], ["Other", false]])
 })
@@ -96,4 +108,19 @@ test("docs dev recompiles pages that use a component when its projection code ch
   assert.equal((await next).type, "built")
   await server.settled()
   assert.match(await markdown(), /Retries = 3\./, "the edited projection is served, not a reused one")
+})
+
+test("a Vue or Svelte component fails the web build with the packages to install when the project lacks them", async t => {
+  const { mkdtemp, rm } = await import("node:fs/promises")
+  const { join } = await import("node:path")
+  const { tmpdir } = await import("node:os")
+  const { buildSite } = await import("@docs-sdk-dev/solid")
+  // Outside the repository, so nothing resolves the workspace's own Vue or Svelte.
+  const root = await mkdtemp(join(tmpdir(), "docs-components-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const [framework, module, packages] of [["vue", "site/poll.vue", "@vitejs/plugin-vue and vue"],
+    ["svelte", "site/poll.svelte", "@sveltejs/vite-plugin-svelte and svelte"]] as const) {
+    await assert.rejects(buildSite(root, join(root, "stage"), undefined, [], undefined, { components: { Poll: { module, framework } } }),
+      (error: unknown) => error instanceof DocsError && error.code === "DOCS_COMPONENT_INVALID" && error.message.includes(`Install ${packages} in this project`))
+  }
 })

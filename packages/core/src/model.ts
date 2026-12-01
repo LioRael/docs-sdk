@@ -125,7 +125,7 @@ export interface Artifact {
   anchors?: string[]
   example?: Fragment["example"]
   /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
-  islands?: { name: string; module: string; framework?: "react" }[]
+  islands?: { name: string; module: string; framework?: "react" | "vue" | "svelte" }[]
   derivedFrom?: readonly string[]
 }
 export interface Section {

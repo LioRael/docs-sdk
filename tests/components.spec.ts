@@ -27,6 +27,10 @@ test("project components read as their projection without scripts and mount as i
     for (const slot of await staticPage.locator("[data-docs-children]").all()) await expect(slot).toBeHidden()
     await expect(staticPage.locator('[data-docs-component="Toggle"]')).toContainText("Networks drop requests.")
     expect(markdown).toContain("**Why retry?**\n\nNetworks **drop** requests.")
+    await expect(staticPage.locator('[data-docs-component="Tally"]')).toContainText("Votes: 2.")
+    await expect(staticPage.locator('[data-docs-component="Reveal"]')).toContainText("Votes shape the roadmap.")
+    expect(markdown).toContain("Each vote counts one **voice**.\n\nVotes: 2.")
+    expect(markdown).toContain("**Why vote?**\n\nVotes **shape** the roadmap.")
 
     const errors: string[] = []
     page.on("pageerror", error => errors.push(error.message))
@@ -45,6 +49,22 @@ test("project components read as their projection without scripts and mount as i
     await toggle.click()
     await expect(page.locator(".toggle-body")).toHaveText("Networks drop requests.")
     await expect(page.locator(".toggle-body strong")).toHaveText("drop")
+    // A Vue single-file component, with a local component it imports, and its children in the default slot.
+    const votes = page.getByRole("button", { name: "Votes: 2" })
+    await expect(votes).toBeVisible()
+    await expect(page.locator(".tally-label")).toHaveText("Votes")
+    await expect(page.locator(".tally-note strong")).toHaveText("voice")
+    await votes.click()
+    await expect(page.getByRole("button", { name: "Votes: 3" })).toBeVisible()
+    // A Svelte 5 component, rendering its children snippet, which survives closing and reopening.
+    const reveal = page.getByRole("button", { name: "Why vote?" })
+    await expect(reveal).toHaveAttribute("aria-expanded", "false")
+    await reveal.click()
+    await expect(page.locator(".reveal-body")).toHaveText("Votes shape the roadmap.")
+    await reveal.click()
+    await expect(page.locator(".reveal-body")).toHaveCount(0)
+    await reveal.click()
+    await expect(page.locator(".reveal-body strong")).toHaveText("shape")
     expect(errors).toEqual([])
   } finally {
     await staticContext.close()
