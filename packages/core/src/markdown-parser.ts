@@ -8,14 +8,20 @@ export const markdownParser = /* @__PURE__ */ createParser()
 
 /** Locate headings in the published Markdown using the compiler's block grammar. */
 export function headingPositions(markdown: string) {
+  return treeHeadingPositions(markdownParser.parse(markdown), 0)
+}
+export function treeHeadingPositions(tree: ReturnType<typeof markdownParser.parse>, leadingLines: number) {
   const positions: { line: number; depth: number }[] = []
   function visit(node: ReturnType<typeof markdownParser.parse>["children"][number]) {
-    if (node.type === "heading" && node.position) positions.push({ line: node.position.start.line - 1, depth: node.depth })
+    if (node.type === "heading" && node.position) positions.push({ line: node.position.start.line - 1 - leadingLines, depth: node.depth })
     else if ("children" in node) node.children.forEach(visit)
   }
-  markdownParser.parse(markdown).children.forEach(visit)
+  tree.children.forEach(visit)
   return positions
 }
+
+/** Keep parse evidence only as long as the compiled projection is reachable. Disk-loaded projections parse on demand. */
+export const projectedHeadings = new WeakMap<readonly unknown[], { text: string; positions: ReturnType<typeof headingPositions> }>()
 
 /** Map rendered anchors to whole-line ranges in the exact emitted section text. */
 export function headingRanges(markdown: string, section: {

@@ -1,4 +1,4 @@
-import { headingPositions, headingRanges } from "./markdown-parser.js"
+import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
@@ -21,8 +21,12 @@ function publishedHeadings(section: Section, projectMarkdown: (markdown: string)
     count += locations?.count ?? artifact.headings?.length ?? 0
   }
   const headingIndexes = section.artifacts.some(artifact => artifact.headingIndexes) ? { count, indexes } : undefined
+  const markdown = projectMarkdown(sectionMarkdown(section))
+  const original = section.artifacts.length === 1 && !section.title ? section.artifacts[0]!.headings : undefined
+  const projection = original && projectedHeadings.get(original)
   return { headings, ...(headingIndexes && { headingIndexes }),
-    headingRanges: headingRanges(projectMarkdown(sectionMarkdown(section)), { title: section.title, headings, headingIndexes }, locate) }
+    headingRanges: headingRanges(markdown, { title: section.title, headings, headingIndexes },
+      projection?.text === markdown ? () => projection.positions : locate) }
 }
 /** Retain parses for only the last successful manifest. Anchors and section titles are remapped on every build. */
 export function createManifestBuilder() {

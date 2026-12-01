@@ -135,3 +135,10 @@ test("incremental manifest indexes match a clean build across source and deploym
     assert.deepEqual(cached([page], "b", mounted), createManifest([page], "b", mounted))
   }
 })
+
+test("fresh and disk-loaded Markdown projections agree on heading offsets", async () => {
+  for (const source of ["\n\n## Header\n\n> ### Quote\n\nText.\n", "  ## Indented\n\n## 📚 [#books]\n", "## Title\r\n\r\nText."]) {
+    const page = await createCompiler(async () => ({ text: source, revision: "r" })).page({ ...identity, title: "Setup", file: "setup.md" })
+    assert.deepEqual(createManifest([page], "r"), createManifest([structuredClone(page)], "r"))
+  }
+})
