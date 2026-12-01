@@ -46,7 +46,7 @@ runs:
         NUMBER: ${{ github.event.pull_request.number }}
       run: |
         marker='<!-- docs-sdk-impact -->'
-        { echo "$marker"; echo "### Documentation impact"; echo; cat "$RUNNER_TEMP/docs-impact.md"; } > "$RUNNER_TEMP/docs-impact-comment.md"
+        { echo "$marker"; cat "$RUNNER_TEMP/docs-impact.md"; } > "$RUNNER_TEMP/docs-impact-comment.md"
         id=$(gh api "repos/$REPOSITORY/issues/$NUMBER/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
         if [ -n "$id" ]; then
           gh api -X PATCH "repos/$REPOSITORY/issues/comments/$id" -F "body=@$RUNNER_TEMP/docs-impact-comment.md" > /dev/null
