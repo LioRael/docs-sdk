@@ -75,9 +75,9 @@ export interface FactFinding {
 }
 
 /** Inspect checks recorded by one pinned publication. The reader never invokes a provider or validator. */
-export function createEvidenceReader(publication: Pick<Awaited<ReturnType<typeof openPinnedReader>>, "manifest" | "readText">) {
+export function createEvidenceReader(publication: Pick<Awaited<ReturnType<typeof openPinnedReader>>, "manifest" | "readText">,
+  facts = publication.manifest.semantic && createSemanticLoader(publication.manifest.semantic, publication.readText)) {
   const { manifest, readText } = publication
-  const facts = manifest.semantic && createSemanticLoader(manifest.semantic, readText)
   let report: Promise<{ findings: FactFinding[] }> | undefined
   return async function evidence(entity: string, context: Context = {}, options: { contracts?: boolean } = {}) {
     if (!facts) return { status: "not-found" as const }

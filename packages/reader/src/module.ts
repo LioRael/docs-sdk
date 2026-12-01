@@ -1,4 +1,4 @@
-import { isEntityId } from "./semantic.js"
+import { documentEntityId, sectionEntityId, isEntityId, type Context } from "./semantic.js"
 import { createSemanticLoader } from "./reader.js"
 import { openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
 
@@ -24,12 +24,21 @@ export function decodeDocumentModule(value: unknown): DocumentModule {
 
 /** Validate the public contract for every published edition. */
 export function validateDocumentExports(module: DocumentModule, manifest: Manifest) {
+  const editions = new Map<string, { contexts: Context[]; sections: Map<string, number> }>()
+  for (const document of manifest.documents) {
+    const key = JSON.stringify([document.identity.scope, document.identity.id])
+    const group = editions.get(key) ?? { contexts: [], sections: new Map<string, number>() }
+    group.contexts.push(document.identity.dimensions)
+    for (const section of document.sections) group.sections.set(section.id, (group.sections.get(section.id) ?? 0) + 1)
+    editions.set(key, group)
+  }
   for (const [name, target] of Object.entries(module.exports)) {
     if ("entity" in target) continue
-    const editions = manifest.documents.filter(doc => doc.identity.scope === target.scope && doc.identity.id === target.id)
-    if (!editions.length || (target.section !== undefined && editions.some(doc => !doc.sections.some(section => section.id === target.section))))
+    const group = editions.get(JSON.stringify([target.scope, target.id]))
+    if (!group || (target.section !== undefined && group.sections.get(target.section) !== group.contexts.length))
       throw new Error(`Missing document or section for public export ${name}.`)
   }
+  return (scope: string, id: string) => editions.get(JSON.stringify([scope, id]))?.contexts ?? []
 }
 
 /** Report removals and narrowing that can break an existing name. Internal identity moves are compatible. */
@@ -54,9 +63,24 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
   const module = decodeDocumentModule(JSON.parse(await pinned.readText("module.json")))
   if (module.software.name !== software.name || module.software.version !== software.version)
     return { status: "version-conflict" as const, software, documented: module.software }
-  validateDocumentExports(module, pinned.manifest)
+  const documentContexts = validateDocumentExports(module, pinned.manifest)
   const facts = pinned.manifest.semantic && createSemanticLoader(pinned.manifest.semantic, pinned.readText)
+  let evidence: Promise<ReturnType<typeof import("./evidence.js").createEvidenceReader>> | undefined
   return { status: "opened" as const, software, inventoryRevision, exports: module.exports,
+    async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
+      if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
+      const target = module.exports[name]!
+      const entity = "entity" in target ? target.entity : target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section)
+      evidence ??= import("./evidence.js").then(({ createEvidenceReader }) => createEvidenceReader(pinned, facts))
+      return (await evidence)(entity, dimensions)
+    },
+    async exportContexts(name: string): Promise<Context[]> {
+      const target = Object.hasOwn(module.exports, name) && module.exports[name]
+      if (!target) return []
+      const contexts = "entity" in target ? (await facts?.entity(target.entity))?.variants.map(v => v.context) ?? []
+        : documentContexts(target.scope, target.id)
+      return contexts.map(context => ({ ...context }))
+    },
     async consumersOf(name: string, dimensions: Record<string, string> = {}) {
       const target = Object.hasOwn(module.exports, name) && module.exports[name]
       if (!target || !("entity" in target) || !facts) return []
