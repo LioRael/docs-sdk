@@ -1,0 +1,22 @@
+packages/cli/src/theme-packages.ts
+  s_9b9bf92fc6e66d::t_97bc3d2984d047 1,15-20,28
+tests/installed-theme.test.ts
+  s_9b9bf92fc6e66d::t_97bc3d2984d047 3,8,84-101
+  s_9b9bf92fc6e66d::t_51959f7b67e03e 102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8fcb24fa28ae3930e86b75ac1db5d1f3b26fec7d",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
