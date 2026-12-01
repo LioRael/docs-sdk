@@ -27,6 +27,10 @@
     "./lock": {
       "types": "./dist/lock.d.ts",
       "default": "./dist/lock.js"
+    },
+    "./upgrade": {
+      "types": "./dist/upgrade.d.ts",
+      "default": "./dist/upgrade.js"
     }
   },
   "dependencies": {

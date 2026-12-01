@@ -63,3 +63,25 @@ The Node adapter resolves physical node_modules installs and workspace symlinks,
 Browser and other hosts can call `openDocumentModule(inventoryRevision, { name, version }, { readBytes, sha256 })` from `@docs-sdk-dev/reader` with their own transport. Authorization belongs to the host. An unknown name, unsupported context, or ambiguous context yields an explicit status. A successful read identifies the exact export, release, software and content source.
 
 Run `node --import tsx --test tests/documentation-dependency.test.ts` after building packages to reproduce sidecar and HTTP imports across two installations and an offline npm tarball installation.
+
+## Review a dependency upgrade
+
+`reviewDocumentationUpgrade` from `@docs-sdk-dev/linker/upgrade` accepts a software name and two explicit snapshots. Each snapshot specifies an installed consumer directory, an exact software version and an inventory digest. Open both installations under the same allowed project root when the host needs filesystem confinement. The review rejects an unexpected installation or pin before comparing exports.
+
+```js
+const review = await reviewDocumentationUpgrade({
+  software: "widgets", before, after,
+  context: { locale: "en" },
+  migrationExport: "migration",
+  examples: ["quickstart"],
+})
+```
+
+Each change contains its baseline and candidate resolution. The review compares public names, Markdown, fact data, pinned external references and the page-to-section contract. It follows declared incoming semantic relations in the baseline and checks revision-pinned page references in the candidate. A stale reference identifies the page and its source. An unpinned reference to a changed fact identifies a page for review.
+
+An optional `inspect` callback associates changes with verified usage in a particular consumer. The TypeScript provider's `@docs-sdk-dev/typescript/upgrade` entry point supplies two helpers:
+
+- `inspectTypeScriptUses(program, { packageDirectory, files, facts })` matches TypeChecker declarations to the exact digests, symbols and line ranges of pinned extracted facts. Pass the baseline program, an explicit set of source and example files, and a map of public names to the provenance returned by baseline entity reads. The result distinguishes a confirmed use, absence in the inspected static-reference scope, and incomplete coverage. Missing files, missing declaration bytes, diagnostics and dynamic member access retain an unchecked status.
+- `compareTypeScriptDiagnostics(beforeProgram, afterProgram, files)` checks corresponding source and example files with the actual compiler. It reports baseline diagnostics and candidate diagnostics newly observed at a location. A moved diagnostic can appear newly observed. Run this check alongside the review to distinguish a potential impact from a concrete compile error.
+
+The executable upgrade fixture changes a TypeScript prop from string to number, retains a stale reference in an authored page, and finds both consumer and example errors at their actual source lines. It also reads the historical pin after the candidate is produced. Run `node --import tsx --test tests/upgrade-dependency.test.ts`.

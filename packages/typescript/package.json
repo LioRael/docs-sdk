@@ -23,6 +23,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./upgrade": {
+      "types": "./dist/upgrade.d.ts",
+      "default": "./dist/upgrade.js"
     }
   },
   "dependencies": {

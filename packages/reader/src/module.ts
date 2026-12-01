@@ -65,7 +65,11 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       for (const edge of edges) {
         if (!["references", "derivedFrom", "demonstrates", "requires"].includes(edge.type)) continue
         const source = await facts.resolve(edge.source, edge.context ?? dimensions)
-        if (source.status === "exact") consumers.push({ entity: edge.source, relation: edge.type, provenance: source.value.provenance })
+        if (source.status !== "exact") continue
+        const data = source.value.data as { references?: { object: string; revision?: string }[] } | null
+        const expectedRevision = edge.type === "references" && Array.isArray(data?.references)
+          ? data.references.find(ref => ref.object === target.entity)?.revision : undefined
+        consumers.push({ entity: edge.source, relation: edge.type, provenance: source.value.provenance, expectedRevision })
       }
       return consumers
     },
