@@ -1,5 +1,6 @@
 ---
 description: "Site search and agent search rank sections; a retrieval evaluation checks them on every build."
+tags: [search]
 ---
 
 # Search
@@ -10,7 +11,22 @@ Readers and agents search the same sections, through two indexes built from the 
 
 Every page has a search box in the header. It opens with a click or Cmd/Ctrl+K, moves to the chosen section, and closes with Escape, returning focus to where it was. Search starts in the page’s language and edition. On a multilingual site, use **Search language** to query another language without losing your text. The filter keeps the other edition dimensions, such as the version. Pages without a language match any language. Without JavaScript the box is hidden rather than dead.
 
-The box reads a static index that is split into shards, under `search/<locale>/`, or `search/all/` for a site in one language. A query fetches the chosen language’s dictionary and only the shards it needs. Opening the search box alone does not load a dictionary. Titles count most, then headings, then descriptions and body text.
+Results mark the words that matched, by the same rules as ranking: function words are not marked, camelCase parts match on their own, and a word of four or more letters marks the start of longer words, so "valid" marks "Valid" in "Validation". The marks are `<mark>` elements around plain text.
+
+After the first query, the box can narrow results:
+
+- **Section** keeps results from one top-level section of the navigation, under the navigation's label for it. It appears when the site has two or more sections.
+- Tag buttons keep results from pages that declare any of the pressed tags. They appear when pages declare `tags` in their frontmatter:
+
+  ```md
+  ---
+  tags: [agents, search]
+  ---
+  ```
+
+Both work with the keyboard: Tab reaches them, arrow keys move between tag buttons, and Space or Enter presses one. Screen readers announce each tag's pressed state. The filters stay set while the box is open and reset when you move to another page. They apply only to the site's search box: `search.json`, `docs search` and `docs eval` ignore tags.
+
+The box reads a static index that is split into shards, under `search/<locale>/`, or `search/all/` for a site in one language. A query fetches the chosen language’s dictionary and only the shards it needs. Opening the search box alone does not load a dictionary. The sections and tags the filters offer are stored in the index's manifest, which the first query reads anyway, so filters add no request, and a site without tags stores none. Titles count most, then headings, then descriptions and body text.
 
 ## Search for agents
 

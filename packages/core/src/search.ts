@@ -40,15 +40,19 @@ const descriptionWeight = 2
 const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 const segmenters = new Map<string, Intl.Segmenter>()
 
-/** Insert word boundaries for CJK prose before either search engine builds or queries its index. */
-export function segmentSearchText(text: string, locale?: string) {
-  if (!cjk.test(text)) return text
+function segmenterFor(text: string, locale?: string) {
   const language = locale?.toLowerCase().split(/[-_]/)[0]
   const selected = language === "ja" || language === "ko" || language === "zh" ? language
     : /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? "ja" : /\p{Script=Hangul}/u.test(text) ? "ko" : "zh"
   let segmenter = segmenters.get(selected)
   if (!segmenter) segmenters.set(selected, segmenter = new Intl.Segmenter(selected, { granularity: "word" }))
-  return [...segmenter.segment(text)].filter(part => part.isWordLike).map(part => part.segment).join(" ")
+  return segmenter
+}
+
+/** Insert word boundaries for CJK prose before either search engine builds or queries its index. */
+export function segmentSearchText(text: string, locale?: string) {
+  if (!cjk.test(text)) return text
+  return [...segmenterFor(text, locale).segment(text)].filter(part => part.isWordLike).map(part => part.segment).join(" ")
 }
 
 /**
@@ -205,6 +209,48 @@ export function closestSubheading(subheadings: SearchEntry["subheadings"], query
     for (const word of words) if (token === word) expanded.set(token, 1)
       else if (word.length >= prefixLength && token.startsWith(word) && !expanded.has(token)) expanded.set(token, prefixWeight)
   return closest(subheadings, expanded, locale)
+}
+
+/**
+ * Where a query's words appear in a displayed text, as sorted, non-overlapping `[start, end)` offsets, for highlighting
+ * a result. Words match as ranking matches them: function words do not count, camelCase parts match on their own, and
+ * a query word of four or more letters marks the start of a longer word it prefixes ("valid" in "validation").
+ */
+export function matchedRanges(text: string, query: string, locale?: string): [number, number][] {
+  const terms = queryTerms(query, locale)
+  const ranges: [number, number][] = []
+  if (!terms.length) return ranges
+  const mark = (token: string, start: number) => {
+    const lower = token.toLowerCase()
+    if (lower.length < 2 && !cjk.test(lower)) return
+    if (terms.includes(lower)) return void ranges.push([start, start + token.length])
+    const prefix = terms.find(term => term.length >= prefixLength && lower.startsWith(term))
+    // Lowercasing can change a word's length; then the whole word is marked.
+    if (prefix) ranges.push([start, start + (lower.length === token.length ? prefix.length : token.length)])
+  }
+  for (const run of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    const words = cjk.test(run[0])
+      ? [...segmenterFor(run[0], locale).segment(run[0])].filter(part => part.isWordLike).map(part => [part.segment, part.index] as const)
+      : [[run[0], 0] as const]
+    for (const [word, offset] of words) {
+      const start = run.index + offset
+      mark(word, start)
+      let position = start
+      const parts = word.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u)
+      if (parts.length > 1) for (const part of parts) {
+        mark(part, position)
+        position += part.length
+      }
+    }
+  }
+  ranges.sort((left, right) => left[0] - right[0] || right[1] - left[1])
+  const merged: [number, number][] = []
+  for (const range of ranges) {
+    const last = merged.at(-1)
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1])
+    else merged.push([...range])
+  }
+  return merged
 }
 
 /**

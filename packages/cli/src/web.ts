@@ -364,7 +364,17 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
   const locales = [...splitSearchIndex(search).keys()]
-  const siteRecords = prefix ? records.map(record => ({ ...record, route: prefix + record.route })) : records
+  // Pages narrow site search by their `tags` frontmatter. Only the site's index carries them, so search.json, agent
+  // search and the evaluation stay as they are.
+  const pageTags = new Map(documents.flatMap(document => {
+    const tags = document.meta?.tags
+    const valid = Array.isArray(tags) ? [...new Set(tags.filter((tag): tag is string => typeof tag === "string" && tag.trim() !== "").map(tag => tag.trim()))] : []
+    return valid.length ? [[document.route, valid] as const] : []
+  }))
+  const siteRecords = prefix || pageTags.size ? records.map(record => {
+    const tags = pageTags.get(record.route.split("#")[0]!)
+    return { ...record, route: prefix + record.route, ...(tags ? { tags } : {}) }
+  }) : records
   const searchSets: [string, typeof records][] = locales.length
     ? locales.map(locale => [locale, siteRecords.filter(record => record.context.locale === undefined || record.context.locale === locale)])
     : [["all", siteRecords]]
@@ -429,7 +439,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const contractText = canonicalJson(report)
   await write("contracts.json", contractText + "\n")
   await write("search.json", searchText + "\n")
-  for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set)) await write(`search/${key}/${path}`, bytes)
+  // Section filters use the navigation's labels, in the index's language.
+  for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
+    await write(`search/${key}/${path}`, bytes)
   if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
   const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
   for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))

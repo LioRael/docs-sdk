@@ -784,6 +784,24 @@ tr:last-child td {
   padding: .3rem .55rem;
 }
 .search-language [data-slot="select-trigger"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-search] mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 2px;
+}
+.search-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.search-tags [data-slot="toggle"] {
+  font: inherit;
+  font-size: var(--docs-typography-small-size);
+  color: inherit;
+  background: var(--bg);
+  border: var(--docs-shape-divider-width) solid var(--control);
+  border-radius: 999px;
+  padding: .15rem .6rem;
+  cursor: pointer;
+}
+.search-tags [data-slot="toggle"][data-pressed] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.search-tags [data-slot="toggle"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [data-slot="select-content"] {
   min-width: 10rem;
   padding: .25rem;

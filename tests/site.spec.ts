@@ -299,6 +299,65 @@ test("search switches languages without clearing the query or loading inactive d
   await expect(page).toHaveURL(/\/locale\/fr\/disclosure\//)
 })
 
+test("search marks matched words and narrows results by section and tag from the keyboard", async ({ page }) => {
+  const requests: string[] = []
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith("/search/")) requests.push(path)
+  })
+  await openSite(page, "", "/guide/getting-started/")
+  await page.getByRole("button", { name: /^Search/ }).click()
+  const input = page.getByRole("combobox", { name: "Search query" })
+  await expect(input).toBeFocused()
+  const section = page.getByRole("combobox", { name: "Section" })
+  await expect(section, "filters appear with the first query's index, not before").toHaveCount(0)
+  expect(requests).toEqual([])
+
+  await input.fill("how do I filter components by framework")
+  const results = page.locator('[data-slot="command-list"]').getByRole("option")
+  const first = results.first()
+  await expect(first).toContainText("List components › Parameters")
+  // Ranking's words are marked; the question's function words are not.
+  const marks = (await first.locator("mark").allTextContents()).map(text => text.toLowerCase())
+  expect(marks).toContain("components")
+  expect(marks.some(text => ["how", "do", "by"].includes(text))).toBe(false)
+  await expect(first.locator("[data-search=title]")).toHaveText("List components › Parameters")
+  // Filters ride in the manifest the query read: no request of their own.
+  expect(requests.filter(path => !/\/(manifest|dictionary)\.json$|\/(postings|fragments)\//.test(path))).toEqual([])
+  expect(requests.filter(path => path.endsWith("/manifest.json"))).toHaveLength(1)
+
+  await input.fill("search index")
+  await expect(first).toBeVisible()
+  expect((await results.allTextContents()).some(text => !text.startsWith("Search") && !text.startsWith("Agents"))).toBe(true)
+  await section.focus()
+  await section.press("Enter")
+  const guide = page.getByRole("option", { name: "Guide", exact: true })
+  await expect(guide).toBeVisible()
+  await section.press("ArrowDown")
+  await expect(guide).toHaveAttribute("data-highlighted", "")
+  await section.press("Enter")
+  await expect(section).toHaveText(/Guide/)
+  await expect(input).toHaveValue("search index")
+
+  const tags = page.getByRole("group", { name: "Tags" })
+  const agents = tags.getByRole("button", { name: "agents" })
+  await agents.focus()
+  await agents.press("Space")
+  await expect(agents).toHaveAttribute("aria-pressed", "true")
+  await expect(first).toContainText("Agents")
+  expect((await results.allTextContents()).every(text => text.startsWith("Agents"))).toBe(true)
+  await agents.press("ArrowRight")
+  const searchTag = tags.getByRole("button", { name: "search" })
+  await expect(searchTag).toBeFocused()
+  await searchTag.press("Enter")
+  await expect(searchTag).toHaveAttribute("aria-pressed", "true")
+  await expect(results.filter({ hasText: /^Search/ }).first()).toBeVisible()
+  expect((await results.allTextContents()).every(text => /^(Agents|Search)/.test(text))).toBe(true)
+  await input.focus()
+  await input.press("Enter")
+  await expect(page).toHaveURL(/\/guide\/(agents|search)\//)
+})
+
 test("an agent can open search, query it and run a result through the Agent Bridge", async ({ page }) => {
   await openSite(page, "?agent=1", "/guide/getting-started/")
   await page.waitForFunction(() => "docsAgent" in window)
