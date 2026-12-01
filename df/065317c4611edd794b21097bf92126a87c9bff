@@ -1,0 +1,40 @@
+tests/site.spec.ts
+  s_ecdd1db99423ad::t_1c70d0449b722b 339-352
+packages/cli/src/project.ts
+  s_ecdd1db99423ad::t_8239aa3d27a6ad 13
+  s_ecdd1db99423ad::t_507c9e39bbd4b6 107-110
+packages/core/src/editions.ts
+  s_ecdd1db99423ad::t_c71fbc8de45894 4
+  s_ecdd1db99423ad::t_deb39238cbf315 76-95,97-101
+  s_ecdd1db99423ad::t_ce73cc76f5404e 96
+tests/artifacts.test.ts
+  s_ecdd1db99423ad::t_dd3979a2fa9281 262
+  s_ecdd1db99423ad::t_ce952b0f35057f 271,274
+packages/solid/assets/ui-sdk.css
+  s_ecdd1db99423ad::t_b3827280f75d52 522-523
+tests/migrate.test.ts
+  s_ecdd1db99423ad::t_3cf92b085252e8 358-359,361,364
+README.md
+  s_ecdd1db99423ad::t_debc3ce016c36e 169-170
+tests/redirects.test.ts
+  s_ecdd1db99423ad::t_f9fa2c66889ad4 3
+  s_ecdd1db99423ad::t_f4d545b6941530 75-90
+.changeset/scope-root-redirects.md
+  s_ecdd1db99423ad::t_8d7c4189033bb7 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "df065317c4611edd794b21097bf92126a87c9bff",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
