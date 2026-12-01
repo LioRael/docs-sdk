@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "./packages/linker" },
     {
       "path": "./packages/cli"
     },
