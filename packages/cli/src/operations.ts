@@ -63,11 +63,19 @@ const migrationSource = {
   source: { ...text, description: "Project-relative content folder. Default content/docs." },
   sourceBasePath: { ...text, description: "Original Fumadocs URL prefix such as /docs or /support/docs. Defaults to the path of the selected scope." },
   scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
+  i18n: { type: "object", required: ["languages", "defaultLanguage"], additionalProperties: false,
+    description: "Fumadocs i18n as defineI18n declares it. Pages become locale editions, and the plan proposes values-style URLs (/fr/docs/page/) in config.",
+    properties: {
+      languages: { type: "array", items: text, description: "Language tags, such as [\"en\", \"fr\"]." },
+      defaultLanguage: text,
+      parser: { enum: ["dot", "dir"], description: "\"dot\" (default): page.fr.mdx files. \"dir\": one folder per language." },
+      hideLocale: { enum: ["always", "default-locale", "never"], description: "Which Fumadocs URLs omit the language prefix. Default never." },
+    } },
 } satisfies Record<string, JsonSchema>
 const sourceLine: JsonSchema = { type: "integer", minimum: 1 }
 const migrationRows = {
   pages: { type: "object", required: ["scope", "id", "title", "file", "bodyLine", "oldUrl", "route", "group", "constructs"], properties: {
-    scope: text, id: text, title: { type: "string" }, description: { type: "string" }, file: text, bodyLine: sourceLine, oldUrl: text, route: text,
+    scope: text, id: text, title: { type: "string" }, description: { type: "string" }, file: text, bodyLine: sourceLine, oldUrl: text, route: text, locale: text,
     group: { type: "string" }, constructs: { type: "array", items: { type: "object", required: ["kind", "name", "supported"], properties: {
       kind: { enum: ["jsx", "esm", "expression"] }, name: { type: "string" }, line: sourceLine, endLine: sourceLine, supported: { type: "boolean" },
     } } },
@@ -422,7 +430,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   }
   const definition = await loadProject(root, snapshot, undefined, providers)
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions }, outputBuilders)
+    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
   await Promise.all([disk?.save(), search?.save(), semantic?.save()])
   const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
@@ -1090,6 +1098,7 @@ export const operations = [
       includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." } } },
     output: { type: "object", required: ["from", "source", "target", "summary", "pages", "redirects", "diagnostics", "planRevision", "skipped", "files"], properties: {
       ...migrationOutputFields, from: { enum: ["fumadocs"] }, source: text, summary: migrationSummary,
+      config: { type: "object", description: "With i18n: the dimensions, editions and urls settings that keep the Fumadocs language URLs." },
       pages: { type: "array", items: migrationRows.pages }, diagnostics: { type: "array", items: migrationRows.diagnostics },
       files: { type: "array", items: { ...migrationRows.files, properties: { ...migrationRows.files.properties, text: { type: "string" } } } },
     } },

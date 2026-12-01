@@ -1,7 +1,7 @@
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineComponent, type ComponentDefinition, type ComponentProp } from "@docs-sdk-dev/core"
-import type { ComponentDefinition, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
+import type { ComponentDefinition, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, UrlPolicy, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
 type Collections = readonly Collection<any>[]
@@ -49,6 +49,14 @@ export interface DocsConfig {
   dimensions?: readonly string[];
   /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
   editions?: EditionPolicy;
+  /**
+   * How edition URLs read. The default, `{ editions: "pairs" }`, names each dimension after the scope:
+   * `/cli/version/v2/locale/fr/install/`. `{ editions: "values" }` leads with the values in `dimensions` order:
+   * `/v2/fr/cli/install/`, or `/fr/v2/cli/install/` with `dimensions: ["locale", "version"]`. `omitDefaults: true`
+   * leaves `editions.defaultVersion`/`defaultLocale` out of canonical URLs, and `redirectPairs: true` redirects the
+   * pairs-style URLs after switching. Switching changes every edition URL; `docs impact` lists the old ones.
+   */
+  urls?: UrlPolicy;
 }
 
 export type DocsConfigFactory = (inputs: {

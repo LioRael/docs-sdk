@@ -1,6 +1,6 @@
 import { DocsError } from "./model.js"
 import type { Redirect } from "./outputs.js"
-import { editionRoute } from "./template.js"
+import { editionEntries, editionPrefix, editionRoute, type RouteStyle } from "./template.js"
 import { createNavigation, type NavigableDocument, type NavigationNode } from "./navigation.js"
 
 /**
@@ -49,53 +49,163 @@ export function editionPolicy(input: unknown): EditionPolicy {
 }
 
 /**
- * The shorter URLs default editions answer at: each edition whose version or locale is the default also answers
- * without that dimension in its URL, as a redirect. A URL a page already owns stays the page's; so does one a
- * declared redirect uses (pass their `from` routes as `taken`).
+ * How a project spells edition URLs, the `urls` setting. Every field is optional and the default keeps the
+ * pairs style.
+ *
+ * - `editions`: `"pairs"` (the default) names each dimension and its value after the scope,
+ *   `/cli/version/v2/locale/fr/install/`; `"values"` puts only the values first, in the project's `dimensions`
+ *   order, `/v2/fr/cli/install/` (or `/fr/v2/cli/install/` with `dimensions: ["locale", "version"]`).
+ * - `omitDefaults`: canonical URLs leave out `editions.defaultVersion` and `editions.defaultLocale`, so the default
+ *   edition is `/cli/install/`; the full URL redirects there. Without it, the full URL is canonical and the shorter
+ *   ones redirect.
+ * - `redirectPairs`: with the values style, the pairs-style URLs a site published before switching (and their default
+ *   short forms) redirect to the new URLs.
  */
-export function defaultEditionRedirects(documents: readonly { route: string; identity: { scope: string; id: string; dimensions: Record<string, string> } }[],
-  policy: EditionPolicy, order?: readonly string[], taken: Iterable<string> = []): Redirect[] {
+export interface UrlPolicy {
+  editions?: "pairs" | "values"
+  omitDefaults?: boolean
+  redirectPairs?: boolean
+}
+
+const urlFields = new Set(["editions", "omitDefaults", "redirectPairs"])
+
+/** Check the `urls` export against the edition policy; mistakes fail with `DOCS_PROJECT_INVALID` and the field. */
+export function urlPolicy(input: unknown, editions: EditionPolicy = {}, source?: string): UrlPolicy {
+  if (input === undefined) return {}
+  const fail = (message: string, field: string): never => {
+    throw new DocsError("DOCS_PROJECT_INVALID", message, { source, field: `urls.${field}` })
+  }
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    throw new DocsError("DOCS_PROJECT_INVALID", "urls is an object, such as { editions: \"values\" }.", { source, field: "urls" })
+  const urls = input as Record<string, unknown>
+  for (const key of Object.keys(urls)) if (!urlFields.has(key)) fail(`Unknown urls field ${key}; it takes editions, omitDefaults and redirectPairs.`, key)
+  if (urls.editions !== undefined && urls.editions !== "pairs" && urls.editions !== "values")
+    fail("urls.editions is \"pairs\" (/cli/version/v2/install/) or \"values\" (/v2/cli/install/).", "editions")
+  for (const key of ["omitDefaults", "redirectPairs"] as const)
+    if (urls[key] !== undefined && typeof urls[key] !== "boolean") fail(`urls.${key} is true or false.`, key)
+  if (urls.omitDefaults && !editions.defaultVersion && !editions.defaultLocale)
+    fail("urls.omitDefaults needs editions.defaultVersion or editions.defaultLocale, the values to leave out.", "omitDefaults")
+  if (urls.redirectPairs && urls.editions !== "values")
+    fail("urls.redirectPairs redirects the pairs-style URLs after switching to editions: \"values\".", "redirectPairs")
+  return urls as UrlPolicy
+}
+
+const defaultValues = (policy: EditionPolicy) => {
   const defaults: Record<string, string> = {}
   if (policy.defaultVersion) defaults.version = policy.defaultVersion
   if (policy.defaultLocale) defaults.locale = policy.defaultLocale
-  if (!Object.keys(defaults).length) return []
+  return defaults
+}
+
+/** The route style the compiler, redirects and checks share, from the `dimensions`, `urls` and `editions` settings. */
+export function routeStyle(order: readonly string[] | undefined, urls: UrlPolicy = {}, policy: EditionPolicy = {}): RouteStyle {
+  return { ...(order && { order }), ...(urls.editions === "values" && { editions: "values" as const }),
+    ...(urls.omitDefaults && { omit: defaultValues(policy) }) }
+}
+
+const styleOf = (style: readonly string[] | RouteStyle | undefined): RouteStyle =>
+  style === undefined ? {} : Array.isArray(style) ? { order: style as readonly string[] } : style as RouteStyle
+
+type Edition = { route: string; identity: { scope: string; id: string; dimensions: Record<string, string> } }
+
+/** Every URL of a document in a style without omissions: the full one and each with some default values left out. */
+function variants(document: Edition, defaults: Record<string, string>, style: RouteStyle) {
+  const { dimensions } = document.identity
+  const droppable = Object.keys(defaults).filter(key => dimensions[key] === defaults[key])
+  const slug = document.route.split("/").at(-2)!
+  const full = { order: style.order, editions: style.editions }
+  const result: { route: string; dimensions: Record<string, string> }[] = []
+  for (let mask = 0; mask < 1 << droppable.length; mask++) {
+    const kept = Object.fromEntries(Object.entries(dimensions).filter(([key]) => !droppable.some((name, bit) => mask & (1 << bit) && name === key)))
+    result.push({ route: editionRoute({ ...document.identity, dimensions: kept }, slug, full), dimensions: kept })
+  }
+  return result
+}
+
+/**
+ * The other URLs default editions answer at: each edition whose version or locale is the default also answers
+ * without that dimension in its URL, as a redirect (with `omit`, that short URL is the page's own and the full URL
+ * redirects instead). With `pairs`, a values-style project also redirects every pairs-style URL. A URL a page already
+ * owns stays the page's; so does one a declared redirect uses (pass their `from` routes as `taken`).
+ */
+export function defaultEditionRedirects(documents: readonly Edition[], policy: EditionPolicy, style?: readonly string[] | RouteStyle,
+  taken: Iterable<string> = [], options: { /** Also redirect each page's pairs-style URLs (after switching to values). */ pairs?: boolean } = {}): Redirect[] {
+  const resolved = styleOf(style)
+  const defaults = defaultValues(policy)
+  const legacy = options.pairs && resolved.editions === "values"
+  if (!Object.keys(defaults).length && !legacy) return []
   const routes = new Set([...documents.map(document => document.route), ...taken])
   const redirects = new Map<string, string>()
   for (const document of documents) {
-    const { dimensions } = document.identity
-    const droppable = Object.keys(defaults).filter(key => dimensions[key] === defaults[key])
-    // Every non-empty set of default dimensions can be left out: /cli/install/, /cli/version/v2/install/ and /cli/locale/en/install/.
-    for (let mask = 1; mask < 1 << droppable.length; mask++) {
-      const kept = Object.fromEntries(Object.entries(dimensions).filter(([key]) => !droppable.some((name, bit) => mask & (1 << bit) && name === key)))
-      const from = editionRoute({ ...document.identity, dimensions: kept }, document.route.split("/").at(-2)!, order)
-      if (!routes.has(from) && !redirects.has(from)) redirects.set(from, document.route)
-    }
+    // Every set of default dimensions can be left out: /cli/install/, /cli/version/v2/install/ and /cli/locale/en/install/.
+    // With omitted defaults the short URL is the page's own, and the longer ones redirect to it.
+    const urls = [...variants(document, defaults, resolved), ...legacy ? variants(document, defaults, { order: resolved.order }) : []]
+    for (const { route: from } of urls) if (!routes.has(from) && !redirects.has(from)) redirects.set(from, document.route)
   }
   return [...redirects].map(([from, to]) => ({ from, to })).sort((left, right) => left.from < right.from ? -1 : 1)
 }
 
 /**
  * A scope's own URL, such as `/components/` or `/reference/api/`, opens its first page in navigation order, the page
- * its header tab and breadcrumb link to, in the default edition where one exists. A URL a page or another redirect
- * already owns (pass the redirects' `from` routes as `taken`) stays theirs.
+ * its header tab and breadcrumb link to, in the default edition where one exists. In the values style each edition
+ * prefix does the same, `/fr/components/` in French, and the prefix itself (`/fr/`) opens the edition's first section.
+ * A URL a page or another redirect already owns (pass the redirects' `from` routes as `taken`) stays theirs.
  */
-export function scopeRootRedirects(documents: readonly NavigableDocument[], policy: EditionPolicy = {}, taken: Iterable<string> = []): Redirect[] {
-  const dimensions: Record<string, string> = {}
-  if (policy.defaultVersion) dimensions.version = policy.defaultVersion
-  if (policy.defaultLocale) dimensions.locale = policy.defaultLocale
-  // Navigation prefers the edition sharing the most dimensions with the current page; a reader arriving at a scope's
-  // URL has none, so read navigation from a page in the default edition that is not itself listed.
-  const reader: NavigableDocument = { key: "", route: "", title: "", identity: { scope: "", id: "", dimensions } }
-  const { sections } = createNavigation(documents, { editions: policy }).for(reader)
-  const routes = new Set([...documents.map(document => document.route), ...taken])
-  const redirects: Redirect[] = []
-  const first = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(first).find(Boolean)
-  const visit = (node: NavigationNode) => {
-    const from = `/${node.scope}/`
-    const to = first(node)
-    if (node.scope && to && !routes.has(from)) redirects.push({ from, to })
-    node.children.forEach(visit)
+export function scopeRootRedirects(documents: readonly NavigableDocument[], policy: EditionPolicy = {}, taken: Iterable<string> = [],
+  style?: readonly string[] | RouteStyle): Redirect[] {
+  const resolved = styleOf(style)
+  const defaults = defaultValues(policy)
+  // Each edition prefix (none in the pairs style) answers for its scopes: /fr/components/ in French, /components/ by default.
+  const prefixes = new Map<string, Record<string, string>>([["", defaults]])
+  if (resolved.editions === "values") for (const document of documents) for (const { dimensions } of variants(document, defaults, resolved)) {
+    const prefix = editionPrefix(dimensions, { order: resolved.order, editions: "values" })
+    if (!prefixes.has(prefix)) prefixes.set(prefix, { ...defaults, ...dimensions })
   }
-  sections.forEach(visit)
-  return redirects.sort((left, right) => left.from < right.from ? -1 : 1)
+  const navigation = createNavigation(documents, { editions: policy })
+  const routes = new Set([...documents.map(document => document.route), ...taken])
+  const redirects = new Map<string, string>()
+  const first = (node: NavigationNode): string | undefined => node.items[0]?.route ?? node.children.map(first).find(Boolean)
+  for (const [prefix, dimensions] of prefixes) {
+    // Navigation prefers the edition sharing the most dimensions with the current page; a reader arriving at a scope's
+    // URL has none, so read navigation from a page in the edition that is not itself listed.
+    const reader: NavigableDocument = { key: "", route: "", title: "", identity: { scope: "", id: "", dimensions } }
+    const { sections } = navigation.for(reader)
+    const add = (from: string, to: string | undefined) => { if (to && !routes.has(from) && !redirects.has(from)) redirects.set(from, to) }
+    const visit = (node: NavigationNode) => {
+      if (node.scope) add(`${prefix}/${node.scope}/`, first(node))
+      node.children.forEach(visit)
+    }
+    sections.forEach(visit)
+    // An edition's own URL, such as /fr/, opens its first section.
+    if (prefix) add(`${prefix}/`, sections.map(first).find(Boolean))
+  }
+  return [...redirects].map(([from, to]) => ({ from, to })).sort((left, right) => left.from < right.from ? -1 : 1)
+}
+
+/**
+ * In the values style an edition URL starts with dimension values, so they must not read as anything else: a value
+ * may not be a top-level scope, a reserved site directory (pass them as `reserved`), or a value of another dimension.
+ * Fails with `DOCS_PROJECT_INVALID` at the first page that uses a conflicting value.
+ */
+export function checkEditionRoutes(documents: readonly (Edition & { key?: string; provenance?: readonly { source: string }[] })[],
+  style?: readonly string[] | RouteStyle, reserved: readonly string[] = []) {
+  const resolved = styleOf(style)
+  if (resolved.editions !== "values") return
+  const scopes = new Map<string, string>()
+  for (const document of documents) {
+    const top = document.identity.scope.split("/")[0]!.toLowerCase()
+    if (!scopes.has(top)) scopes.set(top, document.identity.scope.split("/")[0]!)
+  }
+  const owners = new Map<string, string>()
+  for (const document of documents) for (const [key, value] of editionEntries(document.identity.dimensions, resolved.order)) {
+    const name = value.toLowerCase()
+    const location = { source: document.provenance?.[0]?.source, document: document.key, field: "urls.editions" }
+    const fail = (message: string): never => { throw new DocsError("DOCS_PROJECT_INVALID", message, location) }
+    if (scopes.has(name)) fail(`The ${key} ${value} would start URLs such as /${value}/..., as the ${scopes.get(name)} section does. `
+      + "Rename the section or the value, or keep urls.editions \"pairs\".")
+    if (reserved.includes(name)) fail(`The ${key} ${value} would start URLs such as /${value}/..., a directory the build writes. Rename the value.`)
+    const owner = owners.get(name)
+    if (owner !== undefined && owner !== key) fail(`${value} is both a ${owner} and a ${key}, so /${value}/... could be either. Rename one value.`)
+    owners.set(name, key)
+  }
 }

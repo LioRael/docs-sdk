@@ -54,10 +54,10 @@ export const commands: readonly Command[] = [
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
   { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--preview]", operation: "docs.migrate" },
+  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
   { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
   { name: "migrate-file", arguments: "<request-json>", operation: "docs.migrate.file" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
+  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
 ]
 
 /** Commands that are not operations: they describe or serve the operations. */
@@ -225,16 +225,25 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       const pin = flag("--expected-plan")
       const scope = flag("--scope")
       const sourceBase = flag("--source-base")
+      const locales = flag("--locales")
+      const defaultLocale = flag("--default-locale")
+      const parser = flag("--i18n-parser")
+      const hide = flag("--hide-locale")
       const write = flag("--write")
+      const languages = locales === -1 ? [] : (args[locales + 1] ?? "").split(",").filter(Boolean)
       // --write may name its folder; the default is content/pages/<scope>.
       const writeValue = write !== -1 && args[write + 1] !== undefined && !args[write + 1]!.startsWith("--")
       if (pin >= 0 && write < 0 || preview >= 0 && write >= 0) throw new Error("Use --preview when reading a plan and --expected-plan with --write.")
-      const valued = [pin, scope, sourceBase].filter(index => index >= 0).flatMap(index => [index, index + 1])
+      const valued = [pin, scope, sourceBase, locales, defaultLocale, parser, hide].filter(index => index >= 0).flatMap(index => [index, index + 1])
       const flags = new Set([preview, ...valued, ...write === -1 ? [] : writeValue ? [write, write + 1] : [write]])
       const positional = args.filter((_, index) => !flags.has(index))
       const input = { from: positional[0] ?? "", ...(positional[1] ? { source: positional[1] } : {}),
         ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }),
-        ...(sourceBase === -1 ? {} : { sourceBasePath: args[sourceBase + 1] ?? "" }) }
+        ...(sourceBase === -1 ? {} : { sourceBasePath: args[sourceBase + 1] ?? "" }),
+        ...(locales === -1 && defaultLocale === -1 ? {} : { i18n: { languages,
+          // The first listed language is the default unless --default-locale names one.
+          defaultLanguage: defaultLocale === -1 ? languages[0] ?? "" : args[defaultLocale + 1] ?? "",
+          ...(parser === -1 ? {} : { parser: args[parser + 1] }), ...(hide === -1 ? {} : { hideLocale: args[hide + 1] }) } }) }
       return write === -1 ? { operation: "docs.migrate", input: { ...input, ...(preview >= 0 && { includeContent: true }) } }
         : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {}, ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }) } }
     }
