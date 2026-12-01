@@ -1,0 +1,29 @@
+packages/cli/src/dependency.ts
+  s_9b9bf92fc6e66d::t_ef5ef2a057b857 5,66
+packages/cli/src/section-markdown.ts
+  s_9b9bf92fc6e66d::t_0f6c672a45da69 1-16
+packages/cli/src/web.ts
+  s_9b9bf92fc6e66d::t_57c758603e4e78 6,307-313,394
+packages/core/src/outputs.ts
+  s_9b9bf92fc6e66d::t_65bc133374d717 13,25,27,37
+packages/reader/src/document-reader.ts
+  s_9b9bf92fc6e66d::t_c0e1f4b18e3d6b 37-39,121-122
+tests/read-heading.test.ts
+  s_9b9bf92fc6e66d::t_f13d8b9bbb7afc 109-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e86fee28d4746c6000b281a2d2e0ceb6a3f04ba4",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
