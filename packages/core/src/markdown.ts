@@ -49,7 +49,7 @@ const html = unified()
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
       div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"]],
-      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsCards"],
+      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
   .use(rehypeStringify)
@@ -464,7 +464,7 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
         : (tab.children as Node[]).map(project)
       return { type: "listItem", spread: true, children: [label, ...content] }
     })
-    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels" } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
+    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list
   }

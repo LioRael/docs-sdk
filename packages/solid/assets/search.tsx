@@ -1,3 +1,4 @@
+import { packageManager } from "./package-manager.ts"
 import type { SectionSearch, SearchLanguage } from "./search-command.tsx"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
 import { Toggle } from "@ui-sdk/solid/toggle"
@@ -140,7 +141,8 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           search={async text => {
             if (fumadocs) setQuery(text)
             const language = locale()
-            const context = language ? { ...props.context, locale: language } : props.context
+            const manager = packageManager()
+            const context = { ...(manager && { packageManager: manager }), ...props.context, ...(language && { locale: language }) }
             const baseUrl = language && selectedLocale() && language !== props.context.locale
               ? new URL(`../${encodeURIComponent(language)}/`, new URL(props.baseUrl, document.baseURI)).pathname : props.baseUrl
             return (await import("./search-index.ts")).search(text, context, baseUrl, contextOnly() ? props.scope : undefined)

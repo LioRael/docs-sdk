@@ -1,3 +1,4 @@
+import { managerChange, withPackageManager } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
 
@@ -13,15 +14,26 @@ export function mountRoutes(options: {
   beforeChange: () => void
   afterChange: (searchChanged: boolean) => void
 }): (href: string) => void {
+  document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return
+    const anchor = event.target.closest<HTMLAnchorElement>("a[href]")
+    if (!anchor || anchor.hasAttribute("download") || anchor.getAttribute("href")?.startsWith("#")) return
+    const original = anchor.getAttribute("href")!
+    const href = withPackageManager(anchor.href)
+    if (href === anchor.href) return
+    anchor.href = href
+    setTimeout(() => { if (anchor.href === href) anchor.setAttribute("href", original) }, 0)
+  }, true)
   const layout = document.querySelector<HTMLElement>("[data-docs-layout]")
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
-    return href => location.assign(href)
+    return href => location.assign(withPackageManager(href))
 
   const build = identity(document)
   const scrollPositions = new Map<number, [number, number]>()
   const stateKey = "docsSdkEntry"
   let nextId = 0
   let displayed = new URL(location.href)
+  window.addEventListener(managerChange, () => { displayed = new URL(location.href) })
   let request: AbortController | undefined
   let entry = markEntry()
   history.scrollRestoration = "manual"
@@ -123,7 +135,7 @@ export function mountRoutes(options: {
   }
 
   function navigate(href: string) {
-    const url = new URL(href, location.href)
+    const url = new URL(withPackageManager(href), location.href)
     if (isInternalPage(url)) void change(url)
     else location.assign(url.href)
   }

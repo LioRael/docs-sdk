@@ -526,6 +526,30 @@ test("authored tabs switch with the keyboard and keep both panels in the static 
   } finally { await context.close() }
 })
 
+test("a shared package-manager selection applies to install commands, clipboard and navigation", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost" })
+  await openSite(page, "?pm=pnpm&agent=1", "/guide/authoring/")
+  const install = page.getByRole("tablist", { name: "npm / pnpm / Yarn / Bun" })
+  await expect(install.getByRole("tab", { name: "pnpm" })).toHaveAttribute("aria-selected", "true")
+  await page.getByRole("tabpanel", { name: "pnpm" }).getByRole("button").click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("pnpm add @docs-sdk-dev/core")
+  type Bridge = { snapshot(): { component: string; label: string; ref: string; value?: unknown }[];
+    act(input: unknown): Promise<{ ok: boolean; error?: { message: string } }> }
+  const action = await page.evaluate(async () => {
+    const bridge = (window as unknown as { docsAgent: Bridge }).docsAgent
+    const tab = bridge.snapshot().find(entry => entry.component === "tabs" && entry.value === "pnpm")
+    if (!tab) throw new Error("The agent cannot find the selected package-manager tabs.")
+    return bridge.act({ steps: [{ ref: tab.ref, action: "setValue", args: ["bun"] }] })
+  })
+  expect(action.ok, action.error?.message).toBe(true)
+  await expect(install.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
+  expect(new URL(page.url()).searchParams.get("pm")).toBe("bun")
+  await page.getByRole("link").filter({ hasText: "Getting started" }).first().click()
+  await expect(page).toHaveURL(/getting-started\/\?pm=bun/)
+  await page.goBack()
+  await expect(install.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
+})
+
 test("package manager code groups retain both commands and support keyboard selection", async ({ page, browser }) => {
   await openSite(page, "", "/guide/authoring/")
   const install = page.getByRole("tablist", { name: "npm / pnpm / Yarn / Bun" })

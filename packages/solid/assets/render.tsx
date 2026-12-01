@@ -270,7 +270,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   </div> : null
   const Heading = (props: { children: JSX.Element }) => fumadocs
     ? <header class="article-head" data-slot="docs-title">{props.children}{editionNavigation()}</header> : props.children
-  const page = renderToString(() => <html lang={lang} data-lenso-docs={fumadocs ? "" : undefined} data-docs-appearance-default={appearance}
+  const page = renderToString(() => <html lang={lang} data-docs-root="/" data-lenso-docs={fumadocs ? "" : undefined} data-docs-appearance-default={appearance}
     data-docs-theme={appearance === "system" ? undefined : appearance} data-docs-preset={assets.theme?.preset}
     data-docs-density={assets.theme?.density} data-docs-contrast={assets.theme?.contrast} data-docs-soft-navigation={builtIn && !Object.values(theme).some(Boolean) ? "" : undefined}>
     <head>
