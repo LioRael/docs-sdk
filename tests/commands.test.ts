@@ -17,7 +17,7 @@ const samples: Record<string, string[]> = {
   "content.mdx.inspect": ['{"file":"content/pages/a.mdx"}'],
   "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.apply": ["{}"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.inspect.page": ['{"binding":"components"}'], "template.plan": ["{}"], "template.read": ['{"target":"configuration","side":"after"}'], "template.inputs": ["plan", "1", "2"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
   "docs.projection.catalog": ["0".repeat(64)], "docs.projections": ['{"identity":{"scope":"guide","id":"overview"}}'], "docs.read.chunk": ['{"identity":{"scope":"guide","id":"overview"}}'], "docs.read": ['{"scope":"guide","id":"overview"}', "body"], "semantic.entity": ["document:guide/overview"],
-  "semantic.entities": [], "semantic.relations": ["document:guide/overview"], "semantic.trace": ["document:guide/overview", "{}"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"], "docs.impact.page": ['{"section":"documents"}'],
+  "semantic.entities": [], "semantic.relations": ["document:guide/overview"], "semantic.trace": ["document:guide/overview", "{}"], "docs.context": ["query"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"], "docs.impact.page": ['{"section":"documents"}'],
   "contracts.check": ["--changed"], "contracts.check.page": ['{"limit":1}'], "docs.translations": ["--locale", "fr"], "docs.translations.page": ['{"locale":"fr","limit":1}'], "docs.migrate": ["fumadocs"], "docs.migrate.apply": ["fumadocs", "--write"],
 }
 
@@ -46,7 +46,7 @@ test("the site's CLI reference is generated from the table and the registry", as
   assert.match(page("docs-search"), /docs search <query> \[context-json\] \[--limit <count>\] \[--cursor <cursor>\]\ndocs op docs\.search '<json>'/)
   assert.match(page("docs-search"), /As an MCP tool: `docs_search`\./)
   assert.match(page("docs-search"), /\| `query` \| string \| Yes \|/)
-  assert.match(page("docs-build"), /An MCP server offers it only when started with `--allow read,write`\./)
+  assert.match(page("docs-build"), /An MCP server offers it only when started with `--advanced --allow read,write`\./)
   assert.match(page("docs-read"), /document:\\<scope>\/\\<id> is read as/, "placeholders in descriptions are escaped, not dropped as HTML")
   const html = documents.find(document => document.identity.id === "docs-read")!.sections.find(section => section.id === "input")!.artifacts[0]!.html
   assert.match(html, /document:&#x3C;scope>\/&#x3C;id> is read as/)

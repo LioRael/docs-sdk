@@ -157,7 +157,7 @@ test("publication diff ties byte and route changes to semantic consumer changes 
   assert.deepEqual(cliPage({ against: "routes-only", section: "pages" }).items, [{ key: "help", before: "/without-index/", after: "/new/" }])
   const client = new Client({ name: "publication-audit", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--no-project-code", "--root", root] }))
     const { tools } = await client.listTools()
     const diffTool = tools.find(tool => tool.name === "docs_diff")
     assert.deepEqual(Object.keys(diffTool?.outputSchema?.properties ?? {}).sort(), ["artifacts", "baseline", "current", "routes", "semantic"])

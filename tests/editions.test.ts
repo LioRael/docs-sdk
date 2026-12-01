@@ -138,7 +138,7 @@ test("translation report pages keep the reviewed sources, filters and full summa
 
   const client = new Client({ name: "translation-pages", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp") }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--advanced") }))
     await client.listTools()
     const { nextCursor, ...summary } = first
     assert.equal(typeof nextCursor, "string")

@@ -1,8 +1,7 @@
-# AGENTS.md
+# Working on the documentation
 
-This project's documentation is built with Docs SDK.
+Edit Markdown or MDX in `content/pages`. Generated references cite the source to edit. The optional `docs.config.ts` defines collections, site settings, redirects and contracts.
 
-- Before working on the documentation, follow the docs-sdk skill if it is installed, and read `node_modules/@docs-sdk-dev/cli/llms.txt` and `node_modules/@docs-sdk-dev/cli/docs/index.md`. They describe the installed version. Install the skill with `npx skills@latest add LioRael/docs-sdk --skill docs-sdk`; the same skill is in `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.
-- Pages are the Markdown and MDX files under `content/pages`; the optional root `docs.config.ts` holds collections, site settings, redirects and contracts.
-- Run commands as `bun run docs <command>`. Before finishing, run `bun run docs validate`, `bun run docs check` and `bun run build`, and report what they returned.
-- `bun run dev` serves the site and rebuilds on save.
+Use `bun run docs dev` for a preview. Use `bun run docs context <question>` for edition-specific knowledge and `bun run docs check --changed` to validate edits. Run `bun run docs build` to generate the site.
+
+The installed version ships a short agent guide in `node_modules/@docs-sdk-dev/cli/llms.txt`, task guides in `node_modules/@docs-sdk-dev/cli/docs/index.md` and a skill in `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.

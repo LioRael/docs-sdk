@@ -35,7 +35,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 
 ## CLI
 
-`bun run docs <command>` (`packages/cli/src/cli.ts`): `build`, `validate`, `inspect <binding>`, `plan <request-json>`, `apply <planId>`, `read <identity-json> [section]`, `entity <id> [context-json]`, `trace <id> [context-json]`, `impact [--files] [--against <dist-dir>]`, `check [--changed]`, `search <query> [context-json]`, `eval [dataset]`, `migrate fumadocs [source] [--scope s] [--write <new-folder>]`, `operations`, `op <id> [input-json] [--allow read|read,write]`, `mcp [--allow read|read,write]`, `guide`; every command accepts `--root <dir>`. After changing an operation, run `bun run guide` to regenerate `packages/cli/llms.txt`; `tests/guide.test.ts` fails on drift. Each command is an operation in `packages/cli/src/operations.ts`; add new commands there, with input and output schemas, effect and changed state, rather than in `cli.ts`. The README shows the inspect → plan → apply → build edit loop and semantic queries.
+Use `bun run docs dev`, `build`, `context` and `check` for routine work. Edit Markdown with native file tools. The operation registry in `packages/cli/src/operations.ts` supplies advanced transaction, inspection, publishing and MCP APIs. Use `docs guide --advanced` for the full catalog. Keep changes, effects and schemas accurate. Run `bun run guide` and `bun run docs:package` after changing agent guidance.
 
 ## Architecture
 

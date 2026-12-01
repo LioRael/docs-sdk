@@ -1,5 +1,6 @@
 import { buildSemanticIndex, canonicalJson, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { assetFiles, checkSite } from "./web.js"
 import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
 import { captureExpected, digest, loadProject, project } from "./project.js"
@@ -25,6 +26,7 @@ export async function check(root: string, options: CheckOptions = {}) {
   const snapshot = await captureExpected(root, options.expectedSnapshot)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
+  checkSite(documents, definition.redirects, assetFiles(snapshot, definition.providerAssets), definition)
   const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   const reader = createSemanticReader(index)
@@ -32,6 +34,7 @@ export async function check(root: string, options: CheckOptions = {}) {
   const contracts = checkContracts(index, reader, contractOptions)
 
   let only: Set<string> | undefined
+  let affected: string[] | undefined
   let baseline: Awaited<ReturnType<typeof impact>>["baseline"] | undefined
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = { mode: "all" }
   const customRules = !!definition.contractRules?.length
@@ -42,6 +45,7 @@ export async function check(root: string, options: CheckOptions = {}) {
       if (against !== undefined || !isDocsError(error) || (error.code !== "DOCS_BUILD_MISSING" && error.code !== "DOCS_SNAPSHOT_MISSING")) throw error
     })
     baseline = previous?.baseline
+    affected = previous?.documents.map(item => item.variant)
     if (!previous) scope.reason = "No usable publication baseline. Every entity is checked."
     else if (previous.mode !== "semantic") scope.reason = "Impact could not compare facts, so every entity is checked."
     else if (previous.contractPolicyChanged !== false)
@@ -75,7 +79,7 @@ export async function check(root: string, options: CheckOptions = {}) {
       for (const variant of entity.variants) if ((variant.data as { translation?: unknown }).translation) only.add(variant.variantId)
     scope.entities = only.size
   }
-  return { snapshotRevision: snapshot.revision, ...(baseline && { baseline }), scope,
+  return { snapshotRevision: snapshot.revision, ...(baseline && { baseline }), ...(affected && { affected }), scope,
     ...(only ? checkContracts(index, reader, { ...contractOptions, only }) : contracts) }
 }
 

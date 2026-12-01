@@ -1,6 +1,6 @@
 # Docs SDK guides (@docs-sdk-dev/cli 0.3.0)
 
-The guides for this installed version. Read the one a task needs; `../llms.txt` lists every operation, and `docs guide` prints it.
+The guides for this installed version. Read the guide for your task. `../llms.txt` covers everyday agent workflows. Run `docs guide --advanced` for the operation reference.
 
 - [Overview](./overview.md): Documentation as structure: one build makes a website, Markdown and a manifest that readers, applications and agents all read alike.
 - [Getting started](./getting-started.md): Build the sample site, read sections without a browser, and maintain a shared template.

@@ -29,7 +29,7 @@ const page = defineTemplate<CliData>({
   sections: [
     { id: "overview", required: true, build: ({ data: { operation, entity } }) => ({
       ...markdown(`${operation.summary}\n\nEffect \`${operation.effect}\`, changes ${operation.changes.length
-        ? operation.changes.map(state => `\`${state}\``).join(" and ") : "nothing"}, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}. Reads ${operation.reads?.join(", ") ?? "undeclared"}.${operation.effect === "write" ? " An MCP server offers it only when started with `--allow read,write`." : ""}`, registry),
+        ? operation.changes.map(state => `\`${state}\``).join(" and ") : "nothing"}, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}. Reads ${operation.reads?.join(", ") ?? "undeclared"}.${operation.effect === "write" ? " An MCP server offers it only when started with `--advanced --allow read,write`." : ""}`, registry),
       derivedFrom: [entity] }) },
     { id: "usage", title: "Usage", required: true, build: ({ data: { operation, commands: lines, entity } }) => ({
       ...markdown(["```sh", ...lines.map(line => `docs ${line}`), `docs op ${operation.id} '<json>'`, "```", "",

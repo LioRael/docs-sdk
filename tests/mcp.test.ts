@@ -9,13 +9,20 @@ import { operations } from "../packages/cli/src/operations.ts"
 const request = (id: number, method: string, params?: Record<string, unknown>) => ({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) })
 type Result = { result: any; error?: never } | { error: { code: number; message: string }; result?: never }
 
+test("the default MCP profile offers Context and Check and refuses advanced tools", async () => {
+  const server = createMcpServer({ root: ".", allow: ["read", "write"] })
+  assert.deepEqual(server.tools().map(tool => tool.name), ["docs_context", "contracts_check"])
+  assert.deepEqual(createMcpServer({ root: ".", allow: ["read"], allowProjectCode: false }).tools().map(tool => tool.name), ["docs_context"])
+  assert.equal((await server.handle(request(1, "tools/call", { name: "template_apply" })) as Result).error?.code, -32602)
+})
+
 test("initialize negotiates the protocol and declares tools and resources", async () => {
-  const server = createMcpServer({ root: ".", allow: ["read"] })
+  const server = createMcpServer({ advanced: true, root: ".", allow: ["read"] })
   const known = await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } })) as Result
   assert.equal(known.result.protocolVersion, "2025-06-18")
   assert.deepEqual(known.result.capabilities, { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } })
   assert.equal(known.result.serverInfo.name, "docs-sdk")
-  const unknown = await createMcpServer({ root: ".", allow: ["read"] }).handle(request(1, "initialize", { protocolVersion: "1999-01-01" })) as Result
+  const unknown = await createMcpServer({ advanced: true, root: ".", allow: ["read"] }).handle(request(1, "initialize", { protocolVersion: "1999-01-01" })) as Result
   assert.equal(unknown.result.protocolVersion, protocolVersions[0], "an unsupported request gets the newest supported version")
   assert.deepEqual((await server.handle(request(2, "ping")) as Result).result, {})
   assert.equal(await server.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined, "notifications get no reply")
@@ -23,7 +30,7 @@ test("initialize negotiates the protocol and declares tools and resources", asyn
 
 test("empty and write-only grants omit published resources and read guidance", async () => {
   for (const allow of [[], ["write"]] as const) {
-    const server = createMcpServer({ root: ".", allow })
+    const server = createMcpServer({ advanced: true, root: ".", allow })
     const init = (await server.handle(request(1, "initialize")) as Result).result
     assert.equal(init.capabilities.resources, undefined)
     assert.doesNotMatch(init.instructions, /docs_search|docs:\/\//)
@@ -35,7 +42,7 @@ test("empty and write-only grants omit published resources and read guidance", a
 })
 
 test("read-only servers list only tools that change nothing, with annotations from the contract", async () => {
-  const readOnly = createMcpServer({ root: ".", allow: ["read"] })
+  const readOnly = createMcpServer({ advanced: true, root: ".", allow: ["read"] })
   await readOnly.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
   const tools = (await readOnly.handle(request(2, "tools/list")) as Result).result.tools as any[]
   assert.deepEqual(tools.map(tool => tool.name), operations.filter(operation => operation.effect === "read" && !operation.changes.length)
@@ -47,7 +54,7 @@ test("read-only servers list only tools that change nothing, with annotations fr
   assert.ok(trace.outputSchema, "structured output on 2025-06-18")
   assert.equal(tools.find(tool => tool.name === "docs_read").outputSchema, undefined, "nullable results have no output schema")
 
-  const writer = createMcpServer({ root: ".", allow: ["read", "write"] })
+  const writer = createMcpServer({ advanced: true, root: ".", allow: ["read", "write"] })
   await writer.handle(request(1, "initialize", { protocolVersion: "2024-11-05" }))
   const all = (await writer.handle(request(2, "tools/list")) as Result).result.tools as any[]
   assert.equal(all.length, operations.length)
@@ -65,7 +72,7 @@ test("read-only servers list only tools that change nothing, with annotations fr
 test("calls report failures as tool errors and hidden tools are refused and audited", async () => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-mcp-"))
   try {
-    const server = createMcpServer({ root, allow: ["read"] })
+    const server = createMcpServer({ advanced: true, root, allow: ["read"] })
     await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
     const missing = (await server.handle(request(2, "tools/call", { name: "docs_read", arguments: { identity: { scope: "guide", id: "x" } } })) as Result).result
     assert.equal(missing.isError, true)
@@ -90,7 +97,7 @@ test("calls report failures as tool errors and hidden tools are refused and audi
 test("published pages are resources: listed with their editions, read by URI only, empty before a build", async () => {
   const root = await mkdtemp(join(tmpdir(), "docs-mcp-resources-"))
   try {
-    const server = createMcpServer({ root, allow: ["read"] })
+    const server = createMcpServer({ advanced: true, root, allow: ["read"] })
     assert.deepEqual((await server.handle(request(1, "resources/list")) as Result).result, { resources: [] })
     const site = join(root, "dist/site")
     await mkdir(join(site, "content/components/locale/fr/disclosure"), { recursive: true })
@@ -120,7 +127,7 @@ test("a host can allow published reads while excluding execution of project modu
     const { execute } = await import("../packages/cli/src/operations.ts")
     await mkdir(join(root, "content"))
     await writeFile(join(root, "content/project.ts"), 'throw new Error("project module ran")')
-    const restricted = createMcpServer({ root, allow: ["read", "write"], allowProjectCode: false })
+    const restricted = createMcpServer({ advanced: true, root, allow: ["read", "write"], allowProjectCode: false })
     const list = restricted.tools().map(tool => tool.name)
     assert.ok(list.includes("docs_read") && list.includes("template_preview") && list.includes("docs_verify"))
     for (const name of ["docs_build", "docs_validate", "docs_impact", "template_inspect", "contracts_check", "docs_translations"]) {
@@ -146,7 +153,7 @@ test("MCP resource pages have bounded size and cursors cannot mix published revi
   }))
   const publish = (buildRevision: string) => writeFile(join(site, "manifest.json"), JSON.stringify({ buildRevision, documents }))
   await publish("first")
-  const server = createMcpServer({ root, allow: ["read"] })
+  const server = createMcpServer({ advanced: true, root, allow: ["read"] })
   const list = async (cursor?: string) => await server.handle(request(1, "resources/list", cursor === undefined ? {} : { cursor })) as Result
   const first = (await list()).result
   const second = (await list(first.nextCursor)).result

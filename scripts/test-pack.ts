@@ -374,7 +374,7 @@ try {
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/primitives.md"), "utf8"), /^# Primitives/)
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"), "utf8"), /^---\nname: docs-sdk/)
   assert.equal(run(join(headless, "node_modules/.bin/docs"), ["guide"], headless), shipped, "docs guide prints the shipped llms.txt")
-  assert.match(shipped, /docs\.search/)
+  assert.match(shipped, /docs context/)
   // Without the Web adapter, building says what to install instead of failing on a missing module.
   await mkdir(join(headless, "content"), { recursive: true })
   await writeFile(join(headless, "content/project.ts"), "export const collections = () => ({})\n"
@@ -398,7 +398,7 @@ try {
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "docs_read", arguments: { identity: { scope: "guide", id: "deploy" } } } },
     { jsonrpc: "2.0", id: 4, method: "resources/read", params: { uri: pinnedUri } },
   ].map(message => JSON.stringify(message)).join("\n") + "\n"
-  const served = spawnSync(join(headless, "node_modules/.bin/docs"), ["mcp"], { cwd: headless, input: session, encoding: "utf8" })
+  const served = spawnSync(join(headless, "node_modules/.bin/docs"), ["mcp", "--advanced"], { cwd: headless, input: session, encoding: "utf8" })
   assert.equal(served.status, 0, served.stderr)
   const replies = served.stdout.trim().split("\n").map(line => JSON.parse(line))
   assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3, 4], "one reply per request, none for the notification")

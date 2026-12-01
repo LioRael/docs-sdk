@@ -6,7 +6,7 @@ import { execute, operations } from "./operations.js"
 import { serveMcp } from "./mcp.js"
 import { agentGuide } from "./guide.js"
 import { impactMarkdown } from "./impact.js"
-import { parseCommand, usage } from "./commands.js"
+import { commands, parseCommand, usage } from "./commands.js"
 import { serveDev } from "./dev.js"
 
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
@@ -20,7 +20,9 @@ const failed = (result: unknown) => !!result && typeof result === "object" && "s
   && ["invalid", "incomplete", "fail"].includes(String(result.status))
 
 try {
-  if (command === "guide") process.stdout.write(agentGuide())
+  if (command === "context" && args.includes("--help")) console.log("Usage: docs context " + commands.find(item => item.name === "context")!.arguments)
+  else if (command === "--help" || command === "help") console.log(usage)
+  else if (command === "guide") process.stdout.write(agentGuide(args.includes("--advanced")))
   else if (command === "dev") {
     const portFlag = args.indexOf("--port")
     const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
@@ -30,7 +32,7 @@ try {
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
     const allowFlag = args.indexOf("--allow")
-    await serveMcp({ root, allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+    await serveMcp({ root, advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
   } else if (command === "operations") console.log(JSON.stringify(describeOperations(operations), null, 2))
   else if (command === "op") {
     const allowFlag = args.indexOf("--allow")

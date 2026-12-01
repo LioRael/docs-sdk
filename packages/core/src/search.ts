@@ -272,7 +272,7 @@ export function createSearch(index: SearchIndex) {
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(text: string, options: { context?: Context; limit?: number; offset?: number } = {}) {
+    query(text: string, options: { context?: Context; limit?: number; offset?: number; acceptDocument?: (variant: string) => boolean } = {}) {
       const terms = queryTerms(text, options.context?.locale)
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text)) for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -309,6 +309,7 @@ export function createSearch(index: SearchIndex) {
       // Entries in index order and terms in expansion order, so scores and ties match a full scan exactly.
       for (const position of [...candidates].sort((left, right) => left - right)) {
         const entry = index.entries[position]!
+        if (options.acceptDocument && !options.acceptDocument(entry.document)) continue
         if (options.context && !compatible(entry.context, options.context)) continue
         let score = 0
         for (const group of groups) {

@@ -107,7 +107,7 @@ test("the Site checks local player sources before publishing", async t => {
   assert.deepEqual(JSON.parse(result), found)
   const client = new Client({ name: "projection-discovery", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--no-project-code") }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--advanced", "--no-project-code") }))
     await client.listTools()
     const lookup = (expectedInventoryRevision: string) => client.callTool({ name: "docs_projections", arguments: { ...request, expectedInventoryRevision } })
     const projection = await lookup(build.inventoryRevision)

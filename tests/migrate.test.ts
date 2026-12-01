@@ -37,7 +37,7 @@ test("CLI and MCP read a pinned migration file in UTF-8 chunks whose bytes match
   let text = first.text as string
   const client = new Client({ name: "migration-file-review", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--no-project-code", "--root", root] }))
     assert.ok((await client.listTools()).tools.some(tool => tool.name === "docs_migrate_file" && tool.outputSchema))
     const read = (options: Record<string, unknown>) =>
       client.callTool({ name: "docs_migrate_file", arguments: { ...request, ...options } })
@@ -151,7 +151,7 @@ test("CLI and MCP page through one reviewed migration and reject stale continuat
   const expectedPlan = first.planRevision
   const client = new Client({ name: "migration-review", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--no-project-code", "--root", root] }))
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--no-project-code", "--root", root] }))
     const listed = await client.listTools()
     assert.ok(listed.tools.some(tool => tool.name === "docs_migrate_page" && tool.outputSchema))
     const page = (args: Record<string, unknown>) => client.callTool({

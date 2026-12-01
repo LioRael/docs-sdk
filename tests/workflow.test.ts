@@ -77,7 +77,7 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
 
   const client = new Client({ name: "snapshot-build-review", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--allow", "read,write"),
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--advanced", "--allow", "read,write"),
       env: { DOCS_TEST_SITE_TITLE: env.DOCS_TEST_SITE_TITLE } }))
     await client.listTools()
     const nextPage = { ...impactArgs, section: "documents", limit: 1, cursor: firstPage.nextCursor }
@@ -288,7 +288,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.apply", "denied"]],
       "only the state-changing request is recorded; direct function calls bypass the operation layer")
 
-    const agent = createMcpServer({ root: fixture, allow: ["read"] })
+    const agent = createMcpServer({ advanced: true, root: fixture, allow: ["read"] })
     await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
     const called = await agent.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "semantic_trace",
       arguments: { id: "section:components/disclosure#props", context: { version: "v1", locale: "en" } } } }) as { result: any }
@@ -332,7 +332,7 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.equal(consumers.snapshot, captured.revision)
     assert.equal(consumers.total, 15)
     assert.deepEqual(consumers.consumers, inspected.consumers.slice(0, 1))
-    const reviewer = createMcpServer({ root, allow: ["read"] })
+    const reviewer = createMcpServer({ advanced: true, root, allow: ["read"] })
     await reviewer.handle({ jsonrpc: "2.0", id: 20, method: "initialize", params: { protocolVersion: "2025-06-18" } })
     const nextConsumers = async (binding = "help") => {
       const response = await reviewer.handle({ jsonrpc: "2.0", id: 21, method: "tools/call", params: {
@@ -356,7 +356,7 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const first = await preview(root, proposed.planId)
     assert.deepEqual(first.rows, proposed.impact.preview)
     assert.equal(first.nextOffset, 25)
-    const writer = createMcpServer({ root, allow: ["read", "write"] })
+    const writer = createMcpServer({ advanced: true, root, allow: ["read", "write"] })
     await writer.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
     const stale = async () => {
       const reply = await writer.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: {
@@ -384,7 +384,7 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.equal(staleConsumers.isError, true)
     assert.match(JSON.stringify(staleConsumers.content), /DOCS_PLAN_STALE/)
     const { planInputs } = await import("../packages/cli/src/templates.ts")
-    const agent = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
+    const agent = createMcpServer({ advanced: true, root, allow: ["read"], allowProjectCode: false })
     await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
     const document = first.rows.find(row => row.route === "/guide/page-0/")!
     const selector = { planId: proposed.planId, target: "markdown", side: "after", key: document.key, maxBytes: 7 }
