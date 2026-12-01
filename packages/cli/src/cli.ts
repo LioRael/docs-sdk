@@ -20,7 +20,7 @@ const failed = (result: unknown) => !!result && typeof result === "object" && "s
   && ["invalid", "incomplete", "fail"].includes(String(result.status))
 
 try {
-  if (command === "context" && args.includes("--help")) console.log("Usage: docs context " + commands.find(item => item.name === "context")!.arguments)
+  if (command === "context" && args.includes("--help")) console.log("Usage: docs context " + commands.find(item => item.name === "context")!.arguments + " [--gap-report]")
   else if (command === "--help" || command === "help") console.log(usage)
   else if (command === "guide") process.stdout.write(agentGuide(args.includes("--advanced")))
   else if (command === "dev") {
@@ -45,7 +45,8 @@ try {
     console.log(JSON.stringify(response, null, 2))
   } else {
     const allowProjectCode = !args.includes("--no-project-code")
-    const request = parseCommand(command, args.filter(arg => arg !== "--no-project-code"))
+    const gapReport = command === "context" && args.includes("--gap-report")
+    const request = parseCommand(command, args.filter(arg => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")))
     if (!request) throw new Error(usage)
     const response = await execute(root, request, undefined, allowProjectCode)
     if (response.status !== "ok") {
@@ -53,7 +54,10 @@ try {
       process.exitCode = 1
     } else {
       if (failed(response.result)) process.exitCode = 1
-      if (command === "impact" && args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown")
+      if (gapReport) {
+        const { documentationGapReport } = await import("./documentation-gaps.js")
+        console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
+      } else if (command === "impact" && args.includes("--format") && args[args.indexOf("--format") + 1] === "markdown")
         process.stdout.write(impactMarkdown(response.result as Parameters<typeof impactMarkdown>[0]))
       else console.log(JSON.stringify(response.result, null, 2))
     }

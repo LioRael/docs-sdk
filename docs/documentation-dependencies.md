@@ -87,3 +87,9 @@ An optional `inspect` callback associates changes with verified usage in a parti
 The executable upgrade fixture changes a TypeScript prop from string to number, retains a stale reference in an authored page, and finds both consumer and example errors at their actual source lines. It also reads the historical pin after the candidate is produced. Run `node --import tsx --test tests/upgrade-dependency.test.ts`.
 
 The upgrade report also records removed editions for public names present in both releases, even when the requested locale still resolves. A removed edition is reported separately from changes in the selected context. Static usage checks qualify declaration names by their owning type, so two interfaces can define a same-line property with the same spelling independently.
+
+## In-app help and local feedback
+
+An application can use its existing error or command identifier as a public export name, for example `errors/timeout`. Map that name to a section in the producer's export table. The handler calls `readExport("errors/timeout", context)`; the CLI can display the same guidance with `docs context --package client-lib --export errors/timeout --from apps/editor`. A file move affects only the producer's mapping. Applications still authorize their own users and choose which publications are visible.
+
+To retain a local gap report, run the same Context command with `--gap-report > docs-gaps.json`. Reports contain resolution reasons and the relevant package, export or document identifiers when available. They omit free-text queries, source paths, page content, user context values and network endpoints. Hosts decide whether to share the file.
