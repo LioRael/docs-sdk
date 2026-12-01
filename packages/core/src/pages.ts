@@ -56,8 +56,8 @@ const fail = (message: string, source: string, extra: { field?: string; line?: n
  * YAML frontmatter between `---` lines, as Lenso Docs and Fumadocs read it: lists, nested objects and multi-line
  * values all work. Errors name the line in the file.
  */
-function frontmatter(lines: string[], source: string) {
-  if (lines[0]?.trim() !== "---") return { values: {} as Record<string, unknown>, end: 0, line: () => undefined }
+export function parsePageFrontmatter(lines: string[], source: string) {
+  if (lines[0]?.trim() !== "---") return { values: {} as Record<string, unknown>, end: 0, line: () => undefined, withTitle: (title: string) => `---\ntitle: ${JSON.stringify(title)}\n---` }
   const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
   if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
   const counter = new LineCounter()
@@ -71,13 +71,16 @@ function frontmatter(lines: string[], source: string) {
     const node = document.getIn([key], true) as { range?: [number, number] } | undefined
     return node?.range ? counter.linePos(node.range[0]).line + 1 : undefined
   }
-  return { values: (value ?? {}) as Record<string, unknown>, end: end + 1, line }
+  return { values: (value ?? {}) as Record<string, unknown>, end: end + 1, line, withTitle(title: string) {
+    document.set("title", title)
+    return "---\n" + document.toString() + "---"
+  } }
 }
 
 /** UTF-16 offset of the page body, preserving original CRLF and frontmatter bytes for source editors. */
 export function pageBodyOffset(content: string, source: string) {
   const lines = content.split("\n")
-  const { end } = frontmatter(lines, source)
+  const { end } = parsePageFrontmatter(lines, source)
   let offset = 0
   for (let index = 0; index < end; index++) offset += lines[index]!.length + (index + 1 < lines.length ? 1 : 0)
   return offset
@@ -102,7 +105,7 @@ export function readPage(path: string, content: string, source: string): Discove
   for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
   const lines = content.split("\n")
-  const { values, end, line } = frontmatter(lines, source)
+  const { values, end, line } = parsePageFrontmatter(lines, source)
   const invalid = (field: string, message: string): never => fail(message, source, { field, line: line(field) })
   for (const field of ["title", "description", "id", "slug", "translatedFrom"] as const)
     if (values[field] !== undefined && !text(values[field])) invalid(field, `${field} must be non-empty text.`)

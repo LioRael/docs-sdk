@@ -211,7 +211,7 @@ test("a Fumadocs folder compiles to pages in navigation order with routes, group
   assert.deepEqual(plan.pages.map(page => page.description ?? null),
     ["What the toolkit does and who it is for.", "Add the package to a project.", null, null, null])
   assert.ok(!plan.diagnostics.some(item => item.code === "MIGRATE_FIELD_DROPPED" && item.message.includes("description")))
-  assert.deepEqual(plan.summary, { pages: 5, ready: 5, needsWork: 0, errors: 0, warnings: 4 })
+  assert.deepEqual(plan.summary, { pages: 5, ready: 5, needsWork: 0, errors: 0, warnings: 3 })
 })
 
 test("everything that does not carry over is a located diagnostic", async () => {
@@ -220,7 +220,7 @@ test("everything that does not carry over is a located diagnostic", async () => 
     .map(item => `${item.source.slice(source.length + 1)}${item.line ? `:${item.line}` : ""}`)
   assert.deepEqual(at("MIGRATE_MDX"), [], "Tabs, Cards, Accordions, a typed Callout and Steps project, and the Fumadocs imports are removed")
   assert.deepEqual(at("MIGRATE_IMPORT_REMOVED"), ["guides/install.mdx:5", "index.mdx:6", "index.mdx:7"], "adjacent imports are each removed")
-  assert.deepEqual(at("MIGRATE_FRONTMATTER"), ["changelog.mdx:3"])
+  assert.deepEqual(at("MIGRATE_FRONTMATTER"), [])
   assert.deepEqual(at("MIGRATE_LINK"), ["changelog.mdx:6", "index.mdx:16", "index.mdx:17"], "Card hrefs are links too")
   assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_LINK")!.message, /guides\/install\.mdx/)
   assert.match(plan.diagnostics.find(item => item.code === "MIGRATE_IMPORT_REMOVED")!.message, /Tab, Tabs are built into Docs SDK/)
@@ -320,10 +320,10 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
     assert.doesNotMatch(await readFile(resolve(root, "content/pages/docs/guides/install.mdx"), "utf8"), /import/, "the Fumadocs import is removed")
     assert.match(await readFile(resolve(root, "content/pages/docs/changelog.mdx"), "utf8"), /\]\(guides\/install\.mdx\)/, "the link names the file")
     assert.equal(await readFile(resolve(root, "content/pages/docs/index.mdx"), "utf8"),
-      "---\ntitle: \"Introduction\"\ndescription: \"What the toolkit does and who it is for.\"\n---\nThe toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n"
+      "---\ntitle: Introduction\ndescription: What the toolkit does and who it is for.\n---\nThe toolkit renders accessible components.\n\n<Callout>\nRequires Node 22 or newer.\n</Callout>\n\n<Cards>\n"
       + "  <Card title=\"Installation\" href=\"guides/install.mdx\" description=\"Add the package.\" />\n  <Card title=\"Theming\" href=\"guides/theming.mdx\" />\n"
       + "</Cards>\n\n<Accordions type=\"single\">\n<Accordion title=\"Does it need JavaScript?\">\nNo. Pages are readable without it.\n</Accordion>\n</Accordions>\n",
-      "frontmatter rewritten to title and description, and both imports removed")
+      "authored YAML retained and both imports removed")
     assert.deepEqual((await readdir(resolve(root, ".docs-sdk"))).filter(name => name.startsWith("migrate-")), [], "no staging left")
     await assert.rejects(applyFumadocs(root, { source }), { code: "DOCS_WRITE_CONFLICT" })
 
@@ -388,7 +388,7 @@ test("links come from the syntax tree: code is ignored and reference definitions
     const result = await applyFumadocs(root, { source, scope: "links" })
     assert.deepEqual(result.skipped, [])
     const written = await readFile(join(root, "content/pages/links/a.md"), "utf8")
-    assert.match(written, /^---\ntitle: "A"\n---\n/, "the title is kept as frontmatter")
+    assert.match(written, /^---\ntitle: A\n---\n/, "the title is kept as frontmatter")
     assert.match(written, /\[B\]\(b\.md\)/)
     assert.match(written, /^\[g\]: b\.md$/m)
     assert.match(written, /See \[old\]\(\.\/missing\) here\./, "code is untouched")
@@ -506,7 +506,7 @@ test("invalid navigation metadata and malformed MDX receive located diagnostics 
     assert.deepEqual(plan.diagnostics.filter(item => item.code === "MIGRATE_MDX_SYNTAX").map(item => [item.source, item.line]),
       [["docs/broken.mdx", 7], ["docs/unclosed.mdx", undefined]])
     assert.deepEqual(plan.skipped.map(page => page.file), ["docs/broken.mdx", "docs/unclosed.mdx"])
-    assert.match(plan.files.find(file => file.path === "ready.md")!.text!, /^---\ntitle: "ready"\n---\n/)
+    assert.match(plan.files.find(file => file.path === "ready.md")!.text!, /^---\ntitle: "?ready"?\n---\n/)
   }
 })
 
@@ -554,4 +554,28 @@ test("migration rewrites destination tokens and preserves surrounding source", a
   const output = await readFile(join(root, "content/pages/docs/a.md"), "utf8")
   const expected = body.replace("/docs/&#98;", "b.md").replaceAll("/docs/b", "b.md").replace("[sample](b.md)", "[sample](/docs/b)")
   assert.ok(output.endsWith(expected), output)
+})
+
+test("migration retains structured YAML, previews the compiled title, and locates conflicting page fields", async t => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const { readPage } = await import("@docs-sdk-dev/core")
+  const root = await mkdtemp(join(tmpdir(), "docs-migration-yaml-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "docs"))
+  const yaml = "description: >-\n  Read this\n  first.\nlabels:\n  - nested\nconfig: {active: true}"
+  await writeFile(join(root, "docs/start.md"), "---\n" + yaml + "\n---\n\n# Getting started\n\nWelcome.\n")
+  await writeFile(join(root, "docs/conflict.md"), "---\ntitle: Conflict\nslug: existing\n---\nBody.\n")
+  await writeFile(join(root, "docs/invalid.md"), "---\ntitle: A\ntitle: B\n---\nBody.\n")
+  const review = await migrateFumadocs(root, { source: "docs", includeContent: true })
+  const page = review.pages.find(page => page.id === "start")!
+  assert.equal(page.title, "Getting started")
+  assert.equal(page.description, "Read this first.")
+  const file = review.files.find(file => file.path === "start.md")!
+  const compiled = readPage("docs/start.md", file.text!, "content/pages/docs/start.md")
+  assert.deepEqual(compiled.meta, { labels: ["nested"], config: { active: true } })
+  assert.deepEqual(review.skipped.map(item => item.file).sort(), ["docs/conflict.md", "docs/invalid.md"])
+  assert.ok(review.diagnostics.some(d => d.code === "MIGRATE_FIELD_CONFLICT" && d.line === 3))
+  assert.ok(review.diagnostics.some(d => d.code === "MIGRATE_FRONTMATTER" && d.line === 3 && d.severity === "error"))
 })

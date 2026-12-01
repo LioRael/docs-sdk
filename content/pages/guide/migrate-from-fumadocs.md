@@ -18,7 +18,7 @@ The plan lists:
 
 - **Pages** in the order Fumadocs shows them, from each folder's `meta.json`, including nested entries such as `kernel/define-a-primitive`, with section separators, `...rest` and excluded items. Each page gets a scope, ID, title, its old URL and its new route.
 - **Redirects** for pages that will be written and whose URL moves, such as `/docs` to `/docs/index/`.
-- **Diagnostics** with file and line for anything that cannot carry over: MDX elements without a projection, such as a project-specific `<ProductDemo>`, imports and expressions, frontmatter beyond `title` and `description`, and links that must name the source file, with the target to use.
+- **Diagnostics** with file and line for anything that cannot carry over: MDX elements without a projection, such as a project-specific `<ProductDemo>`, imports and expressions, malformed YAML and fields that conflict with Docs SDK page semantics, and links that must name the source file, with the target to use.
 
 The summary counts a page as ready only when it and all pages it links to can be written. For each skipped page, the plan identifies a direct error or a link to another skipped page.
 
@@ -32,7 +32,7 @@ Files already in the project’s `public/` folder keep their site URLs. For exam
 bun run docs migrate fumadocs content/docs --write
 ```
 
-This writes the ready pages to `content/pages/docs`, the folder of the `--scope`, where they are found without registering anything. Each keeps its title and description as frontmatter. The migration edits the destination inside each link, reference definition and Card href. Inline code samples and link titles keep their original text. Rewritten links retain their query strings and section anchors, and a `_meta.json` per folder keeps the Fumadocs order. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
+This writes the ready pages to `content/pages/docs`, the folder of the `--scope`, where they are found without registering anything. Each keeps its YAML metadata, including lists, nested fields and multiline descriptions. A missing title uses the leading page heading or the filename. Fields such as `slug` and `dimensions` require review because they change how Docs SDK identifies a page. The migration edits the destination inside each link, reference definition and Card href. Inline code samples and link titles keep their original text. Rewritten links retain their query strings and section anchors, and a `_meta.json` per folder keeps the Fumadocs order. Pages with errors are skipped, along with the pages that link to them, and the result says why for each. The folder is written in one step into a path that must not exist yet, so a failure leaves nothing behind.
 
 The redirects for moved URLs are in `redirects.ts` in the same folder: spread them into the project's `redirects`, then build. Old URLs keep working, and `docs impact` lists any that would not.
 

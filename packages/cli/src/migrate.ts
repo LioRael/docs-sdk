@@ -2,7 +2,7 @@ import { isUtf8 } from "node:buffer"
 import { createHash } from "node:crypto"
 import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
-import { canonicalJson, DocsError, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, pageFields, parsePageFrontmatter, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
 import { ignoredInput } from "./snapshot-inputs.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
@@ -33,32 +33,25 @@ export interface MigratedPage {
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^[-.]+|[-.]+$/g, "") || "page"
 
-/**
- * Read only plain `key: value` frontmatter, with optional quotes. Anything else (lists, nesting, multi-line values)
- * is reported and dropped rather than guessed, since parsing YAML properly needs a parser this host does not ship.
- */
-function frontmatter(text: string, source: string, diagnostics: MigrationDiagnostic[]) {
-  const lines = text.split("\n")
-  if (lines[0]?.trim() !== "---") return { fields: {} as Record<string, string>, bodyLine: 1 }
-  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
-  if (end === -1) {
-    diagnostics.push({ code: "MIGRATE_FRONTMATTER", severity: "error", source, line: 1, message: "Frontmatter is not closed with ---." })
-    return { fields: {}, bodyLine: 1 }
-  }
-  const fields: Record<string, string> = {}
-  for (let index = 1; index < end; index++) {
-    const line = lines[index]!
-    if (!line.trim() || line.trim().startsWith("#")) continue
-    const match = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line)
-    const value = match?.[2]?.trim() ?? ""
-    if (!match || !value || /^[[{|>&*!]/.test(value) || /^\s/.test(line)) {
-      diagnostics.push({ code: "MIGRATE_FRONTMATTER", severity: "warning", source, line: index + 1,
-        message: `Frontmatter line ${JSON.stringify(line.trim())} is not a plain key: value and was not carried over.` })
-      continue
+function migrationHeader(lines: string[], source: string, diagnostics: MigrationDiagnostic[]) {
+  try {
+    const header = parsePageFrontmatter(lines, source)
+    for (const [key, value] of Object.entries(header.values)) {
+      if (key === "title" || key === "description") {
+        if (key === "title" && (value === null || typeof value === "string") || typeof value === "string" && value.trim()) continue
+        diagnostics.push({ code: "MIGRATE_FRONTMATTER", severity: "error", source, line: header.line(key),
+          message: `Expected non-empty text for ${key}.` })
+      } else if ((pageFields as readonly string[]).includes(key)) {
+        diagnostics.push({ code: "MIGRATE_FIELD_CONFLICT", severity: "error", source, line: header.line(key),
+          message: `Review ${key} before migration. Docs SDK assigns this field its own page semantics.` })
+      }
     }
-    fields[match[1]!] = /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value
+    return header
+  } catch (error) {
+    diagnostics.push({ code: "MIGRATE_FRONTMATTER", severity: "error", source,
+      line: error instanceof DocsError ? error.location.line : 1, message: error instanceof Error ? error.message : String(error) })
+    return { values: {} as Record<string, unknown>, end: 0 }
   }
-  return { fields, bodyLine: end + 2 }
 }
 
 type Meta = { title?: string; pages?: string[] }
@@ -195,12 +188,15 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       const sourceFile = project(relativeFile)
       const text = await readInput(relativeFile)
       if (text === undefined) unparsedPages.add(sourceFile)
-      const { fields, bodyLine } = frontmatter(text ?? "", sourceFile, diagnostics)
-      for (const key of Object.keys(fields)) if (key !== "title" && key !== "description") diagnostics.push({ code: "MIGRATE_FIELD_DROPPED", severity: "info",
-        source: sourceFile, message: `Frontmatter ${key} has no Docs SDK page field yet and is not carried over.` })
-      const title = fields.title?.trim() ? fields.title : name
-      if (text !== undefined && !fields.title?.trim()) diagnostics.push({ code: "MIGRATE_TITLE", severity: "warning", source: sourceFile, line: 1,
-        message: `No title in frontmatter; using ${JSON.stringify(name)}.` })
+      const sourceLines = (text ?? "").split("\n")
+      const header = migrationHeader(sourceLines, sourceFile, diagnostics)
+      const bodyLine = header.end + 1
+      const heading = sourceLines.slice(header.end).find(line => line.trim())?.match(/^#\s+(.+?)\s*#*\s*$/)?.[1]?.replace(/`/g, "")
+      const authoredTitle = typeof header.values.title === "string" ? header.values.title.trim() : undefined
+      const title = authoredTitle || heading || name
+      const description = typeof header.values.description === "string" ? header.values.description : undefined
+      if (text !== undefined && !authoredTitle && !heading) diagnostics.push({ code: "MIGRATE_TITLE", severity: "warning", source: sourceFile, line: 1,
+        message: `No title or leading heading; using ${JSON.stringify(name)}.` })
       const scope = [base, ...pagePath.split("/").filter(Boolean).map(slug)].join("/")
       const id = slug(name)
       if (id !== name) diagnostics.push({ code: "MIGRATE_RENAMED", severity: "info", source: sourceFile,
@@ -236,7 +232,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
         source: sourceFile, line: construct.line, message: construct.kind === "jsx"
           ? `<${construct.name}> has no Docs SDK projection. Rewrite it as Markdown or register a semantic component.`
           : `${construct.kind === "esm" ? "Import or export" : "Expression"} ${JSON.stringify(construct.name)} cannot run in Docs SDK content. Remove it.` })
-      pages.push({ scope, id, title, ...(fields.description ? { description: fields.description } : {}), file: sourceFile, bodyLine, oldUrl, route: `/${scope}/${id}/`, group: section, constructs })
+      pages.push({ scope, id, title, ...(description ? { description } : {}), file: sourceFile, bodyLine, oldUrl, route: `/${scope}/${id}/`, group: section, constructs })
     }
   }
   await folder("", "Docs")
@@ -400,8 +396,12 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
     }
     const lines = source.split("\n")
     for (const fix of edits.filter(fix => !fix.range)) lines[fix.line - 1] = fix.to
-    const head = ["---", `title: ${JSON.stringify(page.title)}`, ...page.description ? [`description: ${JSON.stringify(page.description)}`] : [], "---", ""]
-    outputs.set(local(page), head.join("\n") + lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
+    // Keep authored YAML, including lists, quoted values, aliases and multiline descriptions.
+    const head = lines.slice(0, page.bodyLine - 1)
+    const header = parsePageFrontmatter(head, page.file)
+    const outputHeader = typeof header.values.title === "string" && header.values.title.trim()
+      ? head.join("\n") : header.withTitle(page.title)
+    outputs.set(local(page), outputHeader + "\n" + lines.slice(page.bodyLine - 1).join("\n").replace(/^\s*\n/, ""))
     // Keep the Fumadocs order: each folder lists its pages and subfolders as they first appear.
     const parts = local(page).split("/")
     for (let depth = 0; depth < parts.length; depth++)
