@@ -13,7 +13,7 @@
         "summary": "List components",
         "description": "Return every published component, newest first.",
         "parameters": [
-          { "name": "framework", "in": "query", "required": false, "description": "Only components with an example for this framework, such as solid.", "schema": { "type": "string" } },
+          { "name": "framework", "in": "query", "required": false, "description": "Filter the list to components with an example for this framework, such as solid.", "schema": { "type": "string" } },
           { "name": "limit", "in": "query", "required": false, "description": "Maximum number of components to return. Default 50.", "schema": { "type": "integer" } }
         ],
         "responses": {
