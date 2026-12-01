@@ -1,0 +1,98 @@
+packages/cli/src/mcp.ts
+  s_9b9bf92fc6e66d::t_9992a5c6b9f997 64,69-70,95-100,110
+packages/core/src/search.ts
+  s_9b9bf92fc6e66d::t_f64b593e258ec3 275,312
+packages/cli/src/cli.ts
+  s_9b9bf92fc6e66d::t_9992a5c6b9f997 35
+  s_9b9bf92fc6e66d::t_d3193ac51e060f 9,23-25
+packages/cli/src/commands.ts
+  s_9b9bf92fc6e66d::t_9992a5c6b9f997 48,68-69,73,164-175
+  s_9b9bf92fc6e66d::t_f3c15488e2888c 176
+packages/cli/src/operations.ts
+  s_9b9bf92fc6e66d::t_f64b593e258ec3 3-4,123,192-204,206-207,211,226,232,248,841,943-989
+  s_9b9bf92fc6e66d::t_4436a9f53e2620 990-991
+packages/cli/src/check.ts
+  s_9b9bf92fc6e66d::t_f64b593e258ec3 3,29,37,48,82
+packages/cli/src/guide.ts
+  s_9b9bf92fc6e66d::t_9992a5c6b9f997 34,37-43
+AGENTS.md
+  s_9b9bf92fc6e66d::t_f0f1a0ad99a1dd 38
+README.md
+  s_9b9bf92fc6e66d::t_acd80857b79eac 64,338,342
+content/cli-reference.ts
+  s_9b9bf92fc6e66d::t_e17cb194452d5c 32
+content/pages/guide/agents.md
+  s_9b9bf92fc6e66d::t_60d9a6d578009a 7,11,14-16,19,44,56,64,88
+packages/cli/docs/agents.md
+  s_9b9bf92fc6e66d::t_797f58f505c6fe 3,7,10-12,15,40,52,60,84
+packages/cli/docs/index.md
+  s_9b9bf92fc6e66d::t_8b6f81276d5146 3
+packages/cli/llms.txt
+  s_22a23ac556190c::t_9f2788cbe200a5 3,5-6,8,10,12
+packages/cli/skills/docs-sdk/SKILL.md
+  s_9b9bf92fc6e66d::t_5829072941d3e2 3,8,10-14,16
+packages/create/template/AGENTS.md
+  s_9b9bf92fc6e66d::t_8615bf2d0f7a7f 1,3,5-7
+scripts/package-docs.ts
+  s_9b9bf92fc6e66d::t_fd5167329bdb3f 20
+scripts/test-pack.ts
+  s_9b9bf92fc6e66d::t_e2b51374502641 377,401
+skills/docs-sdk/SKILL.md
+  s_9b9bf92fc6e66d::t_751cf0cf2b8968 3,8,10-14,16
+starter/AGENTS.md
+  s_9b9bf92fc6e66d::t_21acaadd5f542f 1,3,5-7
+tests/artifacts.test.ts
+  s_9b9bf92fc6e66d::t_7e694abfac9597 160
+tests/authoring-eval.test.ts
+  s_9b9bf92fc6e66d::t_81b13000ed7f64 97
+tests/block-edit.test.ts
+  s_9b9bf92fc6e66d::t_9648ca631176d8 116,154,211
+tests/commands.test.ts
+  s_9b9bf92fc6e66d::t_c186e3c372a5b0 20,49
+tests/context.test.ts
+  s_9b9bf92fc6e66d::t_d5c83ca40e0cfa 1-42
+tests/edit-session.test.ts
+  s_9b9bf92fc6e66d::t_210fb838bd7355 215,257
+tests/editions.test.ts
+  s_9b9bf92fc6e66d::t_326848ab615203 141
+tests/guide.test.ts
+  s_9b9bf92fc6e66d::t_d6c2e9b4156086 12,16-17
+tests/mcp-client.test.ts
+  s_9b9bf92fc6e66d::t_f0b5c4958be958 21,259,365,510
+tests/mcp.test.ts
+  s_9b9bf92fc6e66d::t_695b038e92d59f 12-18,20,25,33,45,57,75,100,130,156
+tests/migrate.test.ts
+  s_9b9bf92fc6e66d::t_680ee4c3a02563 40,154
+tests/packaged-docs.test.ts
+  s_9b9bf92fc6e66d::t_3abc5e71bf3124 27
+tests/project-contract-rules.test.ts
+  s_9b9bf92fc6e66d::t_a97eb169db03be 43,107
+tests/site-media.test.ts
+  s_9b9bf92fc6e66d::t_7401755349cc47 110
+tests/workflow.test.ts
+  s_9b9bf92fc6e66d::t_f92d3cf7722bab 80,291,335,359,387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b54e6bdeb0f03151e277ce588473c208a39fd96",
+  "prompts": {},
+  "sessions": {
+    "s_22a23ac556190c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23116-8e2d-7940-abfe-92c5d4418559",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
