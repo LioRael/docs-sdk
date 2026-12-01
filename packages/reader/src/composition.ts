@@ -1,7 +1,8 @@
 import { materializeAnnotations } from "./annotation-projection.js"
 import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
-import type { createSemanticReader } from "./reader.js"
-import { resolveContext, type Context, type EntityVariant } from "./semantic.js"
+import { createSemanticReader } from "./reader.js"
+import type { ReadDocumentExport } from "./module.js"
+import { resolveContext, variantId, type Context, type SemanticEntity, type EntityVariant } from "./semantic.js"
 
 import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type AttributeSchema, type FragmentInclude, type CustomBlockSchema,
   type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
@@ -173,6 +174,7 @@ export interface SlotOverlay {
 }
 
 export interface OverlayReceipt {
+  publications?: { package: string; version: string; inventoryRevision: string; export: string; entity: string }[]
   upstream: { entity: string; variant: string; revision: string; factRevision: string }
   slots: {
     slot: string; owner: string; entity: string; variant: string; revision: string; priority: number; selected: boolean
@@ -232,4 +234,47 @@ export function composeOverlays(view: DocumentView, overlays: readonly SlotOverl
   }
   if (diagnostics.length) return { status: "blocked" as const, diagnostics }
   return { status: "ready" as const, receipt, ...composeView({ ...view, overrides }, reader, extensions) }
+}
+
+type PublishedContent = Extract<ReadDocumentExport, { status: "exact" }>
+type PublishedOverlay = Omit<SlotOverlay, "entity"> & { content: PublishedContent }
+
+/** Compose only public exports the host opened. Retain the exact upstream and team releases in the overlay lock. */
+export function composePublishedOverlays(view: Omit<DocumentView, "document">, upstream: PublishedContent,
+  overlays: readonly PublishedOverlay[], imports: readonly PublishedContent[] = [], extensions: Projections = {}) {
+  const entities = new Map<string, SemanticEntity>()
+  const owners = new Map<string, string>()
+  const publications: NonNullable<OverlayReceipt["publications"]> = []
+  const published = new Set<string>()
+  for (const content of [upstream, ...overlays.map(overlay => overlay.content), ...imports]) {
+    const { entity, software, inventoryRevision } = content
+    const owner = JSON.stringify([software.name, inventoryRevision])
+    if (owners.has(entity) && owners.get(entity) !== owner)
+      return { status: "blocked" as const, diagnostics: [{ entity, reason: "conflicting-publications" }] }
+    owners.set(entity, owner)
+    const source = JSON.stringify([owner, content.export])
+    if (!published.has(source)) {
+      publications.push({ package: software.name, version: software.version, inventoryRevision, export: content.export, entity })
+      published.add(source)
+    }
+    const variant: EntityVariant = content.kind === "entity" ? content.value : {
+      context: content.identity.dimensions, variantId: variantId(entity, content.identity.dimensions),
+      revision: content.contentSha256, factRevision: content.contentSha256, provenance: content.value.provenance,
+      data: { schemaVersion: 1, blocks: [{ type: "markdown", value: content.value.markdown }] },
+    }
+    const entry = entities.get(entity) ?? { id: entity, type: entity.split(":")[0]!, variants: [] }
+    const prior = entry.variants.find(item => item.variantId === variant.variantId)
+    if (prior && prior.revision !== variant.revision)
+      return { status: "blocked" as const, diagnostics: [{ entity, reason: "conflicting-exports" }] }
+    if (!prior) entry.variants.push(variant)
+    entities.set(entity, entry)
+  }
+  const reader = createSemanticReader({ schemaVersion: 1, entities: [...entities.values()], relations: [] })
+  const result = composeOverlays({ ...view, document: upstream.entity },
+    overlays.map(({ content, ...overlay }) => ({ ...overlay, entity: content.entity })), reader, extensions)
+  if (result.status === "ready") {
+    const key = (p: typeof publications[number]) => JSON.stringify([p.package, p.inventoryRevision, p.export])
+    result.receipt.publications = publications.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)
+  }
+  return result
 }

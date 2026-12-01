@@ -31,6 +31,24 @@ const result = composeOverlays(view, [{
 
 A ready result holds the composed blocks, source dependencies and a portable receipt for all candidates, including shadowed owners. The highest priority wins each slot. Equal winning priorities, competing placement overrides, missing targets and changed upstream pins return diagnostics. The host selects eligible overlay providers and grants projection permissions.
 
+When upstream content and the team override are separate publications, open each through the host's permitted Reader transport and read its stable export. `composePublishedOverlays` accepts those exact results directly. The upstream export is a semantic content tree with a named slot. Team exports may be plain Markdown. Supply any additional referenced exports as the fourth argument. Conflicting publications claiming the same entity block composition.
+
+```js
+import { composePublishedOverlays } from "@docs-sdk-dev/reader/composition"
+
+const guide = await official.readExport("setup", edition)
+const note = await team.readExport("setup-policy", edition)
+if (guide.status === "exact" && note.status === "exact") {
+  const composed = composePublishedOverlays({ id: "help-panel", context: edition }, guide, [{
+    slot: "example", owner: "support", priority: 1, content: note,
+    upstreamFactRevision: reviewedGuideRevision,
+  }])
+  // Save a ready receipt in the optional project documentation lock.
+}
+```
+
+The receipt identifies the package, version, inventory and public export of each input. A changed team publication is visible during lock verification even when the Markdown bytes match the previous version.
+
 ### Inspect verification evidence
 
 `createEvidenceReader(publication)` from `@docs-sdk-dev/reader/evidence` queries individual facts from an opened publication. For example, `await evidence("example:solid/counter", {}, { contracts: true })` returns per-check Example Runtime outcomes, versioned source provenance and contract findings for that variant. An older publication without a matching verifier receipt returns empty checks. For an installed documentation module, call `module.evidenceFor(publicName, context)` to query its exported fact directly. A Markdown-only module can omit semantic shards. For a page or section in such a module, `evidenceFor` returns `published-content` with the edition, source locations, publication digest and SHA-256 of that Markdown artifact. Verifier checks require separate evidence. A contract finding can be waived and still appears with its reason.

@@ -125,7 +125,10 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       if (result.status !== "exact") return result
       const value = await pinned.reader.read(result.value.identity, target.section)
       if (!value) throw new Error(`Missing published export ${name}.`)
-      return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name, identity: result.value.identity, value }
+      const path = target.section === undefined ? result.value.markdown : result.value.sections.find(section => section.id === target.section)!.markdown
+      return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name,
+        entity: target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section),
+        contentSha256: pinned.artifact(path).sha256, identity: result.value.identity, value }
     } }
 }
 
