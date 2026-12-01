@@ -1,7 +1,7 @@
 import { materializeAnnotations } from "./annotation-projection.js"
 import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
 import type { createSemanticReader } from "./reader.js"
-import type { Context, EntityVariant } from "./semantic.js"
+import { resolveContext, type Context, type EntityVariant } from "./semantic.js"
 
 import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type AttributeSchema, type FragmentInclude, type CustomBlockSchema,
   type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
@@ -158,3 +158,78 @@ export interface AnnotationProjection {
 }
 
 export type { ContentTree, ContentBlock, LiteralBlock, FragmentInclude } from "./content-schema.js"
+
+/** A host-selected overlay supplies a semantic content entity for a named slot of a pinned upstream view. */
+export interface SlotOverlay {
+  owner: string
+  entity: string
+  slot: string
+  priority: number
+  upstreamFactRevision: string
+  /** Exact applicability dimensions, such as the installed software version. */
+  context?: Context
+  /** Optional content pin for reproducible consumption. */
+  factRevision?: string
+}
+
+export interface OverlayReceipt {
+  upstream: { entity: string; variant: string; revision: string; factRevision: string }
+  slots: {
+    slot: string; owner: string; entity: string; variant: string; revision: string; priority: number; selected: boolean
+  }[]
+}
+
+type OverlayDiagnostic = { slot?: string; owner?: string; entity: string; reason: string; expected?: string; actual?: string }
+
+/** Resolve team overlays first, then feed the resulting includes to the ordinary view materializer. */
+export function composeOverlays(view: DocumentView, overlays: readonly SlotOverlay[], reader: Reader, extensions: Projections = {}) {
+  const upstream = reader.resolve(view.document, view.context)
+  const diagnostics: OverlayDiagnostic[] = []
+  if (upstream.status !== "exact" || !upstream.value.factRevision || !isContentTree(upstream.value.data))
+    return { status: "blocked" as const, diagnostics: [{ entity: view.document,
+      reason: upstream.status === "exact" ? "unversioned-or-invalid-content" : upstream.status }] as OverlayDiagnostic[] }
+  const fact = upstream.value
+  const slots = new Set(upstream.value.data.blocks.flatMap(block => block.type === "slot" ? [block.name] : []))
+  const receipt: OverlayReceipt = { upstream: { entity: view.document, variant: fact.variantId,
+    revision: fact.revision, factRevision: upstream.value.factRevision }, slots: [] }
+  const groups = new Map<string, OverlayReceipt["slots"]>()
+  // A copied declaration order must not choose a winner or perturb a lock.
+  const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
+  const ordered = [...overlays].sort((a, b) => compare(a.slot, b.slot) || b.priority - a.priority ||
+    compare(a.owner, b.owner) || compare(a.entity, b.entity))
+  for (const overlay of ordered) {
+    const { entity, owner, slot, priority } = overlay
+    const report = (reason: string, expected?: string, actual?: string) =>
+      diagnostics.push({ entity, slot, owner, reason, ...(expected !== undefined && { expected }), ...(actual !== undefined && { actual }) })
+    if (!owner.trim() || !Number.isSafeInteger(priority)) { report("invalid-declaration"); continue }
+    if (overlay.upstreamFactRevision !== fact.factRevision) { report("stale-upstream", overlay.upstreamFactRevision, fact.factRevision); continue }
+    if (!slots.has(slot)) { report("missing-slot"); continue }
+    if (Object.hasOwn(view.overrides ?? {}, slot)) { report("placement-conflict"); continue }
+    const applicability = resolveContext([{ context: overlay.context ?? {} }], view.context)
+    if (applicability.status !== "exact") { report(applicability.status); continue }
+    const content = reader.resolve(entity, view.context)
+    if (content.status !== "exact") { report(content.status); continue }
+    if (!isContentTree(content.value.data)) { report("invalid-content"); continue }
+    if (overlay.factRevision !== undefined && overlay.factRevision !== content.value.factRevision) {
+      report("stale-overlay", overlay.factRevision, content.value.factRevision); continue
+    }
+    const record = { slot, owner, entity, variant: content.value.variantId, revision: content.value.revision, priority, selected: false }
+    receipt.slots.push(record)
+    const existing = groups.get(slot)
+    if (existing) existing.push(record)
+    else groups.set(slot, [record])
+  }
+  const overrides = Object.assign(Object.create(null), view.overrides) as NonNullable<DocumentView["overrides"]>
+  for (const [slot, group] of groups) {
+    const winner = group[0]!
+    const tied = group.filter(item => item.priority === winner.priority)
+    if (tied.length > 1) {
+      for (const item of tied) diagnostics.push({ slot, owner: item.owner, entity: item.entity, reason: "equal-priority" })
+      continue
+    }
+    winner.selected = true
+    overrides[slot] = [{ type: "include", target: winner.entity }]
+  }
+  if (diagnostics.length) return { status: "blocked" as const, diagnostics }
+  return { status: "ready" as const, receipt, ...composeView({ ...view, overrides }, reader, extensions) }
+}
