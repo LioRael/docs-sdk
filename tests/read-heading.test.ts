@@ -106,3 +106,20 @@ test("heading positions combine a titled template section's Markdown and MDX fra
   assert.equal((await reader.read(identity, section.id, "setup"))?.markdown, "### Details\n\nRun the setup command.\n")
   assert.equal((await reader.read(identity, section.id, "review"))?.markdown, "### Review\n\nCheck the output.\n")
 })
+
+test("a small heading on a mounted, large page reads only its inventoried chunk", async () => {
+  const { writeSectionMarkdown } = await import("../packages/cli/src/section-markdown.ts")
+  const { mountMarkdown } = await import("../packages/cli/src/site-mount.ts")
+  const source = "## Introduction\n\n[Docs](/guide/). " + "Text. ".repeat(6000) + "\n\n## Short\n\nRead [Setup](/guide/setup/)."
+  const page = await createCompiler(async () => ({ text: source, revision: "r" })).page({ ...identity, title: "Setup", file: "setup.md" })
+  const project = (text: string) => mountMarkdown(text, "/manual")
+  const manifest = createManifest([page], "b", project)
+  const target = manifest.documents[0]!.sections[0]!
+  const artifacts = new Map<string, string>()
+  await writeSectionMarkdown(target, project(sectionMarkdown(page.sections[0]!)), async (path, value) => { artifacts.set(path, value) })
+  const fetched: string[] = []
+  const reader = createReader(manifest, async path => { fetched.push(path); return artifacts.get(path)! })
+  assert.equal((await reader.read(identity, target.id, "short"))?.markdown, "## Short\n\nRead [Setup](/manual/guide/setup/).\n")
+  assert.deepEqual(fetched, [target.headingFiles?.[1]])
+  assert.ok(artifacts.get(fetched[0]!)!.length < 64)
+})

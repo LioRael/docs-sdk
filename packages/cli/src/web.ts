@@ -3,6 +3,7 @@ import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
+import { writeSectionMarkdown } from "./section-markdown.js"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
@@ -295,10 +296,6 @@ export interface OutputBuilders {
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
   { snapshot, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}, builders: OutputBuilders = {},
   semantics = validateSemantics(documents, { entities, relations, contracts, contractRules })) {
-  const manifest = createManifest(documents, revision)
-  const searchCode = site?.searchCode === "include" ? "include" : "exclude"
-  manifest.projections = createPublicationProjectionCatalog(searchCode)
-  if (providerReceipts?.length) manifest.providers = providerReceipts
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
   const assets = await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
@@ -307,13 +304,17 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions, generatedAssets })
   const settings = siteSettings(site, publicFiles)
   const { root, title, editUrl, image, sidebar } = settings
+  const prefix = siteBasePath(root)
+  const mount = prefix ? await import("./site-mount.js") : undefined
+  const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
+  const manifest = createManifest(documents, revision, markdown)
+  const searchCode = site?.searchCode === "include" ? "include" : "exclude"
+  manifest.projections = createPublicationProjectionCatalog(searchCode)
+  if (providerReceipts?.length) manifest.providers = providerReceipts
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
   const folderTitles = snapshot ? pageTitles(snapshot) : {}
   const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
-  const prefix = siteBasePath(root)
-  const mount = prefix ? await import("./site-mount.js") : undefined
   if (prefix) manifest.basePath = prefix
-  const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
@@ -390,7 +391,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await write(`${document.route}index.html`, rendered)
     await write(listed.markdown, markdown(documentMarkdown(document)))
     for (const [position, section] of document.sections.entries())
-      await write(listed.sections[position]!.markdown, markdown(sectionMarkdown(section)))
+      await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
   }
   await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
   // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation

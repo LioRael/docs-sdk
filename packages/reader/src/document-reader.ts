@@ -32,9 +32,11 @@ export interface Manifest {
     sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
       headings?: { id: string; text: string; depth: number }[]
-      /** Present when the Markdown heading order differs from the rendered anchors. */
       /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
       headingRanges?: readonly (readonly [number, number])[]
+      /** A separately inventoried artifact for a short heading in a large section. */
+      headingFiles?: Record<number, string>
+      /** Present when the Markdown heading order differs from the rendered anchors. */
       headingIndexes?: MarkdownHeadingIndexes }[]
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
@@ -116,6 +118,8 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       const headings = target.headings ?? []
       const index = headings.findIndex(heading => heading.id === headingId)
       if (index === -1) return null
+      const chunk = target.headingFiles?.[index]
+      if (chunk) return { ...target, heading: headings[index]!, markdown: await readText(chunk) }
       const markdown = await readText(target.markdown)
       const ranges = target.headingRanges ?? await legacyHeadings?.(markdown, target)
       if (!ranges) throw new DocsError("DOCS_HEADING_INDEX_MISSING", "This publication predates indexed heading reads. Rebuild it or use the Core compatibility reader.", { source: target.markdown })

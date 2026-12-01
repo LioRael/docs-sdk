@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
 import { decodeDocumentModule, validateDocumentExports, type DocumentExport } from "@docs-sdk-dev/reader/node"
+import { writeSectionMarkdown } from "./section-markdown.js"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { validateSemantics } from "./web.js"
 import { capture, digest, loadProject, project } from "./project.js"
@@ -62,7 +63,7 @@ export async function publishDocumentation(options: {
     for (const [i, doc] of documents.entries()) {
       const entry = manifest.documents[i]!
       await write(entry.markdown, documentMarkdown(doc))
-      for (const [j, section] of doc.sections.entries()) await write(entry.sections[j]!.markdown, sectionMarkdown(section))
+      for (const [j, section] of doc.sections.entries()) await writeSectionMarkdown(entry.sections[j]!, sectionMarkdown(section), write)
     }
     for (const shard of semantic?.files ?? []) await write(shard.path, shard.text)
     await write("module.json", canonicalJson(module) + "\n")
