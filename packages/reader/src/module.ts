@@ -1,0 +1,78 @@
+import { isEntityId } from "./semantic.js"
+import { createSemanticLoader } from "./reader.js"
+import { openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
+
+/** A stable public name maps to an identity across editions, optionally restricted to one section. */
+export type DocumentExport = { scope: string; id: string; section?: string } | { entity: string }
+export interface DocumentModule {
+  schemaVersion: 1
+  software: { name: string; version: string }
+  exports: Record<string, DocumentExport>
+}
+
+export function decodeDocumentModule(value: unknown): DocumentModule {
+  const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
+  const string = (value: unknown): value is string => typeof value === "string" && value.length > 0
+  if (!object(value) || value.schemaVersion !== 1 || !object(value.software) || !string(value.software.name)
+    || !string(value.software.version) || !object(value.exports) || !Object.keys(value.exports).length
+    || Object.entries(value.exports).some(([name, target]) => !string(name) || !object(target)
+      || ("entity" in target ? typeof target.entity !== "string" || !isEntityId(target.entity) || "scope" in target || "id" in target || "section" in target
+        : !string(target.scope) || !string(target.id) || (target.section !== undefined && !string(target.section)))))
+    throw new Error("Invalid version 1 document module or public export.")
+  return value as unknown as DocumentModule
+}
+
+/** Validate the public contract for every published edition. */
+export function validateDocumentExports(module: DocumentModule, manifest: Manifest) {
+  for (const [name, target] of Object.entries(module.exports)) {
+    if ("entity" in target) continue
+    const editions = manifest.documents.filter(doc => doc.identity.scope === target.scope && doc.identity.id === target.id)
+    if (!editions.length || (target.section !== undefined && editions.some(doc => !doc.sections.some(section => section.id === target.section))))
+      throw new Error(`Missing document or section for public export ${name}.`)
+  }
+}
+
+/** Report removals and narrowing that can break an existing name. Internal identity moves are compatible. */
+export function compareDocumentExports(before: DocumentModule, after: DocumentModule) {
+  if (before.software.name !== after.software.name) throw new Error("Expected releases of the same software package.")
+  return Object.entries(before.exports).flatMap(([name, old]) => {
+    if (!Object.hasOwn(after.exports, name)) return [{ name, reason: "removed" }]
+    const updated = after.exports[name]!
+    if (("entity" in old) !== ("entity" in updated)) return [{ name, reason: "export-kind-changed" }]
+    if ("entity" in old || "entity" in updated) {
+      return "entity" in old && "entity" in updated && old.entity.split(":")[0] !== updated.entity.split(":")[0]
+        ? [{ name, reason: "entity-type-changed" }] : []
+    }
+    if (old.section === undefined && updated.section !== undefined) return [{ name, reason: "narrowed-to-section" }]
+    return []
+  })
+}
+
+/** Open data supplied by the host. Browser, embedded, sidecar and HTTP readers use the same export and edition rules. */
+export async function openDocumentModule(inventoryRevision: string, software: DocumentModule["software"], host: PublicationHost) {
+  const pinned = await openPinnedReader(inventoryRevision, host)
+  const module = decodeDocumentModule(JSON.parse(await pinned.readText("module.json")))
+  if (module.software.name !== software.name || module.software.version !== software.version)
+    return { status: "version-conflict" as const, software, documented: module.software }
+  validateDocumentExports(module, pinned.manifest)
+  const facts = pinned.manifest.semantic && createSemanticLoader(pinned.manifest.semantic, pinned.readText)
+  return { status: "opened" as const, software, inventoryRevision, exports: module.exports,
+    async readExport(name: string, dimensions: Record<string, string> = {}) {
+      if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const, export: name }
+      const target = module.exports[name]!
+      if ("entity" in target) {
+        if (!facts) throw new Error("Public fact requires a semantic index.")
+        const result = await facts.resolve(target.entity, dimensions)
+        if (result.status !== "exact") return result
+        return { status: "exact" as const, kind: "entity" as const, software, inventoryRevision, export: name, entity: target.entity, value: result.value }
+      }
+      const result = pinned.reader.resolveCompatible({ scope: target.scope, id: target.id, dimensions })
+      if (result.status !== "exact") return result
+      const value = await pinned.reader.read(result.value.identity, target.section)
+      if (!value) throw new Error(`Missing published export ${name}.`)
+      return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name, identity: result.value.identity, value }
+    } }
+}
+
+export type OpenDocumentModule = Extract<Awaited<ReturnType<typeof openDocumentModule>>, { status: "opened" }>
+export type ReadDocumentExport = Awaited<ReturnType<OpenDocumentModule["readExport"]>>
