@@ -30,12 +30,24 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   markdown(input: { props: ComponentProps<D>; children: string }): string
   /** A project-relative module whose default export renders the component on the web. */
   web?: string
-  /** The framework `web` is written for: `solid` (the default) or `react`, which needs react and react-dom installed. */
+  /**
+   * The framework `web` is written for: `solid` (the default), `react` (needs react and react-dom installed), `vue` (a
+   * `.vue` module; needs vue and @vitejs/plugin-vue) or `svelte` (a `.svelte` module; needs svelte and
+   * @sveltejs/vite-plugin-svelte).
+   */
   framework?: ComponentFramework
 }
 
-export type ComponentFramework = "solid" | "react"
-export const componentFrameworks: readonly ComponentFramework[] = ["solid", "react"]
+export type ComponentFramework = "solid" | "react" | "vue" | "svelte"
+export const componentFrameworks: readonly ComponentFramework[] = ["solid", "react", "vue", "svelte"]
+
+/** The files each framework's `web` module may be, checked when the project loads and again by the Site. */
+export const componentModules: Readonly<Record<ComponentFramework, { pattern: RegExp; label: string }>> = {
+  solid: { pattern: /\.[jt]sx?$/, label: "a JavaScript or TypeScript module (.js, .jsx, .ts or .tsx)" },
+  react: { pattern: /\.[jt]sx?$/, label: "a JavaScript or TypeScript module (.js, .jsx, .ts or .tsx)" },
+  vue: { pattern: /\.vue$/, label: "a Vue single-file component (.vue)" },
+  svelte: { pattern: /\.svelte$/, label: "a Svelte component (.svelte)" },
+}
 
 export function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D> {
   return definition
@@ -61,8 +73,11 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
     if (definition.web !== undefined && (typeof definition.web !== "string" || !definition.web || definition.web.startsWith("/") || definition.web.split("/").includes("..")))
       invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
     if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))
-      invalid(index, `${name}.framework is ${componentFrameworks.join(" or ")}.`)
+      invalid(index, `${name}.framework is ${componentFrameworks.slice(0, -1).join(", ")} or ${componentFrameworks.at(-1)}.`)
     if (definition.framework !== undefined && definition.web === undefined) invalid(index, `${name}.framework needs a web module to render.`)
+    const modules = componentModules[definition.framework ?? "solid"]
+    if (definition.web !== undefined && !modules.pattern.test(definition.web))
+      invalid(index, `${name}.web is ${modules.label} for framework ${definition.framework ?? "solid"}.`)
     for (const [prop, spec] of Object.entries<ComponentProp>(definition.props ?? {})) {
       if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(prop) || prop === "children") invalid(index, `${name} declares an invalid prop name ${prop}.`)
       if (!spec || !propTypes.has(spec.type)) invalid(index, `${name}.${prop} needs a type: string, number, boolean or json.`)

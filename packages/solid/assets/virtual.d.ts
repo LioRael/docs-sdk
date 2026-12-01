@@ -20,9 +20,9 @@ declare module "virtual:docs-theme-client" {
 }
 
 declare module "virtual:docs-components" {
-  /** Project component names mapped to their on-demand Solid modules, generated per build. */
+  /** Project component names mapped to their on-demand modules and, for React, Vue or Svelte, a mount runtime; generated per build. */
   type Island = { load: () => Promise<{ default: any }> } & ({ framework?: undefined } | {
-    framework: "react"
+    framework: "react" | "vue" | "svelte"
     runtime: () => Promise<{ mount(component: unknown, props: Record<string, unknown>, children: Node[], host: HTMLElement, inline: boolean): () => void }>
   })
   const components: Record<string, Island>

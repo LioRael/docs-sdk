@@ -36,7 +36,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       // A playground also loads the component itself, to render it with the reader's props.
       section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source, ...artifact.example.controls ? [artifact.example.controls.source] : []] : [])))
     // Project components the pages mount on the web, by name; every page agrees on a name's module.
-    const components: Record<string, { module: string; framework?: "react" }> = Object.create(null)
+    const components: Record<string, { module: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
     for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
       for (const { name, ...island } of artifact.islands ?? []) components[name] = island
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.

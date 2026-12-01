@@ -21,5 +21,19 @@ export default defineConfig({
       web: "site/toggle.tsx",
       framework: "react",
     }),
+    defineComponent({
+      name: "Tally",
+      props: { label: { type: "string", required: true }, start: { type: "number" } },
+      markdown: ({ props, children }) => `${children}\n\n${props.label}: ${props.start ?? 0}.`,
+      web: "site/tally.vue",
+      framework: "vue",
+    }),
+    defineComponent({
+      name: "Reveal",
+      props: { title: { type: "string", required: true } },
+      markdown: ({ props, children }) => `**${props.title}**\n\n${children}`,
+      web: "site/reveal.svelte",
+      framework: "svelte",
+    }),
   ],
 })

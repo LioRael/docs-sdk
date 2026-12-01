@@ -20,7 +20,7 @@ export function mount(signal: AbortSignal) {
     const island = components[name]!
     const inline = wrapper.tagName === "SPAN"
     try {
-      const [{ default: Component }, runtime] = await Promise.all([island.load(), island.framework === "react" ? island.runtime() : undefined])
+      const [{ default: Component }, runtime] = await Promise.all([island.load(), island.framework ? island.runtime() : undefined])
       if (signal.aborted) return
       // Replace the projection only once the component is ready, so the reader never sees an empty box.
       const host = document.createElement(inline ? "span" : "div")

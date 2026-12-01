@@ -5,7 +5,7 @@ import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } f
 import { createRequire } from "node:module"
 import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { scopeLabel, segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import { componentModules, scopeLabel, segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
 import { transform } from "lightningcss"
 import type { Manifest, Plugin } from "vite"
@@ -43,29 +43,38 @@ function examplesPlugin(examples: readonly string[]): Plugin {
 }
 
 const virtualComponents = "virtual:docs-components"
-const virtualReactIslands = "virtual:docs-react-islands"
-type ComponentModules = Readonly<Record<string, { module: string; framework?: "react" }>>
+/** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
+type IslandFramework = "react" | "vue" | "svelte"
+type ComponentModules = Readonly<Record<string, { module: string; framework?: IslandFramework }>>
+const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}-islands`
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
- * client mounts one only where its wrapper is on the page. A React component also loads the React mount runtime.
+ * client mounts one only where its wrapper is on the page. A React, Vue or Svelte component also loads that
+ * framework's mount runtime.
  */
 function componentsPlugin(components: ComponentModules): Plugin {
-  for (const [name, { module }] of Object.entries(components)) {
-    if (module.startsWith("/") || module.split("/").includes("..") || !/\.[jt]sx?$/.test(module))
-      throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative JavaScript or TypeScript module.`, { source: module })
+  for (const [name, { module, framework }] of Object.entries(components)) {
+    const allowed = componentModules[framework ?? "solid"]
+    if (!allowed || module.startsWith("/") || module.split("/").includes("..") || !allowed.pattern.test(module))
+      throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative module: ${allowed?.label ?? "one for solid, react, vue or svelte"}.`, { source: module })
   }
   const resolved = "\0" + virtualComponents
   return {
     name: "docs-sdk-components",
     resolveId: source => source === virtualComponents ? resolved : undefined,
     load: id => id === resolved ? `export default {${Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([name, { module, framework }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${framework === "react"
-        ? `, framework: "react", runtime: () => import(${JSON.stringify(virtualReactIslands)})` : ""} }`).join(",\n")}}` : undefined,
+      .map(([name, { module, framework }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${framework
+        ? `, framework: ${JSON.stringify(framework)}, runtime: () => import(${JSON.stringify(islandRuntime(framework))})` : ""} }`).join(",\n")}}` : undefined,
   }
 }
 
-/** Mount a React component with the compiled children an island received, kept as live DOM nodes. */
-const reactIslandsRuntime = `import { createElement, useLayoutEffect, useRef } from "react"
+/**
+ * Mount runtimes, one per framework. Each imports its framework from the project, which installs it; this package
+ * depends on none of them. Each mounts a component with the compiled children an island received, kept as live DOM
+ * nodes in one element, and returns its unmount.
+ */
+const islandRuntimes: Record<IslandFramework, string> = {
+  react: `import { createElement, useLayoutEffect, useRef } from "react"
 import { createRoot } from "react-dom/client"
 function Children({ nodes, inline }) {
   const ref = useRef(null)
@@ -77,7 +86,88 @@ export function mount(Component, props, nodes, host, inline) {
   root.render(createElement(Component, props, nodes.length ? createElement(Children, { nodes, inline }) : undefined))
   return () => root.unmount()
 }
-`
+`,
+  // The children are the default slot.
+  vue: `import { createApp, h, onMounted, ref } from "vue"
+const Children = {
+  props: ["nodes", "inline"],
+  setup(props) {
+    const root = ref(null)
+    onMounted(() => { root.value?.replaceChildren(...props.nodes) })
+    return () => h(props.inline ? "span" : "div", { ref: root, "data-docs-children-root": "", style: { display: "contents" } })
+  },
+}
+export function mount(Component, props, nodes, host, inline) {
+  const app = createApp({ render: () => h(Component, props, nodes.length ? { default: () => h(Children, { nodes, inline }) } : undefined) })
+  app.mount(host)
+  return () => app.unmount()
+}
+`,
+  // The children are the \`children\` snippet, which a component renders with {@render children?.()}.
+  svelte: `import { createRawSnippet, mount as mountComponent, unmount } from "svelte"
+export function mount(Component, props, nodes, host, inline) {
+  const tag = inline ? "span" : "div"
+  const children = nodes.length ? createRawSnippet(() => ({
+    render: () => "<" + tag + ' data-docs-children-root="" style="display: contents"></' + tag + ">",
+    setup(element) { element.replaceChildren(...nodes) },
+  })) : undefined
+  const component = mountComponent(Component, { target: host, props: children ? { ...props, children } : props })
+  return () => { void unmount(component) }
+}
+`,
+}
+
+function islandRuntimesPlugin(components: ComponentModules): Plugin {
+  const used = new Map(Object.values(components).flatMap(({ framework }) => framework ? [[islandRuntime(framework), framework] as const] : []))
+  return {
+    name: "docs-sdk-island-runtimes",
+    resolveId: source => used.has(source) ? "\0" + source : undefined,
+    load: id => id.startsWith("\0") && used.has(id.slice(1)) ? islandRuntimes[used.get(id.slice(1))!] : undefined,
+  }
+}
+
+/** The Vite plugin that compiles each framework's component files, installed by the project that uses it. */
+const frameworkCompilers = {
+  vue: { name: "Vue", plugin: "@vitejs/plugin-vue", runtime: "vue",
+    create: (module: any) => module.default() as Plugin | Plugin[] },
+  // svelte.config.js is not read, so the build depends only on inputs its cache key records.
+  svelte: { name: "Svelte", plugin: "@sveltejs/vite-plugin-svelte", runtime: "svelte",
+    create: (module: any) => module.svelte({ configFile: false }) as Plugin | Plugin[] },
+} as const
+
+/** The installed package's manifest, found by walking up from a file it resolves to. */
+async function packageManifest(file: string, name: string) {
+  for (let directory = dirname(file); directory !== dirname(directory); directory = dirname(directory)) {
+    const text = await readFile(join(directory, "package.json"), "utf8").catch(() => undefined)
+    if (text !== undefined && (JSON.parse(text) as { name?: string }).name === name) return { path: join(directory, "package.json"), text }
+  }
+  throw new Error(`Cannot find the package.json of ${name} above ${file}.`)
+}
+
+/**
+ * Find the compiler plugins for the Vue and Svelte components a build uses, in the project, without loading them yet.
+ * A missing package fails with the packages to install. The revision covers the installed manifests, for the cache key.
+ */
+async function frameworkPlugins(root: string, components: ComponentModules) {
+  const host = createRequire(join(root, "package.json"))
+  const used = new Map<"vue" | "svelte", string[]>()
+  for (const [name, { framework }] of Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1))
+    if (framework === "vue" || framework === "svelte") used.set(framework, [...used.get(framework) ?? [], name])
+  return Promise.all([...used].sort(([a], [b]) => a < b ? -1 : 1).map(async ([framework, names]) => {
+    const compiler = frameworkCompilers[framework]
+    const packages = [compiler.plugin, compiler.runtime]
+    const entries = packages.map(name => {
+      try { return host.resolve(name) } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error
+        throw new DocsError("DOCS_COMPONENT_INVALID", `${names.join(", ")} ${names.length > 1 ? "are" : "is a"} ${compiler.name} component${names.length > 1 ? "s" : ""}. Install ${packages.join(" and ")} in this project to build ${names.length > 1 ? "them" : "it"}.`,
+          { source: components[names[0]!]!.module })
+      }
+    })
+    const manifests = await Promise.all(packages.map((name, index) => packageManifest(entries[index]!, name)))
+    return { framework, revision: digest(JSON.stringify(manifests.map(manifest => [manifest.path, manifest.text]))),
+      load: async () => compiler.create(await import(pathToFileURL(entries[0]!).href)) }
+  }))
+}
 
 /**
  * Compile React component modules, and the local modules they import, with React's JSX runtime instead of Solid's.
@@ -86,13 +176,9 @@ export function mount(Component, props, nodes, host, inline) {
 function reactIslandsPlugin(components: ComponentModules): Plugin {
   const entries = new Set(Object.values(components).filter(item => item.framework === "react").map(item => "/" + item.module))
   const react = new Set<string>()
-  const runtime = "\0" + virtualReactIslands
   return {
     name: "docs-sdk-react-islands", enforce: "pre",
-    // The runtime imports React from the project, which installs it; this package does not depend on React.
-    load: id => id === runtime ? reactIslandsRuntime : undefined,
     async resolveId(source, importer, options) {
-      if (source === virtualReactIslands) return entries.size ? runtime : undefined
       const entry = importer === "\0" + virtualComponents && entries.has(source)
       if (!entry && !(importer && react.has(importer))) return
       if (!entry && !source.startsWith(".") && !source.startsWith("/")) return
@@ -145,7 +231,7 @@ type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: 
 function webInputKind(path: string, suffix: string, assetsInclude: (path: string) => boolean) {
   if (suffix === "?raw") return "raw"
   if (suffix === "?url" || (assetsInclude(path) && ["", "?inline", "?no-inline"].includes(suffix))) return "asset"
-  if (!suffix && /\.(?:[cm]?[jt]sx?|json)$/.test(path)) return "module"
+  if (!suffix && /\.(?:[cm]?[jt]sx?|json|vue|svelte)$/.test(path)) return "module"
 }
 
 function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, probes: Map<string, string | null>, stage: string, staged: Map<string, string>, projectPath: (id: string) => string): Plugin {
@@ -346,10 +432,13 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const common = { root: projectRoot, envDir, mode, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv(mode, envDir)
+  // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
+  const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
   const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(),
-    components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1) }))
+    components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1),
+    compilers: compilers.map(compiler => [compiler.framework, compiler.revision]) }))
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
   const found = slot ? await lookup(slot, options.moduleSource) : null
@@ -388,7 +477,8 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       ssr: { noExternal: ["katex", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, solid(solidOptions), examplesPlugin(examples), componentsPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(examples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.
