@@ -1,0 +1,62 @@
+.changeset/dev-hot-update.md
+  s_ecdd1db99423ad::t_c99b9bf26be464 1-6
+packages/solid/assets/client.tsx
+  s_ecdd1db99423ad::t_39673c9aa417e2 82,84,88,91
+packages/cli/src/dev.ts
+  s_ecdd1db99423ad::t_dc94822a8fb4a3 103-107,116-124
+  s_ecdd1db99423ad::t_af91169e10b918 14-17
+  s_ecdd1db99423ad::t_158e0c73ea1234 28-30
+packages/cli/src/commands.ts
+  s_ecdd1db99423ad::t_0d6696763d13f7 65,77
+packages/solid/assets/routes.ts
+  s_ecdd1db99423ad::t_50a7a37c503a99 21,23-24,26-30,32-42,44-57
+  s_ecdd1db99423ad::t_6079b97f2283ad 160,199
+  s_ecdd1db99423ad::t_39673c9aa417e2 7-8,12-20,22,25,31,43,58-68,71-72,90,124-127,131,133,149-150,159,161-162,181-187,197-198,200-214,245-248,252
+packages/cli/src/project.ts
+  s_ecdd1db99423ad::t_4669cfcadf0ed8 231-233,235-236,249,266,268-296,298-305,308-324,326
+  s_ecdd1db99423ad::t_325cdc7354c466 234
+  s_ecdd1db99423ad::t_a2ffa3f03e7812 267
+  s_ecdd1db99423ad::t_851191a418a5d6 297
+packages/cli/src/dev-builder.ts
+  s_ecdd1db99423ad::t_c80e38bf895110 1-2,7,14-21,28,30,36,41-42,47-56,58
+  s_ecdd1db99423ad::t_53c33de1402406 57,59
+  s_ecdd1db99423ad::t_dba3772513ad55 60
+  s_ecdd1db99423ad::t_4739c91fa7a7e0 61
+README.md
+  s_ecdd1db99423ad::t_c99b9bf26be464 87
+packages/cli/src/web.ts
+  s_ecdd1db99423ad::t_bad4095ebb6ec5 358-360,494
+  s_ecdd1db99423ad::t_c22ee857fafb92 326-327
+  s_ecdd1db99423ad::t_f7a628465c8b74 369-372,374-375
+  s_ecdd1db99423ad::t_a6851e4aff3d07 313-319,321-325,330-337,341-344,348-353,355-357,361-368,373,403,405,470-472,485
+  s_ecdd1db99423ad::t_cf84a8180b0263 320,328-329,338-340,345-347,354
+packages/cli/src/operations.ts
+  s_ecdd1db99423ad::t_ed78a91a64a302 419
+tests/dev.test.ts
+  s_ecdd1db99423ad::t_01d71c59621058 4,73-74,95-100,102-103,301-304
+  s_ecdd1db99423ad::t_62a5ebae1d1484 101
+content/pages/guide/getting-started.md
+  s_ecdd1db99423ad::t_76e62b7badd658 32
+tests/dev-hot-update.spec.ts
+  s_ecdd1db99423ad::t_0e8dad1fabea1f 21-22
+  s_ecdd1db99423ad::t_7302e366a06f34 1-5,7-11,13-15,17-20,23-24,28-36,38-56
+  s_ecdd1db99423ad::t_79b4b85c3d5d82 6,12,16,25-27,37
+scripts/bench-site.ts
+  s_ecdd1db99423ad::t_e62a5997a81f10 10,71-72,100-101,103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b28e6075600709a39bd57b0cfd45787f85f4ab0b",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
