@@ -549,7 +549,7 @@ main .prose :not(pre) > code {
   .sidebar .sidebar-contents a[aria-current="location"] { color: var(--fg); }
 }
 @media (max-width: /* mobile */560px) {
-  body { --docs-mobile-header: 56px; --docs-ui-gutter: 24px; }
+  body { --docs-mobile-header: 56px; --docs-ui-gutter: clamp(16px, 20vw - 48px, 24px); }
   .bar, .layout, .site-footer { padding-inline: var(--docs-ui-gutter); }
   .bar { block-size: var(--docs-mobile-header); padding-block-end: 0; padding-inline-end: calc(var(--docs-ui-gutter) + 30px); gap: .5rem; }
   .bar::after, .site-footer::before { inset-inline: var(--docs-ui-gutter); }

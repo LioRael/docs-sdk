@@ -55,3 +55,45 @@ At detached commit `b33430b`, each site completed all 24 attempts. Docs Site now
 | Docs Site | 390 px | 104 ms | 1087 ms | 88 ms | 175 ms |
 
 Each cell is the median scripted interaction time across three successful attempts. Search includes paced typing of the same query. The install footprint and build measurements favor Docs Site for this small corpus. Task completion alone provides no evidence of a user preference for either reading interface. [Per-trial timings and build receipts](../scripts/competitive/reading-results.json)
+
+## Browser-engine regression
+
+The site regression suite also exercises live search, edition context, browser history, copy and paste, keyboard-only navigation and a 320 CSS pixel viewport. From the checkout, run:
+
+```sh
+bunx playwright install chromium firefox webkit
+bun run build
+bunx playwright test tests/site.spec.ts --browser=all --workers=3
+```
+
+On macOS, WebKit uses Option+Tab to include links in tab navigation with default keyboard preferences. Firefox clipboard checks use a native paste into a test field. These tests run on desktop browser engines, including narrow and touch-enabled contexts.
+
+## Facilitated reader session
+
+Use the same production fixtures as the automated comparison. Save the directory printed by setup in `fixture`. Start the sites in separate terminals on the test machine.
+
+```sh
+python3 -m http.server 4174 --bind 127.0.0.1 --directory "$fixture/site/dist/site"
+```
+
+```sh
+cd "$fixture/fumadocs"
+./node_modules/.bin/next start --hostname 127.0.0.1 --port 4175
+```
+
+The starting pages are `http://127.0.0.1:4174/guide/overview/` and `http://127.0.0.1:4175/docs/overview`. For optional phone testing on a trusted LAN, bind both servers to the computer’s LAN address and use that address on the phone. Browser clipboard access can require HTTPS on a phone. Record an unavailable clipboard as an environment limitation, or serve the fixture over trusted HTTPS before timing copy.
+
+Give each participant the following prompts on each site. Alternate which product goes first across participants. Use a fresh browser session for each product and the same device, text size and input method throughout. Keep the expected answers in the Tasks table with the facilitator. Record the participant's first unaided attempt before offering help.
+
+1. Starting on Overview, find the instructions for recovery after an interruption.
+2. Starting on Maintenance, find out how long retries continue.
+3. Starting on Recovery, copy the command for resuming the relay. Paste it into a blank local text field.
+4. Send yourself to the exact command heading in a fresh tab using a URL you could give another reader.
+
+For a keyboard session, ask the participant to repeat navigation and search without a pointer and dismiss search back to its trigger. For a screen-reader session, let a participant who uses that setup locate the main heading, page outline, search results and selected section with their usual controls. Record the browser, OS, assistive technology, zoom or text scale, and any switch in input method.
+
+| Participant ID | Product and order | Task | Done unaided / with help / abandoned | Seconds | Wrong turns | Reader's own words |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| | | | | | | |
+
+After both sites, ask which they would choose for reading, which task shaped that choice, and what they found difficult on either site. Keep individual observations alongside totals, report the number of participants, and publish only feedback participants agree to share. No participant responses have been collected for this benchmark.
