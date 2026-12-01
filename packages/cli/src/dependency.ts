@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
-import { canonicalJson, createManifest, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
+import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
 import { decodeDocumentModule, validateDocumentExports, type DocumentExport } from "@docs-sdk-dev/reader/node"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { validateSemantics } from "./web.js"
@@ -26,18 +26,28 @@ export async function publishDocumentation(options: {
   const { index } = validateSemantics(compiled, projectDefinition)
   const targets = Object.values(module.exports).filter((target): target is Extract<DocumentExport, { scope: string }> => "scope" in target)
   const entities = new Set(Object.values(module.exports).flatMap(target => "entity" in target ? [target.entity] : []))
-  const exported = index.entities.filter(entity => entities.has(entity.id))
-  for (const id of entities) if (!exported.some(entity => entity.id === id)) throw new Error(`Missing public entity ${id}.`)
-  const semantic = entities.size ? encodeSemanticShards({ schemaVersion: 1, entities: exported,
-    relations: index.relations.filter(edge => entities.has(edge.source) && entities.has(edge.target)) }, { digest }) : undefined
   const documents = compiled.flatMap(document => {
     const matching = targets.filter(target => target.scope === document.identity.scope && target.id === document.identity.id)
     if (!matching.length) return []
     if (matching.some(target => target.section === undefined)) return [document]
     return [{ ...document, sections: document.sections.filter(section => matching.some(target => target.section === section.id)) }]
   })
-  const revision = digest(canonicalJson([module, documents, semantic?.pointer.revision ?? null]))
+  const publishesFacts = entities.size > 0
+  if (publishesFacts) for (const document of documents) {
+    entities.add(documentEntityId(document.identity))
+    for (const section of document.sections) entities.add(sectionEntityId(document.identity, section.id))
+  }
+  const exported = index.entities.filter(entity => entities.has(entity.id))
+  for (const id of entities) if (!exported.some(entity => entity.id === id)) throw new Error(`Missing public entity ${id}.`)
+  const semantic = publishesFacts ? encodeSemanticShards({ schemaVersion: 1, entities: exported,
+    relations: index.relations.filter(edge => entities.has(edge.source) && entities.has(edge.target)) }, { digest }) : undefined
+  const examples = exported.filter(entity => entity.type === "example").flatMap(entity => entity.variants)
+  const receipts = projectDefinition.providerReceipts?.filter(receipt => receipt.inputs.length > 0 && examples.some(example =>
+    example.provenance.some(source => receipt.id === "example-runtime:" + source.source && receipt.revision === "v1:" + source.revision)
+    && receipt.inputs.every(input => example.provenance.some(source => source.source === input.source && source.revision === input.revision))))
+  const revision = digest(canonicalJson([module, documents, semantic?.pointer.revision ?? null, receipts ?? []]))
   const manifest = createManifest(documents, revision)
+  if (receipts?.length) manifest.providers = receipts
   if (semantic) manifest.semantic = semantic.pointer
   validateDocumentExports(module, manifest)
   await mkdir(output, { recursive: true })

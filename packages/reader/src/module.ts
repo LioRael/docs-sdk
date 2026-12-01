@@ -57,6 +57,18 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
   validateDocumentExports(module, pinned.manifest)
   const facts = pinned.manifest.semantic && createSemanticLoader(pinned.manifest.semantic, pinned.readText)
   return { status: "opened" as const, software, inventoryRevision, exports: module.exports,
+    async consumersOf(name: string, dimensions: Record<string, string> = {}) {
+      const target = Object.hasOwn(module.exports, name) && module.exports[name]
+      if (!target || !("entity" in target) || !facts) return []
+      const edges = await facts.relations(target.entity, { context: dimensions, direction: "in" })
+      const consumers = []
+      for (const edge of edges) {
+        if (!["references", "derivedFrom", "demonstrates", "requires"].includes(edge.type)) continue
+        const source = await facts.resolve(edge.source, edge.context ?? dimensions)
+        if (source.status === "exact") consumers.push({ entity: edge.source, relation: edge.type, provenance: source.value.provenance })
+      }
+      return consumers
+    },
     async readExport(name: string, dimensions: Record<string, string> = {}) {
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const, export: name }
       const target = module.exports[name]!
