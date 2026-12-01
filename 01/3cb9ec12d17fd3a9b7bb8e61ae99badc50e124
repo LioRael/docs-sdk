@@ -1,0 +1,24 @@
+docs/reading-benchmark.md
+  s_9b9bf92fc6e66d::t_5629f3f6d2eb41 58,71-99
+  s_9b9bf92fc6e66d::t_c1721d8cd1eb23 59-70
+packages/solid/assets/ui-sdk.css
+  s_9b9bf92fc6e66d::t_a452311d3c622a 552
+tests/site.spec.ts
+  s_9b9bf92fc6e66d::t_deba92ab329291 17-32,235,339-340,349,359-360,364-365,385,390,476,546-553,601-602,607,723,734-736
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "013cb9ec12d17fd3a9b7bb8e61ae99badc50e124",
+  "prompts": {},
+  "sessions": {
+    "s_9b9bf92fc6e66d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2314f-db5f-7690-918d-260b7d5cc3cd",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
