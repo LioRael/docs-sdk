@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
@@ -15,6 +16,14 @@ test("Context resolves the published edition while Check reads current source di
     await writeFile(resolve(directory, "install.md"), "# Install\n\nRun orchard-" + version + ".")
   }
   await buildSite(root)
+  const cli = resolve("packages/cli/dist/cli.js")
+  const publishedOnly = spawnSync(process.execPath, [cli, "context", "orchard", '{"version":"v2"}',
+    "--no-project-code", "--root", root], { encoding: "utf8" })
+  assert.equal(publishedOnly.status, 0, publishedOnly.stderr)
+  assert.equal(JSON.parse(publishedOnly.stdout).status, "found")
+  const denied = spawnSync(process.execPath, [cli, "check", "--root", root, "--no-project-code"], { encoding: "utf8" })
+  assert.equal(denied.status, 1)
+  assert.equal(JSON.parse(denied.stderr).diagnostics[0].code, "DOCS_PROJECT_CODE_DENIED")
   const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
   const context = async (dimensions: Record<string, string>) => {
     const response = await server.handle({ jsonrpc: "2.0", id: 1, method: "tools/call",

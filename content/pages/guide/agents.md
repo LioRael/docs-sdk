@@ -13,8 +13,11 @@ Edit Markdown and MDX under `content/pages` with your usual editor or agent file
 ```sh
 bun run docs context "disclosure defaultOpen" '{"version":"v1","locale":"en"}'
 bun run docs context --package example-ui --export button --from apps/store
+bun run docs context --intent route-to-db --provider router-db-guide --from apps/store
 bun run docs check --changed
 ```
+
+Install the optional `@docs-sdk-dev/linker` alongside the CLI for the intent form. Name one or more providers with repeated `--provider` flags. The result identifies the applicable recipe and its pinned dependencies, or explains conflicts and ambiguity.
 
 The package form opens the software installed at the consuming directory and reads its public documentation export. For Remote, the host sets `DOCS_SDK_REMOTE_BASE` to the exact trusted HTTP(S) publication directory before starting the CLI or MCP server. The package declaration alone cannot authorize network access. Check compares current sources with the local publication and reports affected document editions, link errors and contract findings.
 

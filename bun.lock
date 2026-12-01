@@ -118,9 +118,11 @@
         "tsx": "4.23.15",
       },
       "peerDependencies": {
+        "@docs-sdk-dev/linker": "0.3.0",
         "@docs-sdk-dev/solid": "0.3.0",
       },
       "optionalPeers": [
+        "@docs-sdk-dev/linker",
         "@docs-sdk-dev/solid",
       ],
     },

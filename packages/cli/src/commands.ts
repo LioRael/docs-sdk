@@ -45,7 +45,7 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
-  { name: "context", arguments: "<query> [context-json] | --package <name> --export <name> [--from <directory>] [--context <json>]", operation: "docs.context" },
+  { name: "context", arguments: "<query> [context-json] | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
@@ -162,17 +162,24 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
-      if (!args[0]?.startsWith("--")) return { operation: "docs.context",
-        input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) } }
-      const options: Record<string, string> = {}
+      if (!args[0]?.startsWith("--")) {
+        if (args.length > 2 || args[1]?.startsWith("--")) throw new Error("Expected a query and optional context JSON.")
+        return { operation: "docs.context", input: { query: args[0] ?? "", ...(args[1] && { context: json(args[1], {}) }) } }
+      }
+      const input: Record<string, unknown> = {}
+      const providers: string[] = []
       for (let i = 0; i < args.length; i += 2) {
         const flag = args[i]!, value = args[i + 1]
-        if (!["--package", "--export", "--from", "--context"].includes(flag) || !value || value.startsWith("--") || Object.hasOwn(options, flag))
-          throw new Error("Expected --package <name> --export <name> [--from <directory>] [--context <json>].")
-        options[flag] = value
+        if (!value || value.startsWith("--")) throw new Error(`Missing value for ${flag}.`)
+        if (flag === "--provider") providers.push(value)
+        else {
+          const key = flag.slice(2)
+          if (!["--package", "--export", "--from", "--context", "--intent"].includes(flag) || Object.hasOwn(input, key))
+            throw new Error(`Unexpected option ${flag}.`)
+          input[key] = flag === "--context" ? json(value, {}) : value
+        }
       }
-      return { operation: "docs.context", input: { package: options["--package"], export: options["--export"],
-        ...(options["--from"] && { from: options["--from"] }), ...(options["--context"] && { context: json(options["--context"], {}) }) } }
+      return { operation: "docs.context", input: { ...input, ...(providers.length && { providers }) } }
     }
     case "search": {
       const limit = args.indexOf("--limit", 1), cursor = args.indexOf("--cursor", 1)

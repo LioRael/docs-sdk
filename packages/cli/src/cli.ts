@@ -24,6 +24,7 @@ try {
   else if (command === "--help" || command === "help") console.log(usage)
   else if (command === "guide") process.stdout.write(agentGuide(args.includes("--advanced")))
   else if (command === "dev") {
+    if (args.includes("--no-project-code")) throw new Error("docs dev requires permission to execute project code.")
     const portFlag = args.indexOf("--port")
     const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
     if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) throw new Error("--port takes a port number, such as 4173.")
@@ -43,9 +44,10 @@ try {
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {
-    const request = parseCommand(command, args)
+    const allowProjectCode = !args.includes("--no-project-code")
+    const request = parseCommand(command, args.filter(arg => arg !== "--no-project-code"))
     if (!request) throw new Error(usage)
-    const response = await execute(root, request)
+    const response = await execute(root, request, undefined, allowProjectCode)
     if (response.status !== "ok") {
       console.error(JSON.stringify({ diagnostics: response.diagnostics }))
       process.exitCode = 1

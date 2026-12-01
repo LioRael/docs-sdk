@@ -945,21 +945,30 @@ export const operations = [
     summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Includes source evidence and edition diagnostics.",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: { query: text, context,
-      package: text, export: text, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
+      package: text, export: text, intent: text, providers: paths, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
       oneOf: [{ required: ["query"], additionalProperties: false, properties: { query: text, context } },
-        { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } }] },
+        { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
+        { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
     output: { type: "object", required: ["status"], properties: { status: text } },
-    async run(input: { query?: string; context?: Context; package?: string; export?: string; from?: string }, { root }: Host) {
+    async run(input: { query?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, { root }: Host) {
       const requested = input.context ?? {}
-      if (input.package !== undefined) {
+      if (input.intent !== undefined || input.package !== undefined) {
         const base = await realpath(root)
         const directory = await realpath(resolve(base, input.from ?? "."))
         const path = relative(base, directory)
         if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
           throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
+        const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
+        if (input.intent !== undefined) {
+          const linker = await import("@docs-sdk-dev/linker").catch(error => {
+            if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
+              throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve integration guides.")
+            throw error
+          })
+          return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
+        }
         const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
-        const dependency = await discoverDocumentation(directory, input.package, { projectRoot: base,
-          remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] })
+        const dependency = await discoverDocumentation(directory, input.package!, options)
         if (dependency.status !== "opened") return dependency
         return dependency.readExport(input.export!, requested)
       }

@@ -1,6 +1,4 @@
 import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
 import semver from "semver"
 import { discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
 
@@ -13,6 +11,7 @@ export interface IntegrationRecipe {
 export interface LinkOptions {
   /** Installed third-party packages explicitly selected by the host. */
   providers: readonly string[]
+  projectRoot?: string
   context?: Record<string, string>
   remoteBases?: string[]
 }
@@ -65,7 +64,7 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
   function publication(name: string) {
     const existing = cache.get(name)
     if (existing) return existing
-    const result = discoverDocumentation(fromDirectory, name, { remoteBases: options.remoteBases })
+    const result = discoverDocumentation(fromDirectory, name, options)
     cache.set(name, result)
     return result
   }
@@ -73,7 +72,7 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
   async function evaluate(provider: string, recipe: IntegrationRecipe) {
     const pins = new Map<string, Pin>()
     for (const [name, requirement] of Object.entries(recipe.requires)) {
-      const pkg = await findInstalledPackage(fromDirectory, name)
+      const pkg = await findInstalledPackage(fromDirectory, name, options)
       if (!pkg || !semver.satisfies(pkg.manifest.version, requirement.version)) {
         gaps.push({ package: name, reason: pkg ? "version-conflict" : "package-missing",
           wanted: requirement.version, actual: pkg?.manifest.version })
@@ -106,10 +105,10 @@ export async function resolveIntegration(fromDirectory: string, intent: string, 
 
   const candidates = []
   for (const name of [...new Set(options.providers)].sort()) {
-    const installed = await findInstalledPackage(fromDirectory, name)
+    const installed = await findInstalledPackage(fromDirectory, name, options)
     if (!installed) { gaps.push({ package: name, reason: "provider-missing" }); continue }
-    const metadata = JSON.parse(await readFile(join(installed.directory, "package.json"), "utf8"))
-    for (const recipe of decodeRecipes(metadata.docsSdkIntegrations, name)) {
+    const metadata = installed.manifest
+    for (const recipe of decodeRecipes("docsSdkIntegrations" in metadata ? metadata.docsSdkIntegrations : undefined, name)) {
       if (recipe.intent !== intent) continue
       const candidate = await evaluate(name, recipe)
       if (candidate) candidates.push(candidate)

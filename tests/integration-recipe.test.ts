@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
+import { execute, parseCommand } from "@docs-sdk-dev/cli"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { captureDocumentationLock, verifyDocumentationLock } from "@docs-sdk-dev/linker/lock"
 import { compareIntegrationLocks, resolveIntegration } from "@docs-sdk-dev/linker"
@@ -37,6 +38,8 @@ test("a third-party guide links two installed packages, public exports and a rep
   const lookup = () => resolveIntegration(from, recipe.intent, options)
   const result = await lookup()
   assert.equal(result.status, "exact")
+  const request = parseCommand("context", ["--intent", recipe.intent, "--provider", "router-db-guide", "--from", "apps/web/src"])!
+  assert.deepEqual((await execute(root, request, ["read"], false)).result, result)
   assert.match(result.guide.value.markdown, /Bind the db client/)
   assert.deepEqual(result.lock.pins.map(p => p.name), ["db", "router", "router-db-guide"])
   const selection = { packages: ["router"], intents: [recipe.intent] }
@@ -55,6 +58,7 @@ test("a third-party guide links two installed packages, public exports and a rep
   await install(join(root, "apps/web"), "db", "2.0.0")
   const miss = await lookup()
   assert.equal(miss.status, "no-applicable-guide")
+  assert.deepEqual((await execute(root, request, ["read"], false)).result, miss)
   assert.deepEqual(miss.gaps, [{ package: "db", reason: "version-conflict", wanted: "^1", actual: "2.0.0" }])
   const shared = await resolveIntegration(root, recipe.intent, options)
   assert.equal(shared.status, "exact")

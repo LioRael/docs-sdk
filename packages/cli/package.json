@@ -61,10 +61,14 @@
     "@docs-sdk-dev/reader": "0.3.0"
   },
   "peerDependencies": {
-    "@docs-sdk-dev/solid": "0.3.0"
+    "@docs-sdk-dev/solid": "0.3.0",
+    "@docs-sdk-dev/linker": "0.3.0"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/solid": {
+      "optional": true
+    },
+    "@docs-sdk-dev/linker": {
       "optional": true
     }
   }
