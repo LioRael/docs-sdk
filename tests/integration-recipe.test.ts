@@ -68,7 +68,12 @@ test("a third-party guide links two installed packages, public exports and a rep
   const exampleResult = await resolveIntegration(root, recipe.intent, options)
   assert.equal(exampleResult.status, "exact")
   assert.deepEqual(exampleResult.examples?.map(e => [e.content.export, e.content.inventoryRevision, e.evidence.status]),
-    [["usage", docsSdk.inventoryRevision, "not-found"]])
+    [["usage", docsSdk.inventoryRevision, "published-content"]])
+  const metadata = exampleResult.examples![0]!.evidence
+  assert.equal(metadata.status, "published-content")
+  assert.equal(metadata.mode, "markdown")
+  assert.ok(metadata.provenance.some(source => source.source === "content/pages/guide/use.md"))
+  assert.match(metadata.contentSha256, /^[a-f0-9]{64}$/)
   assert.equal(compareIntegrationLocks(previous, exampleResult.lock).recipeChanged, true)
   await install(root, "router-db-guide", "2.1.0", { docsSdk, docsSdkIntegrations: [{ ...recipe, examples: ["retired-example"] }] })
   assert.deepEqual((await resolveIntegration(root, recipe.intent, options)).gaps,

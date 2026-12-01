@@ -78,6 +78,14 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
       const entity = "entity" in target ? target.entity : target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section)
+      if (!facts && !("entity" in target)) {
+        const edition = pinned.reader.resolveCompatible({ ...target, dimensions })
+        if (edition.status !== "exact") return edition
+        const page = edition.value
+        const artifact = target.section === undefined ? page : page.sections.find(section => section.id === target.section)!
+        return { status: "published-content" as const, entity, identity: page.identity, mode: page.mode,
+          inventoryRevision, contentSha256: pinned.artifact(artifact.markdown).sha256, provenance: artifact.provenance }
+      }
       evidence ??= import("./evidence.js").then(({ createEvidenceReader }) => createEvidenceReader(pinned, facts))
       return (await evidence)(entity, dimensions)
     },
