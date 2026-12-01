@@ -1,0 +1,63 @@
+README.md
+  s_ecdd1db99423ad::t_fb2f691567bd14 105-106
+packages/cli/src/project.ts
+  s_ecdd1db99423ad::t_703dcc065f732c 101
+  s_ecdd1db99423ad::t_f8e8d32e3e3fb8 13,91-100,113-115,118-121,385,387,415,456,464,474-478,484-485
+packages/cli/src/config.ts
+  s_ecdd1db99423ad::t_703dcc065f732c 4,52-59
+content/pages/guide/editions.md
+  s_ecdd1db99423ad::t_3a5e660014ea8e 32
+  s_ecdd1db99423ad::t_1d4c8fe126cc25 37-57
+packages/core/src/template.ts
+  s_ecdd1db99423ad::t_961c379ddd61a6 105-137,140-141,143-144,146,149,152-154,196-197,206,246
+packages/cli/src/migrate.ts
+  s_ecdd1db99423ad::t_888bfec31505ac 5,31-44,88-109,111-112,126-130
+  s_ecdd1db99423ad::t_11be3ffbbe0d80 110,131-147,174,201-204,215,236,246-251,267-269,274,306-309,311-320,322,344-349,387,402,410,412-413,460-461,464,466,501,509-513,524
+  s_ecdd1db99423ad::t_64dc4a80908f09 273,275,310
+packages/cli/src/commands.ts
+  s_ecdd1db99423ad::t_21684378df3aaa 57,228-231,233,237,242-246
+  s_ecdd1db99423ad::t_b9d31da8e30bd8 60
+packages/cli/docs/editions.md
+  s_ecdd1db99423ad::t_cd7760d23be035 28,33-52
+  s_ecdd1db99423ad::t_58d125b7822053 53
+packages/cli/docs/migrate-from-fumadocs.md
+  s_ecdd1db99423ad::t_cd7760d23be035 11-16
+packages/cli/src/operations.ts
+  s_ecdd1db99423ad::t_21684378df3aaa 66-73,78,1101
+  s_ecdd1db99423ad::t_af4bd529ee43aa 433
+.changeset/edition-url-style.md
+  s_ecdd1db99423ad::t_fe54694e89c1ab 1-7
+content/pages/guide/migrate-from-fumadocs.md
+  s_ecdd1db99423ad::t_e6ccfde717bdab 15-20
+packages/cli/src/web.ts
+  s_ecdd1db99423ad::t_af4bd529ee43aa 13,140-141,200-202,317,324,375
+  s_ecdd1db99423ad::t_0b76cee20d1958 9
+packages/core/src/editions.ts
+  s_ecdd1db99423ad::t_abeaa024f8195c 3,52-62,64-72,74-75,77-78,80-93,97-125,130-136,140-143,154-164,166,168-209
+  s_ecdd1db99423ad::t_703dcc065f732c 73,76,79
+  s_ecdd1db99423ad::t_c41d047507383f 126-129,150-152
+packages/cli/src/templates.ts
+  s_ecdd1db99423ad::t_af4bd529ee43aa 134
+tests/edition-urls.test.ts
+  s_ecdd1db99423ad::t_195b3c2c6bed96 1-5,7-52,54-64,67-122,124-134,139-142,144-210
+  s_ecdd1db99423ad::t_36f8ff4c9280fd 6,53,65-66,123,135-136,143
+  s_ecdd1db99423ad::t_f2a371c1d7c5e4 137-138
+packages/cli/src/impact.ts
+  s_ecdd1db99423ad::t_af4bd529ee43aa 209-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b3c7753a04e6781b6b31372b50af270744670fc3",
+  "prompts": {},
+  "sessions": {
+    "s_ecdd1db99423ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0a033fd-780b-453e-a97a-4c430b9c0239",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
