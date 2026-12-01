@@ -6,11 +6,11 @@ import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:p
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
   brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
-  type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy } from "@docs-sdk-dev/core"
+  type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy, type UrlPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
-import { capture, digest, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
+import { capture, digest, generatedDirectories, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
 import { captureThemePackage, themePackageName, themePackagePrefix } from "./theme-packages.js"
 
@@ -137,8 +137,8 @@ export function sitemap(url: string, documents: readonly Document[]) {
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
  */
 export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = [], files?: readonly string[],
-  options: Pick<OutputOptions, "editions" | "dimensions"> & { generatedAssets?: ReadonlySet<string> } = {}) {
-  const redirects = projectRedirects(documents, declared, options.editions, options.dimensions)
+  options: Pick<OutputOptions, "editions" | "dimensions" | "urls"> & { generatedAssets?: ReadonlySet<string> } = {}) {
+  const redirects = projectRedirects(documents, declared, options.editions, options.dimensions, options.urls)
   if (files) checkPublic(files, documents, redirects)
   const [duplicate] = duplicateAnchors(documents)
   if (duplicate) throw new DocsError("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on one page, so links to it `
@@ -159,7 +159,6 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
 /** Top-level outputs the build writes; a public file may not replace them or sit inside a generated directory. */
 const generated = new Set([inventoryPath, "index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
   "llms.txt", "llms-full.txt", "_redirects"])
-const generatedDirectories = ["assets/", "content/", "semantic/", "search/"]
 
 /** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
 function checkPublic(files: readonly string[], documents: readonly Document[], redirects: readonly Redirect[]) {
@@ -198,7 +197,9 @@ export interface OutputOptions { relations?: readonly RelationContribution[]; pr
   /** The project's dimension order, for edition switchers. */
   dimensions?: readonly string[];
   /** The project's edition policy: default editions answer at shorter URLs; switchers offer locales and fall back. */
-  editions?: EditionPolicy }
+  editions?: EditionPolicy
+  /** How edition URLs read (pairs or values, omitted defaults); redirects and scope roots follow it. */
+  urls?: UrlPolicy }
 
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
 export function siteEditUrl(site?: { editUrl?: unknown }) {
@@ -313,14 +314,14 @@ export interface OutputBuilders {
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions }: OutputOptions = {}, builders: OutputBuilders = {},
+  { snapshot, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
   semantics = validateSemantics(documents, { entities, relations, contracts, contractRules })) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
   const assets = await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
   const generatedAssets = new Set(assets.filter(entry => entry.isFile())
     .map(entry => "/" + relative(output, join(entry.parentPath, entry.name)).split(sep).join("/")))
-  const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions, generatedAssets })
+  const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
   const settings = siteSettings(site, publicFiles)
   const { root, title, editUrl, image, sidebar } = settings
   const prefix = siteBasePath(root)
@@ -381,7 +382,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
-    presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles),
+    presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls),
     projectionInputs: web.projectionInputs,
     roles: { ...Object.fromEntries([...Object.keys(web.projectionInputs), ...snapshot.publicAssets.keys(), ...[...snapshot.files.keys()].filter(webEnvironmentInput)]
       .map(path => [path, "projection" as const])), ...sourceRoles },

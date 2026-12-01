@@ -8,6 +8,12 @@ bun run docs migrate fumadocs content/docs --scope docs
 
 When changing the public path, pass the old Fumadocs prefix as `--source-base` and the destination as `--scope`. For example, `docs migrate fumadocs content/docs --source-base /docs --scope manual --preview` reviews a move from `/docs` to `/manual`. Use the same flags when applying the plan. For JSON requests, including `docs migrate-page` and MCP, send `sourceBasePath` and `scope`. If omitted, the source prefix follows the scope as in earlier migrations.
 
+### Translated sites
+
+For a site that uses Fumadocs i18n, pass the languages from its `defineI18n` with `--locales en,fr`. The first language is the default unless you set `--default-locale`. Add `--i18n-parser dir` when each language has its own folder; the default, `dot`, reads `page.fr.mdx` files. Add `--hide-locale default-locale` or `--hide-locale always` if the site hides the prefix. JSON requests take `i18n: { languages, defaultLanguage, parser, hideLocale }`.
+
+Each language becomes a `locale` edition under an `@locale=fr` folder. Fumadocs puts the language first, so the plan proposes the [values URL style](./editions.md#put-the-language-or-version-first) in `config`, and `redirects.ts` exports it as `migratedDimensions`, `migratedEditions` and `migratedUrls`. With these settings, `/fr/docs/guide` keeps its URL as `/fr/docs/guide/`. A page with no translation is reported as `MIGRATE_UNTRANSLATED`, and its default-language edition stands in, as it did in Fumadocs.
+
 ## The plan
 
 The plan lists:

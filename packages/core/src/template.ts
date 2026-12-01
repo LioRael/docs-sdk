@@ -103,21 +103,55 @@ export function validateConfig(ids: readonly string[], value: unknown, source: s
 export const defaultDimensions = ["version", "locale"] as const
 
 /**
- * An edition's URL names each dimension and its value as path segments, in the project's dimension order:
- * `/cli/version/v2/locale/fr/install/`. A page without editions is `/<scope>/<slug>/`.
+ * How edition URLs spell an edition, resolved from the project's `dimensions`, `urls` and `editions` settings.
+ *
+ * - `order`: the order dimensions appear in; defaults to version, then locale. Others follow alphabetically.
+ * - `editions`: `"pairs"` (the default) names each dimension and value after the scope, `/cli/version/v2/locale/fr/install/`;
+ *   `"values"` puts only the values first, `/v2/fr/cli/install/`.
+ * - `omit`: dimension values canonical URLs leave out, such as `{ locale: "en" }` for `/v2/cli/install/`.
  */
-export function editionRoute(identity: Identity, slug: string, order: readonly string[] = defaultDimensions) {
-  return routeFor(identity, slug, "", order)
+export interface RouteStyle {
+  order?: readonly string[]
+  editions?: "pairs" | "values"
+  omit?: Readonly<Record<string, string>>
 }
-function routeFor(identity: Identity, slug: string, source: string, order: readonly string[]) {
+
+const routeStyleOf = (style: readonly string[] | RouteStyle | undefined): RouteStyle =>
+  style === undefined ? {} : Array.isArray(style) ? { order: style as readonly string[] } : style as RouteStyle
+
+/** An edition's dimensions in URL order: the style's order first, the rest alphabetically. */
+export function editionEntries(dimensions: Readonly<Record<string, string>>, order: readonly string[] = defaultDimensions) {
+  const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
+  return Object.entries(dimensions).sort(([left], [right]) => rank(left) - rank(right) || (left < right ? -1 : left > right ? 1 : 0))
+}
+
+/**
+ * The leading path of an edition in the values style, such as `/fr/v2` (empty for pairs, or with every value omitted).
+ * Pages of that edition, its scope roots and its home sit below it.
+ */
+export function editionPrefix(dimensions: Readonly<Record<string, string>>, style?: readonly string[] | RouteStyle) {
+  const { order, editions, omit } = routeStyleOf(style)
+  if (editions !== "values") return ""
+  return editionEntries(dimensions, order).filter(([key, value]) => omit?.[key] !== value).map(([, value]) => `/${value}`).join("")
+}
+
+/**
+ * An edition's URL names each dimension and its value as path segments, in the project's dimension order:
+ * `/cli/version/v2/locale/fr/install/`. A page without editions is `/<scope>/<slug>/`. With the values style the
+ * values lead instead, `/v2/fr/cli/install/`, and `omit` leaves default values out.
+ */
+export function editionRoute(identity: Identity, slug: string, style: readonly string[] | RouteStyle = defaultDimensions) {
+  return routeFor(identity, slug, "", routeStyleOf(style))
+}
+function routeFor(identity: Identity, slug: string, source: string, style: RouteStyle) {
   if (!identity.scope.split("/").every(part => identifier.test(part)) || !identifier.test(identity.id) || !identifier.test(slug))
     invalid("Invalid scope, ID or slug.", source)
-  const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
-  const edition = Object.entries(identity.dimensions ?? {})
-    .sort(([left], [right]) => rank(left) - rank(right) || (left < right ? -1 : left > right ? 1 : 0))
+  const edition = editionEntries(identity.dimensions ?? {}, style.order)
   if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
     invalid("Invalid dimension name or value.", source)
-  const path = edition.map(([key, value]) => `/${key}/${value}`).join("")
+  const kept = edition.filter(([key, value]) => style.omit?.[key] !== value)
+  if (style.editions === "values") return `${kept.map(([, value]) => `/${value}`).join("")}/${identity.scope}/${slug}/`
+  const path = kept.map(([key, value]) => `/${key}/${value}`).join("")
   return `/${identity.scope}${path}/${slug}/`
 }
 
@@ -173,6 +207,8 @@ export function createCompiler(read: ReadSource,
   cache: ProjectionCache = new Map(),
   resolveLink?: ResolveLink,
   options: { /** Dimension order in edition URLs; defaults to version, then locale. */ dimensions?: readonly string[];
+    /** How edition URLs spell dimensions (pairs or values) and which default values they omit; see `RouteStyle`. */
+    routes?: Pick<RouteStyle, "editions" | "omit">;
     /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
     linkRevision?: string
     /** Components MDX pages may use, with their Markdown projections. */
@@ -181,7 +217,7 @@ export function createCompiler(read: ReadSource,
     componentsRevision?: string } = {}) {
   const components = options.components?.size ? options.components : undefined
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
-  const order = options.dimensions ?? defaultDimensions
+  const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
@@ -226,7 +262,7 @@ export function createCompiler(read: ReadSource,
       || Object.values(translation.from).some(value => typeof value !== "string") || typeof translation.revision !== "string" || !translation.revision))
       invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
-    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, order),
+    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
       ...(translation ? { translation } : {}),
       provenance: [{ source, layer: "entry" as const }],

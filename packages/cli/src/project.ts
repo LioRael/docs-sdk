@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -88,8 +88,17 @@ export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(
 export const pageTitles = (snapshot: Snapshot) => discoverPages(snapshotFiles(snapshot), pagesDirectory).titles
 /** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
 export function presentationRevision(site: ProjectDefinition["site"], redirects: readonly Redirect[], dimensions: ProjectDefinition["dimensions"],
-  editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>) {
-  return digest(canonicalJson({ site, redirects, dimensions, editions, folderTitles }))
+  editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>, urls?: ProjectDefinition["urls"]) {
+  return digest(canonicalJson({ site, redirects, dimensions, editions, folderTitles, ...(urls !== undefined && { urls }) }))
+}
+
+/** Site directories the build writes; a values-style edition URL may not start with one. */
+export const generatedDirectories = ["assets/", "content/", "semantic/", "search/"]
+
+/** The route style of a project, from its `dimensions`, `urls` and `editions` settings. */
+export function projectRouteStyle(definition: Pick<ProjectDefinition, "dimensions" | "urls" | "editions">, source?: string) {
+  const policy = editionPolicy(definition.editions)
+  return routeStyle(projectDimensions(definition.dimensions, source), urlPolicy(definition.urls, policy, source), policy)
 }
 
 /** Check the `dimensions` export: distinct lowercase names. */
@@ -101,12 +110,15 @@ export function projectDimensions(dimensions: unknown, source?: string) {
       { source, field: "dimensions" })
   return dimensions as string[]
 }
-/** All routes the publisher redirects, including generated edition aliases. */
-export function projectRedirects(documents: readonly Document[], declared: readonly Redirect[] = [], editions?: EditionPolicy, dimensions?: readonly string[]) {
+/** All routes the publisher redirects, including generated edition aliases and scope roots. */
+export function projectRedirects(documents: readonly Document[], declared: readonly Redirect[] = [], editions?: EditionPolicy, dimensions?: readonly string[],
+  urls?: unknown) {
   const from = declared.map(redirect => typeof redirect?.from === "string" && !redirect.from.endsWith("/") ? redirect.from + "/" : redirect?.from)
   const policy = editionPolicy(editions)
-  const aliases = defaultEditionRedirects(documents, policy, projectDimensions(dimensions), from)
-  const roots = scopeRootRedirects(documents, policy, [...from, ...aliases.map(redirect => redirect.from)])
+  const urlSettings = urlPolicy(urls, policy)
+  const style = routeStyle(projectDimensions(dimensions), urlSettings, policy)
+  const aliases = defaultEditionRedirects(documents, policy, style, from, { pairs: urlSettings.redirectPairs })
+  const roots = scopeRootRedirects(documents, policy, [...from, ...aliases.map(redirect => redirect.from)], style)
   return resolveRedirects([...declared, ...aliases, ...roots], documents.map(document => document.route))
 }
 
@@ -370,8 +382,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
   }), ...definition.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
+  const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
-    editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, dimensions)]))
+    editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, style)]))
   const mountedAssets = new Map<string, string>()
   for (const path of snapshot.publicAssets.keys()) {
     const git = snapshot.files.get(path)?.git
@@ -399,7 +412,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions, linkRevision, components, componentsRevision })
+  }, { dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, components, componentsRevision })
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
@@ -451,7 +464,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       }))
       const checked = () => restrictions.run(allowed, compile)
       if (!assemblies || !host?.revision) return checked()
-      const key = digest(JSON.stringify([host.revision, revision, captured, dimensions, linkRevision, options, definition.entities]))
+      const key = digest(JSON.stringify([host.revision, revision, captured, style, linkRevision, options, definition.entities]))
       return assemblies.collection(collection.id, key, checked)
     }
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
@@ -459,7 +472,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const standalone = assemblies && componentsRevision !== undefined
       ? await assemblies.assemble(validated, compiler.page, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
-        return JSON.stringify([dimensions, linkRevision, page, sourceRevision, componentsRevision])
+        return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
       })
       : await Promise.all(validated.map(page => compiler.page(page)))
     const documents: Document[] = [
@@ -469,14 +482,18 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const identities = new Set<string>()
     const routes = new Map<string, Document>()
     for (const document of documents) {
-      if (identities.has(document.key) || routes.has(document.route.toLowerCase()))
-        throw new DocsError("DOCS_DOCUMENT_DUPLICATE", `Duplicate identity or route for ${document.route}.`, { document: document.key })
+      const other = routes.get(document.route.toLowerCase())
+      if (identities.has(document.key) || other)
+        throw new DocsError("DOCS_DOCUMENT_DUPLICATE", `Duplicate identity or route for ${document.route}`
+          + (other && other.key !== document.key ? `, also used by ${other.provenance[0]?.source ?? other.key}.` : "."),
+          { source: document.provenance[0]?.source, document: document.key })
       identities.add(document.key)
       routes.set(document.route.toLowerCase(), document)
     }
     const assetPaths = new Set([...snapshot.publicAssets.keys()].map(path => path.slice("public".length)))
     for (const path of definition.providerAssets?.keys() ?? []) assetPaths.add("/" + path)
-    const [broken] = brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions),
+    checkEditionRoutes(documents, style, generatedDirectories.map(directory => directory.slice(0, -1)))
+    const [broken] = brokenLinks(documents, projectRedirects(documents, definition.redirects, definition.editions, dimensions, definition.urls),
       assetPaths, undefined, { checkImages: false })
     if (broken) throw new DocsError("DOCS_REFERENCE_UNKNOWN", `Unresolved documentation link ${broken.url}.`,
       { source: broken.source, section: broken.section, document: broken.document, line: broken.line })

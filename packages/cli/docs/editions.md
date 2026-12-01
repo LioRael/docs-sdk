@@ -25,10 +25,31 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ editions: { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true } })
 ```
 
-- A default gets a shorter URL: `/cli/install/` opens the v2 English edition and `/cli/locale/fr/install/` the v2 French one. The full URL stays the canonical one, and short URLs stay out of the sitemap.
+- A default gets a shorter URL: `/cli/install/` opens the v2 English edition and `/cli/locale/fr/install/` the v2 French one. The full URL stays the canonical one, and short URLs stay out of the sitemap. To make the short URL canonical, see [Put the language or version first](#put-the-language-or-version-first).
 - `locales` lists the languages the site offers, so the language switcher shows each of them on every page.
 - With `fallbackToDefaultLocale`, a language a page has not been translated into links to its original, and says so: "Deutsch (in English)".
 - The version switcher lists every version the section publishes. When a page is missing from one, that version's `index` page opens instead; `entry` names a different page.
+
+## Put the language or version first
+
+By default an edition URL names each dimension after the section: `/cli/version/v2/locale/fr/install/`. Many sites put the values first instead, as in `/fr/v2/cli/install/` or `/v2/cli/install/`. The `urls` setting switches to that style. `dimensions` sets the order of the values:
+
+```ts title="docs.config.ts"
+export default defineConfig({
+  dimensions: ["locale", "version"],
+  editions: { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr"] },
+  urls: { editions: "values", omitDefaults: true, redirectPairs: true },
+})
+```
+
+- `editions: "values"` puts the values first, in `dimensions` order: `/fr/v2/cli/install/`. Keep the default order, `["version", "locale"]`, for `/v2/fr/cli/install/`.
+- `omitDefaults: true` leaves the default version and language out of the canonical URL: the v2 English page is `/cli/install/`, and the v2 French one is `/fr/cli/install/`. The full URLs, such as `/en/v2/cli/install/`, redirect there. Without it, the full URL is canonical and the shorter ones redirect, as in the default style.
+- Each edition prefix also answers on its own: `/fr/cli/` opens the section's first French page, and `/fr/` opens the first section.
+- Links, redirects, the sitemap and its language alternates, the edition switchers, search and the Markdown copies all use the new URLs.
+
+A value can't also be a top-level section name, a folder the build writes (`assets`, `content`, `search` or `semantic`), or a value of another dimension. Otherwise `/fr/...` could mean two things. The build stops with `DOCS_PROJECT_INVALID` at the page that uses the value. Two pages at one URL fail with `DOCS_DOCUMENT_DUPLICATE` and both files.
+
+Switching style moves every edition page. Before you publish the change, run `bun run docs impact`. `removedRoutes` lists each old URL that no longer answers. Add `redirectPairs: true` to redirect all the old pairs-style URLs, including their short forms, to the new ones. You can also declare individual `redirects`.
 
 ## Name sections in each language
 

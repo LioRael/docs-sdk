@@ -206,8 +206,8 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
     contractsChanged = !manifest.contracts || canonicalJson(contracts) !==
       canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path)))
     const routes = documents.map(document => document.route)
-    const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions)
-    currentPresentation = presentationRevision(definition.site, redirects, definition.dimensions, definition.editions, pageTitles(current))
+    const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions, definition.urls)
+    currentPresentation = presentationRevision(definition.site, redirects, definition.dimensions, definition.editions, pageTitles(current), definition.urls)
     const basePath = siteBasePath(definition.site?.url === undefined ? undefined : siteRoot(definition.site.url))
     removed = removedRoutes(manifest, { routes, redirects, basePath })
   } catch (error) {
