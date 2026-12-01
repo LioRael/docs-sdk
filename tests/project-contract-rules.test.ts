@@ -190,6 +190,7 @@ test("changed checks include unchanged pages whose referenced facts or source ev
     assert.deepEqual(report.findings.filter(finding => finding.contract === "reference-current"),
       (await check(root)).findings.filter(finding => finding.contract === "reference-current"))
     assert.ok(report.findings.some(finding => finding.contract === "reference-current" && finding.entity === "document:guide/intro"))
+    assert.ok(report.affected?.includes("document:guide/intro"))
   }
 })
 

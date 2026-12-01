@@ -45,7 +45,8 @@ export async function check(root: string, options: CheckOptions = {}) {
       if (against !== undefined || !isDocsError(error) || (error.code !== "DOCS_BUILD_MISSING" && error.code !== "DOCS_SNAPSHOT_MISSING")) throw error
     })
     baseline = previous?.baseline
-    affected = previous?.documents.map(item => item.variant)
+    if (previous) affected = [...new Set([...previous.documents.map(item => item.variant),
+      ...(previous.mode === "semantic" ? previous.dependants.map(item => item.document) : [])])].sort()
     if (!previous) scope.reason = "No usable publication baseline. Every entity is checked."
     else if (previous.mode !== "semantic") scope.reason = "Impact could not compare facts, so every entity is checked."
     else if (previous.contractPolicyChanged !== false)
@@ -78,6 +79,7 @@ export async function check(root: string, options: CheckOptions = {}) {
     for (const entity of index.entities) if (entity.type === "document" && entity.variants.some(variant => only!.has(variant.variantId)))
       for (const variant of entity.variants) if ((variant.data as { translation?: unknown }).translation) only.add(variant.variantId)
     scope.entities = only.size
+    affected = [...new Set([...affected ?? [], ...[...only].filter(id => id.startsWith("document:"))])].sort()
   }
   return { snapshotRevision: snapshot.revision, ...(baseline && { baseline }), ...(affected && { affected }), scope,
     ...(only ? checkContracts(index, reader, { ...contractOptions, only }) : contracts) }
