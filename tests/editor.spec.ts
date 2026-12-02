@@ -389,6 +389,7 @@ test("publishing nested formatting keeps one continuous outer mark", async ({ pa
   await page.keyboard.press("ControlOrMeta+i")
   await page.keyboard.type("Three")
   await page.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(page.getByRole("status")).toHaveText("Published")
   await page.getByRole("combobox", { name: "Revision" }).click()
   await page.getByRole("option", { name: "Published", exact: true }).click()
   const range = page.locator("#preview strong").filter({ hasText: "OneTwoThree" })
