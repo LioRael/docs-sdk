@@ -35,6 +35,7 @@ function snapshotDigest(inputs: readonly (readonly string[])[], environmentRevis
 export async function capture(root: string, authorized?: SourceAccess) {
   const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
+  const registryBindings = new Map<string, string>()
   const selection = await snapshotSelection(root)
   const names = selection?.environment
   const values: Record<string, string | null> = Object.create(null)
@@ -51,12 +52,14 @@ export async function capture(root: string, authorized?: SourceAccess) {
         const bytes = path === inputConfig && selection ? selection.bytes : await readFile(resolve(root, path))
         const revision = digest(bytes)
         if (path.startsWith("public/")) publicAssets.set(path, bytes)
+        if (path.startsWith("content/.docs-sdk-registry/") && path.endsWith(".package.json")) registryBindings.set(path, bytes.toString("utf8"))
         let text: string | undefined
         files.set(path, { get text() { return text ??= bytes.toString("utf8") }, revision, bytes: () => new Uint8Array(bytes) })
       } else throw new DocsError("DOCS_PLAN_INCOMPLETE", "Unsupported project file type.", { source: path })
     }
   }
   await walk("")
+  if (registryBindings.size) await (await import("./registry-source.js")).checkPackageBindings(root, registryBindings)
   await mountGitSources(root, files, publicAssets, authorized)
   const inputs = [...files].map(([path, file]) => [path, file.revision])
   const revision = snapshotDigest(inputs, environment?.revision)
