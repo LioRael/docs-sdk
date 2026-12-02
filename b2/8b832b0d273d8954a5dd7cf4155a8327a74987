@@ -33,6 +33,7 @@ packages/site-solid/assets/render.tsx
   s_82470075271117::t_112b32d19ca9e5 4,7,70,75,109,134,160
 packages/solid/README.md
   s_82470075271117::t_12059e1285c631 47,66
+  s_82470075271117::t_a3609ae085860b 65
 tests/navigation-host.spec.ts
   s_82470075271117::t_fd8c82144454c7 63-106
 packages/reader/src/content-schema.ts
