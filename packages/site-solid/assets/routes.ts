@@ -3,7 +3,7 @@ import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
 
 const pageRegion = ":scope > [data-docs-page-region]"
-const metadata = 'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang]'
+const metadata = 'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"]'
 const identity = (page: Document) => JSON.stringify([
   page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
   page.querySelector("script[data-docs-client]")?.getAttribute("src"),

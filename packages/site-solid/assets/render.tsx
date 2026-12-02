@@ -450,6 +450,9 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="docs-build" content={revision} />
+      <link rel="alternate" type="text/markdown" href={markdownHref} title={labels.pageAsMarkdown} />
+      <link rel="help" type="text/plain" href="/llms.txt" title={labels.agentIndex} />
+      <link rel="describedby" type="application/json" href="/manifest.json" title={labels.manifest} />
       {fumadocs && <link rel="alternate" type="application/json" href="/manifest.json" title={labels.manifest} />}
       <title>{document.title} · {site.title}</title>
       {document.description && <meta name="description" content={document.description} />}

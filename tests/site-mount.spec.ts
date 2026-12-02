@@ -53,6 +53,14 @@ test("the published site navigates, searches and renders examples beneath its de
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs.example.com/products/sdk/guide/getting-started/")
       await expect(page.getByRole("img", { name: "Mounted icon" })).toHaveAttribute("src", "/products/sdk/images/icon.svg")
       expect(await (await request.get(site + "content/guide/getting-started/index.md")).text()).toContain("](/products/sdk/images/icon.svg)")
+      for (const [relation, path] of [
+        ['link[rel="alternate"][type="text/markdown"]', "content/guide/getting-started/index.md"],
+        ['link[rel="help"][type="text/plain"]', "llms.txt"],
+        ['link[rel="describedby"][type="application/json"]', "manifest.json"],
+      ]) {
+        await expect(page.locator(relation!)).toHaveAttribute("href", "/products/sdk/" + path)
+        expect((await request.get(site + path)).ok()).toBe(true)
+      }
       const redirectRules = await (await request.get(site + "_redirects")).text()
       expect(redirectRules).toContain("/products/sdk/guide/start/ /products/sdk/guide/getting-started/ 301\n")
       expect(redirectRules).toContain("/products/sdk/guide/legacy/ " + external + " 301\n")
