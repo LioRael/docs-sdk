@@ -1,0 +1,55 @@
+packages/site-solid/assets/context-bridge.ts
+  s_eaf7f97b7da647::t_d033552c659b20 2,15,32
+bun.lock
+  s_eaf7f97b7da647::t_292a5e6f393adb 254
+packages/site-solid/assets/agent.ts
+  s_eaf7f97b7da647::t_6ae1468b69643f 2,26
+packages/site-solid/assets/client.tsx
+  s_eaf7f97b7da647::t_2b09a4930bf7ec 1,18-22,91
+packages/site-solid/assets/dimension-controls.tsx
+  s_eaf7f97b7da647::t_62b3efe2da9754 1-42
+packages/site-solid/assets/package-manager.ts
+  s_eaf7f97b7da647::t_b2496d1b17382d 3-7,21-25,51,59,72-74,88
+packages/site-solid/assets/render.tsx
+  s_eaf7f97b7da647::t_081719b8fb546e 50,68,79,92,96-110,196,226-227,249,254,283-286,364,414
+packages/site-solid/assets/routes.ts
+  s_eaf7f97b7da647::t_51cb576ba4b34e 6,17,24,33,94,144-145
+packages/site-solid/assets/scoped-context.ts
+  s_eaf7f97b7da647::t_4566328555fd35 1-110
+packages/site-solid/assets/search-index.ts
+  s_eaf7f97b7da647::t_1a731d06b4f560 9,63-64
+packages/site-solid/assets/search.tsx
+  s_eaf7f97b7da647::t_d674ae0dfea4d1 1,13,158,162,172,190
+packages/site-solid/package.json
+  s_eaf7f97b7da647::t_6947fa728c1d38 39
+packages/site-solid/src/index.ts
+  s_eaf7f97b7da647::t_d5e0e89c8c26e1 23
+packages/solid/README.md
+  s_eaf7f97b7da647::t_95a407ccf2c92e 101-121
+packages/solid/src/context.ts
+  s_eaf7f97b7da647::t_689e9dace00d81 6,8-11,15-20,22-25
+packages/solid/src/dimension-picker.ts
+  s_eaf7f97b7da647::t_e43869e2235cd0 5-9,11-12,14-15,22-35
+packages/solid/src/runtime.ts
+  s_eaf7f97b7da647::t_6983076f26aece 55
+packages/solid/src/theme.ts
+  s_eaf7f97b7da647::t_b01f67c8950f55 9
+tests/site.spec.ts
+  s_eaf7f97b7da647::t_27ab87ec07f8df 273,284,385,653,658,660,662-691
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "06174babda06d5c9c4ce439f4c807519c8e56941",
+  "prompts": {},
+  "sessions": {
+    "s_eaf7f97b7da647": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2379a-3afa-7350-9b9e-6d879cabe25b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
