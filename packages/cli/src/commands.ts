@@ -52,7 +52,7 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
-  { name: "context", arguments: "<query> [context-json | --page <url>] | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
+  { name: "context", arguments: "<query> [context-json | --page <url>] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
@@ -221,6 +221,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
+      if (args[0] === "--batch") {
+        if (args.length !== 2) throw new Error("Expected a batch JSON object.")
+        return { operation: "docs.context", input: { batch: json(args[1], null) } }
+      }
       if (args[0] === "--changed") {
         const flags = new Set(["--base", "--against", "--baseline-pin", "--expected-snapshot"])
         for (let i = 1; i < args.length; i += 2) {

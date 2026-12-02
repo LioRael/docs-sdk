@@ -38,6 +38,69 @@ export interface Host { root: string; publication?: PublicationSource }
 
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
+interface InstalledQuery { package?: string; export?: string; intent?: string; providers?: string[]; context?: Context }
+interface ContextBatch { from: string[]; queries: InstalledQuery[] }
+
+async function installedDirectory(host: Host, from = ".") {
+  if (host.publication) throw new DocsError("DOCS_CONTEXT_REMOTE", "Installed packages and integration guides are read from a local project, not a published site.",
+    { field: "input" })
+  const base = await realpath(host.root)
+  const directory = await realpath(resolve(base, from))
+  const path = relative(base, directory)
+  if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
+    throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
+  const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
+
+  return { directory, options }
+}
+
+async function installedContext(location: Awaited<ReturnType<typeof installedDirectory>>, input: InstalledQuery) {
+  const { directory, options } = location
+  const requested = input.context ?? {}
+  const loadLinker = () => import("@docs-sdk-dev/linker").catch(error => {
+    if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
+      throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.")
+    throw error
+  })
+  if (input.intent !== undefined) {
+    const linker = await loadLinker()
+    return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
+  }
+  const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
+  const dependency = await discoverDocumentation(directory, input.package!, options)
+  if (dependency.status !== "opened") return dependency
+  const content = await dependency.readExport(input.export!, requested)
+  if (content.status !== "exact" || !Object.keys(dependency.imports ?? {}).length) return content
+  const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
+  return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
+}
+
+async function batchContext(host: Host, batch: ContextBatch) {
+  const count = batch.from.length * batch.queries.length
+  if (!count || count > 64)
+    throw new DocsError("DOCS_CONTEXT_BATCH_SIZE", "Supply between 1 and 64 consumer/query pairs.", { field: "input.batch" })
+  const evidence: Awaited<ReturnType<typeof installedContext>>[] = []
+  const indices = new Map<string, number>()
+  const consumers = []
+  for (const from of batch.from) {
+    const location = await installedDirectory(host, from)
+    const results = []
+    for (const query of batch.queries) {
+      const result = await installedContext(location, query)
+      const key = canonicalJson(result)
+      let index = indices.get(key)
+      if (index === undefined) {
+        index = evidence.length
+        indices.set(key, index)
+        evidence.push(result)
+      }
+      results.push(index)
+    }
+    consumers.push({ from, results })
+  }
+  return { status: "resolved", queries: batch.queries, consumers, evidence }
+}
+
 const blockPath: JsonSchema = { type: "array", items: { type: ["string", "integer"], minimum: 0 }, description: "Object keys and array indices relative to the block." }
 const blockAddress = { blockId: text, blockIndex: { type: "integer", minimum: 0, description: "Position in the inspected source. Requires expectedSourceRevision." },
   expectedSourceRevision: text } satisfies Record<string, JsonSchema>
@@ -65,6 +128,14 @@ const mdxAttributeEdit: JsonSchema = {
     expected: { type: ["string", "null"] }, value: { type: ["string", "null"] } },
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
+const installedSelectors: JsonSchema[] = [
+  { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, context } },
+  { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, context } },
+]
+const contextBatch: JsonSchema = { type: "object", required: ["from", "queries"], additionalProperties: false,
+  description: "One to 64 consumer/query pairs. Each consumer's result indices refer to complete deduplicated evidence, in query order.",
+  properties: { from: paths, queries: { type: "array", items: { type: "object", oneOf: installedSelectors } } } }
+
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 const buildCacheStats: JsonSchema = { type: "object", required: ["hits", "misses"], properties: { hits: offset, misses: offset } }
 const snapshotPinInput: JsonSchema = { type: "object", additionalProperties: false, properties: {
@@ -1054,40 +1125,19 @@ export const operations = [
     id: "docs.context", version: 1, reads: ["output", "upstream"], projectCode: "none",
     summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Includes source evidence and edition diagnostics.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: { query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
+    input: { type: "object", additionalProperties: false, properties: { batch: contextBatch, query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
       package: text, export: text, intent: text, providers: paths, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
-      oneOf: [{ required: ["query"], additionalProperties: false, properties: { query: text, context } },
+      oneOf: [{ required: ["batch"], additionalProperties: false, properties: { batch: contextBatch } },
+        { required: ["query"], additionalProperties: false, properties: { query: text, context } },
         { required: ["query", "page"], additionalProperties: false, properties: { query: text, page: text } },
         { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
         { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
     output: { type: "object", required: ["status"], properties: { status: text } },
-    async run(input: { query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
+    async run(input: { batch?: ContextBatch; query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
+      if (input.batch) return batchContext(host, input.batch)
       let requested = input.context ?? {}
       if (input.intent !== undefined || input.package !== undefined) {
-        if (host.publication) throw new DocsError("DOCS_CONTEXT_REMOTE", "Installed packages and integration guides are read from a local project, not a published site.",
-          { field: input.package !== undefined ? "input.package" : "input.intent" })
-        const base = await realpath(host.root)
-        const directory = await realpath(resolve(base, input.from ?? "."))
-        const path = relative(base, directory)
-        if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
-          throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
-        const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
-        const loadLinker = () => import("@docs-sdk-dev/linker").catch(error => {
-          if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
-            throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.")
-          throw error
-        })
-        if (input.intent !== undefined) {
-          const linker = await loadLinker()
-          return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
-        }
-        const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
-        const dependency = await discoverDocumentation(directory, input.package!, options)
-        if (dependency.status !== "opened") return dependency
-        const content = await dependency.readExport(input.export!, requested)
-        if (content.status !== "exact" || !Object.keys(dependency.imports ?? {}).length) return content
-        const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
-        return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
+        return installedContext(await installedDirectory(host, input.from), input)
       }
       const { search, receipt, manifest, readText } = await searchIndex(host)
       const reader = createReader(manifest, readText)

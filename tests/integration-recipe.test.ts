@@ -63,6 +63,21 @@ test("a third-party guide links two installed packages, public exports and a rep
   const shared = await resolveIntegration(root, recipe.intent, options)
   assert.equal(shared.status, "exact")
   assert.deepEqual(shared.lock, previous)
+  const batch = { from: [".", "apps/web/src"], queries: [
+    { package: "router", export: "usage" }, { intent: recipe.intent, providers: ["router-db-guide"] },
+  ] }
+  const batchRequest = parseCommand("context", ["--batch", JSON.stringify(batch)])!
+  const fleet = (await execute(root, batchRequest, ["read"], false)).result as {
+    consumers: { from: string; results: number[] }[]; evidence: unknown[]
+  }
+  assert.deepEqual(fleet.consumers, [{ from: ".", results: [0, 1] }, { from: "apps/web/src", results: [0, 2] }])
+  assert.deepEqual(fleet.evidence, [(await execute(root, { operation: "docs.context", input: batch.queries[0] }, ["read"], false)).result, shared, miss])
+  for (const invalid of [{ from: [], queries: batch.queries }, { from: [".."], queries: batch.queries },
+    { from: ["."], queries: [{ package: "router" }] }]) {
+    const response = await execute(root, { operation: "docs.context", input: { batch: invalid } }, ["read"], false)
+    assert.notEqual(response.status, "ok")
+    assert.equal(response.result, undefined)
+  }
   const withExamples = { ...recipe, examples: ["usage"] }
   await install(root, "router-db-guide", "2.1.0", { docsSdk, docsSdkIntegrations: [withExamples] })
   const exampleResult = await resolveIntegration(root, recipe.intent, options)

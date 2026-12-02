@@ -92,6 +92,15 @@ The upgrade report also records removed editions for public names present in bot
 
 An application can use its existing error or command identifier as a public export name, for example `errors/timeout`. Map that name to a section in the producer's export table. The handler calls `readExport("errors/timeout", context)`; the CLI can display the same guidance with `docs context --package client-lib --export errors/timeout --from apps/editor`. A file move affects only the producer's mapping. Applications still authorize their own users and choose which publications are visible.
 
+To compare installed documentation across a workspace, request the same exports and integration guides from each consumer directory.
+
+```sh
+docs context --batch '{"from":["apps/editor","apps/web"],"queries":[{"package":"client-lib","export":"errors/timeout"},{"intent":"connect-client","providers":["client-recipes"]}]}'
+```
+
+Each entry in `consumers` lists result indices in query order. Look up those indices in `evidence` for the complete individual responses, including any missing packages or inapplicable integrations. Identical responses occupy one entry. A batch accepts up to 64 consumer/query pairs and reads each installation independently.
+
+
 To retain a local gap report, run the same Context command with `--gap-report > docs-gaps.json`. Reports contain resolution reasons and the relevant package, export or document identifiers when available. They omit free-text queries, source paths, page content, user context values and network endpoints. Hosts decide whether to share the file.
 
 ## Import another module

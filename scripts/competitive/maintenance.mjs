@@ -33,6 +33,12 @@ throw new Error("No local Context response")
 // Host only receives a closed set of local operations and app names. No URL or project path can be supplied.
 function query(root, operation, app) {
   if (operation === "check" && app === undefined) return command("node", [cli, "check", "--root", root], root)
+  if (operation === "batch" && app === undefined) {
+    const batch = { from: apps.map(app => "apps/" + app), queries: [
+      ...libraries.map(name => ({ package: name, export: names[name] })), { intent: "relay-handoff", providers: [provider] },
+    ] }
+    return command("node", [cli, "context", "--batch", JSON.stringify(batch), "--root", root], root)
+  }
   if (!apps.includes(app)) throw new Error("Choose atlas, harbor, or luna.")
   const args = operation === "recipe" ? ["--intent", "relay-handoff", "--provider", provider] :
     libraries.includes(operation) ? ["--package", operation, "--export", names[operation]] : null
@@ -79,7 +85,7 @@ async function trial({ scenario, arm, round, label, root, enhanced, baseline }) 
   const control = { stop: false, calls: [] }
   const serving = enhanced ? broker(root, control) : Promise.resolve()
   const prompt = task[scenario] + (enhanced ?
-    " Optional local Docs SDK tools: node context.mjs <vite|vitest|recipe> <app-name> or node context.mjs check. All ordinary source files remain available." :
+    " Optional local Docs SDK tools: node context.mjs batch reads installed exports and recipe evidence for all three apps in one call, or node context.mjs <vite|vitest|recipe> <app-name> or node context.mjs check. All ordinary source files remain available." :
     arm === "fumadocs-context7" ? " Context7's public versioned responses for these installations are available in context7.json. You may use all local sources." : " Use your native file tools.")
   const start = performance.now()
   const child = spawn("codex", ["exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check", "-s", "workspace-write",

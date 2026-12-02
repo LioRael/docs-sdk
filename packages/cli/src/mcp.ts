@@ -227,7 +227,7 @@ const remoteOperationIds = ["docs.search", "docs.read", "docs.context", "semanti
 /** docs.context over a site: a question, optionally asked from one of its pages. Installed packages need a local project. */
 function remoteContext(operation: Operation): Operation {
   const variants = (operation.input.oneOf ?? []) as JsonSchema[]
-  const questions = variants.filter(variant => !variant.required?.includes("package") && !variant.required?.includes("intent"))
+  const questions = variants.filter(variant => variant.required?.includes("query"))
   return { ...operation, summary: "Resolve applicable knowledge from the published site for a question, optionally in the edition of one of its pages. Includes source evidence and edition diagnostics.",
     reads: ["output"], input: { type: "object", additionalProperties: false, oneOf: questions,
       properties: Object.assign({}, ...questions.map(variant => variant.properties)) } }
