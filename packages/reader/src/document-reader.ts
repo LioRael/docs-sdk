@@ -271,8 +271,26 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
     return read
   }
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
-  const reader = createReader(manifest, readText, legacyHeadings)
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
+  if (catalog) {
+    const invalid = () => new DocsError("DOCS_ARTIFACT_INTEGRITY", "Projection catalog refers to unavailable capabilities or files.", { source: "manifest.json" })
+    if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.targets)) throw invalid()
+    const targets = new Set<string>()
+    for (const entry of catalog.targets) {
+      if (!entry || typeof entry.target !== "string" || targets.has(entry.target) || !Array.isArray(entry.requiredManifestFields)) throw invalid()
+      targets.add(entry.target)
+      for (const field of entry.requiredManifestFields) if (typeof field !== "string" || !Object.hasOwn(manifest, field)) throw invalid()
+    }
+    if (targets.has("search") && (!manifest.search || !Object.hasOwn(files, manifest.search.path))) throw invalid()
+    if (catalog.deliveries !== undefined && !Array.isArray(catalog.deliveries)) throw invalid()
+    for (const delivery of catalog.deliveries ?? []) {
+      if (!delivery || typeof delivery.id !== "string" || typeof delivery.version !== "string" || !Array.isArray(delivery.files)) throw invalid()
+      for (const path of delivery.files) if (typeof path !== "string" || !path.startsWith("delivery/" + delivery.id + "/") || !Object.hasOwn(files, path)) throw invalid()
+      if (delivery.requires !== undefined && !Array.isArray(delivery.requires)) throw invalid()
+      for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
+    }
+  }
+  const reader = createReader(manifest, readText, legacyHeadings)
   return {
     buildRevision, manifest, reader, readBytes, readText, artifact,
     projectionCatalog() {

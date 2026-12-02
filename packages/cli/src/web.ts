@@ -490,7 +490,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
           files.push(path)
           await write(path, bytes)
         }
-        deliveries.push({ id: adapter.id, version: adapter.version, files: files.sort() })
+        deliveries.push({ id: adapter.id, version: adapter.version, requires: [...new Set(adapter.requires)].sort(), files: files.sort() })
       }
       manifest.projections.deliveries = deliveries
     }

@@ -21,7 +21,7 @@ export default defineConfig({ publication: definePublication({ targets: [publish
   const host = { sha256: digest, readBytes: (path: string) => readFile(resolve(root, build.directory, path)) }
   const reader = await openPinnedReader(build.inventoryRevision, host)
   assert.deepEqual(reader.projectionCatalog().catalog?.targets.map(entry => entry.target), ["markdown", "semantic"])
-  assert.deepEqual(reader.projectionCatalog().catalog?.deliveries, [{ id: "titles", version: "1", files: ["delivery/titles/index.txt"] }])
+  assert.deepEqual(reader.projectionCatalog().catalog?.deliveries, [{ id: "titles", version: "1", requires: ["semantic"], files: ["delivery/titles/index.txt"] }])
   assert.equal(await reader.readText("delivery/titles/index.txt"), "Intro")
   assert.match((await reader.reader.read(reader.manifest.documents[0]!.identity))!.markdown, /Read me/)
   assert.ok(reader.manifest.semantic)

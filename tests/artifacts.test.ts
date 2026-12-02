@@ -452,3 +452,18 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
   await writeFile(join(root, "help.md"), "unreviewed")
   await assert.rejects(request("/help/welcome/"), { code: "DOCS_ARTIFACT_INTEGRITY" })
 })
+
+test("a verified delivery catalog rejects missing declared files and targets", async t => {
+  const { createHash } = await import("node:crypto")
+  const { openPinnedReader } = await import("@docs-sdk-dev/reader")
+  const root = await mkdtemp(join(tmpdir(), "docs-delivery-catalog-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const host = { readBytes: (path: string) => readFile(join(root, path)), sha256: (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex") }
+  for (const delivery of [{ files: ["delivery/titles/absent"] }, { files: [], requires: ["web"] }]) {
+    await writeFile(join(root, "manifest.json"), JSON.stringify({ buildRevision: "one", schemaVersion: 1, documents: [],
+      projections: { schemaVersion: 1, targets: [], deliveries: [{ id: "titles", version: "1", ...delivery }] } }))
+    const { revision } = await sealArtifacts(root, "one")
+    await assert.rejects(openPinnedReader(revision, host), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    await rm(join(root, "artifacts.json"))
+  }
+})
