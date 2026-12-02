@@ -164,6 +164,7 @@ export interface Section {
 export interface Translation { from: Record<string, string>; revision: string }
 
 export interface Document {
+  placementRoute?: string
   identity: Identity & { dimensions: Record<string, string> }
   key: string
   route: string

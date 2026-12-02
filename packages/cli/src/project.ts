@@ -510,8 +510,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const pages = [...discoveredProjectPages(snapshot, candidate, plainDirectoryProjects.has(definition)).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
-  const authorRoutes = new Map(pages.map(page => [page.file,
-    editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} }, ("slug" in page && page.slug) || page.id, style)]))
+  const routeOfPage = (page: PageInput) => editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
+    page.slug ?? page.id, style, page.placementRoute)
+  const authorRoutes = new Map(pages.map(page => [page.file, routeOfPage(page)]))
   const mountedAssets = new Map<string, string>()
   for (const path of snapshot.publicAssets.keys()) {
     const git = snapshot.files.get(path)?.git
@@ -700,7 +701,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const candidates = owners.filter(doc => doc.entities?.some(item => item.id === entity))
       const owner = resolveContext(candidates.map(doc => ({ doc, context: doc.identity.dimensions })), context)
       const authored = owner.status === "exact" && validated.find(page => documentKey(page) === owner.value.doc.key)
-      const url = owner.status === "exact" ? (authored && authorRoutes.get(authored.file)) || owner.value.doc.route : undefined
+      const url = owner.status === "exact" ? (authored && routeOfPage(authored)) || owner.value.doc.route : undefined
       return { entity, text, provenance: value.provenance, ...(imported?.has(entity) && { reference: value.externalReferences?.[0] }), ...(selector === undefined && url && { url }) }
     }
     type Pending = DiscoveredEntry & { key: string; options: Parameters<ReturnType<typeof createCompiler>["collection"]>[2] }

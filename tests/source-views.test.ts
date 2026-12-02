@@ -71,3 +71,66 @@ test("an authored view combines an independent source document with local conten
     assert.ok(html.includes(text) && html.includes("Local follow-up."))
   }
 })
+
+test("a routed query publishes grouped edition-specific links and preserves both view and source identities after a move", async t => {
+  const root = await mkdtemp(resolve(".docs-sdk/query-editions-"))
+  t.after(() => rm(root,{recursive:true,force:true}))
+  const {createReader} = await import("@docs-sdk-dev/reader")
+  const config = join(root,"docs.config.ts")
+  const configure = (route:string, extra="") => writeFile(config, `
+import {defineView} from "@docs-sdk-dev/core/authoring"
+const rows = [
+  ["button","en","Button",["Controls","Widgets"],"https://example.org/button","yes"],
+  ["button","fr","Bouton",["Commandes"],"/fr/reference/button/","yes"],
+  ["intro","","Introduction",[],"https://example.org/start","yes"],
+  ["legacy","","Legacy",["Legacy"],"https://example.org/legacy","yes"],
+  ["legacy","fr","Retiré",["Historique"],"https://example.org/old","no"],
+]
+const from = Object.assign(() => rows.map(([id,locale,title,tags,href,active]) => {
+  const dimensions=locale?{locale}:{}
+  return {id,title,dimensions,data:{title,tags,href,active},document:{scope:"reference",id,title,dimensions,file:"docs.config.ts",parts:[{markdown:title}]}}
+}), {sourceId:"reference"})
+const browser=defineView({id:"browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
+  link:({value}) => ({href:value.href,title:value.title+" link"})})
+export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions:"values"},views:[browser,
+  defineView({id:"manual",route:${JSON.stringify(route+"manual/")},dimensions:{locale:"fr"},content:[{markdown:"Manuel"}]}),
+  defineView({id:"manual",route:${JSON.stringify(route+"manual/")},dimensions:{locale:"en"},content:[{markdown:"Manual"}]})${extra}]}`)
+  async function publish() {
+    const result = await buildSite(root)
+    const site = join(root,result.directory)
+    const manifest: Manifest = JSON.parse(await readFile(join(site,"manifest.json"),"utf8"))
+    const files = await Promise.all(manifest.documents.filter(page=>page.identity.scope==="views").map(async page =>
+      [page.route, await readFile(join(site,page.route,"index.html"),"utf8")] as const))
+    const en = manifest.documents.find(page=>page.identity.id==="manual" && page.identity.dimensions.locale==="en")!
+    const alias = await readFile(join(site,en.route.slice(3),"index.html"),"utf8")
+    assert.ok(alias.includes(en.route))
+    return {site,manifest,html:new Map(files),reader:createReader(manifest, path=>readFile(join(site,path),"utf8"))}
+  }
+  await configure("/catalog/")
+  const first = await publish()
+  const secondPath = "/catalogues/components/"
+  await configure(secondPath)
+  const second = await publish()
+  assert.deepEqual(second.manifest.documents.map(page=>page.key).sort(),first.manifest.documents.map(page=>page.key).sort())
+  for(const [site,placement] of [[first,"/catalog/"],[second,secondPath]] as const) {
+    const fr = site.manifest.documents.find(page=>page.identity.id==="browser" && page.identity.dimensions.locale==="fr")!
+    assert.equal(fr.identity.scope,"views")
+    assert.equal(fr.route,"/fr"+placement)
+    const html = site.html.get(fr.route)!
+    assert.ok(html.includes("Commandes") && html.includes("Bouton link") && html.includes("/fr/reference/button/"))
+    assert.ok(!html.includes("Retiré link") && !html.includes("Legacy link"))
+    const source = site.manifest.documents.find(page=>page.identity.scope==="reference" && page.identity.id==="button" && page.identity.dimensions.locale==="fr")!
+    const state = site.reader.navigation(source.identity,"browser")!
+    assert.deepEqual(state.breadcrumbs.map(node=>node.title),["Commandes","Bouton link"])
+    assert.equal(state.current?.route,source.route)
+    const en = site.manifest.navigationViews!.find(view=>view.name==="browser" && view.context.locale==="en")!
+    assert.deepEqual(en.nodes.map(node=>node.title),["Controls","Widgets","Legacy","Introduction link"])
+    assert.equal(en.nodes[0]!.children![0]!.route,"https://example.org/button")
+    assert.ok(site.html.get("/fr"+placement+"manual/")!.includes("Manuel"))
+    assert.equal(site.manifest.documents.filter(page=>page.identity.scope==="views" && page.identity.id==="manual").length,2)
+  }
+  await configure("/reference/button/")
+  await assert.rejects(publish(), /Duplicate identity or route/)
+  await configure(secondPath, ',defineView({id:"manual",dimensions:{locale:"fr"},content:[]})')
+  await assert.rejects(publish(), /Duplicate view manual/)
+})

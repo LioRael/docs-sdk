@@ -16,11 +16,15 @@ export interface SourceView {
   from: import("@docs-sdk-dev/core/authoring").SourceInstance<any> | SourceCollection<any>
   where?: Readonly<Record<string, string | number | boolean | null>>
   sortBy?: string
+  groupBy?: string
+  route?: string
+  link?: (record: {id:string; value:any; variant:string}) => {href:string; title:string}
 }
 export interface ComposedView {
   id: string
   title?: string
   route?: string
+  dimensions?: Record<string,string>
   content: readonly import("@docs-sdk-dev/core").Content[]
 }
 export interface DocsConfig {
@@ -79,7 +83,7 @@ export interface DocsConfig {
      * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
      */
     outline?: import("@docs-sdk-dev/reader").OutlineView;
-    navigation?: { views?: Record<string, readonly import("@docs-sdk-dev/core").NavigationDefinition[]>; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText> } };
+    navigation?: { views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText> } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
   /**

@@ -1,5 +1,6 @@
 import { createDirectoryNavigation, localizedTitles, type NavigationNode, doc, DocsError, resolveContext, type Context, type PublishedNavigation, type NavigationPlacement, type SemanticIndex } from "@docs-sdk-dev/reader"
-import { queryCollection } from "@docs-sdk-dev/reader/collection"
+import { queryCollection, type CollectionRecord } from "@docs-sdk-dev/reader/collection"
+import { pageAnchors } from "./outputs.js"
 import type { Document } from "./model.js"
 import { localizedText, type LocalizedText } from "./navigation.js"
 
@@ -11,6 +12,25 @@ export type NavigationDefinition = NodeOptions & (
   | { kind: "link"; href: string; label: LocalizedText }
   | { kind: "collection"; collection: string }
   | { kind: "query"; type: string; where?: Readonly<Record<string, string | number | boolean | null>> })
+
+/** Only placed links and grouping labels cross from a source adapter to the edition-aware publisher. */
+export interface SourceViewLink {
+  label: string
+  href: string
+  groups: readonly string[]
+  document?: string
+  order: number
+}
+export interface SourceNavigationView { records: CollectionRecord<SourceViewLink | null>[] }
+export type NavigationViewDefinition = readonly NavigationDefinition[] | SourceNavigationView
+
+export function selectSourceView(view: SourceNavigationView, context: Context) {
+  const selected = queryCollection(view.records, {context, filter: value => value !== null,
+    compare: (a,b) => a!.order - b!.order, groupBy: value => value!.groups})
+  const links = (items: typeof selected.items) => items.map(item => ({id:item.id, ...item.value!}))
+  return [...selected.groups.map(group => ({label:group.key, links:links(group.items)})),
+    {label:undefined, links:links(selected.items.filter(item => !item.value!.groups.length))}]
+}
 
 export type NavigationTransform = (tree: readonly NavigationDefinition[], context: { readonly view: string; readonly dimensions: Readonly<Context> }) => readonly NavigationDefinition[]
 type NavigationHook = { id: string; navigation?: { transform: NavigationTransform } }
@@ -34,7 +54,7 @@ export const nav = {
 export const defineNavigation = (nodes: readonly NavigationDefinition[]) => nodes
 
 /** Expand trusted project definitions once per published edition context. Only data crosses the publication boundary. */
-export function compileNavigationViews(definitions: Readonly<Record<string, readonly NavigationDefinition[]>> | undefined, documents: readonly Document[], index: SemanticIndex, extensions: readonly NavigationHook[] = [], titles?: Readonly<Record<string, LocalizedText>>): PublishedNavigation[] {
+export function compileNavigationViews(definitions: Readonly<Record<string, NavigationViewDefinition>> | undefined, documents: readonly Document[], index: SemanticIndex, extensions: readonly NavigationHook[] = [], titles?: Readonly<Record<string, LocalizedText>>): PublishedNavigation[] {
   const subjects = new Map<string, Document[]>()
   const contexts = new Map<string, Context>()
   for (const page of documents) {
@@ -85,6 +105,13 @@ export function compileNavigationViews(definitions: Readonly<Record<string, read
         return [{ id, title: title(node.title ?? node.label), kind: node.role ?? "group", children }]
       }
       if (node.kind === "link") {
+        if (node.href.startsWith("/")) {
+          const url = new URL(node.href, "https://docs.invalid")
+          const page = url.origin === "https://docs.invalid" && byRoute.get(url.pathname)
+          if (!page || url.hash && !pageAnchors(page).includes(decodeURIComponent(url.hash.slice(1))))
+            return fail("Unknown local navigation URL: " + node.href)
+          return [{id, title:title(node.title ?? node.label), kind:"document", document:page.key, route:node.href}]
+        }
         if (!URL.canParse(node.href) || !["https:", "http:"].includes(new URL(node.href).protocol)) return fail("Expected an external HTTP(S) navigation URL: " + node.href)
         return [{ id, title: title(node.title ?? node.label), kind: "link", route: node.href }]
       }
@@ -116,7 +143,14 @@ export function compileNavigationViews(definitions: Readonly<Record<string, read
       }
       return pages.map(page => link(page, id + "/" + encodeURIComponent(page.identity.scope + "/" + page.identity.id)))
     }
-    let tree: readonly NavigationDefinition[] = entries
+    let tree: readonly NavigationDefinition[] = "records" in entries ? selectSourceView(entries, context).flatMap(group => {
+      const nodes = group.links.map(item => {
+        const options = {id:item.id, title:item.label}
+        if (item.document) return nav.document(item.document, options)
+        return nav.link(item.label, item.href, options)
+      })
+      return group.label === undefined ? nodes : [nav.group(group.label, nodes)]
+    }) : entries
     if (directory) {
       const page = documents.find(item => item.identity.dimensions === context)!
       tree = directory.for(page, localizedTitles(titles, context.locale)).sections.map(directoryGroup)

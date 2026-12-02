@@ -22,6 +22,7 @@ export interface PageInput {
   description?: string
   dimensions?: Record<string, string>
   slug?: string
+  placementRoute?: string
   meta?: Document["meta"]
   references?: Document["references"]
   translation?: Document["translation"]
@@ -169,19 +170,27 @@ export function editionPrefix(dimensions: Readonly<Record<string, string>>, styl
  * `/cli/version/v2/locale/fr/install/`. A page without editions is `/<scope>/<slug>/`. With the values style the
  * values lead instead, `/v2/fr/cli/install/`, and `omit` leaves default values out.
  */
-export function editionRoute(identity: Identity, slug: string, style: readonly string[] | RouteStyle = defaultDimensions) {
-  return routeFor(identity, slug, "", routeStyleOf(style))
+export function editionRoute(identity: Identity, slug: string, style: readonly string[] | RouteStyle = defaultDimensions, placementRoute?: string) {
+  return routeFor(identity, slug, "", routeStyleOf(style), placementRoute)
 }
-function routeFor(identity: Identity, slug: string, source: string, style: RouteStyle) {
+function routeFor(identity: Identity, slug: string, source: string, style: RouteStyle, placementRoute?: string) {
   if (!identity.scope.split("/").every(part => identifier.test(part)) || !identifier.test(identity.id) || !identifier.test(slug))
     invalid("Invalid scope, ID or slug.", source)
   const edition = editionEntries(identity.dimensions ?? {}, style.order)
   if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
     invalid("Invalid dimension name or value.", source)
+  let prefix = "/" + identity.scope
+  if (placementRoute !== undefined) {
+    const parts = placementRoute.split("/")
+    if (parts.shift() !== "" || parts.pop() !== "" || !parts.length || !parts.every(part => identifier.test(part)))
+      invalid("Expected an absolute directory route for the view.", source)
+    slug = parts.pop()!
+    prefix = parts.length ? "/" + parts.join("/") : ""
+  }
   const kept = edition.filter(([key, value]) => style.omit?.[key] !== value)
-  if (style.editions === "values") return `${kept.map(([, value]) => `/${value}`).join("")}/${identity.scope}/${slug}/`
+  if (style.editions === "values") return `${kept.map(([, value]) => `/${value}`).join("")}${prefix}/${slug}/`
   const path = kept.map(([key, value]) => `/${key}/${value}`).join("")
-  return `/${identity.scope}${path}/${slug}/`
+  return `${prefix}${path}/${slug}/`
 }
 
 function array(contents: Contents | null | undefined): readonly Content[] {
@@ -374,7 +383,7 @@ export function createCompiler(read: ReadSource,
     }
   }
 
-  function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string;
+  function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string; placementRoute?: string;
     dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"]; provenance?: readonly Provenance[] },
     fallback: string) {
     const source = entry.source ?? fallback
@@ -386,7 +395,8 @@ export function createCompiler(read: ReadSource,
       || Object.values(translation.from).some(value => typeof value !== "string") || typeof translation.revision !== "string" || !translation.revision))
       invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
-    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style),
+    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute),
+      ...(entry.placementRoute && {placementRoute:entry.placementRoute}),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
       ...(translation ? { translation } : {}),
       provenance: [{ source, layer: "entry" as const }, ...entry.provenance ?? []],

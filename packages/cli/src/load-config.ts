@@ -4,7 +4,7 @@ import { sourceSession } from "./source-session.js"
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
 import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
-import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
+import { DocsError, routeStyle, urlPolicy, editionPolicy, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 
 type Compilation = ReturnType<typeof createCompiler>
@@ -101,6 +101,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const collections: (Collection<any> | SourceCollection<any>)[] = []
   const templates = byId(extensionList.flatMap(e => e.templates ?? []), "template")
   const views = (config.views ?? []).filter((view): view is import("./config.js").SourceView => "from" in view)
+  const viewSources = new Map(views.map(view => [view, entry ?? "docs.config.ts"]))
   const composed = (config.views ?? []).filter(isComposedView).map(view => viewPage(view, entry ?? "docs.config.ts"))
   for (const path of extensions) {
     const value = (await importFile(path)).default
@@ -108,6 +109,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       if (isComposedView(value)) { composed.push(viewPage(value, path)); continue }
       if (!isSourceView(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Expected a source-backed view.", { source: path })
       views.push(value)
+      viewSources.set(value,path)
       continue
     }
     if (path.startsWith("content/sources/")) {
@@ -137,7 +139,13 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return result
   }
   // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
-  byId([...views, ...composed], "view")
+  const namedQueries = byId(views, "view")
+  const placed = new Set<string>()
+  for (const page of composed) {
+    const edition = JSON.stringify([page.id, Object.entries(page.dimensions ?? {}).sort()])
+    if (placed.has(edition) || namedQueries.has(page.id)) throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate view " + page.id, {source:page.file})
+    placed.add(edition)
+  }
   for (const view of views) if (config.site?.navigation?.views && Object.hasOwn(config.site.navigation.views, view.id))
     throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate navigation view " + view.id, { source: entry })
   const presets = new Set(config.presets ?? [])
@@ -205,7 +213,8 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)
       const standalone = await session.collect(independent, false, record => !!record.document)
-      const navigationViews = await placeSourceViews(session, views, placements, collected, standalone)
+      const navigationViews = await placeSourceViews(session, views, placements, collected, standalone, viewSources,
+        routeStyle(declarations ? Object.keys(axes) : dimensions as readonly string[] | undefined, urlPolicy(config.urls, editionPolicy(policy)), editionPolicy(policy)))
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
       for (const collection of [...inputs, ...independent, ...placements]) {
         const members = typeof collection.from === "function" ? [collection.from] : collection.from
