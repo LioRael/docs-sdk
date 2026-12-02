@@ -25,6 +25,7 @@ export interface ComposedView {
 }
 export interface DocsConfig {
   views?: readonly (SourceView | ComposedView)[]
+  context?: import("@docs-sdk-dev/core/context").ProjectContext
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig

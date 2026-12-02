@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createContextStore, defineContextKey, defineDerivedContext } from "@docs-sdk-dev/core/context"
+import { createContextStore, defineContext, defineContextKey, defineDerivedContext } from "@docs-sdk-dev/core/context"
 
 test("isolated previews derive live values from their effective context and transact authorized updates", () => {
   const framework = defineContextKey({ id: "framework", default: "react", values: ["solid", "react", "vue", "svelte"] })
@@ -55,4 +55,15 @@ test("conditional content recomputes once per effective transaction and cannot i
   assert.deepEqual(results, ["npm install @acme/react", "bun install @acme/vue", "Download"].map(text => [content.paragraph(text)]))
   assert.equal(builds, 3)
   assert.throws(() => root.observe(() => root.set("unrelated", 3), () => {}), /write during read/i)
+})
+
+test("one context declaration publishes only selected resource dimensions and reading preferences", () => {
+  const framework = defineContextKey({ id: "framework", default: "react", values: ["react", "solid", "other"], validate: value => value !== "other" })
+  const radius = defineContextKey({ id: "radius", default: 8 })
+  const policy = defineContext({ keys: [framework, radius], dimensions: [framework], preferences: ["framework"], grants: { dial: { read: ["radius"] } } })
+  assert.deepEqual(Object.keys(policy.dimensions), ["framework"])
+  assert.deepEqual(policy.preferences.framework?.values, ["react", "solid"])
+  assert.deepEqual(policy.keys[0]?.values, ["react", "solid"])
+  assert.throws(() => defineContext({ keys: [radius], dimensions: ["radius"] }), /string choices/)
+  assert.throws(() => defineContext({ keys: [], grants: { dial: { read: ["radius"] } } }), /Unknown granted/)
 })

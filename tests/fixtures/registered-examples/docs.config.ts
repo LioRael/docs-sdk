@@ -1,3 +1,4 @@
+import { defineContext } from "@docs-sdk-dev/core/context"
 import { resourceProvider } from "@docs-sdk-dev/core/resources"
 import { viteBuildProfile } from "@docs-sdk-dev/site/build-profile"
 import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
@@ -33,7 +34,6 @@ export default defineConfig({
     buildProfiles:[viteBuildProfile({id:"preview",kind:"example",version:"1",match:{},inputs:["site/profile-example.css"],
       preview: input=>({markdown:"Portable " + input.context.packageManager + " example."})})],
   })],
-  preferences: {framework: {default: "react", values: ["react","solid","vue","svelte"]}, packageManager: {default:"npm", values:["npm","pnpm","yarn","bun"]}},
   components: [defineComponent({name: "Choice", web: source.module("site/choices.tsx", {export:"Choice"}), props: {field:{type:"string", required:true}}, markdown: ({props}) => String(props.field)}),
     ...["Command","LockedCommand"].map(name => defineComponent({name, web: source.module("site/choices.tsx", {export:"Command"}), markdown: () => "Install dependencies."})), defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),
     ...readers.map(reader => defineComponent({...reader, props: {radius: {type: "number"}}, markdown: ({props}) => reader.name + " fallback " + props.radius}))],
@@ -45,12 +45,12 @@ export default defineConfig({
     {when:{framework:"solid"}, source:source.module("site/solid.tsx",{export:"Counter"}), execution:{framework:"solid"}},
   ]}), ...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
     markdown: "Portable controlled counter.", propsSchema: schema.object({label: schema.string()}), initialProps: {label: "First"} })],
-  site: {context: { keys: [{id:"platform",default:"browser",values:["browser","desktop"]}, {id: "radius", default: 8}, {id:"framework",default:"react", values:["react","solid","vue","svelte"]}, {id:"packageManager",default:"npm",values:["npm","pnpm","yarn","bun"]}], grants: {
+  context: defineContext({ dimensions: ["framework"], preferences: ["framework", "packageManager"], keys: [{id:"platform",default:"browser",values:["browser","desktop"]}, {id: "radius", default: 8}, {id:"framework",default:"react", values:["react","solid","vue","svelte"]}, {id:"packageManager",default:"npm",values:["npm","pnpm","yarn","bun"]}], grants: {
     Choice: {read: ["framework","packageManager","platform"], write:["framework","packageManager","platform"]},
     Command: {read:["framework","packageManager"]}, LockedCommand: {read:["framework","packageManager"], scope: {values: {framework:"vue"}, locked:["framework"]}},
     ...Object.fromEntries(examples.map(({example}) =>
     [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])),
-    ...Object.fromEntries(readers.map(reader => [reader.name, {read: ["radius"]}])), Dial: {read: ["radius"], write: ["radius"]} } }},
+    ...Object.fromEntries(readers.map(reader => [reader.name, {read: ["radius"]}])), Dial: {read: ["radius"], write: ["radius"]} } }),
   collections: [{id:"compare",scope:"reference",load:()=>[{id:"compare",title:"Compare",data:{}}],template:{id:"compare",source:"docs.config.ts",
     sections:[{id:"previews",build:()=>[content.example("counter/basic"), ...content.scope({context:{framework:"vue"},locked:["framework"],children:[content.example("counter/basic")]})]}]}}, {id: "variants", scope:"reference", load: () => [{id:"variants",title:"Template variants",data:{}}],
     template: {id:"variants",source:"docs.config.ts",sections:[{id:"preview",build: () => content.example("counter/basic")}]}}, {

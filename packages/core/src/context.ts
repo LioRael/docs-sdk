@@ -1,4 +1,4 @@
-import { DocsError } from "@docs-sdk-dev/reader"
+import { DocsError, defineContext as readingPreferences, type ReadingPreferences, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import { isContentTree, type ContentTree, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
 
 type Json = JsonValue
@@ -7,6 +7,7 @@ export interface ContextKey<T extends Json = Json> {
   default: T
   values?: readonly T[]
   writable?: boolean
+  scope?: "project" | "document" | "section" | "example"
   validate?: (value: unknown) => boolean
   persistence?: string
 }
@@ -240,6 +241,51 @@ export interface PublishedContext {
     read: readonly string[]; write?: readonly string[]
     scope?: { values?: Record<string, Json>; locked?: readonly string[] }
   }>>
+}
+
+export interface ContextDeclaration {
+  keys: readonly ContextKey[]
+  /** Only these finite, named choices participate in resource selection. */
+  dimensions?: readonly (ContextKey | string)[]
+  /** Reading choices reflected in shareable URLs are explicitly selected. */
+  preferences?: readonly (ContextKey | string)[]
+  grants?: PublishedContext["grants"]
+}
+
+export interface ProjectContext extends PublishedContext {
+  dimensions: DimensionDefinitions
+  preferences: ReadingPreferences
+}
+
+export function defineContext(declaration: ContextDeclaration): ProjectContext
+export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy
+export function defineContext(input: ContextDeclaration | ReadingPreferences): ProjectContext | ReadingPreferences {
+  if (!Array.isArray(input.keys)) return readingPreferences(input as ReadingPreferences)
+  const { keys, dimensions = [], preferences = [], grants = {} } = input as ContextDeclaration
+  const store = createContextStore(keys)
+  store.dispose()
+  const publishedKeys = keys.map(({ validate, ...key }) => {
+    if (validate && !key.values) throw new DocsError("DOCS_CONTEXT_INVALID", "Published custom validation needs a finite portable value set.", { field: key.id })
+    return validate ? { ...key, values: key.values!.filter(validate) } : key
+  })
+  const byId = new Map(publishedKeys.map(key => [key.id, key]))
+  function choices(selected: readonly (ContextKey | string)[]): ReadingPreferences {
+    const result: Record<string, { values: string[]; default: string }> = Object.create(null)
+    for (const entry of selected) {
+      const id = typeof entry === "string" ? entry : entry.id
+      const key = byId.get(id)
+      if (!key || typeof key.default !== "string" || !key.values?.every((v): v is string => typeof v === "string") || Object.hasOwn(result, id))
+        throw new DocsError("DOCS_CONTEXT_INVALID", "Expected a distinct key with declared string choices.", { field: id })
+      result[id] = { values: [...key.values], default: key.default }
+    }
+    return readingPreferences(result)
+  }
+  for (const [component, grant] of Object.entries(grants)) {
+    for (const id of [...grant.read, ...grant.write ?? [], ...grant.scope?.locked ?? [], ...Object.keys(grant.scope?.values ?? {})]) {
+      if (!byId.has(id)) throw new DocsError("DOCS_CONTEXT_INVALID", "Unknown granted or scoped context key.", { source: component, field: id })
+    }
+  }
+  return { keys: publishedKeys, grants, dimensions: choices(dimensions), preferences: choices(preferences) }
 }
 
 /** Shared Svelte-readable and React external-store binding. The originating controller enforces all writes. */

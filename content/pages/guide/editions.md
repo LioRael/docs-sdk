@@ -104,3 +104,5 @@ export const dimensions = defineDimensions({
   packageManager: { kind: "preference", values: ["npm", "bun"], default: "bun" },
 })
 ```
+
+A project can declare shared keys once with `defineContext` from `@docs-sdk-dev/core/context`. Pass the result as the top-level `context` in the site configuration. List keys in `preferences` for shareable reading choices, in `dimensions` for resource selection, and in a component’s `grants` for browser access. Pass the same declaration as the resource resolver’s dimension policy. A numeric preview control can be granted to one component without creating document editions.

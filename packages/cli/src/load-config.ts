@@ -66,9 +66,16 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
   readDeclaration?: SourceContext["readDeclaration"]): Promise<ProjectDefinition> {
   const declaration = typeof exported === "function" ? await exported({ environment }) : exported
-  const config: DocsConfig = isSourceView(declaration) || isComposedView(declaration) ? { views: [declaration] } : declaration
+  let config: DocsConfig = isSourceView(declaration) || isComposedView(declaration) ? { views: [declaration] } : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
+  if (config.context) {
+    if (config.site?.context) throw new DocsError("DOCS_CONTEXT_INVALID", "Specify the project context once.", { source: entry })
+    const { keys, grants, preferences } = config.context
+    for (const id of Object.keys(preferences)) if (config.preferences && Object.hasOwn(config.preferences, id))
+      throw new DocsError("DOCS_CONTEXT_INVALID", "Duplicate project reading preference.", { field: id })
+    config = { ...config, site: { ...config.site, context: { keys, grants } }, preferences: { ...preferences, ...config.preferences } }
+  }
   if (config.preferences !== undefined) defineContext(config.preferences)
   const bundles = [...config.presets ?? [], ...config.extensions ?? []]
   const registry = bundles.length ? createRegistry({ extensions: bundles }) : undefined
