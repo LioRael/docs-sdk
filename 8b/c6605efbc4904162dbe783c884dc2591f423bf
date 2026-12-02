@@ -1,0 +1,35 @@
+examples/lenso-cli/README.md
+  s_82470075271117::t_a454768fe00f65 1-15
+docs/design-audit/architecture.md
+  s_82470075271117::t_5a62ea22f9ff3d 1-83
+  s_82470075271117::t_70fb40a67c784a 84-85
+packages/cli/package.json
+  s_82470075271117::t_a7268171927586 24
+packages/cli/lenso/extension.toml
+  s_82470075271117::t_a7268171927586 1-48
+scripts/check-lenso-docs.ts
+  s_82470075271117::t_a454768fe00f65 4-33,39
+  s_82470075271117::t_249e93ed97740c 1-3,34-38,40-54
+examples/lenso-cli/project/lenso.toml
+  s_82470075271117::t_8f5f33f8b7085f 1-11
+examples/lenso-cli/project/package.json
+  s_82470075271117::t_2a6c7515a9e989 1-13
+scripts/test-pack.ts
+  s_82470075271117::t_fba12d9aa448b8 12-13,45,57-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8bc6605efbc4904162dbe783c884dc2591f423bf",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
