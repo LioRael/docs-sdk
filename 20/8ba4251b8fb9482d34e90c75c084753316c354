@@ -1,0 +1,25 @@
+.changeset/hybrid-publication-and-hosts.md
+  s_82470075271117::t_8c4ffeda38cc78 1-12
+content/pages/guide/portable-publication.md
+  s_82470075271117::t_86b9dfeb702d0e 50-58,74-75
+docs/hybrid-rendering-benchmark.md
+  s_82470075271117::t_ab17fbaa5740a4 20-23
+scripts/bench-publication-targets.mjs
+  s_82470075271117::t_2597e429ad1a73 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "208ba4251b8fb9482d34e90c75c084753316c354",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
