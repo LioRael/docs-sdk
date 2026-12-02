@@ -1,0 +1,23 @@
+docs/competitive-maintenance.md
+  s_82470075271117::t_cda27f793ff376 123-136
+docs/experience-architecture-acceptance.md
+  s_82470075271117::t_7e64c964e34523 20
+scripts/competitive/maintenance-sources-results.json
+  s_82470075271117::t_6c46b4770234db 1-820
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "377f7f65bedec6030330afd73cd125110b81fdf8",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
