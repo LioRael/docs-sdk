@@ -8,6 +8,7 @@ packages/reader/src/navigation-view.ts
   s_82470075271117::t_496438fd431d79 1-46
 packages/core/src/index.ts
   s_82470075271117::t_496438fd431d79 20
+  s_82470075271117::t_6df3b647318d33 19
 packages/cli/src/config.ts
   s_82470075271117::t_4115a605d1b472 56-57
 packages/cli/src/impact.ts
@@ -20,6 +21,7 @@ packages/core/README.md
   s_82470075271117::t_9d0fb5a2bd0422 110-132
 packages/core/src/model.ts
   s_82470075271117::t_1346bcccc335a7 39,126
+  s_82470075271117::t_6df3b647318d33 125
 packages/core/src/navigation.ts
   s_82470075271117::t_29203908894efc 1,176,220-221
 packages/core/src/outputs.ts
@@ -55,6 +57,22 @@ packages/framework-solid/src/outline.ts
   s_82470075271117::t_96ce4386a7b35c 1
 packages/framework-solid/src/scroll-spy.ts
   s_82470075271117::t_96ce4386a7b35c 1
+packages/solid/src/navigation-tree.ts
+  s_82470075271117::t_6df3b647318d33 1-30
+packages/site-solid/src/index.ts
+  s_82470075271117::t_6df3b647318d33 23
+packages/solid/src/scroll-spy.ts
+  s_82470075271117::t_6df3b647318d33 1-60
+packages/solid/src/navigation.ts
+  s_82470075271117::t_6df3b647318d33 1-36
+packages/solid/src/outline.ts
+  s_82470075271117::t_6df3b647318d33 1-11
+packages/solid/package.json
+  s_82470075271117::t_6df3b647318d33 56-71
+packages/solid/README.md
+  s_82470075271117::t_6df3b647318d33 39-40
+packages/solid/src/runtime.ts
+  s_82470075271117::t_6df3b647318d33 5,7,20
 ---
 {
   "schema_version": "authorship/3.0.0",
