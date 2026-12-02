@@ -26,4 +26,4 @@ The package must declare that export. Earlier releases without a declaration sti
 
 ## Connect an agent client
 
-Configure an MCP client to launch the installed `docs` executable with `mcp --root /absolute/path/to/project`. Its default tools provide Context and Check. Check can evaluate trusted local project code. Use the installed CLI's `mcp --help` or [CLI reference](/reference/cli/) for the available modes. A deployed publication can also be served with `docs mcp --remote <site-url>` when that version supports remote reads.
+Configure an MCP client to launch the installed `docs` executable with `mcp --root /absolute/path/to/project`. Its default tools provide Context and Check. Check can evaluate trusted local project code. Read the [CLI reference](/reference/cli/) for the available modes. A deployed publication can also be served with `docs mcp --remote <site-url>` when that version supports remote reads.
