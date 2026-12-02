@@ -1,0 +1,9 @@
+{
+  "title": "Docs Framework",
+  "pages": [
+    "sources",
+    "generation",
+    "rendering",
+    "extensions"
+  ]
+}

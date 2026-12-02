@@ -563,7 +563,7 @@ export async function buildSite(root: string, projections?: ProjectionCache, pro
   return buildSnapshot(root, await capture(root, sourceHost.sourceAccess), projections, providers, assemblies, builders, root, sourceHost)
 }
 async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
-  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root, sourceHost: import("./project.js").SourceHostOptions = {}) {
+  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root, sourceHost: import("./project.js").SourceHostOptions = {}, ssr = false) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
   const [disk, search, semantic, entityStore] = await Promise.all([
@@ -585,7 +585,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
   const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
   if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
-  const result = await publish(root, snapshot, documents, publicationOptions(definition), outputBuilders, stateRoot)
+  const result = await publish(root, snapshot, documents, { ...publicationOptions(definition), ...(ssr && { ssr }) }, outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
   if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
   sourceCache?.commit()
@@ -911,14 +911,14 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.build", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
-    effect: "write", changes: ["output", "host-state"], idempotent: false, input: snapshotPinInput,
+    id: "docs.build", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer.",
+    effect: "write", changes: ["output", "host-state"], idempotent: false, input: { ...snapshotPinInput, properties: { ...snapshotPinInput.properties, ssr: { type: "boolean" } } },
     output: { type: "object", required: ["snapshotRevision", "buildRevision", "inventoryRevision", "documents", "directory"], properties: {
       snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset, directory: text,
-      projectionCache: buildCacheStats, searchTextCache: buildCacheStats, semanticShardCache: buildCacheStats,
+      serverDirectory: text, projectionCache: buildCacheStats, searchTextCache: buildCacheStats, semanticShardCache: buildCacheStats,
     } },
-    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
-      return buildSnapshot(root, await captureExpected(root, expectedSnapshot), undefined, undefined, undefined, {}, root, { signal })
+    async run({ expectedSnapshot, ssr }: { expectedSnapshot?: string; ssr?: boolean }, { root, signal }: Host) {
+      return buildSnapshot(root, await captureExpected(root, expectedSnapshot), undefined, undefined, undefined, {}, root, { signal }, ssr)
     },
   }),
   defineOperation({

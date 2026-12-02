@@ -8,7 +8,7 @@ import { componentReference } from "../packages/solid/src/component-reference.ts
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const read = async (path: string) => {
-  const text = await readFile(path, "utf8")
+  const text = await readFile("apps/playground/" + path, "utf8")
   return { text, revision: digest(text) }
 }
 const data = { source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
@@ -79,7 +79,7 @@ test("unattributable changes are conservative, unrelated files report no dependa
 test("the semantic diff reports only facts and sections whose content changed", async () => {
   const edited = new Map<string, string>()
   const readEdited = async (path: string) => {
-    const text = edited.get(path) ?? await readFile(path, "utf8")
+    const text = edited.get(path) ?? await readFile("apps/playground/" + path, "utf8")
     return { text, revision: digest(text) }
   }
   const compile = async () => {
@@ -92,7 +92,7 @@ test("the semantic diff reports only facts and sections whose content changed", 
     return buildSemanticIndex(compiled, { digest }).index
   }
   const before = await compile()
-  const source = await readFile("site/disclosure.tsx", "utf8")
+  const source = await readFile("apps/playground/site/disclosure.tsx", "utf8")
   edited.set("site/disclosure.tsx", source.replace("Whether the disclosure starts expanded.", "Whether the disclosure is open at first."))
   const diff = diffSemanticIndexes(before, await compile(), ["site/disclosure.tsx"])
   // The Source section quotes the file's revision, so any edit to the file genuinely changes it.

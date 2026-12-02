@@ -67,6 +67,16 @@ try {
     const preview = await servePreview(root, { port })
     process.stderr.write("Serving the existing publication at " + preview.url + "\n")
   }
+  else if (command === "start") {
+    const { parseArgs } = await import("node:util")
+    const { values } = parseArgs({ args, options: { port: { type: "string" }, host: { type: "string" } } })
+    const port = values.port ?? process.env.PORT ?? "3000"
+    if (!/^\d+$/.test(port) || Number(port) > 65535) throw new Error("Expected a TCP port from 0 to 65535.")
+    if (rootFlag !== -1 && (!argv[rootFlag + 1] || argv[rootFlag + 1]!.startsWith("--"))) throw new Error("--root takes a project directory.")
+    const { serveSite } = await import("./site-server.js")
+    const site = await serveSite(root, { port: Number(port), host: values.host })
+    process.stderr.write("Serving Docs SDK with SSR at " + site.url + "\n")
+  }
   else if (command === "dev") {
     if (args.includes("--no-project-code")) throw new Error("docs dev requires permission to execute project code.")
     const portFlag = args.indexOf("--port")

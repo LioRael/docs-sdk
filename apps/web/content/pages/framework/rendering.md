@@ -1,0 +1,116 @@
+---
+description: "Render an existing publication in your own layout and share reading choices between content blocks."
+---
+
+# Embed documentation in a Solid application
+
+Use the Framework when your application owns routing or a help panel needs to share its host's navigation. The example uses `@docs-sdk-dev/solid`. For earlier runtime entry points, see [package compatibility](/reference/compatibility/). Build the documentation once. Give the Solid runtime the manifest and a function that reads publication text, or pass a pinned Reader adapter. Keep source discovery and compilation out of the browser bundle.
+
+```ts
+import type { Manifest } from "@docs-sdk-dev/core/reader"
+import { createDocsRuntime } from "@docs-sdk-dev/solid"
+
+export function embeddedHelp(manifest: Manifest,
+  readText: (path: string) => Promise<string>) {
+  return createDocsRuntime(manifest, readText)
+}
+```
+
+Provide the resulting runtime to `DocsProvider`. Its document presenter supplies sections, navigation and the outline. The host chooses which regions to render. Use the runtime's search function to return ranked sections inside a command palette or help panel. The [Solid declarations](/reference/api/solid/) list both ways to create a runtime.
+
+## Render a guide on the server
+
+Build the publication when the docs change. In your Solid application's request handler, map the URL to a document identity and return a 404 if the publication has no matching guide. Render the matching guide inside the host layout and return the HTML. Check the route with `curl` and look for a sentence from the guide in the response body.
+
+The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
+
+## Bind a choice inside a guide
+
+A preference can select instructions within the current page. Declare its available values once, then use the same context key on related tabs. For example, configure `preferences.runtime` with `values: ["node", "browser"]`.
+
+```mdx
+<Tabs context="runtime">
+<Tab value="node">
+
+Resolve the installed package from the consuming application.
+
+</Tab>
+<Tab value="browser">
+
+Read the publication from its deployed URL.
+
+</Tab>
+</Tabs>
+```
+
+Use a dimension when the choice selects a distinct document edition. Use a context binding when several controls need to read or update a shared value. Declare writable keys and grant the participating components access with the [context API](/reference/api/core-context/).
+
+## Add interactivity
+
+Keep prose and code available as static HTML and Markdown. An island mounts an interactive example at its declared location. Give custom content a portable projection so a CLI reader receives an explanation even when the island cannot run. For a whole-site layout, compose the regions in `defineTheme`; individual renderers can specialize a content type without replacing the page shell.
+
+### Pass a declared context value to generated content
+
+This configuration builds a view whose two panels follow the same writable runtime key. A published reader can switch between them locally. Markdown readers get the panel selected for their context.
+
+```ts
+import { value } from "@docs-sdk-dev/core"
+import { defineView } from "@docs-sdk-dev/core/authoring"
+import { content } from "@docs-sdk-dev/core/content"
+import { defineContextKey } from "@docs-sdk-dev/core/context"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const runtime = defineContextKey({
+  id: "runtime", values: ["node", "browser"], default: "node", writable: true,
+})
+
+export default defineConfig({
+  site: { context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } } },
+  views: [defineView({
+    id: "read-help", title: "Read the help article",
+    content: [content.tabs({
+      bind: value.bind(value.context(runtime)),
+      items: ({ context }) => context.options(runtime).map(choice => ({
+        value: choice, label: choice,
+        content: content.paragraph(choice === "node" ? "Read from an installed package." : "Fetch the published bytes."),
+      })),
+    })],
+  })],
+})
+```
+
+The publisher evaluates the branch content. Grant write access to the component that actually changes the key. Several placements can bind to that same selection.
+
+### Mount a small island
+
+For a retention guide, let readers calculate storage for their own number of days. Register a portable calculation example in `docs.config.ts`:
+
+```ts
+import { defineComponent, defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  components: [defineComponent({
+    name: "StorageEstimate",
+    props: { dailyGB: { type: "number", required: true } },
+    markdown: ({ props }) => `For seven daily backups, allocate ${7 * props.dailyGB} GB.`,
+    web: "site/storage-estimate.tsx",
+  })],
+})
+```
+
+Place the interactive control in `site/storage-estimate.tsx`:
+
+```tsx
+import { createSignal } from "solid-js"
+
+export default function StorageEstimate(props: { dailyGB: number }) {
+  const [days, setDays] = createSignal(7)
+  return <label>
+    Days to retain
+    <input type="number" min="1" value={days()} onInput={event => setDays(Math.max(1, event.currentTarget.valueAsNumber || 1))} />
+    <output>{days() * props.dailyGB} GB</output>
+  </label>
+}
+```
+
+Write `<StorageEstimate dailyGB={8} />` in an MDX page. Build the site and test it with JavaScript disabled: the seven-day estimate should still read “56 GB”. Enable JavaScript and set the number of days to three; the control should show “24 GB”.

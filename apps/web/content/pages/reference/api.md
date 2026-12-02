@@ -1,0 +1,22 @@
+---
+description: "Choose a public module and inspect declarations generated from the installed packages."
+---
+
+# Public API
+
+This reference describes the packages used to build this edition of the manual. For differences between releases, see [runtime and package compatibility](/reference/compatibility/). Use the package that owns your task. Each page below is generated from selected exports of its public TypeScript entry. It includes actual overloads, declared parameters and available JSDoc. For the complete surface of a particular release, follow the package's `exports` and `types` entries in your installed copy.
+
+| Task | Entry |
+| --- | --- |
+| Configure the website, metadata and theme | [Site configuration](/reference/api/site-config/) |
+| Declare a source, collection, template or document module | [Sources and authoring](/reference/api/core-authoring/) |
+| Share a reader's selection between controls | [Context and bindings](/reference/api/core-context/) |
+| Contribute reusable behavior | [Extensions](/reference/api/core-extensions/) |
+| Read a publication in a browser, CLI or worker | [Portable Reader](/reference/api/reader/) |
+| Find the documentation for an installed npm package | [Installed documentation](/reference/api/reader-node/) |
+| Resolve documentation across several packages | [Dependency resolution](/reference/api/linker/) |
+| Present a document inside a Solid application | [Solid runtime](/reference/api/solid/) |
+| Generate declarations or component pages | [TypeScript references](/reference/api/typescript/) |
+| Generate operation and schema documentation | [OpenAPI references](/reference/api/openapi/) |
+
+For a working configuration, start with [reference generation](/framework/generation/). For a host that reads published bytes, see [Read a pinned publication](/sdk/reader/).

@@ -1,0 +1,78 @@
+---
+description: "Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components."
+---
+
+# Authoring
+
+## Write a callout in MDX
+
+<Callout>
+Keep section IDs stable when editing titles or translating an edition.
+</Callout>
+
+## Moved pages
+
+When a page moves, keep its old URL working with a redirect. Keep the original address in the redirect map. Open [Getting started](./getting-started.md).
+
+Inspect a nested property with `docs mdx-inspect '{"file":"content/pages/guide/authoring.mdx","limit":20}'`.
+
+## Collapsible answers
+
+In the web edition, link directly to an answer using its ID, such as [the Markdown answer](/guide/authoring/#markdown-answer).
+
+<Accordions type="single">
+<Accordion id="single-answer" title="How do I keep only one answer open?">
+Set the group type to `single`. Opening a second answer closes the first.
+</Accordion>
+<Accordion id="markdown-answer" title="What will a Markdown reader see?">
+The Markdown edition contains every question and answer in reading order.
+</Accordion>
+</Accordions>
+
+<Tabs>
+<Tab value="Markdown">
+
+Open the generated Markdown file in a text editor.
+
+</Tab>
+<Tab value="HTML">
+
+### Browser preview
+
+Open the published route in a browser.
+
+</Tab>
+</Tabs>
+
+<CodeGroup>
+
+```sh title="npm"
+npm create docs-sdk@0.3.0 my-docs
+```
+
+```sh title="Bun"
+bunx create-docs-sdk@0.3.0 my-docs
+```
+
+</CodeGroup>
+
+<PackageInstall packages="@docs-sdk-dev/core" />
+
+<Changelog>
+<Release version="Map 1.2" date="2026-02-16">
+
+- Added offline walking directions.
+- Preserved saved routes when updating the map.
+
+</Release>
+</Changelog>
+
+```math
+\frac{a}{b} = a \times b^{-1}
+```
+
+```mermaid
+flowchart LR
+  accTitle: From source to publication
+  Source --> Draft --> Publication
+```

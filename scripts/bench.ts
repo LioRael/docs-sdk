@@ -15,7 +15,7 @@ const time = <T>(label: string, fn: () => Promise<T>) => async () => {
   return result
 }
 await time("real samples core compile", async () => {
-  const root = process.cwd()
+  const root = "apps/playground"
   const snapshot = await capture(root)
   return project(snapshot, await loadProject(root, snapshot)).compile()
 })()
@@ -65,10 +65,10 @@ const section = await time("read 1000 exact sections", async () => {
 })()
 console.log(JSON.stringify({ fullPageBytes: Buffer.byteLength(documentMarkdown(first)), sectionBytes: Buffer.byteLength(section!.markdown) }))
 try {
-  const dir = "dist/site/assets"
+  const dir = "apps/playground/dist/site/assets"
   const sizes = await Promise.all((await readdir(dir)).filter(file => file.endsWith(".js")).map(async file =>
     [file, (await stat(`${dir}/${file}`)).size]))
-  console.log(JSON.stringify({ javascriptBytes: Object.fromEntries(sizes), guideHtmlBytes: (await readFile("dist/site/index.html")).length }))
+  console.log(JSON.stringify({ javascriptBytes: Object.fromEntries(sizes), guideHtmlBytes: (await readFile("apps/playground/dist/site/index.html")).length }))
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
 }

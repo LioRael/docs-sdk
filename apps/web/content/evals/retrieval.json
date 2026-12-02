@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "k": 3,
+  "minimumRecall": 1,
+  "questions": [
+    {
+      "id": "install",
+      "question": "How do I install Docs SDK in an existing repository?",
+      "expect": {
+        "section": "section:get-started/installation#body",
+        "source": "content/pages/get-started/installation.md"
+      }
+    },
+    {
+      "id": "skill",
+      "question": "Where do I install the Docs SDK skill for my coding agent?",
+      "expect": {
+        "section": "section:agent/skills#body",
+        "source": "content/pages/agent/skills.md"
+      }
+    },
+    {
+      "id": "layers",
+      "question": "Which layer should I use if my app owns the route and layout?",
+      "expect": {
+        "section": "section:get-started/choosing-an-approach#body",
+        "source": "content/pages/get-started/choosing-an-approach.md"
+      }
+    },
+    {
+      "id": "validate",
+      "question": "How can I verify my documentation changes before publishing?",
+      "expect": {
+        "section": "section:agent/validation#body",
+        "source": "content/pages/agent/validation.md"
+      }
+    }
+  ]
+}

@@ -1,10 +1,10 @@
-import { createReadStream, lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
+import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { pipeline } from "node:stream/promises"
+import { publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "./snapshot-inputs.js"
@@ -30,37 +30,6 @@ export type DevMessage = DevEvent | { type: "failed"; code: string; message: str
 /** Folders whose changes never affect the site. */
 const ignored = (path: string) => /(^|[/\\])(dist|node_modules|\.git|\.docs-sdk|test-results|playwright-report)([/\\]|$)/.test(path) || /(^|[/\\])\.DS_Store$/.test(path)
 
-const types: Record<string, string> = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
-  ".xml": "application/xml; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-  ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".webm": "video/webm", ".ogv": "video/ogg",
-  ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".map": "application/json",
-}
-
-/** Stream media and satisfy the single byte ranges browser players send while loading and seeking. */
-async function serveMedia(request: IncomingMessage, response: ServerResponse, file: string, type: string, size: number) {
-  const range = request.method === "GET" && !request.headers["if-range"]
-    ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "") : null
-  const headers = { "content-type": type, "cache-control": "no-store", "accept-ranges": "bytes" }
-  const start = range ? range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2])) : 0
-  const end = range?.[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
-  if (range && (!Number.isSafeInteger(start) || start > end)) {
-    response.writeHead(416, { ...headers, "content-range": `bytes */${size}` })
-    response.end()
-    return
-  }
-  response.writeHead(range ? 206 : 200, { ...headers, "content-length": end - start + 1,
-    ...(range && { "content-range": `bytes ${start}-${end}/${size}` }) })
-  if (request.method === "HEAD" || size === 0) {
-    response.end()
-    return
-  }
-  try { await pipeline(createReadStream(file, { start, end }), response) } catch (error) {
-    if (!response.destroyed) response.destroy(error instanceof Error ? error : undefined)
-  }
-}
-
 async function servePublishedFile(request: IncomingMessage, response: ServerResponse, url: URL, base: string, basePath: string,
   transform?: (html: string, status: number) => string) {
   if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
@@ -82,9 +51,9 @@ async function servePublishedFile(request: IncomingMessage, response: ServerResp
   const actual = await realpath(file).catch(() => undefined)
   if (!actual || !actual.startsWith(base + sep)) return send404()
   file = actual
-  const type = types[extname(file).toLowerCase()]
+  const type = publishedTypes[extname(file).toLowerCase()]
   if (info?.isFile() && type && /^(?:audio|video)\//.test(type))
-    return serveMedia(request, response, file, type, info.size)
+    return sendAsset(request, response, file, type, info.size, "no-store")
   const body = await readFile(file).catch(() => null)
   if (!body) return send404()
   return reply(file, body, 200)
@@ -95,7 +64,7 @@ async function servePublishedFile(request: IncomingMessage, response: ServerResp
     return reply(join(base, "404.html"), page, 404)
   }
   function reply(path: string, bytes: Buffer, status: number) {
-    const type = types[extname(path)] ?? "application/octet-stream"
+    const type = publishedTypes[extname(path)] ?? "application/octet-stream"
     const html = type.startsWith("text/html")
     response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
     response.end(html && transform ? transform(bytes.toString("utf8"), status) : bytes)

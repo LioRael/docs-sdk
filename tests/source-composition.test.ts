@@ -91,7 +91,7 @@ test("local inspection runs the real TypeScript and OpenAPI producers once acros
   t.after(() => rm(root, { recursive: true, force: true }))
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await copyFile("tests/fixtures/lenso-source-composition/alert-dialog.tsx.txt", join(root, "component.tsx"))
-  await copyFile("content/api/components.openapi.json", join(root, "api.json"))
+  await copyFile("apps/playground/content/api/components.openapi.json", join(root, "api.json"))
   await writeFile(join(root, "docs.config.ts"), `
 import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import { components, componentTemplate } from "@docs-sdk-dev/typescript"

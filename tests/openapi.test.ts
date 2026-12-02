@@ -12,7 +12,7 @@ const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const spec = "content/api/components.openapi.json"
 const files = new Map<string, string>()
 const read = async (path: string) => {
-  const text = files.get(path) ?? await readFile(path, "utf8")
+  const text = files.get(path) ?? await readFile(path === spec ? "apps/playground/" + path : path, "utf8")
   return { text, revision: digest(text) }
 }
 
@@ -26,7 +26,7 @@ test("extraction keeps document order, resolves local schema references and reco
   assert.deepEqual(api.operations[0]!.responses[0]!.schema, "Component[]")
   assert.deepEqual(api.operations[0]!.parameters.map(parameter => [parameter.name, parameter.in, parameter.type, parameter.required]),
     [["framework", "query", "string", false], ["limit", "query", "integer", false]])
-  const lines = (await readFile(spec, "utf8")).split("\n")
+  const lines = (await readFile("apps/playground/" + spec, "utf8")).split("\n")
   assert.match(lines[update.range.start - 1]!, /^\s*"put": \{/)
   const input = api.schemas.find(schema => schema.name === "ComponentInput")!
   assert.match(lines[input.fields[1]!.range.start - 1]!, /^\s*"deprecated":/)
@@ -34,7 +34,7 @@ test("extraction keeps document order, resolves local schema references and reco
 })
 
 test("a YAML document extracts the same facts as its JSON form, with line ranges into the YAML", async () => {
-  const yaml = stringify(JSON.parse(await readFile(spec, "utf8")))
+  const yaml = stringify(JSON.parse(await readFile("apps/playground/" + spec, "utf8")))
   files.set("components.openapi.yaml", yaml)
   const fromJson = await extractOpenApi(read, spec)
   const fromYaml = await extractOpenApi(read, "components.openapi.yaml")
@@ -390,7 +390,7 @@ test("reference pages omit empty sections and pass the API contracts", async () 
   assert.match(documentMarkdown(documents[0]!), /`Component`:\n\n\| Field \| Type \| Required \| Description \|[^]*\| `deprecated` \| `boolean` \| No \|/)
   assert.equal(update.split("`Component`:").length - 1, 1)
   assert.match(update, /## Request body[^]*\| `name` \| `string` \| Yes \|[^]*## Responses/)
-  const twice = JSON.parse(await readFile(spec, "utf8"))
+  const twice = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
   twice.paths["/components/{id}"].get.responses["202"] = { description: "Queued.", content: { "application/json": {
     schema: { type: "array", items: { $ref: "#/components/schemas/Component" } } } } }
   files.set("twice.json", JSON.stringify(twice, null, 2))
@@ -403,7 +403,7 @@ test("reference pages omit empty sections and pass the API contracts", async () 
 })
 
 test("missing operation IDs, unsupported references and non-OpenAPI input are diagnostics", async () => {
-  const base = JSON.parse(await readFile(spec, "utf8"))
+  const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
   const cases: [string, unknown, string][] = [
     ["no-id.json", { ...base, paths: { "/x": { get: { responses: {} } } } }, "DOCS_OPENAPI_INVALID"],
     ["remote.json", { ...base, paths: { "/x": { get: { operationId: "x", responses: { 200: { description: "", content: {
@@ -426,7 +426,7 @@ test("missing operation IDs, unsupported references and non-OpenAPI input are di
 })
 
 test("a field without a description is a contract warning pointing at its line", async () => {
-  const base = JSON.parse(await readFile(spec, "utf8"))
+  const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
   delete base.components.schemas.ComponentInput.properties.deprecated.description
   files.set("bare.json", JSON.stringify(base, null, 2))
   const collection = apiReference({ id: "api", scope: "reference", spec: "bare.json" }, read)

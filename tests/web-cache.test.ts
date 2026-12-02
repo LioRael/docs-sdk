@@ -1,9 +1,10 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { createHash } from "node:crypto"
-import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { publish, withWeb } from "../packages/cli/src/web.ts"
@@ -68,8 +69,7 @@ test("cold and warm previews replay captured example styles and environment file
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/style-replay-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const file of ["content", "site", "package.json", "bun.lock", "packages/cli/src"])
-    await cp(resolve(file), join(root, file), { recursive: true })
+  await copyPlayground(root)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const example = join(root, "site/examples/callout.tsx")
   await writeFile(example, 'import "../theme/entry.css"\n' + (await readFile(example, "utf8"))
@@ -125,7 +125,7 @@ test("the web build cache reuses identical builds and misses on any bundled sour
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/cache-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await copyPlayground(fixture)
     await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
     const build = async () => {
       const snapshot = await capture(fixture)

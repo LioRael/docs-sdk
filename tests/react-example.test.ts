@@ -1,3 +1,4 @@
+import { playground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
@@ -5,8 +6,8 @@ import { buildSemanticIndex, createManifest } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
 import { renderPage } from "../examples/react/src/page.ts"
 
-const snapshot = await capture(process.cwd())
-const documents = await project(snapshot, await loadProject(process.cwd(), snapshot)).compile()
+const snapshot = await capture(playground)
+const documents = await project(snapshot, await loadProject(playground, snapshot)).compile()
 const manifest = createManifest(documents, "react-example")
 const { index } = buildSemanticIndex(documents, { digest })
 const key = (scope: string, id: string, dimensions: Record<string, string> = {}) =>

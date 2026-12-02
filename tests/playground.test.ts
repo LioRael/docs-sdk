@@ -34,7 +34,7 @@ export function Badge(props: BadgeProps) { return null }`,
     "src/badge-example.tsx": `import { Badge } from "./badge"\nexport default function Example() {\n  return <Badge label="Beta" tone="info" />\n}`,
     "src/wrapped-example.tsx": `import { Badge } from "./badge"\nexport default () => <div><Badge label="Beta" /></div>`,
   }
-  const read = async (path: string) => ({ text: files[path] ?? await readFile(path, "utf8"), revision: "r" })
+  const read = async (path: string) => ({ text: files[path] ?? await readFile("apps/playground/" + path, "utf8"), revision: "r" })
   const collection = (example: string) => componentReference({ id: "ui", scope: "ui", entries: [{ id: "badge", title: "Badge",
     data: { source: "src/badge.tsx", export: "Badge", example, summary: "A badge.", accessibility: "Text." } }] }, read)
   const [entry] = await collection("src/badge-example.tsx").load() as unknown as { data: { controls?: unknown } }[]

@@ -4,4 +4,4 @@ Edit Markdown or MDX in `content/pages`. Generated references cite the source to
 
 Use `docs dev` for a preview. Use `docs context <question>` for edition-specific knowledge and `docs check --changed` to validate edits. Run `docs build` to generate the site.
 
-The installed version ships a short agent guide in `node_modules/@docs-sdk-dev/cli/llms.txt`, task guides in `node_modules/@docs-sdk-dev/cli/docs/index.md` and a skill in `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.
+Read the official Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md` first. Follow its task reference and the matching guide in `node_modules/@docs-sdk-dev/cli/docs/index.md`. For request-time Site rendering, use `npm run build:ssr` and `npm start`.

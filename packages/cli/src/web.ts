@@ -18,6 +18,8 @@ import { capture, digest, materializeSnapshot, generatedDirectories, pageTitles,
 
 import { captureThemePackage, themePackageName, themePackagePrefix } from "./theme-packages.js"
 
+const serverStage = (output: string) => join(dirname(output), "site-server")
+
 type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/site-solid").buildSite>>
 type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
@@ -203,7 +205,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   return files
 }
 
-export interface OutputOptions { dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]; publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
+export interface OutputOptions { ssr?: boolean; dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]; publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: import("./config.js").DocsConfig["site"];
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
@@ -327,7 +329,7 @@ export interface OutputBuilders {
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild | undefined,
-  { snapshot, publication, registry, dimensionDeclarations, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
+  { ssr, snapshot, publication, registry, dimensionDeclarations, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
   semantics = validateSemantics(documents, { entities, relations, contracts, contractRules, registry })) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
@@ -359,9 +361,18 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
+  const serverPages: import("@docs-sdk-dev/site-solid").SiteSsrInput["pages"][number][] = []
   const render = (web: WebBuild, document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, context: scoped ? dimensionContext(scoped.definitions(document.identity), site?.context) : site?.context, ...(scoped && document.key !== "404" && {dimensionManifest:manifest}), navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      const settings = {
+        root, title, labels, preferences, editUrl, sidebar, titles,
+        context: scoped ? dimensionContext(scoped.definitions(document.identity), site?.context) : site?.context,
+        ...(scoped && document.key !== "404" && { dimensionManifest: manifest }),
+        navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths,
+        dimensions: projectDimensions(dimensions), editions: policy, ...(preview && image && { image }),
+      }
+      if (ssr) serverPages.push({ route: preview ? document.route : "/404.html", document, site: settings })
+      const html = web.render(document, documents, revision, web.assets, settings)
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
@@ -465,6 +476,11 @@ export async function writeOutputs(output: string, documents: Document[], revisi
           markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
           html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
       await write("404.html", render(web, notFound, {}))
+      if (ssr) {
+        const first = serverPages[0]
+        if (documents.length && first && first.route !== "/") serverPages.push({ ...first, route: "/" })
+        await web.prepareSsr(serverStage(output), { documents, revision, pages: serverPages })
+      }
       await write("content/404/index.md", markdown(documentMarkdown(notFound)))
     }
     for (const file of semantic.files) await write(file.path, file.text)
@@ -545,9 +561,10 @@ export async function preparePublication(output: string, web: WebBuild | undefin
   const { providerAssets, publication, registry, ...settings } = options
   const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
   const semantics = validateSemantics(documents, options, builders.entities?.build)
+  const serverRevision = options.ssr && web ? await web.prepareSsrBundle(serverStage(output)) : undefined
   const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
   const revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
-    { ...settings, ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
+    { ...settings, ...(serverRevision && { serverRevision }), ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
   await writeOutputs(output, documents, revision, web, { ...options, snapshot }, builders, semantics)
   const sealed = await sealArtifacts(output, revision)
   for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
@@ -564,6 +581,8 @@ export async function preparePublication(output: string, web: WebBuild | undefin
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
   options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root) {
+  if (options.ssr && !publicationTargets(options.publication).targets.has("web"))
+    throw new DocsError("DOCS_PUBLICATION_INVALID", "Request-time Site rendering requires the web publication target.")
   let revision = ""
   let inventoryRevision = ""
   let compiledExamples = 0
@@ -574,6 +593,7 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
     revision = sealed.inventory.buildRevision
     inventoryRevision = sealed.revision
+    const server = options.ssr ? await sealArtifacts(serverStage(output), revision) : undefined
     await withPublicationLock(stateRoot, async () => {
       if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
       for (const [key, revision] of Object.entries(web?.projectionInputs ?? {})) {
@@ -590,11 +610,20 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
         if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
         await verifyLocalPublication(target, inventoryRevision)
       }
+      if (server) {
+        const servers = join(dist, "server")
+        await mkdir(servers, { recursive: true })
+        try { await rename(serverStage(output), join(servers, revision)) }
+        catch (error) {
+          if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
+          await verifyLocalPublication(join(servers, revision), server.revision)
+        }
+      }
       await activatePublication(stateRoot, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
         inventoryRevision, files: snapshotSourceMap(snapshot) })
     })
   }, stateRoot)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
-  return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
+  return { ...(basePath && { basePath }), ...(options.ssr && { serverDirectory: "dist/server/" + revision }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
 }

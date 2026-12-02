@@ -4,8 +4,11 @@ inputs:
   base-ref:
     description: The commit or branch to compare with. Defaults to the pull request's exact base commit.
     default: ${{ github.event.pull_request.base.sha }}
+  baseline-directory:
+    description: Published site directory relative to the base checkout.
+    default: dist/site
   build:
-    description: The command that builds the site in a checkout, writing dist/site.
+    description: The command that builds the site in a checkout, writing the baseline directory.
     default: bun --silent run build
   impact:
     description: The command that prints the Markdown impact report for a baseline directory, which is appended.
@@ -28,23 +31,30 @@ runs:
         BASE_REF: ${{ inputs.base-ref }}
         INSTALL: ${{ inputs.install }}
         BUILD: ${{ inputs.build }}
+        BASELINE: ${{ inputs.baseline-directory }}
       run: |
         git fetch --no-tags --depth=1 origin "$BASE_REF"
         git worktree add "$RUNNER_TEMP/docs-impact-base" FETCH_HEAD
         (cd "$RUNNER_TEMP/docs-impact-base" && eval "$INSTALL" && eval "$BUILD")
+        baseline="$RUNNER_TEMP/docs-impact-base/$BASELINE"
+        # Base commits before the application split published the official site at the root.
+        if [[ ! -f "$baseline/artifacts.json" && -f "$RUNNER_TEMP/docs-impact-base/dist/site/artifacts.json" ]]; then
+          baseline="$RUNNER_TEMP/docs-impact-base/dist/site"
+        fi
+        echo "DOCS_IMPACT_BASELINE=$baseline" >> "$GITHUB_ENV"
     - name: Report the impact
       shell: bash
       env:
         IMPACT: ${{ inputs.impact }}
       run: |
-        eval "$IMPACT \"\$RUNNER_TEMP/docs-impact-base/dist/site\"" > "$RUNNER_TEMP/docs-impact.md"
+        eval "$IMPACT \"\$DOCS_IMPACT_BASELINE\"" > "$RUNNER_TEMP/docs-impact.md"
         cat "$RUNNER_TEMP/docs-impact.md" >> "$GITHUB_STEP_SUMMARY"
     - name: Check contracts against the base publication
       shell: bash
       env:
         CHECK: ${{ inputs.check }}
       run: |
-        baseline="$RUNNER_TEMP/docs-impact-base/dist/site"
+        baseline="$DOCS_IMPACT_BASELINE"
         pin=$(sha256sum "$baseline/artifacts.json" | cut -d ' ' -f 1)
         result="$RUNNER_TEMP/docs-contracts.json"
         status=0

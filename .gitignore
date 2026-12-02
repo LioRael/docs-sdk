@@ -3,3 +3,4 @@ dist/
 .docs-sdk/
 test-results/
 playwright-report/
+/apps/playground/packages/

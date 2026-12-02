@@ -4,6 +4,7 @@ import { buildSite } from "../packages/cli/src/operations.ts"
 import { createInterface } from "node:readline"
 import { parseArgs } from "node:util"
 import { performance } from "node:perf_hooks"
+import { existsSync } from "node:fs"
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { digest, capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
@@ -28,12 +29,13 @@ const sizes = positionals.map(Number)
 if (!sizes.length || sizes.some(size => !Number.isSafeInteger(size) || size < 0 || size > 5000)) throw new Error("Use page counts from 0 to 5000.")
 const checkout = process.cwd()
 const corpus = resolve(values["fixture-root"] ?? checkout)
+const sample = existsSync(resolve(corpus, "apps/playground/docs.config.ts")) ? resolve(corpus, "apps/playground") : corpus
 await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
 
 for (const size of sizes) {
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/bench-site-"))
   try {
-    await Promise.all(["docs.config.ts", "content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(corpus, file), resolve(root, file), { recursive: true })))
+    await Promise.all(["docs.config.ts", "content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(["docs.config.ts", "content", "site"].includes(file) ? sample : corpus, file), resolve(root, file), { recursive: true })))
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     for (let index = 0; index < size; index++) {
       const folder = resolve(root, `content/pages/generated/part-${Math.floor(index / groupSize)}`)

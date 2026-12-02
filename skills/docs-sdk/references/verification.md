@@ -1,0 +1,7 @@
+# Diagnose and verify
+
+Reproduce the error from the consuming project's working directory with its installed executable. Read the first diagnostic and its source location. A missing export calls for checking the installed version and package exports. A broken route or fragment calls for checking the target page and heading. An unresolved edition calls for inspecting the document identity and requested dimensions.
+
+For an established project, inspect the change report against its local baseline. On CLI versions that support it, `docs check --changed` identifies affected editions and contract findings. Check the entire project when there is no baseline. Run the production build after editing. For built-in Site SSR, build with `docs build --ssr`, run `docs start --host 127.0.0.1 --port 4173`, and fetch a known guide. Check for its heading and body in the response HTML before any browser JavaScript runs. For legacy redirects, confirm that the old path reaches the right new page; for an embedded host, make an actual read against its publication.
+
+A retrieval test should assert that a reader's question reaches the intended section. Inspect missing information or terminology in the guide before adjusting ranking. If a tool reports a projection loss, find the concrete missing content and test the affected output. Report remaining failures with their command, diagnostic and location.

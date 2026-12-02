@@ -1,3 +1,4 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import { test, expect } from "@playwright/test"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
@@ -9,8 +10,7 @@ test("the published site navigates, searches and renders examples beneath its de
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/mounted-site-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file =>
-      cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     await mkdir(resolve(root, "public/images"), { recursive: true })
     await mkdir(resolve(root, "public/media"), { recursive: true })

@@ -1,0 +1,11 @@
+{
+  "title": "Get Started",
+  "pages": [
+    "introduction",
+    "quick-start",
+    "installation",
+    "concepts",
+    "project-structure",
+    "choosing-an-approach"
+  ]
+}

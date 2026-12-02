@@ -1,0 +1,149 @@
+# Site configuration
+
+## Exports
+
+Import from `@docs-sdk-dev/site/config`.
+
+### defineConfig
+
+```typescript
+export declare function defineConfig(config: DocsConfig): DocsConfig;
+export declare function defineConfig(config: DocsConfigFactory): DocsConfigFactory;
+```
+
+### DocsConfig
+
+```typescript
+export interface DocsConfig {
+    views?: readonly (SourceView | ComposedView)[];
+    context?: import("@docs-sdk-dev/core/context").ProjectContext;
+    /** Trusted values and providers for static publication projections. */
+    values?: import("@docs-sdk-dev/core").ValueEnvironment;
+    publication?: import("./publication-targets.js").PublicationConfig;
+    /** Upgradeable capability bundles. Individual contributions can be selected with selectExtension. */
+    presets?: readonly import("@docs-sdk-dev/core/extensions").Extension[];
+    extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[];
+    examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[];
+    preferences?: import("@docs-sdk-dev/reader").ReadingPreferences;
+    /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
+    packageIncludes?: Readonly<Record<string, {
+        version: string;
+        inventoryRevision: string;
+        siteUrl?: string;
+        facts?: readonly string[];
+    }>>;
+    modules?: readonly (ReturnType<typeof import("@docs-sdk-dev/core/authoring").workspace> | (import("@docs-sdk-dev/core/authoring").ModuleMount & {
+        package: string;
+        version: string;
+        inventoryRevision: string;
+    }))[];
+    /** Substitute a discovered template wherever the exact source and template ID are used. */
+    templateReplacements?: readonly {
+        source: string;
+        id: string;
+        use: string;
+    }[];
+    module?: ModuleDefinition;
+    sources?: readonly (SourceInstance<any> | ContentProvider)[];
+    collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections);
+    entities?: readonly EntityInput[];
+    relations?: readonly RelationContribution[];
+    providers?: readonly ContentProvider[];
+    /**
+     * Pages declared by hand, for files outside `content/pages`. Markdown and MDX files under `content/pages` are pages
+     * without being listed here (see `discoverPages`).
+     */
+    pages?: readonly PageInput[];
+    /**
+     * Components MDX pages may use, made with defineComponent: literal props, a required Markdown projection that
+     * Markdown, search and agents read, and an optional Solid module the site mounts in its place.
+     */
+    components?: readonly ComponentDefinition<any>[];
+    /**
+     * A Standard Schema (Zod, Valibot, ArkType…) every page's frontmatter must match, or a function choosing one per page
+     * by scope, ID or edition. Fields Docs SDK does not read become the page's `meta`, with the schema's defaults.
+     */
+    frontmatter?: FrontmatterSchema;
+    /** Severity overrides and reasoned exceptions for documentation contracts. */
+    contracts?: ContractConfig;
+    /** Additional deterministic checks over the compiled graph. */
+    contractRules?: readonly Contract[];
+    /**
+     * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
+     * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
+     */
+    site?: {
+        context?: import("@docs-sdk-dev/core/context").PublishedContext;
+        theme?: ThemeConfig;
+        url?: string;
+        title?: string;
+        searchCode?: "include" | "exclude";
+        labels?: Record<string, Record<string, string>>;
+        /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
+        editUrl?: string;
+        /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
+        image?: string;
+        /**
+         * `sidebar: "section"` lists only the current section in the sidebar, with other sections and folders off the
+         * current path as one link each. `"window"` also limits siblings in large folders; `"all"` (the default) lists every section. `"auto"` switches from all to window above 100 navigation items. `titles` names
+         * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
+         */
+        outline?: import("@docs-sdk-dev/reader").OutlineView;
+        navigation?: {
+            views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>;
+            sidebar?: "all" | "section" | "window" | "auto";
+            titles?: Record<string, LocalizedText>;
+        };
+    };
+    /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
+    redirects?: readonly Redirect[];
+    /** Exact logical scope names (identity.scope), independent of navigation placement. */
+    scopes?: Readonly<Record<string, {
+        dimensions: import("@docs-sdk-dev/reader").DimensionDefinitions;
+    }>>;
+    /**
+     * Shared definitions, or the order edition URLs name dimensions in. Unlisted edition axes follow alphabetically.
+     */
+    dimensions?: readonly string[] | import("@docs-sdk-dev/reader").DimensionDefinitions;
+    /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
+    editions?: EditionPolicy;
+    /**
+     * How edition URLs read. The default, `{ editions: "pairs" }`, names each dimension after the scope:
+     * `/cli/version/v2/locale/fr/install/`. `{ editions: "values" }` leads with the values in `dimensions` order:
+     * `/v2/fr/cli/install/`, or `/fr/v2/cli/install/` with `dimensions: ["locale", "version"]`. `omitDefaults: true`
+     * leaves `editions.defaultVersion`/`defaultLocale` out of canonical URLs, and `redirectPairs: true` redirects the
+     * pairs-style URLs after switching. Switching changes every edition URL; `docs impact` lists the old ones.
+     */
+    urls?: UrlPolicy;
+}
+```
+
+### defineMeta
+
+```typescript
+export declare const defineMeta: (metadata: FolderMetadata) => FolderMetadata;
+```
+
+### defineComponent
+
+```typescript
+export declare function defineComponent<S extends DataSchema>(definition: ComponentDefinition<{}, OutputOf<S>> & {
+    schema: S;
+    props?: never;
+}): ComponentDefinition<{}, OutputOf<S>>;
+export declare function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D>;
+```
+
+### defineTheme
+
+```typescript
+export declare function defineTheme(theme: ThemeDefinition): SolidDocsTheme;
+/** @deprecated Use defineTokens for a visual token preset. */
+export declare function defineTheme(preset: ThemePreset): ThemePreset;
+```
+
+### defineTokens
+
+```typescript
+export declare function defineTokens(preset: ThemePreset): ThemePreset;
+```

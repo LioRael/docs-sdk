@@ -22,4 +22,4 @@ export default defineConfig({ plugins: [solid(), {
     if (diagnostics.length) throw new Error(diagnostics[0]!.message)
     return "export default " + JSON.stringify(index)
   },
-}], publicDir: fileURLToPath(new URL("../../dist/site/", import.meta.url)) })
+}], publicDir: fileURLToPath(new URL("../../apps/playground/dist/site/", import.meta.url)) })

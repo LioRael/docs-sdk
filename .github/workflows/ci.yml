@@ -22,13 +22,32 @@ jobs:
       - run: bun run check
       - run: bun run test
       - run: bun run build
-      - run: bun run docs check
+      - run: bun run docs check --root apps/web
       - name: Check documentation diagnostics
-        run: bun run docs diagnostics --json
-      - run: bun run docs eval
+        run: bun run docs diagnostics --root apps/web --json
+      - name: Audit published links, metadata, canonical URLs and headings
+        run: |
+          bun --silent run docs audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
+          jq -e '.site.status == "pass"' "$RUNNER_TEMP/site-audit.json"
+      - run: bun run docs eval --root apps/web
+      - run: bun run build:playground
+      - run: bun run test:playground
+      - run: bun run docs eval --root .docs-sdk/playground-tests
+      - name: Verify version-matched manuals, skills and packed installations
+        run: bun run test:pack
+      - name: Archive the production static site
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-sdk-web
+          path: apps/web/dist/site/
+          if-no-files-found: error
       - name: Documentation impact against the base branch
         if: github.event_name == 'pull_request'
         continue-on-error: true
         uses: ./.github/actions/docs-impact
+        with:
+          baseline-directory: apps/web/dist/site
+          impact: bun --silent run docs impact --root apps/web --format markdown --against
+          check: bun --silent run docs check --root apps/web
       - run: bunx playwright install --with-deps chromium
-      - run: bun run test:browser
+      - run: bunx playwright test

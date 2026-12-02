@@ -151,8 +151,8 @@ test("Fumadocs builds a desktop rail and a keyboard-accessible mobile outline", 
   try {
     await cp(resolve("tests/fixtures/theme-site/content"), resolve(root, "content"), { recursive: true })
     await mkdir(resolve(root, "site/examples"), { recursive: true })
-    await cp(resolve("site/card.tsx"), resolve(root, "site/card.tsx"))
-    await cp(resolve("site/examples/callout.tsx"), resolve(root, "site/examples/callout.tsx"))
+    await cp(resolve("apps/playground/site/card.tsx"), resolve(root, "site/card.tsx"))
+    await cp(resolve("apps/playground/site/examples/callout.tsx"), resolve(root, "site/examples/callout.tsx"))
     await mkdir(resolve(root, "content/pages/reference"), { recursive: true })
     await writeFile(resolve(root, "content/pages/reference/options.md"), "# Options\n\nReference options to Install.\n")
     await mkdir(resolve(root, "content/pages/guide/tools"), { recursive: true })

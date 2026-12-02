@@ -1,0 +1,50 @@
+[
+  {
+    "case": "new-site-C",
+    "registryVersion": "0.3.0",
+    "commands": [
+      {
+        "command": [
+          "npm",
+          "install",
+          "--no-audit",
+          "--no-fund"
+        ],
+        "exit": 0
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "exit": 0
+      }
+    ],
+    "verifiedRoute": "/manual/start/"
+  },
+  {
+    "case": "existing-host-C",
+    "registryVersion": "0.3.0",
+    "commands": [
+      {
+        "command": [
+          "npm",
+          "install",
+          "--no-audit",
+          "--no-fund"
+        ],
+        "exit": 0
+      },
+      {
+        "command": [
+          "npm",
+          "run",
+          "docs:build"
+        ],
+        "exit": 0
+      }
+    ],
+    "verifiedRoute": "/manual/start/"
+  }
+]

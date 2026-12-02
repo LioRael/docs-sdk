@@ -6,7 +6,7 @@ const route = "/components/version/v1/locale/en/disclosure/"
 async function openSite(page: Page, query = "", path = route) {
   await page.route("http://localhost/**", async request => {
     const url = new URL(request.request().url())
-    const file = resolve("dist/site", "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""))
+    const file = resolve(".docs-sdk/playground-tests/dist/site", "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""))
     const contentType = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" }[extname(file)]
     try { await request.fulfill({ body: await readFile(file), contentType }) }
     catch { await request.fulfill({ status: 404 }) }
@@ -111,8 +111,8 @@ test("keyboard opens the UI SDK preview, loads only the selected demo and expose
   const run = page.getByRole("button", { name: "Run Disclosure example" })
   await expect(run).toHaveAttribute("aria-expanded", "false")
   // With a props playground, the preview renders the component itself, so its module loads instead of the example's.
-  const candidates = (await readdir("dist/site/assets")).filter(name => /^disclosure-(?!example).*\.js$/.test(name))
-  const chunks = await Promise.all(candidates.map(async name => ({ name, code: await readFile(resolve("dist/site/assets", name), "utf8") })))
+  const candidates = (await readdir(".docs-sdk/playground-tests/dist/site/assets")).filter(name => /^disclosure-(?!example).*\.js$/.test(name))
+  const chunks = await Promise.all(candidates.map(async name => ({ name, code: await readFile(resolve(".docs-sdk/playground-tests/dist/site/assets", name), "utf8") })))
   const source = chunks.find(chunk => chunk.code.includes("doc-disclosure"))
   expect(source).toBeDefined()
   const component = (url: string) => new URL(url).pathname === "/assets/" + source!.name
@@ -794,7 +794,7 @@ test("display formulas publish a static fraction and preserve TeX for Markdown r
     const formula = page.locator("math").filter({ has: page.locator("mfrac") })
     await expect(formula).toHaveCount(1)
     await expect(formula.locator("annotation")).toContainText("\\frac{a}{b}")
-    const markdown = await readFile(resolve("dist/site/content/guide/authoring/index.md"), "utf8")
+    const markdown = await readFile(resolve(".docs-sdk/playground-tests/dist/site/content/guide/authoring/index.md"), "utf8")
     expect(markdown).toContain("```math\n\\frac{a}{b}")
   } finally { await page.close() }
 })

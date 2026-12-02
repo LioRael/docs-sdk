@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { readPublicationArtifacts } from "@docs-sdk-dev/core/document-reader"
 
 // Snapshot the live symlink once, so a concurrent SDK build cannot mix publications.
-const site = await realpath(process.argv[2] ?? "dist/site")
+const site = await realpath(process.argv[2] ?? "apps/playground/dist/site")
 const output = resolve(process.argv[3] ?? ".vercel/output")
 const fn = resolve(output, "functions/api/document.func")
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex")
