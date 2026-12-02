@@ -240,26 +240,30 @@ export function createSearch(index: SearchIndex) {
           }
         }
       }
-      const candidates = new Set<number>()
-      for (const term of expanded.keys()) for (const position of postings.get(term) ?? []) candidates.add(position)
+      const scores = new Map<number, number>()
+      // Visit only postings that contain each expanded term. Within a query word only its best match counts.
+      for (const [groupIndex, group] of groups.entries()) {
+        const best = groupIndex === 0 ? scores : new Map<number, number>()
+        for (const term of group) {
+          const positions = postings.get(term)
+          if (!positions) continue
+          const df = frequency.get(term)!
+          const weight = expanded.get(term)! * Math.log(1 + (count - df + 0.5) / (df + 0.5))
+          for (const position of positions) {
+            const entry = index.entries[position]!
+            const tf = entry.terms[term]!
+            const score = weight * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average))
+            best.set(position, Math.max(best.get(position) ?? 0, score))
+          }
+        }
+        if (best !== scores) for (const [position, score] of best) scores.set(position, (scores.get(position) ?? 0) + score)
+      }
       const scored: { entry: SearchEntry; score: number }[] = []
-      // Entries in index order and terms in expansion order, so scores and ties match a full scan exactly.
-      for (const position of [...candidates].sort((left, right) => left - right)) {
+      for (const position of [...scores.keys()].sort((left, right) => left - right)) {
         const entry = index.entries[position]!
         if (options.acceptDocument && !options.acceptDocument(entry.document)) continue
         if (options.context && !compatible(entry.context, options.context)) continue
-        let score = 0
-        for (const group of groups) {
-          let best = 0
-          for (const term of group) {
-            if (!Object.hasOwn(entry.terms, term)) continue
-            const tf = entry.terms[term]!
-            const df = frequency.get(term)!
-            const idf = Math.log(1 + (count - df + 0.5) / (df + 0.5))
-            best = Math.max(best, expanded.get(term)! * idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average)))
-          }
-          score += best
-        }
+        const score = scores.get(position)!
         if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }
       scored.sort((left, right) => right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1))
