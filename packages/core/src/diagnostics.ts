@@ -11,7 +11,7 @@ export interface DocumentationDiagnostic {
   code: string
   severity: "info" | "warning" | "error"
   message: string
-  location?: { source?: string; document?: string; section?: string; entity?: string; field?: string; line?: number; revision?: string }
+  location?: { source?: string; document?: string; section?: string; entity?: string; field?: string; line?: number; range?: Provenance["range"]; revision?: string; dimensions?: Document["identity"]["dimensions"] }
   fixes?: readonly DiagnosticFix[]
   related?: readonly Provenance[]
   waived?: string
@@ -21,13 +21,18 @@ export interface DocumentationDiagnostic {
 export function contractDiagnostic(finding: ContractFinding): DocumentationDiagnostic {
   const source = finding.evidence[0]
   return { domain: "contract", code: finding.contract, severity: finding.severity, message: finding.message,
-    location: { entity: finding.entity, ...(source && { source: source.source, line: source.range?.start, revision: source.revision }) },
+    location: { entity: finding.entity, ...(source && { source: source.source, line: source.range?.start, ...(source.range && { range: source.range }), revision: source.revision }) },
     related: finding.evidence, ...(finding.waived && { waived: finding.waived }), detail: finding }
 }
 
-export function projectionDiagnostic(loss: ProjectionLoss, document: string, section: string): DocumentationDiagnostic {
+export function projectionDiagnostic(loss: ProjectionLoss, document: string, section: string,
+  dimensions?: Document["identity"]["dimensions"], provenance: readonly Provenance[] = []): DocumentationDiagnostic {
+  const related = provenance.filter(item => item.source === loss.source && (loss.line === undefined || !item.range ||
+    item.range.start <= loss.line && loss.line <= item.range.end))
+  const source = related[0]
   return { domain: "projection", code: "DOCS_PROJECTION_LOSS", severity: loss.severity, message: loss.message,
-    location: { source: loss.source, ...(loss.line !== undefined && { line: loss.line }), document, section }, detail: loss }
+    location: { source: loss.source, ...(loss.line !== undefined && { line: loss.line }), document, section, ...(dimensions && Object.keys(dimensions).length && { dimensions }),
+      ...(source?.revision && { revision: source.revision }), ...(source?.range && { range: source.range }) }, ...(related.length && { related }), detail: loss }
 }
 
 export function operationDiagnostic(problem: OperationDiagnostic | DocsError): DocumentationDiagnostic {
@@ -45,7 +50,7 @@ export function documentationDiagnostics({ findings = [], documents = [], provid
 }): DocumentationDiagnostic[] {
   const values: DocumentationDiagnostic[] = findings.map(contractDiagnostic)
   for (const page of documents) for (const section of page.sections) for (const artifact of section.artifacts)
-    for (const loss of artifact.losses ?? []) values.push(projectionDiagnostic(loss, page.key, section.id))
+    for (const loss of artifact.losses ?? []) values.push(projectionDiagnostic(loss, page.key, section.id, page.identity.dimensions, artifact.provenance))
   for (const provider of providers) for (const item of provider.diagnostics) values.push({
     domain: "provider", code: item.code, severity: item.severity, message: item.message,
     location: { source: item.source, line: item.line }, related: provider.inputs, detail: item })

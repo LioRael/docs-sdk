@@ -673,3 +673,14 @@ test("a configured claim checks each edition, source evidence, scalar types and 
   assert.equal(removed.status, "fail")
   assert.match(removed.findings[0].message, /Missing claim subject/)
 })
+
+test("projection diagnostics locate the requested edition and matching source range", async () => {
+  const { projectionDiagnostic } = await import("@docs-sdk-dev/core")
+  const match = { source: "guide.mdx", range: { start: 3, end: 6 }, revision: "published" }
+  const loss = { severity: "info" as const, target: "markdown" as const, kind: "mdx-component" as const, line: 4, source: match.source, message: "Text fallback" }
+  const diagnostic = projectionDiagnostic(loss, "guide", "intro", { locale: "zh" }, [match,
+    { ...match, range: { start: 12, end: 16 } }, { ...match, source: "other.mdx" }])
+  assert.deepEqual(diagnostic.related, [match])
+  assert.deepEqual(diagnostic.location, { source: "guide.mdx", line: 4, document: "guide", section: "intro", dimensions: { locale: "zh" },
+    revision: "published", range: { start: 3, end: 6 } })
+})
