@@ -1,0 +1,29 @@
+.changeset/notion-nesting-portable-compute.md
+  s_82470075271117::t_903fe5d7ed6485 1-6
+docs/design-audit/source-architecture-recheck.md
+  s_82470075271117::t_dc9e3d0bb77cf4 1-29
+packages/cli/src/notion.ts
+  s_82470075271117::t_fc8770a1d4b1c8 319-320,325-328,341,345-349
+packages/reader/src/content-schema.ts
+  s_82470075271117::t_5d0f2cec45efd8 71-75
+tests/notion-source.test.ts
+  s_82470075271117::t_5bf9fac7a7606b 98-101,141-147,210
+tests/value-reference.test.ts
+  s_82470075271117::t_bc7e892e063dab 185-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb9f48732981a3099b378d5dfe61701178791d72",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
