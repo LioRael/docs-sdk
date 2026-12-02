@@ -1,7 +1,10 @@
 packages/core/src/markdown.ts
   s_82470075271117::t_629ef5c86613c9 10,39-40,1292-1298
+  s_82470075271117::t_f3fff08ac51a46 1290
 packages/solid/src/component-reference.ts
   s_82470075271117::t_f72ce441cdf09c 5,66-86,156
+packages/core/src/template.ts
+  s_82470075271117::t_f3fff08ac51a46 236
 ---
 {
   "schema_version": "authorship/3.0.0",
