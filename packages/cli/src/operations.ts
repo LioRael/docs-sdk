@@ -29,7 +29,7 @@ import { impact, impactPage, impactSections, type ImpactSection } from "./impact
 import { applyMigration, migrateDocumentation, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
-import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent } from "./templates.js"
+import { apply, inspect, inspectPage, plan, planArtifacts, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
 
@@ -500,6 +500,7 @@ const planImpactRows: JsonSchema = { type: "array", items: {
       "whole-page-replacement", "entry-order-override", "same-output"] } },
 } }
 
+const artifactDigest: JsonSchema = { type:"object", required:["bytes","sha256"], properties:{bytes:offset, sha256} }
 const validatedTargets: JsonSchema = { type: "array",
   items: { type: "string", pattern: "^(web|markdown|manifest|semantic|search|delivery/[a-z][a-z0-9-]*)$" } }
 
@@ -517,7 +518,7 @@ const templatePlanOutput: JsonSchema = {
     impact: { type: "object", required: ["coverage", "considered", "changed", "unchanged", "unchangedByReason", "preview", "omittedFromPreview"],
       properties: { coverage: { enum: ["complete"] }, considered: offset, changed: offset, unchanged: offset,
         unchangedByReason: { type: "object", additionalProperties: offset }, preview: planImpactRows, omittedFromPreview: offset } },
-    diff: { type: "object", required: ["configuration"], properties: {
+    diff: { type: "object", required: ["configuration"], properties: { artifacts: offset,
       configuration: { type: "object", required: ["before", "after"], properties: {
         before: { type: ["array", "null"], items: text }, after: paths } } } },
     diagnostics: { type: "array", items: { type: "object", required: ["code", "severity", "message"], properties: {
@@ -1103,7 +1104,7 @@ export const operations = [
     summary: "Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.",
     effect: "write", changes: ["host-state"], idempotent: false,
     input: { type: "object", required: ["schemaVersion", "binding", "expectedSnapshot", "operation"], additionalProperties: false,
-      properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, operation: {
+      properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, artifactDiff: { type:"boolean", description:"Compare both complete deliveries and retain changed artifact hashes for paged review." }, operation: {
         type: "object", required: ["type", "section", "before"], additionalProperties: false,
         properties: { type: { enum: ["section.move"] }, section: text, before: text } } } },
     output: templatePlanOutput,
@@ -1116,6 +1117,18 @@ export const operations = [
     output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"], properties: {
       planId: sha256, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 }, rows: planImpactRows } },
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => preview(root, planId, offset, limit),
+  }),
+  defineOperation({
+    id: "template.artifacts", version: 1, reads: ["host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Read a page of added, modified and removed delivery artifacts captured with template.plan artifactDiff.",
+    input: planPageInput,
+    output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"], properties: {
+      planId: sha256, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 },
+      rows: { type: "array", items: { type:"object", required:["path","change"], properties:{
+        path:text, change:{enum:["added","modified","removed"]}, before:artifactDigest, after:artifactDigest,
+      } } },
+    } },
+    run: ({planId,offset,limit}: {planId:string;offset?:number;limit?:number}, {root}: Host) => planArtifacts(root,planId,offset,limit),
   }),
   defineOperation({
     id: "template.inputs", version: 1, reads: ["host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,

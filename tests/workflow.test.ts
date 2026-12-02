@@ -499,8 +499,7 @@ test("template inspection and candidate validation report the project's actual d
       publication: {targets:[{ id:"outline", version:"1", requires:["search"],
         async deliver(manifest) {
           const ids = manifest.documents[0].sections.map(section => section.id)
-          if (ids.join(",") !== "b,a") throw Error("Expected the candidate section order")
-          return {"order.txt":ids.join("\\n")}
+          return {"order.txt":ids.join("\\n"), [ids[0]+".txt"]:ids[0]}
         }}]},
       collections:[{id:"guide",scope:"guide",templateConfig:"order.json",
         load:() => [{id:"page",title:"Page",data:{}}],
@@ -514,11 +513,26 @@ test("template inspection and candidate validation report the project's actual d
   const descriptor = cli("inspect", "guide")
   const expected = ["markdown", "manifest", "semantic", "search", "delivery/outline"]
   assert.deepEqual(descriptor.template.targets, expected)
-  const candidate = cli("plan", JSON.stringify({schemaVersion:1,binding:"guide",expectedSnapshot:descriptor.snapshot,
+  const candidate = cli("plan", JSON.stringify({schemaVersion:1,binding:"guide",expectedSnapshot:descriptor.snapshot,artifactDiff:true,
     operation:{type:"section.move",section:"b",before:"a"}}))
   assert.equal(candidate.status, "ready")
   assert.deepEqual(candidate.validation.requiredTargets, expected)
   assert.equal(await readFile(resolve(root,"order.json"),"utf8"), "{}")
+  const rows: {path:string;change:string;before?:{sha256:string;bytes:number};after?:{sha256:string;bytes:number}}[] = []
+  let nextOffset: number | null = 0
+  do {
+    const page = cli("plan-artifacts", candidate.planId, String(nextOffset), "2", "--no-project-code")
+    assert.equal(page.total, candidate.diff.artifacts)
+    rows.push(...page.rows)
+    nextOffset = page.nextOffset
+  } while (nextOffset !== null)
+  assert.equal(rows.length, candidate.diff.artifacts)
+  const delivery = (path:string) => rows.find(row => row.path === "delivery/outline/" + path)
+  assert.deepEqual(delivery("order.txt"), {path:"delivery/outline/order.txt", change:"modified",
+    before:{bytes:3, sha256:digest("a\nb")}, after:{bytes:3, sha256:digest("b\na")}})
+  assert.equal(delivery("a.txt")?.change, "removed")
+  assert.equal(delivery("b.txt")?.change, "added")
+  assert.equal(rows.some(row => row.path.includes("index.html")), false)
   cli("apply",candidate.planId)
   cli("build")
   assert.equal(await readFile(resolve(root,"dist/site/delivery/outline/order.txt"),"utf8"), "b\na")

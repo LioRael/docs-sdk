@@ -57,6 +57,7 @@ export const commands: readonly Command[] = [
   { name: "inspect-page", arguments: "<request-json>", operation: "template.inspect.page" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
   { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
+  { name: "plan-artifacts", arguments: "<planId> [offset] [limit]", operation: "template.artifacts" },
   { name: "plan-inputs", arguments: "<planId> [offset] [limit]", operation: "template.inputs" },
   { name: "template-preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
@@ -266,9 +267,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     }
     case "inspect-page": return { operation: "template.inspect.page", input: json(args[0], null) }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
+    case "plan-artifacts":
     case "plan-inputs":
     case "template-preview":
-    case "preview": return { operation: name === "plan-inputs" ? "template.inputs" : "template.preview", input: { planId: args[0] ?? "",
+    case "preview": return { operation: commands.find(command => command.name === name)?.operation ?? "template.preview", input: { planId: args[0] ?? "",
       ...(args[1] !== undefined && { offset: Number(args[1]) }), ...(args[2] !== undefined && { limit: Number(args[2]) }) } }
     case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
     case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),

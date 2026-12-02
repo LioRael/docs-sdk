@@ -1,3 +1,5 @@
+import { diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/reader"
+import { sealArtifacts } from "./artifacts.js"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
@@ -9,10 +11,11 @@ import { moveOrder, writeOrder } from "./move.js"
 import { siteBasePath, siteRoot, withDelivery, writeOutputs } from "./web.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
-type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
+type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string; artifactDiff?: boolean;
   operation: { type: "section.move"; section: string; before: string } }
 type Plan = { binding: string; file: string; beforeRevision: string; afterRevision: string; snapshot: string; candidate: string; impact?: ImpactRow[];
-  inputs?: { path: string; revision: string }[]; environmentRevision?: string; original?: string; markdown?: Record<string, Partial<Record<PlanSide, string>>> }
+  artifactChanges?: ArtifactChange[]; inputs?: { path: string; revision: string }[]; environmentRevision?: string; original?: string; markdown?: Record<string, Partial<Record<PlanSide, string>>> }
+type ArtifactChange = { path: string; change: "added" | "modified" | "removed"; before?: ArtifactInventory["files"][string]; after?: ArtifactInventory["files"][string] }
 type PlanSide = "before" | "after"
 type ImpactRow = { key: string; identity: Document["identity"]; route: string; changed: boolean; reason: string; before: string[]; after: string[] }
 
@@ -100,6 +103,7 @@ export async function plan(root: string, request: Request) {
   try {
     if (request?.schemaVersion !== 1 || typeof request.binding !== "string"
       || typeof request.expectedSnapshot !== "string" || request.operation?.type !== "section.move"
+      || (request.artifactDiff !== undefined && typeof request.artifactDiff !== "boolean")
       || typeof request.operation.section !== "string" || typeof request.operation.before !== "string") {
       throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a version 1 section.move request.")
     }
@@ -160,14 +164,29 @@ export async function plan(root: string, request: Request) {
         : document.mode === "replacement" ? "whole-page-replacement" : document.customOrder ? "entry-order-override" : "same-output"
       impact.push({ key, identity: document.identity, route: document.route, changed, reason, before: beforeOrder, after: afterOrder })
     }
-    await withDelivery(root, snapshot, after, updatedDefinition, async (output, web) => {
-      await writeOutputs(output, after, digest(candidate), web,
-        { snapshot, registry: updatedDefinition.registry, dimensionDeclarations: updatedDefinition.dimensionDeclarations, preferences: updatedDefinition.preferences, publication: updatedDefinition.publication, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: updatedDefinition.site, redirects: updatedDefinition.redirects, dimensions: updatedDefinition.dimensions, editions: updatedDefinition.editions, urls: updatedDefinition.urls })
-    })
+    // Hold the preview revision constant across both deliveries so revision stamping alone cannot create a diff.
+    const previewRevision = digest(candidate)
+    async function deliver(documents: Document[], config: typeof definition) {
+      let inventory: ArtifactInventory | undefined
+      await withDelivery(root, snapshot, documents, config, async (output, web) => {
+        await writeOutputs(output, documents, previewRevision, web, { ...config, snapshot })
+        if (request.artifactDiff) inventory = (await sealArtifacts(output, previewRevision)).inventory
+      })
+      return inventory
+    }
+    const afterInventory = await deliver(after, updatedDefinition)
+    let artifactChanges: ArtifactChange[] | undefined
+    if (afterInventory) {
+      const beforeInventory = (await deliver(before, definition))!
+      const changes = diffArtifacts(beforeInventory, afterInventory)
+      artifactChanges = []
+      for (const change of ["added", "modified", "removed"] as const) for (const path of changes[change])
+        artifactChanges.push({path, change, before:beforeInventory.files[path], after:afterInventory.files[path]})
+    }
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,
-      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, original: original.text, markdown, impact,
+      afterRevision: digest(candidate), snapshot: snapshot.revision, candidate, original: original.text, markdown, impact, ...(artifactChanges && {artifactChanges}),
       inputs: Array.from(snapshot.files, ([path, file]) => ({ path, revision: file.revision })),
       ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }) }
     const serialized = JSON.stringify(payload)
@@ -188,7 +207,7 @@ export async function plan(root: string, request: Request) {
       impact: { coverage: "complete", considered: impact.length, changed: impact.filter(document => document.changed).length,
         unchanged: impact.filter(document => !document.changed).length, unchangedByReason: counts,
         preview: impact.slice(0, 25), omittedFromPreview: Math.max(0, impact.length - 25) },
-      diff: { configuration: { before: config.order ?? null, after: next } },
+      diff: { configuration: { before: config.order ?? null, after: next }, ...(artifactChanges && {artifacts:artifactChanges.length}) },
     }
   } catch (error) {
     const diagnostic = error instanceof DocsError ? error.diagnostic()
@@ -223,6 +242,13 @@ export async function preview(root: string, id: string, offset = 0, limit = 25) 
 function planPage<T>(id: string, entries: T[], offset: number, limit: number) {
   const rows = entries.slice(offset, offset + limit)
   return { planId: id, total: entries.length, offset, rows, nextOffset: offset + rows.length < entries.length ? offset + rows.length : null }
+}
+
+export async function planArtifacts(root: string, id: string, offset = 0, limit = 25) {
+  checkPage(offset, limit)
+  const { artifactChanges } = await readPlan(root, id)
+  if (!artifactChanges) throw new DocsError("DOCS_PLAN_INCOMPLETE", "Request artifactDiff in a new template plan to compare its delivery outputs.")
+  return planPage(id, artifactChanges, offset, limit)
 }
 
 export async function planInputs(root: string, id: string, offset = 0, limit = 25) {
