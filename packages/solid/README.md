@@ -12,7 +12,7 @@ Install `@docs-sdk-dev/solid` for the document runtime, `/composition`, `/theme`
 
 Site projects install `@docs-sdk-dev/site`, which supplies the build adapter and the component reference provider. Existing low-level `buildSite` and `searchFiles` imports from the Solid root are supported when Site is installed. New integrations should use the Site CLI for project builds. The same low-level functions are available explicitly at `@docs-sdk-dev/solid/legacy-site`. Projects using only the component reference preset can install `@docs-sdk-dev/typescript` alongside Solid.
 
-The `@docs-sdk-dev/framework-solid` runtime, theme, composition, search and stylesheet entries forward to the corresponding Solid SDK entries. Keep these compatibility paths for the 0.3 release line and review their removal in a breaking release after consumer migration.
+To migrate from `@docs-sdk-dev/framework-solid`, replace the package name in dependencies and imports with `@docs-sdk-dev/solid`. Keep the same subpath for themes, composition, navigation, search and CSS.
 
 
 ## Server content renderers
@@ -119,3 +119,5 @@ dimensions.select(page, "inputMethod", "keyboard", navigate)
 The UI SDK-backed `DimensionSelect` from `@docs-sdk-dev/solid/dimension-picker` accepts reactive `choices`, a `label` and a `select(value)` callback. Each choice supplies its value, availability and current selection. Use the inspection result to render requested values and fallback explanations alongside the control. Dispose the subscription with the host component.
 
 On the Site, a concrete URL selects the displayed edition. Internal document links resolve against the requested values and the destination's definitions. The URL carries a still-requested fallback or preference as `ctx.<name>` (`pm` for package managers). A choice outside the destination's scope travels under `want.<qualified-id>` until a subsequent document inherits it. Traversing browser history reopens the recorded edition. With localhost Agent mode enabled, `docsAgent.dimensionContext()` returns the active inspection.
+
+A host with its own search index can pass `search(query, options)` to `createDocsRuntime({reader, search})`. Return ranked SDK search results and forward `options?.signal` to the host request. A search UI can pass its current signal with `runtime.search(query, {context, limit, signal})`. Cancelling one lookup leaves the default shared index available to other readers.

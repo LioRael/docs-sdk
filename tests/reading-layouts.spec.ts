@@ -75,7 +75,7 @@ test("the official shell serves an inherited Site and a responsive embedded pane
   try {
     await cp(resolve(fixture, "content"), resolve(root, "content"), { recursive: true })
     await mkdir(resolve(root, "site"))
-    await writeFile(resolve(root, "site/theme.tsx"), `import { defineSolidTheme, uiSdkTheme } from "@docs-sdk-dev/framework-solid/theme"
+    await writeFile(resolve(root, "site/theme.tsx"), `import { defineSolidTheme, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
 export default defineSolidTheme({ extends: uiSdkTheme, Header: p => <div data-custom-header>{p.children}</div> })`)
     site = await serveDev(root, { port: 0, log() {} })
     await page.goto(new URL("/guide/recovery/", site.url).href)

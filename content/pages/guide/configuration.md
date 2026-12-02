@@ -199,7 +199,7 @@ export default defineConfig({ site: { theme: { module: "@acme/manual/layout" } }
 An explicit module takes precedence over the local theme file. A theme package can export a small data-only config such as `{ module: "@acme/manual/layout", tokens: { /* brand values */ } }` for consumers to use as `site.theme`. Import its styles in the layout entry so the web build handles CSS and fonts alongside the layout. Plain Markdown sites need no theme configuration.
 
 ```tsx title="layout.tsx"
-import { defineTheme } from "@docs-sdk-dev/framework-solid/theme"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
 import "./manual.css"
 
 export default defineTheme({
@@ -218,7 +218,7 @@ export default defineTheme({
 
 Each region is a function; call the regions you want once at their placement. `article()` supplies a complete main landmark. To move the title or pagination independently, render `articleHeader()`, `content()` and `pagination()` instead, and supply a `<main id="main" tabindex="-1">` for the skip link. Use CSS grid areas or media queries to reposition an existing region on mobile. Rendering a second search or article creates duplicate interaction hosts or IDs.
 
-The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/framework-solid/theme`. In a Site theme module, `defineTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
+The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/solid/theme`. In a Site theme module, `defineTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
 
 Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
 

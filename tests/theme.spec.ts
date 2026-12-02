@@ -397,7 +397,7 @@ test("a Site layout places the page regions independently and keeps a single wor
     await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\n## Begin\n\nStart the server.\n")
     await writeFile(resolve(root, "content/pages/guide/@version=v2/recovery.md"), "---\nreaderLayout: chapters\n---\n# Recovery\n\n## Retry window\n\nWait forty seconds.\n")
     await writeFile(resolve(root, "site/theme.tsx"), `
-      import type { SolidDocsTheme } from "@docs-sdk-dev/framework-solid/theme"
+      import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
       export default {
         Header: ({ children }) => <div data-custom-header>{children}</div>,
         Layout: ({ regions, document, siteTitle, locale }) => (

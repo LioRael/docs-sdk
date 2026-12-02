@@ -3,7 +3,7 @@ import test from "node:test"
 import { renderToString } from "@solidjs/web"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { DocsLayout, defineSolidTheme, uiSdkTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
+import { DocsLayout, defineSolidTheme, uiSdkTheme, type DocsLayoutProps } from "@docs-sdk-dev/solid/theme"
 
 const props = {
   document: { identity: { scope: "help", id: "install", dimensions: {} }, title: "Install", route: "/help/install/" },

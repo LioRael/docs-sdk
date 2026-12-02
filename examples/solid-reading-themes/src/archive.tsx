@@ -1,4 +1,4 @@
-import { defineTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
+import { defineTheme, type DocsLayoutProps } from "@docs-sdk-dev/solid/theme"
 import "./archive.css"
 
 function Archive(props: DocsLayoutProps) {

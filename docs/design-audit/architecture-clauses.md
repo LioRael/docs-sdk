@@ -918,7 +918,7 @@ Scope boundary or illustrative API. The corresponding shipped public entry and s
 
 ### Shipping package names
 
-`packages/site/package.json`, `packages/framework-solid/package.json`, `packages/create/package.json` and `scripts/test-pack.ts` fix the actual public package/command names; candidate directory names are illustrative.
+`packages/site/package.json`, `packages/solid/package.json`, `packages/create/package.json` and `scripts/test-pack.ts` fix the actual public package/command names; candidate directory names are illustrative.
 
 ### Source authorization
 
