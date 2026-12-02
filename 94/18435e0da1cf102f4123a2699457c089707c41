@@ -1,0 +1,21 @@
+docs/confirmed-design-implementation.md
+  s_82470075271117::t_34e0899a161884 31-32
+packages/cli/docs/authoring.md
+  s_82470075271117::t_c0b406f2e271fc 40,63-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9418435e0da1cf102f4123a2699457c089707c41",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
