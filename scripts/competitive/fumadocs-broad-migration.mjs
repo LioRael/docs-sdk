@@ -138,12 +138,19 @@ export default {dimensions:migratedDimensions, editions:migratedEditions, urls:m
   const site = join(host,"dist/site")
   const manifest = JSON.parse(await readFile(join(site,"manifest.json"),"utf8"))
   const documents = new Map(manifest.documents.map(page => [page.route, page]))
+  const hostedByFile = Map.groupBy(receipts, receipt => receipt.file)
   for (const expected of plan.pages.filter(page => !skipped.has(page.file))) {
     const doc = documents.get(expected.route)
     assert.equal(doc?.title, expected.title)
     const html = await readFile(join(site, doc.route,"index.html"),"utf8")
     assert.ok(html.includes("<h1"), doc.route)
-    assert.ok((await readFile(join(site,doc.markdown),"utf8")).length, doc.route)
+    const markdown = await readFile(join(site, doc.markdown), "utf8")
+    assert.ok(markdown.length, doc.route)
+    const hosted = hostedByFile.get(expected.file)
+    if (hosted) {
+      const destinations = new Set(markdownLinks(markdown).map(link => link.url))
+      for (const { target } of hosted) assert.ok(destinations.has(target), doc.route + " → " + target)
+    }
   }
   for (const framework of ["next", "astro"]) {
     const route = "/docs/" + framework + "/integrations/feedback/"
