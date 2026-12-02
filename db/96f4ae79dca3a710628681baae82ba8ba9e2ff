@@ -6,6 +6,7 @@ packages/core/src/authoring.ts
   s_82470075271117::t_0682d850dfa085 16-17
 packages/cli/src/load-config.ts
   s_82470075271117::t_00e2bf017b7daa 163,183
+  s_82470075271117::t_e7f5b8fed29186 33
 packages/cli/src/project.ts
   s_82470075271117::t_47a9c87f389d43 21,354,358,370,391,394-401
 packages/core/src/extraction.ts
