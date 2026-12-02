@@ -1,0 +1,8 @@
+{
+  "pages": [
+    "sources",
+    "generation",
+    "rendering",
+    "extensions"
+  ]
+}

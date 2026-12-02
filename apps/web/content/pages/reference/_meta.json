@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "api",
+    "configuration",
+    "cli",
+    "syntax",
+    "compatibility",
+    "diagnostics",
+    "migration"
+  ]
+}

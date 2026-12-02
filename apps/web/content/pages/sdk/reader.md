@@ -1,0 +1,66 @@
+---
+description: "Open documentation with a byte reader, select an edition, and retrieve a section without a UI."
+---
+
+# Read a pinned publication
+
+In the published 0.3.0 packages, use `createReader` or `openPinnedReader` from `@docs-sdk-dev/core/reader`. The standalone, dependency-free `@docs-sdk-dev/reader` entry and `openDocs` below are available in the source distribution. Use them when your installed package exports them. The host supplies file access and SHA-256. In Node, use a publication directory and the inventory revision recorded at build or deployment time.
+
+```ts
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { openDocs } from "@docs-sdk-dev/reader"
+
+export async function readInstallGuide(directory: string, inventoryRevision: string) {
+  const docs = await openDocs({
+    revision: inventoryRevision,
+    host: {
+      readBytes: path => readFile(join(directory, path)),
+      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+    },
+  })
+  const result = await docs.withContext({ locale: "en" }).read("cli/install")
+  if (result.status === "exact") return result.value.markdown
+  throw new Error("Install guide unavailable: " + result.status)
+}
+```
+
+Pass `{ section: "requirements" }` to `read` for one section. Use `compose` to read several references against the same publication. To consume a package's declared documentation dependency in Node, use `openPackageDocs` from the [Node adapter](/reference/api/reader-node/) and branch on the returned status.
+
+A browser host can fetch the bytes and supply Web Crypto for hashing. Pin the inventory revision independently of the files being fetched. A hash obtained from the very response it is meant to authenticate cannot establish its origin.
+
+## Compose a reading list and inspect its evidence
+
+The following script runs against this manual's publication. Save it as `inspect.mts` in a project with the standalone Reader and a TypeScript runner. Pass the published directory and the inventory revision returned by its build. Both reads then describe the same release.
+
+```ts
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { openDocs } from "@docs-sdk-dev/reader"
+
+const [directory, revision] = process.argv.slice(2)
+if (!directory || !revision) throw new Error("Usage: inspect.mts <directory> <inventory-revision>")
+const docs = await openDocs({
+  revision,
+  host: {
+    readBytes: path => readFile(join(directory, path)),
+    sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+  },
+})
+const guides = await docs.compose(["sdk/identity", "sdk/reader"])
+for (const guide of guides) {
+  if (guide.status !== "exact") throw new Error("Guide unavailable: " + guide.status)
+  console.log(guide.identity, guide.value.markdown)
+}
+
+const exports = await docs.entities("symbol", (_data, id) => id, "reference/reader/")
+for (const entry of exports) {
+  for (const evidence of entry.provenance ?? []) {
+    console.log(entry.id, evidence.source, evidence.range?.start, evidence.revision)
+  }
+}
+```
+
+Run `npx tsx inspect.mts dist/site <inventory-revision>`. The reading list preserves the requested order. The query limits the symbol scan to the Reader entry; each row identifies the declaration and source revision behind it. A source location explains where a declaration came from. It does not establish that a particular example ran against those bytes.
