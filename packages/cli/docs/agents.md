@@ -1,6 +1,6 @@
 # Agents
 
-Edit Markdown and MDX under `content/pages` with your usual editor or agent file tools. Generated references identify the source files to edit.
+Edit Markdown and MDX under `content/pages` with your usual editor or agent file tools. Generated references identify the source files to edit. `docs lsp` checks pages as you type in an editor; see [Editor integration](./editors.md).
 
 ## Ask a question
 

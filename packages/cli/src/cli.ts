@@ -44,6 +44,11 @@ try {
     const { serveDev } = await import("./dev.js")
     await serveDev(root, { port, workbench: args.includes("--workbench") })
   }
+  else if (command === "lsp") {
+    // Without --root, the editor's workspace folder names the project.
+    const { serveLsp } = await import("./lsp.js")
+    await serveLsp({ root: rootFlag === -1 ? undefined : root, cwd: root })
+  }
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
     const allowFlag = args.indexOf("--allow")

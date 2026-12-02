@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:f
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
+  brokenLinks, duplicateAnchors, type BrokenLink, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy, type UrlPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
@@ -139,6 +139,14 @@ export function sitemap(url: string, documents: readonly Document[]) {
   })))
 }
 
+/** What is wrong with a broken link, as builds and editors report it with DOCS_LINK_BROKEN. */
+export function brokenLinkMessage(link: Pick<BrokenLink, "url" | "reason">) {
+  return link.reason === "fragment" ? `${link.url} names a section or heading that page does not have.`
+    : link.reason === "file" ? link.url.startsWith("/content/") ? `${link.url} is not a published Markdown file.`
+      : `${link.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
+    : `${link.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
+}
+
 /**
  * Checks that depend on the whole site rather than one document: redirects against the published routes, and every
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
@@ -154,11 +162,7 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
   if (broken.length) {
     const [first] = broken
     const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
-    const problem = first!.reason === "fragment" ? `${first!.url} names a section or heading that page does not have.`
-      : first!.reason === "file" ? first!.url.startsWith("/content/") ? `${first!.url} is not a published Markdown file.`
-        : `${first!.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
-      : `${first!.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
-    throw new DocsError("DOCS_LINK_BROKEN", problem + more, { source: first!.source, line: first!.line, document: first!.document })
+    throw new DocsError("DOCS_LINK_BROKEN", brokenLinkMessage(first!) + more, { source: first!.source, line: first!.line, document: first!.document })
   }
   return redirects
 }
