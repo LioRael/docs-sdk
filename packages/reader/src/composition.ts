@@ -1,3 +1,4 @@
+import { isValueReference, type ValueReference } from "./content-schema.js"
 import { materializeAnnotations } from "./annotation-projection.js"
 import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
 import { createSemanticReader } from "./reader.js"
@@ -39,6 +40,8 @@ export interface BlockProjection {
 }
 
 export interface ContentProjections {
+  /** Resolve producer-owned or request-specific data. Untrusted published nodes carry descriptions only. */
+  value?(ref: ValueReference, parameters: Arguments, origin: BlockOrigin): JsonValue
   blocks?: ReadonlyMap<string, BlockProjection>
   annotations?: ReadonlyMap<string, AnnotationProjection>
 }
@@ -90,6 +93,23 @@ export function composeContent(content: ContentTree, origin: BlockOrigin, contex
 function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root: FragmentInclude | { content: ContentTree; origin: BlockOrigin }, reader: Reader,
   extensions: Projections) {
   const { blocks: blockProjections, annotations } = "get" in extensions ? { blocks: extensions } : extensions
+  const valueProvider = "get" in extensions ? undefined : extensions.value
+  function resolveValue(ref: ValueReference, args: Arguments, origin: BlockOrigin): JsonValue {
+    if (ref.kind === "entity" && ref.select) return readFactScalar(read(ref.key).data, ref.key, ref.select, view.id)
+    if (ref.kind === "param" && Object.hasOwn(args, ref.key) && !ref.select) return args[ref.key]!
+    if (ref.kind === "context" && view.context && Object.hasOwn(view.context, ref.key) && !ref.select) return view.context[ref.key]!
+    if (valueProvider) return valueProvider(ref, args, origin)
+    throw new DocsError("DOCS_VALUE_MISSING", "No value provider for " + ref.key, { source: view.id })
+  }
+  function resolveAttrs(attrs: JsonValue, args: Arguments, origin: BlockOrigin): JsonValue {
+    if (attrs === null || typeof attrs !== "object") return attrs
+    if (Array.isArray(attrs)) return attrs.map(item => resolveAttrs(item, args, origin))
+    if (Object.keys(attrs).length === 1 && Object.hasOwn(attrs, "$value")) {
+      if (!isValueReference(attrs.$value)) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid native value reference.", {source: view.id})
+      return resolveValue(attrs.$value, args, origin)
+    }
+    return Object.fromEntries(Object.entries(attrs).map(([key, value]) => [key, resolveAttrs(value, args, origin)]))
+  }
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
   type Group = Pick<ContentRenderGroup, "type" | "props">
@@ -130,6 +150,11 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
   }
   function emit(block: InstanceBlock, parameters: Arguments, origin: BlockOrigin) {
     if (block.type === "include") include(block, origin)
+    else if (block.type === "value") {
+      const value = resolveValue(block.ref, parameters, origin)
+      if (typeof value === "object" && value !== null) throw new DocsError("DOCS_VALUE_TYPE", "Native text needs a scalar value.", {source: view.id})
+      blocks.push({type: "paragraph", children: [{type: "text", value: String(value)}]})
+    }
     else if (block.type === "reference") {
       const fact = target(block.target, block.factRevision)
       if (block.select !== undefined) {
@@ -156,7 +181,8 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       }
       if (!extension.schema && (block.version ?? 1) !== 1)
         throw new DocsError("DOCS_BLOCK_SCHEMA", `No versioned schema registered for ${block.name}.`)
-      const attrs = extension.schema ? upgradeCustomBlock(block, extension.schema).attrs : block.attrs
+      const input = resolveAttrs(block.attrs, parameters, origin)
+      const attrs = extension.schema ? upgradeCustomBlock({...block, attrs: input}, extension.schema).attrs : input
       const start = blocks.length
       for (const child of block.children ?? []) emit(child, parameters, origin)
       const children = block.children?.length ? blocks.splice(start) : undefined

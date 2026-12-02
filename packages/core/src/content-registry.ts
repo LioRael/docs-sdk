@@ -5,6 +5,11 @@ import type { AnnotationProjection, BlockProjection } from "@docs-sdk-dev/reader
 
 type InlineInput = string | Inline | readonly (string | Inline)[]
 const inlines = (value: InlineInput): Inline[] => (Array.isArray(value) ? value : [value]).map(item => typeof item === "string" ? { type: "text", value: item } : item)
+function valueBlock(ref: import("./values.js").ValueReference): import("./content-schema.js").ValueBlock
+function valueBlock(target: string, select: string, factRevision?: string): InstanceBlock
+function valueBlock(ref: string | import("./values.js").ValueReference, select?: string, factRevision?: string): InstanceBlock {
+  return typeof ref === "string" ? {type: "reference", target: ref, select: select!, ...(factRevision && {factRevision})} : {type: "value", ref}
+}
 const builtins = {
   group: (blocks: readonly ContentBlock[]) => ({ schemaVersion: 1 as const, blocks: [...blocks] }),
   text: (value: string): Inline => ({ type: "text", value }),
@@ -16,7 +21,7 @@ const builtins = {
   image: (url: string, alt: string): Inline => ({ type: "image", url, alt }),
   code: (value: string, language?: string): LiteralBlock => ({ type: "codeBlock", value, ...(language && { language }) }),
   reference: (target: string, label: string, factRevision?: string): InstanceBlock => ({ type: "reference", target, label, ...(factRevision && { factRevision }) }),
-  value: (target: string, select: string, factRevision?: string): InstanceBlock => ({ type: "reference", target, select, ...(factRevision && { factRevision }) }),
+  value: valueBlock,
   include: (target: string): InstanceBlock => ({ type: "include", target }),
   list(items: readonly InlineInput[], ordered = false): LiteralBlock {
     return { type: "list", ordered, items: items.map(value => ({ blocks: [{ type: "paragraph", children: inlines(value) }] })) }

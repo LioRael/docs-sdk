@@ -48,3 +48,15 @@ test("writable MDX bindings require site authorization at the actual source line
   await assert.rejects(compiler.page({id: "radius", scope: "guide", title: "Radius", file: "guide.mdx"}),
     {code: "DOCS_CONTEXT_UNAUTHORIZED", location: {source: "guide.mdx", line: 2}})
 })
+test("JSON value descriptors resolve typed component attributes and included fragment parameters before projection", async () => {
+  const {composeContent} = await import("@docs-sdk-dev/reader/composition")
+  const {content} = await import("@docs-sdk-dev/core/content")
+  const fragments = buildSemanticIndex([], {digest: text => text, entities: [{
+    id: "fragment:install", type: "fragment", data: {schemaVersion: 1, parameters: {pkg: {type: "string"}}, blocks: [
+      content.value(value.param("pkg")), {type: "custom", name: "radius", attrs: {radius: {$value: value.context("radius")}}},
+    ]}, provenance: [{source: "install.json"}],
+  }]})
+  const actual = composeContent(content.group([{type: "include", target: "fragment:install", arguments: {pkg: "pnpm"}}]), {kind: "placement", placement: "doc"}, {},
+    {value: ref => ref.key === "radius" ? 12 : "unknown", blocks: new Map([["radius", {project(attrs) {assert.deepEqual(attrs, {radius: 12}); return [content.paragraph("12px")]}}]])}, createSemanticReader(fragments.index))
+  assert.deepEqual(actual.content.blocks, [content.paragraph("pnpm"), content.paragraph("12px")])
+})

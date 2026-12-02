@@ -54,6 +54,12 @@ type StructuredBlock = (
   | { type: "blockquote"; blocks: StructuredBlock[] }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }) & { losses?: ProjectionLoss[] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+export interface ValueReference { kind: "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"; key: string; select?: string }
+export function isValueReference(value: unknown): value is ValueReference {
+  return record(value) && typeof value.kind === "string" && ["context","data","param","entity","resource","provider","compute"].includes(value.kind)
+    && typeof value.key === "string" && !!value.key && (value.select === undefined || typeof value.select === "string" && !!value.select)
+}
+export interface ValueBlock { type: "value"; ref: ValueReference }
 export type ParameterValue = string | number | boolean | null
 export interface FragmentParameter { type: "string" | "number" | "boolean"; nullable?: boolean; default?: ParameterValue }
 export type Arguments = Readonly<Record<string, ParameterValue>>
@@ -69,7 +75,7 @@ export type ContentReference = { type: "reference"; target: string; factRevision
   | { select: string; label?: never }
 )
 export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string; children?: InstanceBlock[] }
-export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference | CustomBlock
+export type InstanceBlock = ValueBlock | LiteralBlock | FragmentInclude | ContentReference | CustomBlock
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[]; parameters?: Record<string, FragmentParameter> }
 export interface CustomBlockSchema {
@@ -258,6 +264,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
     if (block.losses !== undefined && (["slot", "reference", "include", "custom"].some(type => type === block.type)
       || !Array.isArray(block.losses) || !block.losses.every(projectionLoss))) return false
     switch (block.type) {
+      case "value": return isValueReference(block.ref)
       case "reference": return typeof block.target === "string" && isEntityId(block.target) && (block.select === undefined
         ? typeof block.label === "string" && !!block.label.trim()
         : block.label === undefined && typeof block.select === "string" && /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(block.select))

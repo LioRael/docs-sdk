@@ -2,8 +2,9 @@ import { DocsError } from "@docs-sdk-dev/reader"
 import { isJsonValue, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import type { Provenance } from "./model.js"
 
-type Kind = "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"
-export interface ValueReference { kind: Kind; key: string; select?: string }
+import type { ValueReference } from "@docs-sdk-dev/reader/content-schema"
+export type { ValueReference } from "@docs-sdk-dev/reader/content-schema"
+type Kind = ValueReference["kind"]
 export interface ValueResult { value: JsonValue; provenance?: readonly Provenance[]; entities?: readonly string[] }
 export type ValueProvider = (reference: ValueReference, read: (reference: ValueReference) => JsonValue) => ValueResult
 export interface ValueEnvironment {

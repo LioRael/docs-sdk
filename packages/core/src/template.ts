@@ -254,8 +254,8 @@ export function createCompiler(read: ReadSource,
   function valueProjection(context: Record<string, string>, source: string) {
     const provenance: Provenance[] = []
     const entities = new Set<string>()
-    function readValue(ref: ValueReference, line?: number) {
-      const result = resolveValue(ref, { ...options.values, context: { ...options.values?.context, ...context } }, { source, line }, (id, select) => {
+    function readValue(ref: ValueReference, line?: number, params?: import("./content-schema.js").Arguments) {
+      const result = resolveValue(ref, { ...options.values, params: {...options.values?.params, ...params}, context: { ...options.values?.context, ...context } }, { source, line }, (id, select) => {
         const fact = options.facts?.resolve(id, context)
         if (fact?.status !== "exact") throw new DocsError("DOCS_VALUE_MISSING", id + ": " + (fact?.status ?? "not-found"), { source, line })
         const selected = select ? resolveValue({ kind: "data", key: select }, { data: fact.value.data as import("./content-schema.js").JsonValue }, { source, line }).value : fact.value.data
@@ -265,14 +265,15 @@ export function createCompiler(read: ReadSource,
       for (const id of result.entities ?? []) entities.add(id)
       return result.value
     }
-    return { readValue, provenance, entities }
+    const projections = { ...options.projections, value: (ref: ValueReference, args: import("./content-schema.js").Arguments) => readValue(ref, undefined, args) }
+    return { readValue, provenance, entities, projections }
   }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     if ("blocks" in content) {
-      const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections, options.facts)
       const values = valueProjection(context, source)
+      const result = composeContent(content, { kind: "placement", placement: source }, context, values.projections, options.facts)
       const blocks = projectBlockValues(result.content.blocks, values.readValue)
       const losses = blocks.flatMap(blockLosses)
       const rendered = projectContentBlocks(blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
@@ -346,17 +347,25 @@ export function createCompiler(read: ReadSource,
     const blocks: LiteralBlock[] = []
     let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
     const dependencies: string[] = []
+    const values = valueProjection(page.dimensions ?? {}, page.file)
     if (facts) {
-      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, options.projections)
+      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, values.projections)
       blocks.push(...result.content.blocks)
       renderGroups = result.content.renderGroups
       dependencies.push(...result.dependencies.map(item => item.entity))
+      for (const item of result.dependencies) if (item.entity !== "fragment:" + page.scope + "/" + page.id)
+        values.provenance.push(...item.provenance)
     } else for (const block of content.blocks) {
+      if (block.type === "value") {
+        const output = values.readValue(block.ref)
+        if (output !== null && typeof output === "object") throw new DocsError("DOCS_VALUE_TYPE", "Native text needs a scalar.", {source: page.file})
+        blocks.push({type: "paragraph", children: [{type: "text", value: String(output)}]})
+        continue
+      }
       if (block.type === "reference" || block.type === "include" || block.type === "custom" || block.type === "slot")
         throw new DocsError("DOCS_CONTENT_REFERENCE", `Compose the ${block.type} block with a semantic reader before publishing this page.`, { source: page.file })
       blocks.push(block)
     }
-    const values = valueProjection(page.dimensions ?? {}, page.file)
     const projected = projectBlockValues(blocks, values.readValue)
     const losses = projected.flatMap(blockLosses)
     const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })

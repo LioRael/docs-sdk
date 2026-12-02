@@ -43,7 +43,7 @@ function decode(name: string, text: string, source: string, base?: URL) {
   if (name.endsWith(".portable.json")) return readPortablePost(text, source, id => base ? new URL(articlePath(id), base).href : "../" + encodeURIComponent(id) + "/")
   const { content } = parseContentJson(text, source)
   const blocks = content.blocks.map((block): LiteralBlock => {
-    if (block.type === "custom" || block.type === "reference" || block.type === "include" || block.type === "slot")
+    if (block.type === "value" || block.type === "custom" || block.type === "reference" || block.type === "include" || block.type === "slot")
       throw new Error(`The blog requires literal content in ${source}.`)
     return block
   })
