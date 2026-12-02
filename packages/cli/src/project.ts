@@ -261,7 +261,7 @@ const collectionHost = new WeakMap<ProjectDefinition, {
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, declarationsOnly = false): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, { declarationsOnly = false, inspectSources = false }: { declarationsOnly?: boolean; inspectSources?: boolean } = {}): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
   if (!entry && !extensions.length && !moduleFile) {
@@ -353,7 +353,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
   const baseEntities = [...definition.entities ?? [], ...entities]
-  const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()])))
+  const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources))
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
   const resolved = { ...definition, entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...(providers.length && { providerReceipts: receipts, providerAssets: assets }),

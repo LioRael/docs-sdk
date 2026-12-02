@@ -85,3 +85,35 @@ export default {collections:[
   assert.deepEqual(result.navigation, [])
   assert.deepEqual(reader.manifest.documents.map(d => d.title), ["Help"])
 })
+
+test("local inspection runs the real TypeScript and OpenAPI producers once across multiple public placements", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-source-receipts-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await copyFile("tests/fixtures/lenso-source-composition/alert-dialog.tsx.txt", join(root, "component.tsx"))
+  await copyFile("content/api/components.openapi.json", join(root, "api.json"))
+  await writeFile(join(root, "docs.config.ts"), `
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { components, componentTemplate } from "@docs-sdk-dev/typescript"
+import { openapi, apiTemplate } from "@docs-sdk-dev/openapi"
+const ui = components({entry:"*.tsx",select:["Default"]}), api = openapi("api.json")
+export default {collections:[
+  defineCollection({id:"ui",from:ui,template:componentTemplate()}), defineCollection({id:"all-components",from:ui}),
+  defineCollection({id:"reference",from:api,template:apiTemplate()}), defineCollection({id:"all-api",from:api})]}
+`)
+  const snapshot = await capture(root), projectDefinition = await loadProject(root, snapshot, undefined, undefined, false, true)
+  const docs = await project(snapshot, projectDefinition).compile()
+  assert.equal(docs.length, 4)
+  const receipts = projectDefinition.sourceReceipts!()
+  assert.equal(receipts.length, 2)
+  const ui = receipts.find(item => item.consumers.includes("ui"))!
+  assert.deepEqual(ui.consumers, ["all-components", "ui"])
+  assert.deepEqual(ui.globs[0]?.members, ["component.tsx"])
+  assert.ok(ui.reads.some(input => input.path === "component.tsx" && input.revision === snapshot.files.get("component.tsx")!.revision))
+  assert.equal(ui.records.length, 1)
+  const api = receipts.find(item => item.consumers.includes("reference"))!
+  assert.deepEqual(api.consumers, ["all-api", "reference"])
+  assert.deepEqual(api.reads.map(input => input.path), ["api.json"])
+  assert.equal(api.records.length, 3)
+  assert.ok(api.records.every(item => /^[a-f0-9]{64}$/.test(item.revision)))
+})

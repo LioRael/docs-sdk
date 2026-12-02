@@ -620,7 +620,7 @@ export const operations = [
     async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
       const { root } = host
       const snapshot = await captureExpected(root, input.expectedSnapshot)
-      const definition = await loadProject(root, snapshot, undefined, undefined, false, true)
+      const definition = await loadProject(root, snapshot, undefined, undefined, false, { declarationsOnly: true })
       const provider = definition.providers?.find(p => p.id === input.provider) as ResourceProvider | undefined
       if (!provider?.resources) throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", { source: input.provider })
       const { resources } = provider
@@ -689,6 +689,16 @@ export const operations = [
     summary: "Install or upgrade a reviewed template in package or editable copy mode.", idempotent: true,
     input: registryInput(true),
     output: registryOutput, run: (input: RegistryInput & { review: string }, { root }: Host) => applyRegistry(root, input) }),
+  defineOperation({ id: "sources.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "required",
+    summary: "Inspect adapter inputs, source revisions, discovery probes and shared placements for one captured project.",
+    effect: "read", changes: [], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["snapshotRevision", "sources"], properties: { snapshotRevision: sha256, sources: { type: "array" } } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const snapshot = await captureExpected(root, expectedSnapshot)
+      const definition = await loadProject(root, snapshot, undefined, undefined, false, { inspectSources: true })
+      await project(snapshot, definition).compile()
+      return { snapshotRevision: snapshot.revision, sources: definition.sourceReceipts?.() ?? [] }
+    } }),
   ...(["sync", "restore"] as const).map(action => defineOperation({
     id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",
     summary: action === "sync" ? "Resolve a registered Git or HTTP JSON source and save its revision lock." : "Restore a registered source cache from its tracked lock.",

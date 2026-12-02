@@ -22,6 +22,7 @@ export const commands: readonly Command[] = [
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
   { name: "add", arguments: "template <name|package/name> [copy|package]", operation: "template.registry.preview" },
   { name: "add", arguments: "template <name|package/name> [copy|package] --apply <review>", operation: "template.registry.apply" },
+  { name: "sources", arguments: "inspect", operation: "sources.inspect" },
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
@@ -187,6 +188,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return { operation: "template.registry." + (review ? "apply" : "preview"), input: { package: pkg, name: template, mode, ...(review && { review }) } }
     }
     case "sources": {
+      if (args[0] === "inspect") return { operation: "sources.inspect", input: {} }
       if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")
       return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }
     }

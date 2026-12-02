@@ -1,9 +1,24 @@
+import { createHash } from "node:crypto"
 import { posix } from "node:path"
 import { canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
 
+/** Producer-side evidence, excluding raw record values and credential values. */
+export interface SourceLoadReceipt {
+  adapter: string
+  scope: string
+  consumers: string[]
+  reads: { path: string; revision: string }[]
+  missing: string[]
+  globs: { pattern: string; exclude: readonly string[]; members: readonly string[] }[]
+  fileInventoryRevision?: string
+  records: { id: string; context: Record<string, string>; revision: string }[]
+}
+const fingerprint = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex")
+
 /** One capture and one project authority. Distinct configured instances have independent results. */
-export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = []) {
+export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false) {
+  const receipts: SourceLoadReceipt[] = []
   const results = new Map<SourceInstance<any>, { scope: string; records: Promise<readonly SourceRecord<any>[]> }>()
   const dependencies = new Map<SourceInstance<any>, Set<SourceInstance<any>>>()
   function dependsOn(source: SourceInstance<any>, target: SourceInstance<any>, visited = new Set<SourceInstance<any>>()): boolean {
@@ -26,18 +41,49 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     if (existing) return existing
     const children = new Set<SourceInstance<any>>()
     dependencies.set(source, children)
-    const context: SourceContext = { scope, read, files, readDeclaration,
+    const observed = new Map<string, string>(), missing = new Set<string>()
+    const globs = new Map<string, SourceLoadReceipt["globs"][number]>()
+    const receipt: SourceLoadReceipt = { adapter: source.sourceId ?? scope, scope, consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
+    if (observe) receipts.push(receipt)
+    const captureRead: ReadSource = async path => {
+      const value = await read(path)
+      observed.set(path, value.revision)
+      return value
+    }
+    const context: SourceContext = { scope, read: observe ? captureRead : read,
+      get files() { if (observe) receipt.fileInventoryRevision ??= fingerprint(files); return files },
+      readDeclaration: !observe ? readDeclaration : readDeclaration && (path => {
+        const value = readDeclaration(path)
+        if (value) observed.set(path, value.revision)
+        else missing.add(path)
+        return value
+      }),
       resolveSource(child) {
         if (dependsOn(child, source)) throw new DocsError("DOCS_SOURCE_CYCLE", "Source dependency cycle from " +
           (source.sourceId ?? scope) + " to " + (child.sourceId ?? scope) + ".", { source: source.sourceId ?? scope })
         children.add(child)
         return load(child, child.sourceId ?? scope).records
       },
-      glob: (pattern, options) => files.filter(path => posix.matchesGlob(path, pattern)
-        && !options?.exclude?.some(exclude => posix.matchesGlob(path, exclude))).sort(),
-      async stat(path) { return fileSet.has(path) ? { revision: (await read(path)).revision } : undefined },
+      glob(pattern, options) {
+        const exclude = options?.exclude ?? []
+        const members = files.filter(path => posix.matchesGlob(path, pattern) && !exclude.some(rule => posix.matchesGlob(path, rule))).sort()
+        if (observe) globs.set(canonicalJson([pattern, exclude]), { pattern, exclude, members: [...members] })
+        return members
+      },
+      async stat(path) {
+        if (fileSet.has(path)) return { revision: (await context.read(path)).revision }
+        if (observe) missing.add(path)
+        return undefined
+      },
     }
-    const result = { scope, records: Promise.resolve().then(() => source(context)) }
+    const result = { scope, records: Promise.resolve().then(() => source(context)).then(records => {
+      if (!observe) return records
+      receipt.reads = [...observed.keys()].sort().map(path => ({ path, revision: observed.get(path)! }))
+      receipt.missing = [...missing].sort()
+      receipt.globs = [...globs.keys()].sort().map(key => globs.get(key)!)
+      receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record) }))
+      return records
+    }) }
     results.set(source, result)
     return result
   }
@@ -100,5 +146,5 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     }
     return { pages, entities }
   }
-  return { select, collect }
+  return { select, collect, receipts }
 }
