@@ -110,3 +110,7 @@ Start `docs dev --workbench` and follow **Open Workbench** from a local page. Ch
 Edit Markdown, MDX and JSON in the source field. For a native template instance, Workbench also provides a template selector, scalar fields from its declared schema, and section-order controls. Preview compiles the candidate against the current project and shows the old and proposed source alongside affected pages. Save applies the reviewed bytes. After a save, **Restore previous text** prepares a reverse edit for review. Use **Reload source** after an external change to read the current file. Workbench runs only in the local development server.
 
 Use `"format":"mdx"` for an editable MDX page. The exporter preserves code spans and writes literal braces in prose as text. Raw HTML requires an authored projection. Preview compiles the candidate before returning its review digest.
+
+### Replace a template across a project
+
+Set `templateReplacements` in `docs.config.ts` to change both generated entries and individually authored template instances. Identify the original by its exact `source` and `id`; `use` names a discovered template. For example, `{ source: "@docs-sdk-dev/typescript", id: "component", use: "team-component" }` selects the TypeScript component preset. Templates from other sources keep their own definitions. The replacement’s schema, required sections and projection contract apply on the next build. A duplicate selector, unknown source or template, or replacement cycle is a configuration error.

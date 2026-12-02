@@ -79,15 +79,42 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     }
     return result
   }
+  const qualified = (value: { source: string; id: string }) => JSON.stringify([value.source, value.id])
+  const replacements = new Map<string, Template<any>>()
+  for (const rule of config.templateReplacements ?? []) {
+    const next = templates.get(rule.use)
+    const key = qualified(rule)
+    if (!next || !rule.source || !rule.id || replacements.has(key))
+      throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a distinct qualified template and a discovered replacement: " + key, { source: entry })
+    replacements.set(key, next)
+  }
+  function effectiveTemplate(template: Template<any>) {
+    const path = new Set<string>()
+    let key = qualified(template)
+    while (replacements.has(key)) {
+      if (path.has(key)) throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Template replacement cycle at " + key, { source: entry })
+      path.add(key)
+      template = replacements.get(key)!
+      key = qualified(template)
+    }
+    return template
+  }
+  const authoredTemplates = replacements.size ? new Map(Array.from(templates, ([id, template]) => [id, effectiveTemplate(template)])) : templates
   const discoveredProviders = byId(providers, "provider")
   const explicitProviders = byId(config.providers ?? [], "provider")
   const discoveredCollections = byId(collections, "collection")
-  return { ...config, templates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
+  return { ...config, templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     collections(read, entities, files = []) {
       const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
       const effective = new Map([...discoveredCollections, ...byId(configured ?? [], "collection")])
       const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
-      for (const [id, collection] of effective) {
+      if (replacements.size) {
+        const known = new Set([...templates.values(), ...Array.from(effective.values(), collection => collection.template)].map(qualified))
+        for (const key of replacements.keys()) if (!known.has(key))
+          throw new DocsError("DOCS_TEMPLATE_UNKNOWN", "No template matches the configured replacement " + key, { source: entry })
+      }
+      for (const [id, original] of effective) {
+        const collection = replacements.size ? { ...original, template: effectiveTemplate(original.template) } : original
         if ("from" in collection) {
           const scope = collection.scope ?? id
           const context: SourceContext = { scope, read, files, readDeclaration,

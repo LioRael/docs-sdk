@@ -664,3 +664,30 @@ test("a configured claim checks each edition, source evidence, scalar types and 
   assert.equal(removed.status, "fail")
   assert.match(removed.findings[0].message, /Missing claim subject/)
 })
+
+test("qualified template replacement checks authored and generated instances against the new schema", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-global-template-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/manual"), { recursive: true })
+  const source = "content/templates/note.template.ts", replacement = "content/templates/replacement.template.ts"
+  const base = { id: "note", revision: "1", source, sections: [{ id: "body", build: () => ({ markdown: "Original" }) }] }
+  const next = { ...base, id: "replacement", source: replacement,
+    validateData: (data: unknown) => typeof (data as { text?: unknown })?.text === "string",
+    sections: [{ id: "body", build: ({ data }: { data: { text: string } }) => ({ markdown: data.text }) }] }
+  const file = join(root, "content/pages/manual/page.doc.json")
+  await writeFile(file, JSON.stringify({ kind: "template", template: "note", title: "Manual", data: { text: "Authored data" } }))
+  const compile = async (rules: { source: string; id: string; use: string }[]) => {
+    const definition = await loadConfig({ templateReplacements: rules, collections: [{ id: "guide", template: base,
+      from: () => [{ id: "intro", title: "Generated", source, data: { text: "Generated data" } }] }] },
+    "docs.config.ts", [source, replacement], async path => ({ default: path === source ? base : next }), {})
+    return project(await capture(root), definition).compile()
+  }
+  const rules = [{ source, id: "note", use: "replacement" }]
+  const docs = await compile(rules)
+  assert.deepEqual(docs.map(page => page.sections[0].artifacts[0].markdown.trim()).sort(), ["Authored data", "Generated data"])
+  assert.ok(docs.every(page => page.template?.id === "replacement"))
+  await assert.rejects(compile([{ ...rules[0], source: "other-package" }]), /No template matches/)
+  await assert.rejects(compile([...rules, { source: replacement, id: "replacement", use: "note" }]), /cycle/)
+  await writeFile(file, JSON.stringify({ kind: "template", template: "note", title: "Manual", data: {} }))
+  await assert.rejects(compile(rules), /template contract/)
+})
