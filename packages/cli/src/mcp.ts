@@ -227,8 +227,8 @@ const remoteOperationIds = ["docs.search", "docs.read", "docs.context", "semanti
 /** docs.context over a site: a question, optionally asked from one of its pages. Installed packages need a local project. */
 function remoteContext(operation: Operation): Operation {
   const variants = (operation.input.oneOf ?? []) as JsonSchema[]
-  const questions = variants.filter(variant => variant.required?.includes("query"))
-  return { ...operation, summary: "Resolve applicable knowledge from the published site for a question, optionally in the edition of one of its pages. Includes source evidence and edition diagnostics.",
+  const questions = variants.filter(variant => variant.required?.includes("query") || variant.required?.includes("document"))
+  return { ...operation, summary: "Resolve applicable knowledge from the published site for a question, optionally in the edition of one of its pages. Inspect a document identity for dimensions, available editions and resolution diagnostics.",
     reads: ["output"], input: { type: "object", additionalProperties: false, oneOf: questions,
       properties: Object.assign({}, ...questions.map(variant => variant.properties)) } }
 }

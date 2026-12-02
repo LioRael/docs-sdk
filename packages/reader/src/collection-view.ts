@@ -116,6 +116,7 @@ export function matchesFields(value: unknown, fields: Readonly<Record<string, un
 
 /** Bind a named record source to a placed view using the ordinary edition, paging and dependency rules. */
 export type QueryDefinition<Value extends object, From = string> = ViewPlacement & {
+  dimensionDefinitions?: import("./dimensions.js").DimensionDefinitions
   from: From
   where?: Partial<Pick<Value, FieldOf<Value, Scalar>>>
   sortBy?: FieldOf<Value, string | number>

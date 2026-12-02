@@ -2,7 +2,7 @@ import type { CachedSource, SourceReuse } from "./source-cache.js"
 import { createHash } from "node:crypto"
 import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
-import { createExtractionSession, isProviderAssetPath, canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
+import { documentDimensions, createExtractionSession, isProviderAssetPath, canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
 
 /** Producer-side evidence, excluding raw record values and credential values. */
@@ -253,7 +253,12 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       const all = await select(collection)
       const selected = selectRecord ? all.filter(selectRecord) : all
       for (const record of selected) {
-        if (record.document && !collection.template) pages.push(record.document)
+        if (record.document && !collection.template) {
+          const page = record.document
+          const declarations = record.dimensionDefinitions && record.dimensionDefinitions !== page.dimensionDefinitions
+            ? documentDimensions(page.scope, {id:page.id, dimensionDefinitions:record.dimensionDefinitions}, record.source ?? collection.source ?? page.file) : []
+          pages.push(declarations.length ? {...page, dimensionDeclarations: [...page.dimensionDeclarations ?? [], ...declarations]} : page)
+        }
         for (const asset of record.assets ?? []) {
           if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array))
             throw new DocsError("DOCS_SOURCE_ASSET", "Expected a relative asset path and bytes.", { source: collection.id })

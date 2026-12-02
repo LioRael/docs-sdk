@@ -47,6 +47,7 @@ const editionText = (labels: Labels): EditionText => ({
   fallback: (value, original) => fill(labels.editionFallback, { value, target: original }),
   allEditions: labels.allEditions,
 })
+const homePages = new WeakMap<readonly Document[], Document | null>()
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
 function firstRoute(node: NavigationNode): string | undefined {
@@ -64,7 +65,7 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
 }
 
 function defaultHtmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
-  site: { context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
+  site: { dimensionManifest?: import("@docs-sdk-dev/reader").Manifest; context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -75,7 +76,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   let navigator = byLocale.get(locale)
   if (!navigator) byLocale.set(locale, navigator = createDocumentPresenter(documents, {
     labels: localizedTitles(site.titles, document.identity.dimensions.locale, site.editions?.defaultLocale),
-    views: site.navigationViews, dimensions: site.dimensions, editions: site.editions }, site.outlineView))
+    views: site.navigationViews, declarations: site.dimensionManifest?.dimensionDeclarations, dimensions: site.dimensions, editions: site.editions }, site.outlineView))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const { navigation, outline } = navigator(document)
@@ -88,10 +89,36 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   // Edition switching is Core's Editions primitive; this adapter only renders its parts.
   let editionModel = editionModels.get(documents)
   if (!editionModel) {
-    editionModel = createEditions(documents, { dimensions: site.dimensions, editions: site.editions })
+    editionModel = createEditions(documents, { dimensions: site.dimensions, declarations: site.dimensionManifest?.dimensionDeclarations, editions: site.editions })
     editionModels.set(documents, editionModel)
   }
-  const editions = editionParts(editionModel.state(document), editionText(labels), site.dimensions)
+  const editionState = editionModel.state(document)
+  const editions = editionParts(editionState, editionText(labels), site.dimensions)
+  const manifest = site.dimensionManifest
+  const runtime = manifest && editionModel.runtime
+  const identity = document.identity
+  const contextOptions = { edition: identity.dimensions }
+  const state = runtime?.inspect(identity, contextOptions)
+  const dimensionControls = (placement: string) => state?.definitions.map(axis => {
+    const regions = axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
+    if (!regions.includes(placement)) return null
+    if (axis.kind === "edition") {
+      const index = editionState.dimensions.findIndex(dimension => dimension.dimension === axis.name)
+      const parts = editions.dimensions[index]
+      if (!parts) return null
+      return <nav {...parts.attrs} data-docs-switcher={axis.name} data-docs-kind="edition" class={fumadocs ? "edition-dimension" : undefined}>
+        <span>{parts.label}</span>
+        <ul>{parts.choices.map((choice, i) => <li><EditionPart part={{...choice, attrs:{...choice.attrs,
+          "data-docs-choice": editionState.dimensions[index]!.choices[i]!.value}}} /></li>)}</ul>
+      </nav>
+    }
+    const label = axis.label ?? editionText(labels).dimension(axis.name)
+    return <nav data-slot="edition-dimension" data-docs-kind="preference" data-docs-switcher={axis.name} data-dimension={axis.name} aria-label={label}>
+      <span>{label}</span>
+      <ul>{runtime!.choices(identity, axis.name, contextOptions).map(choice => <li><span data-slot="edition-choice"
+        data-unavailable={choice.available ? undefined : ""}>{choice.available ? choice.value : editionText(labels).unavailable(choice.value)}</span></li>)}</ul>
+    </nav>
+  })
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const windowed = site.sidebar === "window" || site.sidebar === "auto" &&
@@ -177,7 +204,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const Outline = theme.Outline ?? fallback, Footer = theme.Footer ?? fallback
   const ArticleHeader = theme.ArticleHeader ?? fallback, Pagination = theme.Pagination ?? fallback
   const appearance = assets.theme?.appearance ?? "system"
-  const region = { document, navigation, siteTitle: site.title, locale: lang }
+  const region = { dimensionControls, document, navigation, siteTitle: site.title, locale: lang }
   const builtIn = fumadocs || uiSdk
   const sidebarIcon = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
@@ -207,7 +234,8 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
     data-docs-search-locales={searchLocales.length > 1 ? JSON.stringify(searchLocales) : undefined}
     data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? site.search?.[searchLocales[0]!] ?? "/search/all/"} hidden />
-  const homePage = documents[0]
+  if (!homePages.has(documents)) homePages.set(documents, documents.find(page => page.meta?.layout === "home") ?? null)
+  const homePage = homePages.get(documents)
   const quickstartActions: unknown = uiSdk && homePage?.meta?.layout === "home" ? homePage.meta.actions : undefined
   const quickstartHref = Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string" ? quickstartActions[0].href : undefined
   const headerContents = () => <>
@@ -229,11 +257,12 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       </a>}
     </div> : !customLayout && searchControl()}
     {fumadocs && sectionPicker(true)}
+    {dimensionControls("header")}
   </>
   const header = () => <Header {...region}><header class={fumadocs ? "topbar" : "bar"} data-slot="docs-header">
     {fumadocs ? <div class="topbar-inner">{headerContents()}</div> : headerContents()}
   </header></Header>
-  const sidebar = () => <Sidebar {...region}>{fumadocs ? <div id="docs-fumadocs-sidebar" class="sidebar" data-slot="docs-sidebar">
+  const sidebar = () => <Sidebar {...region}>{dimensionControls("sidebar")}{fumadocs ? <div id="docs-fumadocs-sidebar" class="sidebar" data-slot="docs-sidebar">
     <div id="docs-sidebar">{railNavigation("sidebar-desktop nav-desktop")}
       <details class="sidebar-mobile nav-mobile" data-fumadocs-fallback>
         <summary>{labels.menu}</summary>
@@ -262,7 +291,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {fumaHeadings.map(heading => <li><a data-depth={heading.depth} href={`#${encodeURIComponent(heading.id)}`}>{heading.text}</a></li>)}
   </ul></div></div>
   const editionNavigation = () => editions.dimensions.length > 0 || editions.list ? <div {...editions.root} class={fumadocs ? "edition-switchers" : undefined}>
-    {editions.dimensions.map(dimension => <nav {...dimension.attrs} class={fumadocs ? "edition-dimension" : undefined}>
+    {(state ? [] : editions.dimensions).map(dimension => <nav {...dimension.attrs} class={fumadocs ? "edition-dimension" : undefined}>
       <span>{dimension.label}</span>
       <ul>{dimension.choices.map(choice => <li><EditionPart part={choice} /></li>)}</ul>
     </nav>)}
@@ -340,6 +369,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       {builtIn && document.description && <p class={fumadocs ? "intro" : "article-lead"}>{document.description}</p>}
     </Heading>}</ArticleHeader>
     {!fumadocs && editionNavigation()}
+    {dimensionControls("document-header")}
   </>
   const content = () => <>
     {!customLayout && compactOutline()}
@@ -389,6 +419,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     </PageNavigation.Root></Pagination>
   const articleMetadata = {
     "data-docs-markdown": markdownHref,
+    "data-docs-dimensions": manifest ? "" : undefined,
     "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
     "data-docs-preferences": site.preferences ? JSON.stringify(site.preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length ? JSON.stringify(document.identity.dimensions) : undefined,

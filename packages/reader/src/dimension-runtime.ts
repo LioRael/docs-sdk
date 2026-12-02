@@ -1,0 +1,330 @@
+import { createContextStore } from "./context-store.js"
+import { defineDimensions, validateContext, type Dimension, type DimensionDefinitions, type ContextPolicy, type ReadingPreferences } from "./dimensions.js"
+import { DocsError, type Identity } from "./model.js"
+import { canonicalJson, resolveContext, type Context, type Resolution } from "./semantic.js"
+
+export type DimensionOwner = { kind: "project" } | { kind: "scope"; scope: string } | { kind: "document"; scope: string; id: string }
+export interface DimensionDeclaration { owner: DimensionOwner; definitions: DimensionDefinitions; source: string }
+export interface RegisteredDimension extends Dimension {
+  id: string
+  name: string
+  owner: DimensionOwner
+  kind: "edition" | "preference"
+  values: readonly string[]
+  sources: readonly string[]
+}
+interface Edition { identity: Identity & { dimensions: Context }; route: string }
+export interface PublishedDimensionPolicy extends Pick<ContextPolicy, "profiles" | "compatibility"> {
+  order: readonly string[]
+  axes: DimensionDefinitions
+  defaultLocale?: string
+  defaultVersion?: string
+  locales?: readonly string[]
+  fallbackToDefaultLocale?: boolean
+  entry?: string
+}
+export interface DimensionPublication<D extends Edition> {
+  documents: readonly D[]
+  dimensionDeclarations?: readonly DimensionDeclaration[]
+  dimensionPolicy?: PublishedDimensionPolicy
+  preferences?: ReadingPreferences
+}
+
+function ownerId(owner: DimensionOwner) {
+  if (owner.kind === "project") return "project"
+  const scope = encodeURIComponent(owner.scope)
+  return owner.kind === "scope" ? "scope:" + scope : "document:" + scope + "/" + encodeURIComponent(owner.id)
+}
+function docKey(identity: Identity) { return ownerId({ ...identity, kind: "document" }) }
+function invalid(field: string, message: string): never { throw new DocsError("DOCS_DIMENSION_CONFLICT", message, { field }) }
+function owners(identity: Identity): DimensionOwner[] {
+  return [{ kind: "project" }, { kind: "scope", scope: identity.scope }, { kind: "document", scope: identity.scope, id: identity.id }]
+}
+
+/** Select the most specific compatible published selector. Incomparable matches stay ambiguous. */
+export function resolveDocumentContext<D extends { identity: { dimensions: Context } }>(editions: readonly D[], requested: Context): Resolution<D> {
+  const result = resolveContext(editions.map(document => ({ context: document.identity.dimensions, document })), requested)
+  return result.status === "exact" ? { status: "exact", value: result.value.document } : result
+}
+
+export function createDimensionRegistry<D extends Edition>(documents: readonly D[], declarations: readonly DimensionDeclaration[] = [], policy?: PublishedDimensionPolicy) {
+  const groups = new Map<string, D[]>()
+  const byOwner = new Map<string, Map<string, RegisteredDimension>>()
+  const declared = new Map<string, string>()
+  const discovered = new Map<string, Set<string>>()
+  function add(owner: DimensionOwner, name: string, axis: Dimension, source: string) {
+    const ownerKey = ownerId(owner)
+    let map = byOwner.get(ownerKey)
+    if (!map) byOwner.set(ownerKey, map = new Map())
+    const id = ownerKey + ":" + name
+    const normalized = { ...axis, kind: axis.kind ?? "edition" as const }
+    const signature = canonicalJson(normalized)
+    const previous = map.get(name)
+    if (previous) {
+      if (declared.get(id) !== signature) invalid(id, "Conflicting dimension declarations in " + [...previous.sources, source].sort().join(", "))
+      if (!previous.sources.includes(source)) previous.sources = [...previous.sources, source].sort()
+      return previous
+    }
+    const definition: RegisteredDimension = { ...normalized, owner, id, name, values: axis.values ?? [], sources: [source] }
+    declared.set(id, signature)
+    if (!axis.values) discovered.set(id, new Set([axis.default, axis.fallback].filter((v): v is string => v !== undefined)))
+    map.set(name, definition)
+    return definition
+  }
+
+  for (const { owner, definitions, source } of declarations) {
+    defineDimensions(definitions)
+    for (const [name, axis] of Object.entries(definitions)) add(owner, name, axis, source)
+  }
+  const project = byOwner.get("project")
+  for (const [name, axis] of Object.entries(policy?.axes ?? {})) {
+    const existing = project?.get(name)
+    if (!existing) add({ kind: "project" }, name, axis, "editions.axes")
+    else if (declared.get(existing.id) !== canonicalJson({ ...axis, kind: axis.kind ?? "edition" }))
+      invalid(existing.id, "The edition policy conflicts with the project declaration.")
+  }
+  for (const name of ["locale", "version"]) {
+    const def = name === "locale" ? policy?.defaultLocale : policy?.defaultVersion
+    const axis = byOwner.get("project")?.get(name)
+    if (axis?.kind === "edition" && def !== undefined && axis.default === undefined) {
+      const values = discovered.get(axis.id)
+      if (values) values.add(def)
+      else if (!axis.values.includes(def))
+        throw new DocsError("DOCS_PROJECT_INVALID", "The default edition must be an offered value.", { field: axis.id })
+      axis.default = def
+    }
+    if ((def || name === "locale" && policy?.locales) && !axis) {
+      add({ kind: "project" }, name, {
+        default: def, values: name === "locale" ? policy?.locales : undefined,
+        fallback: name === "locale" && policy?.fallbackToDefaultLocale ? def : undefined
+      }, "editions")
+    }
+  }
+  for (const map of byOwner.values()) for (const axis of map.values()) {
+    const parent = axis.owner.kind !== "project" && byOwner.get("project")?.get(axis.name)
+      || axis.owner.kind === "document" && byOwner.get(ownerId({ kind: "scope", scope: axis.owner.scope }))?.get(axis.name)
+    if (parent) invalid(axis.id, "Dimension shadows inherited " + parent.id)
+  }
+
+  const visible = new Map<string, RegisteredDimension[]>()
+  const ranks = new Map(policy?.order.map((name, index) => [name, index]))
+  const rank = (name: string) => ranks.get(name) ?? ranks.size
+  for (const document of documents) {
+    const { identity } = document
+    const key = docKey(identity)
+    const group = groups.get(key)
+    if (group) group.push(document)
+    else groups.set(key, [document])
+    const lineage = owners(identity).map(owner => byOwner.get(ownerId(owner)))
+    for (const [name, value] of Object.entries(identity.dimensions)) {
+      const axis = lineage.map(map => map?.get(name)).find(Boolean) ?? add({ kind: "document", scope: identity.scope, id: identity.id }, name, {}, "edition identity")
+      if (axis.kind === "preference") invalid(axis.id, "A preference cannot be assigned in an edition identity.")
+      const values = discovered.get(axis.id)
+      if (values) values.add(value)
+      else if (!axis.values.includes(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Edition assigns an undeclared value: " + value, { field: axis.id })
+    }
+  }
+  for (const map of byOwner.values()) for (const axis of map.values()) {
+    const values = discovered.get(axis.id)
+    if (values) axis.values = [...values].sort()
+  }
+  function definitions(identity: Identity) {
+    const key = docKey(identity)
+    let axes = visible.get(key)
+    if (!axes) {
+      axes = owners(identity).flatMap(owner => [...byOwner.get(ownerId(owner))?.values() ?? []])
+        .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, "en"))
+      if (groups.has(key)) visible.set(key, axes)
+    }
+    return axes
+  }
+  const policies = new WeakMap<RegisteredDimension[], ContextPolicy>()
+  function policyFor(identity: Identity): ContextPolicy {
+    const axes = definitions(identity)
+    let visiblePolicy = policies.get(axes)
+    if (!visiblePolicy) {
+      visiblePolicy = { profiles: policy?.profiles, compatibility: policy?.compatibility,
+        dimensions: Object.fromEntries(axes.map(({ name, owner, id, sources, ...dimension }) => [name, dimension])) }
+      policies.set(axes, visiblePolicy)
+    }
+    return visiblePolicy
+  }
+  return {
+    definitions, policyFor,
+    editions: (identity: Identity): readonly D[] => groups.get(docKey(identity)) ?? [],
+    all: [...byOwner.values()].flatMap(map => [...map.values()]).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  }
+}
+
+export interface DimensionRequest { requested?: Context; edition?: Context }
+export type DimensionReason = { key: string; reason: "value" | "compatibility" | "profile" | "fallback" | "explicit-edition"; requested?: string; resolved?: string }
+export type DimensionStatus = "exact" | "compatible" | "fallback" | "ambiguous" | "unavailable" | "not-found"
+export interface DimensionInspection<D extends Edition> {
+  status: DimensionStatus
+  requested: Context
+  effective: Context
+  resolved: Context
+  definitions: readonly RegisteredDimension[]
+  availability: { route: string; dimensions: Context }[]
+  document?: D
+  reasons: DimensionReason[]
+  candidates?: readonly Context[]
+}
+interface DimensionStorage { read(id: string): unknown; write(id: string, value: string | undefined): void }
+
+/** Lift legacy project preferences into the same scoped registry used by new declarations. */
+export function dimensionDeclarationsFor(publication: Pick<DimensionPublication<Edition>, "dimensionDeclarations" | "preferences">): DimensionDeclaration[] {
+  const declarations = [...publication.dimensionDeclarations ?? []]
+  const project = new Map(declarations.filter(entry => entry.owner.kind === "project").flatMap(entry => Object.entries(entry.definitions)))
+  const preferences: Record<string, Dimension> = Object.create(null)
+  for (const [name, preference] of Object.entries(publication.preferences ?? {})) {
+    const existing = project.get(name)
+    if (!existing) preferences[name] = { ...preference, kind: "preference" }
+    else if (existing.kind !== "preference" || existing.default !== preference.default || canonicalJson(existing.values) !== canonicalJson(preference.values))
+      invalid("project:" + name, "The reading preference conflicts with the project declaration.")
+  }
+  if (Object.keys(preferences).length) declarations.push({ owner: { kind: "project" }, definitions: preferences, source: "preferences" })
+  return declarations
+}
+
+/** Read-only context inspection also serves pinned hosts that do not own any mutable selection state. */
+export function createDimensionInspector<D extends Edition>(publication: DimensionPublication<D>) {
+  const policy = publication.dimensionPolicy
+  const registry = createDimensionRegistry(publication.documents, dimensionDeclarationsFor(publication), policy)
+  function inspect(identity: Identity, input: DimensionRequest = {}): DimensionInspection<D> {
+    const definitions = registry.definitions(identity)
+    const pages = registry.editions(identity)
+    const requested = input.requested ?? {}
+    const defaults = Object.fromEntries(definitions.filter(axis => axis.default !== undefined).map(axis => [axis.name, axis.default!]))
+    const effective: Context = { ...defaults, ...requested, ...input.edition }
+    const rules = registry.policyFor(identity)
+    const reasons: DimensionReason[] = validateContext(rules, effective).reasons.map(({ key, reason, value }) => ({ key, reason, requested: value }))
+    const base = { requested, effective, definitions, resolved: {}, availability: pages.map(page => ({ route: page.route, dimensions: page.identity.dimensions })), reasons }
+    if (!pages.length) return { ...base, status: "not-found" }
+    const assigned = (document: D, status: DimensionStatus): DimensionInspection<D> => {
+      const preferences = Object.fromEntries(definitions.filter(axis => axis.kind === "preference" && Object.hasOwn(effective, axis.name))
+        .map(axis => [axis.name, effective[axis.name]!]))
+      return { ...base, status, document, resolved: { ...preferences, ...document.identity.dimensions } }
+    }
+    if (input.edition !== undefined) {
+      const editionKey = canonicalJson(input.edition)
+      const selected = pages.find(page => canonicalJson(page.identity.dimensions) === editionKey)
+      if (!selected) return { ...base, status: "unavailable" }
+      // The URL fixes the delivered edition. Keep a rejected preference in requested and
+      // derive a safe binding value without overwriting the remembered selection.
+      const rejected = new Set(reasons.map(reason => reason.key))
+      const preferences = definitions.filter(axis => axis.kind === "preference" && rejected.has(axis.name))
+      for (const axis of preferences) delete effective[axis.name]
+      for (const axis of preferences) {
+        const value = axis.default
+        if (value !== undefined && validateContext(rules, { ...effective, [axis.name]: value }).valid) effective[axis.name] = value
+        for (const reason of reasons) if (reason.key === axis.name && Object.hasOwn(effective, axis.name)) reason.resolved = effective[axis.name]
+      }
+      for (const [key, value] of Object.entries(input.edition)) {
+        if (Object.hasOwn(requested, key) && requested[key] !== value)
+          reasons.push({ key, requested: requested[key], resolved: value, reason: "explicit-edition" })
+      }
+      return assigned(selected, "exact")
+    }
+    if (reasons.length) return { ...base, status: "unavailable" }
+    const strict = resolveDocumentContext(pages, effective)
+    if (strict.status === "ambiguous") return { ...base, status: "ambiguous", candidates: strict.candidates }
+    if (strict.status === "exact") {
+      const shared = definitions.some(axis => axis.kind === "edition" && Object.hasOwn(effective, axis.name) && !Object.hasOwn(strict.value.identity.dimensions, axis.name))
+      return assigned(strict.value, shared ? "compatible" : "exact")
+    }
+
+    // Rank only published editions. Missing axes may be supplied by a unique edition.
+    // A mismatch can move only to the declared fallback for that axis.
+    const byName = new Map(definitions.map(axis => [axis.name, axis]))
+    let best = Infinity
+    let matches: D[] = []
+    for (const page of pages) {
+      let cost = 0
+      let applies = true
+      for (const [name, value] of Object.entries(page.identity.dimensions)) {
+        if (!Object.hasOwn(effective, name) || effective[name] === value) continue
+        const axis = byName.get(name)
+        const fallback = axis?.fallback ?? (name === "locale" && policy?.fallbackToDefaultLocale ? policy.defaultLocale : undefined)
+        if (value !== fallback) { applies = false; break }
+        cost++
+      }
+      if (!applies || cost > best || !validateContext(rules, { ...effective, ...page.identity.dimensions }).valid) continue
+      if (cost < best) { matches = []; best = cost }
+      matches.push(page)
+    }
+    if (matches.length > 1) {
+      // Resolve specificity again when fallback puts several selectors on the same effective context.
+      const corrections = matches.map(page => Object.fromEntries(Object.entries(page.identity.dimensions)
+        .filter(([key, value]) => effective[key] !== value)))
+      const common = canonicalJson(corrections[0])
+      if (corrections.every(change => canonicalJson(change) === common)) {
+        const best = resolveDocumentContext(matches, { ...effective, ...corrections[0] })
+        if (best.status === "exact") matches = [best.value]
+        else if (best.status === "ambiguous") return { ...base, status: "ambiguous", candidates: best.candidates }
+      }
+      if (matches.length > 1) return { ...base, status: "ambiguous", candidates: matches.map(page => page.identity.dimensions) }
+    }
+    const document = matches[0]
+    if (!document) return { ...base, status: "unavailable" }
+    for (const [key, value] of Object.entries(document.identity.dimensions)) if (Object.hasOwn(effective, key) && effective[key] !== value)
+      reasons.push({ key, reason: "fallback", requested: effective[key], resolved: value })
+    return assigned(document, best ? "fallback" : "compatible")
+  }
+  return { registry, inspect }
+}
+
+export function createDimensionRuntime<D extends Edition>(publication: DimensionPublication<D>, options: { storage?: Record<string, DimensionStorage> } = {}) {
+  const reader = createDimensionInspector(publication)
+  const { registry } = reader
+  const axes = new Map(registry.all.map(axis => [axis.id, axis]))
+  const storage = Object.fromEntries(Object.entries(options.storage ?? {}).map(([name, adapter]) => [name, {
+    read(id: string) {
+      const value = adapter.read(id)
+      return typeof value === "string" && axes.get(id)?.values.includes(value) ? value : undefined
+    },
+    write(id: string, value: unknown) { adapter.write(id, typeof value === "string" ? value : undefined) },
+  }]))
+  // A null slot means no explicit request. Applying an edition or a fallback never writes to this store.
+  const selections = createContextStore(registry.all.map(axis => ({
+    id: axis.id, default: null,
+    persistence: axis.persistence, validate: value => value === null || typeof value === "string" && axis.values.includes(value)
+  })), { storage })
+  const listeners = new Set<() => void>()
+  function inspect(identity: Identity, input: DimensionRequest = {}) {
+    const definitions = registry.definitions(identity)
+    const remembered = Object.fromEntries(definitions.flatMap(axis => {
+      const value = selections.get(axis.id)
+      return typeof value === "string" ? [[axis.name, value]] : []
+    }))
+    const requested: Context = { ...remembered, ...input.requested }
+    return reader.inspect(identity, { ...input, requested })
+  }
+  return {
+    registry, inspect,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
+    select(identity: Identity, name: string, value: string | undefined, input: DimensionRequest = {}) {
+      const axis = registry.definitions(identity).find(axis => axis.name === name)
+      if (!axis || value !== undefined && !axis.values.includes(value))
+        throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Unknown dimension or value for this document.", { field: name })
+      if (value !== undefined && !inspect(identity, { requested: { ...inspect(identity, input).effective, [name]: value } }).reasons.every(reason => reason.reason === "fallback"))
+        throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", { field: name })
+      if (selections.get(axis.id) === (value ?? null)) return
+      if (value === undefined) selections.reset(axis.id)
+      else selections.set(axis.id, value)
+      for (const listener of listeners) listener()
+    },
+    choices(identity: Identity, name: string, input: DimensionRequest = {}) {
+      const state = inspect(identity, input)
+      const axis = state.definitions.find(axis => axis.name === name)
+      return (axis?.values ?? []).map(value => {
+        const next = inspect(identity, { requested: { ...state.effective, [name]: value } })
+        const available = !!next.document && (axis!.kind === "preference" || next.resolved[name] === value)
+        return {
+          value, current: state.resolved[name] === value, requested: state.requested[name] === value,
+          available, route: next.document?.route, reasons: next.reasons
+        }
+      })
+    },
+  }
+}

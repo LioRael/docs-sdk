@@ -1,0 +1,30 @@
+---
+title: Test a sample disclosure
+dimensionDefinitions:
+  inputMethod:
+    kind: preference
+    label: Input method
+    values: [keyboard, pointer]
+    default: keyboard
+    presentation:
+      regions: [document-header]
+---
+
+# Test a sample disclosure
+
+Open the [Disclosure sample](/components/) and check that the button exposes the panel's state.
+
+<Tabs context="inputMethod">
+<Tab value="keyboard">
+
+Tab to the button. Press Space to open the panel, then Enter to close it. Focus stays on the button.
+
+</Tab>
+<Tab value="pointer">
+
+Click the button twice. After each click, compare the visible panel with the button's expanded state.
+
+</Tab>
+</Tabs>
+
+For a non-interactive comparison, [inspect a sample callout](../@locale=en/callout-check.md).

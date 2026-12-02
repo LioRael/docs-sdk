@@ -62,3 +62,29 @@ test("Context resolves the published edition while Check reads current source di
   const mixed = await execute(root, { operation: "docs.context", input: { query: "orchard", from: "../" } })
   assert.equal(mixed.status, "invalid")
 })
+
+test("an agent can inspect a fallback and retrieve a translation from its shared URL", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/scoped-agent-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(resolve(root, "docs.config.ts"), 'export default {scopes:{guides:{dimensions:{locale:{values:["en","fr"],fallback:"en"}}}}}')
+  for (const [id, locale] of [["intro","en"],["install","en"],["install","fr"]]) {
+    const folder = resolve(root, "content/pages/guides/@locale=" + locale)
+    await mkdir(folder, { recursive: true })
+    await writeFile(resolve(folder, id + ".md"), "# " + id + "\n\nOrchard " + locale)
+  }
+  await buildSite(root)
+  const cli = resolve("packages/cli/dist/cli.js")
+  const inspected = spawnSync(process.execPath, [cli, "context", "--document", '{"scope":"guides","id":"intro"}',
+    '{"locale":"fr"}', "--no-project-code", "--root", root], {encoding:"utf8"})
+  assert.equal(inspected.status, 0, inspected.stderr)
+  const report = JSON.parse(inspected.stdout)
+  assert.equal(report.status, "fallback")
+  assert.equal(report.resolved.locale, "en")
+  assert.equal(report.requested.locale, "fr")
+  assert.equal(report.definitions[0].id, "scope:guides:locale")
+  const response = await execute(root, {operation:"docs.context", input:{query:"orchard",page:"/guides/locale/en/intro/?ctx.locale=fr"}})
+  assert.equal(response.status, "ok")
+  const answer = response.result as {results:{route:string}[]}
+  assert.deepEqual(answer.results.map(match => match.route).sort(), ["/guides/locale/en/intro/#body", "/guides/locale/fr/install/#body"])
+})

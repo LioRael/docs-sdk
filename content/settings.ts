@@ -1,3 +1,9 @@
+import { defineDimensions } from "@docs-sdk-dev/core"
+
+export const readingDimensions = defineDimensions({
+  runtime: { kind: "preference", values: ["node", "browser"], default: "node" },
+})
+
 // URLs that moved. Each gets a static redirect page; `docs impact` lists old URLs that would otherwise break.
 export const redirects = [
   { from: "/guide/start/", to: "/guide/getting-started/" },

@@ -54,7 +54,7 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
       facts ??= createSemanticLoader(manifest.semantic, path => publication.readText(path))
       return facts.resolve(id, context)
     } },
-    present: createDocumentPresenter(manifest.documents, { views: manifest.navigationViews, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order, ...options?.navigation ?? navigation }, manifest.outlineView),
+    present: createDocumentPresenter(manifest.documents, { views: manifest.navigationViews, declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order, ...options?.navigation ?? navigation }, manifest.outlineView),
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
       queryOptions?.signal?.throwIfAborted()
       if (options?.search) {

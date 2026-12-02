@@ -103,7 +103,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
     assert.match(sidebar, /<a href="\/reference\/api\/pets\/list-pets\/">List pets<\/a><a aria-current="page" href="\/reference\/api\/pets\/get-pet\/">Get a pet<\/a>/)
     assert.match(sidebar, /<details class="nav-folder"(?![^>]*\sopen(?:[=\s>]))[^>]*><summary>Store<\/summary><a href="\/reference\/api\/store\/order\/">Order<\/a><\/details>/, "off the path: closed")
     const tabs = /<nav aria-label="Primary"[^>]*>([^]*?)<\/nav>/.exec(html)![1]!
-    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Guide", "Sample API", "CLI", "Sample components", "Sample releases"])
+    assert.deepEqual([...tabs.matchAll(/>([^<]+)<\/a>/g)].map(match => match[1]), ["Guide", "Sample components", "Sample API", "CLI", "Sample releases"])
     assert.match(tabs, /<a aria-current="true" href="[^"]+">Sample API<\/a>/, "the project's title names the section")
   } finally {
     await rm(root, { recursive: true, force: true })

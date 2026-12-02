@@ -90,7 +90,7 @@ Each edition is a page of its own for readers, search and agents, and they share
 
 Use `reader.resolve(identity)` for an exact published identity. Use `reader.resolveCompatible(identity)` to select the most specific edition whose declared dimensions match the requested context. The latter uses the semantic reader's selection rule and reports ambiguity when equally specific editions match.
 
-A host that offers navigation fallbacks can use `createEditions(documents, options).explain(identity, context)`. The result includes the strict match, attempted contexts, whether publication order broke a tie, and the final route decision. The same navigation policy drives the dimension switchers. A reader can distinguish an unavailable translation from a link to the original language or a version entry page.
+A host that offers navigation fallbacks can use `createEditions(documents, options).explain(identity, context)`. The result includes the strict match, attempted contexts, ambiguity diagnostics, and the final route decision. Equally applicable editions require another selection. The same navigation policy drives the dimension switchers. A reader can distinguish an unavailable translation from a link to the original language or a version entry page.
 
 ## Declare editions and reading preferences together
 
@@ -106,3 +106,71 @@ export const dimensions = defineDimensions({
 ```
 
 A project can declare shared keys once with `defineContext` from `@docs-sdk-dev/core/context`. Pass the result as the top-level `context` in the site configuration. List keys in `preferences` for shareable reading choices, in `dimensions` for resource selection, and in a component’s `grants` for browser access. Pass the same declaration as the resource resolver’s dimension policy. A numeric preview control can be granted to one component without creating document editions.
+
+
+## Share choices across a semantic scope
+
+On this site, choose a runtime in [Reading preferences](/guide/reading-preferences/) and open [Choose a Reader host](/guide/reader-host/). Its generated instructions bind to the same project preference. A guide that has no runtime-specific content keeps its ordinary URL.
+
+In [Test a sample disclosure](../components/@locale=en/accessibility.mdx), switch to French and select a way to test the control. Follow the link to the English-only callout inspection. Returning to the disclosure test can select French again. Language belongs to the sample components scope. Input method belongs only to the disclosure test, including its translation.
+
+```ts
+import { defineDimensions } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: defineDimensions({
+    runtime: { kind: "preference", values: ["node", "browser"], default: "node" },
+  }),
+  scopes: {
+    components: { dimensions: defineDimensions({
+      locale: { values: ["en", "fr"], default: "en", fallback: "en" },
+    }) },
+  },
+})
+```
+
+A scope is the `scope` in the document identity. Placing that document in a different sidebar or view keeps its scope. A second product may declare its own `locale`. Redeclaring an inherited name on the same document fails compilation. Use sparse edition assignments for the combinations you actually publish.
+
+Declare a document preference once on any edition. A page, collection entry, composed view or source document uses the same `dimensionDefinitions` field. Repeating an identical definition is allowed. Conflicting definitions report their sources.
+
+```yaml
+dimensionDefinitions:
+  inputMethod:
+    kind: preference
+    values: [keyboard, pointer]
+    default: keyboard
+    presentation:
+      regions: [document-header]
+```
+
+Keep `dimensions: { locale: "fr" }` for the edition assignment. Adding a reading preference creates no additional route, search identity or canonical URL. Use `<Tabs context="inputMethod">` on MDX pages. A generated view can use `content.tabs({ bind: value.bind(value.context("inputMethod")), items })` to consume the same selection. Temporary preview parameters can stay in the preview's own context store.
+
+## Inspect a selection
+
+```sh
+docs context --document '{"scope":"components","id":"callout-check"}' '{"locale":"fr"}'
+```
+
+The result gives the requested French locale, its effective context, the English edition actually resolved, the fallback reason, available routes, and the sources of inherited definitions. Include `dimensions` in the document identity to inspect a particular edition. The MCP tool `docs_context` accepts the same `document` and `context` fields, including on a remote publication.
+
+```ts
+const report = reader.context({ scope: "components", id: "callout-check" }, {
+  requested: { locale: "fr" },
+})
+const routes = report.availability.map(edition => edition.route)
+```
+
+For an application that keeps reading choices, create one `createDimensionRuntime(manifest)` from `@docs-sdk-dev/reader`. Call `select(identity, name, value)` for a user selection, `inspect(identity)` for a destination, and `subscribe(listener)` to observe changes. For a concrete route, pass `{ edition: document.identity.dimensions }` to `inspect`. This pins the page while preserving the request for the next destination. Pass `runtime.registry.policyFor(identity)` to a resource resolver and `report.resolved` as its request context to select resources for the displayed edition. To type-check code against published document-specific names and values, run `docs typegen` and import its `DocumentContext<"components/callout-check">` type.
+
+## Navigation and persistence
+
+A direct edition URL and a history entry fix the displayed edition. Explicitly switching an edition or preference updates the request. Ordinary document links carry eligible requests to the destination, where the resolver checks actual availability. A fallback may therefore show English while keeping French requested. Browser history restores the URL and its reading context. A preference change on the same page replaces its URL in place.
+
+Set `persistence: "session"` or `"local"` on a definition to opt into the Site storage adapter. Stored requests are keyed by qualified owner and site mount. The current URL takes precedence. A headless host can inject its own named storage adapters. Use `presentation.regions` for placement independently of persistence and scope. A custom theme region renders its named placement with `props.dimensionControls?.(name)`. Edition links work before JavaScript loads.
+
+An edition policy can limit combinations with `compatibility: [{ when: { platform: "web" }, allow: { runtime: ["browser"] } }]`. Inspect the structured reasons to distinguish a policy restriction from an unpublished edition. Declaring a rule or a fallback does not create a translation.
+
+## Migrate an existing site
+
+Plain Markdown, existing `@key=value` editions, ordered dimension arrays, `editions` and `preferences` remain supported. To share a previously implicit choice, introduce one definition at its narrowest shared owner and leave the existing edition files and assignments in place. Keep the original axis order when declaring a new URL style. Move a preference out of the legacy `preferences` map when declaring the same name with `defineDimensions`. Existing publications can be opened directly. Rebuild to publish declaration provenance and scoped controls.

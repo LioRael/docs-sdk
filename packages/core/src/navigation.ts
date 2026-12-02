@@ -46,12 +46,13 @@ export interface NavigationOptions {
   /** Dimension order for edition switchers; defaults to version, then locale, others alphabetically. */
   dimensions?: readonly string[]
   /** The project's edition policy: offered locales, fallback to the default locale, and version entry pages. */
+  declarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   editions?: EditionPolicy
 }
 
 export function createNavigation(documents: readonly NavigableDocument[], options: NavigationOptions = {}) {
   // Switchers come from the Editions primitive, so the site, agents and embedded apps resolve editions alike.
-  const editionModel = createEditions(documents, { dimensions: options.dimensions, editions: options.editions })
+  const editionModel = createEditions(documents, { dimensions: options.dimensions, editions: options.editions, declarations: options.declarations })
   const names = [...new Set(options.views?.map(view => view.name))]
   const directory = createDirectoryNavigation(documents)
   return {

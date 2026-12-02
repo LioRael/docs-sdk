@@ -131,8 +131,8 @@ export function files(pattern: string, options?: { exclude?: readonly string[] }
   const source = async (context: SourceContext) => Promise.all(context.glob(pattern, options)
     .filter(path => /(?:\.mdx?|\.doc\.json)$/.test(path)).map(async source => {
       const page = readPage(context.scope + "/" + source.slice(prefix.length), (await context.read(source)).text, source)
-      const { id, title, slug, dimensions, description, meta, text } = page
-      return { id, title, description, dimensions, slug, source, document: page, data: { title, body: text, meta } }
+      const { id, title, slug, dimensions, dimensionDefinitions, description, meta, text } = page
+      return { id, title, description, dimensions, dimensionDefinitions, slug, source, document: page, data: { title, body: text, meta } }
     }))
   const directory = prefix.replace(/\/$/, "")
   return Object.assign(source, { documentScope: /^(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(directory) ? directory : "docs" })

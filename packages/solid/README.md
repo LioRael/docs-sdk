@@ -98,3 +98,24 @@ A registered island renderer can supply server HTML for the visible preview with
 Use `createReferenceBehavior(runtime, { href, describeEntity, allowed })` from `/content/reference` alongside `Reference.Link` or the browser preview popup. It resolves `doc("help/start", { section: "setup" })` or `entity("component:counter")` against the requested context and returns Reader resolution states. An exact result provides its label, provenance, optional host href and a lazy `preview()`. Opening a document link needs no Markdown read. Previewing a section reads that section. An entity preview uses the scoped runtime's fact resolver. Hosts retain access and URL policy.
 
 The [Hybrid RFC acceptance record](../../docs/hybrid-rendering-acceptance.md) maps the public contracts to their consumer tests and explains the server-theme planning boundary.
+
+## Scoped dimension controls
+
+The Site theme renders declared edition choices as static links. Preferences can opt into a picker with `presentation: { regions: ["document-header"] }`. Built-in placements include `header`, `sidebar` and `document-header`. A custom theme region can render its own named placement with `props.dimensionControls?.("my-inspector")`. Inline `<Tabs context="inputMethod">` and pickers for the same visible definition share selection.
+
+Embedded hosts can use the same state without a theme. Create one behavior per publication and reuse it across controls. The published identity selects the applicable project, scope and document definitions.
+
+```ts
+import { createDimensionBehavior } from "@docs-sdk-dev/solid/context"
+
+const dimensions = createDimensionBehavior(manifest)
+const options = { edition: page.identity.dimensions }
+const state = dimensions.inspect(page.identity, options)
+const choices = dimensions.choices(page.identity, "inputMethod", options)
+const stop = dimensions.subscribe(refreshControls)
+dimensions.select(page, "inputMethod", "keyboard", navigate)
+```
+
+The UI SDK-backed `DimensionSelect` from `@docs-sdk-dev/solid/dimension-picker` accepts reactive `choices`, a `label` and a `select(value)` callback. Each choice supplies its value, availability and current selection. Use the inspection result to render requested values and fallback explanations alongside the control. Dispose the subscription with the host component.
+
+On the Site, a concrete URL selects the displayed edition. Internal document links resolve against the requested values and the destination's definitions. The URL carries a still-requested fallback or preference as `ctx.<name>` (`pm` for package managers). A choice outside the destination's scope travels under `want.<qualified-id>` until a subsequent document inherits it. Traversing browser history reopens the recorded edition. With localhost Agent mode enabled, `docsAgent.dimensionContext()` returns the active inspection.

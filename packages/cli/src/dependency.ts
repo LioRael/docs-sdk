@@ -4,6 +4,7 @@ import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encod
 import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type DocumentModule, type ModuleImport } from "@docs-sdk-dev/reader/node"
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
+import { publishDimensions } from "./published-dimensions.js"
 import { validateSemantics } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "./project.js"
 
@@ -53,6 +54,7 @@ export async function publishDocumentation(options: {
     if (whole) return [document]
     // Only a section is public. Its enclosing page may contain private frontmatter, source paths and references.
     return [{ key: document.key, route: document.route, identity: document.identity, mode: document.mode,
+      ...(document.dimensionDeclarations && {dimensionDeclarations: document.dimensionDeclarations}),
       title: document.identity.id, sections, omitted: [], provenance: sections.flatMap(section => section.artifacts.flatMap(a => a.provenance)) }]
   })
   const exported = index.entities.filter(entity => entities.has(entity.id))
@@ -65,7 +67,9 @@ export async function publishDocumentation(options: {
     example.provenance.some(source => receipt.id === "example-runtime:" + source.source && receipt.revision === "v1:" + source.revision)
     && receipt.inputs.every(input => example.provenance.some(source => source.source === input.source && source.revision === input.revision))))
   const manifest = createManifest(documents, "")
-  if (projectDefinition.preferences) manifest.preferences = projectDefinition.preferences
+  const publicScopes = new Set(documents.map(document => document.identity.scope))
+  publishDimensions(manifest, {...projectDefinition, dimensionDeclarations: projectDefinition.dimensionDeclarations?.filter(
+    item => item.owner.kind === "project" || publicScopes.has(item.owner.scope))})
   if (receipts?.length) manifest.providers = receipts
   if (semantic) manifest.semantic = semantic.pointer
   const revision = digest(canonicalJson([module, manifest, documents.map(document => digest(documentMarkdown(document)))]))

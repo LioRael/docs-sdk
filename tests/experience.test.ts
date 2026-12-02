@@ -69,8 +69,11 @@ test("publication reads keep their context and reject changed bytes", async t =>
   const declarations = execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "typegen", release.directory, "--pin", release.inventoryRevision], { encoding: "utf8" })
   await writeFile(join(root, "refs.d.ts"), declarations)
   await writeFile(join(root, "host.ts"), `
-    import type { DocumentId, SectionId, PublicExport, InventoryRevision } from "./refs"
+    import type { DocumentId, DocumentContext, SectionId, PublicExport, InventoryRevision } from "./refs"
     const page = "guide/start" satisfies DocumentId
+    const browser = { runtime: "browser" } satisfies DocumentContext<"guide/start">
+    // @ts-expect-error The publication declares only node and browser
+    const mobile = { runtime: "mobile" } satisfies DocumentContext<"guide/start">
     const exported = "start" satisfies PublicExport
     const pin = "${release.inventoryRevision}" satisfies InventoryRevision
     // @ts-expect-error Unknown document

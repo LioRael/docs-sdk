@@ -1,4 +1,4 @@
-import { pageContext, withPageContext } from "./package-manager.ts"
+import { scoped, pageContext } from "./package-manager.ts"
 import type { Marked, SectionSearch, SearchFilterControls, SearchLanguage } from "./search-command.tsx"
 import type { SearchFilters } from "./search-index.ts"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
@@ -10,7 +10,7 @@ import { fill, readClientLabels } from "./labels.ts"
 const loadCommand = () => import("./search-command.tsx")
 type SearchCommand = { SectionSearch: typeof SectionSearch; SearchLanguage: typeof SearchLanguage; SearchFilterControls: typeof SearchFilterControls; Marked: typeof Marked }
 
-function Search(props: { context: Record<string, string>; baseUrl: string; locales: string[]; scope?: string; navigate: (route: string) => void; command?: SearchCommand; onMount: (close: () => void) => void }) {
+function Search(props: { context: Record<string, string>; baseUrl: string; locales: string[]; scope?: string; navigate: (route: string, context?: Record<string,string>) => void; command?: SearchCommand; onMount: (close: () => void) => void }) {
   const labels = readClientLabels()
   const [open, setOpen] = createSignal(false)
   // The query and language the shown results answer, for marking their words.
@@ -155,11 +155,11 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             setQuery(text)
             setQueryLocale(language)
             const context = { ...props.context, ...pageContext(), ...(language && { locale: language }) }
-            const baseUrl = language && !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") && props.locales.includes(language)
+            const baseUrl = scoped && !selectedLocale() ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname : language && !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") && props.locales.includes(language)
               ? new URL(`../${encodeURIComponent(language)}/`, new URL(props.baseUrl, document.baseURI)).pathname : props.baseUrl
             const index = await import("./search-index.ts")
             const results = await index.search(text, context, baseUrl,
-              { ...(contextOnly() && props.scope ? { scope: props.scope } : {}), section: section(), tags: tags() })
+              { acceptRoute: scoped?.searchFilter(context), ...(contextOnly() && props.scope ? { scope: props.scope } : {}), section: section(), tags: tags() })
             // The index's filters arrive with its manifest, which the query has just read.
             setFilters(await index.searchFilters(baseUrl))
             return results
@@ -169,7 +169,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             const language = selectedLocale()
             if (language) context.locale = language
             setOpen(false)
-            props.navigate(withPageContext(route, context))
+            props.navigate(route, context)
           }}
           renderResult={result => {
             const marked = (text: string) => <module.Marked text={text} query={query()} locale={queryLocale()} />
@@ -187,7 +187,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
   )
 }
 
-export async function mountSearch(container: HTMLElement, navigate: (route: string) => void, eager: boolean) {
+export async function mountSearch(container: HTMLElement, navigate: (route: string, context?: Record<string,string>) => void, eager: boolean) {
   const command = eager ? await loadCommand() : undefined
   function readContext() {
     const context = pageContext()

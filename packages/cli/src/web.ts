@@ -1,6 +1,7 @@
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
+import { publishDimensions } from "./published-dimensions.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
-import { documentKey, exampleModuleKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
+import { dimensionContext, documentKey, exampleModuleKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
@@ -212,7 +213,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   return files
 }
 
-export interface OutputOptions { publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
+export interface OutputOptions { dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]; publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: import("./config.js").DocsConfig["site"];
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
@@ -336,7 +337,7 @@ export interface OutputBuilders {
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild | undefined,
-  { snapshot, publication, registry, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
+  { snapshot, publication, registry, dimensionDeclarations, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
   semantics = validateSemantics(documents, { entities, relations, contracts, contractRules, registry })) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
@@ -351,10 +352,9 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
-  if (Object.keys(policy).length || dimensions) manifest.dimensionPolicy = { ...policy, order: dimensions ?? ["version", "locale"], axes: policy.axes ?? {} }
+  const scoped = publishDimensions(manifest, {dimensionDeclarations, dimensions, editions, preferences})
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (registry) manifest.extensions = registry.descriptor
-  if (preferences) manifest.preferences = preferences
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
   manifest.projections.targets = manifest.projections.targets.filter(item => selected.targets.has(item.target))
@@ -371,7 +371,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (web: WebBuild, document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, context: site?.context, navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, context: scoped ? dimensionContext(scoped.definitions(document.identity), site?.context) : site?.context, ...(scoped && document.key !== "404" && {dimensionManifest:manifest}), navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
@@ -411,10 +411,11 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const searchSets: [string, typeof records][] = locales.length
     ? locales.map(locale => [locale, siteRecords.filter(record => record.context.locale === undefined || record.context.locale === locale)])
     : [["all", siteRecords]]
+  if (scoped && locales.length) searchSets.push(["all", siteRecords])
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
-    presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls),
+    presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls, dimensionDeclarations),
     projectionInputs: web?.projectionInputs ?? {},
     roles: { ...Object.fromEntries([...Object.keys(web?.projectionInputs ?? {}), ...snapshot.publicAssets.keys(), ...[...snapshot.files.keys()].filter(webEnvironmentInput)]
       .map(path => [path, "projection" as const])), ...sourceRoles },
@@ -438,6 +439,10 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     if (writeError !== undefined) throw writeError
   }
   try {
+    if (web && scoped && publicFiles?.some(file => file === "public/dimensions.json" || file.startsWith("public/dimensions.json/")))
+      throw new DocsError("DOCS_PUBLIC_CONFLICT", "The scoped dimension registry publishes /dimensions.json.", {source: "public/dimensions.json"})
+    if (web && scoped) await write("dimensions.json", canonicalJson({dimensionDeclarations:manifest.dimensionDeclarations, dimensionPolicy:manifest.dimensionPolicy,
+      preferences, redirects: manifest.redirects, documents:manifest.documents.map(({identity, route}) => ({identity, route}))}))
     let home: string | undefined
     const fullText: Parameters<typeof llmsFullText>[0][number][] = []
     for (const [index, document] of documents.entries()) {

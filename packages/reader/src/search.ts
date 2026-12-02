@@ -209,8 +209,8 @@ export function createSearch(index: SearchIndex) {
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(text: string, options: { context?: Context; limit?: number; offset?: number; acceptDocument?: (variant: string) => boolean } = {}) {
-      const terms = queryTerms(text, options.context?.locale)
+    query(text: string, options: { context?: Context; locale?: string; limit?: number; offset?: number; acceptDocument?: (variant: string) => boolean } = {}) {
+      const terms = queryTerms(text, options.locale ?? options.context?.locale)
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text)) for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
         if (cjk.test(raw) && postings.has(raw) && !terms.includes(raw)) terms.push(raw)

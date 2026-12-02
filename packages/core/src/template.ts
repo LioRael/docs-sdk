@@ -1,4 +1,6 @@
 import { projectCallbackContent } from "./bound-tabs.js"
+import { dimensionContext, documentDimensions } from "./dimension-context.js"
+import { createDimensionRegistry, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
 import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
@@ -21,10 +23,13 @@ export interface PageInput {
   sourceRevision?: string
   description?: string
   dimensions?: Record<string, string>
+  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
+  dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   slug?: string
   placementRoute?: string
   meta?: Document["meta"]
   references?: Document["references"]
+  translatedFrom?: string
   translation?: Document["translation"]
   git?: Provenance["git"]
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
@@ -259,11 +264,13 @@ export function createCompiler(read: ReadSource,
     resolveFact?: ResolveMdxFact
     resolveDocumentInclude?: ResolveDocumentInclude
     resolvePackageInclude?: ResolvePackageInclude
+    dimensionDefinitions?: (identity: Identity) => readonly RegisteredDimension[]
     contextBridge?: import("./context.js").PublishedContext
     sectionGeneration?: { cache: ReturnType<typeof import("./generation.js").createGenerationCache<Contents | null>>; revision: string }
     values?: ValueEnvironment
     renderPlan?: boolean
     componentsRevision?: string } = {}) {
+  const configuredDimensions = options.dimensionDefinitions
   const sectionGeneration = options.sectionGeneration
   const components = options.components?.size ? options.components : undefined
   const registeredAssets = components?.get("Example")?.exampleAssets
@@ -281,6 +288,13 @@ export function createCompiler(read: ReadSource,
     return projectExample(prepared, effective)
   }
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
+  function projection(identity: Identity, definitions = options.dimensionDefinitions?.(identity)) {
+    const dimensions = definitions ?? []
+    return {
+      context: { ...Object.fromEntries(dimensions.filter(axis => axis.default !== undefined).map(axis => [axis.name, axis.default!])), ...identity.dimensions },
+      bridge: dimensionContext(dimensions, options.contextBridge),
+    }
+  }
   function valueProjection(context: Record<string, string>, source: string) {
     const provenance: Provenance[] = []
     const entities = new Set<string>()
@@ -305,7 +319,7 @@ export function createCompiler(read: ReadSource,
     return { readValue, provenance, entities, projections, reads }
   }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}): Promise<import("./model.js").Artifact> {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}, bridge = options.contextBridge): Promise<import("./model.js").Artifact> {
     const placement = content.contextScope
     if (placement) context = {...context, ...placement.values}
     const effective = {...Object.fromEntries(Object.entries(options.values?.context ?? {}).filter((entry): entry is [string,string] => typeof entry[1] === "string")), ...context}
@@ -326,8 +340,8 @@ export function createCompiler(read: ReadSource,
     } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
     if ("boundTabs" in content || "dynamicBody" in content) {
-      return projectCallbackContent(content, source, placement, effective, options.contextBridge, variant => valueProjection(variant, source), async (tree, variant) =>
-        fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant))
+      return projectCallbackContent(content, source, placement, effective, bridge, variant => valueProjection(variant, source), async (tree, variant) =>
+        fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant, bridge))
     }
     if ("blocks" in content) {
       const values = valueProjection(context, source)
@@ -346,8 +360,8 @@ export function createCompiler(read: ReadSource,
     const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
     const included = includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text)
       ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, (ref,line,local) => values.readValue(ref,line,undefined,local), !includes && !source.endsWith(".mdx"), (component, key, line) => {
-        const grant = options.contextBridge?.grants[component]
-        const spec = options.contextBridge?.keys.find(item => item.id === key)
+        const grant = bridge?.grants[component]
+        const spec = bridge?.keys.find(item => item.id === key)
         if (!spec || spec.writable === false || !grant?.read.includes(key) || !grant.write?.includes(key) || grant.scope?.locked?.includes(key))
           throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Cannot bind " + component + " to " + key, { source, line })
       }) : undefined
@@ -388,7 +402,7 @@ export function createCompiler(read: ReadSource,
   }
 
   function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string; placementRoute?: string;
-    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"]; provenance?: readonly Provenance[] },
+    dimensionDeclarations?: Document["dimensionDeclarations"]; dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions; dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"]; provenance?: readonly Provenance[] },
     fallback: string) {
     const source = entry.source ?? fallback
     if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
@@ -399,21 +413,23 @@ export function createCompiler(read: ReadSource,
       || Object.values(translation.from).some(value => typeof value !== "string") || typeof translation.revision !== "string" || !translation.revision))
       invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
+    const declarations = documentDimensions(scope, entry, source)
     return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute),
       ...(entry.placementRoute && {placementRoute:entry.placementRoute}),
+      ...(declarations.length && {dimensionDeclarations: declarations}),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
       ...(translation ? { translation } : {}),
       provenance: [{ source, layer: "entry" as const }, ...entry.provenance ?? []],
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
-  async function nativeBody(page: PageInput, content: ContentTree, facts?: ReturnType<typeof createSemanticReader>) {
+  async function nativeBody(page: PageInput, content: ContentTree, context: Record<string,string>, facts?: ReturnType<typeof createSemanticReader>) {
     const blocks: LiteralBlock[] = []
     let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
     const dependencies = [...page.derivedFrom ?? []]
-    const values = valueProjection(page.dimensions ?? {}, page.file)
+    const values = valueProjection(context, page.file)
     if (facts) {
-      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, values.projections)
+      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context }, facts, values.projections)
       blocks.push(...result.content.blocks)
       renderGroups = result.content.renderGroups
       dependencies.push(...result.dependencies.map(item => item.entity))
@@ -441,9 +457,11 @@ export function createCompiler(read: ReadSource,
     async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
       const origin = { source: page.file, layer: "entry" as const }
+      const local = !options.dimensionDefinitions && base.dimensionDeclarations ? createDimensionRegistry([base], base.dimensionDeclarations) : undefined
+      const {context, bridge} = projection(base.identity, local?.definitions(base.identity))
       const artifacts = page.parts
-        ? await Promise.all(page.parts.map(part => fragment(part, origin, "body", 1, undefined, undefined, page.dimensions)))
-        : [page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, origin, "body", 1, page.text, undefined, page.dimensions)]
+        ? await Promise.all(page.parts.map(part => fragment(part, origin, "body", 1, undefined, undefined, context, bridge)))
+        : [page.content ? await nativeBody(page, page.content, context, facts) : await fragment({ file: page.file }, origin, "body", 1, page.text, undefined, context, bridge)]
       if (page.git) for (const artifact of artifacts) for (const item of artifact.provenance)
         if (item.source === page.file) Object.assign(item, { git: page.git })
       return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
@@ -462,15 +480,19 @@ export function createCompiler(read: ReadSource,
       const config = validateConfig(ids, options.config === undefined ? {} : options.config, configSource)
       const definitions = new Map(template.sections.map(section => [section.id, section]))
       const sharedOrder = resolveOrder(ids, config.order ?? [], configSource)
-      return Promise.all(entries.map(async entry => {
+      const bases = entries.map(entry => baseDocument(collection.scope, entry, entry.source ?? collection.source ?? template.source))
+      const declarations = bases.flatMap(base => base.dimensionDeclarations ?? [])
+      const localDimensions = !configuredDimensions && declarations.length ? createDimensionRegistry(bases, declarations) : undefined
+      return Promise.all(entries.map(async (entry, index) => {
         const source = entry.source ?? collection.source ?? template.source
-        const base = baseDocument(collection.scope, entry, source)
+        const base = bases[index]!
+        const {context, bridge} = projection(base.identity, localDimensions?.definitions(base.identity))
         const common = { ...base, binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
           provenance: [...base.provenance, ...template.ancestors?.map(parent => ({ source: parent.source, revision: parent.revision, layer: "template" as const })) ?? [], { source: template.source, revision: options.definitionRevision, layer: "template" as const },
             ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
         if (entry.replace !== undefined) {
           if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
-          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1, undefined, undefined, entry.dimensions)
+          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1, undefined, undefined, context, bridge)
           return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: [body] }], omitted: [] }
         }
         const entityType = contract?.entityType
@@ -511,7 +533,7 @@ export function createCompiler(read: ReadSource,
             const replace = select("replace")
             const after = select("after")
             const defaultBody = replace.value == null
-            const sectionInput = { data, source, context: entry.dimensions ?? {} }
+            const sectionInput = { data, source, context }
             let body: Contents | null
             if (!defaultBody) body = replace.value === false ? null : replace.value!
             else if (definition.prepare) {
@@ -529,7 +551,7 @@ export function createCompiler(read: ReadSource,
             ] as const) {
               for (const item of array(contents)) {
                 const result = await fragment(item, { source: origin.source, layer: origin.layer, position },
-                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length, entry.dimensions)
+                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length, context, bridge)
                 const loss = result.losses?.find(loss => loss.severity === "warning" && contract?.requiredProjections?.includes(loss.target))
                 if (loss) throw new DocsError("DOCS_PROJECTION_MISSING", `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
                   { source: loss.source, line: loss.line, section: id, document: base.key })
