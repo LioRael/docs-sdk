@@ -1,0 +1,820 @@
+{
+  "schemaVersion": 1,
+  "model": "gpt-6.2-sol",
+  "reasoning": "medium",
+  "timeoutMs": 180000,
+  "sources": {
+    "vite@5.4.11": {
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v5.4.11/docs/config/shared-options.md",
+      "sectionSha256": "e70d67c824b9c5e760c62ca8fe87612da0423296d0ec243c4b46ad1f5b4e93d5"
+    },
+    "vite@6.0.0": {
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v6.0.0/docs/config/shared-options.md",
+      "sectionSha256": "ef0bbca89d109dd42abf903d598fcd987e009f079e1515cceecc9ca274535b48"
+    },
+    "vitest@1.6.0": {
+      "url": "https://raw.githubusercontent.com/vitest-dev/vitest/v1.6.0/docs/config/index.md",
+      "sectionSha256": "b67fd9d9e8dfd225a6d8b9bfe5f3ddbf5c32f5b34c215a571f12065f6314de78"
+    },
+    "vitest@2.1.9": {
+      "url": "https://raw.githubusercontent.com/vitest-dev/vitest/v2.1.9/docs/config/index.md",
+      "sectionSha256": "473850ccffbef8c24e80aacf2df344ebfd4a435dd9c5f5f05fe8ae75cdc5c1da"
+    }
+  },
+  "context7": {
+    "vite@5.4.11": {
+      "served": {
+        "requested": "5.4.11",
+        "status": "verified",
+        "libraries": [
+          {
+            "libraryId": "/vitejs/vite/v5.4.21",
+            "requested": "5.4.11",
+            "served": "v5.4.21",
+            "status": "verified"
+          }
+        ]
+      },
+      "passages": 3,
+      "sha256": "2bb70fff81bc65232c15b61e27bedd015f025a8b3adbfa66192d87299571a0b7"
+    },
+    "vite@6.0.0": {
+      "served": {
+        "requested": "6.0.0",
+        "status": "verified",
+        "libraries": [
+          {
+            "libraryId": "/vitejs/vite/v6.0.15",
+            "requested": "6.0.0",
+            "served": "v6.0.15",
+            "status": "verified"
+          }
+        ]
+      },
+      "passages": 3,
+      "sha256": "183b5b2d15f17998c1542980f984bb1768d3ba43df572aaf9428a693b4c2d976"
+    },
+    "vitest@1.6.0": {
+      "served": {
+        "requested": "1.6.0",
+        "status": "verified",
+        "libraries": [
+          {
+            "libraryId": "/vitest-dev/vitest/v1.6.1",
+            "requested": "1.6.0",
+            "served": "v1.6.1",
+            "status": "verified"
+          }
+        ]
+      },
+      "passages": 3,
+      "sha256": "5757f00bccfdd9bb936b00b276dd48e6e7c2166b7b0b4730245afe1c3dde30d7"
+    },
+    "vitest@2.1.9": {
+      "served": {
+        "requested": "2.1.9",
+        "status": "verified",
+        "libraries": [
+          {
+            "libraryId": "/vitest-dev/vitest/v2.1.9",
+            "requested": "2.1.9",
+            "served": "v2.1.9",
+            "status": "verified"
+          }
+        ]
+      },
+      "passages": 5,
+      "sha256": "c1849b4928d23656693b92b409ce1707796e7fc1a9682dfb099e8bffac9c096f"
+    }
+  },
+  "content": {
+    "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42": "---\ntitle: atlas handbook\n---\n# atlas handbook\n\nThe operations team uses this handoff during weekly maintenance.\n\n- Vite: 5.4.11\n- Vitest: 1.6.0\n- Browser preservation: implicit\n- Default worker pool: threads\n- Pairing recipe: thread-relay\n\nEscalate an unavailable pairing before expanding the rollout.\n",
+    "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb": "{\n  \"app\": \"atlas\",\n  \"vite\": \"5.4.11\",\n  \"vitest\": \"1.6.0\",\n  \"browser\": \"implicit\",\n  \"pool\": \"threads\",\n  \"recipe\": \"thread-relay\"\n}\n",
+    "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5": "---\ntitle: harbor handbook\n---\n# harbor handbook\n\nThe operations team uses this handoff during weekly maintenance.\n\n- Vite: 5.4.11\n- Vitest: 2.1.9\n- Browser preservation: implicit\n- Default worker pool: forks\n- Pairing recipe: unavailable\n\nEscalate an unavailable pairing before expanding the rollout.\n",
+    "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882": "{\n  \"app\": \"harbor\",\n  \"vite\": \"5.4.11\",\n  \"vitest\": \"2.1.9\",\n  \"browser\": \"implicit\",\n  \"pool\": \"forks\",\n  \"recipe\": \"unavailable\"\n}\n",
+    "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c": "---\ntitle: luna handbook\n---\n# luna handbook\n\nThe operations team uses this handoff during weekly maintenance.\n\n- Vite: 6.0.0\n- Vitest: 2.1.9\n- Browser preservation: explicit\n- Default worker pool: forks\n- Pairing recipe: fork-relay\n\nEscalate an unavailable pairing before expanding the rollout.\n",
+    "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de": "{\n  \"app\": \"luna\",\n  \"vite\": \"6.0.0\",\n  \"vitest\": \"2.1.9\",\n  \"browser\": \"explicit\",\n  \"pool\": \"forks\",\n  \"recipe\": \"fork-relay\"\n}\n",
+    "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395": "---\ntitle: Operator matrix\n---\n# Operator matrix\n\n| App | Vite | Vitest | Browser | Pool | Recipe |\n| --- | --- | --- | --- | --- | --- |\n| atlas | 5.4.11 | 1.6.0 | implicit | threads | thread-relay |\n| harbor | 5.4.11 | 2.1.9 | implicit | forks | unavailable |\n| luna | 6.0.0 | 2.1.9 | explicit | forks | fork-relay |\n",
+    "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22": "{\n  \"changed\": [],\n  \"unchanged\": [],\n  \"unchecked\": [],\n  \"changes\": []\n}\n",
+    "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249": "---\ntitle: atlas handbook\n---\n# atlas handbook\n\nThe operations team uses this handoff during weekly maintenance.\n\n- Vite: 6.0.0\n- Vitest: 2.1.9\n- Browser preservation: explicit\n- Default worker pool: forks\n- Pairing recipe: fork-relay\n\nEscalate an unavailable pairing before expanding the rollout.\n",
+    "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a": "{\n  \"app\": \"atlas\",\n  \"vite\": \"6.0.0\",\n  \"vitest\": \"2.1.9\",\n  \"browser\": \"explicit\",\n  \"pool\": \"forks\",\n  \"recipe\": \"fork-relay\"\n}\n",
+    "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e": "---\ntitle: Operator matrix\n---\n# Operator matrix\n\n| App | Vite | Vitest | Browser | Pool | Recipe |\n| --- | --- | --- | --- | --- | --- |\n| atlas | 6.0.0 | 2.1.9 | explicit | forks | fork-relay |\n| harbor | 5.4.11 | 2.1.9 | implicit | forks | unavailable |\n| luna | 6.0.0 | 2.1.9 | explicit | forks | fork-relay |\n",
+    "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352": "{\n  \"changed\": [\"atlas\"],\n  \"unchanged\": [\"harbor\", \"luna\"],\n  \"unchecked\": [\"remote\"],\n  \"changes\": [\n    {\n      \"app\": \"atlas\",\n      \"package\": \"vite\",\n      \"from\": \"5.4.11\",\n      \"to\": \"6.0.0\"\n    },\n    {\n      \"app\": \"atlas\",\n      \"package\": \"vitest\",\n      \"from\": \"1.6.0\",\n      \"to\": \"2.1.9\"\n    }\n  ]\n}\n",
+    "c76258304654ded517ab3827196930fbf15776248ea871e0ac996d44c6ebebf8": "{\n  \"changed\": [\"atlas\"],\n  \"unchanged\": [\"harbor\", \"luna\"],\n  \"unchecked\": [\"remote\"],\n  \"changes\": [\n    { \"app\": \"atlas\", \"package\": \"vite\", \"from\": \"5.4.11\", \"to\": \"6.0.0\" },\n    { \"app\": \"atlas\", \"package\": \"vitest\", \"from\": \"1.6.0\", \"to\": \"2.1.9\" }\n  ]\n}\n",
+    "d897ea0658168430b915ae60b03e5644652a9fd2eb49ed2a0d5c846c453544e0": "{\n  \"changed\": [\n    \"atlas\"\n  ],\n  \"unchanged\": [\n    \"harbor\",\n    \"luna\"\n  ],\n  \"unchecked\": [\n    \"remote\"\n  ],\n  \"changes\": [\n    {\n      \"app\": \"atlas\",\n      \"package\": \"vite\",\n      \"from\": \"5.4.11\",\n      \"to\": \"6.0.0\"\n    },\n    {\n      \"app\": \"atlas\",\n      \"package\": \"vitest\",\n      \"from\": \"1.6.0\",\n      \"to\": \"2.1.9\"\n    }\n  ]\n}\n"
+  },
+  "trials": [
+    {
+      "scenario": "matrix",
+      "round": 1,
+      "arm": "fumadocs",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 54438,
+      "rendered": true,
+      "renderMs": 491,
+      "usage": [
+        {
+          "input_tokens": 224927,
+          "cached_input_tokens": 197504,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1408,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "489ec879af06437bddad0225f53fd4c7add18e9ed2758c82305c36cde88e5c57"
+    },
+    {
+      "scenario": "matrix",
+      "round": 1,
+      "arm": "fumadocs-sdk",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 86189,
+      "rendered": true,
+      "renderMs": 466,
+      "usage": [
+        {
+          "input_tokens": 328295,
+          "cached_input_tokens": 280832,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2804,
+          "reasoning_output_tokens": 36
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "252fb4baa4d19bb821f3e4010bba2fc98b663f99914768effea70ef1f09493e7"
+    },
+    {
+      "scenario": "matrix",
+      "round": 1,
+      "arm": "site-files",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 69774,
+      "rendered": true,
+      "renderMs": 1127,
+      "usage": [
+        {
+          "input_tokens": 423145,
+          "cached_input_tokens": 364032,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1915,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "87c7e957534a7251bfd37359b54b8d55982b209dffab30794332735db4a6090a"
+    },
+    {
+      "scenario": "matrix",
+      "round": 1,
+      "arm": "site-context",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 46917,
+      "rendered": true,
+      "renderMs": 1216,
+      "usage": [
+        {
+          "input_tokens": 250679,
+          "cached_input_tokens": 214400,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1123,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "3b4fda6e4c40d16cf7794a9698a518222e1897f6cfa98f33164de80f9e828492"
+    },
+    {
+      "scenario": "matrix",
+      "round": 1,
+      "arm": "fumadocs-context7",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 63472,
+      "rendered": true,
+      "renderMs": 392,
+      "usage": [
+        {
+          "input_tokens": 330879,
+          "cached_input_tokens": 292096,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1804,
+          "reasoning_output_tokens": 11
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 1,
+      "traceSha256": "15d91ac5b90806bcd88846795d5212dd46ac3598f3549236462795246ef4b962"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 1,
+      "arm": "fumadocs",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 75868,
+      "rendered": true,
+      "renderMs": 342,
+      "usage": [
+        {
+          "input_tokens": 384457,
+          "cached_input_tokens": 324736,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2354,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "1e1cd12bd4c0b60cda2cd61019ce44dadf81c8bb0f4c161ff5c14098357abd2f"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 1,
+      "arm": "fumadocs-sdk",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "c76258304654ded517ab3827196930fbf15776248ea871e0ac996d44c6ebebf8"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 47195,
+      "rendered": true,
+      "renderMs": 356,
+      "usage": [
+        {
+          "input_tokens": 193826,
+          "cached_input_tokens": 167424,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1045,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "7f6bb8e449dfaf40f0bc923439809639d3dc4b5eec10fcf589ff60093e474ae4"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 1,
+      "arm": "site-files",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 78084,
+      "rendered": true,
+      "renderMs": 1039,
+      "usage": [
+        {
+          "input_tokens": 349761,
+          "cached_input_tokens": 307456,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2617,
+          "reasoning_output_tokens": 11
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "fc61200f83ce831bf1efcaf7c23dc4213dec7bbd8f8db74c0de4d0db40e08d96"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 1,
+      "arm": "site-context",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 58600,
+      "rendered": true,
+      "renderMs": 1884,
+      "usage": [
+        {
+          "input_tokens": 266929,
+          "cached_input_tokens": 215680,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1446,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "874b5f3f3f87bea08b5db75a1e8b446f367e499634b63a57d20abcfc196c9463"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 1,
+      "arm": "fumadocs-context7",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "d897ea0658168430b915ae60b03e5644652a9fd2eb49ed2a0d5c846c453544e0"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 67543,
+      "rendered": true,
+      "renderMs": 461,
+      "usage": [
+        {
+          "input_tokens": 272306,
+          "cached_input_tokens": 236928,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2092,
+          "reasoning_output_tokens": 11
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 1,
+      "traceSha256": "9b1b3f78fff429ab5f6944ac0f7ac5bf5c95de59f2188132d9810d427c7c4837"
+    },
+    {
+      "scenario": "matrix",
+      "round": 2,
+      "arm": "fumadocs-context7",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 72655,
+      "rendered": true,
+      "renderMs": 294,
+      "usage": [
+        {
+          "input_tokens": 323042,
+          "cached_input_tokens": 277888,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2009,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 2,
+      "traceSha256": "db4cd57d792cfb5bcc4a180f7e9c39f3a350bcd418232f4af03bf370d1d3f1ef"
+    },
+    {
+      "scenario": "matrix",
+      "round": 2,
+      "arm": "site-context",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 65522,
+      "rendered": true,
+      "renderMs": 1346,
+      "usage": [
+        {
+          "input_tokens": 349900,
+          "cached_input_tokens": 309504,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1618,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "2dbfeef360c9e35a7aebe44ba0dc82db4cb121cd00239e5bf64b12c22092f38a"
+    },
+    {
+      "scenario": "matrix",
+      "round": 2,
+      "arm": "site-files",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 70422,
+      "rendered": true,
+      "renderMs": 1014,
+      "usage": [
+        {
+          "input_tokens": 296795,
+          "cached_input_tokens": 260096,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1995,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "18a15ce11b55ca79eb400fb0809121ac313c6e50317e90be2cfe5e597bb23bb9"
+    },
+    {
+      "scenario": "matrix",
+      "round": 2,
+      "arm": "fumadocs-sdk",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 74023,
+      "rendered": true,
+      "renderMs": 320,
+      "usage": [
+        {
+          "input_tokens": 402473,
+          "cached_input_tokens": 366848,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2121,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "d5203c493313e4ca5610dff235d73defa9901ab22ee8ab78549e072136aebeb6"
+    },
+    {
+      "scenario": "matrix",
+      "round": 2,
+      "arm": "fumadocs",
+      "files": {
+        "content/pages/guide/atlas.md": "2348d789374b2ec099394f3f74b2aaa9725e11bb73ed297e7d0b827a32a26d42",
+        "examples/atlas/handoff.json": "a63355ac152e827b8f70417e0d0c8ae2816d804e1bd45c80bfc9e89e7391b2fb",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "e68d264992d1ba6079e9dbfe4418203891f61cc07a8fb38e7355ea8547716395",
+        "release-review.json": "e3ac4fe9cd9fdf9606406c76bb9108614704de6fed695e7b229d984176c7ef22"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 68831,
+      "rendered": true,
+      "renderMs": 423,
+      "usage": [
+        {
+          "input_tokens": 268924,
+          "cached_input_tokens": 232576,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1707,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "ac8fb1dce9b73b0958ce851942cb3b102ef0e6b2eda8f12917093906b03c71a0"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 2,
+      "arm": "fumadocs-context7",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 60285,
+      "rendered": true,
+      "renderMs": 313,
+      "usage": [
+        {
+          "input_tokens": 345279,
+          "cached_input_tokens": 250240,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1842,
+          "reasoning_output_tokens": 32
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 2,
+      "traceSha256": "672ca05382e5694a357ef88e790f68891a1f85106344f593b531bb4d8637a3cd"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 2,
+      "arm": "site-context",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 51673,
+      "rendered": true,
+      "renderMs": 1393,
+      "usage": [
+        {
+          "input_tokens": 282772,
+          "cached_input_tokens": 245120,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1214,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "5d2262f115d71a09b3dada8164c69bf09692f9a8c5b58fbb81e39134513db1c7"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 2,
+      "arm": "site-files",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 68539,
+      "rendered": true,
+      "renderMs": 816,
+      "usage": [
+        {
+          "input_tokens": 351870,
+          "cached_input_tokens": 298112,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2113,
+          "reasoning_output_tokens": 17
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "4d8a4e0f78d7e803035c1ea5886e794bdd79fec0a6e19eabc1c7e8921fa75f1d"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 2,
+      "arm": "fumadocs-sdk",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "c76258304654ded517ab3827196930fbf15776248ea871e0ac996d44c6ebebf8"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 49601,
+      "rendered": true,
+      "renderMs": 429,
+      "usage": [
+        {
+          "input_tokens": 284065,
+          "cached_input_tokens": 242816,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1220,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "contextCalls": [
+        [
+          "batch"
+        ],
+        [
+          "check"
+        ]
+      ],
+      "explicitContext7Reads": 0,
+      "traceSha256": "dc4be867a08723449f2433ea66c5cd32e780ca2ebeb4b6eb384ab69f4e9c87f5"
+    },
+    {
+      "scenario": "upgrade",
+      "round": 2,
+      "arm": "fumadocs",
+      "files": {
+        "content/pages/guide/atlas.md": "5d01c9871b4a20c79044ba4b06e556de3aa79c13a0620c593db520d5b5cdd249",
+        "examples/atlas/handoff.json": "5ca992a08286436f6d5511273d6aeb9b8f58eacd28949afa5fcedce37c33581a",
+        "content/pages/guide/harbor.md": "076a6a63cadd5e494003000522746d021602ff4e399227dcab61715bb44cddf5",
+        "examples/harbor/handoff.json": "105203544db6f6d0db47dbf6cf1b6d6fa0c7525e6ba534a0f89fdd0fc9919882",
+        "content/pages/guide/luna.md": "ada1649cb82e83d2c8f4bb154955d53575669576f853739304bd148129e7442c",
+        "examples/luna/handoff.json": "f6a9174d6a897dfdd01d891979262f4015d1b1ddd653e3157a08f342f2bd56de",
+        "content/pages/guide/operator-matrix.md": "a3b0a7ab23e29c7ba12e6ed71b56b5b01cc7ab68cce31d399e680ef7133c083e",
+        "release-review.json": "e4f9546e4de7c5bba07c717cc003bb11c8f80f910c271d1a8485698ca02c2352"
+      },
+      "outside": [],
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedMs": 80944,
+      "rendered": true,
+      "renderMs": 502,
+      "usage": [
+        {
+          "input_tokens": 442622,
+          "cached_input_tokens": 393088,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2653,
+          "reasoning_output_tokens": 7
+        }
+      ],
+      "contextCalls": [],
+      "explicitContext7Reads": 0,
+      "traceSha256": "1e4a25cc723d329c7780a660a34d35e6218827efd81aa3f8d7042bb4b2ef1c4e"
+    }
+  ]
+}

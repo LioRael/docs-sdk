@@ -17,7 +17,7 @@ This record maps the December 2 [Experience Architecture RFC](https://chatgpt.co
 
 ## Measurements and limits
 
-- On the batch installed-context rerun, Docs Site with Context/Check and native Fumadocs passed all four trials each. Site with Context/Check used 21.2% less total wall time and 21.9% fewer input plus output tokens. Nineteen of 20 trials passed across all five arms. The earlier run passed 20/20 with savings of 9.1% and 18.8%. The 50% experimental target remains open. [Methods and results](./competitive-maintenance.md)
+- On the physical installation evidence rerun, all five arms passed 4/4 trials. Site with Context/Check used 20.5% less wall time and 13.0% fewer input plus output tokens than native Fumadocs. Its shell exploration grew compared with the preceding batch run. The 50% experimental target remains open. [Methods and results](./competitive-maintenance.md)
 - The 1,084-document fixture rebuilt one edited page in 2.65 seconds. The standalone Reader had zero transitive runtime dependencies and the measured browser entry was 2,287 gzip bytes. The runners are `scripts/bench-site.ts` and `scripts/bench-reader-install.mjs`.
 - The plain Fumadocs migration accepts 48 of 465 upstream source-locale entries. With its pinned source adapter, 258 entries build in every applicable framework and three more build in some frameworks, yielding 696 verified native documents across 1,152 upstream routes. Of those, 324 native pages retain verified links to documents on the upstream host. The single-article end-to-end adoption trial covers three paths for that article. [Broad migration results and reproduction](fumadocs-migration-coverage.md)
 

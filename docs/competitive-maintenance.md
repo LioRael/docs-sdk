@@ -120,6 +120,20 @@ Meeting the experimental target on this run would require another 94.7 seconds a
 
 Use `node scripts/competitive/maintenance-traces.mjs <session-directory> scripts/competitive/maintenance-batch-results.json` to reproduce per-trial aggregates from the private traces without printing prompts or command contents.
 
+## Physical installation evidence rerun
+
+At SDK commit `4d092cd5`, the two enhanced arms used the batch's `sources` view. It returns the lookup directory, exact installed version and physical manifest location for observed packages, including dependencies inspected during recipe matching. Markdown appears with its provenance and receipt. Both enhanced prompts advertised the new physical-path evidence. The other arms retained their original prompts. This run reused the previous installed packages and source/Context7 captures in a fresh session, the five-arm concurrent blocks, two repetitions per task, model settings, 180-second deadline, byte-level grader and independent renders.
+
+| Arm | Passed | Total seconds | Input + output tokens |
+| --- | ---: | ---: | ---: |
+| Fumadocs | 4/4 | 280.1 | 1,329,052 |
+| Fumadocs + Docs SDK | 4/4 | 257.0 | 1,215,849 |
+| Docs Site, files only | 4/4 | 286.8 | 1,430,211 |
+| Docs Site + Context/Check | 4/4 | 222.7 | 1,155,681 |
+| Fumadocs + Context7 | 4/4 | 264.0 | 1,279,253 |
+
+The grader confirmed 640 of 640 required field changes. Four distinct framework/content builds reproduced all 20 passing submissions. Against contemporaneous native Fumadocs controls, Site with Context/Check used 20.5% less wall time and 13.0% fewer total tokens including cached input. All four Site + Context/Check sessions used the new view. Their 39 shell commands produced 789,483 recorded bytes, compared with 34 commands and 656,537 bytes in the previous run. The installation paths made the physical resolution auditable. This small sample shows no reduction in exploration volume across runs and falls short of the 50% goal on both measures. [Run receipt](../scripts/competitive/maintenance-sources-results.json)
+
 ## Reproduction
 
 To verify archived edits and counts, run the following from a checkout containing the result receipt. This uses Node's standard library and makes no network or model request.
