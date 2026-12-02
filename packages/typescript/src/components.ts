@@ -163,5 +163,5 @@ export function components(options: ComponentOptions) {
     }
     if (missing.size) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing selected value exports: " + [...missing].join(", "), { source: paths.join(", ") })
     return entries
-  }, { sourceId: "components" })
+  }, { sourceId: "components", cache: { version: "1", inputs: "context" as const, options } })
 }

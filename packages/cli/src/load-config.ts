@@ -1,3 +1,4 @@
+import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
 import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
@@ -28,7 +29,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
-  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[] }>
+  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[] }>
   sourceReceipts?(): readonly import("./source-session.js").SourceLoadReceipt[]
   privateFacts?: readonly EntityInput[]
   providerReceipts?: readonly ProviderReceipt[]
@@ -156,7 +157,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     ...(registry && { registry, preferences, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],
-    async prepareSources(read, entities, files, inspect) {
+    async prepareSources(read, entities, files, inspect, reuse) {
       const effective = groups(read, entities)
       const inputs = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item)
       const direct = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item && !item.template)
@@ -166,7 +167,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         names.add(from.sourceId)
         return { id: from.sourceId, from }
       })
-      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent], inspect)
+      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent], inspect, reuse)
       const privateFacts = independent.length ? (await session.collect(independent, false)).entities : []
       prepared = { session, groups: effective }
       return { ...await session.collect(direct), privateFacts }

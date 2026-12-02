@@ -26,7 +26,9 @@ export interface SourceContext {
 }
 
 export type SourceRecord<Data> = Entry<Data> & { document?: PageInput }
-export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly acceptsSelection?: boolean }
+/** The adapter promises deterministic records using only its options and tracked SourceContext inputs. */
+export interface SourceCachePolicy { version: string; inputs: "context"; permissions?: string }
+export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly acceptsSelection?: boolean; readonly cache?: SourceCachePolicy & { options?: unknown } }
 
 export interface SourceCollection<Data> {
   id: string
@@ -53,6 +55,7 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
 
 type Seed = { id: string; source: string; title?: string }
 type Discovery<Item extends Seed, Data> = {
+  cache?: SourceCachePolicy
   options?: never
   id: string
   discover(context: SourceAdapterContext): readonly Item[] | Promise<readonly Item[]>
@@ -62,6 +65,7 @@ type LoadedRecord<Data> = Omit<Extract<Entry<Data>, { data: Data }>, "title"> & 
 type Loader<Options, Data> = {
   id: string
   acceptsSelection?: boolean
+  cache?: SourceCachePolicy
   options: StandardSchemaV1<any, Options>
   record?: StandardSchemaV1<any, Data>
   load(options: Options, context: SourceAdapterContext): { records: readonly LoadedRecord<Data>[] } | Promise<{ records: readonly LoadedRecord<Data>[] }>
@@ -92,14 +96,14 @@ export function defineSource<Item extends Seed, Options, Data>(adapter: Discover
       await Promise.all((await adapter.discover(config, context)).map(async seed => ({ ...seed, data: await adapter.extract(seed, context) })))
     return Promise.all(records.map(async record => ({ ...record, title: record.title ?? record.id,
       data: adapter.record ? await sourceValue(adapter.record, record.data, record.source ?? adapter.id, record.id) : record.data })))
-  }, { sourceId: adapter.id, acceptsSelection: adapter.acceptsSelection })
+  }, { sourceId: adapter.id, acceptsSelection: adapter.acceptsSelection, ...(adapter.cache && { cache: { ...adapter.cache, options } }) })
   return Object.assign(async (host: SourceContext) => {
     const context = adapterContext(host)
     const seeds = await adapter.discover(context)
     return Promise.all(seeds.map(async seed => ({
       ...seed, title: seed.title ?? seed.id, data: await adapter.extract(seed, context),
     })))
-  }, { sourceId: adapter.id })
+  }, { sourceId: adapter.id, cache: adapter.cache })
 }
 
 /** Read original documents once; a template may also consume their title, metadata and authored body. */

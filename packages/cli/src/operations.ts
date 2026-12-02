@@ -567,10 +567,12 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
     search: search ? createSearchRecordBuilder(search.cache).records : builders.search,
     semantic: semantic ? createSemanticShardEncoder({ digest }, semantic.cache).encode : builders.semantic,
   }
-  const definition = await loadProject(root, snapshot, undefined, providers)
+  const sourceCache = assemblies?.sources?.begin()
+  const definition = await loadProject(root, snapshot, undefined, providers, false, { sourceCache })
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save()])
+  sourceCache?.commit()
   const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
   if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))

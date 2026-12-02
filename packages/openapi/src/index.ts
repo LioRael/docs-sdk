@@ -934,7 +934,7 @@ export function apiReference(options: { id: string; scope: string; spec: string;
 
 /** Discover API entries from a captured specification for any compatible template. */
 export function openapi(spec: string, options: Omit<Parameters<typeof apiReference>[0], "id" | "scope" | "spec" | "source" | "templateConfig"> = {}) {
-  return Object.assign(({ scope, read }: { scope: string; read: ReadSource }) => apiReference({ ...options, id: scope, scope, spec }, read).load(), { sourceId: "api" })
+  return Object.assign(({ scope, read }: { scope: string; read: ReadSource }) => apiReference({ ...options, id: scope, scope, spec }, read).load(), { sourceId: "api", cache: { version: "1", inputs: "context" as const, options: { spec, options } } })
 }
 
 /** Default OpenAPI sections, usable with a custom source or extendTemplate. */

@@ -1,3 +1,4 @@
+import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
 import {groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
@@ -262,7 +263,7 @@ const collectionHost = new WeakMap<ProjectDefinition, {
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, { declarationsOnly = false, inspectSources = false }: { declarationsOnly?: boolean; inspectSources?: boolean } = {}): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, { declarationsOnly = false, inspectSources = false, sourceCache }: { declarationsOnly?: boolean; inspectSources?: boolean; sourceCache?: SourceCacheTransaction } = {}): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
   if (!entry && !extensions.length && !moduleFile) {
@@ -369,7 +370,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     resourceExamples.push(groupExamples(id, markdown, [asset]))
   }
   const baseEntities = [...definition.entities ?? [], ...entities]
-  const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources))
+  const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined))
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
   const resolved = { ...definition, ...(resourceExamples.length && {examples:[...definition.examples ?? [], ...resourceExamples]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...(providers.length && { providerReceipts: receipts, providerAssets: assets }),
@@ -385,7 +386,7 @@ export function withProjectCode<T>(definition: ProjectDefinition, run: () => Pro
 }
 
 /** One previous generation of standalone pages. Each compile still checks global routes and links. */
-export function createPageAssemblyCache() {
+export function createPageAssemblyCache({ cacheSources = true } = {}) {
   type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
   let previous = new Map<string, Document>()
   const collections = new Map<string, { key: string; documents: Document[] }>()
@@ -393,6 +394,7 @@ export function createPageAssemblyCache() {
   let reused = 0, compiled = 0
   return {
     stats: () => ({ reused, compiled }),
+    sources: cacheSources ? createSourceCache() : undefined,
     sections: createGenerationCache<import("@docs-sdk-dev/core").Contents | null>(),
     collectionStats: () => ({ reused: collectionsReused, compiled: collectionsCompiled }),
     retainCollections(ids: string[]) {

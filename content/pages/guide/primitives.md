@@ -67,6 +67,11 @@ A CLI project sets a `providers` array in `docs.config.ts`. The host reads from 
 
 A deterministic provider may declare a complete `inputs` array. Every listed input is required and enters the receipt, and its reader rejects undeclared paths. Dev builds reuse the provider output while its declared inputs, implementation revision and captured project code match. Leave the declaration absent when a provider discovers its inputs dynamically. Standalone hosts can share a `ProviderCache` between calls to `runProviders` using the fourth argument, `{ cache, hostRevision }`.
 
+A deterministic `defineSource` adapter can declare `cache: { version: "1", inputs: "context", permissions: "public-v1" }`. Bump the version when extraction changes. Include a permissions revision if the adapter's allowed inputs or operations can change. Represent every other input through the source context or serializable adapter options. The development builder rechecks actual file reads, absent files, matching glob members, full file inventory access and installed declaration probes before reusing records. Project code, configuration and declared environment revisions participate in the host key.
+
+The TypeScript component and OpenAPI adapters opt in for serializable options. Callback options and adapters without the declaration run again. Nested source joins re-execute the join and can reuse independently verified children. Each successful local build commits one generation in memory. Failed or superseded builds cannot replace it. Static publications contain the same artifacts in either mode.
+
+
 ### Declare a provider's outputs
 
 Set `declaration.outputs` to the kinds a provider may produce (`entities`, `relations`, `assets` and `diagnostics`). You can narrow entity types with `entityTypes`. Declare `relations` when producing either independent relation contributions or edges attached to entities. The runner checks each result, including cache hits. Optional `runtime` and `credentialNames` describe what the host supplies. Keep credential values in the host.

@@ -1,3 +1,4 @@
+import type { CachedSource, SourceReuse } from "./source-cache.js"
 import { createHash } from "node:crypto"
 import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
@@ -18,8 +19,30 @@ export interface SourceLoadReceipt {
 }
 const fingerprint = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex")
 
+function portableData(value: unknown, allowUndefined = false, ancestors = new Set<object>()): boolean {
+  if (value === undefined) return allowUndefined
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true
+  if (typeof value === "number") return Number.isFinite(value)
+  if (typeof value !== "object" || ancestors.has(value)) return false
+  if (!Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) return false
+  if (Array.isArray(value) && Object.keys(value).length !== value.length) return false
+  ancestors.add(value)
+  const valid = Reflect.ownKeys(value).every(key => {
+    if (key === "length" && Array.isArray(value)) return true
+    const property = Object.getOwnPropertyDescriptor(value, key)!
+    return typeof key === "string" && property.enumerable && "value" in property && portableData(property.value, allowUndefined, ancestors)
+  })
+  ancestors.delete(value)
+  return valid
+}
+
 /** One capture and one project authority. Distinct configured instances have independent results. */
-export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false) {
+export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false, reuse?: SourceReuse) {
+  const declarations = new Map<string, ReturnType<NonNullable<SourceContext["readDeclaration"]>>>()
+  const declaration = readDeclaration && ((path: string) => {
+    if (!declarations.has(path)) declarations.set(path, readDeclaration(path))
+    return declarations.get(path)
+  })
   const receipts: SourceLoadReceipt[] = []
   type Loaded = { scope: string; records: Promise<readonly SourceRecord<any>[]> }
   const results = new Map<SourceInstance<any>, Map<string, Loaded>>()
@@ -31,9 +54,13 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     return [...dependencies.get(source) ?? []].some(child => dependsOn(child, target, visited))
   }
   const fileSet = new Set(files)
+  const placements = new Map<SourceInstance<any>, string[]>()
   const scopes = new Map<SourceInstance<any>, Set<string>>()
   for (const collection of collections) {
-    for (const source of typeof collection.from === "function" ? [collection.from] : collection.from) {
+    for (const [index, source] of (typeof collection.from === "function" ? [collection.from] : collection.from).entries()) {
+      const ids = placements.get(source) ?? []
+      ids.push(collection.id + "#" + index)
+      placements.set(source, ids)
       const values = scopes.get(source) ?? new Set()
       values.add(collection.scope ?? collection.id)
       scopes.set(source, values)
@@ -47,22 +74,35 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     if (existing) return existing
     const children = dependencies.get(source) ?? new Set<SourceInstance<any>>()
     dependencies.set(source, children)
+    const policy = source.cache
+    const cacheKey = reuse && policy?.inputs === "context" && typeof policy.version === "string" && policy.version && source.sourceId &&
+      (!("options" in policy) || portableData(policy.options)) ? fingerprint([reuse.hostRevision, source.sourceId, policy.version,
+        policy.permissions ?? null, "options" in policy ? [policy.options] : [], scope, placements.get(source) ?? [], selection ?? null, !!readDeclaration]) : undefined
+    const track = observe || !!cacheKey
+    const declared = new Map<string, string | undefined>()
+    let reliable = true
     const observed = new Map<string, string>(), missing = new Set<string>()
     const globs = new Map<string, SourceLoadReceipt["globs"][number]>()
     const receipt: SourceLoadReceipt = { adapter: source.sourceId ?? scope, scope, ...(selection && { selectionRevision: fingerprint(selection) }), consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
     if (observe) receipts.push(receipt)
     const captureRead: ReadSource = async path => {
-      const value = await read(path)
+      let value: Awaited<ReturnType<ReadSource>>
+      try { value = await read(path) } catch (error) {
+        if (!fileSet.has(path) && error instanceof DocsError && error.code === "DOCS_SOURCE_MISSING") missing.add(path)
+        else reliable = false
+        throw error
+      }
       observed.set(path, value.revision)
       return value
     }
-    const context: SourceContext = { scope, selection, read: observe ? captureRead : read,
-      get files() { if (observe) receipt.fileInventoryRevision ??= fingerprint(files); return files },
-      readDeclaration: !observe ? readDeclaration : readDeclaration && (path => {
-        const value = readDeclaration(path)
-        if (value) observed.set(path, value.revision)
-        else missing.add(path)
-        return value
+    const context: SourceContext = { scope, selection, read: track ? captureRead : read,
+      get files() { if (track) receipt.fileInventoryRevision ??= fingerprint(files); return files },
+      readDeclaration: !track ? declaration : declaration && (path => {
+        try {
+          const value = declaration(path)
+          declared.set(path, value?.revision)
+          return value
+        } catch (error) { reliable = false; throw error }
       }),
       resolveSource(child) {
         if (dependsOn(child, source)) throw new DocsError("DOCS_SOURCE_CYCLE", "Source dependency cycle from " +
@@ -73,21 +113,54 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       glob(pattern, options) {
         const exclude = options?.exclude ?? []
         const members = files.filter(path => posix.matchesGlob(path, pattern) && !exclude.some(rule => posix.matchesGlob(path, rule))).sort()
-        if (observe) globs.set(canonicalJson([pattern, exclude]), { pattern, exclude, members: [...members] })
+        if (track) globs.set(canonicalJson([pattern, exclude]), { pattern, exclude, members: [...members] })
         return members
       },
       async stat(path) {
         if (fileSet.has(path)) return { revision: (await context.read(path)).revision }
-        if (observe) missing.add(path)
+        if (track) missing.add(path)
         return undefined
       },
     }
-    const result = { scope, records: Promise.resolve().then(() => source(context)).then(records => {
-      if (!observe) return records
-      receipt.reads = [...observed.keys()].sort().map(path => ({ path, revision: observed.get(path)! }))
-      receipt.missing = [...missing].sort()
-      receipt.globs = [...globs.keys()].sort().map(key => globs.get(key)!)
-      receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record) }))
+    async function valid(entry: CachedSource) {
+      if (entry.files && entry.files !== fingerprint(files)) return false
+      for (const path of entry.missing) if (fileSet.has(path)) return false
+      for (const [path, revision] of entry.reads) if (!fileSet.has(path) || (await read(path)).revision !== revision) return false
+      for (const [path, revision] of entry.declarations) if (declaration?.(path)?.revision !== revision) return false
+      for (const { pattern, exclude, members } of entry.globs) {
+        const current = context.glob(pattern, { exclude })
+        if (current.length !== members.length || current.some((path, i) => path !== members[i])) return false
+      }
+      return true
+    }
+    const result = { scope, records: Promise.resolve().then(async () => {
+      let cached = cacheKey ? reuse!.cache.get(cacheKey) : undefined
+      if (cached) {
+        try { if (!await valid(cached)) cached = undefined }
+        catch { cached = undefined }
+      }
+      const records = cached ? structuredClone(cached.records) : await source(context)
+      if (!track) return records
+      // Nested loads validate their own inputs. Re-run the parent join so changed child records always flow through.
+      if (!cached && cacheKey && reliable && !children.size && portableData(records, true)) {
+        try {
+          cached = { records: structuredClone(records), reads: observed, missing, declarations: declared,
+            globs: [...globs.values()], files: receipt.fileInventoryRevision }
+          reuse!.cache.save(cacheKey, cached, false)
+        } catch { /* A non-cloneable result stays local to this snapshot. */ }
+      } else if (cached) reuse!.cache.save(cacheKey!, cached, true)
+      if (observe) {
+        const reads = new Map(cached?.reads ?? observed), absent = new Set(cached?.missing ?? missing)
+        for (const [path, revision] of cached?.declarations ?? declared) {
+          if (revision === undefined) absent.add(path)
+          else reads.set(path, revision)
+        }
+        receipt.reads = [...reads.keys()].sort().map(path => ({ path, revision: reads.get(path)! }))
+        receipt.missing = [...absent].sort()
+        receipt.globs = [...(cached?.globs ?? globs.values())].sort((a, b) => canonicalJson([a.pattern, a.exclude]).localeCompare(canonicalJson([b.pattern, b.exclude])))
+        if (cached?.files) receipt.fileInventoryRevision = cached.files
+        receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record) }))
+      }
       return records
     }) }
     queries.set(key, result)
