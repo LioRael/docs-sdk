@@ -270,9 +270,9 @@ export function createCompiler(read: ReadSource,
     const provenance: Provenance[] = []
     const entities = new Set<string>()
     const reads: import("./values.js").ValueObservation[] = []
-    function readValue(ref: ValueReference, line?: number, params?: import("./content-schema.js").Arguments) {
-      const result = resolveValue(ref, { ...options.values, params: {...options.values?.params, ...params}, context: { ...options.values?.context, ...context } }, { source, line }, (id, select) => {
-        const fact = options.facts?.resolve(id, context)
+    function readValue(ref: ValueReference, line?: number, params?: import("./content-schema.js").Arguments, local?: Record<string,string>) {
+      const result = resolveValue(ref, { ...options.values, params: {...options.values?.params, ...params}, context: { ...options.values?.context, ...context, ...local } }, { source, line }, (id, select) => {
+        const fact = options.facts?.resolve(id, {...context,...local})
         if (fact?.status !== "exact") throw new DocsError("DOCS_VALUE_MISSING", id + ": " + (fact?.status ?? "not-found"), { source, line })
         const selected = select ? resolveValue({ kind: "data", key: select }, { data: fact.value.data as import("./content-schema.js").JsonValue }, { source, line }).value : fact.value.data
         return { value: selected as import("./content-schema.js").JsonValue, variant: fact.value.variantId, provenance: fact.value.provenance, entities: [id] }
@@ -325,8 +325,8 @@ export function createCompiler(read: ReadSource,
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
     const values = valueProjection(context, source)
     const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
-    const included = includes || hasValueToken(loaded.text) || /^:::example\s/m.test(loaded.text)
-      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, values.readValue, !includes && !source.endsWith(".mdx"), (component, key, line) => {
+    const included = includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text)
+      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, (ref,line,local) => values.readValue(ref,line,undefined,local), !includes && !source.endsWith(".mdx"), (component, key, line) => {
         const grant = options.contextBridge?.grants[component]
         const spec = options.contextBridge?.keys.find(item => item.id === key)
         if (!spec || spec.writable === false || !grant?.read.includes(key) || !grant.write?.includes(key) || grant.scope?.locked?.includes(key))

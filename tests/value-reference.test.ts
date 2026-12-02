@@ -86,3 +86,15 @@ test("semantic section receipts retain the selected field and nested compute rea
   assert.equal(original.factRevision,unrelated.factRevision)
   assert.notEqual(original.factRevision,changed.factRevision)
 })
+
+test("Markdown scopes preserve literal fenced examples and locate invalid nested overrides", async () => {
+  const run = (text: string) => createCompiler(async () => ({text,revision:"r"}),undefined,undefined,{values:{context:{framework:"solid"}}})
+    .page({id:"scope",scope:"guide",file:"scopes.md",title:"Scope"})
+  const source = [':::scope framework="vue"', "", "Inside {{context.framework}}.", "", "```md", ':::scope framework="react"', "{{context.framework}}", ":::", "```", "", ":::", "", "After {{context.framework}}."].join("\n")
+  const result = (await run(source)).sections[0]!.artifacts[0]!.markdown
+  assert.match(result,/Inside vue/)
+  assert.match(result,/After solid/)
+  assert.ok(result.includes(':::scope framework="react"\n{{context.framework}}'))
+  const invalid = ':::scope framework="vue" locked="framework"\n\n:::scope framework="solid"\n\nInside.\n\n:::\n\n:::'
+  await assert.rejects(run(invalid),{code:"DOCS_CONTEXT_READ_ONLY",location:{source:"scopes.md",line:3,field:"framework"}})
+})

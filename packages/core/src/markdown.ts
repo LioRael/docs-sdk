@@ -1,5 +1,5 @@
 import { hasValueToken, interpolateValues, parseValueReference, type ValueReference } from "./values.js"
-import { exampleModuleKey, webExampleVariants, contentScope, projectExample } from "./source-reference.js"
+import { exampleModuleKey, webExampleVariants, contentScope, mergeContentScope, projectExample } from "./source-reference.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
@@ -921,24 +921,94 @@ export type ResolveMdxFact = (entity: string, selector: string | undefined, pin:
   context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"]; reference?: IncludedMarkdown["reference"] }
 
 /** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
+/** Recognize scope delimiters only in ordinary top-level Markdown paragraphs. Code and quoted examples stay literal. */
+function markdownScopes(text: string, tree: ReturnType<typeof parser.parse>, source: string) {
+  type Scope = import("./model.js").ContentScope
+  const scopes = new WeakMap<object,Scope>()
+  if (!/^:::scope[ \t]/m.test(text)) return scopes
+  const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []
+  const markers = new Set<number>()
+  for (const node of tree.children) if (node.type === "paragraph" && node.position) {
+    for (const part of node.children) if (part.type === "text" && part.position)
+      for (let line = part.position.start.line; line <= part.position.end.line; line++)
+        if (/^:::(?:scope[ \t]|example[ \t]|[ \t]*(?:\r?\n)?$)/.test(lines[line-1]!)) markers.add(line-1)
+  }
+  const output: typeof tree.children = []
+  const stack: Scope[] = []
+  let start = 0, byteOffset = 0, expectClose = false
+  function flush(end: number) {
+    if (start >= end) return
+    const segment = lines.slice(start,end).join("")
+    const block = parser.parse(segment)
+    function relocate(node: {position?: Node["position"]; children?: unknown}) {
+      if (node.position) for (const point of [node.position.start,node.position.end]) {
+        point.line += start
+        if (point.offset !== undefined) point.offset += byteOffset
+      }
+      if (Array.isArray(node.children)) node.children.forEach(relocate)
+    }
+    for (const node of block.children) {
+      relocate(node)
+      if (stack.length) scopes.set(node,stack.at(-1)!)
+      output.push(node)
+    }
+    byteOffset += segment.length
+  }
+  for (const index of markers) {
+    const marker = lines[index]!.trimEnd()
+    if (marker.startsWith(":::example")) {expectClose = true; continue}
+    if (marker === ":::" && expectClose) {expectClose = false; continue}
+    if (marker === ":::" && !stack.length) continue
+    flush(index)
+    if (marker === ":::") stack.pop()
+    else {
+      const values: Record<string,string> = Object.create(null)
+      let locked: string[] | undefined
+      let rest = marker.slice(8).trim()
+      while (rest) {
+        const pair = /^([a-zA-Z][\w.-]*)=("(?:[^"\\]|\\.)*")(?:\s+|$)/.exec(rest)
+        if (!pair) throw new DocsError("DOCS_CONTEXT_SCOPE", "Expected quoted scope fields.", {source,line:index+1})
+        const field = pair[1]!
+        let value: string
+        try {value = JSON.parse(pair[2]!)} catch { throw new DocsError("DOCS_CONTEXT_SCOPE", "Invalid quoted scope value.", {source,line:index+1}) }
+        if (field === "locked") locked = value.split(",").map(key=>key.trim()).filter(Boolean)
+        else values[field] = value
+        rest = rest.slice(pair[0].length)
+      }
+      try {stack.push(mergeContentScope(stack.at(-1),contentScope(values,locked)))}
+      catch (error) {
+        if (error instanceof DocsError) throw new DocsError(error.code,error.message,{...error.location,source,line:index+1})
+        throw error
+      }
+    }
+    start = index + 1
+    byteOffset += lines[index]!.length
+  }
+  if (stack.length) throw new DocsError("DOCS_CONTEXT_SCOPE","Unclosed Markdown context scope.",{source,line:lines.length})
+  flush(lines.length)
+  tree.children = output
+  return scopes
+}
 export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry,
-  readValue?: (ref: ValueReference, line?: number) => import("./content-schema.js").JsonValue, plainMarkdown = false, authorizeBinding?: (component: string, key: string, line?: number) => void) {
+  readValue?: (ref: ValueReference, line?: number, context?: Record<string,string>) => import("./content-schema.js").JsonValue, plainMarkdown = false, authorizeBinding?: (component: string, key: string, line?: number) => void) {
   const tree = plainMarkdown ? parser.parse(text) : parseMdx(text)
+  const scopes = plainMarkdown ? markdownScopes(text, tree, source) : undefined
   const receipts: IncludedMarkdown[] = []
-  function bind(node: Node): Node {
+  function bind(node: Node, inherited?: import("./model.js").ContentScope): Node {
+    const scope = scopes?.get(node) ?? inherited
     const element = node as Jsx
     if (plainMarkdown && node.type === "paragraph" && node.children.length === 1 && node.children[0]?.type === "text") {
       const directive = /^:::example[ \t]+([^\s]+)[ \t]*\n:::[ \t]*$/.exec(node.children[0].value)
       if (directive) {
         if (!components?.get("Example")?.exampleAssets?.has(directive[1]!)) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + directive[1], {source, line:node.position?.start.line})
-        const synthetic = {type:"mdxJsxFlowElement", name:"Example", attributes:[{type:"mdxJsxAttribute",name:"ref",value:directive[1]}], children:[], position:node.position}
+        const synthetic = {type:"mdxJsxFlowElement", name:"Example", attributes:[{type:"mdxJsxAttribute",name:"ref",value:directive[1]}, ...(scope ? [{type:"mdxJsxAttribute",name:"context",value:{type:"mdxJsxAttributeValueExpression",value:JSON.stringify(scope.values)}}, {type:"mdxJsxAttribute",name:"locked",value:{type:"mdxJsxAttributeValueExpression",value:JSON.stringify(scope.locked ?? [])}}] : [])], children:[], position:node.position}
         return projectMdx(synthetic as Node, source, undefined, undefined, components)
       }
     }
     const name = element.name
     const line = node.position?.start.line
     if (readValue) {
-      const project = (text: string) => interpolateValues(text, ref => readValue(ref, line))
+      const project = (text: string) => interpolateValues(text, ref => readValue(ref, line, scope?.values))
       if (node.type === "text") node.value = project(node.value)
       if (node.type === "link" || node.type === "image" || node.type === "definition") node.url = project(node.url)
       if (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? "")) node.value = project(node.value)
@@ -984,7 +1054,7 @@ export async function prepareIncludes(text: string, source: string, level: numbe
         : { type: "text" as const, value: fact.text }
       return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
     }
-    if ("children" in node && Array.isArray(node.children)) node.children = node.children.map(child => bind(child)) as typeof node.children
+    if ("children" in node && Array.isArray(node.children)) node.children = node.children.map(child => bind(child,scope)) as typeof node.children
     return node
   }
   tree.children = tree.children.map(node => bind(node) as typeof node)

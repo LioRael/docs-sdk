@@ -150,8 +150,9 @@ test("one registered example selects its native module and matching source acros
     await page.getByText("site/vue.vue", {exact:true}).click()
     await expect(page.locator("details[open] code")).toContainText("export const Counter")
     expect(new URL(page.url()).pathname).toBe("/guide/variants/")
-    for (const route of ["/guide/compare/", "/reference/compare/"]) {
+    for (const route of ["/guide/compare/", "/guide/scopes/", "/reference/compare/"]) {
       await staticPage.goto(address(route))
+      if (route === "/guide/scopes/") await expect(staticPage.getByText("Scoped text uses vue.")).toBeVisible()
       await expect(staticPage.getByText("Portable variant for vue.", {exact:true})).toBeVisible()
       await expect(staticPage.getByText("Portable variant for react.", {exact:true})).toBeVisible()
       await page.goto(address(route+"?ctx.framework=svelte"))
