@@ -83,3 +83,9 @@ DOCS_SDK_LENSO_BIN=lenso bun run test:pack
 ```
 
 On 2026-12-03 the two Node invocations passed 211/211 and 62/62 respectively. Both include the Git-source fixture, so these are separate run counts. The production build wrote 103 documents and four example bundles. Chromium passed 33/33 across the seven named specs. The full installed-package gate passed with `lenso 1.1.2`, including the public host commands, grant rejection, two-document publication, byte-identical writing page and development HTTP 200. This run used local tarballs. Live registry publication, production deployment and independent human adoption remain external outcomes.
+
+The [clause-by-clause index](architecture-clauses.md) maps 615 source lines to a specific behavior, implementation boundary or historical disposition. Each source has an export digest and line coordinates. The index covers every active numbered item, bullet and table row in the six original records, including individual acceptance items and proposed extension points.
+
+### CLI startup and search memory
+
+`node scripts/bench-cli-search-memory.mjs` measured three new CLI processes, dev servers and Chromium processes after the production build. Each dev project started with one Markdown file, no generated publication and no configuration. Median `docs --help` time was 40 ms. Median time from invoking `docs dev` to receiving the expected page over HTTP was 790 ms. The built project's first search result was `List components › Parameters` in all three runs. The median increase in live renderer heap after garbage collection was 5,420,524 bytes, including the search UI and loaded index. This measures retained page memory after the first result. It does not sample instantaneous peak allocation. [Raw timings and memory samples](receipts/cli-search-memory.json)
