@@ -15,7 +15,7 @@ import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
-import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, prepareProviders, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, createGenerationCache, prepareProviders, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -352,6 +352,7 @@ export function createPageAssemblyCache() {
   let reused = 0, compiled = 0
   return {
     stats: () => ({ reused, compiled }),
+    sections: createGenerationCache<import("@docs-sdk-dev/core").Contents | null>(),
     collectionStats: () => ({ reused: collectionsReused, compiled: collectionsCompiled }),
     retainCollections(ids: string[]) {
       for (const id of collections.keys()) if (!ids.includes(id)) collections.delete(id)
@@ -453,7 +454,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
   }
-  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">) => createCompiler(read, fragments, resolveLink, { contextBridge: definition.site?.context, values: { ...definition.values, context: { ...Object.fromEntries((definition.site?.context?.keys ?? []).map(key => [key.id, key.default])), ...definition.values?.context } }, renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  const hostRevision = collectionHost.get(definition)?.revision
+  const sectionGeneration = assemblies && hostRevision ? { cache: assemblies.sections, revision: hostRevision } : undefined
+  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">) => createCompiler(read, fragments, resolveLink, { sectionGeneration, contextBridge: definition.site?.context, values: { ...definition.values, context: { ...Object.fromEntries((definition.site?.context?.keys ?? []).map(key => [key.id, key.default])), ...definition.values?.context } }, renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
   const compiler = makeCompiler()
 
   async function binding(id: string) {

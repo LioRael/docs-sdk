@@ -1,3 +1,4 @@
+export { defineDerivedSection } from "./generation.js"
 import type { DocumentModule } from "@docs-sdk-dev/reader"
 import { DocsError, type Collection, type Entry, type ReadSource, type Template } from "./model.js"
 import type { PageInput } from "./template.js"

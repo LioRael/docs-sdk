@@ -1,5 +1,6 @@
 export { defineBuildProfile, type BuildProfile, type BuildEntry, type BuildInput, type ResourceBundle } from "./resource-build.js"
 import { buildResourceGroups, selectBuildProfile, type BuildProfile, type BuildInput } from "./resource-build.js"
+import { createGenerationCache } from "./generation.js"
 import { validateContext, type ContextPolicy } from "@docs-sdk-dev/reader"
 import { canonicalJson, contextKey, isEntityId, resolveContext, variantId, type Context, type EntityInput } from "./semantic.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
@@ -119,7 +120,7 @@ export interface MaterializedResource {
 export function createResourceRuntime(project: ResourceProject) {
   const { plan } = createResourceResolver(project)
   const steps = new Map(project.steps.map(step => [step.id, step]))
-  const cache = new Map<string, Promise<MaterializedResource>>()
+  const cache = createGenerationCache<string>()
   async function materialize(request: ResourceVariant, read: ReadSource, signal?: AbortSignal): Promise<MaterializedResource> {
     signal?.throwIfAborted()
     const result = plan(request)
@@ -130,31 +131,29 @@ export function createResourceRuntime(project: ResourceProject) {
     const captured = new Map(await Promise.all(inputs.map(async path => [path, await read(path)] as const)))
     const provenance = [...captured].map(([source, input]) => ({ source, revision: input.revision, ...(input.git && { git: input.git }) }))
     const lineage = chain.map(({ id, version }) => ({ id, version }))
-    const key = canonicalJson([request.id, result.source, lineage, provenance])
-    async function execute() {
-      let context = source.context
-      let text = captured.get(source.source)!.text
-      for (const step of chain) {
-        signal?.throwIfAborted()
-        context = { ...context, ...step.to }
-        const execution = { resource: { id: request.id, context: { ...context } }, signal,
-          inputs: new Map((step.inputs ?? []).map(path => [path, captured.get(path)!.text])) }
-        if (step.supports && !await step.supports(text, execution)) throw problem(step.id, "Resource does not meet the transformer preconditions.")
-        text = await step.transform(text, execution)
-        if (typeof text !== "string") throw problem(step.id, "A text transformer must return text.")
-        await step.validate?.(text, execution)
-      }
+    const initial = captured.get(source.source)!
+    let revision = canonicalJson([source, initial.revision, initial.git ?? null])
+    let context = source.context
+    let text = initial.text
+    for (const step of chain) {
       signal?.throwIfAborted()
-      return { source: source.source, text, context, provenance, steps: lineage }
+      context = { ...context, ...step.to }
+      const paths = [...step.inputs ?? []].sort()
+      const execution = { resource: { id: request.id, context: { ...context } }, signal,
+        inputs: new Map(paths.map(path => [path, captured.get(path)!.text])) }
+      const inputText = text
+      const generate = async () => {
+        if (step.supports && !await step.supports(inputText, execution)) throw problem(step.id, "Resource does not meet the transformer preconditions.")
+        const output = await step.transform(inputText, execution)
+        if (typeof output !== "string") throw problem(step.id, "A text transformer must return text.")
+        await step.validate?.(output, execution)
+        return output
+      }
+      revision += canonicalJson([step.id, step.version, context, paths.map(path => [path, captured.get(path)!.revision])])
+      text = signal ? await generate() : await cache.run(revision, generate)
     }
-    // A caller with its own cancellation scope never cancels another caller's work.
-    if (signal) return execute()
-    let pending = cache.get(key)
-    if (!pending) {
-      pending = execute().catch(error => { cache.delete(key); throw error })
-      cache.set(key, pending)
-    }
-    return structuredClone(await pending)
+    signal?.throwIfAborted()
+    return { text, context: { ...context }, provenance, steps: lineage, source: source.source }
   }
   return { plan, materialize }
 }

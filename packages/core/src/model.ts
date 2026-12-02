@@ -81,7 +81,8 @@ export interface Template<Data> {
     title?: string
     required?: boolean
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
-    build: (context: { data: Data; source: string }) => Contents | null
+    build: (context: { data: Data; source: string; context?: Readonly<Record<string, string>> }) => Contents | null
+    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => { key: string; generate(): Contents | null }
   }[]
   /** Validates entry input and supplies the normalized data to every section. */
   schema?: StandardSchemaV1<unknown, Data>

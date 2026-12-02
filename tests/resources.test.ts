@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import { createResourceRuntime, type ResourceProject, type ResourceStep } from "@docs-sdk-dev/core/resources"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite, operations } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { createPageAssemblyCache, digest } from "../packages/cli/src/project.ts"
 
 const source = { id: "snippet:greeting", context: { format: "plain" }, source: "source.txt" }
 const request = { id: source.id, context: { format: "sentence" } }
@@ -44,6 +44,7 @@ test("materialization verifies changed dependency bytes and coalesces concurrent
   await assert.rejects(resources.materialize(request, read), /Missing exclamation/)
   inputs["suffix.txt"] = "!!"
   assert.equal((await resources.materialize(request, read)).text, "HELLO!!")
+  assert.equal(calls, 1, "editing a downstream input does not repeat the upstream transformer")
   await assert.rejects(resources.materialize(request, read, AbortSignal.abort()))
 })
 
@@ -147,4 +148,33 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
   assert.match(await pinned.readText(bundle.css![0]!), /\.example/)
   const code = await pinned.readText(bundle.entry)
   assert.equal((await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"))).message, "built by profile")
+})
+
+test("incremental template generation recomputes only sections with changed selected inputs", async t => {
+  const directory = resolve(".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const root = await mkdtemp(join(directory, "derived-sections-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"), { recursive: true })
+  await writeFile(join(root, "docs.config.ts"), `
+import { defineCollection, defineTemplate, defineDerivedSection } from "@docs-sdk-dev/core"
+import { publish } from "@docs-sdk-dev/cli/config"
+export default { publication: {targets:[publish.markdown()]}, collections: read => [defineCollection({
+  id:"snippets", scope:"snippets", source:"content/input.md",
+  template: defineTemplate({ id:"snippet", source:"docs.config.ts", sections:["heading","example"].map(id => defineDerivedSection({
+    id, inputs: ({data})=>data[id], generate: value=>({ markdown:value })
+  })) }), load:async()=>[{id:"a",title:"A",data:JSON.parse((await read("content/input.md")).text)}]
+})] }`)
+  const write = (example: string) => writeFile(join(root, "content/input.md"), JSON.stringify({ heading: "Same", example }))
+  const cache = createPageAssemblyCache()
+  await write("First")
+  await buildSite(root, undefined, undefined, cache)
+  const before = cache.sections.stats()
+  await write("Changed")
+  const incremental = await buildSite(root, undefined, undefined, cache)
+  const after = cache.sections.stats()
+  assert.equal(after.misses - before.misses, 1)
+  assert.ok(after.hits > before.hits)
+  const clean = await buildSite(root)
+  assert.equal(incremental.inventoryRevision, clean.inventoryRevision)
 })

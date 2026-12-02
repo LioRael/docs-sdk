@@ -243,9 +243,11 @@ export function createCompiler(read: ReadSource,
     resolveDocumentInclude?: ResolveDocumentInclude
     resolvePackageInclude?: ResolvePackageInclude
     contextBridge?: import("./context.js").PublishedContext
+    sectionGeneration?: { cache: ReturnType<typeof import("./generation.js").createGenerationCache<Contents | null>>; revision: string }
     values?: ValueEnvironment
     renderPlan?: boolean
     componentsRevision?: string } = {}) {
+  const sectionGeneration = options.sectionGeneration
   const components = options.components?.size ? options.components : undefined
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
@@ -431,7 +433,14 @@ export function createCompiler(read: ReadSource,
             const replace = select("replace")
             const after = select("after")
             const defaultBody = replace.value == null
-            const body = defaultBody ? definition.build({ data, source }) : replace.value === false ? null : replace.value
+            const sectionInput = { data, source, context: entry.dimensions ?? {} }
+            let body: Contents | null
+            if (!defaultBody) body = replace.value === false ? null : replace.value!
+            else if (sectionGeneration && definition.prepare) {
+              const prepared = definition.prepare(sectionInput)
+              const key = JSON.stringify([sectionGeneration.revision, template.source, template.id, options.definitionRevision, collection.id, id, prepared.key])
+              body = await sectionGeneration.cache.run(key, prepared.generate)
+            } else body = definition.build(sectionInput)
             for (const [contents, origin, position] of [
               [before.value, before, "before"],
               [body, defaultBody ? { source: template.source, layer: "template" as const } : replace, "body"],
