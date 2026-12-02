@@ -174,7 +174,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
     for (const section of document.sections) {
       const provenance = section.artifacts.flatMap(artifact => artifact.provenance)
       const derivedFrom = [...new Set(section.artifacts.flatMap(artifact => artifact.derivedFrom ?? []))]
-      const examples = section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []]).flatMap((asset): readonly import("./model.js").ExampleModule[] => asset.variants ?? [asset]).map(example => ({ id: example.id, source: example.source, ...(example.export && { export: example.export }), ...(example.context && { context: example.context }), ...(example.framework && { framework: example.framework }) }))
+      const examples = section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []]).flatMap((asset): readonly import("./model.js").ExampleModule[] => asset.variants ?? [asset]).map(example => ({ id: example.id, source: example.source, ...(example.resource && {resource:example.resource.id}), ...(example.export && { export: example.export }), ...(example.context && { context: example.context }), ...(example.framework && { framework: example.framework }) }))
       add({ id: sectionEntityId(document.identity, section.id), type: "section", context, provenance,
         externalReferences: section.artifacts.flatMap(artifact => artifact.externalReferences ?? []),
         data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),

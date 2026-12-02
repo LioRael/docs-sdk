@@ -127,6 +127,30 @@ function FrameworkExample(props: { moduleKey: string; context?: import("@docs-sd
 type ContextBridge = import("./context-bridge.ts").IslandContext
 type WebVariant = import("@docs-sdk-dev/core").ExampleVariant & {island?: string}
 
+function assetUrl(path: string) { return (document.documentElement.dataset.docsRoot ?? "/").replace(/\/$/, "") + "/" + path }
+
+async function mountResource(host: HTMLElement, variant: WebVariant, signal: AbortSignal, bridge?: ContextBridge) {
+  const resource = variant.resource!
+  const surface = document.createElement("div")
+  surface.dataset.docsIsland = ""
+  surface.dataset.docsComponent = variant.id
+  host.append(surface)
+  const {mountContentIslands} = await import("@docs-sdk-dev/solid/islands")
+  if (signal.aborted) return
+  mountContentIslands(host, {[variant.id]: async () => {
+    const module = await import(/* @vite-ignore */ assetUrl(resource.entry))
+    const mount = module[resource.export]
+    if (typeof mount !== "function") throw new Error("Missing resource preview export " + resource.export)
+    return async input => {
+      const styles = resource.css.map(path => {const link = document.createElement("link"); link.rel = "stylesheet"; link.href = assetUrl(path); document.head.append(link); return link})
+      try {
+        const instance = await mount(input)
+        if (!instance || typeof instance.dispose !== "function") throw new Error("Expected a disposable preview.")
+        return () => {try {instance.dispose()} finally {for (const link of styles) link.remove()}}
+      } catch (error) {for (const link of styles) link.remove(); throw error}
+    }
+  }}, {signal, context:bridge, agentConfirmation:name => name, onError: error => console.error("Could not mount the resource preview.", error)})
+}
 function mountVariants(element: HTMLElement, variants: WebVariant[], signal: AbortSignal, register?: RegisterPlayground, bridge?: ContextBridge) {
   const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]") ? element.previousElementSibling as HTMLElement : undefined
   const initialFallback = fallback?.innerHTML
@@ -168,12 +192,18 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
     source.addEventListener("toggle", async () => {
       if (!source.open || code.hasChildNodes()) return
       try {
-        const module = await sources[next.source]!()
-        if (!controller.signal.aborted) code.textContent = module.default
+        let text: string
+        if (next.resource) {
+          const response = await fetch(assetUrl(next.resource.source), {signal: controller.signal})
+          if (!response.ok) throw new Error("Source unavailable")
+          text = await response.text()
+        } else text = (await sources[next.source]!()).default
+        if (!controller.signal.aborted) code.textContent = text
       } catch { if (!controller.signal.aborted) code.textContent = "Source unavailable." }
     }, {signal: controller.signal})
     element.append(host, source)
-    mount(controller.signal, register, bridge, element)
+    if (next.resource) void mountResource(host, next, controller.signal, bridge)
+    else mount(controller.signal, register, bridge, element)
   }
   signal.addEventListener("abort", () => {
     lifetime?.abort()

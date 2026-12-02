@@ -35,7 +35,8 @@ export interface Widget {
   /** What Markdown readers miss, for the projection loss, such as "API request panel". */
   description: string
 }
-export interface ExampleModule { id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
+export interface ResourcePreview { id: string; entry: string; css: readonly string[]; source: string; export: string }
+export interface ExampleModule { resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
 export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackHtml?: string }
 export interface ExampleAsset extends ExampleModule { variants?: readonly ExampleVariant[] }
 export interface Fragment {

@@ -1,3 +1,4 @@
+import {groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
@@ -352,10 +353,25 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
+  const resourceExamples: DefinedExample[] = []
+  for (const entity of entities) {
+    const bundle = (entity.data as {bundle?: import("@docs-sdk-dev/core/resources").ResourceBundle} | null)?.bundle
+    if (entity.type !== "example" || !bundle?.preview) continue
+    // Both the executable and its claimed source must be owned by the provider that supplied this exact variant.
+    const owner = receipts.find(receipt => receipt.facts?.some(fact => fact.variant === variantId(entity.id, entity.context)))
+    const files = new Set(owner?.assets?.map(asset => asset.path))
+    if (![bundle.entry, bundle.preview.source, ...bundle.css ?? []].every(path => files.has(path)))
+      throw new DocsError("DOCS_EXAMPLE_INVALID", "A preview must use its provider's published bundle.", {source:bundle.entry})
+    const id = entity.id.slice("example:".length)
+    const markdown = bundle.preview.markdown
+    const resource = {id:entity.id, entry:bundle.entry, source:bundle.preview.source, css:bundle.css ?? [], export:bundle.preview.export ?? "mount"}
+    const asset = {markdown, example: {id, source:entity.provenance[0]?.source ?? resource.source, context:entity.context ?? {}, resource}}
+    resourceExamples.push(groupExamples(id, markdown, [asset]))
+  }
   const baseEntities = [...definition.entities ?? [], ...entities]
   const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources))
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
-  const resolved = { ...definition, entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
+  const resolved = { ...definition, ...(resourceExamples.length && {examples:[...definition.examples ?? [], ...resourceExamples]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...(providers.length && { providerReceipts: receipts, providerAssets: assets }),
     ...(prepared && { pages: [...definition.pages ?? [], ...prepared.pages], privateFacts: prepared.privateFacts }) }
   collectionHost.set(resolved, host)

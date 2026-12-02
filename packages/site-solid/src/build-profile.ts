@@ -1,11 +1,11 @@
 import { posix } from "node:path"
 import { build, type PluginOption } from "vite"
 import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
-import type { BuildEntry, BuildProfile } from "@docs-sdk-dev/core/resources"
+import type { BuildEntry, BuildProfile, BuildInput } from "@docs-sdk-dev/core/resources"
 
 /** Bundle one profile at a time. Project sources come exclusively from the captured module map. */
-export function viteBuildProfile(options: Omit<BuildProfile, "build"> & { plugins?: PluginOption[] }): BuildProfile {
-  const { plugins = [], ...profile } = options
+export function viteBuildProfile(options: Omit<BuildProfile, "build"> & { plugins?: PluginOption[]; preview?: (input: BuildInput) => {markdown: string; export?: string} }): BuildProfile {
+  const { plugins = [], preview, ...profile } = options
   return { ...profile, async build(group, inputs) {
     const modules = new Map<string, string>()
     const entries = new Map<string, string>()
@@ -52,6 +52,11 @@ export function viteBuildProfile(options: Omit<BuildProfile, "build"> & { plugin
         if (key) compiled[key] = { entry: item.fileName, css: [...item.viteMetadata?.importedCss ?? []],
           assets: [...item.viteMetadata?.importedAssets ?? [], ...item.imports.filter(path => !Object.keys(profile.runtime ?? {}).some(pkg => path === pkg || path.startsWith(pkg + "/")))] }
       }
+    }
+    if (preview) for (const [index, resource] of ordered.entries()) {
+      const source = "sources/" + index + ".txt"
+      files.push({path: source, bytes: new TextEncoder().encode(resource.text)})
+      compiled[resource.key]!.preview = {...preview(resource),source}
     }
     return { files, entries: compiled }
   } }

@@ -1,3 +1,5 @@
+import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { viteBuildProfile } from "@docs-sdk-dev/site/build-profile"
 import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -25,6 +27,12 @@ const variants = defineExample({id:"counter/basic", markdown:"Counter example.",
   execution: {framework: asset.example.framework ?? "solid"}, markdown: "Portable variant for " + (asset.example.framework ?? "solid") + ".",
 }))})
 export default defineConfig({
+  providers: [resourceProvider({id:"interactive",sources:[{id:"example:published",context:{packageManager:"npm"},source:"site/profile-example.ts"}],
+    targets:[{id:"example:published",context:{packageManager:"bun"}}],
+    steps:[{id:"bun-command",kind:"example",version:"1",from:{packageManager:"npm"},to:{packageManager:"bun"},transform:text=>text.replaceAll("npm install","bun add")}],
+    buildProfiles:[viteBuildProfile({id:"preview",kind:"example",version:"1",match:{},inputs:["site/profile-example.css"],
+      preview: input=>({markdown:"Portable " + input.context.packageManager + " example."})})],
+  })],
   preferences: {framework: {default: "react", values: ["react","solid","vue","svelte"]}, packageManager: {default:"npm", values:["npm","pnpm","yarn","bun"]}},
   components: [defineComponent({name: "Choice", web: source.module("site/choices.tsx", {export:"Choice"}), props: {field:{type:"string", required:true}}, markdown: ({props}) => String(props.field)}),
     ...["Command","LockedCommand"].map(name => defineComponent({name, web: source.module("site/choices.tsx", {export:"Command"}), markdown: () => "Install dependencies."})), defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),

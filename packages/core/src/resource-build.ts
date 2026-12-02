@@ -11,6 +11,8 @@ export interface BuildInput {
   source: readonly Provenance[]
 }
 export interface BuildEntry {
+  /** Opt into trusted browser execution. The entry exports mount(IslandMount), the source asset must equal the materialized text. */
+  preview?: { markdown: string; source: string; export?: string }
   entry: string
   css?: readonly string[]
   assets?: readonly string[]
@@ -70,7 +72,12 @@ export async function buildResourceGroups(provider: string, groups: Map<BuildPro
     for (const input of group) {
       const entry = output.entries[input.key]
       if (!entry) throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "The build omitted a resource.", { source: input.key })
-      bundles.set(input.key, { profile: profile.id, version: profile.version, runtime: { ...profile.runtime }, environment,
+      if (entry.preview) {
+        const source = output.files.find(file => file.path === entry.preview!.source)
+        if (!entry.preview.markdown?.trim() || !source || new TextDecoder().decode(source.bytes) !== input.text || !/\.m?js$/.test(entry.entry))
+          throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "A preview needs a JavaScript entry, portable text, and the exact materialized source asset.", {source:input.file})
+      }
+      bundles.set(input.key, { ...(entry.preview && {preview: {...entry.preview, source: published(entry.preview.source)}}), profile: profile.id, version: profile.version, runtime: { ...profile.runtime }, environment,
         entry: published(entry.entry), css: entry.css?.map(published) ?? [], assets: entry.assets?.map(published) ?? [] })
     }
   }
