@@ -1,11 +1,10 @@
-import { randomUUID } from "node:crypto"
-import { link, lstat, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises"
+import { lstat, mkdir, readFile, realpath } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { findInstalledPackage, isSoftwarePackageName } from "@docs-sdk-dev/reader/node"
 import { dataTemplate } from "./data-template.js"
 import { digest } from "./project.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 export type RegistryInput = { package: string; name: string; mode: "copy" | "package" }
 type Pin = RegistryInput & { version: string; revision: string }
@@ -84,11 +83,7 @@ export function applyRegistry(root: string, input: RegistryInput & { review: str
     if (before !== undefined) await replaceSource(path, report.file, digest(before), after)
     else {
       await mkdir(dirname(path), { recursive: true })
-      const temp = join(dirname(path), ".template-" + randomUUID())
-      try {
-        await writeFile(temp, after, { flag: "wx" })
-        await link(temp, path)
-      } finally { await rm(temp, { force: true }) }
+      await createSource(path, after)
     }
     return report
   })

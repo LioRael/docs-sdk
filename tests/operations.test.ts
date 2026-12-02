@@ -79,7 +79,7 @@ test("the host registry is a complete, discoverable contract", () => {
       assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
   }
   assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id),
-    ["template.registry.apply", "sources.sync", "sources.restore", "block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply",
+    ["content.scaffold.apply", "template.registry.apply", "sources.sync", "sources.restore", "block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply",
       "content.mdx.apply", "module.publish", "docs.build", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
 })
 

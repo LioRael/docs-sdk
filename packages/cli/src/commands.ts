@@ -7,6 +7,8 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
  */
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
+  { name: "scaffold", arguments: "preview <request-json>", operation: "content.scaffold.preview" },
+  { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
   { name: "add", arguments: "template <package> <name> <copy|package>", operation: "template.registry.preview" },
   { name: "add", arguments: "template <package> <name> <copy|package> --apply <review>", operation: "template.registry.apply" },
@@ -112,6 +114,9 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
+    case "scaffold":
+      if (args.length !== 2 || !["preview", "apply"].includes(args[0]!)) throw new Error("Expected scaffold preview|apply <request-json>.")
+      return { operation: "content.scaffold." + args[0], input: json(args[1], null) }
     case "templates":
       if (args.length > 1) throw new Error("Expected templates [package].")
       return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }

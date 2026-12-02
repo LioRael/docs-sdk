@@ -1,3 +1,4 @@
+import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import { readingContext } from "@docs-sdk-dev/reader"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
@@ -478,7 +479,20 @@ const registryOutput: JsonSchema = { type: "object", required: ["file", "review"
   properties: { file: text, review: sha256, status: { enum: ["current", "new", "upgrade"] }, sections: { type: "array", items: text },
     pin: { type: "object" }, previous: { type: "object" }, definition: { type: "object" } } }
 
+const scaffoldInput: JsonSchema = { type: "object", additionalProperties: false, required: ["identity", "format"],
+  properties: { identity: documentIdentity, format: { enum: ["markdown", "json", "overlay"] } } }
+const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts"],
+  properties: { key: text, file: text, source: text, snapshot: sha256, review: sha256,
+    removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
+
 export const operations = [
+  defineOperation({ id: "content.scaffold.preview", version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [],
+    summary: "Compile and preview an authored Markdown page, native JSON document or pinned overlay for a generated edition.", idempotent: true,
+    input: scaffoldInput, output: scaffoldOutput, run: (input: ScaffoldInput, { root }: Host) => previewScaffold(root, input) }),
+  defineOperation({ id: "content.scaffold.apply", version: 1, reads: ["sources"], projectCode: "required", effect: "write", changes: ["sources", "host-state"],
+    summary: "Create a reviewed source file without overwriting an existing page.", idempotent: false,
+    input: { ...scaffoldInput, required: [...scaffoldInput.required!, "review"], properties: { ...scaffoldInput.properties, review: sha256 } },
+    output: scaffoldOutput, run: (input: ScaffoldInput & { review: string }, { root }: Host) => applyScaffold(root, input) }),
   defineOperation({ id: "template.registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
     summary: "List data templates declared by an installed npm package.", idempotent: true,
     input: { type: "object", required: ["package"], additionalProperties: false, properties: { package: text } },

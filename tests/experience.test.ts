@@ -450,3 +450,34 @@ test("a real installed library's README and declarations open as attributed thir
   assert.equal((await adaptDependencyDocs({ ...options, version: "0.0.1" })).reason, "version-mismatch")
   assert.equal((await adaptDependencyDocs({ ...options, sources: [{ name: "missing", path: "missing.md", kind: "markdown" }] })).reason, "sources-missing")
 })
+
+test("scaffolding previews exact edition bytes, preserves routes and refuses stale or occupied destinations", async t => {
+  const { previewScaffold, applyScaffold } = await import("../packages/cli/src/scaffold.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-scaffold-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = join(root, "docs.config.ts")
+  const config = (text: string) => `export default { collections: [{ id: "notes",
+    from: () => [{ id: "intro", title: "Start", slug: "start-here", dimensions: { locale: "en" }, source: "docs.config.ts", data: {} }],
+    template: { id: "note", source: "docs.config.ts", sections: [{ id: "intro", title: "Introduction", build: () => ({ markdown: ${JSON.stringify(text)} }) }] }
+  }] }`
+  await writeFile(source, config("First edition."))
+  const identity = { scope: "notes", id: "intro", dimensions: { locale: "en" } }
+  for (const format of ["markdown", "json", "overlay"] as const) {
+    const input = { identity, format }
+    const review = await previewScaffold(root, input)
+    const path = join(root, review.file)
+    await assert.rejects(readFile(path), { code: "ENOENT" })
+    await writeFile(source, config("Second edition."))
+    await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_PLAN_STALE" })
+    await writeFile(source, config("First edition."))
+    await applyScaffold(root, { ...input, review: (await previewScaffold(root, input)).review })
+    assert.equal(await readFile(path, "utf8"), review.source)
+    const snapshot = await capture(root)
+    const [page] = await project(snapshot, await loadProject(root, snapshot)).compile()
+    assert.equal(page.origin?.kind, format === "overlay" ? "overlay" : "authored")
+    assert.match(page.route, /start-here\/$/)
+    assert.match(page.sections[0].artifacts[0].markdown, /First edition/)
+    await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_SCAFFOLD_SOURCE" })
+    await rm(path)
+  }
+})

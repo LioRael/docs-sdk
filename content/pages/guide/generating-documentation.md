@@ -90,3 +90,15 @@ docs add template team-docs-templates tutorial package --apply <review>
 Commit the generated file in `content/templates`. Pages can bind `template: tutorial`. Package mode verifies the installed version and digest at build time. After a package update, repeat the preview and apply commands to accept its new definition. The preview shows the previous pin and candidate definition without importing package code.
 
 Use `copy` in place of `package` to vendor an editable definition. The project can then build without the package installed. Upgrading a locally edited copy reports a conflict and preserves your changes.
+
+## Take ownership of a generated edition
+
+Preview the exact source, destination and changes to section identities before creating a file. Supply the edition dimensions when the page has them.
+
+```sh
+docs scaffold preview '{"identity":{"scope":"components","id":"button"},"format":"markdown"}'
+```
+
+Choose `markdown` or `json` for an independent authored page, or `overlay` for a small editable file that tracks the generated edition. The preview compiles the candidate and checks that the page keeps its identity and route. `removedSections` lists generated sections whose IDs disappear in the authored page. `flattenedArtifacts` identifies content whose interactive behavior or fact connections may be lost in a static copy.
+
+Run `docs scaffold apply` with the same request plus the returned `review` digest to create the file. A changed source requires another preview. The command refuses to replace an existing authored edition. Removing the created file restores generation on the next build.
