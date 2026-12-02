@@ -439,8 +439,9 @@ function componentLoss(node: Node, name: string, source: string): ProjectionLoss
 type ProjectedElement = (node: Node, name: string) => void
 
 /** Every node of a projection points at the element it came from, so diagnostics name the page's line. */
-function relocate(nodes: readonly Node[], position: Node["position"]) {
+function relocate(nodes: readonly Node[], position: Node["position"], original: ReadonlySet<Node>) {
   const visit = (node: { position?: Node["position"]; children?: unknown }) => {
+    if (original.has(node as Node)) return
     node.position = position
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
@@ -464,21 +465,40 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
     return { type: "docsComponent", name: definition.name, example: asset.example, props: "{}", inline: false, island: false,
       children: parser.parse(asset.markdown).children, content: [], position: element.position }
   }
-  const content = inline ? projectInline(element.children as Node[] ?? []) : (element.children as Node[] ?? []).map(project)
+  const raw = element.children as Node[] ?? []
+  const named = new Map<string, Node[]>()
+  const body: Node[] = []
+  const content: Node[] = []
+  for (const child of raw) {
+    const part = child as unknown as Jsx
+    if (definition.slots && part.type === "mdxJsxFlowElement" && part.name?.startsWith(definition.name + ".")) {
+      const name = part.name.slice(definition.name.length + 1)
+      if (!definition.slots.includes(name) || named.has(name) || part.attributes?.length)
+        throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid or duplicate slot <${part.name}>.`, { ...location, line: child.position?.start.line })
+      const nodes = (part.children as Node[] ?? []).map(project)
+      named.set(name, nodes)
+      content.push(...nodes)
+    } else {
+      const nodes = inline ? projectInline([child]) : [project(child)]
+      content.push(...nodes)
+      body.push(...nodes)
+    }
+  }
   for (const child of content) assertProjectedTree(child, source, section)
-  const children = inline ? [{ type: "paragraph", children: content } as Node] : content
+  const children = inline ? [{ type: "paragraph", children: body } as Node] : body
   const asMarkdown = () => parser.stringify({ type: "root", children } as never).trim()
   let projected: Node[]
   try {
     if (definition.decorative) projected = children
     else if (definition.projection?.semantic) {
       const originals = new Map<LiteralBlock, Node>()
-      const semanticChildren = children.map(node => {
+      const toBlocks = (nodes: readonly Node[]) => nodes.map(node => {
         const block = portableBlock(node, () => parser.stringify({ type: "root", children: [node] } as never).trim())
         originals.set(block, node)
         return block
       })
-      const result = definition.projection.semantic({ props: props as never, children: semanticChildren })
+      const slots = Object.fromEntries((definition.slots ?? []).map(name => [name, toBlocks(named.get(name) ?? [])]))
+      const result = definition.projection.semantic({ props: props as never, children: toBlocks(children), slots })
       if (!isContentTree({ schemaVersion: 1, blocks: result })) throw new Error("Expected portable content blocks.")
       const { toNode } = contentNodes(undefined, source, [])
       projected = result.flatMap((block): Node[] => {
@@ -497,13 +517,15 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
   } catch (error) {
     throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> ${definition.projection?.semantic ? "semantic" : "markdown"} projection failed: ${(error as Error)?.message ?? String(error)}`, location)
   }
+  if (!definition.decorative && !projected.length)
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> needs a portable projection or an explicit decorative declaration.`, location)
   if (inline) {
     if (projected.length > 1 || projected.some(node => node.type !== "paragraph"))
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
   return { type: "docsComponent", name: definition.name, props: JSON.stringify(props), inline, island: !!definition.web,
-    children: relocate(projected, element.position), content, position: element.position }
+    children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
 function projectMdx(node: Node, source: string, section?: string, onElement?: ProjectedElement, components?: ComponentRegistry): Node {
@@ -655,6 +677,17 @@ export function inspectMdx(text: string, options: { lineOffset?: number; compone
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false)
           || (!!node.name && !!options.components?.has(node.name)) })
+      const slots = node.name && options.components?.get(node.name)?.slots
+      if (slots) {
+        const seen = new Set<string>()
+        for (const child of node.children as Jsx[] ?? []) visit(child as never, false, part => {
+          const name = part.name?.slice(node.name!.length + 1)
+          if (part.type !== "mdxJsxFlowElement" || !part.name?.startsWith(node.name + ".") || !name || !slots.includes(name) || seen.has(name) || part.attributes?.length) return false
+          seen.add(name)
+          return true
+        })
+        return
+      }
       if (supportedFiles(node)) {
         // Every entry of a supported tree is supported; list them so migration reports name each element.
         const walk = (entries: Jsx[]) => entries.forEach(entry => {

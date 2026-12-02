@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { buildSemanticIndex, componentRegistry, defineComponent, schema } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, componentRegistry, defineComponent, portableSchema, schema } from "@docs-sdk-dev/core"
 import { content, createRegistry, defineContentType, defineEntityType, defineExtension, defineRelationType, type Extension } from "@docs-sdk-dev/core/extensions"
 import { createSemanticLoader, createSemanticReader, openDocs, openPinnedReader } from "@docs-sdk-dev/reader"
 import { createDocsRuntime } from "@docs-sdk-dev/solid"
@@ -58,6 +58,27 @@ test("registered entity data, references and relation endpoints are checked thro
     relations: [{ type: usesToken.name, target: "design-token:color" }] }] }).diagnostics[0]?.code, "DOCS_RELATION_UNKNOWN")
 })
 
+test("versioned facts preserve producer bytes and migrate on typed reads", async () => {
+  const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1, validate(input) {
+    return typeof input === "string" ? { value: input.length } : { issues: [{ message: "Expected a string." }] }
+  } } }, { type: "string" })
+  const fact = defineEntityType({ name: "label", version: 2, schema: length, migrations: new Map([[1, old => String(old)]]) })
+  const registry = createRegistry({ extensions: [defineExtension({ id: "labels", version: "2", entityTypes: [fact] })] })
+  const created = registry.entity.label.fact("name", "hello", { provenance: [] })
+  const compiled = buildSemanticIndex([], { digest, registry, entities: [created, { ...created, id: "label:legacy", data: 123, schemaVersion: 1 }] })
+  assert.deepEqual(compiled.diagnostics, [])
+  const raw = createSemanticReader(compiled.index)
+  assert.equal(created.data, "hello")
+  for (const [key, expected] of [["name", 5], ["legacy", 3]] as const) {
+    const result = await registry.read(raw, registry.entity.label.ref(key))
+    assert.ok(result.status === "exact")
+    const value: number = result.value.data
+    assert.equal(value, expected)
+  }
+  assert.deepEqual(compiled.index.entities.map(entity => entity.variants[0]!.data), [123, "hello"])
+  assert.equal(buildSemanticIndex([], { digest, registry, entities: [{ ...created, schemaVersion: 3 }] }).diagnostics[0]?.code, "DOCS_ENTITY_SCHEMA")
+})
+
 test("decorative wrappers and semantic component projections preserve nested islands and headings", () => {
   const definitions = componentRegistry([defineComponent({ name: "Frame", decorative: true }),
     defineComponent({ name: "Panel", projection: { semantic: ({ children }) => [content.heading("Observed"), ...children] } }),
@@ -66,6 +87,29 @@ test("decorative wrappers and semantic component projections preserve nested isl
   assert.ok(result.markdown.includes("## Observed") && result.markdown.includes("Measured."))
   assert.deepEqual(result.islands?.map(i => i.name), ["Gauge"])
   assert.match(result.html, /data-docs-island/)
+})
+
+test("semantic slots keep nested components, allow reordered content and reject undeclared slots", () => {
+  const panel = defineComponent({ name: "Panel", slots: ["Footer"], schema: schema.object({ title: schema.string() }),
+    projection: { semantic: ({ props, children, slots }) => [content.heading(props.title.toUpperCase()), ...slots.Footer!, ...children] } })
+  const definitions = componentRegistry([panel, defineComponent({ name: "Gauge", markdown: () => "Observed.", web: "site/gauge.tsx" })])
+  const compile = (source: string) => compileMarkdown(source, "notes.mdx", undefined, 1, undefined, undefined, definitions)
+  const source = '<Panel title="Test">\n\nMain.\n\n<Panel.Footer>\n<Gauge />\n</Panel.Footer>\n\n</Panel>'
+  const projected = compile(source)
+  assert.match(projected.markdown, /TEST[\s\S]+Observed[\s\S]+Main/)
+  assert.deepEqual(projected.islands?.map(island => island.name), ["Gauge"])
+  assert.throws(() => compile(source.replaceAll("Panel.Footer", "Panel.Unknown")), /Invalid or duplicate slot/)
+  assert.throws(() => compile(source.replace("</Panel.Footer>", "</Panel.Footer>\n<Panel.Footer />")), /Invalid or duplicate slot/)
+})
+
+test("registered dimensions infer values through scoped runtime registries", () => {
+  const project = createRegistry({ extensions: [{ id: "reading", version: "1", dimensions: { density: { values: ["compact", "wide"], default: "wide" } } }] })
+  assert.deepEqual(project.context(), { density: "wide" })
+  assert.deepEqual(project.context({ density: "compact" }), { density: "compact" })
+  // @ts-expect-error membership is checked in both TypeScript and JavaScript.
+  assert.throws(() => project.context({ density: "other" }), /Unsupported density choice/)
+  // @ts-expect-error an independent registry does not know this dimension
+  assert.throws(() => project.context({ tone: "bright" }), /Unknown registered/)
 })
 
 test("an installed extension supplies native, MDX and template content to an independent pinned Reader", async t => {

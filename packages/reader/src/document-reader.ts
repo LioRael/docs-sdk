@@ -58,10 +58,10 @@ export interface Manifest {
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
   extensions?: readonly {
-    id: string; version: string; dependencies: readonly string[]
-    contentTypes: readonly { id: string; name: string; version: number; kind: string; schema?: unknown }[]
+    id: string; version: string; dependencies: readonly string[]; requires?: Readonly<Record<string, string>>; components?: readonly string[]
+    contentTypes: readonly { id: string; name: string; version: number; kind: string; mdx?: string; schema?: unknown }[]
     entityTypes: readonly { name: string; version: number; schema?: unknown }[]
-    relations: readonly { name: string; from: string; to: string; context: string; impact: string }[]
+    relations: readonly { name: string; from: string; to: string; context: string; impact: string; cardinality?: string; ordered?: boolean }[]
     dimensions?: ReadingPreferences; operations?: readonly { id: string; version: number; effect: string }[]
     providers: readonly string[]; collections: readonly string[]; templates: readonly string[]; contracts: readonly string[]
   }[]

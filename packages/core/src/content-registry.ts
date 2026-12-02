@@ -9,6 +9,7 @@ export type OutputOf<S> = S extends StandardSchemaV1<any, infer Output> ? Output
 
 /** Producer projections are synchronous; validated defaults must themselves be portable JSON. */
 export function validateData<S extends DataSchema>(schema: S, input: unknown, name: string): OutputOf<S> {
+  if (schema?.["~standard"]?.version !== 1 || typeof schema["~standard"].validate !== "function") throw new DocsError("DOCS_EXTENSION_SCHEMA", `Invalid Standard Schema for ${name}.`)
   const result = schema["~standard"].validate(input)
   if ("then" in result) {
     void Promise.resolve(result).catch(() => {})
@@ -81,6 +82,9 @@ export function createContent<const T extends readonly ContentType[] = []>({ ext
       throw new DocsError("DOCS_EXTENSION_INVALID", `Expected a namespaced content ID and positive schema version for ${type.name}.`)
     if (!/^[a-z][a-zA-Z0-9]*$/.test(type.name) || type.name in builtins || type.name === "extend" || Object.hasOwn(builders, type.name) || ids.has(type.id))
       throw new DocsError("DOCS_EXTENSION_CONFLICT", `Conflicting content builder ${type.name} or type ID ${type.id}.`)
+    if (!["block", "container", "inline"].includes(type.kind) || typeof type.project !== "function"
+        || type.kind !== "inline" && typeof type.fallback !== "function" || type.schema?.["~standard"]?.version !== 1)
+      throw new DocsError("DOCS_EXTENSION_INVALID", `Invalid projection or schema for ${type.id}.`)
     ids.add(type.id)
     builders[type.name] = (input: unknown, children?: InlineInput | readonly InstanceBlock[]) => {
       const validated = validateData(type.schema, input, type.id)
@@ -102,7 +106,7 @@ export const content = createContent()
 export function projectRegisteredBlock(type: BlockType<string, DataSchema>, data: JsonValue, children: readonly LiteralBlock[]) {
   if (children.length && type.kind === "block") throw new DocsError("DOCS_CONTENT_INVALID", `${type.id} does not accept children.`)
   const blocks = type.project(data, children)
-  if (!isContentTree({ schemaVersion: 1, blocks }) || blocks.some(block => !["markdown", "media", "paragraph", "heading", "list", "blockquote", "codeBlock", "table"].includes(block.type)))
+  if (!isContentTree({ schemaVersion: 1, blocks }) || !blocks.length || blocks.some(block => !["markdown", "media", "paragraph", "heading", "list", "blockquote", "codeBlock", "table"].includes(block.type)))
     throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid portable projection from ${type.id}.`)
   const entry = type.outline?.(data)
   if (!entry) return blocks

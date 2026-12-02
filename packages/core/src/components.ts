@@ -1,5 +1,5 @@
 import type { LiteralBlock } from "./content-schema.js"
-import type { DataSchema } from "./content-registry.js"
+import type { DataSchema, OutputOf } from "./content-registry.js"
 import { validateData } from "./content-registry.js"
 import { DocsError } from "./model.js"
 
@@ -25,7 +25,7 @@ export type ComponentProps<D extends Record<string, ComponentProp>> =
  * A component MDX pages can use. Its portable projection supplies published Markdown, search, agents and the Site's
  * first paint. `web` optionally names a Solid module whose default export the Site mounts in its place.
  */
-export interface ComponentDefinition<D extends Record<string, ComponentProp> = Record<string, ComponentProp>> {
+export interface ComponentDefinition<D extends Record<string, ComponentProp> = Record<string, ComponentProp>, Props = ComponentProps<D>> {
   name: string
   exampleAssets?: ReadonlyMap<string, ReturnType<typeof import("./source-reference.js").defineExample>>
   description?: string
@@ -34,11 +34,13 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   schema?: DataSchema
   /** A component with no independent semantics forwards all its children. */
   decorative?: boolean
+  /** Direct MDX children named Component.Slot, forwarded to the semantic projection. */
+  slots?: readonly string[]
   projection?: {
-    semantic?(input: { props: ComponentProps<D>; children: readonly LiteralBlock[] }): readonly LiteralBlock[]
-    markdown?(input: { props: ComponentProps<D>; children: string }): string
+    semantic?(input: { props: Props; children: readonly LiteralBlock[]; slots: Readonly<Record<string, readonly LiteralBlock[]>> }): readonly LiteralBlock[]
+    markdown?(input: { props: Props; children: string }): string
   }
-  markdown?(input: { props: ComponentProps<D>; children: string }): string
+  markdown?(input: { props: Props; children: string }): string
   /** A project-relative module whose default export renders the component on the web. */
   web?: string
   /**
@@ -60,7 +62,9 @@ export const componentModules: Readonly<Record<ComponentFramework, { pattern: Re
   svelte: { pattern: /\.svelte$/, label: "a Svelte component (.svelte)" },
 }
 
-export function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D> {
+export function defineComponent<S extends DataSchema>(definition: ComponentDefinition<{}, OutputOf<S>> & { schema: S; props?: never }): ComponentDefinition<{}, OutputOf<S>>
+export function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D>
+export function defineComponent(definition: ComponentDefinition<any, any>): ComponentDefinition<any, any> {
   return definition
 }
 
@@ -80,6 +84,9 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
     if (typeof name !== "string" || !/^[A-Z][A-Za-z0-9]*$/.test(name)) invalid(index, "A component name is capitalized letters and digits, such as Since.")
     if (reserved.includes(name)) invalid(index, `${name} is a built-in component.`)
     if (registry.has(name)) invalid(index, `Two components are named ${name}.`)
+    if (definition.slots && (!definition.projection?.semantic || !Array.isArray(definition.slots)
+      || new Set(definition.slots).size !== definition.slots.length || definition.slots.some(slot => !/^[A-Za-z][A-Za-z0-9]*$/.test(slot))))
+      invalid(index, `${name}.slots must declare distinct child names for a semantic projection.`)
     if (definition.markdown && definition.projection || definition.projection?.semantic && definition.projection.markdown
       || definition.decorative && (definition.projection || definition.markdown)) invalid(index, `${name} must select a single authoritative projection.`)
     if (!definition.decorative && !definition.projection?.semantic && !definition.projection?.markdown && typeof definition.markdown !== "function") invalid(index, `${name} needs a markdown projection, the text agents and Markdown read.`)

@@ -31,6 +31,7 @@ export interface RelationContribution extends RelationInput {
 
 /** An entity variant contributed by a provider or preset. Identical contributions merge; differing data conflicts. */
 export interface EntityInput<Data = unknown> {
+  schemaVersion?: number
   id: string
   type: EntityType
   context?: Context
@@ -41,6 +42,7 @@ export interface EntityInput<Data = unknown> {
 }
 
 export interface EntityVariant<Data = unknown> {
+  schemaVersion?: number
   variantId: string
   externalReferences?: ExternalReference[]
   context: Context
@@ -96,7 +98,7 @@ export interface SemanticShard {
   schemaVersion: 1
   subject: string
   sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
+  entities: { id: string; type: EntityType; variants: { context: Context; schemaVersion?: number; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
   relations: { propagatesImpact?: true; factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
 }
 

@@ -1,5 +1,5 @@
-import { defineContext, type ReadingPreferences, type Context, type EntityInput, type EntityVariant, type Resolution, isEntityId } from "@docs-sdk-dev/reader"
-import { isJsonValue, type JsonValue } from "./content-schema.js"
+import { defineContext, readingContext, type ReadingPreferences, type Context, type EntityInput, type EntityVariant, type Resolution, isEntityId } from "@docs-sdk-dev/reader"
+import { extensionAttributes, isJsonValue, type AttributeSchema, type JsonValue } from "./content-schema.js"
 import { contentProjections, createContent, projectRegisteredBlock, validateData, type ContentType, type DataSchema, type InputOf, type OutputOf } from "./content-registry.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError, type Collection, type Template } from "./model.js"
@@ -10,8 +10,15 @@ import type { Contract } from "./contracts.js"
 
 export { defineContentType, createContent, content } from "./content-registry.js"
 
-interface EntityDefinition<N extends string = string, S extends DataSchema = DataSchema> { name: N; version: number; schema: S }
+interface EntityDefinition<N extends string = string, S extends DataSchema = DataSchema> { name: N; version: number; schema: S; migrations?: AttributeSchema["migrations"] }
 export function defineEntityType<const N extends string, S extends DataSchema>(definition: EntityDefinition<N, S>) { return definition }
+/** Validate and migrate published wire data on a copy before returning its typed view. */
+export function readEntityData<S extends DataSchema>(type: EntityDefinition<string, S>, data: unknown, version: number): OutputOf<S> {
+  if (!isJsonValue(data)) throw new DocsError("DOCS_ENTITY_SCHEMA", `Expected portable JSON for ${type.name}.`)
+  const attrs = extensionAttributes({ name: type.name, attrs: data, version }, { version: type.version, validate: isJsonValue, migrations: type.migrations })
+  return validateData(type.schema, attrs, type.name)
+}
+
 export interface RelationDefinition {
   name: `${string}/${string}`
   from: string
@@ -42,9 +49,9 @@ export interface Extension {
 export function defineExtension<const E extends Extension>(extension: E): E { return extension }
 
 /** Select optional capabilities explicitly while retaining identity and dependency declarations. */
-export function selectExtension<const E extends Extension, const K extends Exclude<keyof E, "id" | "version" | "requires" | "extends">>(extension: E, keys: readonly K[]): Pick<E, K | "id" | "version"> & Pick<Extension, "extends" | "requires"> {
+export function selectExtension<const E extends Extension, const K extends Exclude<keyof E, "id" | "version" | "requires" | "extends">>(extension: E, keys: readonly K[]): Pick<E, K | "id" | "version"> & Pick<E, Extract<keyof E, "extends" | "requires">> {
   const { id, version, extends: parents, requires } = extension
-  return Object.assign({ id, version, extends: parents, requires }, Object.fromEntries(keys.map(key => [key, extension[key]]))) as Pick<E, K | "id" | "version"> & Pick<Extension, "extends" | "requires">
+  return Object.assign({ id, version, extends: parents, requires }, Object.fromEntries(keys.map(key => [key, extension[key]]))) as Pick<E, K | "id" | "version"> & Pick<E, Extract<keyof E, "extends" | "requires">>
 }
 
 export function configureExtension<S extends DataSchema, E extends Extension>(schema: S, configure: (options: OutputOf<S>) => E) {
@@ -54,9 +61,13 @@ export function configureExtension<S extends DataSchema, E extends Extension>(sc
 type Dependencies<E> = E extends { extends: readonly (infer D)[] } ? E | Dependencies<D> : E
 type Declarations<E, K extends string> = E extends Record<K, readonly (infer D)[]> ? D : never
 type Registered<E, K extends string> = Declarations<Dependencies<E>, K>
+type Dimensions<E> = E extends { dimensions: infer D extends ReadingPreferences } ? D : never
+type DimensionKeys<D> = D extends unknown ? keyof D : never
+type RegisteredDimensions<D> = { readonly [K in DimensionKeys<D>]: Extract<D, Record<K, unknown>>[K] }
+type ContextChoices<D extends ReadingPreferences> = { [K in keyof D]?: D[K]["values"][number] }
 type EntityBuilder<D extends EntityDefinition> = {
   ref(path: string): { entity: `${D["name"]}:${string}` }
-  fact(path: string, data: InputOf<D["schema"]>, metadata: Pick<EntityInput, "provenance" | "context" | "relations">): EntityInput<OutputOf<D["schema"]>>
+  fact(path: string, data: InputOf<D["schema"]>, metadata: Pick<EntityInput, "provenance" | "context" | "relations">): EntityInput<InputOf<D["schema"]>>
 }
 type EntityBuilders<D extends EntityDefinition> = { [E in D as E["name"]]: EntityBuilder<E> }
 type DataOfRef<D, Ref> = D extends EntityDefinition<infer N, infer S> ? Ref extends `${N}:${string}` ? OutputOf<S> : never : never
@@ -105,6 +116,7 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   const types = ordered.flatMap(e => e.contentTypes ?? [])
   type Content = Extract<Registered<E[number], "contentTypes">, ContentType>
   type Entity = Extract<Registered<E[number], "entityTypes">, EntityDefinition>
+  type Choices = RegisteredDimensions<Dimensions<Dependencies<E[number]>>>
   const content = createContent({ extensions: types as Content[] })
   const projections = contentProjections(types)
   const entities = new Map<string, EntityDefinition>()
@@ -117,7 +129,10 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
       if (!isEntityId(id)) throw new DocsError("DOCS_ENTITY_INVALID_ID", `Invalid entity ID ${id}.`)
       return { entity: id }
     }
-    entityBuilders[type.name] = { ref, fact: (path, data, metadata) => ({ ...metadata, id: ref(path).entity, type: type.name, data: validateData(type.schema, data, type.name) }) }
+    entityBuilders[type.name] = { ref, fact(path, data, metadata) {
+      readEntityData(type, data, type.version)
+      return { ...metadata, id: ref(path).entity, type: type.name, schemaVersion: type.version, data }
+    } }
   }
   const relations = new Map<string, RelationDefinition>()
   for (const relation of ordered.flatMap(e => e.relations ?? [])) {
@@ -150,8 +165,9 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
     return { ...options, type: name, source: from.entity, target: to.entity }
   }
   const descriptor = ordered.map(e => ({
-    id: e.id, version: e.version, dependencies: (e.extends ?? []).map(d => d.id),
-    contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema }) => ({ id, name, version, kind, ...(schema.jsonSchema !== undefined && { schema: schema.jsonSchema as JsonValue }) })),
+    id: e.id, version: e.version, dependencies: [...new Set([...(e.extends ?? []).map(d => d.id), ...Object.keys(e.requires ?? {}).sort()])], ...(e.requires && { requires: e.requires }),
+    components: (e.components ?? []).map(c => c.name),
+    contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({ id, name, version, kind, ...(mdx && { mdx }), ...(schema.jsonSchema !== undefined && { schema: schema.jsonSchema as JsonValue }) })),
     entityTypes: (e.entityTypes ?? []).map(({ name, version, schema }) => ({ name, version, ...(schema.jsonSchema !== undefined && { schema: schema.jsonSchema as JsonValue }) })),
     relations: (e.relations ?? []).map(({ name, from, to, context, impact, cardinality, ordered }) => ({ name, from, to, context, impact, cardinality, ordered })),
     dimensions: e.dimensions, operations: describeOperations(e.operations ?? []),
@@ -159,12 +175,18 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
     templates: (e.templates ?? []).map(t => t.id), contracts: (e.contracts ?? []).map(c => c.id),
   }))
   return {
-    descriptor, content, projections, components, ordered, entities, relations, relation, dimensions, operations: operations as Extract<Registered<E[number], "operations">, Operation<any, any, any>>[], entity: entityBuilders as EntityBuilders<Entity>,
+    descriptor, content, projections, components, ordered, entities, relations, relation, dimensions: dimensions as Choices,
+    context(request: ContextChoices<Choices> = {}): ContextChoices<Choices> {
+      for (const key of Object.keys(request)) if (!Object.hasOwn(dimensions, key))
+        throw new DocsError("DOCS_CONTEXT_INVALID", `Unknown registered reading choice ${key}.`)
+      return readingContext(dimensions, request as Context) as ContextChoices<Choices>
+    },
+    operations: operations as Extract<Registered<E[number], "operations">, Operation<any, any, any>>[], entity: entityBuilders as EntityBuilders<Entity>,
     async read<const Id extends `${Entity["name"]}:${string}`>(reader: { resolve: Resolve }, ref: { entity: Id }, context: Context = {}): Promise<Resolution<EntityVariant<DataOfRef<Entity, Id>>>> {
       const type = entities.get(ref.entity.split(":")[0]!)
       if (!type) throw new DocsError("DOCS_EXTENSION_UNKNOWN", `Unregistered entity ${ref.entity}.`)
       const result = await reader.resolve(ref.entity, context)
-      return result.status === "exact" ? { status: "exact", value: { ...result.value, data: validateData(type.schema, result.value.data, type.name) } } : result
+      return result.status === "exact" ? { status: "exact", value: { ...result.value, data: readEntityData(type, result.value.data, result.value.schemaVersion ?? 1) } } : result
     },
   }
 }
