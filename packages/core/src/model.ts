@@ -118,6 +118,7 @@ export interface Collection<Data> {
 }
 
 export interface Artifact {
+  externalReferences?: readonly import("./semantic.js").ExternalReference[]
   markdown: string
   html: string
   provenance: Provenance[]

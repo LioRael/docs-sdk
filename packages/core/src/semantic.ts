@@ -143,6 +143,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
       const examples = section.artifacts.flatMap(({ example }) => example
         ? [{ id: example.id, source: example.source, ...(example.context && { context: example.context }) }] : [])
       add({ id: sectionEntityId(document.identity, section.id), type: "section", context, provenance,
+        externalReferences: section.artifacts.flatMap(artifact => artifact.externalReferences ?? []),
         data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),
           ...(examples.length ? { examples } : {}),
           ...(section.artifacts.some(artifact => artifact.losses?.length)

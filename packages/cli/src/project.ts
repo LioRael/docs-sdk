@@ -2,6 +2,7 @@ import * as nodeModule from "node:module"
 import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
 export { registerCollection, type ProjectFactory } from "./load-config.js"
 import { lockfiles, ignoredInput, inputConfig, reservedInputs, snapshotSelection } from "./snapshot-inputs.js"
+import { packageIncludes } from "./package-includes.js"
 import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
@@ -10,7 +11,8 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { selectFactValue } from "@docs-sdk-dev/reader/composition"
+import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -231,6 +233,7 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
 }
 
 const collectionHost = new WeakMap<ProjectDefinition, {
+  root: string
   revision: string | undefined
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
@@ -292,7 +295,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...(snapshot.environment ? [snapshot.environment.revision] : []), ...[...snapshot.files]
     .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
-  const host = { revision: hostRevision, verifyResult }
+  const host = { root, revision: hostRevision, verifyResult }
   collectionHost.set(definition, host)
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
@@ -398,7 +401,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   // Components run project code, so their projections are reused only while that code is unchanged.
   const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
-  const compiler = createCompiler(read, fragments, (source, url) => {
+  const hostRoot = collectionHost.get(definition)?.root
+  const resolvePackageInclude = hostRoot && definition.packageIncludes ? packageIncludes(hostRoot, definition.packageIncludes) : undefined
+  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact) => createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const sourceDirectory = posix.dirname(source)
@@ -415,7 +420,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, components, componentsRevision })
+  }, { dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  const compiler = makeCompiler()
 
   async function binding(id: string) {
     if (!Object.hasOwn(registry, id)) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown template binding ${id}.`)
@@ -470,7 +476,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         return [source, file.revision, file.git]
       }))
       const checked = () => restrictions.run(allowed, compile)
-      if (!assemblies || !host?.revision) return checked()
+      if (!assemblies || !host?.revision || resolvePackageInclude) return checked()
       const key = digest(JSON.stringify([host.revision, revision, captured, style, linkRevision, options, definition.entities]))
       return assemblies.collection(collection.id, key, checked)
     }
@@ -484,10 +490,70 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       context: page.dimensions ?? {}, data: page.content,
       provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision }],
     }]))
-    const facts = nativeEntities.size ? createSemanticReader(buildSemanticIndex([], { digest, entities: [
+    const bindings = validated.some(page => page.file.endsWith(".mdx") && /<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
+    const factIndex = nativeEntities.size || bindings ? buildSemanticIndex([], { digest, entities: [
       ...definition.entities ?? [], ...outputs.flat().flatMap(page => page.entities ?? []), ...nativeEntities.values(),
-    ] }).index) : undefined
-    async function compilePage(page: typeof validated[number]) {
+    ] }) : undefined
+    if (factIndex?.diagnostics.length) {
+      const first = factIndex.diagnostics[0]!
+      throw new DocsError(first.code, first.message, { source: first.source })
+    }
+    const facts = factIndex && createSemanticReader(factIndex.index)
+    const resolveFact: ResolveMdxFact = (ref, selector, pin, context, source) => {
+      let entity = ref
+      if (selector === "") {
+        const match = /^([^.]+)\.props\.([^.]+)\.(.+)$/.exec(ref)
+        if (!match) throw new DocsError("DOCS_CONTENT_SELECTOR", "Value needs a typed ref and select, or Component.props.name.field.", { source })
+        const candidates = (factIndex?.index.entities ?? []).filter(item => item.type === "component"
+          && item.variants.some(v => (v.data as { name?: string }).name === match[1]) && facts?.resolve(item.id, context).status === "exact")
+        if (candidates.length !== 1) throw new DocsError("DOCS_CONTENT_REFERENCE", ref + ": " +
+          (candidates.length ? "ambiguous: " + candidates.map(c => c.id).join(", ") : "not-found"), { source })
+        entity = "prop:" + candidates[0]!.id.slice("component:".length) + "#" + match[2]
+        selector = match[3]
+      }
+      const result = facts?.resolve(entity, context)
+      if (!result || result.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", entity + ": " + (result?.status ?? "not-found"), { source })
+      const value = result.value
+      if (pin !== undefined && value.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", "Stale fact pin for " + entity + ".", { source })
+      const data = value.data as { name?: unknown } | null
+      const text = selector !== undefined ? selectFactValue(value.data, entity, selector, source) : typeof data?.name === "string" ? data.name : entity
+      const owners = outputs.flat().filter(doc => doc.entities?.some(item => item.id === entity))
+      const owner = resolveContext(owners.map(doc => ({ doc, context: doc.identity.dimensions })), context)
+      const authored = owner.status === "exact" && validated.find(page => documentKey(page) === owner.value.doc.key)
+      const url = owner.status === "exact" ? (authored && authorRoutes.get(authored.file)) || owner.value.doc.route : undefined
+      return { entity, text, provenance: value.provenance, ...(selector === undefined && url && { url }) }
+    }
+    const local = new Map<string, { context: Record<string, string>; page?: PageInput; generated?: Document }[]>()
+    function register(identity: { scope: string; id: string; dimensions?: Record<string, string> }, target: { page?: PageInput; generated?: Document }) {
+      const ref = identity.scope + "/" + identity.id
+      const group = local.get(ref) ?? []
+      group.push({ context: identity.dimensions ?? {}, ...target })
+      local.set(ref, group)
+    }
+    const authoredKeys = new Set(validated.map(page => documentKey({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} })))
+    for (const page of validated) register(page, { page })
+    for (const group of outputs) for (const generated of group) if (!authoredKeys.has(generated.key)) register(generated.identity, { generated })
+    const completed = new Map<PageInput, Document>()
+    async function compilePage(page: PageInput, chain: readonly PageInput[] = []): Promise<Document> {
+      const cached = completed.get(page)
+      if (cached) return cached
+      if (chain.includes(page)) throw new DocsError("DOCS_CONTENT_REFERENCE", "Document include cycle: " + [...chain, page].map(p => p.file).join(" → "), { source: page.file })
+      const pageCompiler = /<(?:Include|Reference|Value)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? "") ? makeCompiler(async (target, context, source) => {
+        const found = resolveContext(local.get(target.ref) ?? [], context)
+        if (found.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", target.ref + ": " + found.status, { source })
+        const doc = found.value.generated ?? await compilePage(found.value.page!, [...chain, page])
+        const section = target.section && doc.sections.find(item => item.id === target.section)
+        if (target.section && !section) throw new DocsError("DOCS_CONTENT_REFERENCE", "Missing section " + target.section + " in " + target.ref, { source })
+        const artifacts = (section ? [section] : doc.sections).flatMap(item => item.artifacts)
+        return { markdown: section ? sectionMarkdown(section) : documentMarkdown(doc), url: doc.route,
+          provenance: [...doc.provenance, ...artifacts.flatMap(item => item.provenance)], losses: artifacts.flatMap(item => item.losses ?? []),
+          derivedFrom: section ? sectionEntityId(doc.identity, section.id) : documentEntityId(doc.identity) }
+      }, resolveFact) : compiler
+      const document = await compileAuthored(page, pageCompiler)
+      completed.set(page, document)
+      return document
+    }
+    async function compileAuthored(page: typeof validated[number], compiler: ReturnType<typeof makeCompiler>) {
       const native = nativeEntities.get(page.file)
       if (page.meta && Object.hasOwn(page.meta, "template")) {
         const { template: id, data, sections, ...meta } = page.meta
@@ -510,12 +576,12 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const compiled = await compiler.page(page, native ? facts : undefined)
       return native ? { ...compiled, entities: [native] } : compiled
     }
-    const standalone = assemblies && componentsRevision !== undefined && !facts && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+    const standalone = assemblies && !resolvePackageInclude && componentsRevision !== undefined && !facts && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
       ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
       })
-      : await Promise.all(validated.map(compilePage))
+      : await Promise.all(validated.map(page => compilePage(page)))
     const documents = [...standalone]
     const authored = new Map(standalone.map((page, index) => [page.key, index]))
     const claimed = new Set<string>()

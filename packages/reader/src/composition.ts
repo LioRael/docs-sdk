@@ -49,6 +49,19 @@ export interface ViewDependency {
   provenance: Provenance[]
 }
 
+/** Resolve the same scalar selector for JSON blocks and authored MDX. */
+export function selectFactValue(data: unknown, target: string, selector: string, source: string) {
+  let value = data
+  for (const key of selector.split(".")) {
+    if (!key || !record(value) || !Object.hasOwn(value, key))
+      throw new DocsError("DOCS_CONTENT_SELECTOR", `Missing ${selector} on ${target} in ${source}.`, { source })
+    value = value[key]
+  }
+  if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
+    throw new DocsError("DOCS_CONTENT_SELECTOR", `Expected a scalar at ${target}.${selector} in ${source}.`, { source })
+  return String(value)
+}
+
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
 export function composeView(view: DocumentView, reader: Reader, extensions: Projections = {}) {
   return { view, ...materialize(view, { type: "include", target: view.document, factRevision: view.factRevision, arguments: view.arguments, overrides: view.overrides }, reader, extensions) }
@@ -105,15 +118,8 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     else if (block.type === "reference") {
       const fact = target(block.target, block.factRevision)
       if (block.select !== undefined) {
-        let value: unknown = fact.data
-        for (const key of block.select.split(".")) {
-          if (!record(value) || !Object.hasOwn(value, key))
-            throw new DocsError("DOCS_CONTENT_SELECTOR", `Missing ${block.select} on ${block.target} in ${view.id}.`)
-          value = value[key]
-        }
-        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
-          throw new DocsError("DOCS_CONTENT_SELECTOR", `Expected a scalar at ${block.target}.${block.select} in ${view.id}.`)
-        blocks.push({ type: "paragraph", children: [{ type: "text", value: String(value) }] })
+        const value = selectFactValue(fact.data, block.target, block.select, view.id)
+        blocks.push({ type: "paragraph", children: [{ type: "text", value }] })
         return
       }
       const url = view.links && Object.hasOwn(view.links, block.target) ? view.links[block.target]

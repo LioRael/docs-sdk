@@ -128,6 +128,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       const path = target.section === undefined ? result.value.markdown : result.value.sections.find(section => section.id === target.section)!.markdown
       return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name,
         entity: target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section),
+        route: result.value.route, losses: (result.value.losses ?? []).filter(loss => target.section === undefined || loss.section === target.section),
         contentSha256: pinned.artifact(path).sha256, identity: result.value.identity, value }
     } }
 }

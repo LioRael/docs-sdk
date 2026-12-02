@@ -43,3 +43,42 @@ Props are literals: a string, a bare attribute for `true`, or a number, boolean,
 ## Render on the web
 
 On the web, the projection sits in an element marked `data-docs-component="Since"` that CSS can style. With `web`, the site loads that Solid module when the element nears the viewport and mounts its default export with the props and the compiled children, replacing the projection. Readers without JavaScript keep the projection. Set `framework: "react"` to write the module in React instead: the site compiles it, and the local modules it imports, with React's JSX runtime, and mounts it with `react-dom` from your project's dependencies, so install `react` and `react-dom` there. Its children arrive as one element holding the compiled children. Set `framework: "vue"` for a `.vue` single-file component, which receives the children as its default slot, or `framework: "svelte"` for a Svelte 5 `.svelte` component, which receives them as the `children` snippet (`{@render children?.()}`). Install `vue` and `@vitejs/plugin-vue`, or `svelte` and `@sveltejs/vite-plugin-svelte`, in your project; the build names the missing packages otherwise, and does not read `svelte.config.js`. Components of every framework can share a page, and a site ships a framework's code only when it uses a component of that framework. Pages that use an interactive component record an `info` projection loss for Markdown, as interactive examples do. Editing a component's `markdown` function recompiles the pages that use it, including in `docs dev`.
+
+## Include a document or a published export
+
+Use a standalone element to include the selected edition of a local document. A section ID limits the content to that section. Nested includes follow the same edition and report cycles.
+
+```mdx
+<Include ref="guide/getting-started" section="body" />
+```
+
+To embed an installed package's documentation, declare its exact software version and inventory digest in the consuming project's configuration. Use the receipt from the package's documentation publisher. Embedded and installed sidecar publications both work offline. A published link to a relative resource needs the upstream documentation site's URL.
+
+```ts
+export default {
+  packageIncludes: {
+    "@acme/ui": {
+      version: "2.1.0",
+      inventoryRevision: "<64-character SHA-256 from the release>",
+      siteUrl: "https://docs.example.org/ui/",
+    },
+  },
+}
+```
+
+```mdx
+<Include package="@acme/ui" export="installation" />
+```
+
+The build reads Markdown from the named public export, verifies its bytes, and records the upstream entity, selected edition, software version and inventory digest. An unavailable edition, unknown export or mismatched pin stops the build. A remote package declaration cannot authorize a network request.
+
+## Read a fact in prose
+
+Use a typed entity ID to name a fact and a dotted selector to read a scalar field. Values appear as literal text. Each read records a semantic dependency. An optional `factRevision` pins the value to the reviewed revision.
+
+```mdx
+The default size is <Value ref="prop:components/button#size" select="default" />.
+See <Reference entity="component:components/button" />.
+```
+
+When a component name identifies one applicable public component, `<Value ref="Button.props.size.default" />` selects the same field. A missing field or ambiguous name produces a diagnostic.

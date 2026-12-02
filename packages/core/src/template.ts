@@ -1,7 +1,7 @@
 import type { ContentTree, LiteralBlock } from "./content-schema.js"
 import { blockLosses, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
-import { compileMarkdown, projectContentBlocks, type ResolveLink } from "./markdown.js"
+import { compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
 import { createSemanticReader, documentKey } from "./reader.js"
@@ -217,26 +217,35 @@ export function createCompiler(read: ReadSource,
     /** Components MDX pages may use, with their Markdown projections. */
     components?: ComponentRegistry
     /** Revision of the code that defines `components`. Omit when it is unknown, and projections are not reused. */
+    resolveFact?: ResolveMdxFact
+    resolveDocumentInclude?: ResolveDocumentInclude
+    resolvePackageInclude?: ResolvePackageInclude
     componentsRevision?: string } = {}) {
   const components = options.components?.size ? options.components : undefined
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string) {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     const file = "file" in content ? await read(source) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
+    const included = source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b/.test(loaded.text)
+      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, components) : undefined
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
       components ? options.componentsRevision : null])
-    let rendered = reusable ? cache.get(key) : undefined
+    let rendered = reusable && !included ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components)
-      if (reusable) cache.set(key, rendered)
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components, included?.tree)
+      if (reusable && !included) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
     if (widget) checkWidget(widget, rendered.markdown, source, section)
+    const receipts = included?.receipts ?? []
+    const derivedFrom = [...("derivedFrom" in content ? content.derivedFrom ?? [] : []), ...receipts.flatMap(item => item.derivedFrom ?? [])]
+    const externalReferences = receipts.flatMap(item => item.reference ?? [])
     const losses = [
       ...("losses" in content ? content.losses ?? [] : []),
+      ...receipts.flatMap(item => item.losses ?? []),
       ...rendered.losses.map(loss => ({ ...loss, source })),
       ...("example" in content && content.example ? [{ target: "markdown" as const, kind: "interactive-example" as const,
         severity: "info" as const, source: content.example.source,
@@ -248,8 +257,8 @@ export function createCompiler(read: ReadSource,
     return {
       ...output, ...(widget && { html: output.html + widgetHtml(widget) }),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
-      ...("derivedFrom" in content && content.derivedFrom?.length ? { derivedFrom: content.derivedFrom } : {}),
-      provenance: [{ source, revision: loaded.revision }, assembly],
+      ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
+      provenance: [{ source, revision: loaded.revision }, assembly, ...receipts.flatMap(item => item.provenance)],
     }
   }
 
@@ -293,8 +302,8 @@ export function createCompiler(read: ReadSource,
   return {
     async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
-      const body = page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
-      if (page.git) for (const item of body.provenance) Object.assign(item, { git: page.git })
+      const body = page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text, undefined, page.dimensions)
+      if (page.git) for (const item of body.provenance) if (item.source === page.file) Object.assign(item, { git: page.git })
       return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
         ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
     },
@@ -319,7 +328,7 @@ export function createCompiler(read: ReadSource,
             ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
         if (entry.replace !== undefined) {
           if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
-          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1)
+          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1, undefined, undefined, entry.dimensions)
           return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: [body] }], omitted: [] }
         }
         const entityType = contract?.entityType
@@ -367,7 +376,7 @@ export function createCompiler(read: ReadSource,
             ] as const) {
               for (const item of array(contents)) {
                 const result = await fragment(item, { source: origin.source, layer: origin.layer, position },
-                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length)
+                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length, entry.dimensions)
                 const loss = result.losses?.find(loss => loss.severity === "warning" && contract?.requiredProjections?.includes(loss.target))
                 if (loss) throw new DocsError("DOCS_PROJECTION_MISSING", `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
                   { source: loss.source, line: loss.line, section: id, document: base.key })

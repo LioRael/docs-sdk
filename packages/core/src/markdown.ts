@@ -715,10 +715,95 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 export type ResolveLink = (source: string, url: string) => string
 /** A site link or asset URL after resolving relative document links. */
 export interface SiteLink { url: string; line?: number; image?: true; media?: true }
+export interface PackageInclude {
+  package: string
+  export: string
+}
+export interface IncludedMarkdown {
+  markdown: string
+  provenance: import("./model.js").Provenance[]
+  reference?: import("./semantic.js").ExternalReference
+  derivedFrom?: string
+  losses?: readonly ProjectionLoss[]
+  url?: string
+}
+export type ResolvePackageInclude = (target: PackageInclude, context: Record<string, string>, source: string) => Promise<IncludedMarkdown>
+
+export type ResolveDocumentInclude = (target: { ref: string; section?: string }, context: Record<string, string>, source: string) => Promise<IncludedMarkdown>
+
+export type ResolveMdxFact = (entity: string, selector: string | undefined, pin: string | undefined,
+  context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"] }
+
+/** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
+export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry) {
+  const tree = parseMdx(text)
+  const receipts: IncludedMarkdown[] = []
+  function bind(node: Node): Node {
+    const element = node as Jsx
+    const name = element.name
+    if (name && !components?.has(name) && (name === "Reference" || name === "Value") && element.type.startsWith("mdxJsx")) {
+      const props = attributes(element)
+      const key = name === "Reference" ? "entity" : "ref"
+      const valid = name === "Reference" ? ["entity", "factRevision"] : ["ref", "select", "factRevision"]
+      if (!props?.[key] || element.children?.length || Object.keys(props).some(key => !valid.includes(key))
+        || Object.keys(props).length !== element.attributes?.length)
+        throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
+      if (!resolveFact) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot resolve " + props[key] + ".", { source, line: node.position?.start.line })
+      const fact = resolveFact(props[key], name === "Value" ? props.select ?? "" : undefined, props.factRevision, context, source)
+      receipts.push({ markdown: "", provenance: fact.provenance, derivedFrom: fact.entity })
+      const child = fact.url ? { type: "link" as const, url: fact.url, children: [{ type: "text" as const, value: fact.text }] }
+        : { type: "text" as const, value: fact.text }
+      return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
+    }
+    if ("children" in node && Array.isArray(node.children)) node.children = node.children.map(child => bind(child)) as typeof node.children
+    return node
+  }
+  tree.children = tree.children.map(node => bind(node) as typeof node)
+  const blocks: typeof tree.children = []
+  for (const node of tree.children) {
+    const element = node as Jsx
+    if (element.type !== "mdxJsxFlowElement" || element.name !== "Include" || components?.has("Include")) { blocks.push(node); continue }
+    const at = { source, line: node.position?.start.line }
+    const props = attributes(element)
+    let result: IncludedMarkdown
+    if (props?.ref && element.attributes?.length === (props.section ? 2 : 1) && !element.children?.length) {
+      if (!resolveDocument) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot compose local document references.", at)
+      result = await resolveDocument({ ref: props.ref, section: props.section }, context, source)
+    } else if (props?.package && props.export && element.attributes?.length === 2 && !element.children?.length) {
+      if (!resolve) throw new DocsError("DOCS_CONTENT_REFERENCE", "Declare the package and its publication pin in packageIncludes.", at)
+      result = await resolve({ package: props.package, export: props.export }, context, source)
+    } else throw new DocsError("DOCS_CONTENT_REFERENCE", "Include expects literal ref and optional section, or package and export.", at)
+    const included = parser.parse(result.markdown)
+    const headings = included.children.filter(child => child.type === "heading")
+    const shift = Math.max(0, level + 1 - Math.min(...headings.map(h => h.depth)))
+    for (const h of headings) {
+      if (h.depth + shift > 6) throw new DocsError("DOCS_FRAGMENT_HEADING", "The included heading hierarchy exceeds six levels here.", at)
+      h.depth = (h.depth + shift) as typeof h.depth
+    }
+    function scope(child: { type: string; identifier?: string; label?: string | null; url?: string; children?: unknown[] }) {
+      if (child.identifier) {
+        child.identifier = "include-" + receipts.length + "-" + child.identifier
+        child.label = child.identifier
+      }
+      if (child.url && !/^[a-z][a-z0-9+.-]*:/i.test(child.url)) {
+        if (!result.url) throw new DocsError("DOCS_CONTENT_REFERENCE", "Configure the upstream site URL to resolve included links.", at)
+        const url = new URL(child.url, new URL(result.url, "https://docs.invalid"))
+        child.url = result.url.startsWith("/") && url.origin === "https://docs.invalid" ? url.pathname + url.search + url.hash : url.href
+      }
+      child.children?.forEach(item => scope(item as typeof child))
+    }
+    included.children.forEach(scope)
+    receipts.push(result)
+    blocks.push(...included.children)
+  }
+  tree.children = blocks
+  return { tree, receipts }
+}
+
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string,
-  components?: ComponentRegistry) {
+  components?: ComponentRegistry, preparedTree?: ReturnType<typeof parseMdx>) {
   const isMdx = source.endsWith(".mdx")
-  const tree = isMdx ? parseMdx(text) : parser.parse(text)
+  const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
   const losses: ProjectionLoss[] = []
   if (isMdx) {
     tree.children = tree.children.map(node => projectMdx(node, source, section, (child, name) => {

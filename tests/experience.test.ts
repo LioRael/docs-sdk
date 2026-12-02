@@ -195,3 +195,111 @@ test("named template parts and explicit inheritance preserve definition lineage"
   assert.notEqual((await compile()).template?.revision, page.template?.revision)
   assert.throws(() => defineTemplate({ ...base, extends: template }), /inheritance repeats/)
 })
+
+test("MDX embeds only authorized package exports with exact publication and edition evidence", async t => {
+  const parent = await mkdtemp(join(tmpdir(), "docs-include-"))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  const library = join(parent, "library"), host = join(parent, "host"), installed = join(host, "node_modules/notes")
+  const source = join(library, "content/pages/guide")
+  await mkdir(source, { recursive: true })
+  await mkdir(join(host, "content/pages/help"), { recursive: true })
+  await mkdir(installed, { recursive: true })
+  await writeFile(join(library, "package.json"), '{"name":"notes","version":"1.0.0"}')
+  await writeFile(join(source, "start.md"), "# Setup\n\nUse {yourKey}.\n\n## Options\n\n[Guide](https://example.org/docs)")
+  const release = await publishDocumentation({ root: library, output: join(installed, "docs"),
+    exports: { setup: doc("guide/start"), api: { entity: "document:guide/start" } } })
+  const locator = { schemaVersion: 1, distribution: "embedded", inventoryRevision: release.inventoryRevision }
+  const manifest = join(installed, "package.json")
+  await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: locator }))
+  const page = join(host, "content/pages/help/start.mdx"), config = join(host, "docs.config.ts")
+  const include = '<Include package="notes" export="setup" />'
+  await writeFile(page, '# Help\n\n' + include + '\n\n```mdx\n' + include + '\n```')
+  const compile = async () => { const snapshot = await capture(host); return project(snapshot, await loadProject(host, snapshot)).compile() }
+  await assert.rejects(compile(), /Declare the package/)
+  const pin = async (inventoryRevision: string) => writeFile(config, "export default " + JSON.stringify({
+    packageIncludes: { notes: { version: "1.0.0", inventoryRevision } },
+  }))
+  await pin(release.inventoryRevision)
+  const pages = await compile()
+  const artifact = pages[0]!.sections[0]!.artifacts[0]!
+  assert.match(artifact.markdown, /## Setup/)
+  assert.match(artifact.html, /Use \{yourKey\}/)
+  assert.ok(artifact.provenance.some(item => item.source === "notes@1.0.0/content/pages/guide/start.md"))
+  const semantic = buildSemanticIndex(pages, { digest })
+  assert.deepEqual(semantic.diagnostics, [])
+  const section = semantic.index.entities.find(e => e.id === "section:help/start#body")!
+  assert.deepEqual(section.variants[0]!.externalReferences, [
+    { project: "notes", entity: "document:guide/start", inventoryRevision: release.inventoryRevision, context: {} },
+  ])
+  await writeFile(join(host, "package.json"), '{"name":"host-help","version":"1.0.0"}')
+  const hosted = await publishDocumentation({ root: host, output: join(parent, "releases"), exports: {
+    article: doc("help/start"), subject: { entity: "section:help/start#body" },
+  } })
+  const { openDocumentModule } = await import("@docs-sdk-dev/reader")
+  const opened = await openDocumentModule(hosted.inventoryRevision, hosted.software, {
+    sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
+  })
+  assert.equal(opened.status, "opened")
+  const published = await opened.readExport("article")
+  assert.equal(published.kind, "markdown")
+  assert.match(published.value.markdown, /Use \{yourKey\}/)
+  const subject = await opened.readExport("subject")
+  assert.equal(subject.kind, "entity")
+  assert.deepEqual(subject.value.externalReferences, section.variants[0]!.externalReferences)
+  await pin("0".repeat(64))
+  await assert.rejects(compile(), /configured version or inventory pin/)
+  await pin(release.inventoryRevision)
+  await writeFile(page, '# Help\n\n<Include package="notes" export="missing" />')
+  await assert.rejects(compile(), /not-found/)
+  await writeFile(page, '# Help\n\n<Include package="notes" export="api" />')
+  await assert.rejects(compile(), /document or section export/)
+  await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: { ...locator, distribution: "remote", base: "https://example.invalid" } }))
+  await assert.rejects(compile(), /remote-denied/)
+})
+
+test("local Include follows edition, section and transitive source changes and diagnoses cycles", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-local-include-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide")
+  await mkdir(join(guide, "@locale=fr"), { recursive: true })
+  await writeFile(join(guide, "start.md"), "# Start\n\nDefault.")
+  const target = join(guide, "@locale=fr/start.md")
+  await writeFile(target, "# Commencer\n\nBienvenue.")
+  const middle = join(guide, "@locale=fr/intro.mdx")
+  await writeFile(middle, '# Intro\n\n<Include ref="guide/start" section="body" />')
+  const consumer = join(guide, "@locale=fr/setup.mdx")
+  await writeFile(consumer, '# Setup\n\n<Include ref="guide/intro" />')
+  const compile = async () => { const snap = await capture(root); return project(snap, await loadProject(root, snap)).compile() }
+  const pages = await compile()
+  const body = pages.find(page => page.identity.id === "setup")!.sections[0]!.artifacts[0]!
+  assert.match(body.markdown, /Bienvenue/)
+  assert.deepEqual(body.derivedFrom, ["document:guide/intro"])
+  await writeFile(target, "# Commencer\n\nMis à jour.")
+  assert.match((await compile()).find(page => page.identity.id === "setup")!.sections[0]!.artifacts[0]!.html, /Mis à jour/)
+  await writeFile(middle, '# Intro\n\n<Include ref="guide/setup" />')
+  await assert.rejects(compile(), /include cycle/)
+})
+
+test("inline MDX values project typed facts as literal text and retain the read dependency", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-values-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const guide = join(root, "content/pages/guide"), file = join(guide, "usage.mdx")
+  await mkdir(guide, { recursive: true })
+  const config = join(root, "docs.config.ts")
+  const write = (value: string) => writeFile(config, "export default " + JSON.stringify({ entities: [
+    { id: "component:forms/button", type: "component", data: { name: "Button" }, provenance: [{ source: "docs.config.ts" }] },
+    { id: "prop:forms/button#size", type: "prop", data: { default: value }, provenance: [{ source: "docs.config.ts" }] },
+  ] }))
+  await write("medium")
+  await writeFile(file, '# Usage\n\nThe **<Reference entity="component:forms/button" />** default is <Value ref="Button.props.size.default" />.')
+  const compile = async () => { const snap = await capture(root); return project(snap, await loadProject(root, snap)).compile() }
+  const artifact = (await compile())[0]!.sections[0]!.artifacts[0]!
+  assert.match(artifact.markdown, /default is medium/)
+  assert.deepEqual(artifact.derivedFrom, ["component:forms/button", "prop:forms/button#size"])
+  await write("<Danger />")
+  assert.match((await compile())[0]!.sections[0]!.artifacts[0]!.html, /&(?:lt|#x3c);Danger/i)
+  await writeFile(file, '# Usage\n\n<Value ref="prop:forms/button#size" select="default" factRevision="stale" />')
+  await assert.rejects(compile(), /Stale fact pin/)
+  await writeFile(file, '# Usage\n\n<Value ref="prop:forms/button#size" select="typo" />')
+  await assert.rejects(compile(), /Missing typo/)
+})
