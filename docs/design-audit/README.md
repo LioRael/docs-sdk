@@ -28,6 +28,17 @@ Reviewed the Docs SDK Space project index and its 22 direct children. The catalo
 | 21 | [Docs SDK Template System 设计](https://chatgpt.com/space/page_d3476ab536c48191abadc100ebd8b996) | [Audit record](runtime-template.md) |
 | 22 | [Lenso Docs Feature Audit and Docs SDK Migration Strategy](https://chatgpt.com/space/page_a6b342fb0ce88191a0a818b4764e8e2b) | [Audit record](lenso.md) |
 
+## Recheck after the example projection and Solid package changes
+
+The December 3 recheck used `7436c628` (the merge of PR #520). All 23 Space pages were retrieved again, totaling 4,578 source lines. Comparing decoded lines with the previous source export found additional delivery records in 01 and the removal of one historical line in 19. The other 21 documents have identical source lines. Their existing clause coordinates above still apply.
+
+- [Source, Context and architecture (02, 03, 06, 13–18)](source-architecture-recheck.md)
+- [Experience, authoring, themes and hybrid rendering (05, 07, 09, 10)](experience.md#recheck-against-7436c628)
+- [Runtime and Template (20, 21)](runtime-template.md), [Lenso migration (22)](lenso.md)
+- [Index, dated records and the documentation example integration (00, 01, 04, 08, 11, 12, 19)](index-and-receipts.md)
+
+The thousand-page runtime benchmark ran again on the integrated checkout at `cb9f4873`. Its cold compile took 65.60 ms, the shared template reorder 8.28 ms, and 1,000 exact section reads 0.59 ms. These are single-run timings for the synthetic corpus. The archived maintenance report was also replayed. The original trials did not establish a general 50% reduction in both time and tokens.
+
 ## Integrated verification
 
 A clean detached checkout of `beebd6bd4cb64bd73799940767629c50b1469bad` passed the frozen install, TypeScript checks and static build. The complete Node suite passed 683/683 with no skips, and the complete Chromium suite passed 101/101 with one worker. Documentation contracts passed 612 checks with zero errors, warnings or waivers. Diagnostics passed. The retrieval dataset produced Recall@3 of 1.0, MRR of 0.8762 and 25/25 correct citations.
