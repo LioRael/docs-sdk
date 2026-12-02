@@ -92,22 +92,33 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     editionModel = createEditions(documents, { dimensions: site.dimensions, declarations: site.dimensionManifest?.dimensionDeclarations, editions: site.editions })
     editionModels.set(documents, editionModel)
   }
-  const editions = editionParts(editionModel.state(document), editionText(labels), site.dimensions)
+  const editionState = editionModel.state(document)
+  const editions = editionParts(editionState, editionText(labels), site.dimensions)
   const manifest = site.dimensionManifest
   const runtime = manifest && editionModel.runtime
   const identity = document.identity
   const contextOptions = { edition: identity.dimensions }
   const state = runtime?.inspect(identity, contextOptions)
-  const dimensionControls = (placement: string) => state?.definitions.filter(axis => {
-    if (axis.presentation) return axis.presentation.regions.includes(placement)
-    if (axis.sources.includes("edition identity")) return false
-    return axis.kind === "edition" && placement === "document-header" && state.availability.some(item => Object.hasOwn(item.dimensions, axis.name))
-  }).map(axis => <nav data-slot="edition-dimension" data-docs-kind={axis.kind} data-docs-switcher={axis.name} data-dimension={axis.name} aria-label={axis.label ?? editionText(labels).dimension(axis.name)}>
-    <span>{axis.label ?? editionText(labels).dimension(axis.name)}</span>
-    <ul>{runtime!.choices(identity, axis.name, contextOptions).map(choice => <li>{axis.kind === "edition" && choice.route && (choice.available || choice.reasons.some(reason => reason.reason === "fallback"))
-      ? <a data-slot="edition-choice" data-docs-choice={choice.value} data-via={choice.available ? undefined : "fallback"} href={choice.route} aria-current={choice.current ? "page" : undefined}>{choice.available ? editionText(labels).value(axis.name, choice.value) : editionText(labels).fallback(choice.value, choice.reasons.find(reason => reason.reason === "fallback")?.resolved ?? "")}</a>
-      : <span data-slot="edition-choice" data-unavailable={choice.available ? undefined : ""}>{choice.available ? choice.value : editionText(labels).unavailable(choice.value)}</span>}</li>)}</ul>
-  </nav>)
+  const dimensionControls = (placement: string) => state?.definitions.map(axis => {
+    const regions = axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
+    if (!regions.includes(placement)) return null
+    if (axis.kind === "edition") {
+      const index = editionState.dimensions.findIndex(dimension => dimension.dimension === axis.name)
+      const parts = editions.dimensions[index]
+      if (!parts) return null
+      return <nav {...parts.attrs} data-docs-switcher={axis.name} data-docs-kind="edition" class={fumadocs ? "edition-dimension" : undefined}>
+        <span>{parts.label}</span>
+        <ul>{parts.choices.map((choice, i) => <li><EditionPart part={{...choice, attrs:{...choice.attrs,
+          "data-docs-choice": editionState.dimensions[index]!.choices[i]!.value}}} /></li>)}</ul>
+      </nav>
+    }
+    const label = axis.label ?? editionText(labels).dimension(axis.name)
+    return <nav data-slot="edition-dimension" data-docs-kind="preference" data-docs-switcher={axis.name} data-dimension={axis.name} aria-label={label}>
+      <span>{label}</span>
+      <ul>{runtime!.choices(identity, axis.name, contextOptions).map(choice => <li><span data-slot="edition-choice"
+        data-unavailable={choice.available ? undefined : ""}>{choice.available ? choice.value : editionText(labels).unavailable(choice.value)}</span></li>)}</ul>
+    </nav>
+  })
   // Every page carries its navigation, so listing every page on every page makes a site grow with its page count
   // squared. With sidebar "section", as in Lenso Docs, a page lists only its own section and path in full.
   const windowed = site.sidebar === "window" || site.sidebar === "auto" &&
@@ -280,10 +291,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {fumaHeadings.map(heading => <li><a data-depth={heading.depth} href={`#${encodeURIComponent(heading.id)}`}>{heading.text}</a></li>)}
   </ul></div></div>
   const editionNavigation = () => editions.dimensions.length > 0 || editions.list ? <div {...editions.root} class={fumadocs ? "edition-switchers" : undefined}>
-    {(state ? editions.dimensions.filter(dimension => {
-      const axis = state.definitions.find(axis => axis.name === dimension.attrs["data-dimension"])
-      return axis?.sources.includes("edition identity") && !axis.presentation
-    }) : editions.dimensions).map(dimension => <nav {...dimension.attrs} class={fumadocs ? "edition-dimension" : undefined}>
+    {(state ? [] : editions.dimensions).map(dimension => <nav {...dimension.attrs} class={fumadocs ? "edition-dimension" : undefined}>
       <span>{dimension.label}</span>
       <ul>{dimension.choices.map(choice => <li><EditionPart part={choice} /></li>)}</ul>
     </nav>)}

@@ -22,7 +22,7 @@ export function mount(context: Awaited<ReturnType<typeof loadScopedContext>>, si
       host.addEventListener("click", event => {
         if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         const link = event.target instanceof Element && event.target.closest<HTMLElement>("[data-docs-choice]")
-        if (!link || !link.dataset.docsChoice) return
+        if (!link || !link.dataset.docsChoice || link.dataset.via === "entry") return
         event.preventDefault()
         context.choose(name, link.dataset.docsChoice)
       }, { signal })
