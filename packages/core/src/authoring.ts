@@ -112,3 +112,5 @@ export function workspace(pattern: string, mounts: Readonly<Record<string, Modul
 }
 
 export { legacyPages, type LegacyPage } from "./legacy-page.js"
+
+export { defineClaim } from "./contracts.js"
