@@ -60,9 +60,16 @@ export interface ComponentOptions { entry?: string | readonly string[] | ModuleS
 export async function capturedProgram(options: Pick<ComponentOptions, "entry" | "exclude" | "packageJson" | "tsconfig">,
   { read, files, readDeclaration, glob }: SourceContext, emitDeclarations = false) {
   const sources = new Map<string, Awaited<ReturnType<ReadSource>>>()
-  await Promise.all(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)).map(async path => sources.set("/" + path, await read(path))))
+  const entries = typeof options.entry === "string" ? [options.entry] : Array.isArray(options.entry) ? options.entry
+    : options.entry && "path" in options.entry ? [options.entry.path] : []
+  const isJavaScript = (path: string) => /\.[cm]?jsx?$/.test(path)
+  const javascript = entries.some(pattern => isJavaScript(pattern) || /[*?{\[]/.test(pattern) && glob(pattern).some(isJavaScript))
+  async function readInputs(paths: readonly string[]) {
+    await Promise.all(paths.map(async path => sources.set("/" + path, await read(path))))
+  }
+  await readInputs(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)))
   const compilerOptions: ts.CompilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.Preserve, noLib: !readDeclaration, types: [], strict: true }
+    allowJs: javascript, jsx: ts.JsxEmit.Preserve, noLib: !readDeclaration, types: [], strict: true }
   const missingFiles = new Set<string>()
   function sourceFile(path: string) {
     const captured = sources.get(path)
@@ -97,6 +104,7 @@ export async function capturedProgram(options: Pick<ComponentOptions, "entry" | 
     if (diagnostic) throw new DocsError("DOCS_TYPESCRIPT_CONFIG", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"), { source: config.slice(1) })
     configured = { ...compilerOptions, ...result.options, types: [], noEmit: true }
   }
+  if (configured.allowJs) await readInputs(files.filter(isJavaScript))
   if (reference?.kind === "package") {
     const manifestPath = "/node_modules/" + reference.package + "/package.json"
     const metadata = sourceFile(manifestPath)
@@ -119,7 +127,7 @@ export async function capturedProgram(options: Pick<ComponentOptions, "entry" | 
     if (diagnostics.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Unresolved public entries: " + diagnostics.map(item => item.specifier).join(", "), { source: options.packageJson })
     paths.push(...entries.map(entry => entry.source))
   }
-  if (!paths.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Supply a captured TypeScript entry, a matching glob or a package exports manifest.")
+  if (!paths.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Supply a captured JavaScript or TypeScript entry, a matching glob or a package exports manifest.")
   const program = ts.createProgram(paths, emitDeclarations ? { ...configured, declaration: true, noEmit: false, emitDeclarationOnly: true } : configured, host)
   return { program, paths, reference, sources }
 }

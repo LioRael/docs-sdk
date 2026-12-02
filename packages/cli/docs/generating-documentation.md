@@ -160,3 +160,23 @@ docs resources coverage '{"provider":"examples","id":"snippet:greeting","context
 Each row reports the plan and, when `expectedInventoryRevision` is supplied, the published fact revision and its provenance or an absent result. Check `matchesWorkingSnapshot` before treating a published fact as evidence for current sources. Pass `expectedSnapshot` on a later materialization to reject intervening changes.
 
 Pass `"verify": true` to execute each available plan against the captured source. The report keeps the output hash or the specific validation failure alongside the published status, so a previous successful release stays distinguishable from a failing working copy.
+
+## Tables and JavaScript modules
+
+Use `dataRecords` for a captured JSON or YAML array of objects, or a CSV file with a header row. Each row needs a distinct string ID. The default columns are `id` and `title`. An omitted title uses the ID. CSV cells are text, including quoted values with commas, quotes or newlines. Supply a Standard Schema as the second argument to validate or normalize the records.
+
+```ts
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { dataRecords } from "@docs-sdk-dev/core/sources"
+import { sdkReference } from "@docs-sdk-dev/typescript"
+
+export default {
+  collections: [defineCollection({
+    id: "cities",
+    from: dataRecords({ source: "sources/cities.csv", id: "slug", title: "name" }),
+  })],
+  presets: [sdkReference({ entry: "src/public.js" })],
+}
+```
+
+The independent Reader can query the cities collection. The SDK preset follows JavaScript barrel exports and uses TypeScript's declaration emitter to project JSDoc parameter and return types into the published reference, retaining the original source range and revision.
