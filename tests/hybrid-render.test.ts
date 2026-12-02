@@ -40,7 +40,10 @@ test("renderer inheritance and profiles preserve nested content, variants and ca
 
 test("semantic MDX, native content and generated fragments use the same server renderer", async () => {
   const artifact = await compile('<Callout type="info">\n\n**Read** the instructions.\n\n</Callout>', "sample.mdx")
-  const html = renderArtifact(artifact, context, { callout: wrap("aside"), strong: wrap("mark") })
+  const html = renderArtifact(artifact, context, { callout: { variants: { info: props => {
+    assert.deepEqual(props.node.props, { type: "info" })
+    return wrap("aside")(props)
+  } } }, strong: wrap("mark") })
   assert.match(html, /<aside[^>]*><blockquote/)
   assert.match(html, /<mark[^>]*><strong>Read<\/strong><\/mark>/)
   assert.doesNotMatch(artifact.markdown, /<mark|<aside/)
@@ -55,4 +58,20 @@ test("semantic MDX, native content and generated fragments use the same server r
   } }, [{ id: "endpoint", title: "Endpoint", data: {} }], { definitionRevision: "v1" })
   assert.match(apply(generated!), /<mark[^>]*><p>Read the API/)
   assert.doesNotMatch(apply(native), /<safe>/)
+})
+
+test("generated reference renderers select section variants while retaining nested renderer overrides and facts", async () => {
+  const artifact = { ...await compile("Read **this**."), derivedFrom: ["api:library/get-book"] }
+  for (const [id, kind] of [["api-reference", "apiReference"], ["component-reference", "componentReference"]] as const) {
+    const ctx = { ...context, document: { ...context.document, template: { id, revision: "1" } }, section: { id: "overview" }, view: "compact" }
+    const html = renderArtifact(artifact, ctx, { strong: wrap("mark"), [kind]: { variants: { overview: (props: ContentRendererProps) => {
+      assert.deepEqual(props.node.derivedFrom, artifact.derivedFrom)
+      assert.equal(props.context.view, "compact")
+      return wrap("aside")(props)
+    } } } })
+    assert.match(html, /<aside[^>]*>.*<mark[^>]*><strong>this<\/strong><\/mark>.*<\/aside>/)
+  }
+  const example = { ...artifact, html: '<div data-docs-example="site/usage.tsx" data-docs-example-name="basic"></div>',
+    embeddedExamples: [{ id: "basic", source: "site/usage.tsx" }] }
+  assert.throws(() => checkRenderedContent(example, "<p>Lost preview</p>"), { code: "DOCS_RENDERER_ISLAND" })
 })

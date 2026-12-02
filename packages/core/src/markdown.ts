@@ -925,10 +925,15 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   const isMdx = source.endsWith(".mdx")
   const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
   const losses: ProjectionLoss[] = []
-  const origins = renderPlan ? new Map<number, string>() : undefined
+  const origins = renderPlan ? new Map<number, import("./render-plan.js").SemanticRenderOrigin>() : undefined
   if (isMdx) {
     tree.children = tree.children.map(node => projectMdx(node, source, section, (child, name) => {
-      if (child.position?.start.offset !== undefined) origins?.set(child.position.start.offset, name)
+      if (origins && child.position?.start.offset !== undefined) {
+        // Preserve display metadata for built-ins. URL-bearing nodes take their resolved values from sanitized HAST.
+        const literal = attributes(child as Jsx)
+        const props = literal && Object.fromEntries(Object.entries(literal).filter(([key]) => ["type", "title", "groupId", "packages"].includes(key)))
+        origins.set(child.position.start.offset, { name, ...(props && Object.keys(props).length && { props }) })
+      }
       const component = components?.get(name)
       if (!component) losses.push(componentLoss(child, name, source))
       else if ((component.web && component.activation !== "static") || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
@@ -953,7 +958,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
 
 function prepareProjection(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
   section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false, origins,
-}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean; origins?: ReadonlyMap<number, string> } = {}) {
+}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean; origins?: ReadonlyMap<number, import("./render-plan.js").SemanticRenderOrigin> } = {}) {
   let changed = reprint
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const links: SiteLink[] = []

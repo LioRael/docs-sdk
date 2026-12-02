@@ -13,6 +13,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import type { ExampleControls } from "@docs-sdk-dev/core"
 import { fill, readClientLabels } from "./labels.ts"
 
+type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
 type Example = () => JSX.Element
 type Loader = () => Promise<{ default: Example }>
 
@@ -48,16 +49,21 @@ function Controls(props: { inline?: boolean; controls: ExampleControls; values: 
   </fieldset>
 }
 
-function Playground(props: { name: string; load: Loader; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
+function Playground(props: { register?: RegisterPlayground; name: string; load: Loader; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
   const labels = readClientLabels()
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
   // With controls, the component itself renders with the reader's props, starting from the example's own.
-  const { values, set, reset } = createPlaygroundBehavior(() => props.controls)
+  const behavior = createPlaygroundBehavior(() => props.controls)
+  const { values, set, reset } = behavior
+  let expanded = !!props.inline
+  if (props.register && props.controls && props.component) onCleanup(props.register({ name: props.name,
+    active: () => expanded && !!example(), controls: props.controls.props, behavior }))
   let pending: Promise<void> | undefined
   let disposed = false
   onCleanup(() => { disposed = true })
   function open(opened: boolean) {
+    expanded = opened
     if (!opened || pending || example()) return
     setError(false)
     const loaded = props.controls && props.component
@@ -78,7 +84,7 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
     })
       .finally(() => { pending = undefined })
   }
-  const preview = () => <div class="example-body" aria-live="polite" aria-busy={!example() && !error() ? "true" : "false"}>
+  const preview = () => <div class="example-body" data-agent-confirm={props.name} aria-live="polite" aria-busy={!example() && !error() ? "true" : "false"}>
     {(() => {
       const Component = example()
       if (Component) return Component()
@@ -113,7 +119,7 @@ function FrameworkExample(props: { moduleKey: string }) {
   return <div ref={surface}><div data-docs-island="" data-docs-component={props.moduleKey} data-docs-props="{}" /></div>
 }
 
-export function mount(signal: AbortSignal) {
+export function mount(signal: AbortSignal, register?: RegisterPlayground) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     const file = element.dataset.docsExample
@@ -139,7 +145,7 @@ export function mount(signal: AbortSignal) {
       const requirements = Object.entries(required ?? {}).map(([key, value]) => key + "=" + value).join(", ")
       const dispose = render(() => <Show when={available()} fallback={
         <p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>
-      }>{foreign ? <FrameworkExample moduleKey={foreign} /> : <Playground name={name} load={load!} inline={inline} controls={component ? controls : undefined} component={component} />}</Show>, element)
+      }>{foreign ? <FrameworkExample moduleKey={foreign} /> : <Playground register={register} name={name} load={load!} inline={inline} controls={component ? controls : undefined} component={component} />}</Show>, element)
       signal.addEventListener("abort", dispose, { once: true })
     }
   }

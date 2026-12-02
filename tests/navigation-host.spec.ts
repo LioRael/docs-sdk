@@ -11,14 +11,14 @@ test("an independent host navigates the public tree by keyboard and tracks async
     await writeFile(resolve(root, "index.html"), `<!doctype html><title>Help host</title><div id="tree"></div>
       <main id="host"><nav><a href="#one">One</a><a href="#two">Two</a></nav>
       <div id="pane" style="height:100px; overflow:auto"><h2 id="one">One</h2><p style="height:160px">Text</p><h2 id="two">Two</h2><p style="height:160px">Text</p></div></main>
-      <button id="later">Add heading</button><button id="stop">Disconnect</button><output></output>
+      <button id="jump">Jump to two</button><button id="later">Add heading</button><button id="stop">Disconnect</button><output></output>
       <script type="module" src="/app.ts"></script>`)
     await writeFile(resolve(root, "app.ts"), `
       import { render } from "@solidjs/web"
       import { createComponent } from "solid-js"
       import { createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
       import { InteractiveNavigationTree } from "@docs-sdk-dev/solid/navigation-tree"
-      import { createScrollSpyBehavior } from "@docs-sdk-dev/solid/outline"
+      import { createAnchorNavigationBehavior, createScrollSpyBehavior } from "@docs-sdk-dev/solid/outline"
       const state = createNavigationBehavior({ name:"learning", context:{}, reads:[], nodes:[
         {id:"manual", title:"Manual", kind:"group", children:[
           { id:"start", document:"start", title:"Start", kind:"document", route:"/product/start/" },
@@ -29,6 +29,12 @@ test("an independent host navigates the public tree by keyboard and tracks async
         document.querySelector("output").textContent = id + " " + route
       } }), document.querySelector("#tree"))
       const root = document.querySelector("#host"), pane = document.querySelector("#pane")
+      const anchors = createAnchorNavigationBehavior({ surface: root, scrollRoot: pane,
+        target: id => document.getElementById(id), navigated: id => root.dataset.anchor = id })
+      document.querySelector("#jump").onclick = () => {
+        if (anchors.open("jump")) throw Error("An external target leaked into the surface")
+        anchors.open("two", { smooth: true, focus: true })
+      }
       const spy = createScrollSpyBehavior({ surface:root, scrollRoot:pane, observeChanges:true,
         links:() => [...root.querySelectorAll("nav a")], target:id => pane.querySelector("#"+id) })
       document.querySelector("#later").onclick = () => {
@@ -49,6 +55,10 @@ test("an independent host navigates the public tree by keyboard and tracks async
     await expect(page.getByRole("link", { name: "One" })).toHaveAttribute("aria-current", "location")
     await page.locator("#pane").evaluate(node => { node.scrollTop = node.scrollHeight })
     await expect(page.getByRole("link", { name: "Two" })).toHaveAttribute("aria-current", "location")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.getByRole("button", { name: "Jump to two" }).click()
+    await expect(page.locator("#two")).toBeFocused()
+    await expect(page.locator("#host")).toHaveAttribute("data-anchor", "two")
     await page.getByRole("button", { name: "Add heading" }).click()
     const three = page.getByRole("link", { name: "Three" })
     await expect(three).toHaveAttribute("aria-current", "location")

@@ -1,4 +1,4 @@
-import { createDocsAgent, createDocumentNavigationActions, readingAction, type DocumentTarget } from "@docs-sdk-dev/solid/agent"
+import { createDocsAgent, createDocumentNavigationActions, createPlaygroundActions, readingAction, type DocumentTarget } from "@docs-sdk-dev/solid/agent"
 import { pageContext } from "./package-manager.ts"
 import { readClientLabels } from "./labels.ts"
 
@@ -22,7 +22,8 @@ export function connect(navigate: (href: string) => void) {
     markdown: document.querySelector<HTMLElement>("[data-docs-markdown]")?.dataset.docsMarkdown,
   })
   const agent = createDocsAgent({ context, allow: action => readingAction(action, readClientLabels()) })
-  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { navigation: createDocumentNavigationActions(targets, navigate) }) })
+  const playgrounds = createPlaygroundActions(() => true)
+  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { navigation: createDocumentNavigationActions(targets, navigate), playgrounds: playgrounds.actions }) })
   Object.defineProperty(window, "docsExamples", { value: agent })
-  return agent
+  return playgrounds.register
 }

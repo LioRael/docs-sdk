@@ -1,4 +1,4 @@
-import { dynamic } from "@solidjs/web"
+import { dynamic, type JSX } from "@solidjs/web"
 import { navigationPath, type PublishedNavigation, type NavigationPlacement } from "@docs-sdk-dev/core/reader"
 
 /** A host supplies the current document and, optionally, a placement retained by its router. */
@@ -74,7 +74,7 @@ export function NavigationTree(props: { state: State; windowSize?: number }) {
   return list(props.state.nodes)
 }
 
-export function Breadcrumb(props: { state: State; label: string }) {
+function BreadcrumbTrail(props: { state: State; label: string }) {
   const Ordered = dynamic(() => "ol" as const)
   return Root({ get "aria-label"() { return props.label }, get children() {
     return Ordered({ get children() { return props.state.breadcrumbs.map(node => Item({ get children() {
@@ -84,11 +84,19 @@ export function Breadcrumb(props: { state: State; label: string }) {
   } })
 }
 
-export function Pagination(props: { state: State; label: string }) {
+function AdjacentPages(props: { state: State; label: string }) {
   return Root({ get "aria-label"() { return props.label }, get children() {
     return ([["prev", props.state.previous], ["next", props.state.next]] as const).map(([direction, item]) =>
       item && Link({ href: item.route, rel: direction, children: item.title }))
   } })
 }
 
-export const Navigation = { Root, Tree: NavigationTree, Node: Item, Group, Trigger, Label, Item: Link, Children: List, Indicator: Label, Breadcrumb, Pagination }
+export const Breadcrumb = Object.assign(BreadcrumbTrail, { Root, List: dynamic(() => "ol" as const), Item, Link, Label })
+
+function pageLink(direction: "prev" | "next") {
+  return (props: { href: string; class?: string; children: JSX.Element }) => Link({
+    rel: direction, get href() { return props.href }, get class() { return props.class }, get children() { return props.children },
+  })
+}
+export const Pagination = Object.assign(AdjacentPages, { Root, Previous: pageLink("prev"), Next: pageLink("next") })
+export const Navigation = { Root, Tree: NavigationTree, Node: Item, Group, Trigger, Icon: Label, Label, Item: Link, Children: List, Indicator: Label, Breadcrumb, Pagination }

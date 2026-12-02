@@ -1,7 +1,7 @@
 import { checkRenderedContent } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
-import { NavigationTree, createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/solid/navigation"
+import { Breadcrumb, Pagination as PageNavigation, NavigationTree, createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/solid/navigation"
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/core/reader"
@@ -305,8 +305,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         {actions.map((action, index) => <a class="action" data-primary={index === 0 ? "" : undefined} href={action.href}>{action.text}</a>)}
       </div>}
     </header> : <Heading>
-      {(fumadocs || sidebarView) && breadcrumbs.length > 0 && <nav class="scope-path" aria-label={labels.breadcrumb}>
-        <ol>{breadcrumbs.map((node, index) => <li>
+      {(fumadocs || sidebarView) && breadcrumbs.length > 0 && <Breadcrumb.Root class="scope-path" aria-label={labels.breadcrumb}>
+        <Breadcrumb.List>{breadcrumbs.map((node, index) => <Breadcrumb.Item>
           {index > 0 && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m9 18 6-6-6-6" />
@@ -314,8 +314,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
           {node.route !== undefined
             ? <a href={node.route}>{node.label}</a>
             : <span>{node.label}</span>}
-        </li>)}</ol>
-      </nav>}
+        </Breadcrumb.Item>)}</Breadcrumb.List>
+      </Breadcrumb.Root>}
       {!fumadocs && scope && (!uiSdk || editions.dimensions.length > 0) && <p class="scope">{scope}</p>}
       {uiSdk ? <div class="article-title">
         <h1>{document.title}</h1>
@@ -365,17 +365,18 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       {edit && <a href={edit}>{labels.editPage}</a>}
     </div>}
   </>
-  const pagination = () => (previous || next) && <Pagination {...region}><nav class={fumadocs ? "adjacent fumadocs-adjacent" : "pager"} aria-label={labels.pagination}>
+  const pagination = () => (previous || next) && <Pagination {...region}><PageNavigation.Root class={fumadocs ? "adjacent fumadocs-adjacent" : "pager"} aria-label={labels.pagination}>
       {(["prev", "next"] as const).map((direction) => {
         const neighbor = direction === "prev" ? previous : next
         const label = direction === "prev" ? labels.previousPage : labels.nextPage
-        return neighbor && <a class={fumadocs && direction === "next" ? "next" : undefined} rel={direction} href={neighbor.route}>{fumadocs ? <>
+        const Link = direction === "prev" ? PageNavigation.Previous : PageNavigation.Next
+        return neighbor?.route && <Link class={fumadocs && direction === "next" ? "next" : undefined} href={neighbor.route}>{fumadocs ? <>
           <span class="fumadocs-adjacent-title"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={direction === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} /></svg>
             {neighbor.title}</span><span>{label}</span>
-        </> : <><span>{label}</span>{uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}</>}</a>
+        </> : <><span>{label}</span>{uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}</>}</Link>
       })}
-    </nav></Pagination>
+    </PageNavigation.Root></Pagination>
   const articleMetadata = {
     "data-docs-markdown": markdownHref,
     "data-docs-preferences": site.preferences ? JSON.stringify(site.preferences) : undefined,

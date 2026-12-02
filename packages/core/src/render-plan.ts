@@ -1,9 +1,11 @@
 /** A sanitized Web projection, retained only when a host has a server theme. */
-export type RenderKind = "heading" | "paragraph" | "link" | "image" | "codeBlock" | "inlineCode" | "table" | "tableHeader" | "tableBody" | "tableRow" | "tableCell" | "tableHeaderCell" | "blockquote" | "list" | "listItem" | "strong" | "emphasis" | "media" | "callout" | "steps" | "tabs" | "codeGroup" | "packageInstall" | "changelog" | "cards" | "accordions" | "fileTree" | "typeTable" | `component:${string}`
+export type RenderKind = "heading" | "paragraph" | "link" | "image" | "codeBlock" | "inlineCode" | "table" | "tableHeader" | "tableBody" | "tableRow" | "tableCell" | "tableHeaderCell" | "blockquote" | "list" | "listItem" | "strong" | "emphasis" | "media" | "callout" | "steps" | "tabs" | "codeGroup" | "packageInstall" | "changelog" | "cards" | "accordions" | "fileTree" | "typeTable" | "apiReference" | "componentReference" | `component:${string}`
 
 export interface RenderElement {
   readonly kind?: RenderKind
+  /** Markup elements use their HTML tag. Generated reference fragments use "#fragment". */
   readonly tag: string
+  readonly derivedFrom?: readonly string[]
   readonly variant?: string
   readonly anchor?: string
   readonly href?: string
@@ -20,6 +22,8 @@ export interface RenderSegment extends RenderElement {
   readonly children: readonly RenderSegment[]
 }
 
+export interface SemanticRenderOrigin { name: string; props?: Record<string, string> }
+
 type HtmlNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HtmlNode[]; position?: { start: { offset?: number } } }
 
 const elements: Record<string, RenderKind | undefined> = {
@@ -32,7 +36,7 @@ const components: Record<string, RenderKind | undefined> = {
   Changelog: "changelog", Cards: "cards", Accordions: "accordions", Files: "fileTree", TypeTable: "typeTable",
 }
 
-export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => string, mdx: ReadonlyMap<number, string>) {
+export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => string, mdx: ReadonlyMap<number, SemanticRenderOrigin>) {
   const origins = new Map(mdx)
   const parts: string[] = []
   let offset = 0
@@ -46,7 +50,8 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
     if (!tag) { append(stringify(node)); return }
     const attrs = node.properties ?? {}
     const start = node.position?.start.offset
-    const name = start === undefined ? undefined : origins.get(start)
+    const origin = start === undefined ? undefined : origins.get(start)
+    const name = origin?.name
     if (name && start !== undefined) origins.delete(start)
     const heading = /^h[1-6]$/.test(tag)
     const kind = typeof attrs.dataDocsType === "string" ? `component:${attrs.dataDocsType}` as const
@@ -57,7 +62,7 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
     const code = tag === "pre" ? node.children?.find(child => child.tagName === "code") : undefined
     const classes = code?.properties?.className
     const language = Array.isArray(classes) ? classes.find(token => typeof token === "string" && token.startsWith("language-"))?.slice(9) : undefined
-    const variant = heading ? tag.slice(1) : href ? href.startsWith("#") ? "anchor" : /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href) ? "external" : "internal" : language
+    const variant = kind === "callout" ? origin?.props?.type ?? "note" : kind === "media" ? tag : heading ? tag.slice(1) : href ? href.startsWith("#") ? "anchor" : /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href) ? "external" : "internal" : language
     const shell = stringify({ ...node, children: [] })
     const close = shell.endsWith(`</${tag}>`) ? `</${tag}>` : ""
     const startOffset = offset
@@ -68,6 +73,7 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
     const end = append(close)
     if (!kind) { for (const child of children) segments.push(child); return }
     segments.push({ kind, tag, ...(variant && { variant }), ...(typeof attrs.id === "string" && { anchor: attrs.id }), ...(href && { href }),
+      ...(origin?.props && { props: origin.props }),
       ...(typeof attrs.dataDocsProps === "string" && { props: JSON.parse(attrs.dataDocsProps) }),
       ...(typeof attrs.src === "string" && { src: attrs.src }), ...(typeof attrs.alt === "string" && { alt: attrs.alt }),
       ...(code && { value: (code.children?.[0]?.value ?? "").replace(/\n$/, "") }),

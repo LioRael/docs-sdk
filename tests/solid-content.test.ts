@@ -65,3 +65,21 @@ test("a custom renderer preserves the registered activation boundary and supplie
   assert.throws(() => checkRenderedContent(artifact, "Fallback"), { code: "DOCS_RENDERER_ISLAND" })
   assert.throws(() => checkRenderedContent(artifact, html.replace("data-docs-children", "data-other")), { code: "DOCS_RENDERER_ISLAND" })
 })
+
+test("playground actions recheck host authorization and release stale references", async () => {
+  const { createPlaygroundActions } = await import("@docs-sdk-dev/solid/agent")
+  const { createPlaygroundBehavior } = await import("@docs-sdk-dev/solid/content/playground")
+  const controls = { export: "Demo", source: "demo.tsx", props: [{ name: "message", kind: "text", type: "string", value: "first" }] } as const
+  let allowed = true
+  const behavior = createPlaygroundBehavior(() => controls)
+  const bridge = createPlaygroundActions(request => request.action === "inspect" || allowed)
+  const remove = bridge.register({ name: "demo", active: () => true, behavior, controls: controls.props })
+  const { ref } = bridge.actions.list()[0]!
+  assert.deepEqual(bridge.actions.set(ref, "message", "second"), { ok: true })
+  allowed = false
+  assert.deepEqual(bridge.actions.reset(ref), { ok: false })
+  assert.equal(behavior.values().message, "second")
+  remove()
+  assert.deepEqual(bridge.actions.list(), [])
+  assert.deepEqual(bridge.actions.set(ref, "message", "third"), { ok: false })
+})

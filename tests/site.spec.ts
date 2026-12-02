@@ -830,3 +830,28 @@ test("declared reading preferences share a URL choice across a real tab group an
   await page.locator('a[href="/guide/getting-started/"]').filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/getting-started\/\?ctx\.runtime=node/)
 })
+
+test("the local Agent edits only declared controls in an already open playground", async ({ page }) => {
+  type Actions = ReturnType<typeof import("@docs-sdk-dev/solid/agent").createPlaygroundActions>["actions"]
+  await openSite(page, "?agent=1")
+  const actions = () => page.evaluate(() =>
+    (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.list())
+  await page.waitForFunction(() => "docsAgent" in window)
+  expect(await actions()).toEqual([])
+  const open = page.getByRole("button", { name: "Run Disclosure example" })
+  await open.click()
+  await expect.poll(actions).toHaveLength(1)
+  const [{ ref, controls }] = await actions() as [ReturnType<Actions["list"]>[number]]
+  expect(controls.map(control => control.name)).toContain("title")
+  const applied = await page.evaluate(ref => {
+    const methods = (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds
+    return [methods.set(ref, "title", "Agent preview"), methods.set(ref, "unknown", "No"), methods.set(ref, "defaultOpen", "No")]
+  }, ref)
+  expect(applied).toEqual([{ ok: true }, { ok: false }, { ok: false }])
+  await expect(page.locator(".example-body button")).toHaveText("Agent preview")
+  await page.evaluate(ref => (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.reset(ref), ref)
+  await expect(page.locator(".example-body button")).toHaveText("Advanced options")
+  await open.click()
+  expect(await actions()).toEqual([])
+  expect(await page.evaluate(ref => (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.set(ref, "title", "No"), ref)).toEqual({ ok: false })
+})

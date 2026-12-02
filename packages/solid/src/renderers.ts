@@ -2,12 +2,14 @@ import type { Artifact, Document, RenderElement, RenderKind, Section } from "@do
 import type { JSX } from "@solidjs/web"
 
 export interface ContentRenderContext {
-  readonly document: Pick<Document, "identity" | "title" | "route" | "meta" | "template">
+  readonly document: Pick<Document, "identity" | "title" | "route" | "meta" | "template" | "references">
   readonly section: Pick<Section, "id" | "title">
   readonly source: Artifact["provenance"][number] | undefined
   readonly locale: string
   readonly surface: "page" | "embedded" | "print"
   readonly profile?: string
+  /** Published or composed view identity supplied by the embedding host. */
+  readonly view?: string
 }
 
 export interface ContentRendererProps {

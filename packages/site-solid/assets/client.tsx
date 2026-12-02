@@ -7,6 +7,7 @@ const agentMode = ["localhost", "127.0.0.1"].includes(location.hostname) && new 
 const container = document.querySelector<HTMLElement>("[data-docs-search]")
 let navigation: typeof import("./navigation.tsx") | undefined
 let search: Awaited<ReturnType<typeof mountSearch>> | undefined
+let registerPlayground: ReturnType<typeof import("./agent.ts").connect> | undefined
 let lifecycle: AbortController | undefined
 
 async function mountPage() {
@@ -59,7 +60,7 @@ async function mountPage() {
   if (document.querySelector("[data-docs-example]")) {
     const module = await import("./examples.tsx")
     if (signal.aborted) return
-    module.mount(signal)
+    module.mount(signal, registerPlayground)
   }
   if (document.querySelector(".prose pre")) {
     const module = await import("./copy.tsx")
@@ -95,7 +96,7 @@ async function start() {
       void mountPage().catch(report)
     },
   })
-  if (agentMode) (await import("./agent.ts")).connect(navigate)
+  if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)
   if (container) {
     search = await mountSearch(container, navigate, agentMode || document.documentElement.dataset.docsPreset !== "default")
     container.hidden = false

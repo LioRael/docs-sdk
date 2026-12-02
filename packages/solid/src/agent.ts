@@ -40,3 +40,46 @@ export function createDocumentNavigationActions(targets: () => readonly Document
     },
   }
 }
+
+type Playground = {
+  name: string
+  active(): boolean
+  controls: import("@docs-sdk-dev/core").ExampleControls["props"]
+  behavior: ReturnType<typeof import("./playground.js").createPlaygroundBehavior>
+}
+type PlaygroundAccess = { ref: string; name: string; action: "inspect" | "set" | "reset"; field?: string }
+
+/** Expose declared playground props in mounted, open views. Hosts retain action-time authorization. */
+export function createPlaygroundActions(allow: (request: PlaygroundAccess) => boolean) {
+  const registered = new Map<string, Playground>()
+  let sequence = 0
+  function get(ref: string, action: PlaygroundAccess["action"], field?: string) {
+    const item = registered.get(ref)
+    return item?.active() && allow({ ref, name: item.name, action: "inspect" }) &&
+      (action === "inspect" || allow({ ref, name: item.name, action, field })) ? item : undefined
+  }
+  return {
+    register(item: Playground) {
+      const ref = "playground-" + ++sequence
+      registered.set(ref, item)
+      return () => { registered.delete(ref) }
+    },
+    actions: {
+      list() {
+        return [...registered.keys()].flatMap(ref => {
+          const item = get(ref, "inspect")
+          return item ? [{ ref, name: item.name, controls: item.controls.map(({ name, kind, options }) =>
+            ({ name, kind, options, value: item.behavior.values()[name] })) }] : []
+        })
+      },
+      set(ref: string, name: string, value: string | number | boolean | undefined) {
+        return { ok: get(ref, "set", name)?.behavior.set(name, value) ?? false }
+      },
+      reset(ref: string) {
+        const item = get(ref, "reset")
+        if (item) item.behavior.reset()
+        return { ok: !!item }
+      },
+    },
+  }
+}
