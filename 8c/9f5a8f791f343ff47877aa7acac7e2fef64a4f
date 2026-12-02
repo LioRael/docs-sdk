@@ -1,0 +1,65 @@
+packages/cli/src/lenso-config-migration.ts
+  s_82470075271117::t_bc66377867e64e 1-4,6,12-14,19-39,41-78,81-91,93-98,100-111,113-115,117-136,138-153,155-168,170-174,176-185,197-220,222-225
+  s_82470075271117::t_e6026fdb27fc10 5,7-11,15-18,40,79-80,92,99,112,116,137,154,169,175,186-196,221
+docs/design-audit/lenso.md
+  s_82470075271117::t_df844ca9ad9561 1-8,10-63
+  s_82470075271117::t_3ed3a190861dff 9
+.changeset/lenso-migration.md
+  s_82470075271117::t_ac583550f3e12d 1-5
+content/pages/guide/migrate-from-lenso-docs.md
+  s_82470075271117::t_8dfd5a824aa911 1-19
+packages/cli/src/lenso-migration.ts
+  s_82470075271117::t_db9b053f98f9fb 1-440
+packages/cli/src/migrate.ts
+  s_82470075271117::t_c22fea34697d80 509
+tests/fixtures/lenso-legacy/LICENSE
+  s_82470075271117::t_28b47d2275a94b 1-21
+tests/fixtures/lenso-legacy/README.md
+  s_82470075271117::t_455a5145537c7f 1-5
+tests/fixtures/lenso-legacy/docs.config.ts.txt
+  s_82470075271117::t_91069edae0f746 1-104
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v1/@locale=en/install.md
+  s_82470075271117::t_ccd20ec5355474 1-12
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v2/@locale=ar/install.md
+  s_82470075271117::t_5e74f1f97ae823 1-16
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v2/@locale=en/install.md
+  s_82470075271117::t_91b8de1aa5af92 1-12
+tests/fixtures/lenso-legacy/docs/examples/cli/@version=v2/@locale=fr/install.md
+  s_82470075271117::t_2e746ade95b573 1-12
+tests/fixtures/lenso-legacy/openapi/catalog.yaml
+  s_82470075271117::t_7eef72fa9b5304 1-95
+tests/fixtures/lenso-legacy/openapi/schemas/book.yaml
+  s_82470075271117::t_d09392e986bdf0 1-9
+tests/fixtures/lenso-legacy/published-pages.json
+  s_82470075271117::t_58c0f0b6061d74 1-155
+tests/lenso-migration.test.ts
+  s_82470075271117::t_c3161cbfb9fc0e 1-107
+packages/cli/docs/index.md
+  s_6d43b82b6c7de4::t_b071c249808ad8 23
+packages/cli/docs/migrate-from-lenso-docs.md
+  s_6d43b82b6c7de4::t_8b2297c6c08cd7 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c9f5a8f791f343ff47877aa7acac7e2fef64a4f",
+  "prompts": {},
+  "sessions": {
+    "s_6d43b82b6c7de4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235e5-7ee8-7890-a786-72545e92ee02",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
