@@ -465,3 +465,24 @@ test("a saved plan pages every collection sharing its editable config", async ()
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("inspect locates the patch that omitted a section and describes how to restore it", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/omit-inspect-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content"))
+  await writeFile(resolve(root, "docs.config.ts"), `export default { collections: [{
+    id: "guide", scope: "guide", templateConfig: "content/shared.json",
+    template: { id: "notes", source: "docs.config.ts", sections: [
+      { id: "notes", build: () => ({ markdown: "Restored notes" }) }
+    ] }, load: () => [{ id: "example", title: "Example", data: {} }]
+  }] }`)
+  const config = resolve(root, "content/shared.json")
+  await writeFile(config, JSON.stringify({ sections: { notes: { omit: true } } }))
+  const omitted = (await inspect(root, "guide")).consumers[0]!.omitted[0]!
+  assert.equal(omitted.reason, "omit")
+  assert.deepEqual(omitted.provenance, [{ source: "content/shared.json", layer: "collection" }])
+  assert.deepEqual(omitted.restore, { field: "sections.notes.omit", value: false })
+  await writeFile(config, JSON.stringify({ sections: { notes: { omit: omitted.restore.value } } }))
+  assert.deepEqual((await inspect(root, "guide")).consumers[0]!.sections.map(section => section.id), ["notes"])
+})

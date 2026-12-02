@@ -485,7 +485,10 @@ const templateConsumers: JsonSchema = { type: "array", items: {
   type: "object", required: ["key", "identity", "route", "mode", "omitted", "sections"], properties: {
     key: text, identity: documentIdentity, route: text, mode: { enum: ["template", "replacement", "markdown"] },
     customOrder: { type: "boolean" },
-    omitted: { type: "array", items: { type: "object", required: ["id", "provenance"], properties: { id: text, provenance } } },
+    omitted: { type: "array", items: { type: "object", required: ["id", "reason", "provenance", "restore"], properties: {
+      id: text, reason: { enum: ["omit"] }, provenance,
+      restore: { type: "object", required: ["field", "value"], properties: { field: text, value: { enum: [false] } } },
+    } } },
     sections: { type: "array", items: { type: "object", required: ["id", "provenance"],
       properties: { id: text, title: { type: "string" }, provenance } } },
   },

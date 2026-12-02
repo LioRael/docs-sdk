@@ -64,7 +64,10 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
     } } : null, effectiveOrder: resolveOrder(ids, config.order ?? [], file ?? collection.template.source),
     config, consumers: docs.map(doc => ({ key: doc.key, identity: doc.identity, route: doc.route,
       mode: doc.mode, ...(doc.customOrder !== undefined && { customOrder: doc.customOrder }),
-      omitted: doc.omitted.map(section => ({ id: section.id, provenance: evidence(section.provenance) })),
+      omitted: doc.omitted.map(section => ({
+        id: section.id, reason: "omit", provenance: evidence(section.provenance),
+        restore: { field: "sections." + section.id + ".omit", value: false },
+      })),
       sections: doc.sections.map(section => ({ id: section.id, ...(section.title !== undefined && { title: section.title }),
         provenance: evidence(section.artifacts.flatMap(artifact => artifact.provenance)) })) })),
   }
