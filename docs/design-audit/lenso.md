@@ -1,6 +1,6 @@
 # Lenso Docs feature and migration audit
 
-On December 3, 2026, the SDK CLI inspected the original Lenso Docs repository at commit `1d420089b0fcaa7166eb7f2d861f651c6800ae4b`. Conversion, check and build ran against a separate copy. The recorded Lenso manifest and the authored configuration were independent inputs. The converter never imports the upstream config. [Design 22](https://chatgpt.com/space/page_a6b342fb0ce88191a0a818b4764e8e2b) · [Upstream source](https://github.com/LioRael/lenso-docs/tree/1d420089b0fcaa7166eb7f2d861f651c6800ae4b) · [Migration guide](../../content/pages/guide/migrate-from-lenso-docs.md)
+On December 3, 2026, the SDK CLI inspected the original Lenso Docs repository at commit `1d420089b0fcaa7166eb7f2d861f651c6800ae4b`. Conversion, check and build ran against a separate copy. The recorded Lenso manifest and the authored configuration were independent inputs. The converter never imports the upstream config. [Design 22](https://chatgpt.com/space/page_a6b342fb0ce88191a0a818b4764e8e2b) · [Upstream source](https://github.com/LioRael/lenso-docs/tree/1d420089b0fcaa7166eb7f2d861f651c6800ae4b) · [Migration guide](../../apps/web/content/pages/reference/migration.md)
 
 ## Verified migration
 

@@ -1,41 +1,88 @@
-import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises"
-import { resolve } from "node:path"
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { documentMarkdown } from "@docs-sdk-dev/core"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
+import { capture, loadProject, pageTitles, project } from "../packages/cli/src/project.ts"
 import manifest from "../packages/cli/package.json" with { type: "json" }
 
-/**
- * The guides, as files the CLI package ships in docs/: an agent working in a project reads the documentation of the
- * installed version from node_modules, not the website, which may describe a newer one. Links between guides point
- * at the sibling files; other site links stay site paths. tests/packaged-docs.test.ts keeps the copy current.
- */
+/** Compile the same sources used by the website. Keep only text in the installed manual. */
 export async function packagedDocs(root: string) {
-  const snapshot = await capture(root)
-  const documents = (await project(snapshot, await loadProject(root, snapshot)).compile()).filter(document => document.identity.scope === "guide")
+  const web = resolve(root, "apps/web")
+  const snapshot = await capture(web)
+  const documents = await project(snapshot, await loadProject(web, snapshot)).compile()
+  const paths = new Map(documents.map(doc => [doc.route, doc.route.slice(1, -1) + ".md"]))
   const files = new Map<string, string>()
-  const local = (text: string) => text.replace(/\]\(\/guide\/([a-z0-9.-]+)\/(#[^)]*)?\)/g, (_, id: string, hash = "") => `](./${id}.md${hash})`)
-  for (const document of documents) files.set(`${document.identity.id}.md`, local(documentMarkdown(document)))
-  files.set("index.md", [`# Docs SDK guides (@docs-sdk-dev/cli ${manifest.version})`, "",
-    "The guides for this installed version. Read the guide for your task. `../llms.txt` covers everyday agent workflows. Run `docs guide --advanced` for the operation reference.", "",
-    ...documents.map(document => `- [${document.title}](./${document.identity.id}.md)${document.description ? `: ${document.description}` : ""}`), ""].join("\n"))
+  const index = [`# Docs SDK guides (@docs-sdk-dev/cli ${manifest.version})`, "",
+    "Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.", ""]
+  const titles = pageTitles(snapshot)
+  let currentGroup = ""
+  for (const doc of documents) {
+    const path = paths.get(doc.route)!
+    const local = documentMarkdown(doc).replace(/\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g, (original, route, fragment = "") => {
+      const target = paths.get(route)
+      return target ? "](" + posix.relative(posix.dirname(path), target) + fragment + ")" : original
+    })
+    files.set(path, local)
+    const group = doc.identity.scope.split("/")[0]!
+    if (group !== currentGroup) {
+      index.push("", `## ${titles[group] ?? group}`, "")
+      currentGroup = group
+    }
+    index.push(`- [${doc.title}](./${path})`)
+  }
+  files.set("index.md", index.join("\n") + "\n")
   return files
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../", import.meta.url))
-  const target = resolve(root, "packages/cli/docs")
+async function writeText(root: string, path: string, body: string) {
+  const target = join(root, path)
+  await mkdir(dirname(target), { recursive: true })
+  await writeFile(target, body)
+}
+
+export async function packageGuides(root: string) {
   const files = await packagedDocs(root)
-  await rm(target, { recursive: true, force: true })
-  await mkdir(target, { recursive: true })
-  for (const [name, text] of files) await writeFile(resolve(target, name), text)
-  const skills = resolve(root, "skills")
-  const packagedSkills = resolve(root, "packages/cli/skills")
-  await rm(packagedSkills, { recursive: true, force: true })
-  for (const skill of await readdir(skills, { withFileTypes: true })) {
-    if (!skill.isDirectory()) continue
-    await mkdir(resolve(packagedSkills, skill.name), { recursive: true })
-    await copyFile(resolve(skills, skill.name, "SKILL.md"), resolve(packagedSkills, skill.name, "SKILL.md"))
+  const cli = resolve(root, "packages/cli")
+  const stage = await mkdtemp(join(tmpdir(), "docs-sdk-manual-"))
+  try {
+    // The embedded public export is deliberately small. Reader verifies the owner, version and bytes.
+    const source = join(stage, "source")
+    const installation = files.get("get-started/installation.md")
+    if (!installation) throw new Error("Missing official installation guide.")
+    await writeText(source, "package.json", JSON.stringify({ name: manifest.name, version: manifest.version }))
+    const portable = installation.replace(/\]\(([^):#\s]+)\.md(#[^)]+)?\)/g, (_, target, hash = "") =>
+      "](" + new URL(target + "/" + hash, "https://docs-sdk.dev/get-started/").href + ")")
+    await writeText(source, "content/pages/get-started/installation.md", portable)
+    const docs = join(stage, "docs")
+    const release = await publishDocumentation({ root: source, output: docs, exports: { installation: { scope: "get-started", id: "installation" } } })
+    for (const [path, text] of files) await writeText(docs, path, text)
+    const skills = join(stage, "skills")
+    for (const entry of await readdir(join(root, "skills"), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const dir = join(root, "skills", entry.name)
+      const target = join(skills, entry.name)
+      await mkdir(target, { recursive: true })
+      await cp(join(dir, "SKILL.md"), join(target, "SKILL.md"))
+      for (const child of await readdir(dir, { withFileTypes: true })) {
+        if (child.name === "references" && child.isDirectory())
+          await cp(join(dir, child.name), join(target, child.name), { recursive: true })
+      }
+    }
+    for (const dir of ["docs", "skills"]) {
+      await rm(join(cli, dir), { recursive: true, force: true })
+      await cp(join(stage, dir), join(cli, dir), { recursive: true })
+    }
+    await writeText(cli, "package.json", JSON.stringify({ ...manifest, docsSdk: {
+      schemaVersion: 1, distribution: "embedded", inventoryRevision: release.inventoryRevision,
+    } }, null, 2) + "\n")
+    return { guides: files.size - 1, inventory: release.inventoryRevision }
+  } finally {
+    await rm(stage, { recursive: true, force: true })
   }
-  console.log(JSON.stringify({ directory: "packages/cli/docs", files: (await readdir(target)).length }))
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  console.log(await packageGuides(fileURLToPath(new URL("../", import.meta.url))))
 }

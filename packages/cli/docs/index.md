@@ -1,26 +1,66 @@
 # Docs SDK guides (@docs-sdk-dev/cli 0.3.0)
 
-The guides for this installed version. Read the guide for your task. `../llms.txt` covers everyday agent workflows. Run `docs guide --advanced` for the operation reference.
+Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.
 
-- [Overview](./overview.md): Documentation as structure: one build makes a website, Markdown and a manifest that readers, applications and agents all read alike.
-- [Getting started](./getting-started.md): Build the sample site, read sections without a browser, and maintain a shared template.
-- [Authoring](./authoring.md): Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.
-- [Custom components](./mdx-components.md): Declare MDX components with literal props and a required Markdown projection, and render them on the web with Solid, React, Vue or Svelte.
-- [Editor integration](./editors.md): Run docs lsp in VS Code, Neovim or Zed for diagnostics, completion, hover and go to definition while you write pages.
-- [Versions and languages](./editions.md): Publish a page in several versions or languages as editions of one document, each at its own URL.
-- [Primitives](./primitives.md): Use documentation behaviors from an app or script without a browser, such as picking a page's version and language with the Editions primitive, and render their parts in any framework.
-- [Add Docs SDK to an existing content host](./existing-host.md): Read host-owned MDX, check provider facts against local pages, and migrate a structured draft.
-- [Configuration](./configuration.md): Set the site's title, URL, navigation, edit links, preview image, interface language, static files and redirects.
-- [Deploy](./deploy.md): Publish the built site to GitHub Pages, Netlify, Cloudflare Pages, Vercel or any static host, and check changes before they go live.
-- [Agents](./agents.md): Answer agents from the documentation's structure: search, sections, traced facts, an MCP server that is read-only until you allow edits, and the agent guide.
-- [Search](./search.md): Site search and agent search rank sections; a retrieval evaluation checks them on every build.
-- [Impact](./impact.md): See which pages, editions, sections and facts an edit affects before publishing, locally or in a pull request.
-- [Contracts](./contracts.md): Checkable promises about the documentation: complete reference pages, written descriptions and current translations.
-- [Solid reference pages](./component-reference.md): Generate reference pages from Solid source files: input tables, live previews, examples, editions and a shared section order.
-- [API reference](./api-reference.md): Generate one page per OpenAPI operation, with field tables, tag groups and schemas shared across files.
-- [Migrate from Fumadocs](./migrate-from-fumadocs.md): Plan a Fumadocs site's move, see what needs attention, then write the pages and redirects.
-- [Generating documentation](./generating-documentation.md): Discover source entries, validate template data and overlay generated pages.
-- [Migrate from Lenso Docs](./migrate-from-lenso-docs.md): Review a Lenso Docs checkout, migrate compatible content and shared templates to a separate SDK project, and compare its published editions.
-- [Publish without a website](./portable-publication.md): Publish Markdown and semantic shards for a Reader or Agent, select search and add a custom delivery file.
-- [Reading preferences](./reading-preferences.md)
-- [Choose a Reader host](./reader-host.md)
+
+## Get Started
+
+- [Introduction](./get-started/introduction.md)
+- [Quick Start](./get-started/quick-start.md)
+- [Installation](./get-started/installation.md)
+- [Core concepts](./get-started/concepts.md)
+- [Project structure](./get-started/project-structure.md)
+- [Choosing an approach](./get-started/choosing-an-approach.md)
+
+## Build with an Agent
+
+- [Build with an agent](./agent/overview.md)
+- [Install the Docs SDK skill](./agent/skills.md)
+- [Working with agents](./agent/working-with-agents.md)
+- [Documentation for agents](./agent/documentation.md)
+- [Common workflows](./agent/workflows.md)
+- [Verify documentation changes before publishing](./agent/validation.md)
+
+## site
+
+- [Write a page](./site/authoring.md)
+- [Organize pages and navigation](./site/navigation.md)
+- [Publish languages and versions](./site/editions.md)
+- [Customize the reading experience](./site/appearance.md)
+- [Help readers find an answer](./site/search.md)
+- [Deploy a static site](./site/deploy.md)
+
+## framework
+
+- [Bring existing content into a publication](./framework/sources.md)
+- [Generate reference documentation](./framework/generation.md)
+- [Embed documentation in a Solid application](./framework/rendering.md)
+- [Share an extension across projects](./framework/extensions.md)
+
+## sdk
+
+- [Document identity and resolution](./sdk/identity.md)
+- [Read a pinned publication](./sdk/reader.md)
+- [Publish documentation as a dependency](./sdk/publication.md)
+- [Check contracts and change impact](./sdk/contracts.md)
+
+## reference
+
+- [Public API](./reference/api.md)
+- [Configuration](./reference/configuration.md)
+- [Command line](./reference/cli.md)
+- [Content syntax](./reference/syntax.md)
+- [Runtime and package compatibility](./reference/compatibility.md)
+- [Diagnose a failed build](./reference/diagnostics.md)
+- [Migrate an existing manual](./reference/migration.md)
+- [Site configuration](./reference/api/site-config.md)
+- [Sources and authoring](./reference/api/core-authoring.md)
+- [Context and bindings](./reference/api/core-context.md)
+- [Extensions](./reference/api/core-extensions.md)
+- [Portable Reader](./reference/api/reader.md)
+- [Installed documentation](./reference/api/reader-node.md)
+- [Dependency resolution](./reference/api/linker.md)
+- [Solid runtime](./reference/api/solid.md)
+- [TypeScript references](./reference/api/typescript.md)
+- [OpenAPI references](./reference/api/openapi.md)
+- [Command catalog](./reference/cli/commands.md)

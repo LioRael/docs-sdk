@@ -2,9 +2,9 @@
 description: "Verify the reader-visible result from a local build."
 ---
 
-# Testing and validation
+# Verify documentation changes before publishing
 
-Run the scripts declared in the project. A scaffolded site provides:
+Start with the checks declared in the project. In a scaffolded site, check the documentation sources and build the publication:
 
 ```sh
 npm run check

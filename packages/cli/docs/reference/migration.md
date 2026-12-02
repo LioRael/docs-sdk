@@ -1,0 +1,17 @@
+# Migrate an existing manual
+
+Begin in a project with the source content available. Read its navigation metadata, public URL prefix, supported languages and custom MDX components. Keep the original project until the published routes have been verified.
+
+```sh
+docs migrate fumadocs content/docs --source-base /docs --scope handbook --preview
+```
+
+The preview lists pages, proposed files, redirects and located diagnostics. A page can depend on another page that cannot yet be written. Resolve the reported dependency or keep the original hosted page with a maintained Markdown projection. Review code and custom MDX elements individually.
+
+## Apply a reviewed plan
+
+Run the same migration with `--write --expected-plan <planRevision>`, supplying the revision returned by the preview. Include the same source, route and locale options. A stale review requires a new plan. Inspect the candidate files and register the generated redirects in the destination config.
+
+Run `docs validate`, `docs check` and `docs build`. Open an old route, follow a translated link and verify an anchor in its destination. Read one migrated page through `docs context` as well as in the browser to catch a missing portable projection.
+
+The published 0.3.0 migration command supports Fumadocs. The source distribution includes additional importers. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](cli/commands.md). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.

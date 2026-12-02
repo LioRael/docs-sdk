@@ -37,13 +37,19 @@ const disclosure = { scope: "components", id: "disclosure", dimensions: {} }
 const callout = { ...disclosure, id: "callout" }
 
 try {
-  const packed = Object.values<{ name: string; filename: string; files: { path: string }[] }>(JSON.parse(run("npm", [
+  const packed = Object.values<{ name: string; filename: string; files: { path: string; size: number }[] }>(JSON.parse(run("npm", [
     "pack", "--json", "--pack-destination", scratch, ...packages.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name]),
   ], checkout)))
   assert.deepEqual(packed.map(pkg => pkg.name).sort(), packages.map(name => "@docs-sdk-dev/" + name).sort())
   const tarballs = new Map(packed.map(pkg => {
     const paths = pkg.files.map(file => file.path)
-    if (pkg.name === "@docs-sdk-dev/cli") assert.ok(paths.includes("lenso/extension.toml"))
+    if (pkg.name === "@docs-sdk-dev/cli") {
+      assert.ok(paths.includes("lenso/extension.toml"))
+      const manual = pkg.files.filter(file => /^(docs|skills)\//.test(file.path))
+      assert.ok(manual.every(file => /\.(md|json)$/.test(file.path)), "Ship text and the Reader inventory only")
+      const bytes = manual.reduce((sum, file) => sum + file.size, 0)
+      assert.ok(bytes < 1024 * 1024, `Installed manual and skills exceed 1 MiB: ${bytes}`)
+    }
     for (const path of ["LICENSE", "README.md", "package.json", "dist/index.js", "dist/index.d.ts"]) assert.ok(paths.includes(path))
     assert.ok(paths.every(path => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
     return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
@@ -171,8 +177,8 @@ try {
 
   await cp(join(checkout, "starter/docs.config.ts"), join(app, "docs.config.ts"))
   await cp(join(checkout, "starter/content"), join(app, "content"), { recursive: true })
-  await cp(join(checkout, "site"), join(app, "site"), { recursive: true })
-  await cp(join(checkout, "content/templates"), join(app, "content/templates"), { recursive: true })
+  await cp(join(checkout, "apps/playground/site"), join(app, "site"), { recursive: true })
+  await cp(join(checkout, "apps/playground/content/templates"), join(app, "content/templates"), { recursive: true })
   // A file under content/pages is a page without registration.
   await writeFile(join(app, "content/pages/guide/deploy.md"), "# Deploy\n\n## Hosting\n\nServe the generated static files.\n")
   run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
@@ -447,8 +453,8 @@ try {
     assert.equal(prop.value.provenance[0].source, "site/disclosure.tsx")
   `], headless)
   install(headless, ["typescript", "openapi"])
-  await cp(join(checkout, "content/api/components.openapi.json"), join(headless, "components.openapi.json"))
-  await cp(join(checkout, "site/disclosure.tsx"), join(headless, "disclosure.tsx"))
+  await cp(join(checkout, "apps/playground/content/api/components.openapi.json"), join(headless, "components.openapi.json"))
+  await cp(join(checkout, "apps/playground/site/disclosure.tsx"), join(headless, "disclosure.tsx"))
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
@@ -491,7 +497,13 @@ try {
   const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
   // The installed package carries the guides and the skill for its own version.
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/)
-  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/primitives.md"), "utf8"), /^# Primitives/)
+  const manual = docs(headless, "context", "--package", "@docs-sdk-dev/cli", "--export", "installation", "--from", ".")
+  assert.equal(manual.status, "exact")
+  assert.equal(manual.software.version, JSON.parse(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/package.json"), "utf8")).version)
+  assert.match(manual.value.markdown, /npm create docs-sdk/)
+  const referenceDir = join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/references")
+  assert.ok((await readdir(referenceDir)).some(file => file.endsWith(".md")))
+  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/get-started/installation.md"), "utf8"), /^# Installation/)
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"), "utf8"), /^---\nname: docs-sdk/)
   for (const framework of ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra"]) {
     const skill = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk-migrate-" + framework, "SKILL.md"), "utf8")

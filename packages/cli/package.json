@@ -87,5 +87,10 @@
     "@docs-sdk-dev/site-solid": {
       "optional": true
     }
+  },
+  "docsSdk": {
+    "schemaVersion": 1,
+    "distribution": "embedded",
+    "inventoryRevision": "e95300cc240f336eed5c221b582935ebb7dadb867c1bb8e22134691cd3ea0014"
   }
 }
