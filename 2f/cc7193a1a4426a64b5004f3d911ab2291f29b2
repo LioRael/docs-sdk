@@ -1,0 +1,23 @@
+scripts/competitive/fumadocs-hosted-results.json
+  s_82470075271117::t_7d7e1c6313f242 1-11
+docs/experience-architecture-acceptance.md
+  s_82470075271117::t_b55b87a784b9de 23-24
+docs/fumadocs-migration-coverage.md
+  s_82470075271117::t_1950767cff0131 27-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2fcc7193a1a4426a64b5004f3d911ab2291f29b2",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
