@@ -7,6 +7,7 @@ import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock
 import { unified } from "unified"
 import { markdownParser, projectedHeadings, treeHeadingPositions, visibleMarkdownText } from "./markdown-parser.js"
 import remarkMdx from "remark-mdx"
+import remarkGfm from "remark-gfm"
 import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
@@ -35,6 +36,8 @@ export function markdownAsMdx(markdown: string, source: string) {
   for (const child of tree.children) check(child)
   return markdownParser().use(remarkMdx).use(remarkStringify, { fences: true, bullet: "-" }).stringify(tree)
 }
+// Generated tables use the established compact reference-page format, with three dashes per delimiter.
+const templateTablePrinter = blockPrinter().use(remarkGfm, { stringLength: () => 3 })
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined
 const parseMdx = (text: string) => (mdx ??= createMdxParser()).parse(text)
@@ -1284,8 +1287,15 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
 
 export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
   source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink,
-  options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] }) {
+  options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean; templateTable?: boolean; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] }) {
   const { toNode, renderMarkCount } = contentNodes(annotations, source, losses, origin)
+  // A single native table already has a complete syntax tree. No cross-block Markdown can affect it.
+  const only = blocks.length === 1 && blocks[0]
+  if (only && only.type === "table" && !options?.renderGroups?.length) {
+    const tree = { type: "root" as const, children: [toNode(only)] }
+    const table = (options?.templateTable ? templateTablePrinter : blockPrinter).stringify(tree).trimEnd()
+    return compileTree(table, source, tree, { resolveLink, ...options })
+  }
   const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
   const outlineParts = new Map<number, NonNullable<Extract<LiteralBlock, { type: "heading" }>["outline"]>>()

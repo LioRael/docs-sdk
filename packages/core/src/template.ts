@@ -233,7 +233,7 @@ export function createCompiler(read: ReadSource,
     if ("blocks" in content) {
       const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections, options.facts)
       const losses = result.content.blocks.flatMap(blockLosses)
-      const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, renderGroups: result.content.renderGroups })
+      const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
       const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity)])]
       return { ...rendered, losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
         example: undefined, provenance: [{ source }, assembly, ...result.dependencies.flatMap(dep => dep.provenance)] }
