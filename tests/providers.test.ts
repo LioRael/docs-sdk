@@ -259,3 +259,14 @@ test("a new upstream commit invalidates a provider that derives evidence from un
     assert.deepEqual(result.receipts[0]!.inputs[0]!.git, git)
   }
 })
+
+test("a typed provider input captures the same source receipt as its path", async () => {
+  const { source } = await import("@docs-sdk-dev/core")
+  const input = source.file("./examples/data.json")
+  const provider: ContentProvider = { id: "typed", revision: "1", inputs: [input], async collect(read) {
+    assert.equal((await read(input.path)).text, "{}")
+    return { entities: [] }
+  } }
+  const result = await runProviders([provider], async () => ({ text: "{}", revision: "one" }))
+  assert.deepEqual(result.receipts[0]?.inputs, [{ source: "examples/data.json", revision: "one" }])
+})

@@ -476,8 +476,16 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
 }
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and MCP share this list. */
-const registryInput: JsonSchema = { type: "object", additionalProperties: false, required: ["package", "name", "mode"],
-  properties: { package: text, name: text, mode: { enum: ["copy", "package"] } } }
+function registryInput(apply = false): JsonSchema {
+  const common: Record<string, JsonSchema> = { mode: { enum: ["copy", "package"] } }
+  if (apply) common.review = sha256
+  const source: JsonSchema = { type: "object", additionalProperties: false, required: ["kind", "package", "export", "version"],
+    properties: { kind: { enum: ["package"] }, package: text, export: text, version: text } }
+  return { type: "object", oneOf: [{ package: text, name: text }, { source }].map(fields => {
+    const properties = { ...common, ...fields } as Record<string, JsonSchema>
+    return { type: "object", additionalProperties: false, required: Object.keys(properties), properties }
+  }) }
+}
 const registryOutput: JsonSchema = { type: "object", required: ["file", "review", "pin", "status", "definition", "sections"],
   properties: { file: text, review: sha256, status: { enum: ["current", "new", "upgrade"] }, sections: { type: "array", items: text },
     pin: { type: "object" }, previous: { type: "object" }, definition: { type: "object" } } }
@@ -503,10 +511,10 @@ export const operations = [
     run: (input: { package: string }, { root }: Host) => listRegistry(root, input.package) }),
   defineOperation({ id: "template.registry.preview", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
     summary: "Preview a template from an installed npm package and read its definition, version and revision.", idempotent: true,
-    input: registryInput, output: registryOutput, run: (input: RegistryInput, { root }: Host) => previewRegistry(root, input) }),
+    input: registryInput(), output: registryOutput, run: (input: RegistryInput, { root }: Host) => previewRegistry(root, input) }),
   defineOperation({ id: "template.registry.apply", version: 1, reads: ["sources"], projectCode: "none", effect: "write", changes: ["sources", "host-state"],
     summary: "Install or upgrade a reviewed template in package or editable copy mode.", idempotent: true,
-    input: { ...registryInput, required: [...registryInput.required!, "review"], properties: { ...registryInput.properties, review: sha256 } },
+    input: registryInput(true),
     output: registryOutput, run: (input: RegistryInput & { review: string }, { root }: Host) => applyRegistry(root, input) }),
   ...(["sync", "restore"] as const).map(action => defineOperation({
     id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",

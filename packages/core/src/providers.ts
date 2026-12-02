@@ -1,3 +1,4 @@
+import type { FileSource } from "./source-reference.js"
 import { DocsError, type ReadSource } from "./model.js"
 import { factPayload, variantId, type EntityInput, type RelationContribution } from "./semantic.js"
 
@@ -19,7 +20,7 @@ export interface ContentProvider {
   /** Optional output and host requirements. Declared output kinds are checked against the collected result. */
   declaration?: ProviderDeclaration
   /** Complete required source set. Output must depend only on these bytes and the implementation/configuration revision. */
-  inputs?: readonly string[]
+  inputs?: readonly (string | FileSource)[]
   collect(read: ReadSource): ProviderOutput | Promise<ProviderOutput>
 }
 /** Host-owned, in-memory cache. Holds at most one output per provider ID. */
@@ -76,7 +77,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     const declaration = providerDeclaration(provider)
     const inputs = new Map<string, ProviderReceipt["inputs"][number]>()
     const orderedInputs = () => [...inputs.keys()].sort().map(path => inputs.get(path)!)
-    const declared = provider.inputs && new Set(provider.inputs)
+    const declared = provider.inputs && new Set(provider.inputs.map(input => typeof input === "string" ? input : input.path))
     if (declared && (declared.size !== provider.inputs!.length || [...declared].some(path => !path)))
       throw new DocsError("DOCS_PROVIDER_INPUT", "Expected distinct nonempty input paths.", { source: provider.id })
     const readInput: ReadSource = async source => {

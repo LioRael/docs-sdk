@@ -1,13 +1,14 @@
 import { lstat, mkdir, readFile, realpath } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type PackageSource } from "@docs-sdk-dev/core"
 import { findInstalledPackage, isSoftwarePackageName } from "@docs-sdk-dev/reader/node"
 import { dataTemplate } from "./data-template.js"
 import { digest } from "./project.js"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
-export type RegistryInput = { package: string; name: string; mode: "copy" | "package" }
-type Pin = RegistryInput & { version: string; revision: string }
+type CatalogEntry = { package: string; name: string; mode: "copy" | "package" }
+export type RegistryInput = CatalogEntry | { source: PackageSource; mode: CatalogEntry["mode"] }
+type Pin = CatalogEntry & { version: string; revision: string }
 const conflict = (source: string) => new DocsError("DOCS_WRITE_CONFLICT", "This template has local changes or belongs to a different package.", { source })
 
 async function catalogOf(root: string, name: string) {
@@ -24,10 +25,12 @@ export async function listRegistry(root: string, name: string) {
   return { package: name, version: location.manifest.version, templates: Object.keys(catalog).sort() }
 }
 
-async function lookup(root: string, input: RegistryInput) {
+async function lookup(root: string, input: CatalogEntry, version?: string) {
   if (typeof input.package !== "string" || !isSoftwarePackageName(input.package) || !/^[a-z0-9][a-z0-9-]*$/.test(input.name))
     throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a package name and a lowercase template name.")
   const { location, catalog } = await catalogOf(root, input.package)
+  if (version !== undefined && version !== location.manifest.version)
+    throw new DocsError("DOCS_SOURCE_REFERENCE", "Installed template package differs from the requested version.", { source: input.package })
   if (!Object.hasOwn(catalog, input.name))
     throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "The installed package does not declare this template.", { source: input.package })
   const definition = catalog[input.name]
@@ -52,8 +55,9 @@ export async function loadRegistryTemplate(root: string, bytes: string, source: 
   return { ...dataTemplate(canonicalJson(current.definition), source), revision: pin.revision }
 }
 
-async function candidate(root: string, input: RegistryInput) {
-  const { definition, pin, template } = await lookup(root, input)
+async function candidate(root: string, request: RegistryInput) {
+  const input = "source" in request ? { package: request.source.package, name: request.source.export, mode: request.mode } : request
+  const { definition, pin, template } = await lookup(root, input, "source" in request ? request.source.version : undefined)
   const file = "content/templates/" + input.name + ".template.json"
   const path = join(await realpath(root), file)
   for (const part of [dirname(dirname(path)), dirname(path), path]) {

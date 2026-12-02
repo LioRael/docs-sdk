@@ -410,12 +410,16 @@ test("installed registry templates preview, pin, upgrade and protect editable co
   await publish("1.0.0", "First edition.")
   const input = { package: "example-templates", name: "tutorial", mode: "package" as const }
   const initial = await previewRegistry(root, input)
+  const { source } = await import("@docs-sdk-dev/core")
+  const pinned = { mode: "package" as const, source: source.package(input.package, { version: "1.0.0", export: input.name }) }
+  assert.deepEqual(await previewRegistry(root, pinned), initial)
   const target = join(root, initial.file)
   await assert.rejects(readFile(target), { code: "ENOENT" })
   await applyRegistry(root, { ...input, review: initial.review })
   const resolveTemplate = async () => (await loadProject(root, await capture(root))).templates!.get("tutorial")!
   assert.equal((await resolveTemplate()).revision, initial.pin.revision)
   await publish("1.1.0", "Second edition.")
+  await assert.rejects(previewRegistry(root, pinned), { code: "DOCS_SOURCE_REFERENCE" })
   await assert.rejects(resolveTemplate(), { code: "DOCS_TEMPLATE_INVALID_CONFIG" })
   const { diagnose } = await import("../packages/cli/src/diagnostics.ts")
   const diagnosis = await diagnose(root)
