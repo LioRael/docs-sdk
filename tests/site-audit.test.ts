@@ -27,3 +27,36 @@ test("site audit verifies captured HTML, reports the editable source and clears 
   assert.ok(!(await report()).diagnostics.some(item => item.code.startsWith("DOCS_SITE_CANONICAL")))
   assert.equal(await readFile(join(root, file), "utf8"), "# Start\n\nBuild an example.")
 })
+
+test("a source edit closes a retrieval gap against the same pinned dataset and answer submission", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/eval-gap-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await mkdir(join(root, "content/evals"), { recursive: true })
+  const page = join(root, "content/pages/guide/start.md")
+  const section = "section:guide/start#body"
+  await writeFile(page, "# Start\n\nSummer chores.")
+  await writeFile(join(root, "content/evals/retrieval.json"), JSON.stringify({ schemaVersion: 1, questions: [
+    { id: "water", question: "orchard irrigation", expect: { section, answer: { contains: ["fortnightly"], citations: [section] } } },
+  ] }))
+  await writeFile(join(root, "answers.json"), JSON.stringify({ producer: "fixture", version: "1",
+    answers: { water: { text: "Water fortnightly.", citations: [section] } } }))
+  const operation = operations.find(item => item.id === "docs.eval")!
+  const evaluate = async (expectedDatasetRevision?: string) => {
+    await buildSite(root)
+    return await operation.run({ threshold: 1, answers: "answers.json", suggestions: true, expectedDatasetRevision } as never, { root }) as {
+      status: string; gaps: { id: string }[]; answers: { passed: number }; datasetRevision: string; answersRevision: string; indexRevision: string
+    }
+  }
+  const first = await evaluate()
+  assert.equal(first.status, "fail")
+  assert.deepEqual(first.gaps.map(item => item.id), ["water"])
+  await writeFile(page, "# Start\n\nSchedule orchard irrigation fortnightly.")
+  const second = await evaluate(first.datasetRevision)
+  assert.equal(second.status, "pass")
+  assert.deepEqual(second.gaps, [])
+  assert.equal(second.answers.passed, 1)
+  assert.equal(second.answersRevision, first.answersRevision)
+  assert.notEqual(second.indexRevision, first.indexRevision)
+})
