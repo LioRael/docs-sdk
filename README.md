@@ -1,6 +1,6 @@
 # Docs SDK
 
-Publish documentation from Markdown, structured records and source declarations. Docs Site builds a static website. Applications and agents can read the same publication as Markdown, resolve an edition and trace a section to its source.
+Publish documentation from Markdown, structured records and source declarations. Docs Site publishes static HTML or renders the same routes on demand with its Node server. Applications and agents can read the same publication as Markdown, resolve an edition and trace a section to its source.
 
 ## Start a project
 

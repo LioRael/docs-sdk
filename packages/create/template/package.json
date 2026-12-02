@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "docs dev",
     "build": "docs build",
+    "build:ssr": "docs build --ssr",
+    "start": "docs start",
     "check": "docs check",
     "validate": "docs validate"
   },

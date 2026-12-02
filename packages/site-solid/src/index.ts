@@ -1,3 +1,5 @@
+import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
+export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
 import { searchFields } from "@docs-sdk-dev/solid/legacy-site"
 import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 import { themeStyles, type SiteRenderTheme } from "./theme.js"
@@ -621,7 +623,11 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     .filter(entry => entry.isFile()).map(entry => relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort()
   const assetDigests = await Promise.all(assetFiles.map(async file => [file, digest(await readFile(join(assetsDirectory, file)))]))
   const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), clientEntry.file, assetDigests, [...styles], theme, diagramScript]))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }, examples: built, compiledExamples:compiledExamples.size, cache: status, identity,
+  const assets = { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }
+  return { render: htmlPage, assets,
+    prepareSsrBundle: (directory: string) => prepareSiteSsrBundle(directory, join(server, "render.mjs")),
+    prepareSsr: (directory: string, input: SiteSsrInput) => prepareSiteSsr(directory, input, assets),
+    examples: built, compiledExamples:compiledExamples.size, cache: status, identity,
     capturedInputs: inputs, search: searchFiles }
 }
 

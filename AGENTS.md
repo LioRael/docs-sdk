@@ -2,7 +2,7 @@
 
 Guidance for coding agents working in this repository.
 
-Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders a static Solid 2 site. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
+Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders Solid 2 pages at build time or on request through its Node server. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
 
 Record current architectural decisions and verification in the [Docs SDK Space](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11). The [next-generation RFC](docs/next-generation-architecture.md) builds on the existing Runtime, Template and Content Foundation decisions.
 
@@ -21,6 +21,8 @@ bun install --frozen-lockfile
 bun run check                  # tsc -b packages, then tsc --noEmit
 bun run test                   # node:test unit tests (tests/*.test.ts)
 bun run build                  # build apps/web/dist/site (HTML, Markdown, manifest, semantic index, example assets)
+bun run docs build --ssr --root apps/web  # build the Site server with its publication
+bun run docs start --root apps/web        # serve that revision with request-time SSR
 bun run dev                    # docs dev: build, serve on :4173, rebuild on save, reload pages
 bunx playwright install chromium
 bun run build:playground       # build the demo and visual test site in apps/playground

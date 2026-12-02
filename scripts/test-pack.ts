@@ -689,6 +689,29 @@ try {
     console.log(JSON.stringify({ recipe: "standalone-static-deployment", documents: deployed.manifest.documents.length,
       assets: new Set(assets).size, revision: built.inventoryRevision }))
   } finally { staticServer.closeAllConnections(); await new Promise<void>(done => staticServer.close(() => done())) }
+  const ssr = docs(created, "build", "--ssr")
+  const serverRoot = join(scratch, "ssr-deployment")
+  await cp(await realpath(join(created, ssr.directory)), join(serverRoot, "dist/site"), { recursive: true })
+  await cp(join(created, ssr.serverDirectory), join(serverRoot, ssr.serverDirectory), { recursive: true })
+  await rm(join(serverRoot, "dist/site/guide/writing/index.html"))
+  const serving = spawn(join(created, "node_modules/.bin/docs"), ["start", "--root", serverRoot, "--host", "127.0.0.1", "--port", "0"],
+    { cwd: serverRoot, stdio: ["ignore", "ignore", "pipe"] })
+  const stopped = once(serving, "close")
+  const startTimeout = setTimeout(() => serving.kill(), 30_000)
+  try {
+    let ready = false
+    for await (const line of createInterface({ input: serving.stderr })) {
+      const origin = line.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+      if (!origin) continue
+      const response = await fetch(origin + "/guide/writing/")
+      assert.equal(response.status, 200)
+      assert.match(await response.text(), /<h1>Writing pages<\/h1>/)
+      ready = true
+      break
+    }
+    assert.ok(ready, "packed Site serves a relocated SSR deployment without project sources or prerendered page HTML")
+    console.log(JSON.stringify({ recipe: "standalone-ssr-deployment", revision: ssr.buildRevision }))
+  } finally { clearTimeout(startTimeout); serving.kill(); await stopped }
   const markdownOnly = join(scratch, "markdown-only")
   await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
   const canonicalCommand = join(created, "node_modules/.bin/docs")

@@ -30,7 +30,7 @@ export const commands: readonly Command[] = [
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
-  { name: "build", arguments: "[--expected-snapshot <sha256>]", operation: "docs.build" },
+  { name: "build", arguments: "[--ssr] [--expected-snapshot <sha256>]", operation: "docs.build" },
   { name: "build", arguments: "--isolated [--expected-snapshot <sha256>]", operation: "docs.build.isolated" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
@@ -87,6 +87,7 @@ export const commands: readonly Command[] = [
 
 /** Commands that are not operations: they describe or serve the operations. */
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
+  { name: "start", arguments: "[--host <address>] [--port <port>]", summary: "Serve a Site built with docs build --ssr, rendering pages on each request." },
   { name: "preview", arguments: "[--port <port>]", summary: "Serve an existing publication without loading project code or rebuilding." },
   { name: "init", arguments: "[new-or-empty-directory]", summary: "Create a Docs Site project with the create-docs-sdk starter." },
   { name: "typegen", arguments: "[publication-dir [--pin <inventory-sha256>]]", summary: "Print TypeScript declarations for the published document IDs, sections and module exports." },
@@ -226,11 +227,21 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args[0] !== "publish" || !(args.length === 1 || args.length === 3 && args[1] === "--expected-snapshot"))
         throw new Error("Expected module publish [--expected-snapshot <sha256>].")
       return { operation: "module.publish", input: args.length === 1 ? {} : { expectedSnapshot: args[2] } }
-    case "build":
+    case "build": {
+      const pin = args.indexOf("--expected-snapshot")
+      const isolated = args.includes("--isolated")
+      const ssr = args.includes("--ssr")
+      if (isolated && ssr) throw new Error("Use docs build --ssr for a deployable Site, or --isolated for a private verification build.")
+      const flags = args.filter((_, i) => pin < 0 || (i !== pin && i !== pin + 1))
+      if (flags.some(flag => flag !== "--isolated" && flag !== "--ssr")) throw new Error("Expected docs build [--ssr | --isolated] [--expected-snapshot <sha256>].")
+      return { operation: isolated ? "docs.build.isolated" : "docs.build", ...(ssr || pin >= 0 ? {
+        input: { ...(ssr && { ssr: true }), ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }) },
+      } : {}) }
+    }
     case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")
-      return { operation: name === "build" && args.includes("--isolated") ? "docs.build.isolated" : `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
+      return { operation: `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
     }
     case "diff": {
       const baseline = args.indexOf("--baseline-pin"), current = args.indexOf("--current-pin")
