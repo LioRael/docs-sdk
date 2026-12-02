@@ -4,7 +4,7 @@ import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { readClientLabels } from "./labels.ts"
 
-export function mount(signal: AbortSignal) {
+export function mount(signal: AbortSignal, source?: HTMLElement) {
   const labels = readClientLabels()
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
@@ -13,8 +13,10 @@ export function mount(signal: AbortSignal) {
   status.setAttribute("role", "status")
   document.body.append(status)
   signal.addEventListener("abort", () => status.remove(), { once: true })
-  for (const block of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
-    const code = block.querySelector("code")?.textContent ?? block.textContent
+  for (const block of (source ?? document).querySelectorAll<HTMLPreElement>(source ? "pre" : ".prose pre:not([data-docs-example-source])")) {
+    const displayed = block.querySelector("code")?.textContent ?? block.textContent
+    // The Markdown HTML projection appends one newline to a fenced block's authored value.
+    const code = block.hasAttribute("data-docs-bound-code") ? displayed.replace(/\n$/, "") : displayed
     const caption = block.previousElementSibling
     const titled = caption?.matches("figcaption")
     const frame = block.parentElement

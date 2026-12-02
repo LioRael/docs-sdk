@@ -1,3 +1,4 @@
+import { projectBoundTabs } from "./bound-tabs.js"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
 import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
@@ -294,7 +295,7 @@ export function createCompiler(read: ReadSource,
     return { readValue, provenance, entities, projections, reads }
   }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}): Promise<import("./model.js").Artifact> {
     const placement = content.contextScope
     if (placement) context = {...context, ...placement.values}
     const effective = {...Object.fromEntries(Object.entries(options.values?.context ?? {}).filter((entry): entry is [string,string] => typeof entry[1] === "string")), ...context}
@@ -314,6 +315,10 @@ export function createCompiler(read: ReadSource,
       content = placement ? selectExample({...asset,example:{...asset.example,contextScope:placement}}, effective) : asset
     } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
+    if ("boundTabs" in content) {
+      return projectBoundTabs(content, source, placement, effective, options.contextBridge, async (block, variant) =>
+        fragment({schemaVersion:1, blocks:[block]}, assembly, section, headingLevel, undefined, footnoteScope, variant))
+    }
     if ("blocks" in content) {
       const values = valueProjection(context, source)
       const result = composeContent(content, { kind: "placement", placement: source }, context, values.projections, options.facts)

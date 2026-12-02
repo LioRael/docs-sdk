@@ -197,10 +197,12 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
     element.append(host)
     for (const path of next.files ?? [next.source]) {
       const source = document.createElement("details")
+      source.className = "prose"
       const title = document.createElement("summary")
       title.textContent = path
       const code = document.createElement("code")
       const pre = document.createElement("pre")
+      pre.dataset.docsExampleSource = ""
       pre.append(code)
       source.append(title, pre)
       source.addEventListener("toggle", async () => {
@@ -212,7 +214,8 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
             if (!response.ok) throw new Error("Source unavailable")
             text = await response.text()
           } else text = (await sources[path]!()).default
-          if (!controller.signal.aborted) code.textContent = text
+          const copy = await import("./copy.tsx")
+          if (!controller.signal.aborted && !code.hasChildNodes()) { code.textContent = text; copy.mount(controller.signal,source) }
         } catch { if (!controller.signal.aborted) code.textContent = "Source unavailable." }
       }, {signal: controller.signal})
       element.append(source)

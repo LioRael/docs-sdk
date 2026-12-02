@@ -16,14 +16,20 @@ export interface ValueEnvironment {
   providers?: Readonly<Record<string, ValueProvider>>
   computed?: Readonly<Record<string, ValueProvider>>
 }
+type ComputeArgument = JsonValue | ValueReference | readonly ComputeArgument[] | { readonly [key: string]: ComputeArgument }
+export interface ValueBinding { readonly kind: "binding"; readonly key: string }
 export const value = {
+  bind(ref: ValueReference): ValueBinding {
+    if (!isValueReference(ref) || ref.kind !== "context" || ref.select) throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Bind a whole writable context key.")
+    return { kind: "binding", key: ref.key }
+  },
   context: (key: string | { id: string }): ValueReference => ({ kind: "context", key: typeof key === "string" ? key : key.id }),
   data: (key: string): ValueReference => ({ kind: "data", key }),
   param: (key: string): ValueReference => ({ kind: "param", key }),
   entity: (key: string, select: string): ValueReference => ({ kind: "entity", key, select }),
   resource: (key: string, select?: string): ValueReference => ({ kind: "resource", key, select }),
   provider: (key: string, select?: string): ValueReference => ({ kind: "provider", key, select }),
-  compute: (key: string, args?: JsonValue): ValueReference => ({ kind: "compute", key, ...(args !== undefined && { args }) }),
+  compute: (key: string, args?: ComputeArgument): ValueReference => ({ kind: "compute", key, ...(args !== undefined && { args: args as JsonValue }) }),
 }
 export function parseValueReference(expression: string): ValueReference | undefined {
   const call = /^compute\(([^,()]+),([\s\S]*)\)(?:#([^#\s{}]+))?$/.exec(expression.trim())
@@ -89,7 +95,16 @@ export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Loc
       } else if (kind === "provider" || kind === "compute") {
         const registry = kind === "provider" ? env.providers : env.computed
         if (!registry || !Object.hasOwn(registry, key)) throw new DocsError("DOCS_VALUE_MISSING", "Unknown value provider " + key, at)
-        try { result = registry[key]!(reference, read) }
+        function argument(input: JsonValue): JsonValue {
+          if (isValueReference(input)) return read(input)
+          if (Array.isArray(input)) return input.map(argument)
+          if (input && typeof input === "object") return Object.fromEntries(Object.entries(input).map(([name, value]) => [name, argument(value)]))
+          return input
+        }
+        try {
+          const invocation = kind === "compute" && reference.args !== undefined ? { ...reference, args: argument(reference.args) } : reference
+          result = registry[key]!(invocation, read)
+        }
         catch (error) {
           if (kind !== "compute") throw error
           if (error instanceof DocsError) {

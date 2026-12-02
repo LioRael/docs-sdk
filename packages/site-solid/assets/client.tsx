@@ -43,7 +43,7 @@ async function mountPage() {
   if (document.querySelector("ul[data-docs-tabs]")) {
     const module = await import("./tabs.tsx")
     if (signal.aborted) return
-    module.mount(signal)
+    module.mount(signal, context)
   }
   if (document.querySelector("[data-docs-island]")) {
     const module = await import("./components.tsx")

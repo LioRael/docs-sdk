@@ -1,3 +1,4 @@
+import type { IslandContext } from "./context-bridge.ts"
 import { pageContext, selectChoice, supportedChoice, watchPackageManager } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
 import { createSignal } from "solid-js"
@@ -9,20 +10,23 @@ function linkedElement() {
   return document.getElementById(fragment())
 }
 
-function enhance(list: HTMLUListElement, signal: AbortSignal) {
+function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandContext) {
+  const key = list.dataset.docsBoundKey
+  const binding = key ? bridge?.("Tabs",list.dataset.docsBoundScope ? JSON.parse(list.dataset.docsBoundScope) : undefined,signal) : undefined
+  if (key && !binding) return
   const install = list.hasAttribute("data-docs-package-install")
   const dimension = install ? "packageManager" : list.dataset.docsPreference
   const panels = Array.from(list.children, (item, index) => {
     const heading = item.firstElementChild
     const label = heading?.textContent.trim()
-    return { item, label, value: dimension && label ? (install ? label.toLowerCase() : label) : String(index),
+    return { item, label, value: key ? (item as HTMLElement).dataset.docsTabValue! : dimension && label ? (install ? label.toLowerCase() : label) : String(index),
       nodes: Array.from(item.childNodes).filter(node => node !== heading) }
   })
   if (!panels.length || panels.some(panel => !panel.label)) return
   const choice = createChoiceBehavior(panels.map(panel => panel.value), {
-    current: () => dimension ? pageContext()[dimension] : undefined,
-    available: value => !dimension || supportedChoice(dimension, value),
-    select: value => { if (dimension) selectChoice(dimension, value) },
+    current: () => key ? String(binding!.get(key)) : dimension ? pageContext()[dimension] : undefined,
+    available: value => key ? !!binding!.options(key)?.includes(value) : !dimension || supportedChoice(dimension, value),
+    select: value => { if (key) binding!.set(key,value); else if (dimension) selectChoice(dimension, value) },
   })
   const containers = new Map<string, HTMLElement>()
   const linkedPanel = () => {
@@ -35,6 +39,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal) {
   list.before(host)
   const dispose = render(() => {
     const [value, setValue] = createSignal<string | null>(linkedPanel()?.value ?? choice.selected())
+    if (key) signal.addEventListener("abort", binding!.subscribe(key, () => setValue(choice.selected())), {once:true})
     if (dimension) watchPackageManager(() => setValue(choice.selected()), signal)
     window.addEventListener("hashchange", () => {
       const panel = linkedPanel()
@@ -59,6 +64,11 @@ function enhance(list: HTMLUListElement, signal: AbortSignal) {
   list.remove()
 }
 
-export function mount(signal: AbortSignal) {
-  for (const list of document.querySelectorAll<HTMLUListElement>("ul[data-docs-tabs]")) enhance(list, signal)
+export function mount(signal: AbortSignal, bridge?: IslandContext) {
+  for (const panel of document.querySelectorAll<HTMLElement>("[data-docs-bound-case]")) {
+    const when = Object.entries(JSON.parse(panel.dataset.docsBoundCase!) as Record<string,string>)
+    const context = bridge?.("Tabs",panel.dataset.docsBoundScope ? JSON.parse(panel.dataset.docsBoundScope) : undefined,signal)
+    if (context) signal.addEventListener("abort",context.observe(read => when.every(([key,value])=>read.get(key) === value), active=>{panel.hidden = !active}),{once:true})
+  }
+  for (const list of document.querySelectorAll<HTMLUListElement>("ul[data-docs-tabs]")) enhance(list, signal, bridge)
 }

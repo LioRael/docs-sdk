@@ -11,7 +11,8 @@ export function createPageBridge(signal: AbortSignal): IslandContext {
   if (!raw) return () => undefined
   const contract: PublishedContext = JSON.parse(raw)
   const keys = new Set(contract.keys.map(key => key.id))
-  function preferences() { return Object.fromEntries(Object.entries(pageContext()).filter(([id]) => keys.has(id))) }
+  const urlKeys = new Set(contract.keys.filter(key => key.url !== false).map(key => key.id))
+  function preferences() { return Object.fromEntries(Object.entries(pageContext()).filter(([id]) => urlKeys.has(id))) }
   const storage = (provider: () => Storage) => ({
     read(id: string) {
       try { const item = provider().getItem("docs-context:" + id); return item === null ? undefined : JSON.parse(item) } catch { return undefined }
@@ -26,7 +27,7 @@ export function createPageBridge(signal: AbortSignal): IslandContext {
     const changed = Object.entries(preferences()).filter(([id, value]) => !Object.is(root.get(id), value))
     if (changed.length) root.batch(() => { for (const [id, value] of changed) root.set(id, value) })
   }, signal)
-  for (const id of keys) root.subscribe(id, value => {
+  for (const id of urlKeys) root.subscribe(id, value => {
     if (typeof value === "string" && supportedChoice(id, value)) selectChoice(id, value)
   })
   const bridge: IslandContext = (name, placement, lifetime) => {

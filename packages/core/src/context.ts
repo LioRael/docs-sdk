@@ -9,6 +9,8 @@ export interface ContextKey<T extends Json = Json> {
   writable?: boolean
   scope?: "project" | "document" | "section" | "example"
   validate?: (value: unknown) => boolean
+  /** Disable URL synchronization for this key on a Site host. */
+  url?: boolean
   persistence?: string
 }
 export interface DerivedContextKey<T extends Json = Json> {

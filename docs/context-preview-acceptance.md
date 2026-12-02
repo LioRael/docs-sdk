@@ -30,3 +30,18 @@ Run `node --import tsx scripts/bench-context-previews.ts 3` after `bun run check
 | Unavailable sparse variant | 11,003 | 35 | 340,921 | 130,963 | 0 | 0 | 87 |
 
 The script counts all browser script responses, including the Solid Site shell and development reload client. It identifies example modules by unique fixture markers and validates each named framework adapter chunk against the selected framework. The source disclosure stays closed for these measurements. The browser tests separately open it and check its contents. Timings describe this local fixture and machine.
+
+## Button guide imported from Notion
+
+The [Button guide fixture](../tests/fixtures/notion-button/docs.config.ts) composes a Notion page, two bound package-manager controls and discovered multi-file examples in one published View. The [six-task browser test](../tests/notion-button.spec.ts) runs a recorded-format HTTP origin, the regular development server, Chromium and an independent pinned Reader.
+
+| Reader action | Observed result |
+| --- | --- |
+| Change pnpm to npm | Both tab groups and the actual clipboard changed to `npm install @acme/button-react`. The URL and mounted React button stayed the same. Chromium 159.0.8154.6 had loaded 44 scripts before this action. It requested zero additional scripts. The producer had made five Notion requests and made zero during the action. |
+| Select the alternative React styling | The handwritten utility-class file mounted a visibly different button with the expected computed radius. The displayed source and clipboard matched the selected file's bytes. This fixture uses a prewritten CSS utility. |
+| Select Solid, then request Svelte | A genuine Solid component ran after activating its preview. The Svelte selection reported unavailable and removed the prior preview. On the same resource ID the producer separately explained a versioned source verification plan, materialized the authored Solid module and reported an unavailable Svelte target. |
+| Compare local frameworks | The Vue placement remained locked while the other placement switched. Rapid Solid/React selection disposed the prior instance and ended with the React and Vue buttons mounted. |
+| Rename the source page and edit nested content and example files | The next build retained the public identity. Updated Notion text, React code and CSS reached the page. The sibling page's Markdown was byte-identical. This live refresh performed five further Notion requests for a complete authorization scan. |
+| Read the static output | The no-JS page and pinned Reader contained the default pnpm command, imported content and React projection. The Reader opened the sealed files directly. |
+
+Rerun `bun run check` and `bunx playwright test tests/notion-button.spec.ts --workers=1`. Playwright attaches the request counts, active inventory revision and browser version as `notion-button-evidence.json`. The measurements cover this fixture and its injected Notion transport.

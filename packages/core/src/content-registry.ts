@@ -1,4 +1,6 @@
 import {contentScope, mergeContentScope} from "./source-reference.js"
+import { valueToken, type ValueReference } from "./values.js"
+import { boundTabs } from "./bound-tabs.js"
 import { dynamicContent } from "./context.js"
 import { DocsError } from "./model.js"
 import { validateData, type DataSchema, type InputOf, type OutputOf } from "./extension-schema.js"
@@ -20,6 +22,7 @@ const builtins = {
     return scope.children.map(child => ({...child,contextScope:child.contextScope ? mergeContentScope(parent, child.contextScope) : parent}))
   },
   dynamic: dynamicContent,
+  tabs: boundTabs,
   group: (blocks: readonly ContentBlock[]) => ({ schemaVersion: 1 as const, blocks: [...blocks] }),
   text: (value: string): Inline => ({ type: "text", value }),
   inlineCode: (value: string): Inline => ({ type: "code", value }),
@@ -28,7 +31,7 @@ const builtins = {
   heading: (value: InlineInput, depth: 1 | 2 | 3 | 4 | 5 | 6 = 2): LiteralBlock => ({ type: "heading", depth, children: inlines(value) }),
   link: (url: string, value: InlineInput): Inline => ({ type: "link", url, children: inlines(value) }),
   image: (url: string, alt: string): Inline => ({ type: "image", url, alt }),
-  code: (value: string, language?: string): LiteralBlock => ({ type: "codeBlock", value, ...(language && { language }) }),
+  code: (value: string | ValueReference, language?: string): LiteralBlock => ({ type: "codeBlock", value: typeof value === "string" ? value : valueToken(value), ...(typeof value !== "string" && {meta:"docs-values",language:language ?? "text"}), ...(language && { language }) }),
   reference: (target: string, label: string, factRevision?: string): InstanceBlock => ({ type: "reference", target, label, ...(factRevision && { factRevision }) }),
   value: valueBlock,
   include: (target: string): InstanceBlock => ({ type: "include", target }),
