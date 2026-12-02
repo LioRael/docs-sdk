@@ -10,6 +10,8 @@ type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 export { definePublication, publish, type DeliveryAdapter, type PublicationConfig } from "./publication-targets.js"
 
 export interface DocsConfig {
+  /** Trusted values and providers for static publication projections. */
+  values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig
   extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[]
   examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[]

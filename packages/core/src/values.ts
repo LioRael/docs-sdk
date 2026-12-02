@@ -1,0 +1,84 @@
+import { DocsError } from "@docs-sdk-dev/reader"
+import { isJsonValue, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
+import type { Provenance } from "./model.js"
+
+type Kind = "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"
+export interface ValueReference { kind: Kind; key: string; select?: string }
+export interface ValueResult { value: JsonValue; provenance?: readonly Provenance[]; entities?: readonly string[] }
+export type ValueProvider = (reference: ValueReference, read: (reference: ValueReference) => JsonValue) => ValueResult
+export interface ValueEnvironment {
+  data?: JsonValue
+  context?: Readonly<Record<string, JsonValue>>
+  params?: Readonly<Record<string, JsonValue>>
+  resources?: Readonly<Record<string, JsonValue>>
+  providers?: Readonly<Record<string, ValueProvider>>
+  computed?: Readonly<Record<string, ValueProvider>>
+}
+export const value = {
+  context: (key: string | { id: string }): ValueReference => ({ kind: "context", key: typeof key === "string" ? key : key.id }),
+  data: (key: string): ValueReference => ({ kind: "data", key }),
+  param: (key: string): ValueReference => ({ kind: "param", key }),
+  entity: (key: string, select: string): ValueReference => ({ kind: "entity", key, select }),
+  resource: (key: string, select?: string): ValueReference => ({ kind: "resource", key, select }),
+  provider: (key: string, select?: string): ValueReference => ({ kind: "provider", key, select }),
+  compute: (key: string): ValueReference => ({ kind: "compute", key }),
+}
+export function parseValueReference(expression: string): ValueReference | undefined {
+  const m = /^(context|data|param|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(expression.trim())
+  return m ? { kind: m[1] as Kind, key: m[3]!, ...(m[4] && { select: m[4] }) } : undefined
+}
+export function valueToken(ref: ValueReference) {
+  return "{{" + ref.kind + (ref.kind === "entity" ? ":" : ".") + ref.key + (ref.select ? "#" + ref.select : "") + "}}"
+}
+export const hasValueToken = (input: string) => /\{\{(?:context|data|param|entity|resource|provider|compute)[.:]/.test(input)
+export function interpolateValues(input: string, read: (reference: ValueReference) => JsonValue) {
+  return input.replace(/\{\{((?:context|data|param|entity|resource|provider|compute)[.:][^{}]*?)\}\}/g, (_, expression: string) => {
+    const ref = parseValueReference(expression)
+    if (!ref) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value reference " + expression)
+    const result = read(ref)
+    if (result !== null && typeof result === "object") throw new DocsError("DOCS_VALUE_TYPE", "Select a scalar field for text: " + expression)
+    return String(result)
+  })
+}
+type Location = { source: string; line?: number }
+export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Location,
+  entity?: (id: string, selector?: string) => ValueResult): ValueResult {
+  const visiting = new Set<string>()
+  const provenance: Provenance[] = []
+  const entities = new Set<string>()
+  function path(object: unknown, field: string): JsonValue {
+    let current = object
+    for (const part of field.split(".")) {
+      if (!part || !current || typeof current !== "object" || !Object.hasOwn(current, part)) throw new DocsError("DOCS_VALUE_MISSING", "Unknown value field " + field, at)
+      current = (current as Record<string, unknown>)[part]
+    }
+    if (!isJsonValue(current)) throw new DocsError("DOCS_VALUE_TYPE", "Expected a JSON value at " + field, at)
+    return current
+  }
+  function read(reference: ValueReference): JsonValue {
+    const id = valueToken(reference)
+    if (visiting.has(id)) throw new DocsError("DOCS_VALUE_CYCLE", [...visiting, id].join(" -> "), at)
+    visiting.add(id)
+    try {
+      let result: ValueResult
+      const { kind, key, select } = reference
+      if (kind === "entity") {
+        if (!entity) throw new DocsError("DOCS_VALUE_MISSING", "This host cannot resolve entity " + key, at)
+        result = entity(key, select)
+      } else if (kind === "provider" || kind === "compute") {
+        const registry = kind === "provider" ? env.providers : env.computed
+        if (!registry || !Object.hasOwn(registry, key)) throw new DocsError("DOCS_VALUE_MISSING", "Unknown value provider " + key, at)
+        result = registry[key]!(reference, read)
+      } else {
+        const data = kind === "context" ? env.context : kind === "param" ? env.params : kind === "resource" ? env.resources : env.data
+        const base = data && typeof data === "object" && Object.hasOwn(data, key) ? (data as Record<string, JsonValue>)[key]! : path(data, key)
+        result = { value: select ? path(base, select) : base }
+      }
+      if (!isJsonValue(result.value)) throw new DocsError("DOCS_VALUE_TYPE", "Expected a JSON value from " + id, at)
+      provenance.push(...result.provenance ?? [])
+      for (const entity of result.entities ?? []) entities.add(entity)
+      return result.value
+    } finally { visiting.delete(id) }
+  }
+  return { value: read(ref), provenance, entities: [...entities] }
+}

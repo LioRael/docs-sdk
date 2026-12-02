@@ -453,7 +453,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
   }
-  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">) => createCompiler(read, fragments, resolveLink, { renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">) => createCompiler(read, fragments, resolveLink, { values: definition.values, renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
   const compiler = makeCompiler()
 
   async function binding(id: string) {
@@ -560,7 +560,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     }))
     const outputs: Document[][] = await Promise.all(collections.map((collection, index) => discovered[index] ? [] : compileCollection(collection)))
     const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
-    const bindings = validated.some(page => page.file.endsWith(".mdx") && /<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
+    const bindings = validated.some(page => /\{\{entity:|ref\(["']entity:|<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
     const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...definition.privateFacts ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
@@ -694,7 +694,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
     for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
       "No generated entry matches " + identity + ".", { source: overlay.file })
-    const standalone = assemblies && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+    const standalone = assemblies && !definition.values && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
       ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
@@ -776,7 +776,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       throw new DocsError("DOCS_PAGE_INVALID", `Expected a Markdown or MDX page under ${pagesDirectory}/.`, { source: file })
     const { order: _order, ...discovered } = readPage(file.slice(pagesDirectory.length + 1), text, file)
     const page = await validatePage(pageInput(discovered), text)
-    const composed = page.meta?.template || /<(?:Include|Reference|Value)\b/.test(text)
+    const composed = page.meta?.template || /\{\{entity:|ref\(["']entity:/.test(text) || /<(?:Include|Reference|Value)\b/.test(text)
     const document = await drafts.run({ file, text }, async () => composed
       ? (await compile({ draftPage: page }))[0]!
       : compiler.page(page))

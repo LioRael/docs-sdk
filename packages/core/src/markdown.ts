@@ -1,3 +1,4 @@
+import { hasValueToken, interpolateValues, parseValueReference, type ValueReference } from "./values.js"
 import { exampleModuleKey } from "./source-reference.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
@@ -918,17 +919,41 @@ export type ResolveMdxFact = (entity: string, selector: string | undefined, pin:
   context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"]; reference?: IncludedMarkdown["reference"] }
 
 /** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
-export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry) {
-  const tree = parseMdx(text)
+export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry,
+  readValue?: (ref: ValueReference, line?: number) => import("./content-schema.js").JsonValue, plainMarkdown = false) {
+  const tree = plainMarkdown ? parser.parse(text) : parseMdx(text)
   const receipts: IncludedMarkdown[] = []
   function bind(node: Node): Node {
     const element = node as Jsx
     const name = element.name
+    const line = node.position?.start.line
+    if (readValue) {
+      const project = (text: string) => interpolateValues(text, ref => readValue(ref, line))
+      if (node.type === "text") node.value = project(node.value)
+      if (node.type === "link" || node.type === "image" || node.type === "definition") node.url = project(node.url)
+      if (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? "")) node.value = project(node.value)
+      for (const attr of element.attributes ?? []) {
+        const expression = attr.value as { type?: string; value?: string } | undefined
+        if (expression?.type !== "mdxJsxAttributeValueExpression" || typeof expression.value !== "string") continue
+        const literal = /^ref\(\s*("(?:[^"\\]|\\.)*")\s*\)$/.exec(expression.value.trim())
+        if (!literal) continue
+        const reference = parseValueReference(JSON.parse(literal[1]!))
+        if (!reference) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value expression " + expression.value, { source, line })
+        expression.value = JSON.stringify(readValue(reference, line))
+      }
+    }
     if (name && !components?.has(name) && (name === "Reference" || name === "Value") && element.type.startsWith("mdxJsx")) {
       const props = bindingAttributes(element, false)
       const key = name === "Reference" ? "entity" : "ref"
       if (!props)
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
+      const reference = name === "Value" && parseValueReference(props[key]!)
+      if (reference && readValue && props.factRevision === undefined) {
+        const output = readValue(props.select === undefined ? reference : { ...reference, select: props.select }, line)
+        if (output !== null && typeof output === "object") throw new DocsError("DOCS_VALUE_TYPE", "Select a scalar field for text.", { source, line })
+        const child = { type: "text", value: String(output) }
+        return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
+      }
       if (!resolveFact) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot resolve " + props[key] + ".", { source, line: node.position?.start.line })
       const fact = resolveFact(props[key], name === "Value" ? props.select ?? "" : undefined, props.factRevision, context, source)
       receipts.push({ markdown: "", provenance: fact.provenance, ...(fact.reference ? { reference: fact.reference } : { derivedFrom: fact.entity }) })
@@ -1563,4 +1588,23 @@ export function editMdxAttribute(source: string, edit: MdxAttributeEdit, options
   const result = locate(next)?.attributes.find(attribute => attribute.name === edit.name)
   if ((result?.value ?? null) !== edit.value) return invalid("The replacement cannot be represented as a literal MDX property.")
   return next
+}
+
+/** Project a native content node's textual fields with the same scalar grammar as authored Markdown. */
+export function projectBlockValues(blocks: readonly LiteralBlock[], read: (ref: ValueReference, line?: number) => import("./content-schema.js").JsonValue): LiteralBlock[] {
+  function replace(text: string) { return interpolateValues(text, ref => read(ref)) }
+  function walk(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(walk)
+    if (!value || typeof value !== "object") return value
+    const node = { ...value } as Record<string, unknown>
+    if (node.type === "markdown" && typeof node.value === "string" && hasValueToken(node.value)) {
+      const tree = parser.parse(node.value)
+      tree.children = tree.children.map(child => walk(child) as typeof child)
+      node.value = parser.stringify(tree).trimEnd()
+    } else if ((node.type === "text" || (node.type === "codeBlock" || node.type === "code" && "lang" in node) && /(?:^|\s)docs-values(?:\s|$)/.test(String(node.meta ?? ""))) && typeof node.value === "string") node.value = replace(node.value)
+    for (const key of ["url", "alt", "title"]) if (typeof node[key] === "string") node[key] = replace(node[key])
+    for (const key of ["children", "blocks", "items", "rows"]) if (Array.isArray(node[key])) node[key] = walk(node[key])
+    return node
+  }
+  return blocks.map(block => walk(block) as LiteralBlock)
 }

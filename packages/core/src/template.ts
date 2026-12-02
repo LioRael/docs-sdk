@@ -1,3 +1,5 @@
+import { projectBlockValues } from "./markdown.js"
+import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
 import { isContentTree, type ContentTree, type LiteralBlock } from "./content-schema.js"
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
@@ -240,27 +242,48 @@ export function createCompiler(read: ReadSource,
     resolveFact?: ResolveMdxFact
     resolveDocumentInclude?: ResolveDocumentInclude
     resolvePackageInclude?: ResolvePackageInclude
+    values?: ValueEnvironment
     renderPlan?: boolean
     componentsRevision?: string } = {}) {
   const components = options.components?.size ? options.components : undefined
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
+  function valueProjection(context: Record<string, string>, source: string) {
+    const provenance: Provenance[] = []
+    const entities = new Set<string>()
+    function readValue(ref: ValueReference, line?: number) {
+      const result = resolveValue(ref, { ...options.values, context: { ...options.values?.context, ...context } }, { source, line }, (id, select) => {
+        const fact = options.facts?.resolve(id, context)
+        if (fact?.status !== "exact") throw new DocsError("DOCS_VALUE_MISSING", id + ": " + (fact?.status ?? "not-found"), { source, line })
+        const selected = select ? resolveValue({ kind: "data", key: select }, { data: fact.value.data as import("./content-schema.js").JsonValue }, { source, line }).value : fact.value.data
+        return { value: selected as import("./content-schema.js").JsonValue, provenance: fact.value.provenance, entities: [id] }
+      })
+      provenance.push(...result.provenance ?? [])
+      for (const id of result.entities ?? []) entities.add(id)
+      return result.value
+    }
+    return { readValue, provenance, entities }
+  }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     if ("blocks" in content) {
       const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections, options.facts)
-      const losses = result.content.blocks.flatMap(blockLosses)
-      const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
-      const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity)])]
+      const values = valueProjection(context, source)
+      const blocks = projectBlockValues(result.content.blocks, values.readValue)
+      const losses = blocks.flatMap(blockLosses)
+      const rendered = projectContentBlocks(blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
+      const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity), ...values.entities])]
       return { ...rendered, losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
-        example: undefined, provenance: [{ source }, assembly, ...result.dependencies.flatMap(dep => dep.provenance)] }
+        example: undefined, provenance: [{ source }, assembly, ...values.provenance, ...result.dependencies.flatMap(dep => dep.provenance)] }
     }
     const file = "file" in content ? await read(source) : undefined
     const binding = "include" in content || "reference" in content ? bindingMarkup(content) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
-    const included = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b/.test(loaded.text)
-      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : components) : undefined
+    const values = valueProjection(context, source)
+    const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b|=\{\s*ref\(/.test(loaded.text)
+    const included = includes || hasValueToken(loaded.text)
+      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : components, values.readValue, !includes && !source.endsWith(".mdx")) : undefined
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
       components ? options.componentsRevision : null, !!options.renderPlan])
     let rendered = reusable && !included ? cache.get(key) : undefined
@@ -271,7 +294,7 @@ export function createCompiler(read: ReadSource,
     const widget = "widget" in content ? content.widget : undefined
     if (widget) checkWidget(widget, rendered.markdown, source, section)
     const receipts = included?.receipts ?? []
-    const derivedFrom = [...("derivedFrom" in content ? content.derivedFrom ?? [] : []), ...receipts.flatMap(item => item.derivedFrom ?? [])]
+    const derivedFrom = [...("derivedFrom" in content ? content.derivedFrom ?? [] : []), ...receipts.flatMap(item => item.derivedFrom ?? []), ...values.entities]
     const externalReferences = receipts.flatMap(item => [...item.reference ? [item.reference] : [], ...item.references ?? []])
     const losses = [
       ...("losses" in content ? content.losses ?? [] : []),
@@ -288,7 +311,7 @@ export function createCompiler(read: ReadSource,
       ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
-      provenance: [{ source, ...(loaded.revision !== undefined && { revision: loaded.revision }) }, assembly, ...receipts.flatMap(item => item.provenance)],
+      provenance: [{ source, ...(loaded.revision !== undefined && { revision: loaded.revision }) }, assembly, ...values.provenance, ...receipts.flatMap(item => item.provenance)],
     }
   }
 
@@ -325,10 +348,12 @@ export function createCompiler(read: ReadSource,
         throw new DocsError("DOCS_CONTENT_REFERENCE", `Compose the ${block.type} block with a semantic reader before publishing this page.`, { source: page.file })
       blocks.push(block)
     }
-    const losses = blocks.flatMap(blockLosses)
-    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
-    return { ...rendered, derivedFrom: dependencies, losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
-      revision: (await read(page.file)).revision, layer: "entry" as const }] }
+    const values = valueProjection(page.dimensions ?? {}, page.file)
+    const projected = projectBlockValues(blocks, values.readValue)
+    const losses = projected.flatMap(blockLosses)
+    const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
+    return { ...rendered, derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
+      revision: (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
   }
 
   return {
