@@ -128,7 +128,7 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
   }
 })
 
-test("dev catches a CommonJS edit made as the initial build finishes", async t => {
+test("dev catches a CommonJS edit made as the initial build finishes", { timeout: 60_000 }, async t => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/dev-startup-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
@@ -149,8 +149,11 @@ test("dev catches a CommonJS edit made as the initial build finishes", async t =
   await writeFile(resolve(pages, "start.md"), "# Start\n\nContent.")
   let edited = false
   let watching = false
+  let rebuilt!: () => void
+  const publication = new Promise<void>(done => { rebuilt = done })
   server = await serveDev(root, { port: 0, log(line) {
-    if (edited || !line.startsWith("Built")) return
+    if (!line.startsWith("Built")) return
+    if (edited) return rebuilt()
     edited = true
     watching = watch.mock.calls.some(call => call.arguments[0] === root)
     writeFileSync(helper, 'module.exports = { title: "Edited during startup" }')
@@ -158,12 +161,8 @@ test("dev catches a CommonJS edit made as the initial build finishes", async t =
   assert.ok(watching, "the source directory is already subscribed when the initial build publishes")
   const url = new URL("/guide/start/", server.url)
   const expected = /<title>Start · Edited during startup<\/title>/
-  const deadline = Date.now() + 5000
-  let html = await (await fetch(url, { signal: AbortSignal.timeout(1000) })).text()
-  while (!expected.test(html) && Date.now() < deadline) {
-    await delay(50)
-    html = await (await fetch(url, { signal: AbortSignal.timeout(1000) })).text()
-  }
+  await publication
+  const html = await (await fetch(url)).text()
   assert.match(html.match(/<title>[^<]*<\/title>/)?.[0] ?? "", expected)
 })
 

@@ -17,6 +17,8 @@ export interface DocsConfig {
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
   packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string; facts?: readonly string[] }>>
   modules?: readonly (ReturnType<typeof import("@docs-sdk-dev/core/authoring").workspace> | (import("@docs-sdk-dev/core/authoring").ModuleMount & { package: string; version: string; inventoryRevision: string }))[]
+  /** Substitute a discovered template wherever the exact source and template ID are used. */
+  templateReplacements?: readonly { source: string; id: string; use: string }[]
   module?: ModuleDefinition
   collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections)
   entities?: readonly EntityInput[]

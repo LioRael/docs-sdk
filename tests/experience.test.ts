@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
-import { defineCollection, doc, extendTemplate, legacyPages } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, doc, extendTemplate, legacyPages, packageDoc, include, defineView } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
@@ -214,8 +214,8 @@ test("MDX embeds only authorized package exports with exact publication and edit
   const manifest = join(installed, "package.json")
   await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: locator }))
   const page = join(host, "content/pages/help/start.mdx"), config = join(host, "docs.config.ts")
-  const include = '<Include package="notes" export="setup" />'
-  await writeFile(page, '# Help\n\n' + include + '\n\n```mdx\n' + include + '\n```')
+  const includeMarkup = '<Include package="notes" export="setup" />'
+  await writeFile(page, '# Help\n\n' + includeMarkup + '\n\n```mdx\n' + includeMarkup + '\n```')
   const compile = async () => { const snapshot = await capture(host); return project(snapshot, await loadProject(host, snapshot)).compile() }
   await assert.rejects(compile(), /Declare the package/)
   const pin = async (inventoryRevision: string) => writeFile(config, "export default " + JSON.stringify({
@@ -245,6 +245,16 @@ test("MDX embeds only authorized package exports with exact publication and edit
   const reader = await openDocs({ revision: hosted.inventoryRevision, host: {
     sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
   } })
+  await assert.rejects(reader.readPackage(packageDoc("host-help", "article")), { code: "DOCS_REFERENCE_DENIED" })
+  const composed = await openDocs({ revision: hosted.inventoryRevision, packages: [opened], host: {
+    sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
+  } })
+  const parts = await composed.compose([doc("help/start"), packageDoc("host-help", "article")])
+  assert.deepEqual(parts.map(item => item.status), ["exact", "exact"])
+  const view = defineView({ id: "integrated-help", content: [include(doc("help/start")), include(packageDoc("host-help", "article"))] })
+  assert.deepEqual(await composed.compose(view), parts)
+  assert.equal((await composed.readPackage(packageDoc("host-help", "undeclared"))).status, "missing")
+  await assert.rejects(composed.readPackage(packageDoc("host-help", "subject")), { code: "DOCS_REFERENCE_INVALID" })
   const records = await reader.entities("section", (_data, id) => id, "help/start")
   assert.deepEqual(records.map(record => record.value), [section.id])
   assert.deepEqual(records[0]!.provenance, section.variants[0]!.provenance)
@@ -290,7 +300,7 @@ test("MDX embeds only authorized package exports with exact publication and edit
   await writeFile(native, binding("obsolete"))
   await assert.rejects(compile(), /Stale fact pin/)
   await rm(native)
-  await writeFile(page, '# Help\n\n' + include)
+  await writeFile(page, '# Help\n\n' + includeMarkup)
   await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: { ...locator, distribution: "remote", base: "https://example.invalid" } }))
   await assert.rejects(compile(), /remote-denied/)
 })
@@ -683,4 +693,31 @@ test("projection diagnostics locate the requested edition and matching source ra
   assert.deepEqual(diagnostic.related, [match])
   assert.deepEqual(diagnostic.location, { source: "guide.mdx", line: 4, document: "guide", section: "intro", dimensions: { locale: "zh" },
     revision: "published", range: { start: 3, end: 6 } })
+})
+
+test("qualified template replacement checks authored and generated instances against the new schema", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-global-template-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/manual"), { recursive: true })
+  const source = "content/templates/note.template.ts", replacement = "content/templates/replacement.template.ts"
+  const base = { id: "note", revision: "1", source, sections: [{ id: "body", build: () => ({ markdown: "Original" }) }] }
+  const next = { ...base, id: "replacement", source: replacement,
+    validateData: (data: unknown) => typeof (data as { text?: unknown })?.text === "string",
+    sections: [{ id: "body", build: ({ data }: { data: { text: string } }) => ({ markdown: data.text }) }] }
+  const file = join(root, "content/pages/manual/page.doc.json")
+  await writeFile(file, JSON.stringify({ kind: "template", template: "note", title: "Manual", data: { text: "Authored data" } }))
+  const compile = async (rules: { source: string; id: string; use: string }[]) => {
+    const definition = await loadConfig({ templateReplacements: rules, collections: [{ id: "guide", template: base,
+      from: () => [{ id: "intro", title: "Generated", source, data: { text: "Generated data" } }] }] },
+    "docs.config.ts", [source, replacement], async path => ({ default: path === source ? base : next }), {})
+    return project(await capture(root), definition).compile()
+  }
+  const rules = [{ source, id: "note", use: "replacement" }]
+  const docs = await compile(rules)
+  assert.deepEqual(docs.map(page => page.sections[0].artifacts[0].markdown.trim()).sort(), ["Authored data", "Generated data"])
+  assert.ok(docs.every(page => page.template?.id === "replacement"))
+  await assert.rejects(compile([{ ...rules[0], source: "other-package" }]), /No template matches/)
+  await assert.rejects(compile([...rules, { source: replacement, id: "replacement", use: "note" }]), /cycle/)
+  await writeFile(file, JSON.stringify({ kind: "template", template: "note", title: "Manual", data: {} }))
+  await assert.rejects(compile(rules), /template contract/)
 })

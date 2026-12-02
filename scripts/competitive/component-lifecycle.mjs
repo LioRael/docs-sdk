@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
+import { createMcpServer } from "../../packages/cli/dist/mcp.js"
 import { createDevBuilder } from "../../packages/cli/dist/dev-builder.js"
 
 const upstream = "794a87cef5cef0c130a207d64fcd0c79a1fd5516"
@@ -72,9 +73,26 @@ try {
   await write("index.ts", barrel + 'export { TOCEmpty as ClerkEmpty } from "./clerk"\n')
   await verify("new module and public re-export", ["TOCEmpty", "ClerkEmpty"])
   await write("clerk.tsx", library("clerk").replace("function TOCEmpty()", "function TOCEmpty(props: { hint?: string })"))
+  const command = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args, "--root", roots[0]], { encoding: "utf8" }))
+  const impact = command("impact")
+  const context = command("context", "--changed")
+  const finding = context.findings.find(item => item.contract === "prop-has-description" && item.entity.endsWith("#hint"))
+  assert.ok(finding?.evidence.some(item => item.source === "clerk.tsx"))
+  assert.ok(JSON.stringify(impact).includes(finding.entity))
+  const mcp = createMcpServer({ root: roots[0], allow: ["read"] })
+  assert.deepEqual(mcp.tools().map(tool => tool.name), ["docs_context", "contracts_check"])
+  const response = await mcp.handle({ jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "contracts_check", arguments: { changed: true } } })
+  const checked = JSON.parse(response.result.content[0].text)
+  assert.deepEqual(checked.findings, context.findings)
+  assert.equal(checked.snapshotRevision, context.snapshotRevision)
   const changed = await verify("change component signature", ["TOCEmpty", "ClerkEmpty"])
   const clerk = changed.find(doc => doc.title === "ClerkEmpty")
   assert.match(await readFile(join(roots[0], "dist/site", clerk.markdown), "utf8"), /hint/)
+  const amended = library("clerk").replace("function TOCEmpty()", "function TOCEmpty(props: {\n/** Hint shown when the outline has no entries. */\nhint?: string\n})")
+  await write("clerk.tsx", amended)
+  assert.ok(!command("check", "--changed").findings.some(item => item.contract === finding.contract && item.entity === finding.entity))
+  await verify("edit the cited declaration and check again", ["TOCEmpty", "ClerkEmpty"])
   await write("tsconfig.json", aliases("./clerk.tsx"))
   await verify("change tsconfig resolution", ["TOCEmpty", "ClerkEmpty"])
   await write("index.ts", 'export { TOCEmpty as SidebarEmpty } from "@toc"\n')
