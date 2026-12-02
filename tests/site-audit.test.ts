@@ -60,3 +60,26 @@ test("a source edit closes a retrieval gap against the same pinned dataset and a
   assert.equal(second.answersRevision, first.answersRevision)
   assert.notEqual(second.indexRevision, first.indexRevision)
 })
+
+test("a custom host audits rendered anchors, sitemap membership and redirect fallback links", async t => {
+  const { auditSite } = await import("@docs-sdk-dev/cli/audit")
+  const { published } = await import("../packages/cli/src/operations.ts")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/quality-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/pages/guide/apples.md"), "# Apples\n\n## Storage\n\nKeep them cool.")
+  await writeFile(join(root, "docs.config.ts"), 'export default { site:{url:"https://garden.example/manual"}, redirects:[{from:"/old/",to:"/guide/apples/"}] }')
+  const build = await buildSite(root)
+  const release = await published(root, undefined, build.inventoryRevision)
+  const inspect = async (broken: boolean) => auditSite(release.manifest, async path => {
+    const bytes = await release.readText(path)
+    if (!broken) return bytes
+    if (path === "sitemap.xml") return bytes.replaceAll("/guide/apples/", "/guide/pears/")
+    if (path === "old/index.html") return bytes.replaceAll("/guide/apples/", "/guide/pears/")
+    return bytes.replaceAll('id="storage"', 'id="somewhere-else"')
+  }, () => true)
+  const tested = ["DOCS_SITE_ANCHOR","DOCS_SITE_SITEMAP_URL","DOCS_SITE_REDIRECT"]
+  assert.deepEqual((await inspect(false)).findings.filter(row => tested.includes(row.code)), [])
+  assert.deepEqual((await inspect(true)).findings.filter(row => tested.includes(row.code)).map(row => row.code).sort(), tested.sort())
+})

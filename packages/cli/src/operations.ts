@@ -961,7 +961,10 @@ export const operations = [
       if (!input.site && !input.expectedInventoryRevision) return source
       const receipt = await verifySite(root, { expectedRevision: input.expectedInventoryRevision })
       const publication = await published(root, receipt.buildRevision, receipt.inventoryRevision)
-      const report = await (await import("./site-audit.js")).auditSite(publication.manifest, publication.readText)
+      const report = await (await import("./site-audit.js")).auditSite(publication.manifest, publication.readText, path => {
+        if (!("artifact" in publication)) return false
+        try { publication.artifact(path); return true } catch { return false }
+      })
       return { ...source, diagnostics: [...source.diagnostics, ...report.findings], site: { status: report.status, checked: report.checked,
         buildRevision: receipt.buildRevision, inventoryRevision: receipt.inventoryRevision, snapshotRevision: publication.manifest.snapshot?.revision,
         matchesWorkingSnapshot: publication.manifest.snapshot?.revision === source.snapshotRevision } }
