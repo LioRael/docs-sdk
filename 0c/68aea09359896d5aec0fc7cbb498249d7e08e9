@@ -1,0 +1,45 @@
+.changeset/progressive-development.md
+  s_82470075271117::t_7d40f11d5b896d 19,23
+content/pages/guide/primitives.md
+  s_82470075271117::t_1591f1b3cb3364 286-291
+examples/cms/README.md
+  s_82470075271117::t_40319fa07c0b43 1-28
+examples/cms/docs.config.ts
+  s_82470075271117::t_7cb1dbe462eb2b 1-11
+examples/cms/docs.sources.json
+  s_82470075271117::t_a928f9c780029a 1-24
+packages/cli/docs/primitives.md
+  s_82470075271117::t_f267c4d510ad97 282-287
+packages/cli/src/http-source.ts
+  s_82470075271117::t_11ba39679c4654 7-9,26-39,44,64-65,99,107,116-117,133
+packages/core/src/cms-sources.ts
+  s_82470075271117::t_e9ffc889b4490e 1-142
+packages/core/src/sources.ts
+  s_82470075271117::t_2e256f8bb24e72 5
+tests/cms-sources.test.ts
+  s_82470075271117::t_25b96afd2c7f7e 1-110
+tests/fixtures/cms/contentful.json
+  s_82470075271117::t_c780dc4a18684c 1-66
+tests/fixtures/cms/notion-1.json
+  s_82470075271117::t_2a0b655fba784d 1-45
+tests/fixtures/cms/notion-2.json
+  s_82470075271117::t_ad478d4ab90892 1-45
+tests/fixtures/cms/sanity.json
+  s_82470075271117::t_c3fc8355c655bc 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c68aea09359896d5aec0fc7cbb498249d7e08e9",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
