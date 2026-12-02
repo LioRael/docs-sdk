@@ -821,3 +821,24 @@ test("the CLI and development inspector locate the same published projection los
   assert.ok(inspected?.includes(issue!.code))
   assert.ok(inspected?.includes(issue!.location!.source + ":" + issue!.location!.line))
 })
+
+test("a complete hosted Markdown export retains source evidence and resolves its original links", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-legacy-export-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = "original.mdx", projection = "published.md"
+  const raw = "# Usage\n\nRead [setup](./setup#node) and [examples](#examples).\n\n```md\n# Literal\n```\n"
+  await writeFile(join(root, source), "export default function Doc() { throw Error('runtime must be isolated') }")
+  await writeFile(join(root, projection), raw)
+  const url = "https://docs.example/guide/usage"
+  const config = await loadConfig({ collections: [legacyPages({ id: "guide", pages: [{
+    id: "usage", title: "Usage", source, projection, projectionFormat: "document", url,
+  }] })] }, undefined, [], async () => { throw Error() }, {})
+  const [page] = await project(await capture(root), config).compile()
+  const body = page.sections[0]!.artifacts[0]!
+  assert.match(body.markdown, /## Usage/)
+  assert.match(body.markdown, /https:\/\/docs\.example\/guide\/setup#node/)
+  assert.ok(body.markdown.includes(url + "#examples"))
+  assert.ok(body.markdown.includes("# Literal"))
+  const fact = page.entities?.find(entity => entity.type === "legacy")
+  assert.ok(fact?.provenance?.some(p => p.source === projection && p.revision === digest(raw)))
+})

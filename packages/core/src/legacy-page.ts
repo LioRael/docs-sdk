@@ -1,4 +1,6 @@
 import type { SourceCollection } from "./authoring.js"
+import { markdownParser } from "./markdown-parser.js"
+import remarkStringify from "remark-stringify"
 import { DocsError } from "./model.js"
 
 export interface LegacyPage {
@@ -10,6 +12,8 @@ export interface LegacyPage {
   url: string
   /** A separately authored Markdown projection offered to Reader, search and agents. */
   projection?: string
+  /** A complete Markdown page exported by the original host. Resolve relative links against its URL. */
+  projectionFormat?: "fragment" | "document"
   dimensions?: Record<string, string>
   /** Allow scripts inside the opaque-origin frame after the reader explicitly opens it. */
   scripts?: boolean
@@ -23,11 +27,29 @@ function frameUrl(value: string, source: string) {
   return local ? url.pathname + url.search + url.hash : url.href
 }
 
+const documentPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
+
+function hostedDocument(text: string, url: string) {
+  const tree = documentPrinter.parse(text)
+  const absolute = new URL(url, "https://docs.invalid")
+  function visit(node: (typeof tree.children)[number]) {
+    if (node.type === "heading" && node.depth === 1) node.depth = 2
+    if ("url" in node && !/^[a-z][a-z0-9+.-]*:/i.test(node.url)) {
+      const target = new URL(node.url, absolute)
+      node.url = url.startsWith("/") && target.origin === absolute.origin
+        ? target.pathname + target.search + target.hash : target.href
+    }
+    if ("children" in node) node.children.forEach(visit)
+  }
+  tree.children.forEach(visit)
+  return documentPrinter.stringify(tree).trim()
+}
+
 type LegacyData = { title: string; url: string; scripts: boolean; markdown: string; source: string; subject: string; hasProjection: boolean }
 
 /** Keep legacy execution in its original renderer. Docs SDK consumes a declared, independently reviewable projection. */
 export function legacyPages(options: { id: string; pages: readonly LegacyPage[] }): SourceCollection<LegacyData> {
-  return { id: options.id, template: { id: "legacy-page", source: "@docs-sdk-dev/core/authoring", revision: "1",
+  return { id: options.id, template: { id: "legacy-page", source: "@docs-sdk-dev/core/authoring", revision: "2",
     sections: [{ id: "body", build: ({ data }) => ({
       markdown: data.markdown, source: data.source, derivedFrom: [data.subject],
       widget: { name: "legacy-page", props: { title: data.title, url: data.url, scripts: data.scripts }, description: "Legacy page rendered by its original host" },
@@ -40,10 +62,12 @@ export function legacyPages(options: { id: string; pages: readonly LegacyPage[] 
         const url = frameUrl(page.url, page.source)
         if (page.projection && !page.projection.endsWith(".md")) throw new DocsError("DOCS_LEGACY_PROJECTION", "Supply a Markdown projection file.", { source: page.projection })
         const projection = page.projection ? await read(page.projection) : undefined
+        const text = projection?.text.trim()
+        const markdown = text && page.projectionFormat === "document" ? hostedDocument(text, url) : text
         const subject = "legacy:" + scope + "/" + page.id
         return { id: page.id, title: page.title, dimensions: page.dimensions, source: page.source,
           data: { title: page.title, url, scripts: page.scripts === true, subject, source: page.projection ?? page.source,
-            hasProjection: !!projection?.text.trim(), markdown: (projection?.text.trim() ? projection.text.trim() + "\n\n" : "") + "[Open the legacy page](<" + url + ">)" },
+            hasProjection: !!text, markdown: (markdown ? markdown + "\n\n" : "") + "[Open the legacy page](<" + url + ">)" },
           entities: [{ id: subject, type: "legacy", context: page.dimensions, data: { url, scripts: page.scripts === true },
             provenance: [{ source: page.source, revision: source.revision }, ...(projection ? [{ source: page.projection!, revision: projection.revision }] : [])] }] }
       }))
