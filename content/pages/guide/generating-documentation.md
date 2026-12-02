@@ -108,3 +108,5 @@ Run `docs scaffold apply` with the same request plus the returned `review` diges
 Start `docs dev --workbench` and follow **Open Workbench** from a local page. Choose a document to read its source, open the published preview, or inspect its references, evidence and change impact. For a generated document, choose an overlay or an authored copy and review the proposed file.
 
 Edit Markdown, MDX and JSON in the source field. For a native template instance, Workbench also provides a template selector, scalar fields from its declared schema, and section-order controls. Preview compiles the candidate against the current project and shows the old and proposed source alongside affected pages. Save applies the reviewed bytes. After a save, **Restore previous text** prepares a reverse edit for review. Use **Reload source** after an external change to read the current file. Workbench runs only in the local development server.
+
+Use `"format":"mdx"` for an editable MDX page. The exporter preserves code spans and writes literal braces in prose as text. Raw HTML requires an authored projection. Preview compiles the candidate before returning its review digest.

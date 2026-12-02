@@ -488,16 +488,16 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
     from: () => [{ id: "intro", title: "Start", slug: "start-here", dimensions: { locale: "en" }, source: "docs.config.ts", data: {} }],
     template: { id: "note", source: "docs.config.ts", sections: [{ id: "intro", title: "Introduction", build: () => ({ markdown: ${JSON.stringify(text)} }) }] }
   }] }`
-  await writeFile(source, config("First edition."))
+  await writeFile(source, config("First edition. Use {token} or `{token}`."))
   const identity = { scope: "notes", id: "intro", dimensions: { locale: "en" } }
-  for (const format of ["markdown", "json", "overlay"] as const) {
+  for (const format of ["markdown", "mdx", "json", "overlay"] as const) {
     const input = { identity, format }
     const review = await previewScaffold(root, input)
     const path = join(root, review.file)
     await assert.rejects(readFile(path), { code: "ENOENT" })
     await writeFile(source, config("Second edition."))
     await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_PLAN_STALE" })
-    await writeFile(source, config("First edition."))
+    await writeFile(source, config("First edition. Use {token} or `{token}`."))
     await applyScaffold(root, { ...input, review: (await previewScaffold(root, input)).review })
     assert.equal(await readFile(path, "utf8"), review.source)
     const snapshot = await capture(root)
@@ -505,6 +505,7 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
     assert.equal(page.origin?.kind, format === "overlay" ? "overlay" : "authored")
     assert.match(page.route, /start-here\/$/)
     assert.match(page.sections[0].artifacts[0].markdown, /First edition/)
+    assert.match(page.sections[0].artifacts[0].html, /Use \{token\} or <code>\{token\}<\/code>/)
     await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_SCAFFOLD_SOURCE" })
     await rm(path)
   }
