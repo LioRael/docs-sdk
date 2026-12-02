@@ -14,6 +14,7 @@ packages/core/src/extraction.ts
 packages/cli/src/source-session.ts
   s_82470075271117::t_9485cc1a1f4d49 90-95,124-128,131,161,183,194-198
   s_82470075271117::t_35099740aac2a4 17,84,98,111
+  s_82470075271117::t_fe0cb3a9fcabf1 112
 packages/cli/src/source-cache.ts
   s_82470075271117::t_9485cc1a1f4d49 10
 docs/source-provider-lifecycle.md
@@ -30,6 +31,7 @@ packages/cli/src/operations.ts
   s_82470075271117::t_0d2669a8490746 44,555-556,559,576-581,584,738,740,752,903-904,1644-1645
 packages/cli/src/project.ts
   s_82470075271117::t_e7f94324555c6b 1,30,55,269-271,357-362,366-367,414
+  s_82470075271117::t_fe0cb3a9fcabf1 399
 packages/cli/src/source-operations.ts
   s_82470075271117::t_334f48fa04f19f 1,15,21-27,38,40,59,62,78,84,88
 tests/source-access.test.ts
