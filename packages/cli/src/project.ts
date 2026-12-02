@@ -406,7 +406,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const renderPlan = !!definition.site?.theme?.module || snapshot.files.has("site/theme.tsx")
   const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets], origins, renderPlan]))
   // Components run project code, so their projections are reused only while that code is unchanged.
-  const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
+  const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry, definition.examples)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
   const hostRoot = collectionHost.get(definition)?.root
   const packages = hostRoot && (definition.packageIncludes || definition.federation) ? packageIncludes(hostRoot, definition.packageIncludes ?? {}, definition.federation, authorRoutes) : undefined

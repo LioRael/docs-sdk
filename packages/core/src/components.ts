@@ -27,6 +27,7 @@ export type ComponentProps<D extends Record<string, ComponentProp>> =
  */
 export interface ComponentDefinition<D extends Record<string, ComponentProp> = Record<string, ComponentProp>> {
   name: string
+  exampleAssets?: ReadonlyMap<string, ReturnType<typeof import("./source-reference.js").defineExample>>
   description?: string
   props?: D
   /** Markdown (not MDX) for the element. `children` is the element's content, already compiled, as Markdown. */
@@ -68,7 +69,7 @@ export type ComponentRegistry = ReadonlyMap<string, ComponentDefinition>
 const propTypes = new Set(["string", "number", "boolean", "json"])
 
 /** Check declarations once, when the project loads: names, props and modules. */
-export function componentRegistry(definitions: readonly ComponentDefinition<any>[] = [], reserved: readonly string[] = [], source?: string): ComponentRegistry {
+export function componentRegistry(definitions: readonly ComponentDefinition<any>[] = [], reserved: readonly string[] = [], source?: string, examples: readonly ReturnType<typeof import("./source-reference.js").defineExample>[] = []): ComponentRegistry {
   const registry = new Map<string, ComponentDefinition>()
   const invalid = (index: number, message: string): never => {
     throw new DocsError("DOCS_PROJECT_INVALID", message, { source, field: `components[${index}]` })
@@ -97,6 +98,12 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
         invalid(index, `${name}.${prop}.values lists strings for a string prop.`)
     }
     registry.set(name, definition as ComponentDefinition)
+  }
+  if (examples.length) {
+    if (registry.has("Example")) throw new DocsError("DOCS_EXAMPLE_INVALID", "Registered examples reserve the MDX Example component.", { source })
+    const assets = new Map(examples.map(asset => [asset.example.id, asset]))
+    if (assets.size !== examples.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Duplicate example identity.", { source })
+    registry.set("Example", { name: "Example", props: { ref: { type: "string", required: true } }, exampleAssets: assets })
   }
   return registry
 }

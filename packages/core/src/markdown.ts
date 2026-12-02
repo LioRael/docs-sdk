@@ -19,7 +19,7 @@ import { componentProps, type ComponentFramework, type ComponentRegistry } from 
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
  * `fallback` keeps the compiled children for an island to mount with.
  */
-interface ComponentNode { type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; children: Node[]; content: Node[]; position?: Node["position"] }
+interface ComponentNode { example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
@@ -49,6 +49,14 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   const component = node as ComponentNode
   const tagName = component.inline ? "span" : "div"
   const children = state.all(component)
+  if (component.example) {
+    const example = component.example
+    return { type: "element", tagName, properties: {}, children: [...children, { type: "element", tagName,
+      properties: example.framework ? { dataDocsIsland: "", dataDocsComponent: "example:" + example.id, dataDocsProps: "{}" } : {
+        dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
+        dataDocsExampleContext: example.context && JSON.stringify(example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
+      }, children: [] }] }
+  }
   // An island receives the compiled children; the projection is what readers see until it mounts.
   const content = component.island && component.content.length
     ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
@@ -79,7 +87,7 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
@@ -449,6 +457,13 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
   const definition = components.get(element.name!)!
   const location = { source, section, line: element.position?.start.line }
   const props = componentProps(definition, element.attributes, location)
+  if (definition.exampleAssets) {
+    if (inline || element.children?.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Use a standalone Example reference with no children.", location)
+    const asset = definition.exampleAssets.get(String(props.ref))
+    if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + props.ref, location)
+    return { type: "docsComponent", name: definition.name, example: asset.example, props: "{}", inline: false, island: false,
+      children: parser.parse(asset.markdown).children, content: [], position: element.position }
+  }
   const content = inline ? projectInline(element.children as Node[] ?? []) : (element.children as Node[] ?? []).map(project)
   for (const child of content) assertProjectedTree(child, source, section)
   const children = inline ? [{ type: "paragraph", children: content } as Node] : content
@@ -853,13 +868,15 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       if (child.position?.start.offset !== undefined) origins?.set(child.position.start.offset, name)
       const component = components?.get(name)
       if (!component) losses.push(componentLoss(child, name, source))
-      else if (component.web) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
+      else if (component.web || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
         message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
     }, components))
   }
   const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx, origins })
   const islands = new Map<string, { module: string; framework?: Exclude<ComponentFramework, "solid"> }>()
-  const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
+  const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
+  const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; children?: unknown }) => {
+    if (node.example) embeddedExamples.push(node.example)
     if (node.type === "docsComponent" && node.island) {
       const { web, framework } = components!.get(node.name!)!
       islands.set(node.name!, { module: web!, ...(framework && framework !== "solid" && { framework }) })
@@ -868,7 +885,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
   }
   if (components) tree.children.forEach(collect as never)
-  return { ...compiled, ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
+  return { ...compiled, ...(embeddedExamples.length && { embeddedExamples }), ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
 }
 
 function prepareProjection(text: string, source: string, tree: ReturnType<typeof parser.parse>, {

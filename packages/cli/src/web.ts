@@ -35,13 +35,17 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
   const output = join(stage, "public")
   try {
-    const examples = documents.flatMap(document => document.sections.flatMap(section =>
+    const assets = documents.flatMap(document => document.sections.flatMap(section =>
       // A playground also loads the component itself, to render it with the reader's props.
-      section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source, ...artifact.example.controls ? [artifact.example.controls.source] : []] : [])))
+      section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []])))
+    const examples = assets.filter(asset => !asset.framework).flatMap(asset => [asset.source, ...(asset.controls ? [asset.controls.source] : [])])
     // Project components the pages mount on the web, by name; every page agrees on a name's module.
-    const components: Record<string, { module: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
+    const components: Record<string, { module: string; export?: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
     for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
       for (const { name, ...island } of artifact.islands ?? []) components[name] = island
+    for (const asset of assets) if (asset.framework) components["example:" + asset.id] = {
+      module: asset.source, export: asset.export, framework: asset.framework,
+    }
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
@@ -429,7 +433,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   for (const [index, document] of documents.entries()) {
     if (web) for (const section of document.sections) {
       for (const { example } of section.artifacts) {
-        if (example && !web.examples.has(example.source)) throw new DocsError(
+        if (example && !example.framework && !web.examples.has(example.source)) throw new DocsError(
           "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
           { source: example.source, section: section.id, document: document.key },
         )

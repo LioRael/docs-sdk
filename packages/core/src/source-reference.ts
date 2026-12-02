@@ -31,10 +31,12 @@ export const source = {
 /** A versioned example remains ordinary template content with a portable first paint. */
 export function defineExample(definition: {
   id: string; source: string | ModuleSource; markdown: string
-  controls?: ExampleControls; context?: Record<string, string>
+  execution?: { framework: "solid" | "react" | "vue" | "svelte" }; controls?: ExampleControls; context?: Record<string, string>
 }): Fragment & { example: NonNullable<Fragment["example"]> } {
   if (!definition.id?.trim() || !definition.markdown?.trim()) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity and portable Markdown.")
   const { id, markdown, context, controls } = definition
   const module = typeof definition.source === "string" ? source.module(definition.source, { export: "default" }) : definition.source
-  return { markdown, source: module.path, example: { id, source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
+  const framework = definition.execution?.framework
+  if (framework && framework !== "solid" && controls) throw new DocsError("DOCS_EXAMPLE_INVALID", "Automatic playground controls currently require a Solid component.")
+  return { markdown, source: module.path, example: { id, ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
 }

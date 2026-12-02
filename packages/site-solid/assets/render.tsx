@@ -365,7 +365,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
               `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
             return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
           })()}></div>
-          {artifact.example && <>
+          {artifact.example?.framework && <div data-docs-component={"example:" + artifact.example.id} data-docs-island="" data-docs-props="{}" />}
+          {artifact.example && !artifact.example.framework && <>
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
               data-docs-example-context={artifact.example.context && JSON.stringify(artifact.example.context)}

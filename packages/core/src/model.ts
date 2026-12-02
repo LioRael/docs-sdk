@@ -42,7 +42,7 @@ export interface Fragment {
   markdown: string
   source?: string
   /** Optional dimensions restrict when the browser can run this example. */
-  example?: { id: string; source: string; export?: string; context?: Context; controls?: ExampleControls }
+  example?: { id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
   /** A web-only widget shown after the fragment's content. The fragment still needs Markdown text of its own. */
   widget?: Widget
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
@@ -138,6 +138,7 @@ export interface Artifact {
   anchors?: string[]
   example?: Fragment["example"]
   /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
+  embeddedExamples?: NonNullable<Fragment["example"]>[]
   islands?: { name: string; module: string; framework?: "react" | "vue" | "svelte" }[]
   derivedFrom?: readonly string[]
 }

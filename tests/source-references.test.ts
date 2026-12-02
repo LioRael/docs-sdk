@@ -25,3 +25,15 @@ test("example definitions preserve named executable exports and portable content
   assert.deepEqual(example.example, { id: "basic", source: "examples/button.tsx", export: "Primary" })
   assert.throws(() => source.file("../secret.ts"), { code: "DOCS_SOURCE_REFERENCE" })
 })
+
+test("an MDX Example reference resolves the same named asset and keeps its fallback in portable reads", async () => {
+  const { componentRegistry } = await import("@docs-sdk-dev/core")
+  const example = defineExample({ id: "button-basic", source: source.module("examples/button.tsx", { export: "Primary" }), markdown: "A **primary** button." })
+  const registry = componentRegistry([], [], "docs.config.ts", [example])
+  const { compileMarkdown } = await import("../packages/core/src/markdown.ts")
+  const compiled = compileMarkdown('<Example ref="button-basic" />', "guide.mdx", undefined, 1, undefined, undefined, registry)
+  assert.match(compiled.html, /data-docs-example="examples\/button.tsx"/)
+  assert.match(compiled.markdown, /A \*\*primary\*\* button/)
+  assert.deepEqual(compiled.embeddedExamples, [example.example])
+  assert.throws(() => compileMarkdown('<Example ref="missing" />', "guide.mdx", undefined, 1, undefined, undefined, registry), { code: "DOCS_EXAMPLE_INVALID" })
+})

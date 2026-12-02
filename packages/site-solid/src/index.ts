@@ -46,7 +46,7 @@ function examplesPlugin(examples: readonly string[]): Plugin {
 const virtualComponents = "virtual:docs-components"
 /** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
 type IslandFramework = "react" | "vue" | "svelte"
-type ComponentModules = Readonly<Record<string, { module: string; framework?: IslandFramework }>>
+type ComponentModules = Readonly<Record<string, { module: string; export?: string; framework?: IslandFramework }>>
 const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}-islands`
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
@@ -64,7 +64,7 @@ function componentsPlugin(components: ComponentModules): Plugin {
     name: "docs-sdk-components",
     resolveId: source => source === virtualComponents ? resolved : undefined,
     load: id => id === resolved ? `export default {${Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([name, { module, framework }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${framework
+      .map(([name, { module, framework, export: symbol }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${framework
         ? `, framework: ${JSON.stringify(framework)}, runtime: () => import(${JSON.stringify(islandRuntime(framework))})` : ""} }`).join(",\n")}}` : undefined,
   }
 }
