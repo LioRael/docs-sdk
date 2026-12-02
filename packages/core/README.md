@@ -134,3 +134,7 @@ A publication reader's `navigation(identity, view, placement?)` returns ordered 
 ### Edition dimensions
 
 In `docs.config.ts`, use `dimensions: defineDimensions({ platform: { label: "Runtime", values: ["web", "ios", "android"], default: "web", fallback: "web" } })`. The key order controls the display and route axis order. A declared list orders the offered choices and validates published values. Omitting the list discovers values from each document's editions. A fallback selects a real edition of that document while retaining its other axis values. Missing choices have no href. `urls` still controls URL style and omission of default version/locale segments. The existing dimension order array and `editions` settings remain supported.
+
+### Captured catalog sources
+
+`@docs-sdk-dev/core/sources` exports `storybook({ index })` for a built Storybook v4/v5 index and `designTokens({ source })` for design-token JSON. Pass either instance to `defineCollection({ id, from })` to publish facts. Add a template to publish pages, or pass the same instance to `enrichSource` to join records by stable keys. Story facts retain the original Storybook IDs and their metadata. Token facts retain authored and resolved values, inherited types, and alias dependencies. Group extensions and JSON Pointer token aliases produce a located diagnostic.
