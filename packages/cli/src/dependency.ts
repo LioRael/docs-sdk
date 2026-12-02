@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
-import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type ModuleImport } from "@docs-sdk-dev/reader/node"
+import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type DocumentModule, type ModuleImport } from "@docs-sdk-dev/reader/node"
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { validateSemantics } from "./web.js"
@@ -13,6 +13,7 @@ export async function publishDocumentation(options: {
   /** Parent of content-addressed releases, e.g. the sidecar's docs/ directory. */
   output: string
   expectedSnapshot?: string
+  adaptation?: DocumentModule["adaptation"]
   exports?: Record<string, DocumentExport>
   imports?: Record<string, ModuleImport>
 }) {
@@ -25,7 +26,7 @@ export async function publishDocumentation(options: {
   const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
   const projectDefinition = await loadProject(root, snapshot, undefined, undefined, options.exports === undefined)
   const declaration = options.exports === undefined ? projectDefinition.module : options
-  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: declaration?.exports, imports: options.imports ?? declaration?.imports })
+  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, ...(options.adaptation && { adaptation: options.adaptation }), exports: declaration?.exports, imports: options.imports ?? declaration?.imports })
   const compiled = await project(snapshot, projectDefinition).compile()
   const { index } = validateSemantics(compiled, projectDefinition)
   const pages = new Map<string, Set<string | undefined>>()
@@ -95,3 +96,5 @@ export async function publishDocumentation(options: {
     return { directory, software: module.software, inventoryRevision, buildRevision: revision }
   } finally { await rm(stage, { recursive: true, force: true }) }
 }
+
+export { adaptDependencyDocs, type DependencySource } from "./dependency-adapter.js"

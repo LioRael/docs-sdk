@@ -9,6 +9,7 @@ export interface ModuleImport { package: string; version: string; export: string
 export interface DocumentModule {
   schemaVersion: 1
   software: { name: string; version: string }
+  adaptation?: { provider: string; sources: Record<string, { path: string; sha256: string; kind: "markdown" | "declaration" }> }
   exports: Record<string, DocumentExport>
   imports?: Record<string, ModuleImport>
 }
@@ -22,6 +23,14 @@ export function decodeDocumentModule(value: unknown): DocumentModule {
       || ("entity" in target ? typeof target.entity !== "string" || !isEntityId(target.entity) || "scope" in target || "id" in target || "section" in target
         : !string(target.scope) || !string(target.id) || (target.section !== undefined && !string(target.section)))))
     throw new Error("Invalid version 1 document module or public export.")
+  if (value.adaptation !== undefined) {
+    const adaptation = value.adaptation
+    if (!object(adaptation) || !string(adaptation.provider) || !object(adaptation.sources)
+      || Object.keys(value.exports).some(name => !Object.hasOwn(adaptation.sources as object, name))
+      || Object.entries(adaptation.sources).some(([name, source]) => !Object.hasOwn(value.exports as object, name) || !object(source)
+        || !string(source.path) || !string(source.sha256) || !/^[0-9a-f]{64}$/.test(source.sha256)
+        || !["markdown", "declaration"].includes(String(source.kind)))) throw new Error("Invalid third-party adaptation sources.")
+  }
   if (value.imports !== undefined && (!object(value.imports) || Object.entries(value.imports).some(([name, target]) =>
     !string(name) || !object(target) || !string(target.package) || !isSoftwarePackageName(target.package) || !string(target.version) || !string(target.export))))
     throw new Error("Invalid public document import. Each name needs a package, version range and export.")
@@ -73,7 +82,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
   const documentContexts = validateDocumentExports(module, pinned.manifest)
   const facts = pinned.manifest.semantic && createSemanticLoader(pinned.manifest.semantic, pinned.readText)
   let evidence: Promise<ReturnType<typeof import("./evidence.js").createEvidenceReader>> | undefined
-  return { status: "opened" as const, software, inventoryRevision, exports: module.exports, imports: module.imports,
+  return { status: "opened" as const, software, inventoryRevision, exports: module.exports, imports: module.imports, ...(module.adaptation && { adaptation: module.adaptation }),
     async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
@@ -127,6 +136,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       if (!value) throw new Error(`Missing published export ${name}.`)
       const path = target.section === undefined ? result.value.markdown : result.value.sections.find(section => section.id === target.section)!.markdown
       return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name,
+        ...(module.adaptation && { adaptation: { provider: module.adaptation.provider, source: module.adaptation.sources[name]! } }),
         entity: target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section),
         route: result.value.route, losses: (result.value.losses ?? []).filter(loss => target.section === undefined || loss.section === target.section),
         contentSha256: pinned.artifact(path).sha256, identity: result.value.identity, value }

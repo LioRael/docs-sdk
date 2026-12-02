@@ -35,3 +35,23 @@ await store.publish(live?.revision ?? null, { intro: saved.revision })
 ```
 
 Use a dedicated trusted directory on a filesystem supporting exclusive creation and atomic rename. Immutable content is installed before its draft or publication pointer changes. Concurrent writers must retry on lock contention and re-read before resolving stale revisions. A crashed process can leave a writer.lock; its owner must establish that the process stopped before removing the lock. This adapter provides atomic visibility across cooperating processes. Power-loss durability depends on the host filesystem.
+
+### Adapt an installed library
+
+Use `adaptDependencyDocs` from `@docs-sdk-dev/cli/dependency` when a dependency ships its own README or declarations. Select each source by package-relative path and pin the installed version.
+
+```ts
+const release = await adaptDependencyDocs({
+  from: process.cwd(),
+  package: "picocolors",
+  version: "1.1.1",
+  provider: "consumer-handbook",
+  output: ".docs-sdk/dependencies",
+  sources: [
+    { name: "readme", path: "README.md", kind: "markdown" },
+    { name: "colors", path: "types.d.ts", kind: "declaration" },
+  ],
+})
+```
+
+A published result contains the immutable directory and inventory revision for Reader. Each named export reports its adapter, original path and SHA-256 digest. Readers see the declaration text as code. A version mismatch or missing file returns a gap before publication. The adapter reads local files without executing the library.

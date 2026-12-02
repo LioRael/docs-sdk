@@ -419,3 +419,26 @@ test("React memo and forwardRef use their imported bindings and retain local pro
   assert.ok(props.artifacts.every(artifact => artifact.provenance.some(origin => origin.source === "props.ts")))
   assert.match(props.artifacts[0].markdown, /value.*string.*required/)
 })
+
+test("a real installed library's README and declarations open as attributed third-party exports", async t => {
+  const { adaptDependencyDocs } = await import("@docs-sdk-dev/cli/dependency")
+  const { openDocumentModule } = await import("@docs-sdk-dev/reader/node")
+  const output = await mkdtemp(join(tmpdir(), "docs-adapted-"))
+  t.after(() => rm(output, { recursive: true, force: true }))
+  const options = { from: resolve("."), package: "picocolors", version: "1.1.1", provider: "consumer-handbook", output,
+    sources: [{ name: "readme", path: "README.md", kind: "markdown" }, { name: "colors", path: "types.d.ts", kind: "declaration" }] as const }
+  const release = await adaptDependencyDocs(options)
+  assert.equal(release.status, "published")
+  const opened = await openDocumentModule(release.inventoryRevision, release.software, { sha256: digest, readBytes: path => readFile(join(release.directory, path)) })
+  assert.equal(opened.status, "opened")
+  for (const source of options.sources) {
+    const result = await opened.readExport(source.name)
+    assert.equal(result.status, "exact")
+    assert.equal(result.kind, "markdown")
+    assert.equal(result.adaptation?.provider, "consumer-handbook")
+    assert.equal(result.adaptation?.source.sha256, digest(await readFile(resolve("node_modules/picocolors", source.path))))
+    assert.match(result.value.markdown, /picocolors@1.1.1/)
+  }
+  assert.equal((await adaptDependencyDocs({ ...options, version: "0.0.1" })).reason, "version-mismatch")
+  assert.equal((await adaptDependencyDocs({ ...options, sources: [{ name: "missing", path: "missing.md", kind: "markdown" }] })).reason, "sources-missing")
+})
