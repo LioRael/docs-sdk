@@ -64,6 +64,7 @@ export async function publishDocumentation(options: {
     example.provenance.some(source => receipt.id === "example-runtime:" + source.source && receipt.revision === "v1:" + source.revision)
     && receipt.inputs.every(input => example.provenance.some(source => source.source === input.source && source.revision === input.revision))))
   const manifest = createManifest(documents, "")
+  if (projectDefinition.preferences) manifest.preferences = projectDefinition.preferences
   if (receipts?.length) manifest.providers = receipts
   if (semantic) manifest.semantic = semantic.pointer
   const revision = digest(canonicalJson([module, manifest, documents.map(document => digest(documentMarkdown(document)))]))

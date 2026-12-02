@@ -816,3 +816,17 @@ test.describe("long documentation navigation", () => {
     })
   }
 })
+
+test("declared reading preferences share a URL choice across a real tab group and navigation", async ({ page }) => {
+  await openSite(page, "?ctx.runtime=browser", "/guide/reading-preferences/")
+  const browser = page.getByRole("tab", { name: "browser", exact: true })
+  const node = page.getByRole("tab", { name: "node", exact: true })
+  await expect(browser).toHaveAttribute("aria-selected", "true")
+  await node.click()
+  await expect(page).toHaveURL(/ctx\.runtime=node/)
+  await expect(page.getByRole("tabpanel", { name: "node" })).toContainText("openPackageDocs")
+  await page.reload()
+  await expect(node).toHaveAttribute("aria-selected", "true")
+  await page.locator('a[href="/guide/getting-started/"]').filter({ visible: true }).first().click()
+  await expect(page).toHaveURL(/getting-started\/\?ctx\.runtime=node/)
+})

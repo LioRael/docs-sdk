@@ -1,4 +1,4 @@
-import { openPinnedReader, type PublicationHost } from "./document-reader.js"
+import { readingContext, openPinnedReader, type PublicationHost } from "./document-reader.js"
 import { DocsError } from "./model.js"
 import { doc } from "./references.js"
 import type { CollectionRecord } from "./collection-view.js"
@@ -10,7 +10,8 @@ export async function openDocs({ revision, host }: { revision: string; host: Pub
   const pinned = await openPinnedReader(revision, host)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
   let facts: Promise<ReturnType<typeof createSemanticLoader>> | undefined
-  function scoped(context: Context) {
+  function scoped(requested: Context) {
+    const context = readingContext(pinned.manifest.preferences, requested)
     async function read(ref: string | ReturnType<typeof doc>, options?: { section?: string; fallback?: Context }) {
       const target = typeof ref === "string" ? doc(ref) : ref
       const section = options?.section ?? target.section

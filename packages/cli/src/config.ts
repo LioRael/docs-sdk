@@ -8,6 +8,7 @@ import type { ComponentDefinition, FrontmatterSchema, Collection, ContentProvide
 type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 
 export interface DocsConfig {
+  preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
   packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string }>>
   module?: ModuleDefinition

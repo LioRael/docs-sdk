@@ -1,3 +1,4 @@
+import { defineContext } from "@docs-sdk-dev/reader"
 import { posix } from "node:path"
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
 import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type ProviderReceipt } from "@docs-sdk-dev/core"
@@ -50,6 +51,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const config: DocsConfig = typeof exported === "function" ? await exported({ environment }) : exported
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
+  if (config.preferences !== undefined) defineContext(config.preferences)
   const providers: NonNullable<DocsConfig["providers"]>[number][] = []
   const collections: (Collection<any> | SourceCollection<any>)[] = []
   const templates = new Map<string, Template<any>>()

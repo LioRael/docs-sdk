@@ -70,7 +70,7 @@ const html = unified()
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
       div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
-      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsCards"],
+      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
   .use(rehypeStringify)
@@ -339,7 +339,7 @@ function typeTable(rows: TypeRow[]): Node {
 /** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
 function supportedTabs(node: Jsx) {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
-  if ((node.attributes ?? []).some(attribute => attribute.name !== "items") || tabItems(node) === null) return false
+  if ((node.attributes ?? []).some(attribute => attribute.name !== "items" && !(attribute.name === "context" && typeof attribute.value === "string" && /^[A-Za-z][A-Za-z0-9._-]*$/.test(attribute.value))) || tabItems(node) === null) return false
   return (node.children as Jsx[] ?? []).every(child => blank(child)
     || (itemsOf(child, "Tab")?.every(tab => tabLabel(tab) !== null) ?? false))
 }
@@ -539,7 +539,8 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
         : (tab.children as Node[]).map(project)
       return { type: "listItem", spread: true, children: [label, ...content] }
     })
-    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
+    const preference = element.attributes?.find(attribute => attribute.name === "context")?.value
+    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(typeof preference === "string" && { dataDocsPreference: preference }), ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list
   }

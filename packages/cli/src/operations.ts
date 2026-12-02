@@ -1,3 +1,4 @@
+import { readingContext } from "@docs-sdk-dev/reader"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
@@ -461,7 +462,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   }
   const definition = await loadProject(root, snapshot, undefined, providers)
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
+    preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
   await Promise.all([disk?.save(), search?.save(), semantic?.save()])
   const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
@@ -1057,8 +1058,8 @@ export const operations = [
         const url = new URL(input.page, "https://docs.invalid")
         const target = reader.route(url.pathname)
         if (target.status !== "document") return { ...receipt, ...target }
-        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
-      }
+        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams, manifest.preferences)
+      } else requested = readingContext(manifest.preferences, requested)
       const documents = new Map(manifest.documents.map(document =>
         [variantId(documentEntityId(document.identity), document.identity.dimensions), document]))
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()
@@ -1105,7 +1106,8 @@ export const operations = [
       query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
     }, host: Host) {
       if (limit < 1 || limit > 20) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      const { search, receipt } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
+      const { search, receipt, manifest } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
+      context = readingContext(manifest.preferences, context)
       const scope = digest(canonicalJson([receipt.buildRevision, receipt.indexRevision, query, context ?? {},
         ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
       const invalid = () => new DocsError("DOCS_SEARCH_CURSOR", "Invalid or stale search cursor. Restart the query.", { field: "input.cursor" })

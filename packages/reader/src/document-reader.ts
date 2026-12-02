@@ -4,16 +4,43 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
+export type ReadingPreferences = Readonly<Record<string, { values: readonly string[]; default?: string }>>
+
+/** Declare reading choices separately from edition identities and routes. */
+export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy {
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) throw new DocsError("DOCS_CONTEXT_INVALID", "Expected named reading choices.")
+  for (const [name, choice] of Object.entries(policy)) {
+    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(name) || !choice || !Array.isArray(choice.values) || !choice.values.length
+      || choice.values.some(value => typeof value !== "string" || !value.length)
+      || new Set(choice.values).size !== choice.values.length || choice.default !== undefined && !choice.values.includes(choice.default)
+      || name === "packageManager" && choice.values.some(value => !["npm", "pnpm", "yarn", "bun"].includes(value)))
+      throw new DocsError("DOCS_CONTEXT_INVALID", "Expected distinct reading choices and a supported default.", { field: name })
+  }
+  return policy
+}
+
+export function readingContext(policy: ReadingPreferences = {}, requested: Context = {}, edition: Context = {}): Context {
+  const values = { ...requested, ...edition }
+  for (const [name, choice] of Object.entries(policy)) {
+    if (Object.hasOwn(edition, name)) continue
+    if (Object.hasOwn(requested, name) && !choice.values.includes(requested[name]!))
+      throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Unsupported " + name + " choice: " + requested[name], { field: name })
+    if (!Object.hasOwn(requested, name) && choice.default !== undefined)
+      Object.defineProperty(values, name, { value: choice.default, enumerable: true, writable: true, configurable: true })
+  }
+  return values
+}
+
 /** Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages. */
-export function sharedPageContext(dimensions: Context, manager: string | null, parameters?: Iterable<readonly [string, string]>): Context {
+export function sharedPageContext(dimensions: Context, manager: string | null, parameters?: Iterable<readonly [string, string]>, policy?: ReadingPreferences): Context {
   const inherited: [string, string][] = []
   for (const [key, value] of parameters ?? []) {
     if (/^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(key) && value && key !== "ctx.packageManager")
       inherited.push([key.slice(4), value])
   }
   const context: Context = Object.fromEntries(inherited)
-  if (manager && ["npm", "pnpm", "yarn", "bun"].includes(manager)) context.packageManager = manager
-  return { ...context, ...dimensions }
+  if (manager && (policy && Object.hasOwn(policy, "packageManager") || ["npm", "pnpm", "yarn", "bun"].includes(manager))) context.packageManager = manager
+  return readingContext(policy, context, dimensions)
 }
 
 /** Select the most specific applicable document without applying a navigation preference. */
@@ -23,6 +50,7 @@ export function resolveDocumentContext<Document extends { identity: { dimensions
 }
 
 export interface Manifest {
+  preferences?: ReadingPreferences
   /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
   basePath?: string
   schemaVersion: 1

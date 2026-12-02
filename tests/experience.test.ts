@@ -63,6 +63,7 @@ test("publication reads keep their context and reject changed bytes", async t =>
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "content/pages/guide/start.md"), "# Start\n\nHello from the guide.")
   await writeFile(join(root, "package.json"), '{"name":"guide","version":"1.0.0"}')
+  await writeFile(join(root, "docs.config.ts"), 'export default { preferences: { runtime: { values: ["node", "browser"], default: "node" } } }')
   await writeFile(join(root, "content/documentation.module.ts"), 'export default { exports: { start: { scope: "guide", id: "start" } } }')
   const release = await publishDocumentation({ root, output: join(root, "dist") })
   const declarations = execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "typegen", release.directory, "--pin", release.inventoryRevision], { encoding: "utf8" })
@@ -83,6 +84,7 @@ test("publication reads keep their context and reject changed bytes", async t =>
   const docs = await openDocs({ revision: release.inventoryRevision, host: {
     sha256: digest, readBytes: file => readFile(join(release.directory, file)),
   } })
+  assert.throws(() => docs.withContext({ runtime: "other" }), { code: "DOCS_CONTEXT_UNAVAILABLE" })
   const [start, missing] = await docs.withContext({ locale: "fr" }).compose([doc("guide/start"), "guide/missing"])
   assert.equal(start.status, "exact")
   assert.match(start.value.markdown, /Hello/)

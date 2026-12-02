@@ -1,6 +1,6 @@
 import { documentEntityId, sectionEntityId, isEntityId, type Context } from "./semantic.js"
 import { createSemanticLoader } from "./reader.js"
-import { openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
+import { readingContext, openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
 
 /** A stable public name maps to an identity across editions, optionally restricted to one section. */
 export type DocumentExport = { scope: string; id: string; section?: string } | { entity: string }
@@ -84,6 +84,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
   let evidence: Promise<ReturnType<typeof import("./evidence.js").createEvidenceReader>> | undefined
   return { status: "opened" as const, software, inventoryRevision, exports: module.exports, imports: module.imports, ...(module.adaptation && { adaptation: module.adaptation }),
     async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
+      dimensions = readingContext(pinned.manifest.preferences, dimensions)
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
       const entity = "entity" in target ? target.entity : target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section)
@@ -106,6 +107,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       return contexts.map(context => ({ ...context }))
     },
     async consumersOf(name: string, dimensions: Record<string, string> = {}) {
+      dimensions = readingContext(pinned.manifest.preferences, dimensions)
       const target = Object.hasOwn(module.exports, name) && module.exports[name]
       if (!target || !("entity" in target) || !facts) return []
       const edges = await facts.relations(target.entity, { context: dimensions, direction: "in" })
@@ -122,6 +124,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       return consumers
     },
     async readExport(name: string, dimensions: Record<string, string> = {}) {
+      dimensions = readingContext(pinned.manifest.preferences, dimensions)
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const, export: name }
       const target = module.exports[name]!
       if ("entity" in target) {

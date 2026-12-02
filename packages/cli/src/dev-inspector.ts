@@ -22,7 +22,7 @@ export async function inspectPage(root: string, directory: string, route: string
   const doc = resolved.document
   const entity = documentEntityId(doc.identity)
   const edition = doc.identity.dimensions ?? {}
-  const context = sharedPageContext(edition, current.searchParams.get("pm"), current.searchParams)
+  const context = sharedPageContext(edition, current.searchParams.get("pm"), current.searchParams, manifest.preferences)
   const reader = createSemanticLoader(manifest.semantic, published.readText, { digest })
   const ids = [entity, ...doc.sections.map(section => sectionEntityId(doc.identity, section.id))]
   const variants = new Set(ids.map(id => variantId(id, edition)))

@@ -1,4 +1,4 @@
-import { sharedPageContext } from "@docs-sdk-dev/core/document-reader"
+import { sharedPageContext, type Manifest } from "@docs-sdk-dev/core/document-reader"
 
 export const managerChange = "docs-package-manager-change"
 
@@ -7,18 +7,47 @@ function edition(page: Document) {
   return value ? JSON.parse(value) as Record<string, string> : {}
 }
 
+function policy(): Manifest["preferences"] {
+  const raw = document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
+  return raw ? JSON.parse(raw) : undefined
+}
+
 export function pageContext(url = new URL(location.href)) {
-  return sharedPageContext(edition(document), url.searchParams.get("pm"), url.searchParams)
+  const choices = policy()
+  const params = new URLSearchParams(url.searchParams)
+  const unavailable: string[] = []
+  for (const [name, choice] of Object.entries(choices ?? {})) {
+    const key = name === "packageManager" ? "pm" : "ctx." + name
+    const value = params.get(key)
+    if (value !== null && !choice.values.includes(value)) {
+      unavailable.push(name + "=" + value)
+      params.delete(key)
+    }
+  }
+  let notice = document.querySelector<HTMLElement>("[data-docs-unavailable-preference]")
+  if (unavailable.length) {
+    if (!notice) {
+      notice = document.createElement("p")
+      notice.dataset.docsUnavailablePreference = ""
+      notice.setAttribute("role", "status")
+      document.querySelector("main")?.prepend(notice)
+    }
+    notice.textContent = "Unavailable reading choice: " + unavailable.join(", ")
+  } else notice?.remove()
+  return sharedPageContext(edition(document), params.get("pm"), params, choices)
 }
 
-export function packageManager() {
-  return pageContext().packageManager
+export function supportedChoice(name: string, value: string) {
+  const fixed = edition(document)[name]
+  if (fixed) return value === fixed
+  const choices = policy()?.[name]?.values
+  return choices ? choices.includes(value) : name === "packageManager" && ["npm", "pnpm", "yarn", "bun"].includes(value)
 }
 
-export function selectPackageManager(value: string) {
-  if (value === packageManager() || !sharedPageContext({}, value).packageManager) return
+export function selectChoice(name: string, value: string) {
+  if (!supportedChoice(name, value) || pageContext()[name] === value) return
   const url = new URL(location.href)
-  url.searchParams.set("pm", value)
+  url.searchParams.set(name === "packageManager" ? "pm" : "ctx." + name, value)
   history.replaceState(history.state, "", url.href)
   window.dispatchEvent(new Event(managerChange))
 }
