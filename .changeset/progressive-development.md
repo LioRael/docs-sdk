@@ -1,0 +1,10 @@
+---
+"@docs-sdk-dev/cli": minor
+"@docs-sdk-dev/core": minor
+"@docs-sdk-dev/openapi": minor
+"@docs-sdk-dev/typescript": minor
+"@docs-sdk-dev/site": minor
+"@docs-sdk-dev/site-solid": minor
+---
+
+Start a project with `docs init`, serve a directory of Markdown, and compose documentation, knowledge base, changelog, component, SDK and API presets. Preview registry resources and copy theme, layout, component renderers or page rendering into project-owned sources. Run an isolated build and evaluate its captured output while a development server remains active.

@@ -20,11 +20,12 @@ test("independent builds and retrieval evaluation keep the active dev publicatio
     { id: "release", question: "Operational checklist", expect: { section: "section:guide/start#body" } },
   ] }))
   // An external marker lets the test cancel an actual CLI process during project loading.
-  await writeFile(join(root, "docs.config.ts"), `import { writeFile } from "node:fs/promises"
+  await writeFile(join(root, "docs.config.ts"), `import { access, writeFile } from "node:fs/promises"
 export default async () => {
   if (process.env.DOCS_TEST_BUILD_MARKER) {
     await writeFile(process.env.DOCS_TEST_BUILD_MARKER, "started")
-    await new Promise(done => setTimeout(done, 60000))
+    while (!(await access(process.env.DOCS_TEST_BUILD_MARKER + ".release").then(() => true, () => false)))
+      await new Promise(done => setTimeout(done, 25))
   }
   return {}
 }`)
@@ -62,4 +63,26 @@ export default async () => {
   const bad = await execute(root, { operation: "docs.build.isolated", input: { expectedSnapshot: "f".repeat(64) } })
   assert.notEqual(bad.status, "ok")
   assert.equal(await realpath(join(root, "dist/site")), active)
+  // Hold a second private build after capture, edit a source, and allow dev to publish the edit.
+  const gate = join(root, ".docs-sdk/edit-test")
+  const racing = spawn(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--isolated", "--root", root],
+    { env: { ...process.env, DOCS_TEST_BUILD_MARKER: gate }, stdio: ["ignore", "pipe", "pipe"] })
+  let report = ""
+  for (const stream of [racing.stdout, racing.stderr]) stream.on("data", chunk => { report += chunk })
+  const finished = once(racing, "exit")
+  try {
+    for (let i = 0; i < 200 && !(await readFile(gate, "utf8").catch(() => "")); i++) await delay(50)
+    assert.equal(await readFile(gate, "utf8"), "started")
+    await writeFile(file, "# Start\n\n## Operational checklist\n\nReview the signed release.\n")
+    await writeFile(gate + ".release", "continue")
+    assert.notEqual((await finished)[0], 0)
+    assert.match(report, /Sources changed during build/)
+  } finally {
+    if (racing.exitCode === null && racing.signalCode === null) racing.kill("SIGTERM")
+    await finished
+  }
+  for (let i = 0; i < 200 && await realpath(join(root, "dist/site")) === active; i++) await delay(50)
+  assert.match(await readFile(join(root, "dist/site/guide/start/index.html"), "utf8"), /Review the signed release/)
+  assert.match(await readFile(join(root, first.directory, "guide/start/index.html"), "utf8"), /Verify the release before shipping/)
+  assert.equal((await execute(root, parseCommand("eval", ["--run", first.run])!)).status, "ok")
 })
