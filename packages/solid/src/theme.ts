@@ -1,3 +1,5 @@
+import { mergeRenderers, type ContentRenderers, type RendererProfile } from "./renderers.js"
+export { defineRenderers, defineThemeProfile, type ContentRenderContext, type ContentRendererProps, type ContentRenderers } from "./renderers.js"
 import { dynamic, type JSX } from "@solidjs/web"
 import type { Document } from "@docs-sdk-dev/core"
 import type { Navigation } from "@docs-sdk-dev/core/reader"
@@ -25,13 +27,20 @@ type Layout = (props: DocsLayoutProps) => JSX.Element
 type Region = (props: ThemeRegionProps) => JSX.Element
 
 export type SolidDocsTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", Region>> & {
+  renderers?: ContentRenderers
+  profiles?: Record<string, RendererProfile>
   Layout?: Layout
   EmbeddedLayout?: Layout
 }
 
 /** Extend only the layouts or region components that change. */
 export function defineSolidTheme({ extends: parent, ...overrides }: SolidDocsTheme & { extends?: SolidDocsTheme }): SolidDocsTheme {
-  return { ...parent, ...overrides }
+  const profiles = { ...parent?.profiles }
+  for (const [name, profile] of Object.entries(overrides.profiles ?? {}))
+    profiles[name] = { renderers: mergeRenderers(parent?.profiles?.[name]?.renderers, profile.renderers) }
+  return { ...parent, ...overrides,
+    ...(parent?.renderers || overrides.renderers ? { renderers: mergeRenderers(parent?.renderers, overrides.renderers) } : {}),
+    ...(Object.keys(profiles).length ? { profiles } : {}) }
 }
 
 /** The first-party Site shell. Each host supplies its own region contents. */
@@ -72,3 +81,10 @@ export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
 }
 
 export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
+
+export { defineSolidTheme as defineTheme }
+
+export function themeRenderers(theme: SolidDocsTheme, profile?: string) {
+  return profile && theme.profiles && Object.hasOwn(theme.profiles, profile)
+    ? mergeRenderers(theme.renderers, theme.profiles[profile]!.renderers) : theme.renderers
+}

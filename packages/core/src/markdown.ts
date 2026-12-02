@@ -1,3 +1,4 @@
+import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
 import { isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
@@ -821,19 +822,21 @@ export async function prepareIncludes(text: string, source: string, level: numbe
 }
 
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string,
-  components?: ComponentRegistry, preparedTree?: ReturnType<typeof parseMdx>) {
+  components?: ComponentRegistry, preparedTree?: ReturnType<typeof parseMdx>, renderPlan = false) {
   const isMdx = source.endsWith(".mdx")
   const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
   const losses: ProjectionLoss[] = []
+  const origins = renderPlan ? new Map<number, string>() : undefined
   if (isMdx) {
     tree.children = tree.children.map(node => projectMdx(node, source, section, (child, name) => {
+      if (child.position?.start.offset !== undefined) origins?.set(child.position.start.offset, name)
       const component = components?.get(name)
       if (!component) losses.push(componentLoss(child, name, source))
       else if (component.web) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
         message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
     }, components))
   }
-  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
+  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx, origins })
   const islands = new Map<string, { module: string; framework?: Exclude<ComponentFramework, "solid"> }>()
   const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
     if (node.type === "docsComponent" && node.island) {
@@ -848,8 +851,8 @@ export function compileMarkdown(text: string, source: string, section?: string, 
 }
 
 function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
-  section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false,
-}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean } = {}) {
+  section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false, origins,
+}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean; origins?: ReadonlyMap<number, string> } = {}) {
   let changed = reprint
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const links: SiteLink[] = []
@@ -947,7 +950,8 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
           projectedHeadings.set(anchors.headings, { text: markdown + "\n", positions: treeHeadingPositions(tree, prefix.length),
             words: { include: visibleMarkdownText(tree, true), exclude: visibleMarkdownText(tree, false) } })
       }
-      return { html: String(html.stringify(hast)), ...anchors }
+      return { ...(origins ? planWebContent(hast as HastNode, node => String(html.stringify(node as typeof hast)), origins)
+        : { html: String(html.stringify(hast)), renderPlan: undefined }), ...anchors }
     })(),
     losses,
     ...(links.length ? { links } : {}),
@@ -1153,7 +1157,7 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 }
 
 export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
-  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink) {
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink, renderPlan = false) {
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
@@ -1219,7 +1223,7 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       offset += part.length + 2
     }
   }
-  return compileTree(markdown, source, tree, { resolveLink, losses: [] })
+  return compileTree(markdown, source, tree, { resolveLink, losses: [], origins: renderPlan ? new Map() : undefined })
 }
 
 export interface MdxAttributeEdit {

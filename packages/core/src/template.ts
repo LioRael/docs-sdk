@@ -220,6 +220,7 @@ export function createCompiler(read: ReadSource,
     resolveFact?: ResolveMdxFact
     resolveDocumentInclude?: ResolveDocumentInclude
     resolvePackageInclude?: ResolvePackageInclude
+    renderPlan?: boolean
     componentsRevision?: string } = {}) {
   const components = options.components?.size ? options.components : undefined
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
@@ -232,10 +233,10 @@ export function createCompiler(read: ReadSource,
     const included = source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b/.test(loaded.text)
       ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, components) : undefined
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
-      components ? options.componentsRevision : null])
+      components ? options.componentsRevision : null, !!options.renderPlan])
     let rendered = reusable && !included ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components, included?.tree)
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components, included?.tree, options.renderPlan)
       if (reusable && !included) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
@@ -294,7 +295,7 @@ export function createCompiler(read: ReadSource,
       blocks.push(block)
     }
     const losses = blocks.flatMap(blockLosses)
-    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink)
+    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink, options.renderPlan)
     return { ...rendered, derivedFrom: dependencies, losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
       revision: (await read(page.file)).revision, layer: "entry" as const }] }
   }

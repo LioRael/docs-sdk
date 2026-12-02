@@ -49,6 +49,10 @@
     "./legacy-site": {
       "types": "./dist/legacy-site.d.ts",
       "default": "./dist/legacy-site.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "default": "./dist/render.js"
     }
   },
   "dependencies": {

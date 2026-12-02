@@ -403,7 +403,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (git) mountedAssets.set(`${git.source}:${git.path}`, path.slice("public".length).split("/").map(encodeURIComponent).join("/"))
   }
   const origins = [...snapshot.files].flatMap(([path, file]) => file.git ? [[path, file.git.source, file.git.path]] : [])
-  const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets], origins]))
+  const renderPlan = !!definition.site?.theme?.module || snapshot.files.has("site/theme.tsx")
+  const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets], origins, renderPlan]))
   // Components run project code, so their projections are reused only while that code is unchanged.
   const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
@@ -427,7 +428,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  }, { renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
   const compiler = makeCompiler()
 
   async function binding(id: string) {

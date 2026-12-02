@@ -1,6 +1,6 @@
-# Docs SDK Solid Adapter
+# Docs SDK for Solid
 
-`@docs-sdk-dev/solid` supplies the Solid 2 static site renderer and UI SDK example previews for the Docs SDK CLI. New complete sites install `@docs-sdk-dev/site`. Existing projects can continue to use this renderer with the CLI. To embed documents in another Solid app, install `@docs-sdk-dev/framework-solid`.
+`@docs-sdk-dev/solid` embeds published documentation in a Solid 2 application. Complete documentation sites install `@docs-sdk-dev/site`, which uses the same SDK for themes and rendering.
 
 Import `componentReference` from `@docs-sdk-dev/solid/component-reference` to build pages from exported Solid components (functions or consts) with local props types. Extraction comes from `@docs-sdk-dev/typescript`; the preset adds the Solid example entity, installation text and page template. The props table gains a Default column when any prop has a `@default` tag, and marks `@deprecated` props. The text the preset writes inside sections (the installation, preview and source sentences, table headers, Yes/No) follows the entry's `locale`: English and French are built in, a regional locale uses its language, others use English, and `componentReference({ text: { fr: { required: "Obligatoire" } } })` replaces single strings. Section titles are named per entry with section overrides, like any template's. The sidebar and edition switcher come from Core `buildNavigation`. Set an entry's `example` to any project-relative module that exports a default component. The build bundles exactly the declared examples, each as its own chunk, and previews load only when opened. Add `site/style.css` for local overrides. To retain the previous full-replacement behavior, set `site.theme.cssMode` to `"replace"`.
 
@@ -13,3 +13,26 @@ Install `@docs-sdk-dev/solid` for the document runtime, `/composition`, `/theme`
 Site projects install `@docs-sdk-dev/site`, which supplies the build adapter and the component reference provider. Existing low-level `buildSite` and `searchFiles` imports from the Solid root are supported when Site is installed. New integrations should use the Site CLI for project builds. The same low-level functions are available explicitly at `@docs-sdk-dev/solid/legacy-site`. Projects using only the component reference preset can install `@docs-sdk-dev/typescript` alongside Solid.
 
 The `@docs-sdk-dev/framework-solid` runtime, theme, composition, search and stylesheet entries forward to the corresponding Solid SDK entries. Keep these compatibility paths for the 0.3 release line and review their removal in a breaking release after consumer migration.
+
+
+## Server content renderers
+
+Define content overrides in a trusted `site/theme.tsx` or an installed server theme module. A plain Site compiles directly to static HTML. A project with a server theme also records ranges from the same sanitized tree during compilation. No plan is sent to the browser, Markdown, search, or Reader. The server passes unchanged ranges directly through and renders matches with Solid. Earlier artifacts that only contain HTML remain static.
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+
+export default defineTheme({
+  renderers: {
+    link: { variants: { external: p => <a href={p.node.href} rel="external">{p.children}</a> } },
+    codeBlock: { variants: { bash: p => <figure class="terminal">{p.renderDefault()}</figure> } },
+  },
+  profiles: { print: { renderers: { link: p => <>{p.children} ({p.node.href})</> } } },
+})
+```
+
+Set `rendererProfile` in page metadata to select a profile. Generated template pages default to `reference`, other pages to `page`. Profiles override inherited variants, then defaults, for that surface. An object entry merges with its parent by variant. A function replaces the entire entry. Set a key or variant to `null` to restore static rendering. `renderDefault()` renders the current element with all its nested overrides. A heading override that supplies its own element must keep `id={p.node.anchor}`; Site validates emitted anchors before publishing. For an independent server, call `renderArtifact(artifact, context, renderers)` from `@docs-sdk-dev/solid/render` on artifacts compiled with `createCompiler(..., { renderPlan: true })` (fourth argument).
+
+The plan distinguishes headings by depth, links by destination class, code blocks by language, Markdown block/inline elements, table parts, native media, built-in semantic MDX groups and registered MDX components (`component:Name`). Component nodes expose their literal props. Generated references and TypeScript templates use the same element renderers as Markdown. Their document template and provenance are in the renderer context. Island fallback wrappers and the original browser lifecycle are preserved by `renderDefault()`. Portable projections and content identity are independent of Web rendering.
+
+Run `node scripts/bench-hybrid.mjs 30` from the built workspace for cold, repeat and one-page edit builds of the same 30-page corpus, with static content, heading overrides, broad overrides and an island. The script also reports HTML and gzip JavaScript bytes. Each timing is one local build.

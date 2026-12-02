@@ -1,9 +1,11 @@
+import { checkRenderedAnchors } from "./content-anchors.ts"
+import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
-import { uiSdkTheme, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
+import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
 import { frameCodeHtml, highlightHtml } from "./highlight.ts"
@@ -82,6 +84,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const compact = site.sidebar === "section" || windowed
   // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
+  const profile = typeof document.meta?.rendererProfile === "string" ? document.meta.rendererProfile : document.template ? "reference" : "page"
+  const renderers = themeRenderers(theme, profile)
   const customLayout = theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default" ? undefined : theme.Layout
   const home = document.meta?.layout === "home"
   const actions = home && Array.isArray(document.meta?.actions) ? (document.meta.actions as unknown[]).flatMap(item =>
@@ -350,7 +354,9 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
         {section.artifacts.map((artifact, index) => <>
           <div class="prose" innerHTML={(() => {
-            const html = highlightHtml(artifact.html.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
+            const body = renderers ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers) : artifact.html
+            if (body !== artifact.html) checkRenderedAnchors(artifact, body)
+            const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
               `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
             return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
           })()}></div>

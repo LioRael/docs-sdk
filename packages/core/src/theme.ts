@@ -206,3 +206,6 @@ export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
   return { preset, density, contrast, appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),
     cssMode: choice(config.cssMode, ["extend", "replace"], "cssMode"), light: resolve("light"), dark: resolve("dark") }
 }
+
+/** Declare a portable token preset for use across Web themes. */
+export { defineTheme as defineTokens }

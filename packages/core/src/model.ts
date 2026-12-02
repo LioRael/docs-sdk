@@ -117,7 +117,10 @@ export interface Collection<Data> {
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
 }
 
+export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
+
 export interface Artifact {
+  renderPlan?: readonly import("./render-plan.js").RenderSegment[]
   externalReferences?: readonly import("./semantic.js").ExternalReference[]
   markdown: string
   html: string
