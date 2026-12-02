@@ -1,6 +1,8 @@
 ---
 "@docs-sdk-dev/cli": minor
 "@docs-sdk-dev/core": minor
+"@docs-sdk-dev/reader": minor
+"@docs-sdk-dev/solid": minor
 "@docs-sdk-dev/openapi": minor
 "@docs-sdk-dev/typescript": minor
 "@docs-sdk-dev/site": minor
@@ -16,3 +18,5 @@ Development builds reuse verified deterministic source extractions across snapsh
 Registered computed value references support portable JSON arguments across Markdown, MDX, native content and typed templates. Published dependency receipts retain parameterized and nested reads.
 
 Site config and Solid theme modules share full theme composition through `defineTheme`. Use `defineTokens` for visual presets. Existing token and Solid theme call sites remain compatible.
+
+Edition and preference axes can be declared together using `defineDimensions`. Published preferences use the existing Reader policy without multiplying document identities.
