@@ -191,7 +191,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
       readBytes: (path) => readFile(resolve(root, "dist/site", path)),
     })
     expect((await pinned.reader.read({ scope: "guide", id: "button" }))?.title).toBe(title)
-    const output = await pinned.reader.read({ scope: "walkthrough", id: "button" })
+    const output = await pinned.reader.read({ scope: "views", id: "button" })
     expect(output?.markdown).toContain(body)
     expect(output?.markdown).toContain("pnpm add @acme/button-react")
     expect(output?.markdown).toContain("React CSS example.")
