@@ -242,7 +242,16 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
 export async function openPinnedReader(inventoryRevision: string, host: PublicationHost, legacyHeadings?: LegacyHeadingRanges) {
   const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(inventoryRevision, host)
-  const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
+  const pendingText = new Map<string, Promise<string>>()
+  function readText(path: string) {
+    const pending = pendingText.get(path)
+    if (pending) return pending
+    const read = readBytes(path)
+      .then(bytes => new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+      .finally(() => pendingText.delete(path))
+    pendingText.set(path, read)
+    return read
+  }
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
   const reader = createReader(manifest, readText, legacyHeadings)
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
