@@ -1,5 +1,5 @@
-import { DocsError } from "@docs-sdk-dev/reader"
-import { isJsonValue, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/reader"
+import { isJsonValue, isValueReference, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import type { Provenance } from "./model.js"
 
 import type { ValueReference } from "@docs-sdk-dev/reader/content-schema"
@@ -23,22 +23,37 @@ export const value = {
   entity: (key: string, select: string): ValueReference => ({ kind: "entity", key, select }),
   resource: (key: string, select?: string): ValueReference => ({ kind: "resource", key, select }),
   provider: (key: string, select?: string): ValueReference => ({ kind: "provider", key, select }),
-  compute: (key: string): ValueReference => ({ kind: "compute", key }),
+  compute: (key: string, args?: JsonValue): ValueReference => ({ kind: "compute", key, ...(args !== undefined && { args }) }),
 }
 export function parseValueReference(expression: string): ValueReference | undefined {
+  const call = /^compute\(([^,()]+),([\s\S]*)\)(?:#([^#\s{}]+))?$/.exec(expression.trim())
+  if (call) {
+    try {
+      let args: unknown
+      try { args = JSON.parse(call[2]!) } catch { args = JSON.parse(decodeURIComponent(call[2]!)) }
+      const ref = { kind: "compute", key: decodeURIComponent(call[1]!), args,
+        ...(call[3] && { select: decodeURIComponent(call[3]) }) }
+      return isValueReference(ref) ? ref : undefined
+    } catch { return undefined }
+  }
   const m = /^(context|data|param|entity|resource|provider|compute)([.:])([^#\s{}]+)(?:#([^#\s{}]+))?$/.exec(expression.trim())
   return m ? { kind: m[1] as Kind, key: m[3]!, ...(m[4] && { select: m[4] }) } : undefined
 }
+const encodePart = (part: string) => encodeURIComponent(part).replace(/[!'()*_]/g, char => "%" + char.charCodeAt(0).toString(16).toUpperCase())
 export function valueToken(ref: ValueReference) {
+  if (ref.args !== undefined) {
+    if (!isValueReference(ref)) throw new DocsError("DOCS_VALUE_REFERENCE", "Expected JSON arguments for a registered computation.")
+    return "{{compute(" + encodePart(ref.key) + "," + encodePart(canonicalJson(ref.args)) + ")" + (ref.select ? "#" + encodePart(ref.select) : "") + "}}"
+  }
   return "{{" + ref.kind + (ref.kind === "entity" ? ":" : ".") + ref.key + (ref.select ? "#" + ref.select : "") + "}}"
 }
-export const hasValueToken = (input: string) => /\{\{(?:context|data|param|entity|resource|provider|compute)[.:]/.test(input)
-export function interpolateValues(input: string, read: (reference: ValueReference) => JsonValue) {
-  return input.replace(/\{\{((?:context|data|param|entity|resource|provider|compute)[.:][^{}]*?)\}\}/g, (_, expression: string) => {
+export const hasValueToken = (input: string) => /\{\{(?:context|data|param|entity|resource|provider|compute)[.:]|\{\{compute\(/.test(input)
+export function interpolateValues(input: string, read: (reference: ValueReference) => JsonValue, location?: Location) {
+  return input.replace(/\{\{(compute\((?:[^"()]|"(?:[^"\\]|\\.)*")*\)(?:#[^{}]*)?|(?:context|data|param|entity|resource|provider|compute)[.:][^{}]*?|compute\([^{}]*?)\}\}/g, (_, expression: string) => {
     const ref = parseValueReference(expression)
-    if (!ref) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value reference " + expression)
+    if (!ref) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value reference " + expression, location)
     const result = read(ref)
-    if (result !== null && typeof result === "object") throw new DocsError("DOCS_VALUE_TYPE", "Select a scalar field for text: " + expression)
+    if (result !== null && typeof result === "object") throw new DocsError("DOCS_VALUE_TYPE", "Select a scalar field for text: " + expression, location)
     return String(result)
   })
 }
@@ -46,6 +61,7 @@ type Location = { source: string; line?: number }
 export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Location,
   entity?: (id: string, selector?: string) => ValueResult): ValueResult {
   const visiting = new Set<string>()
+  let remainingReads = 1024
   const provenance: Provenance[] = []
   const reads: ValueObservation[] = []
   const entities = new Set<string>()
@@ -59,8 +75,10 @@ export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Loc
     return current
   }
   function read(reference: ValueReference): JsonValue {
+    if (!isValueReference(reference)) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value reference or computation arguments.", at)
     const id = valueToken(reference)
     if (visiting.has(id)) throw new DocsError("DOCS_VALUE_CYCLE", [...visiting, id].join(" -> "), at)
+    if (visiting.size >= 64 || --remainingReads < 0) throw new DocsError("DOCS_VALUE_BUDGET", "Value resolution exceeded its depth or read limit.", at)
     visiting.add(id)
     try {
       let result: ValueResult
@@ -71,7 +89,15 @@ export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Loc
       } else if (kind === "provider" || kind === "compute") {
         const registry = kind === "provider" ? env.providers : env.computed
         if (!registry || !Object.hasOwn(registry, key)) throw new DocsError("DOCS_VALUE_MISSING", "Unknown value provider " + key, at)
-        result = registry[key]!(reference, read)
+        try { result = registry[key]!(reference, read) }
+        catch (error) {
+          if (kind !== "compute") throw error
+          if (error instanceof DocsError) {
+            if (error.location.source) throw error
+            throw new DocsError(error.code, error.message, { ...at, ...error.location }, error.fixes)
+          }
+          throw new DocsError("DOCS_VALUE_COMPUTE", "Computation " + key + " failed: " + (error instanceof Error ? error.message : String(error)), at)
+        }
       } else {
         const data = kind === "context" ? env.context : kind === "param" ? env.params : kind === "resource" ? env.resources : env.data
         const base = data && typeof data === "object" && Object.hasOwn(data, key) ? (data as Record<string, JsonValue>)[key]! : path(data, key)

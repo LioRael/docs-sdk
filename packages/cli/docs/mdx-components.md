@@ -112,3 +112,33 @@ export default defineTemplate({
 ```
 
 Local includes follow the consuming edition and its authored replacement. Package includes require a configured publication pin. To read an upstream fact, also list its public export in the package's `facts` setting. Published sections carry the source evidence of each resolved reference. A missing target, stale fact pin or document include cycle fails the build.
+
+## Registered computation arguments
+
+Register a deterministic function under `values.computed` in the project configuration. Authors can call it with JSON arguments. Its second argument, `read`, resolves nested registered references and records their dependencies.
+
+```ts
+import { value, valueToken, type ValueProvider } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/cli/config"
+
+const computed: Record<string, ValueProvider> = {
+  double: ({ args }) => ({ value: Number(args) * 2 }),
+  latency: ({ args }, read) => {
+    if (!args || typeof args !== "object" || Array.isArray(args) || typeof args.count !== "number" || typeof args.unit !== "string")
+      throw new Error("Expected a numeric count and a unit")
+    return { value: String(read(value.compute("double", args.count))) + args.unit }
+  },
+}
+const reference = value.compute("latency", { count: 2, unit: "ms" })
+const markdown = valueToken(reference)
+export default defineConfig({ values: { computed } })
+```
+
+In Markdown, `{{compute(double,2)}}` renders `4`. Use `valueToken` to serialize arbitrary arguments and punctuation for Markdown or a URL. Existing argument-free references such as `{{compute.version}}` still resolve.
+
+```mdx
+<Value ref="compute.latency" args='{"count":2,"unit":"ms"}' />
+<Badge label={ref("compute.latency", {"count":2,"unit":"ms"})} />
+```
+
+The equivalent native block is `{"type":"value","ref":{"kind":"compute","key":"latency","args":{"count":2,"unit":"ms"}}}`. Publishable references carry data, so the registered ID, arguments and nested read digests are visible in the published section's semantic receipt. A new host that re-evaluates references supplies its own registered computations. A pinned Reader can read the published result directly.

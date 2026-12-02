@@ -227,7 +227,7 @@ function bindingAttributes(node: Jsx, topLevel: boolean) {
   const props = attributes(node)
   if (!props || Object.keys(props).length !== node.attributes?.length) return null
   const only = (...names: string[]) => Object.keys(props).every(key => names.includes(key))
-  if (node.name === "Value" && props.ref && only("ref", "select", "factRevision")) return props
+  if (node.name === "Value" && props.ref && only("ref", "select", "factRevision", "args")) return props
   if (node.name === "Reference" && props.entity && only("entity", "factRevision")) return props
   if (topLevel && node.name === "Include" && node.type === "mdxJsxFlowElement"
     && (props.ref && only("ref", "section") && (props.section === undefined || props.section)
@@ -1008,7 +1008,7 @@ export async function prepareIncludes(text: string, source: string, level: numbe
     const name = element.name
     const line = node.position?.start.line
     if (readValue) {
-      const project = (text: string) => interpolateValues(text, ref => readValue(ref, line, scope?.values))
+      const project = (text: string) => interpolateValues(text, ref => readValue(ref, line, scope?.values), { source, line })
       if (node.type === "text") node.value = project(node.value)
       if (node.type === "link" || node.type === "image" || node.type === "definition") node.url = project(node.url)
       if (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? "")) node.value = project(node.value)
@@ -1026,10 +1026,16 @@ export async function prepareIncludes(text: string, source: string, level: numbe
         }
         const expression = attr.value as { type?: string; value?: string } | undefined
         if (expression?.type !== "mdxJsxAttributeValueExpression" || typeof expression.value !== "string") continue
-        const literal = /^ref\(\s*("(?:[^"\\]|\\.)*")\s*\)$/.exec(expression.value.trim())
+        const literal = /^ref\(\s*("(?:[^"\\]|\\.)*")\s*(?:,\s*([\s\S]+?))?\s*\)$/.exec(expression.value.trim())
         if (!literal) continue
-        const reference = parseValueReference(JSON.parse(literal[1]!))
+        let reference = parseValueReference(JSON.parse(literal[1]!))
         if (!reference) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value expression " + expression.value, { source, line })
+        if (literal[2] !== undefined) {
+          if (reference.kind !== "compute" || reference.args !== undefined)
+            throw new DocsError("DOCS_VALUE_REFERENCE", "Only a compute reference accepts JSON arguments.", { source, line })
+          try { reference = { ...reference, args: JSON.parse(literal[2]) } }
+          catch { throw new DocsError("DOCS_VALUE_REFERENCE", "Expected literal JSON computation arguments.", { source, line }) }
+        }
         if (reference.kind === "context" && !reference.select && attr.name)
           (element.bindings ??= Object.create(null))[attr.name] = {key: reference.key, writable: false}
         expression.value = JSON.stringify(readValue(reference, line))
@@ -1040,7 +1046,15 @@ export async function prepareIncludes(text: string, source: string, level: numbe
       const key = name === "Reference" ? "entity" : "ref"
       if (!props)
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
-      const reference = name === "Value" && parseValueReference(props[key]!)
+      let reference = name === "Value" && parseValueReference(props[key]!)
+      if (props.args !== undefined) {
+        if (!reference || reference.kind !== "compute" || reference.args !== undefined || props.factRevision !== undefined)
+          throw new DocsError("DOCS_VALUE_REFERENCE", "Expected args on a registered compute reference.", { source, line })
+        try { reference = { ...reference, args: JSON.parse(props.args) } }
+        catch { throw new DocsError("DOCS_VALUE_REFERENCE", "Expected JSON computation arguments.", { source, line }) }
+      }
+      if (name === "Value" && props[key]?.startsWith("compute(") && !reference)
+        throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid computation reference.", { source, line })
       if (reference && readValue && props.factRevision === undefined) {
         const output = readValue(props.select === undefined ? reference : { ...reference, select: props.select }, line)
         if (output !== null && typeof output === "object") throw new DocsError("DOCS_VALUE_TYPE", "Select a scalar field for text.", { source, line })

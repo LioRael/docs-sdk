@@ -54,10 +54,31 @@ type StructuredBlock = (
   | { type: "blockquote"; blocks: StructuredBlock[] }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }) & { losses?: ProjectionLoss[] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
-export interface ValueReference { kind: "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"; key: string; select?: string }
+export interface ValueReference { kind: "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"; key: string; select?: string; args?: JsonValue }
 export function isValueReference(value: unknown): value is ValueReference {
   return record(value) && typeof value.kind === "string" && ["context","data","param","entity","resource","provider","compute"].includes(value.kind)
     && typeof value.key === "string" && !!value.key && (value.select === undefined || typeof value.select === "string" && !!value.select)
+    && (value.args === undefined || value.kind === "compute" && isComputeArguments(value.args))
+}
+/** Computation arguments cross a JSON boundary. Limit work before serializing a programmatically supplied graph. */
+export function isComputeArguments(value: unknown): value is JsonValue {
+  let remaining = 10000
+  function visit(item: unknown, depth: number): boolean {
+    if (--remaining < 0 || depth > 64) return false
+    if (item === null || typeof item === "string" || typeof item === "boolean") return true
+    if (typeof item === "number") return Number.isFinite(item)
+    if (Array.isArray(item)) {
+      if (item.length > remaining || Object.keys(item).length !== item.length) return false
+      for (let index = 0; index < item.length; index++) if (!Object.hasOwn(item, index) || !visit(item[index], depth + 1)) return false
+      return true
+    }
+    if (!record(item) || ![Object.prototype, null].includes(Object.getPrototypeOf(item))) return false
+    return Reflect.ownKeys(item).every(key => {
+      const property = Object.getOwnPropertyDescriptor(item, key)!
+      return typeof key === "string" && property.enumerable && "value" in property && visit(property.value, depth + 1)
+    })
+  }
+  return visit(value, 0)
 }
 export interface ValueBlock { type: "value"; ref: ValueReference }
 export type ParameterValue = string | number | boolean | null
