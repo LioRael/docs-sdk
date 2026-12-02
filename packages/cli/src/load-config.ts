@@ -48,7 +48,8 @@ export function configMigration(files: ReadonlyMap<string, unknown>) {
 }
 
 export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry: string | undefined, extensions: string[],
-  importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"]): Promise<ProjectDefinition> {
+  importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
+  readDeclaration?: SourceContext["readDeclaration"]): Promise<ProjectDefinition> {
   const config: DocsConfig = typeof exported === "function" ? await exported({ environment }) : exported
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
@@ -89,7 +90,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       for (const [id, collection] of effective) {
         if ("from" in collection) {
           const scope = collection.scope ?? id
-          const context: SourceContext = { scope, read, files,
+          const context: SourceContext = { scope, read, files, readDeclaration,
             glob: (pattern, options) => files.filter(path => posix.matchesGlob(path, pattern)
               && !options?.exclude?.some(exclude => posix.matchesGlob(path, exclude))).sort(),
             async stat(path) { return files.includes(path) ? { revision: (await read(path)).revision } : undefined },

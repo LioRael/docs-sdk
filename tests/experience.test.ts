@@ -534,3 +534,33 @@ test("workspace federation mounts independently pinned packages, maps contexts a
   await rm(join(root, "packages/beta"), { recursive: true })
   await assert.rejects(compile(), /Missing declared workspace module beta/)
 })
+
+test("default component discovery resolves real installed React declarations with field provenance", async t => {
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/external-component-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const { symlink } = await import("node:fs/promises")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await writeFile(join(root, "package.json"), JSON.stringify({ name: "button-controls", version: "1.0.0", exports: { ".": "./button.tsx" } }))
+  await writeFile(join(root, "docs.config.ts"), `
+    import { components, componentTemplate } from "@docs-sdk-dev/typescript"
+    export default { collections: [{ id: "ui", from: components({ packageJson: "package.json" }), template: componentTemplate() }] }
+  `)
+  await writeFile(join(root, "button.tsx"), `
+    import { forwardRef, type ButtonHTMLAttributes } from "react"
+    type ButtonProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, "disabled" | "type">
+    const Root = (props: ButtonProps) => <button {...props} />
+    const Icon = (props: { label: string }) => <span>{props.label}</span>
+    export const Group = Object.assign(Root, { Icon })
+    export const Button = forwardRef<HTMLButtonElement, ButtonProps>((props, ref) => <button ref={ref} {...props} />)
+  `)
+  const snap = await capture(root)
+  const pages = await project(snap, await loadProject(root, snap)).compile()
+  assert.deepEqual(pages.map(page => page.title).sort(), ["Button", "Group", "Group.Icon"])
+  const icon = pages.find(page => page.title === "Group.Icon")!
+  assert.ok(icon.entities!.some(entity => entity.id === "prop:ui/group.icon#label"))
+  const page = pages.find(page => page.title === "Button")!
+  const props = page.entities!.filter(entity => entity.type === "prop")
+  assert.deepEqual(props.map(p => p.id).sort(), ["prop:ui/button#disabled", "prop:ui/button#type"])
+  assert.ok(props.every(p => p.provenance?.some(item => item.source.endsWith("node_modules/@types/react/index.d.ts") && item.range && item.revision)))
+})

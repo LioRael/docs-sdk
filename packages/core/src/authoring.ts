@@ -9,6 +9,8 @@ export type { Collection, Entry, Template }
 export interface SourceContext {
   scope: string
   read: ReadSource
+  /** Optional synchronous host for TypeScript declaration and package metadata probes. */
+  readDeclaration?(virtualPath: string): { text: string; revision: string } | undefined
   files: readonly string[]
   glob(pattern: string, options?: { exclude?: readonly string[] }): readonly string[]
   stat(path: string): Promise<{ revision: string } | undefined>

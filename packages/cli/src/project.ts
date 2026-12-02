@@ -1,3 +1,4 @@
+import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
 import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
@@ -279,7 +280,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       : loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
-      const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
+      const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {}, declarationHost(root))
       if (moduleFile && !definition.module) definition.module = (await importFile(moduleFile)).default
       return definition
     }

@@ -1,3 +1,4 @@
+import { publicComponentSymbol } from "./component-symbols.js"
 import { reactRender } from "./react-render.js"
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
@@ -123,8 +124,7 @@ export function extractProgramComponent(program: ts.Program, input: { source: st
   const checker = program.getTypeChecker()
   const entry = program.getSourceFile(input.source) ?? fail(`Missing program source ${input.source}.`)
   const module = checker.getSymbolAtLocation(entry) ?? fail("Expected an exported module.")
-  const exported = checker.getExportsOfModule(module).find(item => item.name === input.export) ?? fail(`Missing export ${input.export}.`)
-  const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
+  const symbol = publicComponentSymbol(module, input.export, checker) ?? fail(`Missing export ${input.export}.`)
   const declaration = symbol.valueDeclaration ?? fail("Expected a component value declaration.")
   const wrapped = reactRender(declaration, checker)
   function propsType() {
