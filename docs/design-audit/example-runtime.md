@@ -2,6 +2,8 @@
 
 Example Runtime owns execution, patching, verification and restoration. Docs SDK accepts the three pinned inputs from an already-running session, publishes their facts and renders a consumer-selected preview. The benchmark used Example Runtime `a0150ced` on its original `d8fadce` engine. The final session-to-Site and installed MCP checks used independent owner branch `audit/session-adapter-receipts` at `c9a2ca27e87530f2ea14176c8dbdd68f033105f3` and Docs SDK based on `a307725e`. Both repositories were checked locally on 2026-12-03. [Original product vision](https://chatgpt.com/space/page_4629979924348191892e98047374c70c)
 
+The producer changes, installed MCP tests and hosted sandbox probe are in [Example Runtime PR #1](https://github.com/LioRael/example-sdk/pull/1).
+
 ## MVP contracts
 
 | Original section | Evidence and limits |
