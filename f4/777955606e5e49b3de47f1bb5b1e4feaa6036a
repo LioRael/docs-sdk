@@ -2,6 +2,36 @@ docs/framework-migration-receipts.md
   s_82470075271117::t_530b9ffe308ffd 9,260,660,705
 packages/cli/src/migrate.ts
   s_82470075271117::t_d6bf4f69db264c 452
+packages/cli/skills/docs-sdk-migrate-fumadocs/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+packages/cli/skills/docs-sdk-migrate-docusaurus/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+packages/cli/skills/docs-sdk-migrate-vitepress/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+skills/docs-sdk-migrate-starlight/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+skills/docs-sdk-migrate-fumadocs/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+packages/cli/skills/docs-sdk-migrate-mintlify/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+skills/docs-sdk-migrate-nextra/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+tests/packaged-docs.test.ts
+  s_82470075271117::t_60cb64dba76010 31-40
+skills/docs-sdk-migrate-mintlify/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+skills/docs-sdk-migrate-vitepress/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+packages/cli/skills/docs-sdk-migrate-nextra/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+scripts/test-pack.ts
+  s_82470075271117::t_60cb64dba76010 4,467-493
+skills/docs-sdk-migrate-docusaurus/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
+scripts/package-docs.ts
+  s_82470075271117::t_60cb64dba76010 32-39
+packages/cli/skills/docs-sdk-migrate-starlight/SKILL.md
+  s_82470075271117::t_60cb64dba76010 1-25
 ---
 {
   "schema_version": "authorship/3.0.0",
