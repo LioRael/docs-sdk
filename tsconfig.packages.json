@@ -13,9 +13,6 @@
     },
     {
       "path": "./packages/site"
-    },
-    {
-      "path": "./packages/framework-solid"
     }
   ]
 }

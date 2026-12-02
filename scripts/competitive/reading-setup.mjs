@@ -42,7 +42,7 @@ const layout = join(fuma, "app/layout.tsx")
 await writeFile(layout, (await readFile(layout, "utf8")).replace(/import \{ Inter \} from 'next\/font\/google';[\s\S]*?\}\);/, "").replace(" className={inter.className}", ""))
 const archive = join(scratch, "tarballs")
 await mkdir(archive)
-const local = ["reader", "linker", "core", "cli", "framework-solid", "openapi", "solid", "site-solid", "typescript", "site"]
+const local = ["reader", "linker", "core", "cli", "openapi", "solid", "site-solid", "typescript", "site"]
 const packed = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", archive,
   ...local.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name])], checkout))
 const tarballs = Object.fromEntries(Object.values(packed).map(pkg => [pkg.name, "file:" + join(archive, pkg.filename)]))

@@ -26,10 +26,9 @@ A service can read immutable publications using the standalone Reader. The Core 
 | `@docs-sdk-dev/reader` | Read, resolve and compose published data without a Site or compiler |
 | `@docs-sdk-dev/linker` | Resolve documentation imports, integrations and upgrades against installed software |
 | `@docs-sdk-dev/core` | Templates, compiler and compatibility Reader entry points |
-| `@docs-sdk-dev/framework-solid` | Embed published content in an application’s router and layout |
 | `@docs-sdk-dev/site` | Build a complete documentation site from Markdown |
 | `@docs-sdk-dev/cli` | The `docs` command, the MCP server and project configuration |
-| `@docs-sdk-dev/solid` | The site, and reference pages for Solid UI elements |
+| `@docs-sdk-dev/solid` | Embed published content in a Solid application and generate component reference pages |
 | `@docs-sdk-dev/openapi` | Reference pages from an OpenAPI 3 document |
 | `@docs-sdk-dev/typescript` | Facts extracted from TypeScript source |
 | `create-docs-sdk` | A new documentation project, with pages, site and agent setup |
