@@ -774,3 +774,15 @@ test("selected content projections share the portable Markdown tree and report t
   assert.equal(portable.losses.some(item => item.target === "web"), false)
   assert.deepEqual(projectTargets(parsed, ["html"]).outputs, { html: all.html })
 })
+
+test("named projection targets preserve output types and consume shared projections", async () => {
+  const { defineProjectionTarget, parseContentMarkdown, projectTargets } = await import("@docs-sdk-dev/core/content")
+  const content = parseContentMarkdown("# Guide\n\nUse the API.").content
+  const summary = defineProjectionTarget("summary", input => ({ blocks: input.content.blocks.length, text: input.search }))
+  const result = projectTargets(content, [summary, "search"])
+  const count: number = result.outputs.summary.blocks
+  assert.equal(count, content.blocks.length)
+  assert.equal(result.outputs.summary.text, result.outputs.search)
+  assert.throws(() => projectTargets(content, [summary, defineProjectionTarget("summary", () => null)]), /Duplicate/)
+  assert.throws(() => defineProjectionTarget("html", () => null), /distinct/)
+})
