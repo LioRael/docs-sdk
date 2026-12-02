@@ -114,3 +114,33 @@ Use `"format":"mdx"` for an editable MDX page. The exporter preserves code spans
 ### Replace a template across a project
 
 Set `templateReplacements` in `docs.config.ts` to change both generated entries and individually authored template instances. Identify the original by its exact `source` and `id`; `use` names a discovered template. For example, `{ source: "@docs-sdk-dev/typescript", id: "component", use: "team-component" }` selects the TypeScript component preset. Templates from other sources keep their own definitions. The replacement’s schema, required sections and projection contract apply on the next build. A duplicate selector, unknown source or template, or replacement cycle is a configuration error.
+
+## Derive resource variants
+
+Use a resource provider when one checked-in text file can supply multiple verified representations. For example, add a greeting to `content/greeting.md` and register a transformation in `docs.config.ts`.
+
+```ts
+import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { defineConfig } from "@docs-sdk-dev/cli/config"
+
+export default defineConfig({
+  providers: [resourceProvider({
+    id: "examples",
+    sources: [{ id: "snippet:greeting", context: { format: "plain" }, source: "content/greeting.md" }],
+    steps: [{
+      id: "upper", version: "1", kind: "snippet",
+      from: { format: "plain" }, to: { format: "uppercase" },
+      transform: text => text.toUpperCase(),
+    }],
+    targets: [{ id: "snippet:greeting", context: { format: "uppercase" } }],
+  })],
+})
+```
+
+Inspect the path without executing the transformation. Use `resources.materialize` with the same request to run it against a snapshot, or `docs build` to publish the declared targets. The standalone Reader resolves the published semantic entity by ID and context.
+
+```sh
+docs op resources.plan '{"provider":"examples","id":"snippet:greeting","context":{"format":"uppercase"}}'
+```
+
+Declare supporting files in a step's `inputs` and access their captured text through `execution.inputs`. A step can reject unsupported input with `supports`, or fail verification by throwing in `validate`. Authored variants take precedence. Equal-length, equally specific paths produce an ambiguity that lists the alternatives. Missing variants remain unavailable. Changing a transform or validator requires a new step version.

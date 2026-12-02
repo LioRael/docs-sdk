@@ -1,3 +1,4 @@
+import { createResourceRuntime, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
 import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import { readingContext } from "@docs-sdk-dev/reader"
@@ -21,7 +22,7 @@ import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact, impactPage, impactSections, type ImpactSection } from "./impact.js"
 import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
-import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
+import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
@@ -569,6 +570,34 @@ const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "
     removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
 
 export const operations = [
+  ...(["plan", "variants", "materialize"] as const).map(action => defineOperation({
+    id: "resources." + action, version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
+    summary: action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
+      : action === "variants" ? "Read authored variants and explicitly requested publication targets."
+      : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
+    input: { type: "object", additionalProperties: false, required: ["provider", "id"], properties: { provider: text, id: text, context } },
+    output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
+    async run(input: { provider: string; id: string; context?: Context }, { root }: Host) {
+      const snapshot = await capture(root)
+      const definition = await loadProject(root, snapshot, undefined, undefined, false, true)
+      const provider = definition.providers?.find(p => p.id === input.provider) as ResourceProvider | undefined
+      if (!provider?.resources) throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", { source: input.provider })
+      const { resources } = provider
+      const pin = { snapshotRevision: snapshot.revision }
+      if (action === "variants") return { ...pin, status: "available",
+        sources: resources.sources.filter(item => item.id === input.id), targets: resources.targets.filter(item => item.id === input.id) }
+      const runtime = createResourceRuntime(resources)
+      const request: ResourceVariant = { id: input.id, context: input.context ?? {} }
+      const plan = runtime.plan(request)
+      if (action === "plan" || !("source" in plan)) return { ...pin, ...plan }
+      const result = await withProjectCode(definition, () => runtime.materialize(request, async source => {
+        const file = snapshot.files.get(source)
+        if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Resource input is absent from the project snapshot.", { source })
+        return file
+      }))
+      return { ...pin, status: "materialized", ...result }
+    },
+  })),
   defineOperation({ id: "content.scaffold.preview", version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [],
     summary: "Compile and preview an authored Markdown page, native JSON document or pinned overlay for a generated edition.", idempotent: true,
     input: scaffoldInput, output: scaffoldOutput, run: (input: ScaffoldInput, { root }: Host) => previewScaffold(root, input) }),

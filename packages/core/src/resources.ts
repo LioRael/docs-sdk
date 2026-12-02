@@ -1,0 +1,175 @@
+import { canonicalJson, contextKey, isEntityId, resolveContext, variantId, type Context, type EntityInput } from "./semantic.js"
+import { DocsError, type Provenance, type ReadSource } from "./model.js"
+import type { ContentProvider } from "./providers.js"
+
+export interface ResourceVariant { id: string; context: Context }
+export interface ResourceSource extends ResourceVariant { source: string }
+export interface ResourceStep {
+  id: string
+  version: string
+  /** The entity type to which this transformation applies. */
+  kind: string
+  from: Context
+  to: Context
+  inputs?: readonly string[]
+  supports?(text: string, execution: ResourceExecution): boolean | Promise<boolean>
+  transform(text: string, execution: ResourceExecution): string | Promise<string>
+  validate?(text: string, execution: ResourceExecution): void | Promise<void>
+}
+export interface ResourceExecution {
+  resource: ResourceVariant
+  inputs: ReadonlyMap<string, string>
+  signal?: AbortSignal
+}
+export interface ResourceProject {
+  id: string
+  sources: readonly ResourceSource[]
+  steps: readonly ResourceStep[]
+  /** Only these requests are materialized by the publication provider. */
+  targets: readonly ResourceVariant[]
+}
+export type ResourcePlan =
+  | { status: "authored" | "generatable"; source: ResourceSource; steps: string[]; context: Context }
+  | { status: "unavailable" | "cycle" | "ambiguous"; candidates: string[] }
+
+function problem(source: string, message: string) {
+  return new DocsError("DOCS_RESOURCE_INVALID", message, { source })
+}
+function matches(constraint: Context, context: Context) {
+  return Object.entries(constraint).every(([key, value]) => Object.hasOwn(context, key) && context[key] === value)
+}
+
+/** All planning reads declarative descriptors only. Executable steps run on the producer. */
+export function createResourceResolver(project: ResourceProject) {
+  const names = new Set<string>()
+  const steps = new Map<string, ResourceStep>()
+  for (const source of project.sources) {
+    const name = variantId(source.id, source.context)
+    if (!isEntityId(source.id) || !source.source || names.has(name)) throw problem(name, "Expected a unique, file-backed resource variant.")
+    names.add(name)
+  }
+  for (const step of project.steps) {
+    if (!step.id || steps.has(step.id) || !step.version || !step.kind || !Object.keys(step.to).length)
+      throw problem(step.id, "Expected a unique transformer ID, version, resource kind and target selector.")
+    steps.set(step.id, step)
+  }
+  function plan(request: ResourceVariant): ResourcePlan {
+    const sources = project.sources.filter(s => s.id === request.id)
+    const authored = resolveContext(sources, request.context)
+    if (authored.status === "exact") return { status: "authored", source: authored.value, steps: [], context: authored.value.context }
+    if (authored.status === "ambiguous") return { status: "ambiguous", candidates: authored.candidates.map(contextKey).sort() }
+    type Path = { source: ResourceSource; context: Context; steps: string[]; seen: Set<string> }
+    let frontier: Path[] = sources.map(source => ({ source, context: source.context, steps: [], seen: new Set([contextKey(source.context)]) }))
+    const visited = new Map<string, number>()
+    const cycles = new Set<string>()
+    let budget = 4096
+    while (frontier.length) {
+      const next: Path[] = []
+      for (const path of frontier) for (const step of steps.values()) {
+        if (!request.id.startsWith(step.kind + ":") || !matches(step.from, path.context)) continue
+        const context = { ...path.context, ...step.to }
+        const key = contextKey(context)
+        if (key === contextKey(path.context)) continue
+        if (path.seen.has(key)) { cycles.add(step.id); continue }
+        if ((visited.get(key) ?? Infinity) < path.steps.length + 1) continue
+        if (--budget < 0) throw problem(request.id, "Derivation planning exceeded its path budget. Narrow the applicable transformations.")
+        visited.set(key, path.steps.length + 1)
+        next.push({ source: path.source, context, steps: [...path.steps, step.id], seen: new Set([...path.seen, key]) })
+      }
+      // A shorter derivation wins. At equal depth use the existing edition resolver's specificity.
+      const found = resolveContext(next, request.context)
+      if (found.status === "exact") {
+        const { source, context, steps } = found.value
+        return { status: "generatable", source, context, steps }
+      }
+      if (found.status === "ambiguous") {
+        const keys = new Set(found.candidates.map(contextKey))
+        return { status: "ambiguous", candidates: next.filter(p => keys.has(contextKey(p.context)))
+          .map(p => variantId(p.source.id, p.source.context) + " via " + p.steps.join(" → ")).sort() }
+      }
+      frontier = next
+    }
+    return cycles.size ? { status: "cycle", candidates: [...cycles].sort() } : { status: "unavailable", candidates: [] }
+  }
+  return { plan }
+}
+
+export interface MaterializedResource {
+  text: string
+  context: Context
+  provenance: Provenance[]
+  steps: { id: string; version: string }[]
+}
+
+/** The host owns this runtime and its cache; use a fresh runtime when changing configuration or trust scope. */
+export function createResourceRuntime(project: ResourceProject) {
+  const { plan } = createResourceResolver(project)
+  const steps = new Map(project.steps.map(step => [step.id, step]))
+  const cache = new Map<string, Promise<MaterializedResource>>()
+  async function materialize(request: ResourceVariant, read: ReadSource, signal?: AbortSignal): Promise<MaterializedResource> {
+    signal?.throwIfAborted()
+    const result = plan(request)
+    if (!("source" in result)) throw problem(request.id, "Resource resolution is " + result.status + ". " + result.candidates.join(", "))
+    const source = result.source
+    const chain = result.steps.map(id => steps.get(id)!)
+    const inputs = [...new Set([result.source.source, ...chain.flatMap(step => step.inputs ?? [])])].sort()
+    const captured = new Map(await Promise.all(inputs.map(async path => [path, await read(path)] as const)))
+    const provenance = [...captured].map(([source, input]) => ({ source, revision: input.revision, ...(input.git && { git: input.git }) }))
+    const lineage = chain.map(({ id, version }) => ({ id, version }))
+    const key = canonicalJson([request.id, result.source, lineage, provenance])
+    async function execute() {
+      let context = source.context
+      let text = captured.get(source.source)!.text
+      for (const step of chain) {
+        signal?.throwIfAborted()
+        context = { ...context, ...step.to }
+        const execution = { resource: { id: request.id, context: { ...context } }, signal,
+          inputs: new Map((step.inputs ?? []).map(path => [path, captured.get(path)!.text])) }
+        if (step.supports && !await step.supports(text, execution)) throw problem(step.id, "Resource does not meet the transformer preconditions.")
+        text = await step.transform(text, execution)
+        if (typeof text !== "string") throw problem(step.id, "A text transformer must return text.")
+        await step.validate?.(text, execution)
+      }
+      signal?.throwIfAborted()
+      return { text, context, provenance, steps: lineage }
+    }
+    // A caller with its own cancellation scope never cancels another caller's work.
+    if (signal) return execute()
+    let pending = cache.get(key)
+    if (!pending) {
+      pending = execute().catch(error => { cache.delete(key); throw error })
+      cache.set(key, pending)
+    }
+    return structuredClone(await pending)
+  }
+  return { plan, materialize }
+}
+
+/** Publish authored and explicitly requested variants through the normal provider, provenance and Reader paths. */
+export interface ResourceProvider extends ContentProvider { resources: ResourceProject }
+export function resourceProvider(project: ResourceProject): ResourceProvider {
+  const runtime = createResourceRuntime(project)
+  const requests = new Map<string, ResourceVariant>()
+  for (const item of [...project.sources, ...project.targets]) requests.set(variantId(item.id, item.context), item)
+  const inputs = new Set<string>()
+  for (const target of requests.values()) {
+    const plan = runtime.plan(target)
+    if (!("source" in plan)) continue // Inspection can explain a planned failure before a build.
+    inputs.add(plan.source.source)
+    for (const name of plan.steps) for (const path of project.steps.find(step => step.id === name)!.inputs ?? []) inputs.add(path)
+  }
+  return { resources: project, id: project.id, revision: canonicalJson([project.sources, project.targets, project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
+    inputs: [...inputs].sort(), declaration: { outputs: ["entities"] },
+    async collect(read) {
+      const entities: EntityInput[] = []
+      const published = new Set<string>()
+      for (const request of requests.values()) {
+        const { context, text, steps, provenance } = await runtime.materialize(request, read)
+        const key = variantId(request.id, context)
+        if (published.has(key)) continue
+        published.add(key)
+        entities.push({ id: request.id, type: request.id.split(":")[0]!, context, data: { text, steps }, provenance })
+      }
+      return { recordFactRevisions: true, entities }
+    } }
+}

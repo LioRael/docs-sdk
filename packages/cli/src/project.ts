@@ -241,7 +241,7 @@ const collectionHost = new WeakMap<ProjectDefinition, {
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, declarationsOnly = false): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
   if (!entry && !extensions.length && !moduleFile) return { collections: () => ({}) }
@@ -301,8 +301,9 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
   const host = { root, revision: hostRevision, verifyResult }
-  if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
   collectionHost.set(definition, host)
+  if (declarationsOnly) return definition
+  if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
   const providers = definition.providers.map(provider => ({
@@ -322,6 +323,12 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const resolved = { ...definition, entities: [...definition.entities ?? [], ...entities], relations: [...definition.relations ?? [], ...relations], providerReceipts: receipts, providerAssets: assets }
   collectionHost.set(resolved, host)
   return resolved
+}
+
+/** Run producer callbacks under the same tracked module scope that loaded the declaration. */
+export function withProjectCode<T>(definition: ProjectDefinition, run: () => Promise<T>): Promise<T> {
+  const host = collectionHost.get(definition)
+  return host ? host.verifyResult(run) : run()
 }
 
 /** One previous generation of standalone pages. Each compile still checks global routes and links. */
