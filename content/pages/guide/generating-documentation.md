@@ -154,3 +154,5 @@ docs resources coverage '{"provider":"snippets","id":"snippet:greeting","context
 ```
 
 Each row reports the plan and, when `expectedInventoryRevision` is supplied, the published fact revision and its provenance or an absent result. Check `matchesWorkingSnapshot` before treating a published fact as evidence for current sources. Pass `expectedSnapshot` on a later materialization to reject intervening changes.
+
+Pass `"verify": true` to execute each available plan against the captured source. The report keeps the output hash or the specific validation failure alongside the published status, so a previous successful release stays distinguishable from a failing working copy.

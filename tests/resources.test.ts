@@ -60,7 +60,7 @@ import { resourceProvider } from "@docs-sdk-dev/core/resources"
 import { publish } from "@docs-sdk-dev/cli/config"
 export default { publication: { targets: [publish.semantic()] }, providers: [resourceProvider({
   id: "greetings", sources: [{id:"snippet:hello", context:{format:"plain"}, source:"content/greeting.md"}],
-  steps: [{id:"upper", kind:"snippet", version:"1", from:{format:"plain"}, to:{format:"upper"}, transform: text => text.toUpperCase()}],
+  steps: [{id:"upper", kind:"snippet", version:"1", from:{format:"plain"}, to:{format:"upper"}, transform: text => text.toUpperCase(),validate: text => { if(text.includes("INVALID")) throw Error("Invalid greeting") }}],
   targets: [{id:"snippet:hello",context:{format:"upper"}}]
 })] }`)
   const input = { provider: "greetings", id: "snippet:hello", context: {format:"upper"} }
@@ -85,6 +85,15 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
     assert.equal(result.value.provenance[0]?.revision, digest("hello"))
   }
   assert.equal((await facts.resolve("snippet:hello", { format: "html" })).status, "unsupported-context")
+  await writeFile(join(root, "content/greeting.md"), "invalid")
+  const failed = await operations.find(op => op.id === "resources.coverage")!.run({ ...input, verify: true,
+    contexts: [{format:"upper"}], expectedInventoryRevision: build.inventoryRevision } as never, { root }) as {
+      matchesWorkingSnapshot: boolean; variants: { verification: {status:string;message:string}; publication: {status:string} }[]
+    }
+  assert.equal(failed.matchesWorkingSnapshot, false)
+  assert.equal(failed.variants[0]?.verification.message, "Invalid greeting")
+  assert.equal(failed.variants[0]?.verification.status, "failed")
+  assert.equal(failed.variants[0]?.publication.status, "materialized")
 })
 
 test("snapshot discovery supports sparse layouts, metadata receipts and deterministic collisions", async () => {

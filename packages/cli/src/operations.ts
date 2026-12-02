@@ -615,9 +615,9 @@ export const operations = [
       : action === "coverage" ? "Compare sparse requested contexts against declarations and optionally a pinned published semantic index."
       : action === "variants" ? "Read authored variants and explicitly requested publication targets."
       : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
-    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context, expectedSnapshot: sha256, ...(action === "coverage" && { contexts: { type: "array", items: context }, expectedInventoryRevision: sha256 }) } },
+    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context, expectedSnapshot: sha256, ...(action === "coverage" && { contexts: { type: "array", items: context }, verify: { type: "boolean" }, expectedInventoryRevision: sha256 }) } },
     output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
-    async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
+    async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; verify?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
       const { root } = host
       const snapshot = await captureExpected(root, input.expectedSnapshot)
       const definition = await loadProject(root, snapshot, undefined, undefined, false, { declarationsOnly: true })
@@ -635,28 +635,39 @@ export const operations = [
       if (action === "variants") return { ...pin, status: "available",
         sources: resources.sources.filter(item => item.id === input.id), targets: resources.targets.filter(item => item.id === input.id) }
       const runtime = createResourceRuntime(resources)
+      const materialize = (request: ResourceVariant) => runtime.materialize(request, async source => {
+        const file = snapshot.files.get(source)
+        if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Resource input is absent from the project snapshot.", { source })
+        return file
+      })
       if (action === "coverage") {
         const contexts = input.contexts ?? [...resources.sources, ...resources.targets].filter(row => row.id === input.id).map(row => row.context)
         const unique = new Map(contexts.map(context => [variantId(input.id, context), context]))
         const publication = input.expectedInventoryRevision ? await publicationFor(host, undefined, input.expectedInventoryRevision) : undefined
         const entity = publication?.manifest.semantic ? await createSemanticLoader(publication.manifest.semantic, publication.readText, { digest }).entity(input.id) : undefined
-        const variants = [...unique].sort(([a], [b]) => a.localeCompare(b)).map(([, requestedContext]) => {
+        const variants = []
+        for (const [, requestedContext] of [...unique].sort(([a], [b]) => a.localeCompare(b))) {
           const plan = runtime.plan({ id: input.id, context: requestedContext })
           const published = entity?.variants.find(item => "context" in plan && item.variantId === variantId(input.id, plan.context))
-          return { requestedContext, plan, ...(publication && { publication: published ? { status: "materialized", revision: published.revision,
-            provenance: published.provenance } : { status: "absent" } }) }
-        })
+          const verification = input.verify && "source" in plan ? await withProjectCode(definition, async () => {
+            try {
+              const output = await materialize({ id: input.id, context: requestedContext })
+              return { status: "materialized", sha256: digest(output.text), provenance: output.provenance, steps: output.steps }
+            } catch (error) {
+              return { status: "failed", message: error instanceof Error ? error.message : String(error),
+                ...(error instanceof DocsError && { code: error.code, location: error.location }) }
+            }
+          }) : undefined
+          variants.push({ requestedContext, plan, ...(verification && { verification }), ...(publication && { publication: published ? { status: "materialized", revision: published.revision,
+            provenance: published.provenance } : { status: "absent" } }) })
+        }
         return { ...pin, status: "available", variants, ...(publication && { inventoryRevision: input.expectedInventoryRevision,
           matchesWorkingSnapshot: publication.manifest.snapshot?.revision === snapshot.revision }) }
       }
       const request: ResourceVariant = { id: input.id, context: input.context ?? {} }
       const plan = runtime.plan(request)
       if (action === "plan" || !("source" in plan)) return { ...pin, ...plan }
-      const result = await withProjectCode(definition, () => runtime.materialize(request, async source => {
-        const file = snapshot.files.get(source)
-        if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Resource input is absent from the project snapshot.", { source })
-        return file
-      }))
+      const result = await withProjectCode(definition, () => materialize(request))
       return { ...pin, status: "materialized", ...result }
     },
   })),
