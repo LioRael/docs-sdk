@@ -1,0 +1,99 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { createComponent } from "solid-js"
+import { renderToStream, renderToString } from "@solidjs/web"
+import { DocsProvider, createDocsRuntime } from "@docs-sdk-dev/solid"
+import { Document } from "@docs-sdk-dev/solid/document"
+import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
+import { Feedback, createFeedbackBehavior } from "@docs-sdk-dev/solid/feedback"
+import { documentKey, type Manifest } from "@docs-sdk-dev/core/reader"
+
+const page = {
+  key: documentKey({ scope: "help", id: "start" }), route: "/help/start/", identity: { scope: "help", id: "start", dimensions: {} },
+  title: "Host help", description: "Reader description", mode: "markdown" as const,
+  meta: { audience: "operators", updatedAt: "2026-12-01" },
+  provenance: [{ source: "content/intro.md", layer: "entry" as const, range: { start: 2, end: 8 } }],
+  sections: [{ id: "setup", title: "Setup", markdown: "setup.md", provenance: [] }], omitted: [], markdown: "intro.md",
+}
+test("an independent Solid SSR host composes a Reader document, source links and optional reading controls", async () => {
+  const reads: string[] = []
+  const runtime = createDocsRuntime({ schemaVersion: 1, buildRevision: "host", documents: [page] } as Manifest, async path => { reads.push(path); return "Set up <host>." })
+  const mode = createReadingPreferences({ mode: { values: ["full", "compact", "private"], default: "full" } }, {
+    read: () => ({ mode: "compact" }), change() {}, allowed: (_, value) => value !== "private",
+  })
+  const behavior = createFeedbackBehavior({ allowed: value => value === "helpful", submit() {} })
+  const markup = await renderToStream(() => createComponent(DocsProvider, { value: runtime, get children() {
+    return Document.Root({ identity: page.identity, get children() { return [
+      Document.Title(), Document.Description(), Document.Metadata(), Document.Source({ href: source => "/source/" + source.source }),
+      Document.LastUpdated({ format: date => date.getUTCFullYear().toString() }),
+      Document.EditLink({ href: () => "/host-edit", children: "Edit" }),
+      Document.Section({ id: "setup" }), Reading.Mode({ behavior: mode, label: "Mode" }),
+      Reading.Progress({ value: 48, label: "Reading progress" }), Feedback.Root({ behavior, label: "Did this help?", get children() {
+        return [Feedback.Trigger({ value: "helpful", children: "Yes" }), Feedback.Trigger({ value: "forbidden", children: "No" }), Feedback.Status({ children: status => status })]
+      } }),
+    ] } })
+  } }), { noScripts: true })
+  const html = markup.replace(/<!--.*?-->/gs, "")
+  assert.deepEqual(reads, ["setup.md"])
+  for (const content of ["Host help", "Reader description", "operators", "Set up &lt;host>", "2026-12-01T00:00:00.000Z", 'href="/host-edit"', "content/intro.md:2–8",
+    'href="/source/content/intro.md"', 'role="progressbar"', 'aria-valuenow="48"', "Reading progress", "Did this help?</legend>"]) assert.ok(html.includes(content), content)
+  assert.match(html, /<option[^>]*value="compact"[^>]*selected/)
+  assert.match(html, /<button[^>]*disabled[^>]*>No<\/button>/)
+  const missing = renderToString(() => createComponent(DocsProvider, { value: runtime, get children() {
+    return Document.Root({ identity: { scope: "help", id: "absent" }, fallback: result => result.status, get children() { return Document.Title() } })
+  } }))
+  assert.match(missing, /not-found/)
+})
+
+test("host policy gates preferences and duplicate or unauthorized feedback at action time", async () => {
+  let allowed = true
+  let value = "full"
+  const choice = createReadingPreferences({ mode: { values: ["full", "compact"] } }, {
+    read: () => ({ mode: value }), change(_, next) { value = next }, allowed: () => allowed,
+  })
+  assert.equal(choice.select("mode", "compact"), true)
+  allowed = false
+  assert.equal(choice.select("mode", "full"), false)
+  assert.equal(choice.select("mode", "removed"), false)
+  assert.equal(choice.current("mode"), "compact")
+  value = "removed"
+  assert.equal(choice.current("mode"), undefined)
+  const calls: string[] = []
+  let finish!: () => void
+  const feedback = createFeedbackBehavior({ allowed: name => name === "yes", submit: name => {
+    calls.push(name); return new Promise<void>(resolve => { finish = resolve })
+  } })
+  assert.equal(await feedback.send("no"), false)
+  const sent = feedback.send("yes")
+  assert.equal(await feedback.send("yes"), false)
+  finish()
+  assert.equal(await sent, true)
+  assert.deepEqual(calls, ["yes"])
+})
+
+test("reading progress follows the host viewport and stops scheduling after disposal", async () => {
+  const { observeReadingProgress } = await import("@docs-sdk-dev/solid/reading")
+  const controller = new AbortController()
+  const viewport = Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ top: 20 }), clientTop: 0, clientHeight: 100 })
+  let top = 20
+  let frame: FrameRequestCallback | undefined
+  const win = Object.assign(new EventTarget(), {
+    requestAnimationFrame(next: FrameRequestCallback) { frame = next; return 12 },
+    cancelAnimationFrame() { frame = undefined },
+  })
+  const article = {
+    ownerDocument: { defaultView: win },
+    getBoundingClientRect: () => ({ top, bottom: top + 300, height: 300 }),
+  }
+  const values: number[] = []
+  observeReadingProgress(article as unknown as HTMLElement, percent => values.push(percent), { signal: controller.signal, viewport: viewport as unknown as HTMLElement })
+  top = -80
+  viewport.dispatchEvent(new Event("scroll"))
+  frame?.(0)
+  assert.deepEqual(values, [0, 50])
+  viewport.dispatchEvent(new Event("scroll"))
+  controller.abort()
+  assert.equal(frame, undefined)
+  viewport.dispatchEvent(new Event("scroll"))
+  assert.equal(frame, undefined)
+})
