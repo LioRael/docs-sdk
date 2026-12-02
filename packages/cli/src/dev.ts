@@ -24,7 +24,7 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; sources?: { reused: number; stored: number }; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
+export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; compiledExamples?: number; entities?: { reused: number; compiled: number }; sources?: { reused: number; stored: number }; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */

@@ -261,6 +261,7 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
 const collectionHost = new WeakMap<ProjectDefinition, {
   root: string
   revision: string | undefined
+  collectionRevision(orderFiles: ReadonlySet<string>): string | undefined
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
@@ -325,10 +326,25 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   // Include importable local files even before a provider's first lazy import in this namespace.
   // Project code can declare other inputs through the provider read contract.
   const imported = currentScope.imports
-  const hostRevision = [...imported].every(path => snapshot.files.has(path)) ? digest(JSON.stringify([moduleRoot, ...(snapshot.environment ? [snapshot.environment.revision] : []), ...[...snapshot.files]
-    .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
-    .map(([path, file]) => [path, file.revision])])) : undefined
-  const host = { root, revision: hostRevision, verifyResult }
+  const importable = [...snapshot.files].filter(([path]) => imported.has(path) ||
+    /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
+  function hostKey(excluded?: ReadonlySet<string>) {
+    if (![...imported].every(path => snapshot.files.has(path))) return
+    return digest(JSON.stringify([moduleRoot, ...(snapshot.environment ? [snapshot.environment.revision] : []),
+      ...importable.filter(([path]) => !excluded?.has(path) || imported.has(path)).map(([path, file]) => [path, file.revision])]))
+  }
+  const hostRevision = hostKey()
+  const revisions = new WeakMap<ReadonlySet<string>, {imports: string; revision?: string}>()
+  function collectionRevision(orderFiles: ReadonlySet<string>) {
+    if (!orderFiles.size) return hostRevision
+    const imports = JSON.stringify([...currentScope.imports].sort())
+    const previous = revisions.get(orderFiles)
+    if (previous?.imports === imports) return previous.revision
+    const revision = hostKey(orderFiles)
+    revisions.set(orderFiles, {imports, revision})
+    return revision
+  }
+  const host = { root, revision: hostRevision, collectionRevision, verifyResult }
   const readProviderInput: ReadSource = async path => {
     if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
     const input = snapshot.files.get(path)
@@ -403,15 +419,17 @@ export function createPageAssemblyCache({ cacheSources = true } = {}) {
     retainCollections(ids: string[]) {
       for (const id of collections.keys()) if (!ids.includes(id)) collections.delete(id)
     },
-    async collection(id: string, key: string, compile: () => Promise<Document[]>) {
+    async collection(id: string, key: () => string | undefined, compile: () => Promise<Document[]>) {
       const previous = collections.get(id)
-      if (previous?.key === key) {
+      if (previous && previous.key === key()) {
         collectionsReused++
         return previous.documents.map(cloneCompiledDocument)
       }
       const documents = await compile()
       collectionsCompiled++
-      collections.set(id, { key, documents: documents.map(cloneCompiledDocument) })
+      const compiledKey = key()
+      if (compiledKey) collections.set(id, { key:compiledKey, documents:documents.map(cloneCompiledDocument) })
+      else collections.delete(id)
       return documents
     },
     async assemble(pages: readonly Page[], compile: (page: Page) => Promise<Document>, key: (page: Page) => string) {
@@ -574,6 +592,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       return available.resolve(id, context)
     } })
     const generated = generatedCompiler(compiler, overlays, digest)
+    const orderFiles = new Set(Object.values(registry).flatMap(collection => collection.templateConfig ? [collection.templateConfig] : []))
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
       const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
@@ -591,7 +610,12 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       }))
       const checked = () => restrictions.run(allowed, compile)
       if (!assemblies || !host?.revision || resolvePackageInclude || overlays.size) return checked()
-      const key = digest(JSON.stringify([host.revision, revision, captured, style, linkRevision, options, definition.entities, [...nativeEntities.values()].map(entity => entity.provenance)]))
+      // The binding below already signs this collection's order. Other bindings affect it only if
+      // its project code imports them. Recheck after compile to include lazy module imports.
+      const key = () => {
+        const producer = host.collectionRevision(orderFiles)
+        return producer && digest(JSON.stringify([producer, revision, captured, style, linkRevision, options, definition.entities, [...nativeEntities.values()].map(entity => entity.provenance)]))
+      }
       return assemblies.collection(collection.id, key, checked)
     }
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))

@@ -38,7 +38,8 @@ const virtualTheme = "virtual:docs-theme"
  * Bundle exactly the examples that documents declare, each as its own on-demand chunk. Paths are project-relative;
  * the client maps an example's declared source to its loader.
  */
-function examplesPlugin(examples: readonly string[], sources: readonly string[]): Plugin {
+function examplesPlugin(root: string, examples: readonly string[], sources: readonly string[], compiled: Set<string>): Plugin {
+  const tracked = new Set([...examples, ...sources].map(file => resolve(root, file)))
   for (const file of examples) {
     if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
       throw new DocsError("DOCS_EXAMPLE_INVALID", "Examples must be project-relative JavaScript or TypeScript modules.", { source: file })
@@ -46,6 +47,7 @@ function examplesPlugin(examples: readonly string[], sources: readonly string[])
   const resolved = "\0" + virtualExamples
   return {
     name: "docs-sdk-examples",
+    transform(_code, id) { if (tracked.has(id)) compiled.add(id) },
     resolveId: source => source === virtualExamples ? resolved : undefined,
     load: id => id === resolved ? `export const sources = {${[...new Set(sources)].sort().map(file => JSON.stringify(file) + ": () => import(" + JSON.stringify("/" + file + "?raw") + ")").join(",")}};
 export default {${[...new Set(examples)].sort()
@@ -466,6 +468,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     compilers: compilers.map(compiler => [compiler.framework, compiler.revision]) }))
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
+  const compiledExamples = new Set<string>()
   const found = slot ? await lookup(slot, options.moduleSource) : null
   let inputs: Record<string, string | null>
   if (found) {
@@ -503,7 +506,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(examples, options.exampleSources ?? []), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.
@@ -618,7 +621,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     .filter(entry => entry.isFile()).map(entry => relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort()
   const assetDigests = await Promise.all(assetFiles.map(async file => [file, digest(await readFile(join(assetsDirectory, file)))]))
   const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), clientEntry.file, assetDigests, [...styles], theme, diagramScript]))
-  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }, examples: built, cache: status, identity,
+  return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }, examples: built, compiledExamples:compiledExamples.size, cache: status, identity,
     capturedInputs: inputs, search: searchFiles }
 }
 

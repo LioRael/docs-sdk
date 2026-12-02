@@ -312,8 +312,8 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
 }
 
 export function validateSemantics(documents: readonly Document[],
-  { entities, relations, contracts, contractRules, registry }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">) {
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities, relations, registry })
+  { entities, relations, contracts, contractRules, registry }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">, build = buildSemanticIndex) {
+  const { index, diagnostics } = build(documents, { digest, entities, relations, registry })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
@@ -329,6 +329,7 @@ export function validateSemantics(documents: readonly Document[],
 }
 
 export interface OutputBuilders {
+  entities?: ReturnType<typeof import("@docs-sdk-dev/core").createSemanticIndexBuilder>
   manifest?: typeof createManifest
   search?: typeof searchRecords
   semantic?: (index: SemanticIndex) => ReturnType<typeof encodeSemanticShards>
@@ -537,15 +538,17 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
   options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root) {
   let revision = ""
   let inventoryRevision = ""
+  let compiledExamples = 0
   let webCache: "hit" | "miss" | "off" = "off"
   await withDelivery(root, snapshot, documents, options, async (output, web) => {
     webCache = web?.cache ?? "off"
+    compiledExamples = web?.compiledExamples ?? 0
     // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
     const { providerAssets, publication, registry, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
-    const semantics = validateSemantics(documents, options)
+    const semantics = validateSemantics(documents, options, builders.entities?.build)
     const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
     revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
       { ...settings, ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
@@ -583,5 +586,5 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
   }, stateRoot)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
-  return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
+  return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
 }

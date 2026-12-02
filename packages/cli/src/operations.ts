@@ -9,7 +9,7 @@ import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { basename, isAbsolute, relative, resolve, sep } from "node:path"
-import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
+import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSemanticIndexBuilder, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, evaluateAnswers, type EvaluationAnswers, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
@@ -557,23 +557,28 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
-  const [disk, search, semantic] = await Promise.all([
+  const [disk, search, semantic, entityStore] = await Promise.all([
     !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(stateRoot) : undefined,
     indexes && !builders.search ? openBuildCache(stateRoot, "search-text", isText) : undefined,
     indexes && !builders.semantic ? openBuildCache(stateRoot, "semantic-shards", isText) : undefined,
+    !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off" ? openBuildCache(stateRoot, "semantic-entities", isText) : undefined,
   ])
   const outputBuilders = {
+    entities: builders.entities ?? (entityStore ? createSemanticIndexBuilder(entityStore.cache) : undefined),
     manifest: builders.manifest,
     search: search ? createSearchRecordBuilder(search.cache).records : builders.search,
     semantic: semantic ? createSemanticShardEncoder({ digest }, semantic.cache).encode : builders.semantic,
   }
+  const entityStats = outputBuilders.entities?.stats()
   const sourceCache = assemblies?.sources?.begin()
   const definition = await loadProject(root, snapshot, undefined, providers, false, { sourceCache })
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
-  await Promise.all([disk?.save(), search?.save(), semantic?.save()])
+  await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
   sourceCache?.commit()
-  const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
+  const after = outputBuilders.entities?.stats()
+  const entityIndex = after && entityStats && {reused:after.reused - entityStats.reused, compiled:after.compiled - entityStats.compiled}
+  const receipt = { ...result, ...(entityIndex && {entityIndex}), snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
   if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
     return { ...receipt, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
