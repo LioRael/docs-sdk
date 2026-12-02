@@ -1,9 +1,11 @@
 import { isContentTree, type ContentTree, type LiteralBlock } from "./content-schema.js"
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
-import { compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
+import { bindingMarkup, compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
+import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
+import { isEntityId } from "./semantic.js"
 import { createSemanticReader, documentKey } from "./reader.js"
 
 export interface PageInput {
@@ -58,6 +60,22 @@ function validateTemplateContract(contract: unknown, source: string) {
 }
 
 function checkContent(value: unknown) {
+  if (object(value) && ("include" in value || "reference" in value)) {
+    if (value.source !== undefined && typeof value.source !== "string") return false
+    const kind = "include" in value ? "include" : "reference"
+    const target = value[kind]
+    if (!object(target) || Object.keys(value).some(key => key !== kind && key !== "source")) return false
+    const only = (...keys: string[]) => Object.keys(target).every(key => keys.includes(key))
+    if (kind === "reference") return only("entity", "select", "factRevision")
+      && typeof target.entity === "string" && isEntityId(target.entity)
+      && (target.select === undefined || typeof target.select === "string")
+      && (target.factRevision === undefined || typeof target.factRevision === "string")
+    if ("package" in target) return only("package", "export") && typeof target.package === "string"
+      && isSoftwarePackageName(target.package) && typeof target.export === "string" && !!target.export.trim()
+    return only("scope", "id", "section") && typeof target.scope === "string" && target.scope.split("/").every(part => identifier.test(part))
+      && typeof target.id === "string" && identifier.test(target.id)
+      && (target.section === undefined || typeof target.section === "string" && identifier.test(target.section))
+  }
   return object(value) && (
     isContentTree(value) || (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
     || (typeof value.markdown === "string" && (value.source === undefined || typeof value.source === "string")
@@ -239,9 +257,10 @@ export function createCompiler(read: ReadSource,
         example: undefined, provenance: [{ source }, assembly, ...result.dependencies.flatMap(dep => dep.provenance)] }
     }
     const file = "file" in content ? await read(source) : undefined
-    const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
-    const included = source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b/.test(loaded.text)
-      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, components) : undefined
+    const binding = "include" in content || "reference" in content ? bindingMarkup(content) : undefined
+    const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
+    const included = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b/.test(loaded.text)
+      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : components) : undefined
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
       components ? options.componentsRevision : null, !!options.renderPlan])
     let rendered = reusable && !included ? cache.get(key) : undefined

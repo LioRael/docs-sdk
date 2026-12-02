@@ -29,3 +29,7 @@ export interface ContentView {
   route?: string
   content: readonly ReturnType<typeof include>[]
 }
+
+export function reference(subject: ReturnType<typeof entity>, options: { select?: string; factRevision?: string } = {}) {
+  return { reference: { ...subject, ...options } }
+}

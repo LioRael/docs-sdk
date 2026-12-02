@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
-import { defineCollection, doc, extendTemplate, legacyPages, packageDoc, include, defineView } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, doc, extendTemplate, legacyPages, packageDoc, include, defineView, defineTemplate, entity, reference } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
@@ -198,6 +198,40 @@ test("named template parts and explicit inheritance preserve definition lineage"
   assert.throws(() => defineTemplate({ ...base, extends: template }), /inheritance repeats/)
 })
 
+test("generated template bindings resolve later collections, authored takeovers and cycles", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-template-bindings-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const directory = join(root, "content/pages/source")
+  await mkdir(directory, { recursive: true })
+  await writeFile(join(root, "template.ts"), "// template")
+  const target = join(directory, "start.mdx")
+  const from = () => [{ id: "start", title: "Start", data: null }]
+  const consumer = defineTemplate({ id: "summary", source: "template.ts", sections: {
+    body: () => include(doc("source/start", { section: "body" })),
+    count: () => reference(entity("setting:limits"), { select: "size" }),
+  } })
+  const original = defineTemplate({ id: "original", source: "template.ts", sections: {
+    body: () => ({ markdown: "Generated text." }),
+  } })
+  const config = await loadConfig({ collections: [
+    defineCollection({ id: "guide", template: consumer, from }),
+    defineCollection({ id: "source", template: original, from: () => from().map(entry => ({ ...entry,
+      entities: [{ id: "setting:limits", type: "setting", data: { size: 17 }, provenance: [{ source: "template.ts" }] }] })) }),
+  ] }, undefined, [], async () => { throw Error() }, {})
+  const compile = async () => project(await capture(root), config).compile()
+  const pages = await compile()
+  const [body, count] = pages[0]!.sections
+  assert.match(body!.artifacts[0]!.markdown, /Generated text/)
+  assert.ok(body!.artifacts[0]!.derivedFrom?.includes("section:source/start#body"))
+  assert.match(count!.artifacts[0]!.markdown, /17/)
+  assert.ok(count!.artifacts[0]!.derivedFrom?.includes("setting:limits"))
+  assert.deepEqual(buildSemanticIndex(pages, { digest }).diagnostics, [])
+  await writeFile(target, "# Start\n\nAuthored text.")
+  assert.match((await compile())[0]!.sections[0]!.artifacts[0]!.markdown, /Authored text/)
+  await writeFile(target, '# Start\n\n<Include ref="guide/start" />')
+  await assert.rejects(compile(), /include cycle/)
+})
+
 test("MDX embeds only authorized package exports with exact publication and edition evidence", async t => {
   const parent = await mkdtemp(join(tmpdir(), "docs-include-"))
   t.after(() => rm(parent, { recursive: true, force: true }))
@@ -297,6 +331,23 @@ test("MDX embeds only authorized package exports with exact publication and edit
     assert.ok(!value.derivedFrom?.includes(target))
   }
   assert.deepEqual(buildSemanticIndex(bound, { digest }).diagnostics, [])
+  const collectionPath = join(host, "content/collections/summary.collection.ts")
+  await mkdir(join(host, "content/collections"), { recursive: true })
+  // Plain descriptors exercise the serializable authoring contract in an installed project.
+  await writeFile(collectionPath, `export default {
+    id: "summary", from: () => [{ id: "setup", title: "Setup", data: {} }],
+    template: { id: "summary", source: "content/collections/summary.collection.ts", sections: [
+      { id: "body", build: () => ({ include: { package: "notes", export: "setup" } }) },
+      { id: "fact", build: () => ({ reference: { entity: "document:guide/start", select: "title" } }) }
+    ] }
+  }`)
+  const templates = await compile()
+  const summary = templates.find(document => document.identity.scope === "summary")!
+  assert.match(summary.sections[0]!.artifacts[0]!.markdown, /yourKey/)
+  assert.match(summary.sections[1]!.artifacts[0]!.markdown, /Setup/)
+  for (const section of summary.sections) assert.equal(section.artifacts[0]!.externalReferences?.[0]?.inventoryRevision, release.inventoryRevision)
+  assert.deepEqual(buildSemanticIndex(templates, { digest }).diagnostics, [])
+  await rm(collectionPath)
   await writeFile(native, binding("obsolete"))
   await assert.rejects(compile(), /Stale fact pin/)
   await rm(native)
@@ -700,22 +751,38 @@ test("qualified template replacement checks authored and generated instances aga
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content/pages/manual"), { recursive: true })
   const source = "content/templates/note.template.ts", replacement = "content/templates/replacement.template.ts"
+  const { content } = await import("@docs-sdk-dev/core/content")
+  const fact = entity("release:current")
   const base = { id: "note", revision: "1", source, sections: [{ id: "body", build: () => ({ markdown: "Original" }) }] }
   const next = { ...base, id: "replacement", source: replacement,
     validateData: (data: unknown) => typeof (data as { text?: unknown })?.text === "string",
-    sections: [{ id: "body", build: ({ data }: { data: { text: string } }) => ({ markdown: data.text }) }] }
+    sections: [{ id: "body", build: ({ data }: { data: { text: string } }) => ({ markdown: data.text }) },
+      { id: "bindings", build: () => [include(doc("manual/shared")), reference(fact, { select: "version" }),
+        content.group([content.value(fact.entity, "version")])] }] }
+  await writeFile(join(root, "content/pages/manual/shared.md"), "# Shared\n\nThe shared note.")
   const file = join(root, "content/pages/manual/page.doc.json")
   await writeFile(file, JSON.stringify({ kind: "template", template: "note", title: "Manual", data: { text: "Authored data" } }))
   const compile = async (rules: { source: string; id: string; use: string }[]) => {
     const definition = await loadConfig({ templateReplacements: rules, collections: [{ id: "guide", template: base,
-      from: () => [{ id: "intro", title: "Generated", source, data: { text: "Generated data" } }] }] },
+      from: () => [{ id: "intro", title: "Generated", source, data: { text: "Generated data" },
+        entities: [{ id: fact.entity, type: "release", data: { version: "v3" }, provenance: [{ source }] }] }] }] },
     "docs.config.ts", [source, replacement], async path => ({ default: path === source ? base : next }), {})
     return project(await capture(root), definition).compile()
   }
   const rules = [{ source, id: "note", use: "replacement" }]
-  const docs = await compile(rules)
+  const docs = (await compile(rules)).filter(page => page.identity.id !== "shared")
   assert.deepEqual(docs.map(page => page.sections[0].artifacts[0].markdown.trim()).sort(), ["Authored data", "Generated data"])
   assert.ok(docs.every(page => page.template?.id === "replacement"))
+  for (const page of docs) {
+    const artifacts = page.sections.find(section => section.id === "bindings")!.artifacts
+    assert.match(artifacts[0]!.markdown, /The shared note/)
+    assert.deepEqual(artifacts[0]!.derivedFrom, ["document:manual/shared"])
+    for (const result of artifacts.slice(1)) {
+      assert.equal(result.markdown.trim(), "v3")
+      assert.deepEqual(result.derivedFrom, [fact.entity])
+      assert.ok(result.provenance.some(item => item.source === source))
+    }
+  }
   await assert.rejects(compile([{ ...rules[0], source: "other-package" }]), /No template matches/)
   await assert.rejects(compile([...rules, { source: replacement, id: "replacement", use: "note" }]), /cycle/)
   await writeFile(file, JSON.stringify({ kind: "template", template: "note", title: "Manual", data: {} }))

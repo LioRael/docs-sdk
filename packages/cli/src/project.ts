@@ -1,7 +1,7 @@
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
-import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
+import { discoverConfig, loadConfig, type ProjectDefinition, type DiscoveredEntry } from "./load-config.js"
 export { registerCollection, type ProjectFactory } from "./load-config.js"
 import { lockfiles, ignoredInput, inputConfig, reservedInputs, snapshotSelection } from "./snapshot-inputs.js"
 import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
@@ -513,13 +513,21 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
 
     const collections = Object.values(registry)
-    const outputs = await Promise.all(collections.map(compileCollection))
-    const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
-    for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
-      "No generated entry matches " + identity + ".", { source: overlay.file })
+    const host = collectionHost.get(definition)
+    const discovered = await Promise.all(collections.map(async collection => {
+      if (!collection.discover) return
+      const current = await binding(collection.id)
+      const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
+      const discover = () => collection.discover!(compiler, options)
+      const entries = await (host ? host.verifyResult(discover) : discover())
+      return entries.map(entry => ({ ...entry, key: documentKey(entry.identity),
+        route: editionRoute(entry.identity, entry.slug ?? entry.identity.id, style), options }))
+    }))
+    const outputs: Document[][] = await Promise.all(collections.map((collection, index) => discovered[index] ? [] : compileCollection(collection)))
+    const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
     const bindings = validated.some(page => page.file.endsWith(".mdx") && /<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
-    const factIndex = nativeEntities.size || bindings || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
-      ...definition.entities ?? [], ...outputs.flat().flatMap(page => page.entities ?? []), ...nativeEntities.values(),
+    const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
+      ...definition.entities ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
     if (factIndex?.diagnostics.length) {
       const first = factIndex.diagnostics[0]!
@@ -527,7 +535,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     }
     const imported = await packages?.loadFacts()
     if (factIndex && imported?.size) {
-      const local = new Set([...factIndex.index.entities.map(entity => entity.id), ...validated.map(documentEntityId), ...outputs.flat().map(page => documentEntityId(page.identity))])
+      const local = new Set([...factIndex.index.entities.map(entity => entity.id), ...validated.map(documentEntityId), ...owners.map(page => documentEntityId(page.identity))])
       for (const entity of imported.values()) {
         if (local.has(entity.id)) throw new DocsError("DOCS_CONTENT_REFERENCE", "Imported fact conflicts with a local entity: " + entity.id, { source: "docs.config.ts" })
         factIndex.index.entities.push(entity)
@@ -552,14 +560,16 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       if (pin !== undefined && value.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", "Stale fact pin for " + entity + ".", { source })
       const data = value.data as { name?: unknown } | null
       const text = selector !== undefined ? selectFactValue(value.data, entity, selector, source) : typeof data?.name === "string" ? data.name : entity
-      const owners = outputs.flat().filter(doc => doc.entities?.some(item => item.id === entity))
-      const owner = resolveContext(owners.map(doc => ({ doc, context: doc.identity.dimensions })), context)
+      const candidates = owners.filter(doc => doc.entities?.some(item => item.id === entity))
+      const owner = resolveContext(candidates.map(doc => ({ doc, context: doc.identity.dimensions })), context)
       const authored = owner.status === "exact" && validated.find(page => documentKey(page) === owner.value.doc.key)
       const url = owner.status === "exact" ? (authored && authorRoutes.get(authored.file)) || owner.value.doc.route : undefined
-      return { entity, text, provenance: value.provenance, ...(selector === undefined && url && { url }) }
+      return { entity, text, provenance: value.provenance, ...(imported?.has(entity) && { reference: value.externalReferences?.[0] }), ...(selector === undefined && url && { url }) }
     }
-    const local = new Map<string, { context: Record<string, string>; page?: PageInput; generated?: Document }[]>()
-    function register(identity: { scope: string; id: string; dimensions?: Record<string, string> }, target: { page?: PageInput; generated?: Document }) {
+    type Pending = DiscoveredEntry & { key: string; options: Parameters<ReturnType<typeof createCompiler>["collection"]>[2] }
+    type Member = { page?: PageInput; generated?: Document; pending?: Pending }
+    const local = new Map<string, ({ context: Record<string, string> } & Member)[]>()
+    function register(identity: { scope: string; id: string; dimensions?: Record<string, string> }, target: Member) {
       const ref = identity.scope + "/" + identity.id
       const group = local.get(ref) ?? []
       group.push({ context: identity.dimensions ?? {}, ...target })
@@ -568,15 +578,17 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const authoredKeys = new Set(validated.map(page => documentKey({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} })))
     for (const page of validated) register(page, { page })
     for (const group of outputs) for (const generated of group) if (!authoredKeys.has(generated.key)) register(generated.identity, { generated })
-    const completed = new Map<PageInput, Document>()
-    async function compilePage(page: PageInput, chain: readonly PageInput[] = []): Promise<Document> {
-      const cached = completed.get(page)
-      if (cached) return cached
-      if (chain.includes(page)) throw new DocsError("DOCS_CONTENT_REFERENCE", "Document include cycle: " + [...chain, page].map(p => p.file).join(" → "), { source: page.file })
-      const pageCompiler = /<(?:Include|Reference|Value)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? "") ? makeCompiler(async (target, context, source) => {
+    for (const group of discovered) for (const pending of group ?? []) if (!authoredKeys.has(pending.key)) register(pending.identity, { pending })
+    const completed = new Map<PageInput | Pending, Document>()
+    type Node = PageInput | Pending
+    const name = (node: Node) => "file" in node ? node.file : node.key
+    function scopeCompiler(node: Node, chain: readonly Node[]) {
+      if (chain.includes(node)) throw new DocsError("DOCS_CONTENT_REFERENCE", "Document include cycle: " + [...chain, node].map(name).join(" → "), { source: name(node) })
+      return makeCompiler(async (target, context, source) => {
         const found = resolveContext(local.get(target.ref) ?? [], context)
         if (found.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", target.ref + ": " + found.status, { source })
-        const doc = found.value.generated ?? await compilePage(found.value.page!, [...chain, page])
+        const { generated, pending, page } = found.value
+        const doc = generated ?? (pending ? await compileEntry(pending, [...chain, node]) : await compilePage(page!, [...chain, node]))
         const section = target.section && doc.sections.find(item => item.id === target.section)
         if (target.section && !section) throw new DocsError("DOCS_CONTENT_REFERENCE", "Missing section " + target.section + " in " + target.ref, { source })
         const artifacts = (section ? [section] : doc.sections).flatMap(item => item.artifacts)
@@ -584,21 +596,38 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
           references: artifacts.flatMap(item => item.externalReferences ?? []),
           provenance: [...doc.provenance, ...artifacts.flatMap(item => item.provenance)], losses: artifacts.flatMap(item => item.losses ?? []),
           derivedFrom: section ? sectionEntityId(doc.identity, section.id) : documentEntityId(doc.identity) }
-      }, resolveFact, facts) : page.meta?.template && facts ? makeCompiler(undefined, undefined, facts) : compiler
-      const document = await compileAuthored(page, pageCompiler)
+      }, resolveFact, facts)
+    }
+    async function compileEntry(entry: Pending, chain: readonly Node[] = []): Promise<Document> {
+      const cached = completed.get(entry)
+      if (cached) return cached
+      const compiler = scopeCompiler(entry, chain)
+      const build = () => entry.compile(generatedCompiler(compiler, overlays, digest), entry.options)
+      const document = await (host ? host.verifyResult(build) : build())
+      attachImports(document, entry.key)
+      completed.set(entry, document)
+      return document
+    }
+    async function compilePage(page: PageInput, chain: readonly Node[] = []): Promise<Document> {
+      const cached = completed.get(page)
+      if (cached) return cached
+      const document = await compileAuthored(page, scopeCompiler(page, chain))
+      attachImports(document, page.file)
+      completed.set(page, document)
+      return document
+    }
+    function attachImports(document: Document, source: string) {
       if (imported?.size) for (const section of document.sections) for (const artifact of section.artifacts) {
         const external = artifact.derivedFrom?.filter(id => imported.has(id)) ?? []
         if (!external.length) continue
         artifact.derivedFrom = artifact.derivedFrom!.filter(id => !imported.has(id))
         for (const id of new Set(external)) {
           const resolved = facts!.resolve(id, document.identity.dimensions)
-          if (resolved.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", "Unresolved imported fact: " + id, { source: page.file })
+          if (resolved.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", "Unresolved imported fact: " + id, { source })
           artifact.externalReferences = [...artifact.externalReferences ?? [], ...resolved.value.externalReferences ?? []]
           for (const item of resolved.value.provenance) if (!artifact.provenance.some(p => p.source === item.source && p.revision === item.revision)) artifact.provenance.push(item)
         }
       }
-      completed.set(page, document)
-      return document
     }
     async function compileAuthored(page: typeof validated[number], compiler: ReturnType<typeof makeCompiler>) {
       const native = nativeEntities.get(page.file)
@@ -623,7 +652,13 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const compiled = await compiler.page(page, native ? facts : undefined)
       return native ? { ...compiled, entities: [native] } : compiled
     }
-    const standalone = assemblies && !resolvePackageInclude && componentsRevision !== undefined && !facts && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+    for (const [index, entries] of discovered.entries()) {
+      if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
+    }
+    const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
+    for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
+      "No generated entry matches " + identity + ".", { source: overlay.file })
+    const standalone = assemblies && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
       ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
