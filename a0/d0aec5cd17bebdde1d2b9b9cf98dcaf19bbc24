@@ -1,0 +1,21 @@
+content/pages/guide/portable-publication.md
+  s_82470075271117::t_970bee8f6f8db8 76-90
+packages/cli/docs/portable-publication.md
+  s_82470075271117::t_437b093d3331dd 73-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0d0aec5cd17bebdde1d2b9b9cf98dcaf19bbc24",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
