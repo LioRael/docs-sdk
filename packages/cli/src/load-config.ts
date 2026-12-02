@@ -34,7 +34,8 @@ export function discoverConfig(files: ReadonlyMap<string, unknown>) {
   const entry = files.has("docs.config.ts") ? "docs.config.ts"
     : files.has("content/project.ts") ? "content/project.ts" : undefined
   const extensions = entry === "content/project.ts" ? [] : [...files.keys()].filter(path =>
-    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider|templates\/[^/]+\.template)\.ts$/.test(path))
+    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider|templates\/[^/]+\.template)\.ts$/.test(path)
+    || /^content\/templates\/[^/]+\.template\.json$/.test(path))
   return { entry, extensions, legacy: entry === "content/project.ts" }
 }
 

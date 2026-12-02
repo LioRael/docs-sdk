@@ -1,3 +1,4 @@
+import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
 import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
 export { registerCollection, type ProjectFactory } from "./load-config.js"
@@ -273,7 +274,9 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     return currentScope.use(run, verifyImports)
   }
   const definition = await verifyResult<ProjectDefinition>(async loader => {
-    const importFile = (path: string) => loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
+    const importFile = async (path: string) => path.endsWith(".template.json")
+      ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
+      : loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
       const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})

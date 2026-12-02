@@ -57,3 +57,36 @@ To change part of a generated page, add a `.doc.json` file under `content/pages`
 The same fields work in MD or MDX frontmatter with `overlay: true`. Use `data` for top-level field replacements and `sectionOrder` for section IDs. A section can also override its title, replace its contents or omit it. Required sections and the template's data schema still apply. Other fields and sections continue to follow their upstream sources.
 
 For a reviewed overlay, copy `origin.upstreamRevision` from the generated document in the published manifest or Dev Inspector into the overlay's `upstreamRevision` field. A changed upstream revision then stops the build for review. Removing an overlay restores its generated page. Removing the target while keeping an overlay reports the orphaned file.
+
+## Install and upgrade a template
+
+Run `docs templates` to list the built-in tutorial, CLI, configuration, changelog, SDK and FAQ templates in `@docs-sdk-dev/core`. Use `docs templates <package>` to discover templates in another installed package.
+
+An installed npm package can publish data-only templates in its `package.json`. Each section binds a string field from the page or supplies literal Markdown. Set `required` on a field section to report missing data at the page source.
+
+```json
+{
+  "name": "team-docs-templates",
+  "version": "1.0.0",
+  "docsSdkTemplates": {
+    "tutorial": {
+      "id": "tutorial",
+      "sections": [
+        { "id": "intro", "markdown": "Before you start, install the tools." },
+        { "id": "steps", "title": "Steps", "field": "instructions", "required": true }
+      ]
+    }
+  }
+}
+```
+
+After installing the package with your package manager, preview its template and apply the returned review digest.
+
+```sh
+docs add template team-docs-templates tutorial package
+docs add template team-docs-templates tutorial package --apply <review>
+```
+
+Commit the generated file in `content/templates`. Pages can bind `template: tutorial`. Package mode verifies the installed version and digest at build time. After a package update, repeat the preview and apply commands to accept its new definition. The preview shows the previous pin and candidate definition without importing package code.
+
+Use `copy` in place of `package` to vendor an editable definition. The project can then build without the package installed. Upgrading a locally edited copy reports a conflict and preserves your changes.

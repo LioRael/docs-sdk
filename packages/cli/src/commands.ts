@@ -7,6 +7,9 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
  */
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
+  { name: "templates", arguments: "[package]", operation: "template.registry.list" },
+  { name: "add", arguments: "template <package> <name> <copy|package>", operation: "template.registry.preview" },
+  { name: "add", arguments: "template <package> <name> <copy|package> --apply <review>", operation: "template.registry.apply" },
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
@@ -109,6 +112,16 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
+    case "templates":
+      if (args.length > 1) throw new Error("Expected templates [package].")
+      return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }
+    case "add": {
+      const [kind, pkg, template, mode, flag, review] = args
+      if (kind !== "template" || !pkg || !template || !["copy", "package"].includes(mode!) ||
+        !(args.length === 4 || args.length === 6 && flag === "--apply" && review))
+        throw new Error("Expected add template <package> <name> <copy|package> [--apply <review>].")
+      return { operation: "template.registry." + (flag ? "apply" : "preview"), input: { package: pkg, name: template, mode, ...(flag && { review }) } }
+    }
     case "sources": {
       if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")
       return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }

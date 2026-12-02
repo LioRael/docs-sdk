@@ -335,3 +335,64 @@ test("explicit partial overlays keep generated facts, follow unmodified fields a
   await rm(upstream)
   await assert.rejects(compile(), { code: "DOCS_OVERLAY_ORPHAN" })
 })
+
+test("a data-only template compiles snapshot bytes and locates required entry fields", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-data-template-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/templates"), { recursive: true })
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  const source = "content/templates/tutorial.template.json"
+  const page = "content/pages/guide/tutorial.doc.json"
+  await writeFile(join(root, source), JSON.stringify({ id: "tutorial", sections: [
+    { id: "intro", markdown: "Before you start." }, { id: "steps", field: "instructions", required: true },
+  ] }))
+  const entry = { kind: "template", title: "Tutorial", template: "tutorial", data: { instructions: "Install the tool." } }
+  await writeFile(join(root, page), JSON.stringify(entry))
+  const snapshot = await capture(root)
+  await writeFile(join(root, source), "{")
+  const [doc] = await project(snapshot, await loadProject(root, snapshot)).compile()
+  assert.deepEqual(doc.sections.map(section => section.artifacts[0].markdown.trim()), ["Before you start.", "Install the tool."])
+  const broken = await capture(root)
+  await assert.rejects(loadProject(root, broken), { code: "DOCS_TEMPLATE_INVALID_CONFIG", location: { source } })
+  await writeFile(join(root, source), snapshot.files.get(source)!.text)
+  await writeFile(join(root, page), JSON.stringify({ ...entry, data: {} }))
+  const missing = await capture(root)
+  await assert.rejects(project(missing, await loadProject(root, missing)).compile(),
+    { code: "DOCS_TEMPLATE_INVALID_CONFIG", location: { source: page, field: "data.instructions" } })
+})
+
+test("installed registry templates preview, pin, upgrade and protect editable copies", async t => {
+  const { previewRegistry, applyRegistry } = await import("../packages/cli/src/template-registry.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-registry-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pkg = join(root, "node_modules", "example-templates")
+  await mkdir(pkg, { recursive: true })
+  await writeFile(join(pkg, "index.js"), 'throw Error("template package executed")')
+  const publish = (version: string, markdown: string) => writeFile(join(pkg, "package.json"), JSON.stringify({
+    name: "example-templates", version, main: "index.js", docsSdkTemplates: { tutorial: { id: "tutorial", sections: [{ id: "intro", markdown }] } },
+  }))
+  await publish("1.0.0", "First edition.")
+  const input = { package: "example-templates", name: "tutorial", mode: "package" as const }
+  const initial = await previewRegistry(root, input)
+  const target = join(root, initial.file)
+  await assert.rejects(readFile(target), { code: "ENOENT" })
+  await applyRegistry(root, { ...input, review: initial.review })
+  const resolveTemplate = async () => (await loadProject(root, await capture(root))).templates!.get("tutorial")!
+  assert.equal((await resolveTemplate()).revision, initial.pin.revision)
+  await publish("1.1.0", "Second edition.")
+  await assert.rejects(resolveTemplate(), { code: "DOCS_TEMPLATE_INVALID_CONFIG" })
+  await assert.rejects(applyRegistry(root, { ...input, review: initial.review }), { code: "DOCS_PLAN_STALE" })
+  const copy = { ...input, mode: "copy" as const }
+  const upgrade = await previewRegistry(root, copy)
+  assert.equal(upgrade.previous.version, "1.0.0")
+  await applyRegistry(root, { ...copy, review: upgrade.review })
+  assert.equal((await applyRegistry(root, { ...copy, review: upgrade.review })).status, "current")
+  const edited = JSON.parse(await readFile(target, "utf8"))
+  edited.definition.sections[0].markdown = "Local edition."
+  await writeFile(target, JSON.stringify(edited))
+  await publish("2.0.0", "Third edition.")
+  await assert.rejects(previewRegistry(root, copy), { code: "DOCS_WRITE_CONFLICT" })
+  await rm(pkg, { recursive: true })
+  const local = await resolveTemplate()
+  assert.deepEqual(local.sections[0].build({ data: {}, source: "entry" }), { markdown: "Local edition.", source: initial.file })
+})

@@ -1,3 +1,4 @@
+import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
@@ -470,7 +471,25 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
 }
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and MCP share this list. */
+const registryInput: JsonSchema = { type: "object", additionalProperties: false, required: ["package", "name", "mode"],
+  properties: { package: text, name: text, mode: { enum: ["copy", "package"] } } }
+const registryOutput: JsonSchema = { type: "object", required: ["file", "review", "pin", "status", "definition", "sections"],
+  properties: { file: text, review: sha256, status: { enum: ["current", "new", "upgrade"] }, sections: { type: "array", items: text },
+    pin: { type: "object" }, previous: { type: "object" }, definition: { type: "object" } } }
+
 export const operations = [
+  defineOperation({ id: "template.registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
+    summary: "List data templates declared by an installed npm package.", idempotent: true,
+    input: { type: "object", required: ["package"], additionalProperties: false, properties: { package: text } },
+    output: { type: "object", required: ["package", "version", "templates"], properties: { package: text, version: text, templates: { type: "array", items: text } } },
+    run: (input: { package: string }, { root }: Host) => listRegistry(root, input.package) }),
+  defineOperation({ id: "template.registry.preview", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
+    summary: "Preview a template from an installed npm package and read its definition, version and revision.", idempotent: true,
+    input: registryInput, output: registryOutput, run: (input: RegistryInput, { root }: Host) => previewRegistry(root, input) }),
+  defineOperation({ id: "template.registry.apply", version: 1, reads: ["sources"], projectCode: "none", effect: "write", changes: ["sources", "host-state"],
+    summary: "Install or upgrade a reviewed template in package or editable copy mode.", idempotent: true,
+    input: { ...registryInput, required: [...registryInput.required!, "review"], properties: { ...registryInput.properties, review: sha256 } },
+    output: registryOutput, run: (input: RegistryInput & { review: string }, { root }: Host) => applyRegistry(root, input) }),
   ...(["sync", "restore"] as const).map(action => defineOperation({
     id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",
     summary: action === "sync" ? "Resolve a registered Git source and save its selected commit and content lock." : "Restore a registered Git source cache from its tracked lock.",
