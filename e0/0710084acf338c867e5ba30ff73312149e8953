@@ -40,8 +40,21 @@ packages/reader/src/outline.ts
   s_82470075271117::t_900ed01d197dd0 1-59
 tests/navigation-host.spec.ts
   s_82470075271117::t_d0cef32cf12e38 1-18,22-62
+  s_82470075271117::t_96ce4386a7b35c 19-21
 tests/navigation-views.test.ts
   s_82470075271117::t_8fa2acdf4685ac 1-93
+packages/framework-solid/src/navigation.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+packages/site-solid/assets/outline.ts
+  s_82470075271117::t_96ce4386a7b35c 1-2,4-6
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_96ce4386a7b35c 2-4,59,70,74-79,150,176,192,202-203,211-212,227,259,267-268,324
+packages/framework-solid/src/navigation-tree.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+packages/framework-solid/src/outline.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+packages/framework-solid/src/scroll-spy.ts
+  s_82470075271117::t_96ce4386a7b35c 1
 ---
 {
   "schema_version": "authorship/3.0.0",
