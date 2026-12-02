@@ -44,6 +44,10 @@
       "types": "./dist/evidence.d.ts",
       "default": "./dist/evidence.js"
     },
+    "./skills": {
+      "types": "./dist/skills.d.ts",
+      "default": "./dist/skills.js"
+    },
     "./search": {
       "types": "./dist/search.d.ts",
       "default": "./dist/search.js"

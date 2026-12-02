@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import test from "node:test"
 import { openPinnedReader } from "@docs-sdk-dev/reader"
@@ -66,7 +66,8 @@ export default {publication:{targets:[publish.skills([{name:"gardener",descripti
 references:[{name:"watering",document:{scope:"guide",id:"water"},section:"body"}]}])]}}`)
   async function build() {
     const result = await buildSite(root)
-    const pinned = await openPinnedReader(result.inventoryRevision, { sha256: digest, readBytes: path => readFile(resolve(root, result.directory, path)) })
+    const release = await realpath(resolve(root, result.directory))
+    const pinned = await openPinnedReader(result.inventoryRevision, { sha256: digest, readBytes: path => readFile(resolve(release, path)) })
     const prefix = "delivery/skills/gardener/"
     const receipt = JSON.parse(await pinned.readText(prefix + "receipt.json"))
     assert.deepEqual(receipt.package, { name: "use-garden", version: "1.2.3" })
@@ -74,11 +75,22 @@ references:[{name:"watering",document:{scope:"guide",id:"water"},section:"body"}
     assert.equal(receipt.instructionsSha256, digest(await pinned.readText(prefix + "SKILL.md")))
     assert.equal(receipt.references[0].sha256, digest(await pinned.readText(prefix + "references/watering.md")))
     await assert.rejects(pinned.readText(prefix + "references/soil.md"), { code: "DOCS_ARTIFACT_INTEGRITY" })
-    return receipt
+    return { pinned, receipt, release }
   }
   const original = await build()
+  const installed = resolve(root, ".docs-sdk/installed/gardener")
+  await cp(resolve(original.release, "delivery/skills/gardener"), installed, { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/water.md"), "# Water\n\nWater when dry.")
   const updated = await build()
-  assert.notEqual(updated.references[0].sha256, original.references[0].sha256)
-  assert.equal(updated.instructionsSha256, original.instructionsSha256)
+  assert.notEqual(updated.receipt.references[0].sha256, original.receipt.references[0].sha256)
+  assert.equal(updated.receipt.instructionsSha256, original.receipt.instructionsSha256)
+  const { reviewSkillUpdate } = await import("@docs-sdk-dev/reader/skills")
+  const host = { read: (file: string) => readFile(resolve(installed, file)), sha256: digest }
+  const clean = await reviewSkillUpdate("gardener", original.pinned, updated.pinned, host)
+  assert.deepEqual(clean.changes.map(row => [row.file, row.action]), [
+    ["SKILL.md", "current"], ["receipt.json", "update"], ["references/watering.md", "update"]])
+  await writeFile(resolve(installed, "references/watering.md"), "My local notes")
+  const edited = await reviewSkillUpdate("gardener", original.pinned, updated.pinned, host)
+  assert.ok(edited.hasLocalChanges)
+  assert.equal(edited.changes.find(row => row.file === "references/watering.md")?.action, "local-change")
 })

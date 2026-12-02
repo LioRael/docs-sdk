@@ -88,7 +88,7 @@ Pass `input` to `template.registry.preview` and include the returned `review` di
 
 ## Publish an agent skill
 
-Select the documentation an agent needs for a particular task with `publish.skills`. The target writes a portable `SKILL.md`, local Markdown references and a receipt under `delivery/skills/<name>/`. The receipt identifies the owning project's package name and version, the build revision and SHA-256 hashes of the instructions and each selected reference. A consumer can check these hashes against a newer pinned publication before updating its installed copy.
+Select the documentation an agent needs for a particular task with `publish.skills`. The target writes a portable `SKILL.md`, local Markdown references and a receipt under `delivery/skills/<name>/`. The receipt identifies the owning project's package name and version, the build revision and SHA-256 hashes of the instructions and each selected reference. To review an installed copy, import `reviewSkillUpdate` from `@docs-sdk-dev/reader/skills`. Pass the skill name, two pinned Readers, and a host with `read(relativePath)` and `sha256(bytes)`. A missing file returns `undefined`. The result lists files to add, update or remove and identifies local edits before the host writes anything.
 
 ```ts
 publish.skills([{
