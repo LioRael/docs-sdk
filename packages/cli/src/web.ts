@@ -45,7 +45,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
       for (const { name, ...island } of artifact.islands ?? []) components[name] = island
     for (const asset of assets) if (asset.framework) components[exampleModuleKey(asset)] = {
-      module: asset.source, export: asset.export, framework: asset.framework,
+      module: asset.controls?.source ?? asset.source, export: asset.controls?.export ?? asset.export, framework: asset.framework,
     }
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(stateRoot, ".docs-sdk/cache/web"),

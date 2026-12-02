@@ -1,4 +1,4 @@
-import { defineExample, source } from "@docs-sdk-dev/core"
+import { defineExample, schema, source } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const examples = (["solid", "react", "vue", "svelte"] as const).map(framework => defineExample({
@@ -14,7 +14,8 @@ const templateExamples = examples.map(asset => asset.example.framework === "reac
   : asset)
 
 export default defineConfig({
-  examples,
+  examples: [...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
+    markdown: "Portable controlled counter.", propsSchema: schema.object({label: schema.string()}), initialProps: {label: "First"} })],
   site: {context: { keys: [{id: "radius", default: 8}], grants: Object.fromEntries(examples.map(({example}) =>
     [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])) }},
   collections: [{

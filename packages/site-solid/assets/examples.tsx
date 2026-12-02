@@ -49,7 +49,7 @@ function Controls(props: { inline?: boolean; controls: ExampleControls; values: 
   </fieldset>
 }
 
-function Playground(props: { context?: import("@docs-sdk-dev/core/context").ContextController; register?: RegisterPlayground; name: string; load: Loader; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
+function Playground(props: { context?: import("@docs-sdk-dev/core/context").ContextController; register?: RegisterPlayground; name: string; load?: Loader; foreign?: string; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
   const labels = readClientLabels()
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
@@ -57,7 +57,7 @@ function Playground(props: { context?: import("@docs-sdk-dev/core/context").Cont
   const behavior = createPlaygroundBehavior(() => props.controls)
   const { values, set, reset } = behavior
   let expanded = !!props.inline
-  if (props.register && props.controls && props.component) onCleanup(props.register({ name: props.name,
+  if (props.register && props.controls && (props.component || props.foreign)) onCleanup(props.register({ name: props.name,
     active: () => expanded && !!example(), controls: props.controls.props, behavior }))
   let pending: Promise<void> | undefined
   let disposed = false
@@ -66,7 +66,12 @@ function Playground(props: { context?: import("@docs-sdk-dev/core/context").Cont
     expanded = opened
     if (!opened || pending || example()) return
     setError(false)
-    const loaded = props.controls && props.component
+    const loaded = props.foreign
+      ? Promise.resolve({default: () => {
+        const inputs = { ...props.controls?.fixed, ...values() }
+        return untrack(() => <FrameworkExample moduleKey={props.foreign!} context={props.context} inputs={inputs} />)
+      }})
+      : props.controls && props.component
       ? props.component().then(module => {
         const Component = module[props.controls!.export] as ((input: Record<string, unknown>) => JSX.Element) | undefined
         if (!Component) throw new Error("missing export")
@@ -76,7 +81,7 @@ function Playground(props: { context?: import("@docs-sdk-dev/core/context").Cont
           return untrack(() => <Component {...rest} {...props.context && { docsContext: props.context }}>{children as JSX.Element}</Component>)
         } }
       })
-      : props.load()
+      : props.load!()
     pending = loaded.then(module => {
       if (!disposed) setExample(() => module.default)
     }).catch(() => {
@@ -146,7 +151,7 @@ export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge
       const requirements = Object.entries(required ?? {}).map(([key, value]) => key + "=" + value).join(", ")
       const dispose = render(() => <Show when={available()} fallback={
         <p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>
-      }>{foreign ? <FrameworkExample moduleKey={foreign} context={context} /> : <Playground context={context} register={register} name={name} load={load!} inline={inline} controls={component ? controls : undefined} component={component} />}</Show>, element)
+      }>{foreign && !controls ? <FrameworkExample moduleKey={foreign} context={context} /> : <Playground context={context} register={register} name={name} foreign={foreign} load={load} inline={inline} controls={foreign || component ? controls : undefined} component={component} />}</Show>, element)
       signal.addEventListener("abort", dispose, { once: true })
     }
   }

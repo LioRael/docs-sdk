@@ -78,6 +78,13 @@ test("MDX and template examples load the named exports and dispose each framewor
       await expect(offlinePage.getByText("Portable react counter.")).toBeVisible()
       await expect(offlinePage.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
     } finally { await offlinePage.close() }
+    await page.goto(new URL("/guide/playground/", server.url).href)
+    await page.getByRole("button", {name: "Run controlled example"}).click()
+    await expect(page.getByRole("button", {name: "First 0"})).toBeVisible()
+    await page.getByRole("textbox", {name: "label"}).fill("Second")
+    await expect(page.getByRole("button", {name: "Second 0"})).toBeVisible()
+    await page.locator(".playground-reset").click()
+    await expect(page.getByRole("button", {name: "First 0"})).toBeVisible()
     expect(errors).toEqual([])
   } finally {
     await noScript.close()
