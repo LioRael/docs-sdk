@@ -106,7 +106,7 @@ try {
     import {defineExample, source} from "@docs-sdk-dev/core"
     import {defineConfig} from "@docs-sdk-dev/site/config"
     import {content} from "@docs-sdk-dev/core/content"
-    const preview = defineExample({id:"counter", markdown:"A counter.", variants:[{when:{framework:"solid"},
+    const preview = defineExample({id:"counter", markdown:"A counter.", verify:{build:true}, variants:[{when:{framework:"solid"},
       source:source.module("site/counter.tsx",{export:"default"}), markdown:"Native Solid counter."}]})
     export default defineConfig({examples:[preview],values:{data:{project:{version:"installed-7"}}},
       site:{context:{keys:[{id:"framework",default:"solid"}],grants:{counter:{read:["framework"]}}}},
@@ -116,6 +116,10 @@ try {
   await writeFile(join(previewHost,"content/pages/guide/preview.md"), "# Installed preview\n\nVersion {{data.project.version}}.\n\n:::example counter\n:::\n")
   const previewCLI = join(app,"node_modules/.bin/docs")
   assert.equal(JSON.parse(run(previewCLI,["build"],previewHost)).documents,2)
+  const verification = JSON.parse(run(previewCLI, ["verify-examples", "--example", "counter", "--allow-execute", "--json"], previewHost))
+  assert.equal(verification.status, "pass")
+  assert.deepEqual(verification.examples.map((example: { id: string; checks: {kind:string; status:string}[] }) =>
+    [example.id, ...example.checks.map(check => [check.kind, check.status])]), [["counter", ["build", "passed"]]])
   for (const route of ["guide/preview","reference/preview"]) {
     const html = await readFile(join(previewHost,"dist/site",route,"index.html"),"utf8")
     assert.match(html,/Native Solid counter/)
