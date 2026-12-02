@@ -23,6 +23,8 @@ UI SDK Core, Solid and React were tested at `0.1.0-beta.16`. Its public `defineP
 - Bundled consumers can keep their Solid scroll-spy import. A host serving a single, unbundled scroll-spy module should serve `@docs-sdk-dev/web/scroll-spy` or give the browser an import map.
 - For a hydratable island, pass the same publication revision to `createIslandLoader` and the SSR container resolver. A missing or different revision uses the mount path.
 - `docs init --framework react|next` shares authored content, config and command contracts with the default Solid Site. `docs prepare-web` creates a server-side input in `.docs-sdk`.
+- Native publications optionally carry the compiled Context contract for each page. `DocsPage` uses it to bind authored tabs, package-manager choices, and compiled content branches. Independent hosts that construct a `PresentedPage` can pass `context`; older publications still render the static projection.
+- `ReferencePreview`, `Playground`, and `VariantPlayground` are React client components. Keep example loaders in a client registry and pass the document's slot from the App Router. The shared store validates declared controls, and the shared resolver chooses the example for the effective Context.
 
 ## Verification
 
@@ -30,6 +32,12 @@ UI SDK Core, Solid and React were tested at `0.1.0-beta.16`. Its public `defineP
 - The Next fixture checks the prerender manifest, its 60-second revalidation policy and production cache hits, the client reference manifest, no-JavaScript navigation, public handlers and separate authorized request-time responses. The private fixture has `Cache-Control: no-store` and is absent from public static output and endpoints.
 - `bun run test:pack` installs the Solid Site and CLI package set. `bun run test:framework-pack` installs separate React and Next tarballs, checks TypeScript and forbidden dependencies, renders the shared Copy primitive through React SSR, then builds both generated starters. The packed Next starter builds with webpack. The Chromium fixture builds with Turbopack. The native packages pin the UI SDK Core peer to the same beta used by Web. An independent install otherwise selected a newer Core peer and failed to prerender the primitive.
 - The React starter prerenders the document in Node, then hydrates Copy and search in the browser. This starter bundles its browser entry with esbuild. Next loads native Client Components from its RSC document and uses the App Router build.
+
+### React Context and the Next deployment
+
+Commit `821484c4` passed 710 local unit tests and 123 Chromium tests. Ten focused Chromium tests covered the standalone React starter, granted Context updates, generated content variants, scope-aware reference previews, playground selection and reset, and lazy activation of Solid, Vue and Svelte. The Next acceptance server runs the traced standalone deployment copied outside the workspace. It exercises RSC, ISR, and separate authorized and unauthorized requests with a temporary publication.
+
+The same commit was deployed to an isolated Vercel staging project. Authenticated Chromium verified runtime switching, reference and playground interactions, and the three framework previews on the deployed origin. On Vercel, the public guide returned `200` with `x-vercel-cache: PRERENDER`. The Markdown, Search, and Agent endpoints returned the expected public content. An unauthorized private request returned `404` with `Cache-Control: private, no-cache, no-store`. The temporary authorized private fixture is exercised by the standalone acceptance test. [Vercel staging deployment](https://docs-sdk-next-preview-crtf5gpzp-leosoutheys-projects.vercel.app/guide/start).
 
 ## Performance
 
@@ -71,8 +79,7 @@ node scripts/bench-native-interaction.mjs <solid-site-output> <react-origin> <ne
 
 ## Open acceptance work
 
-- React still needs full parity for Context-bound and variant-driven content, interactive reference and playground shells, and custom-renderer anchor enforcement. The main remaining gap is product assembly across the native hosts.
-- The Next fixture demonstrates a Solid island. Vue and Svelte previews are covered by the Solid Site suite. Next-host parity for those adapters and example build profiles remains open.
-- Next production coverage includes public static generation and ISR configuration, accessible controls, private request isolation and public route handlers. Edge, static export, live Vercel deployment and the full Fumadocs migration exercise remain open.
+- React custom-renderer anchor enforcement remains open.
+- General-purpose Next example build profiles, Edge, static export, and the full Fumadocs migration exercise remain open.
 - The React starter's browser bundle hydrates the composed page. Smaller activation scopes and a complete standalone interactive layout remain open.
 - Large-corpus cross-host interaction and activation benchmarks, full visual parity and the release process remain open.
