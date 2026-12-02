@@ -27,3 +27,9 @@ Reviewed the Docs SDK Space project index and its 22 direct children. The catalo
 | 20 | [Document Runtime & Semantic Model v0.2](https://chatgpt.com/space/page_d3086a4afbf08191888b9a6e39633584) | [Audit record](runtime-template.md) |
 | 21 | [Docs SDK Template System 设计](https://chatgpt.com/space/page_d3476ab536c48191abadc100ebd8b996) | [Audit record](runtime-template.md) |
 | 22 | [Lenso Docs Feature Audit and Docs SDK Migration Strategy](https://chatgpt.com/space/page_a6b342fb0ce88191a0a818b4764e8e2b) | [Audit record](lenso.md) |
+
+## Integrated verification
+
+A clean detached checkout of `beebd6bd4cb64bd73799940767629c50b1469bad` passed the frozen install, TypeScript checks and static build. The complete Node suite passed 683/683 with no skips, and the complete Chromium suite passed 101/101 with one worker. Documentation contracts passed 612 checks with zero errors, warnings or waivers. Diagnostics passed. The retrieval dataset produced Recall@3 of 1.0, MRR of 0.8762 and 25/25 correct citations.
+
+The tarball gate included the installed Lenso CLI extension, standalone CLI, published TypeScript declarations, a fresh starter, and a static-only HTTP deployment read by an independent pinned Reader. The two-document deployment loaded its two linked script/style assets and kept project source files inaccessible. The [component handbook](component-handbook.md) records the ten-step single-corpus scenario. The [independent Example Runtime delivery](https://github.com/LioRael/example-sdk/pull/1) has its own installation and execution receipts.
