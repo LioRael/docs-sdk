@@ -487,3 +487,113 @@ test("inspect locates the patch that omitted a section and describes how to rest
   await writeFile(config, JSON.stringify({ sections: { notes: { omit: omitted.restore.value } } }))
   assert.deepEqual((await inspect(root, "guide")).consumers[0]!.sections.map(section => section.id), ["notes"])
 })
+
+test("template inspection and candidate validation report the project's actual delivery targets", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/portable-plan-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await cp("bun.lock", resolve(root, "bun.lock"))
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(resolve(root, "order.json"), "{}")
+  await writeFile(resolve(root, "docs.config.ts"), `
+    export default {
+      publication: {targets:[{ id:"outline", version:"1", requires:["search"],
+        async deliver(manifest) {
+          const ids = manifest.documents[0].sections.map(section => section.id)
+          return {"order.txt":ids.join("\\n"), [ids[0]+".txt"]:ids[0]}
+        }}]},
+      collections:[{id:"guide",scope:"guide",templateConfig:"order.json",
+        load:() => [{id:"page",title:"Page",data:{}}],
+        template:{id:"guide",source:"docs.config.ts",
+          sections:["a","b"].map(id => ({id,build:() => ({markdown:id})}))}}]
+    }
+  `)
+  const { execFileSync } = await import("node:child_process")
+  const cli = (...args:string[]) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"], {encoding:"utf8"}))
+  const descriptor = cli("inspect", "guide")
+  const expected = ["markdown", "manifest", "semantic", "search", "delivery/outline"]
+  assert.deepEqual(descriptor.template.targets, expected)
+  const candidate = cli("plan", JSON.stringify({schemaVersion:1,binding:"guide",expectedSnapshot:descriptor.snapshot,artifactDiff:true,
+    operation:{type:"section.move",section:"b",before:"a"}}))
+  assert.equal(candidate.status, "ready")
+  assert.deepEqual(candidate.validation.requiredTargets, expected)
+  assert.equal(await readFile(resolve(root,"order.json"),"utf8"), "{}")
+  const rows: {path:string;change:string;before?:{sha256:string;bytes:number};after?:{sha256:string;bytes:number}}[] = []
+  let nextOffset: number | null = 0
+  do {
+    const page = cli("plan-artifacts", candidate.planId, String(nextOffset), "2", "--no-project-code")
+    assert.equal(page.total, candidate.diff.artifacts)
+    rows.push(...page.rows)
+    nextOffset = page.nextOffset
+  } while (nextOffset !== null)
+  assert.equal(rows.length, candidate.diff.artifacts)
+  const delivery = (path:string) => rows.find(row => row.path === "delivery/outline/" + path)
+  assert.deepEqual(delivery("order.txt"), {path:"delivery/outline/order.txt", change:"modified",
+    before:{bytes:3, sha256:digest("a\nb")}, after:{bytes:3, sha256:digest("b\na")}})
+  assert.equal(delivery("a.txt")?.change, "removed")
+  assert.equal(delivery("b.txt")?.change, "added")
+  assert.equal(rows.some(row => row.path.includes("index.html")), false)
+  cli("apply",candidate.planId)
+  cli("build")
+  assert.equal(await readFile(resolve(root,"dist/site/delivery/outline/order.txt"),"utf8"), "b\na")
+  await assert.rejects(readFile(resolve(root,"dist/site/guide/page/index.html")), {code:"ENOENT"})
+})
+
+test("a plan predicts the exact applied publication when config and Web import the editable binding", async t => {
+  const { execFileSync } = await import("node:child_process")
+  const { diffArtifacts } = await import("@docs-sdk-dev/reader")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/exact-plan-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const path of ["site", "public", "content/pages/manual", "helpers/node_modules/format-order"]) await mkdir(resolve(root, path), { recursive: true })
+  await cp("bun.lock", resolve(root, "bun.lock"))
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(resolve(root, "public/order.json"), '{"order":["a","b"]}')
+  await writeFile(resolve(root, "helpers/node_modules/format-order/package.json"), '{"type":"module","exports":"./index.js"}')
+  await writeFile(resolve(root, "helpers/node_modules/format-order/index.js"), 'export const format = order => order.join("-")')
+  await writeFile(resolve(root, "helpers/format.ts"), 'export {format} from "format-order"')
+  await writeFile(resolve(root, "docs.config.ts"), `
+    import binding from "./public/order.json" with { type: "json" }
+    import {format} from "./helpers/format.ts"
+    export default { collections: [{ id: "guide", scope: "guide", templateConfig: "public/order.json",
+      load: () => [{ id: "page", title: format(binding.order), data: {} }],
+      template: { id: "guide", source: "docs.config.ts", sections: ["a","b"].map(id => ({
+        id, build: () => ({markdown:id})
+      })) }
+    }] }
+  `)
+  await writeFile(resolve(root, "content/pages/manual/start.mdx"), '# Start\n\n<Callout>\n\nRead this.\n\n</Callout>\n')
+  await writeFile(resolve(root, "site/theme.tsx"), `
+    import binding from "../public/order.json"
+    export default {renderers:{callout: p => <aside data-section-order={binding.order.join("-")}>{p.renderDefault()}</aside>}}
+  `)
+  const cli = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"], { encoding: "utf8" }))
+  const output = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
+  const capturePublication = async (order: string) => {
+    cli("build")
+    const manifest = JSON.parse(await output("manifest.json"))
+    assert.equal(manifest.documents.find((doc: { route: string }) => doc.route === "/guide/page/").title, order)
+    assert.ok((await output("manual/start/index.html")).includes('data-section-order="' + order + '"'))
+    return JSON.parse(await output("artifacts.json")) as import("@docs-sdk-dev/reader").ArtifactInventory
+  }
+  const original = await capturePublication("a-b")
+  const snapshot = cli("inspect", "guide").snapshot
+  const candidate = cli("plan", JSON.stringify({schemaVersion:1, binding:"guide", expectedSnapshot:snapshot,
+    artifactDiff:true, operation:{type:"section.move",section:"b",before:"a"}}))
+  assert.equal(candidate.status, "ready", JSON.stringify(candidate))
+  const preview = cli("plan-artifacts", candidate.planId, "0", "100", "--no-project-code")
+  assert.equal(preview.nextOffset, null)
+  assert.equal(cli("inspect", "guide").snapshot, snapshot)
+  cli("apply", candidate.planId)
+  const applied = await capturePublication("b-a")
+  const changes = diffArtifacts(original, applied)
+  const expected = (["added", "modified", "removed"] as const).flatMap(change =>
+    changes[change].map(path => ({path, change, ...(original.files[path] && {before:original.files[path]}),
+      ...(applied.files[path] && {after:applied.files[path]})})))
+  assert.ok(changes.modified.includes("manual/start/index.html"))
+  assert.ok(changes.modified.includes("manifest.json"))
+  assert.ok(changes.modified.includes("order.json"))
+  assert.deepEqual(preview.rows, expected)
+})

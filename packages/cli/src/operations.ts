@@ -29,9 +29,9 @@ import { impact, impactPage, impactSections, type ImpactSection } from "./impact
 import { applyMigration, migrateDocumentation, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
-import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent } from "./templates.js"
+import { apply, inspect, inspectPage, plan, planArtifacts, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
-import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
+import { type OutputBuilders, assetFiles, checkSite, publicationOptions, publish, siteSettings, validateSemantics } from "./web.js"
 
 /**
  * A published site that read operations consult instead of the project's `dist/site`, such as a deployed static site.
@@ -500,6 +500,10 @@ const planImpactRows: JsonSchema = { type: "array", items: {
       "whole-page-replacement", "entry-order-override", "same-output"] } },
 } }
 
+const artifactDigest: JsonSchema = { type:"object", required:["bytes","sha256"], properties:{bytes:offset, sha256} }
+const validatedTargets: JsonSchema = { type: "array",
+  items: { type: "string", pattern: "^(web|markdown|manifest|semantic|search|delivery/[a-z][a-z0-9-]*)$" } }
+
 const templatePlanOutput: JsonSchema = {
   type: "object", required: ["status"],
   properties: {
@@ -510,11 +514,11 @@ const templatePlanOutput: JsonSchema = {
     preconditions: { type: "object", required: ["readSetDigest", "toolchainRevision"], properties: {
       readSetDigest: sha256, toolchainRevision: sha256 } },
     validation: { type: "object", required: ["mode", "requiredTargets", "errors"], properties: {
-      mode: { enum: ["full"] }, requiredTargets: { type: "array", items: { enum: ["web", "markdown", "manifest"] } }, errors: { enum: [0] } } },
+      mode: { enum: ["full"] }, requiredTargets: validatedTargets, errors: { enum: [0] } } },
     impact: { type: "object", required: ["coverage", "considered", "changed", "unchanged", "unchangedByReason", "preview", "omittedFromPreview"],
       properties: { coverage: { enum: ["complete"] }, considered: offset, changed: offset, unchanged: offset,
         unchangedByReason: { type: "object", additionalProperties: offset }, preview: planImpactRows, omittedFromPreview: offset } },
-    diff: { type: "object", required: ["configuration"], properties: {
+    diff: { type: "object", required: ["configuration"], properties: { artifacts: offset,
       configuration: { type: "object", required: ["before", "after"], properties: {
         before: { type: ["array", "null"], items: text }, after: paths } } } },
     diagnostics: { type: "array", items: { type: "object", required: ["code", "severity", "message"], properties: {
@@ -581,8 +585,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
   const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
   if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
-  const result = await publish(root, snapshot, documents, { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    registry: definition.registry, publication: definition.publication, dimensionDeclarations: definition.dimensionDeclarations, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
+  const result = await publish(root, snapshot, documents, publicationOptions(definition), outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
   if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
   sourceCache?.commit()
@@ -1074,6 +1077,7 @@ export const operations = [
     output: { type: "object", required: ["schemaVersion", "binding", "snapshot", "template", "consumers"], properties: {
       schemaVersion: { enum: [1] }, binding: text, snapshot: sha256,
       template: { type: "object", properties: {
+        targets: validatedTargets,
         contract: { type: "object", properties: {
           entityType: text,
           requiredProjections: { type: "array", items: { enum: ["web", "markdown"] } },
@@ -1099,7 +1103,7 @@ export const operations = [
     summary: "Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect.",
     effect: "write", changes: ["host-state"], idempotent: false,
     input: { type: "object", required: ["schemaVersion", "binding", "expectedSnapshot", "operation"], additionalProperties: false,
-      properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, operation: {
+      properties: { schemaVersion: { enum: [1] }, binding: text, expectedSnapshot: text, artifactDiff: { type:"boolean", description:"Compare both complete deliveries and retain changed artifact hashes for paged review." }, operation: {
         type: "object", required: ["type", "section", "before"], additionalProperties: false,
         properties: { type: { enum: ["section.move"] }, section: text, before: text } } } },
     output: templatePlanOutput,
@@ -1112,6 +1116,18 @@ export const operations = [
     output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"], properties: {
       planId: sha256, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 }, rows: planImpactRows } },
     run: ({ planId, offset, limit }: { planId: string; offset?: number; limit?: number }, { root }: Host) => preview(root, planId, offset, limit),
+  }),
+  defineOperation({
+    id: "template.artifacts", version: 1, reads: ["host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "Read a page of added, modified and removed delivery artifacts captured with template.plan artifactDiff.",
+    input: planPageInput,
+    output: { type: "object", required: ["planId", "total", "offset", "rows", "nextOffset"], properties: {
+      planId: sha256, total: offset, offset, nextOffset: { type: ["integer", "null"], minimum: 0 },
+      rows: { type: "array", items: { type:"object", required:["path","change"], properties:{
+        path:text, change:{enum:["added","modified","removed"]}, before:artifactDigest, after:artifactDigest,
+      } } },
+    } },
+    run: ({planId,offset,limit}: {planId:string;offset?:number;limit?:number}, {root}: Host) => planArtifacts(root,planId,offset,limit),
   }),
   defineOperation({
     id: "template.inputs", version: 1, reads: ["host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,

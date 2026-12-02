@@ -62,6 +62,7 @@
 | `docs inspect-page <request-json>` | Read bounded consumer rows for a template binding. Continue with the binding, returned snapshot as expectedSnapshot, and nextCursor. |
 | `docs plan <request-json>` | Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect. |
 | `docs plan-read <request-json>` | Read saved before or after configuration bytes or a changed document's Markdown. Continue with the same selector and nextCursor. |
+| `docs plan-artifacts <planId> [offset] [limit]` | Read a page of added, modified and removed delivery artifacts captured with template.plan artifactDiff. |
 | `docs plan-inputs <planId> [offset] [limit]` | Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present. |
 | `docs template-preview <planId> [offset] [limit]` | Read a page of the saved document impact for a reviewed plan, including shared bindings. |
 | `docs apply <planId>` | Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild. |

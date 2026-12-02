@@ -197,7 +197,7 @@ try {
     operation: { type: "section.move", section: "props", before: "examples" },
   }))
   assert.equal(plan.status, "ready")
-  assert.deepEqual(plan.validation.requiredTargets, ["web", "markdown", "manifest"])
+  assert.deepEqual(plan.validation.requiredTargets, ["web", "markdown", "manifest", "semantic", "search"])
   assert.equal(plan.impact.changed, 2)
   const lockPath = join(app, "package-lock.json")
   const lockfile = await readFile(lockPath)

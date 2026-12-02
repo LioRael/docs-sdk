@@ -44,6 +44,7 @@ function fixture() {
     assert.equal(init?.redirect, "error")
     if (url.hostname === "files.example") {
       assert.equal(headers.get("authorization"), null)
+      if (url.pathname === "/clip") return new Response(Uint8Array.of(73, 68, 51), {headers:{"Content-Type":"audio/mpeg"}})
       return new Response(Uint8Array.of(137, 80, 78, 71), { headers: { "Content-Type": "image/png" } })
     }
     assert.equal(url.origin, "https://api.notion.com")
@@ -95,7 +96,14 @@ function fixture() {
           }),
         ])
       case "/v1/blocks/" + uuid(5) + "/children":
-        return listing([block(6, "bulleted_list_item", { rich_text: [span("Nested step")] })])
+        return listing([block(6, "bulleted_list_item", { rich_text: [span("Nested step")] }),
+          block(12, "quote", {rich_text:[span("Before running")]}, true)])
+      case "/v1/blocks/" + uuid(12) + "/children":
+        return listing([
+          block(14, "audio", {type:"file", file:{url:"https://files.example/clip?signature=temporary-key"}, caption:[span("Listen here")]}),
+          block(15, "video", {type:"external", external:{url:"https://private.example/hidden"}, caption:[span("Restricted preview")]}),
+          block(13, "paragraph", {rich_text:[span("Check the output")]}),
+        ])
       case "/v1/blocks/" + uuid(2) + "/children":
         return listing([block(11, "paragraph", { rich_text: [span("Styling on disk")] })])
       default:
@@ -133,8 +141,19 @@ test("Notion scans only authorized pages and blocks; pagination, signed files, d
   const initial = await notion.scan(opts)
   assert.equal(initial.pages.length, 2)
   assert.ok(!JSON.stringify(initial).match(/Secret|temporary-key|producer-only|files.example/))
-  assert.equal(initial.pages[0]?.data.diagnostics[0]?.block, uuid(8))
+  assert.ok(initial.pages[0]?.data.diagnostics.some(item => item.block === uuid(8)))
   assert.deepEqual(initial.pages[0]?.data.positions.find((item) => item.block === uuid(6))?.position, [1, 0])
+  const list = initial.pages[0]!.blocks.find(block => block.type === "list")!
+  assert.deepEqual(list.items[0]!.blocks.map(block => block.type), ["paragraph", "list", "blockquote"])
+  const quote = list.items[0]!.blocks[2]!
+  assert.ok(quote.type === "blockquote")
+  const audioPath = initial.pages[0]!.assets.find(asset => asset.path.endsWith(".mp3"))!.path
+  assert.deepEqual(quote.blocks.map(block => block.type === "paragraph" && block.children), [
+    [{type:"text",value:"Before running"}],
+    [{type:"link",url:"/" + audioPath,children:[{type:"text",value:"Listen here"}]}],
+    [{type:"text",value:"Restricted preview"}],
+    [{type:"text",value:"Check the output"}],
+  ])
   assert.ok(!f.calls.includes("/v1/blocks/" + uuid(3) + "/children"))
   f.second(503)
   await assert.rejects(notion.scan(opts), /503/)
@@ -197,8 +216,25 @@ export default { collections: [defineCollection({id:"handbook",from:source})] }
   const doc = await reader.reader.read({ scope: "handbook", id: uuid(1) })
   assert.ok(doc)
   assert.ok(doc.markdown.includes("Nested step"))
+  assert.match(doc.markdown, /^\s*> Check the output$/m)
   assert.ok(doc.markdown.includes("Readable unknown"))
-  const asset = snapshot.pages[0]!.assets[0]!
+  const audio = snapshot.pages[0]!.assets.find(asset => asset.path.endsWith(".mp3"))!
+  assert.deepEqual([...(await readFile(join(root, result.directory, audio.path)))], [73,68,51])
+  assert.match(doc.markdown, /Before running[\s\S]*> \[Listen here\]\([^)]+\)[\s\S]*> Restricted preview[\s\S]*> Check the output/)
+  const entry = reader.manifest.documents.find(item => item.identity.id === uuid(1))!
+  for (const block of [14,15]) {
+    assert.deepEqual(entry.losses?.filter(loss => loss.source === "notion/" + uuid(1) + "/" + uuid(block))
+      .map(loss => [loss.target,loss.kind,loss.severity]).sort(), [
+        ["markdown","media-player",block === 14 ? "info" : "warning"],["web","media-player","warning"],
+      ])
+  }
+  const html = await readFile(join(root,result.directory,entry.route,"index.html"),"utf8")
+  const quotation = html.match(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/)?.[1]
+  assert.ok(quotation)
+  assert.match(quotation, /Before running[\s\S]*<a [^>]*>Listen here<\/a>[\s\S]*Restricted preview[\s\S]*Check the output/)
+  assert.ok(quotation.includes(audio.path))
+  assert.ok(!quotation.includes("private.example"))
+  const asset = snapshot.pages[0]!.assets.find(asset => asset.path.endsWith(".png"))!
   assert.deepEqual([...(await readFile(join(root, result.directory, asset.path)))], [137, 80, 78, 71])
   assert.ok(doc.markdown.includes(asset.path))
   for (const path of await readdir(join(root, result.directory), { recursive: true })) {

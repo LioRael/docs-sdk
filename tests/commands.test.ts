@@ -26,6 +26,7 @@ const samples: Record<string, string[]> = {
   "docs.migrate.file": ['{"from":"fumadocs","path":"index.md","expectedPlan":"' + "0".repeat(64) + '"}'],
   "content.replace": ["{}"], "block.inspect": ["inspect", "{}"], "block.read": ["read", "{}"], "block.preview": ["preview", "{}"], "block.apply": ["apply", "{}"],
   "content.upgrade.preview": ["preview", "{}"], "content.upgrade.apply": ["apply", "{}"],
+  "template.artifacts": ["plan", "1", "2"],
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],
   "navigation.preview": ["preview", "{}"], "navigation.apply": ["apply", "{}"],
   "content.mdx.inspect": ['{"file":"content/pages/a.mdx"}'],

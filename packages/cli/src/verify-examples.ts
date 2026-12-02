@@ -2,6 +2,7 @@ import { createRequire } from "node:module"
 import { readlink } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type ExampleAsset, type ExampleModule } from "@docs-sdk-dev/core"
+import { resolveContext } from "@docs-sdk-dev/reader"
 import { capture, digest, loadProject, project, snapshotSourceMap } from "./project.js"
 import { publicationRecord, verifyLocalPublication } from "./publications.js"
 import { verifyExample } from "./verify-example.js"
@@ -46,7 +47,10 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
       if (previous && (previous.module.source !== module.source || previous.module.export !== module.export
         || previous.module.framework !== module.framework || canonicalJson(previous.module.verify) !== canonicalJson(module.verify)))
         throw new DocsError("DOCS_EXAMPLE_AMBIGUOUS", "Conflicting verification declarations for " + key)
-      const compatible = Object.entries(context).every(([field,value]) => !asset.contextScope?.locked?.includes(field) || asset.contextScope.values?.[field] === value)
+      const selected = asset.variants && resolveContext(asset.variants, {
+        ...asset.projectionContext, ...context, ...asset.contextScope?.values,
+      })
+      const compatible = !selected || (selected.status === "exact" && selected.value === variant)
       if (!previous) candidates.set(key, {module, route: compatible ? route : undefined})
       else if (compatible && route && !previous.route) previous.route = route
     }
