@@ -60,3 +60,29 @@ test("JSON value descriptors resolve typed component attributes and included fra
     {value: ref => ref.key === "radius" ? 12 : "unknown", blocks: new Map([["radius", {project(attrs) {assert.deepEqual(attrs, {radius: 12}); return [content.paragraph("12px")]}}]])}, createSemanticReader(fragments.index))
   assert.deepEqual(actual.content.blocks, [content.paragraph("pnpm"), content.paragraph("12px")])
 })
+
+test("semantic section receipts retain the selected field and nested compute reads without invalidating an unrelated fact", async () => {
+  const {sectionEntityId} = await import("@docs-sdk-dev/core")
+  const {createHash} = await import("node:crypto")
+  const digest = (input:string) => createHash("sha256").update(input).digest("hex")
+  async function compile(size:string, unrelated:string) {
+    const entity = {id:"component:button",type:"component",context:{framework:"solid"},data:{size, unrelated},provenance:[{source:"button.ts",revision:digest(size+unrelated)}]}
+    const facts = createSemanticReader(buildSemanticIndex([], {digest,entities:[entity]}).index)
+    const compiler = createCompiler(async () => ({text:"Current {{compute.caption}}",revision:"v1"}),undefined,undefined,{facts,
+      values:{computed:{caption:(_,read)=>({value:read(value.entity("component:button","size"))})}}})
+    const doc = await compiler.page({id:"ref",scope:"guide",file:"ref.md",title:"Reference",dimensions:{framework:"solid"}})
+    const reader = createSemanticReader(buildSemanticIndex([doc],{digest,entities:[entity]}).index)
+    const receipt = reader.resolve(sectionEntityId(doc.identity,"body"),{framework:"solid"})
+    assert.equal(receipt.status,"exact")
+    if (receipt.status !== "exact") throw Error("missing receipt")
+    return receipt.value
+  }
+  const original = await compile("small","v1"), unrelated = await compile("small","v2"), changed = await compile("large","v2")
+  const reads = (original.data as {valueReads:{ref:{kind:string;key:string;select?:string};variant?:string;digest:string}[]}).valueReads
+  assert.equal(reads.length,2)
+  assert.equal(reads.find(item=>item.ref.kind==="entity")?.ref.select,"size")
+  assert.match(reads.find(item=>item.ref.kind==="entity")!.variant!, /framework=solid/)
+  assert.ok(reads.some(item=>item.ref.kind==="compute" && item.ref.key==="caption"))
+  assert.equal(original.factRevision,unrelated.factRevision)
+  assert.notEqual(original.factRevision,changed.factRevision)
+})

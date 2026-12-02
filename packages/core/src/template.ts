@@ -269,19 +269,25 @@ export function createCompiler(read: ReadSource,
   function valueProjection(context: Record<string, string>, source: string) {
     const provenance: Provenance[] = []
     const entities = new Set<string>()
+    const reads: import("./values.js").ValueObservation[] = []
     function readValue(ref: ValueReference, line?: number, params?: import("./content-schema.js").Arguments) {
       const result = resolveValue(ref, { ...options.values, params: {...options.values?.params, ...params}, context: { ...options.values?.context, ...context } }, { source, line }, (id, select) => {
         const fact = options.facts?.resolve(id, context)
         if (fact?.status !== "exact") throw new DocsError("DOCS_VALUE_MISSING", id + ": " + (fact?.status ?? "not-found"), { source, line })
         const selected = select ? resolveValue({ kind: "data", key: select }, { data: fact.value.data as import("./content-schema.js").JsonValue }, { source, line }).value : fact.value.data
-        return { value: selected as import("./content-schema.js").JsonValue, provenance: fact.value.provenance, entities: [id] }
+        return { value: selected as import("./content-schema.js").JsonValue, variant: fact.value.variantId, provenance: fact.value.provenance, entities: [id] }
       })
+      reads.push(...result.reads ?? [])
       provenance.push(...result.provenance ?? [])
       for (const id of result.entities ?? []) entities.add(id)
       return result.value
     }
-    const projections = { ...options.projections, value: (ref: ValueReference, args: import("./content-schema.js").Arguments) => readValue(ref, undefined, args) }
-    return { readValue, provenance, entities, projections }
+    const projections = { ...options.projections,
+      observeValue(ref: ValueReference,value: import("./content-schema.js").JsonValue,variant?:string) {
+        reads.push({ref,value,...(variant && {variant})})
+        options.projections?.observeValue?.(ref,value,variant)
+      }, value: (ref: ValueReference, args: import("./content-schema.js").Arguments) => readValue(ref, undefined, args) }
+    return { readValue, provenance, entities, projections, reads }
   }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
@@ -311,7 +317,7 @@ export function createCompiler(read: ReadSource,
       const losses = blocks.flatMap(blockLosses)
       const rendered = projectContentBlocks(blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
       const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity), ...values.entities])]
-      return { ...rendered, losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
+      return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
         example: undefined, provenance: [{ source }, assembly, ...values.provenance, ...result.dependencies.flatMap(dep => dep.provenance)] }
     }
     const file = "file" in content ? await read(source) : undefined
@@ -352,6 +358,7 @@ export function createCompiler(read: ReadSource,
     const { losses: _losses, ...output } = rendered
     return {
       ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
+      ...(values.reads.length && {valueReads:values.reads}),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
       provenance: [{ source, ...(loaded.revision !== undefined && { revision: loaded.revision }) }, assembly, ...values.provenance, ...receipts.flatMap(item => item.provenance)],
@@ -403,7 +410,7 @@ export function createCompiler(read: ReadSource,
     const projected = projectBlockValues(blocks, values.readValue)
     const losses = projected.flatMap(blockLosses)
     const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
-    return { ...rendered, derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
+    return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
       revision: (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
   }
 

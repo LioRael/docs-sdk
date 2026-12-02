@@ -5,7 +5,8 @@ import type { Provenance } from "./model.js"
 import type { ValueReference } from "@docs-sdk-dev/reader/content-schema"
 export type { ValueReference } from "@docs-sdk-dev/reader/content-schema"
 type Kind = ValueReference["kind"]
-export interface ValueResult { value: JsonValue; provenance?: readonly Provenance[]; entities?: readonly string[] }
+export interface ValueObservation { ref: ValueReference; value: JsonValue; variant?: string }
+export interface ValueResult { value: JsonValue; variant?: string; reads?: readonly ValueObservation[]; provenance?: readonly Provenance[]; entities?: readonly string[] }
 export type ValueProvider = (reference: ValueReference, read: (reference: ValueReference) => JsonValue) => ValueResult
 export interface ValueEnvironment {
   data?: JsonValue
@@ -46,6 +47,7 @@ export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Loc
   entity?: (id: string, selector?: string) => ValueResult): ValueResult {
   const visiting = new Set<string>()
   const provenance: Provenance[] = []
+  const reads: ValueObservation[] = []
   const entities = new Set<string>()
   function path(object: unknown, field: string): JsonValue {
     let current = object
@@ -76,10 +78,11 @@ export function resolveValue(ref: ValueReference, env: ValueEnvironment, at: Loc
         result = { value: select ? path(base, select) : base }
       }
       if (!isJsonValue(result.value)) throw new DocsError("DOCS_VALUE_TYPE", "Expected a JSON value from " + id, at)
+      reads.push(...result.reads ?? [], {ref: reference, value: result.value, ...(result.variant && {variant:result.variant})})
       provenance.push(...result.provenance ?? [])
       for (const entity of result.entities ?? []) entities.add(entity)
       return result.value
     } finally { visiting.delete(id) }
   }
-  return { value: read(ref), provenance, entities: [...entities] }
+  return { value: read(ref), reads, provenance, entities: [...entities] }
 }

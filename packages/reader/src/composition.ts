@@ -41,6 +41,7 @@ export interface BlockProjection {
 
 export interface ContentProjections {
   /** Resolve producer-owned or request-specific data. Untrusted published nodes carry descriptions only. */
+  observeValue?(ref: ValueReference, value: JsonValue, variant?: string): void
   value?(ref: ValueReference, parameters: Arguments, origin: BlockOrigin): JsonValue
   blocks?: ReadonlyMap<string, BlockProjection>
   annotations?: ReadonlyMap<string, AnnotationProjection>
@@ -95,9 +96,16 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
   const { blocks: blockProjections, annotations } = "get" in extensions ? { blocks: extensions } : extensions
   const valueProvider = "get" in extensions ? undefined : extensions.value
   function resolveValue(ref: ValueReference, args: Arguments, origin: BlockOrigin): JsonValue {
-    if (ref.kind === "entity" && ref.select) return readFactScalar(read(ref.key).data, ref.key, ref.select, view.id)
-    if (ref.kind === "param" && Object.hasOwn(args, ref.key) && !ref.select) return args[ref.key]!
-    if (ref.kind === "context" && view.context && Object.hasOwn(view.context, ref.key) && !ref.select) return view.context[ref.key]!
+    function observed(value: JsonValue, variant?: string) {
+      if (!("get" in extensions)) extensions.observeValue?.(ref,value,variant)
+      return value
+    }
+    if (ref.kind === "entity" && ref.select) {
+      const fact = read(ref.key)
+      return observed(readFactScalar(fact.data, ref.key, ref.select, view.id),fact.variantId)
+    }
+    if (ref.kind === "param" && Object.hasOwn(args, ref.key) && !ref.select) return observed(args[ref.key]!)
+    if (ref.kind === "context" && view.context && Object.hasOwn(view.context, ref.key) && !ref.select) return observed(view.context[ref.key]!)
     if (valueProvider) return valueProvider(ref, args, origin)
     throw new DocsError("DOCS_VALUE_MISSING", "No value provider for " + ref.key, { source: view.id })
   }

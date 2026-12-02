@@ -174,11 +174,17 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
     for (const section of document.sections) {
       const provenance = section.artifacts.flatMap(artifact => artifact.provenance)
       const derivedFrom = [...new Set(section.artifacts.flatMap(artifact => artifact.derivedFrom ?? []))]
+      const valueReads = new Map<string,{ref: import("./values.js").ValueReference; variant?:string; digest:string}>()
+      for (const artifact of section.artifacts) for (const observation of artifact.valueReads ?? []) {
+        const item = {ref:observation.ref, ...(observation.variant && {variant:observation.variant}), digest:options.digest(canonicalJson(observation.value))}
+        valueReads.set(canonicalJson(item),item)
+      }
       const examples = section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []]).flatMap((asset): readonly import("./model.js").ExampleModule[] => asset.variants ?? [asset]).map(example => ({ id: example.id, source: example.source, ...(example.resource && {resource:example.resource.id}), ...(example.export && { export: example.export }), ...(example.context && { context: example.context }), ...(example.framework && { framework: example.framework }) }))
       add({ id: sectionEntityId(document.identity, section.id), type: "section", context, provenance,
         externalReferences: section.artifacts.flatMap(artifact => artifact.externalReferences ?? []),
         data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),
           ...(examples.length ? { examples } : {}),
+          ...(valueReads.size && {valueReads:[...valueReads].sort(([a],[b])=>sort(a,b)).map(([,item])=>item)}),
           ...(section.artifacts.some(artifact => artifact.losses?.length)
             ? { losses: section.artifacts.flatMap(artifact => artifact.losses ?? []) } : {}) },
         relations: derivedFrom.map(target => ({ type: "derivedFrom" as const, target })),

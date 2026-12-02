@@ -132,6 +132,7 @@ export interface Collection<Data> {
 export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
 
 export interface Artifact {
+  valueReads?: readonly import("./values.js").ValueObservation[]
   renderPlan?: readonly import("./render-plan.js").RenderSegment[]
   renderKinds?: readonly import("./render-plan.js").RenderKind[]
 
