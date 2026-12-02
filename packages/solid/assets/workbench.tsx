@@ -78,11 +78,18 @@ function Workbench() {
     const loaded = selected.file ? await request<Source>("source", { file: selected.file }) : undefined
     setPage(selected); setSource(loaded); setDraft(loaded?.source ?? ""); setReview(undefined); setPrevious(undefined)
   }
-  void run(async () => {
-    const list = await request<Page[]>("pages", {})
-    setPages(list)
-    if (list[0]) await open(list[0])
-  })
+  async function loadPages() {
+    try {
+      const list = await request<Page[]>("pages", {})
+      setPages(list)
+      if (list[0]) await open(list[0])
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  void loadPages()
   const input = () => source() ? { file: source()!.file, expected: source()!.revision, candidate: draft() }
     : { identity: page()!.identity, format: format() }
   function edit(value: string) { setDraft(value); setReview(undefined) }
