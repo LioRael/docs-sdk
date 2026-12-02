@@ -212,16 +212,16 @@ function readMeta(text: string, source: string): Meta {
  * Discover the pages under `directory` (a project path such as `content/pages`) from the project's files, in navigation
  * order: each folder's `_meta.json` order first, then by `order` and title, folders after their listed position.
  */
-export function discoverPages(files: Iterable<{ path: string; text: string }>, directory: string): PageDiscovery {
+export function discoverPages(files: Iterable<{ path: string; source?: string; text: string }>, directory: string): PageDiscovery {
   const prefix = `${directory}/`
   const pages: (DiscoveredPage & { order: number; folder: string })[] = []
   const metas = new Map<string, Meta & { source: string }>()
-  for (const { path, text } of files) {
+  for (const { path, source = path, text } of files) {
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
     const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
-    if (local.endsWith("/_meta.json") || local === "_meta.json") metas.set(folder, { ...readMeta(text, path), source: path })
-    else if (/(?:\.mdx?|\.doc\.json)$/.test(local)) pages.push({ ...readPage(local, text, path), folder })
+    if (local.endsWith("/_meta.json") || local === "_meta.json") metas.set(folder, { ...readMeta(text, source), source })
+    else if (/(?:\.mdx?|\.doc\.json)$/.test(local)) pages.push({ ...readPage(local, text, source), folder })
   }
   const seen = new Map<string, string>()
   const edition = (page: DiscoveredPage) => Object.entries(page.dimensions ?? {}).sort().map(([key, value]) => `@${key}=${value}`).join("/")

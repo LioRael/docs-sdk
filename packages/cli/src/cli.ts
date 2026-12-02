@@ -29,6 +29,14 @@ try {
     const guide = args.includes("--advanced") ? (await import("./guide.js")).agentGuide(true) : (await import("./guide-summary.js")).shortAgentGuide()
     process.stdout.write(guide)
   }
+  else if (command === "init") {
+    if (args.length > 1 || args[0]?.startsWith("--")) throw new Error("Expected docs init [new-or-empty-directory].")
+    const directory = resolve(root, args[0] ?? ".")
+    const { createProject } = await import("create-docs-sdk")
+    const files = await createProject(directory)
+    if (format === "text") console.log(`Created ${directory}. Install its dependencies, then run npm run dev.`)
+    else console.log(JSON.stringify({ directory, files }, null, 2))
+  }
   else if (command === "typegen") {
     const [directory, flag, pin] = args
     if (args.length > 3 || directory?.startsWith("--") || (args.length > 1 && (flag !== "--pin" || !pin)))

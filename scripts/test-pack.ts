@@ -42,8 +42,11 @@ try {
     assert.ok(paths.every(path => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
     return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
   }))
+  const [creator] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"], checkout)) as
+    Record<string, { filename: string; files: { path: string }[] }>)
+  assert.ok(creator!.files.some(file => file.path === "template/gitignore") && creator!.files.some(file => file.path === "dist/cli.js"))
   const install = (root: string, names: string[]) => run(
-    "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!)], root,
+    "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
   )
 
   const embedded = join(scratch, "embedded")
@@ -455,14 +458,11 @@ try {
   assert.deepEqual(byId.get(4).contents, [{ uri: pinnedUri, mimeType: "text/markdown", text: publishedMarkdown }])
   // create-docs-sdk, as a user runs it once the packages are published: its own binary makes a project, which then
   // installs the packed Docs SDK packages and builds.
-  const [creator] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"], checkout)) as
-    Record<string, { filename: string; files: { path: string }[] }>)
-  assert.ok(creator!.files.some(file => file.path === "template/gitignore") && creator!.files.some(file => file.path === "dist/cli.js"))
   const creating = join(scratch, "creating")
   await createProject(creating)
   run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
   const created = join(scratch, "created-docs")
-  assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs-site dev/)
+  assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs dev/)
   const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as { dependencies: Record<string, string> }
   assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/site"])
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.
@@ -515,6 +515,11 @@ try {
   assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
   const markdownOnly = join(scratch, "markdown-only")
   await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
+  const canonicalCommand = join(created, "node_modules/.bin/docs")
+  const initialized = join(scratch, "initialized-with-docs")
+  const fresh = JSON.parse(run(canonicalCommand, ["init", initialized], created))
+  assert.ok(fresh.files.includes("content/pages/guide/welcome.md") || fresh.files.some((file: string) => file.endsWith(".md") && file.startsWith("content/pages/")))
+  assert.equal(JSON.parse(await readFile(join(initialized, "package.json"), "utf8")).scripts.dev, "docs dev")
   const siteCommand = join(created, "node_modules/.bin/docs-site")
   const plain = JSON.parse(run(siteCommand, ["build", "--root", markdownOnly], created))
   assert.equal(plain.documents, 2)

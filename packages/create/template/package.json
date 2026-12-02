@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "docs-site dev",
-    "build": "docs-site build",
-    "check": "docs-site check",
-    "validate": "docs-site validate"
+    "dev": "docs dev",
+    "build": "docs build",
+    "check": "docs check",
+    "validate": "docs validate"
   },
   "dependencies": {
     "@docs-sdk-dev/site": "{{version}}"

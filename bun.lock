@@ -141,6 +141,7 @@
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
         "@docs-sdk-dev/reader": "0.3.0",
+        "create-docs-sdk": "0.3.0",
         "parse5": "8.1.1",
         "tsx": "4.23.15",
       },
@@ -233,6 +234,7 @@
       "version": "0.3.0",
       "bin": {
         "docs-site": "./dist/cli.js",
+        "docs": "./dist/cli.js",
       },
       "dependencies": {
         "@docs-sdk-dev/cli": "0.3.0",

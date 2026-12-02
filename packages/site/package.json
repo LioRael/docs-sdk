@@ -40,6 +40,7 @@
     "@docs-sdk-dev/typescript": "0.3.0"
   },
   "bin": {
-    "docs-site": "./dist/cli.js"
+    "docs-site": "./dist/cli.js",
+    "docs": "./dist/cli.js"
   }
 }

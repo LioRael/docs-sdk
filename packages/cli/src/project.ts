@@ -90,7 +90,25 @@ export type Snapshot = Awaited<ReturnType<typeof capture>>
 export const pagesDirectory = "content/pages"
 export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => ({ path, text: file.text }))
 /** Folder titles from `_meta.json` files, by scope. */
-export const pageTitles = (snapshot: Snapshot) => discoverPages(snapshotFiles(snapshot), pagesDirectory).titles
+function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; text: string }) {
+  const standard = snapshotFiles(snapshot)
+  let files: { path: string; text: string; source?: string }[] = standard
+  if (!standard.length && !snapshot.files.has("docs.config.ts") && !snapshot.files.has("content/project.ts") && !snapshot.files.has("package.json")) {
+    // A plain documentation directory has no project manifest. Its original paths remain the link/provenance identities.
+    files = [...snapshot.files].flatMap(([source, file]) => {
+      if (source.split("/").some(part => part.startsWith(".")) || /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i.test(source)) return []
+      if (!/\.mdx?$/i.test(source) && !/(?:^|\/)_meta\.json$/.test(source)) return []
+      const parts = source.split("/")
+      const filename = parts.pop()!
+      const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "")
+      const name = /^readme\.mdx?$/i.test(filename) ? "index.md" : filename === "_meta.json" ? filename : normalized(filename)
+      const path = [pagesDirectory, "guide", ...parts.map(normalized), name].join("/")
+      return [{ path, source, text: file.text }]
+    })
+  }
+  return discoverPages(files.map(file => candidate && candidate.file === (file.source ?? file.path) ? { ...file, text: candidate.text } : file), pagesDirectory)
+}
+export const pageTitles = (snapshot: Snapshot) => discoveredProjectPages(snapshot).titles
 /** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
 export function presentationRevision(site: ProjectDefinition["site"], redirects: readonly Redirect[], dimensions: ProjectDefinition["dimensions"],
   editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>, urls?: ProjectDefinition["urls"]) {
@@ -417,7 +435,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         : "translatedFrom needs editions.defaultLocale in the project configuration to identify the language of the originals.", { source: page.file, field: "translatedFrom" })
     return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
   }
-  const pages = [...discoverPages(snapshotFiles(snapshot).map(file => candidate?.file === file.path ? { ...file, text: candidate.text } : file), pagesDirectory).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
+  const pages = [...discoveredProjectPages(snapshot, candidate).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
