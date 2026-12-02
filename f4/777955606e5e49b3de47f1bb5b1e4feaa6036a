@@ -1,0 +1,21 @@
+docs/framework-migration-receipts.md
+  s_82470075271117::t_530b9ffe308ffd 9,260,660,705
+packages/cli/src/migrate.ts
+  s_82470075271117::t_d6bf4f69db264c 452
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4777955606e5e49b3de47f1bb5b1e4feaa6036a",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
