@@ -54,3 +54,21 @@ The receipt identifies the package, version, inventory and public export of each
 `createEvidenceReader(publication)` from `@docs-sdk-dev/reader/evidence` queries individual facts from an opened publication. For example, `await evidence("example:solid/counter", {}, { contracts: true })` returns per-check Example Runtime outcomes, versioned source provenance and contract findings for that variant. An older publication without a matching verifier receipt returns empty checks. For an installed documentation module, call `module.evidenceFor(publicName, context)` to query its exported fact directly. A Markdown-only module can omit semantic shards. For a page or section in such a module, `evidenceFor` returns `published-content` with the edition, source locations, publication digest and SHA-256 of that Markdown artifact. Verifier checks require separate evidence. A contract finding can be waived and still appears with its reason.
 
 `assessFactCheck(receipt, current)` checks the exact entity and revision, installed dependency versions, validator identity and version, and measured environment digest before reusing a result. Compute the environment digest by hashing the UTF-8 bytes of `evidenceEnvironmentPayload(target, toolchain, lockfileSha256)` with SHA-256. A skipped check stays unverified, and a stale result names the fields that changed. The host decides which pinned publication and validator it trusts.
+
+### Query a collection
+
+`defineView` from `@docs-sdk-dev/reader/collection` filters, sorts and groups records by typed fields. Supply records from your collection or read published facts with `docs.entities(type, project, subjectPrefix)`. The projection receives the provider's data and entity ID. The prefix limits shard reads. Each record retains its edition, revision and provenance.
+
+```ts
+const directory = defineView<{ title: string; deprecated: boolean }>({
+  id: "deprecated-apis",
+  from: "apis",
+  where: { deprecated: true },
+  sortBy: "title",
+  link: item => ({ href: apiRoute(item.id), title: item.value.title }),
+})
+const records = await docs.withContext({ version: "v2" }).entities("api", readApiMetadata)
+const result = directory.resolve(new Map([["apis", records]]), { context: { version: "v2" }, limit: 20 })
+```
+
+The result includes stable IDs, navigation and portable content. After a source change, resolve the same view again and pass the two selections to `diffCollectionViews` to find new, removed, moved and revised members.

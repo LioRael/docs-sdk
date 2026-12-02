@@ -47,6 +47,10 @@
     "./search": {
       "types": "./dist/search.d.ts",
       "default": "./dist/search.js"
+    },
+    "./collection": {
+      "types": "./dist/collection-view.d.ts",
+      "default": "./dist/collection-view.js"
     }
   }
 }

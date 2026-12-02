@@ -1,11 +1,15 @@
 import { openPinnedReader, type PublicationHost } from "./document-reader.js"
+import { DocsError } from "./model.js"
 import { doc } from "./references.js"
-import type { Context } from "./semantic.js"
+import type { CollectionRecord } from "./collection-view.js"
+import type { createSemanticLoader } from "./reader.js"
+import { resolveContext, type Context, type EntityType } from "./semantic.js"
 import type { createSearch, SearchIndex } from "./search.js"
 
 export async function openDocs({ revision, host }: { revision: string; host: PublicationHost }) {
   const pinned = await openPinnedReader(revision, host)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
+  let facts: Promise<ReturnType<typeof createSemanticLoader>> | undefined
   function scoped(context: Context) {
     async function read(ref: string | ReturnType<typeof doc>, options?: { section?: string; fallback?: Context }) {
       const target = typeof ref === "string" ? doc(ref) : ref
@@ -25,6 +29,21 @@ export async function openDocs({ revision, host }: { revision: string; host: Pub
       withContext(dimensions: Context) { return scoped({ ...context, ...dimensions }) },
       async compose(refs: readonly (string | ReturnType<typeof doc>)[]) {
         return Promise.all(refs.map(ref => read(ref)))
+      },
+      async entities<Value>(type: EntityType, project: (data: unknown, id: string) => Value, subjectPrefix = "") {
+        const records: CollectionRecord<Value>[] = []
+        const pointer = pinned.manifest.semantic
+        if (!pointer) return records
+        facts ??= import("./reader.js").then(({ createSemanticLoader }) => createSemanticLoader(pointer, pinned.readText))
+        for await (const entity of (await facts).entities({ type, subjectPrefix })) {
+          const selected = resolveContext(entity.variants, context)
+          if (selected.status === "ambiguous") throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + entity.id + ".")
+          if (selected.status !== "exact") continue
+          const variant = selected.value
+          records.push({ id: entity.id, context: variant.context,
+            revision: variant.revision, provenance: variant.provenance, value: project(variant.data, entity.id) })
+        }
+        return records
       },
       async search(query: string) {
         const pointer = pinned.manifest.search

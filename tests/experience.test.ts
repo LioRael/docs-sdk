@@ -240,6 +240,12 @@ test("MDX embeds only authorized package exports with exact publication and edit
     sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
   })
   assert.equal(opened.status, "opened")
+  const reader = await openDocs({ revision: hosted.inventoryRevision, host: {
+    sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
+  } })
+  const records = await reader.entities("section", (_data, id) => id, "help/start")
+  assert.deepEqual(records.map(record => record.value), [section.id])
+  assert.deepEqual(records[0]!.provenance, section.variants[0]!.provenance)
   const published = await opened.readExport("article")
   assert.equal(published.status, "exact")
   assert.equal(published.kind, "markdown")
