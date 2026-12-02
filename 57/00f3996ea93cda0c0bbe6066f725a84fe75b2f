@@ -10,6 +10,7 @@ packages/cli/src/project.ts
   s_82470075271117::t_a36137815ea4d3 392-395,590
 packages/cli/src/source-session.ts
   s_82470075271117::t_3d49f082efa1ac 185-187,232,238-245,263
+  s_82470075271117::t_37a878d45eccbe 5
 packages/core/src/authoring.ts
   s_82470075271117::t_143fca20511874 30
 packages/core/src/template.ts
@@ -18,6 +19,8 @@ tests/notion-source.test.ts
   s_82470075271117::t_2e7faa15e520b2 1-266
 packages/cli/docs/primitives.md
   s_82470075271117::t_3059dca9eacbf5 288-334
+packages/cli/src/load-config.ts
+  s_82470075271117::t_37a878d45eccbe 33
 ---
 {
   "schema_version": "authorship/3.0.0",
