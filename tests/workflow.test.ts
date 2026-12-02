@@ -318,7 +318,7 @@ test("a saved plan pages every collection sharing its editable config", async ()
         sections: ["a", "b"].map(id => ({ id, build: () => ({ markdown: id === "a" ? "[共用🙂](/guide/page-0/)" : id }) })) })
       export const site = { url: "https://example.test/docs" }
       export const collections = read => Object.fromEntries(["help", "guide", "conditional"].map(id => [id,
-        registerCollection(defineCollection({ id, scope: id, template, ...(id !== "conditional" && { templateConfig: "content/order.json" }),
+        registerCollection(defineCollection({ id, scope: id, template, ...(id === "guide" && { templateOperations: [] }), ...(id !== "conditional" && { templateConfig: "content/order.json" }),
           load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
     `)
     await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_PLAN_ENVIRONMENT"] }))
@@ -327,6 +327,12 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const cli = resolve("packages/cli/dist/cli.js")
     const run = (...command: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...command, "--root", root], { encoding: "utf8" }))
     const inspected = run("inspect", "help", "--expected-snapshot", captured.revision)
+    assert.deepEqual(run("inspect", "guide").editable.operations, [])
+    const denied = await plan(root, { schemaVersion: 1, binding: "guide", expectedSnapshot: captured.revision,
+      operation: { type: "section.move", section: "b", before: "a" } })
+    assert.equal(denied.status, "invalid")
+    assert.equal(denied.diagnostics?.[0]?.code, "DOCS_TEMPLATE_OPERATION_DENIED")
+    assert.equal(await readFile(resolve(root, "content/order.json"), "utf8"), "{}")
     const selection = { binding: "help", expectedSnapshot: captured.revision, limit: 1 }
     const consumers = run("inspect-page", JSON.stringify(selection))
     assert.equal(consumers.snapshot, captured.revision)

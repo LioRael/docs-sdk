@@ -124,6 +124,8 @@ export interface Collection<Data> {
   scope: string
   template: Template<Data>
   templateConfig?: string
+  /** Structured changes allowed on the registered configuration. An empty list makes it inspect-only. */
+  templateOperations?: readonly "section.move"[]
   /** Where entries are declared. Entry provenance falls back to it before the template source. */
   source?: string
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>

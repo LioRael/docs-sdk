@@ -40,6 +40,8 @@ export interface SourceCollection<Data> {
   scope?: string
   source?: string
   templateConfig?: string
+  /** Structured changes allowed on the registered configuration. An empty list makes it inspect-only. */
+  templateOperations?: readonly "section.move"[]
   template?: Template<Data>
   from: SourceInstance<Data> | readonly SourceInstance<Data>[]
   where?: (Data extends object ? Partial<Data> : never) | ((data: Data) => boolean)
