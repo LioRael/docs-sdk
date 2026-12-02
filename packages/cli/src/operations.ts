@@ -481,8 +481,9 @@ function registryInput(apply = false): JsonSchema {
   if (apply) common.review = sha256
   const source: JsonSchema = { type: "object", additionalProperties: false, required: ["kind", "package", "export", "version"],
     properties: { kind: { enum: ["package"] }, package: text, export: text, version: text } }
-  return { type: "object", oneOf: [{ package: text, name: text }, { source }].map(fields => {
-    const properties = { ...common, ...fields } as Record<string, JsonSchema>
+  const inputs: Record<string, JsonSchema>[] = [{ package: text, name: text }, { source }]
+  return { type: "object", oneOf: inputs.map(fields => {
+    const properties = { ...common, ...fields }
     return { type: "object", additionalProperties: false, required: Object.keys(properties), properties }
   }) }
 }

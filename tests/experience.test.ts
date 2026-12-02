@@ -413,6 +413,11 @@ test("installed registry templates preview, pin, upgrade and protect editable co
   const { source } = await import("@docs-sdk-dev/core")
   const pinned = { mode: "package" as const, source: source.package(input.package, { version: "1.0.0", export: input.name }) }
   assert.deepEqual(await previewRegistry(root, pinned), initial)
+  const { execute } = await import("../packages/cli/src/operations.ts")
+  const preview = await execute(root, { operation: "template.registry.preview", input: pinned })
+  assert.equal(preview.status, "ok")
+  const conflicting = await execute(root, { operation: "template.registry.preview", input: { ...input, ...pinned } })
+  assert.equal(conflicting.status, "invalid")
   const target = join(root, initial.file)
   await assert.rejects(readFile(target), { code: "ENOENT" })
   await applyRegistry(root, { ...input, review: initial.review })
