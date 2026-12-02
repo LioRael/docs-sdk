@@ -44,4 +44,3 @@ export async function serve(directory) {
   await once(server, "listening")
   return { server, origin: "http://127.0.0.1:" + server.address().port }
 }
-
