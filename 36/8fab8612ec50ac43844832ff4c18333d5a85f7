@@ -1,0 +1,28 @@
+tests/catalog-sources.test.ts
+  s_82470075271117::t_6229e639b0eddf 6-44
+  s_82470075271117::t_c18282d9f4422b 1-5,45-50
+docs/source-catalog-adapters.md
+  s_82470075271117::t_1cd840415a6600 1-29
+packages/cli/src/registry-source.ts
+  s_82470075271117::t_82d7685c75ad73 6,39
+packages/core/src/catalog-sources.ts
+  s_82470075271117::t_aaaecd0f4a64aa 1-64
+packages/core/src/sources.ts
+  s_82470075271117::t_2379b8c4a3206b 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "368fab8612ec50ac43844832ff4c18333d5a85f7",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
