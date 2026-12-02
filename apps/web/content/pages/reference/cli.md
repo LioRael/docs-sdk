@@ -4,7 +4,7 @@ description: "Find the installed command, inspect operation schemas, and choose 
 
 # Command line
 
-This catalog describes the CLI used to build this manual. For registry 0.3.0, run `docs guide` in the installed project for the commands available there.
+This catalog describes the CLI used to build this manual. Run `docs --help` in your project for its available commands.
 
 Run the installed `docs` executable from the project directory. A scaffolded project's package scripts invoke it with the project dependencies. Use `--root <directory>` to point a command at another project.
 

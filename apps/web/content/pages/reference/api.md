@@ -4,7 +4,7 @@ description: "Choose a public module and inspect declarations generated from the
 
 # Public API
 
-This reference describes the packages used to build this edition of the manual. For the npm 0.3.0 entry points, see [runtime and package compatibility](/reference/compatibility/). Use the package that owns your task. Each page below is generated from selected exports of its public TypeScript entry. It includes actual overloads, declared parameters and available JSDoc. For the complete surface of a particular release, follow the package's `exports` and `types` entries in your installed copy.
+This reference describes the packages used to build this edition of the manual. For differences between releases, see [runtime and package compatibility](/reference/compatibility/). Use the package that owns your task. Each page below is generated from selected exports of its public TypeScript entry. It includes actual overloads, declared parameters and available JSDoc. For the complete surface of a particular release, follow the package's `exports` and `types` entries in your installed copy.
 
 | Task | Entry |
 | --- | --- |

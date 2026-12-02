@@ -4,14 +4,14 @@ description: "Create a documentation project or add one beside an existing appli
 
 # Installation
 
-Use Node.js 22.12 or later. The commands below use npm and the published 0.3.0 starter. In a workspace that uses another package manager, install dependencies with that manager and keep its lockfile.
+Use Node.js 22.12 or later. In a workspace that uses another package manager, install dependencies with that manager and keep its lockfile.
 
 ## Create a site
 
 From the directory that should contain the project, run:
 
 ```sh
-npm create docs-sdk@0.3.0 handbook
+npm create docs-sdk@latest handbook
 cd handbook
 npm install
 npm run dev
@@ -24,7 +24,7 @@ npm run check
 npm run build
 ```
 
-For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](/site/deploy/#serve-the-site-at-request-time) using a distribution that supports Site SSR. The npm 0.3.0 CLI supports the static path. The generated project records the compatible package versions and commands in its own `package.json`.
+For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](/site/deploy/#serve-the-site-at-request-time). The generated project records the compatible package versions and commands in its own `package.json`.
 
 ## Add docs to an existing repository
 

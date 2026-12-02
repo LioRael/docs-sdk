@@ -34,10 +34,10 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
         expect(expected).toContain("docs build --ssr")
         expect(expected).toContain("docs start")
         expect(expected).toContain("Verify the response HTML")
-        expect(expected).toContain("0.3.0 CLI lacks Site SSR")
+        expect(expected).toContain("docs --help")
       }
       if (layer === "Site (static)" && kind === "New project")
-        expect(expected).toContain("npm create docs-sdk@0.3.0 handbook")
+        expect(expected).toContain("npm create docs-sdk@latest handbook")
       expect(expected).toContain(kind === "New project" ? "new directory" : "Inspect this repository")
       await page.getByRole("button", { name: /Copy( code)?$/i }).click()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected)

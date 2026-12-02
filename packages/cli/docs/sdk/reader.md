@@ -1,6 +1,6 @@
 # Read a pinned publication
 
-In the published 0.3.0 packages, use `createReader` or `openPinnedReader` from `@docs-sdk-dev/core/reader`. The standalone, dependency-free `@docs-sdk-dev/reader` entry and `openDocs` below are available in the source distribution. Use them when your installed package exports them. The host supplies file access and SHA-256. In Node, use a publication directory and the inventory revision recorded at build or deployment time.
+Use `openDocs` from `@docs-sdk-dev/reader` to open a publication. For earlier Reader entry points, see [package compatibility](../reference/compatibility.md). The host supplies file access and SHA-256. In Node, use a publication directory and the inventory revision recorded at build or deployment time.
 
 ```ts
 import { createHash } from "node:crypto"

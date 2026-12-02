@@ -14,4 +14,4 @@ Run the same migration with `--write --expected-plan <planRevision>`, supplying 
 
 Run `docs validate`, `docs check` and `docs build`. Open an old route, follow a translated link and verify an anchor in its destination. Read one migrated page through `docs context` as well as in the browser to catch a missing portable projection.
 
-The published 0.3.0 migration command supports Fumadocs. The source distribution includes additional importers. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](cli/commands.md). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.
+Run `docs --help` to see which importers your CLI supports. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](cli/commands.md). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.

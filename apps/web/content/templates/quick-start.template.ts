@@ -11,7 +11,7 @@ const goals = {
   "Site SSR": {
     label: "Site (SSR)",
     summary: "Run the documentation website on a Node server.",
-    task: "Serve one real guide using Docs Site's built-in request-time SSR. Use a distribution whose CLI supports docs build --ssr and docs start. Build, start the server and fetch the guide with curl. Verify the response HTML includes its heading and body. The npm 0.3.0 CLI lacks Site SSR; if that is the available version, report the version gap before changing dependencies.",
+    task: "Serve one real guide using Docs Site's built-in request-time SSR. Check docs --help for SSR support, then run docs build --ssr and docs start. Fetch the guide with curl. Verify the response HTML includes its heading and body.",
   },
   Framework: {
     label: "Framework",
@@ -39,7 +39,7 @@ function prompt(layer: keyof typeof goals, existing: boolean) {
       ? "Inspect this repository, its package manager, installed versions and existing docs. Preserve its working routes, scripts and AGENTS.md."
       : "Use a new directory. Check the available release and install only what this task requires.",
     "Start with the official docs-sdk Skill from the matching npm CLI package. Read node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md and follow the relevant reference. If the CLI is not installed, inspect the matching @docs-sdk-dev/cli npm tarball in a temporary directory. If that release has no Skill, use its bundled docs, README and public types.",
-    layer === "Site" && !existing ? "For the published 0.3.0 starter, use npm create docs-sdk@0.3.0 handbook (Node 22.12+), then run its package scripts." : "",
+    layer === "Site" && !existing ? "Scaffold with npm create docs-sdk@latest handbook, then run the generated project scripts." : "",
     "Use public APIs from that version. Report the checks you ran, the files changed and how to try the result.",
   ].filter(Boolean).join("\n\n")
 }

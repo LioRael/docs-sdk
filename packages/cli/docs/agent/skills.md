@@ -23,12 +23,12 @@ Reload the client and ask it to identify the loaded Skill and installed CLI vers
 
 ## Before a project exists
 
-Choose the intended CLI version and read its Skill directly from npm. For example, run these commands in an empty temporary directory to inspect the published 0.3.0 package:
+For a new project, read the Skill from the npm package before scaffolding. Run these commands in an empty temporary directory:
 
 ```sh
-npm pack @docs-sdk-dev/cli@0.3.0
-tar -xzf docs-sdk-dev-cli-0.3.0.tgz
+archive=$(npm pack --silent @docs-sdk-dev/cli)
+tar -xzf "$archive"
 cat package/skills/docs-sdk/SKILL.md
 ```
 
-Continue with the matching [installation instructions](../get-started/installation.md). Once installed, use the project's copy. Skill contents vary by release: 0.3.0 includes a single Skill file, while this edition also includes task references. If an older package has no Skill, use the README, bundled Markdown, CLI guide and exported types from that exact package.
+Continue with the matching [installation instructions](../get-started/installation.md). Once installed, use the project's copy. If an older package has no Skill, use the README, bundled Markdown, CLI guide and exported types from that exact package.

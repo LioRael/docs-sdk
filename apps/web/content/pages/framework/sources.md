@@ -4,7 +4,7 @@ description: "Use a Source to read existing records, then place them in a collec
 
 # Bring existing content into a publication
 
-The source distribution provides the Core authoring entry used below. In the published 0.3.0 Site, start with discovered files under `content/pages`.
+Site discovers Markdown under `content/pages` automatically. Use the Core authoring API to collect files from another directory.
 
 If a team already writes a handbook in Markdown, leave those files where the team maintains them. Add a collection in `content/collections/handbook.collection.ts` to discover the files from the project snapshot.
 

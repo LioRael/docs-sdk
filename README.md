@@ -7,7 +7,7 @@ Publish documentation from Markdown, structured records and source declarations.
 Use Node.js 22.12 or later. The published starter creates a project in a new or empty directory.
 
 ```sh
-npm create docs-sdk@0.3.0 handbook
+npm create docs-sdk@latest handbook
 cd handbook
 npm install
 npm run dev

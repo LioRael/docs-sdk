@@ -4,7 +4,7 @@ Set `site.url` to the public address before building. Include the path prefix wh
 
 ## Publish static files
 
-Choose this path for a static host, including projects created with the npm 0.3.0 starter. From the documentation project, run:
+From the documentation project, run:
 
 ```sh
 docs validate
@@ -28,7 +28,7 @@ Configure the host to serve directory indexes and `404.html`. A client-side fall
 
 ## Serve the site at request time
 
-Use the Site server when Docs SDK owns the route and you deploy a Node process. This path requires a CLI with the SSR build and start commands. The published npm 0.3.0 CLI supports static Site builds only.
+Use the Site server when Docs SDK owns the route and you deploy a Node process. Check that the project’s `docs --help` lists the `--ssr` build option and the `start` command.
 
 From the documentation project containing the installed CLI and your pages, build the server publication and start it:
 

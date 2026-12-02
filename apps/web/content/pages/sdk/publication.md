@@ -4,8 +4,6 @@ description: "Export a portable publication, declare its public documents, and r
 
 # Publish documentation as a dependency
 
-The module and package-resolution workflow below uses the source distribution. For registry 0.3.0, publish the Site output and open it through `@docs-sdk-dev/core/reader`.
-
 A package can ship a document interface without shipping its website. Expose named exports in `content/documentation.module.ts` so consumers can refer to a supported entry even after its internal files move.
 
 ```ts
