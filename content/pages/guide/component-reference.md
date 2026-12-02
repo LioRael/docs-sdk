@@ -90,3 +90,26 @@ const { manifestDigest, files } = await captureExampleRuntimeEvidence(session)
 ```
 
 The adapter verifies the session, captures a snapshot, checks the indexed source and report bytes, and compares the captured report with the verification it just observed. A failed example retains its failed status. Save the three text files from the returned map together and pin `manifestDigest` in the provider declaration. The host owns the session lifecycle and decides when to publish the new pin. Preview JavaScript and screenshots stay with the runtime.
+
+## Discover components from a public entry
+
+Create `content/collections/components.collection.ts` to generate reference pages from a local TypeScript entry. The collection ID supplies the default scope.
+
+```ts
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { components, componentTemplate } from "@docs-sdk-dev/typescript"
+
+export default defineCollection({
+  id: "components",
+  from: components({ entry: "src/index.ts" }),
+  template: componentTemplate(),
+})
+```
+
+The adapter reads project TypeScript from the build snapshot. It follows local re-exports and selects capitalized functions and function-valued variables with returned JSX. Supply `select: ["Button"]` for callable exports the JSX heuristic misses, or `id: name => …` to preserve a public document ID across symbol renames. The adapter reads compiler options and local path mappings from the root tsconfig.json, or from the file named by the tsconfig option. It extracts concrete object props from captured declarations. For types supplied by external packages, use a host-owned TypeScript Program.
+
+An authored page at `content/pages/components/button.md` takes precedence for that identity and edition. Its text becomes the published page and its component facts remain queryable. Remove the authored page to restore the generated sections. Duplicate generated identities produce a build diagnostic.
+
+## Scan public entry points
+
+In a discovered collection, use `components({ entry: ["src/index.ts", "src/forms.ts"] })` with `componentTemplate()` from `@docs-sdk-dev/typescript`. A shared declaration re-exported by two barrels under the same name produces one entry. An explicit alias gets its own public identity. Use `filter({ name, entry, source })` to exclude a candidate, `classify(candidate, inferred)` to refine component recognition, or `map(component)` to supply a stable ID, title and description. The scanner analyzes captured source without importing the component module.

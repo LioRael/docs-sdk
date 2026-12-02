@@ -7,7 +7,20 @@ export * from "./operations.js"
 export * from "./pages.js"
 export * from "./editions.js"
 export * from "./translations.js"
-export { inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "./markdown.js"
+export { markdownAsMdx, materializeFumadocsConditions, inspectMdx, markdownLinks, semanticComponents, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, type MdxConstruct } from "./markdown.js"
 export * from "./providers.js"
+export * from "./extraction.js"
 export * from "./components.js"
 export * from "./frontmatter.js"
+
+export * from "./schema.js"
+export * from "./diagnostics.js"
+
+export * from "./source-reference.js"
+
+export * from "./navigation-builder.js"
+export { defineDimensions, type DimensionDefinitions, type Dimension } from "@docs-sdk-dev/reader"
+export * from "./context.js"
+export * from "./values.js"
+
+export { createGenerationCache, defineDerivedSection, type GenerationPlan, type GenerationRevision } from "./generation.js"

@@ -4,16 +4,35 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
+import { createDirectoryNavigation, localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
+import { navigationPath, selectNavigationView, type PublishedNavigation, type NavigationPlacement } from "./navigation-view.js"
+import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
+
+import type { ReadingPreferences } from "./dimensions.js"
+export { defineContext, type ReadingPreferences } from "./dimensions.js"
+
+export function readingContext(policy: ReadingPreferences = {}, requested: Context = {}, edition: Context = {}): Context {
+  const values = { ...requested, ...edition }
+  for (const [name, choice] of Object.entries(policy)) {
+    if (Object.hasOwn(edition, name)) continue
+    if (Object.hasOwn(requested, name) && !choice.values.includes(requested[name]!))
+      throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Unsupported " + name + " choice: " + requested[name], { field: name })
+    if (!Object.hasOwn(requested, name) && choice.default !== undefined)
+      Object.defineProperty(values, name, { value: choice.default, enumerable: true, writable: true, configurable: true })
+  }
+  return values
+}
+
 /** Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages. */
-export function sharedPageContext(dimensions: Context, manager: string | null, parameters?: Iterable<readonly [string, string]>): Context {
+export function sharedPageContext(dimensions: Context, manager: string | null, parameters?: Iterable<readonly [string, string]>, policy?: ReadingPreferences): Context {
   const inherited: [string, string][] = []
   for (const [key, value] of parameters ?? []) {
     if (/^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(key) && value && key !== "ctx.packageManager")
       inherited.push([key.slice(4), value])
   }
   const context: Context = Object.fromEntries(inherited)
-  if (manager && ["npm", "pnpm", "yarn", "bun"].includes(manager)) context.packageManager = manager
-  return { ...context, ...dimensions }
+  if (manager && (policy && Object.hasOwn(policy, "packageManager") || ["npm", "pnpm", "yarn", "bun"].includes(manager))) context.packageManager = manager
+  return readingContext(policy, context, dimensions)
 }
 
 /** Select the most specific applicable document without applying a navigation preference. */
@@ -23,6 +42,21 @@ export function resolveDocumentContext<Document extends { identity: { dimensions
 }
 
 export interface Manifest {
+  dimensionPolicy?: { order: readonly string[]; axes: import("./dimensions.js").DimensionDefinitions; defaultLocale?: string;
+    defaultVersion?: string; locales?: readonly string[]; fallbackToDefaultLocale?: boolean; entry?: string }
+  navigationTitles?: Record<string, LocalizedText>
+  navigationViews?: PublishedNavigation[]
+  outlineView?: OutlineView
+  extensions?: readonly {
+    id: string; version: string; dependencies: readonly string[]; requires?: Readonly<Record<string, string>>; components?: readonly string[]
+    hooks?: readonly string[]
+    contentTypes: readonly { id: string; name: string; version: number; kind: string; mdx?: string; schema?: unknown; outputSchema?: unknown }[]
+    entityTypes: readonly { name: string; version: number; schema?: unknown; outputSchema?: unknown }[]
+    relations: readonly { name: string; from: string; to: string; context: string; impact: string; cardinality?: string; ordered?: boolean }[]
+    dimensions?: ReadingPreferences; operations?: readonly { id: string; version: number; effect: string }[]
+    providers: readonly string[]; collections: readonly string[]; templates: readonly string[]; contracts: readonly string[]
+  }[]
+  preferences?: ReadingPreferences
   /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
   basePath?: string
   schemaVersion: 1
@@ -37,12 +71,14 @@ export interface Manifest {
     description?: string
     /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
     meta?: Record<string, unknown>
+    origin?: { kind: "generated" | "overlay" | "authored"; collection: string; source: string; upstreamRevision: string; authored?: string }
     mode: "template" | "replacement" | "markdown"
     template?: { id: string; revision: string }
     provenance: Provenance[]
     markdown: string
     sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
+      outline?: OutlineContribution[]
       headings?: { id: string; text: string; depth: number }[]
       /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
       headingRanges?: readonly (readonly [number, number])[]
@@ -90,9 +126,34 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     if (group) group.push(document)
     else editions.set(key, [document])
   }
+  let directory: ReturnType<typeof createDirectoryNavigation> | undefined
+  function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
+    directory ??= createDirectoryNavigation(manifest.documents)
+    const context = page.identity.dimensions
+    const labels = localizedTitles(manifest.navigationTitles, context.locale, manifest.dimensionPolicy?.defaultLocale)
+    const { sections } = directory.for(page, labels)
+    function group(node: NavigationNode): NavigationPlacement {
+      return { id: "scope:" + node.scope, title: node.label, kind: "group", children: [
+        ...node.items.map(item => ({ id: item.entity, title: item.title, kind: "document", route: item.route, document: routes.get(item.route)!.key })),
+        ...node.children.map(group),
+      ] }
+    }
+    return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
+  }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   return {
     lookup,
+    navigation(identity: Identity, view = "sidebar", placement?: string) {
+      const page = lookup(identity)
+      if (!page) return null
+      const model = selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions)
+        ?? (view === "sidebar" ? automaticView(page) : undefined)
+      return model && { view: model, ...navigationPath(model, page.key, placement) }
+    },
+    outline(identity: Identity, view?: OutlineView) {
+      const page = lookup(identity)
+      return page ? semanticOutline(page, view) : null
+    },
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {
       const prefix = manifest.basePath ?? ""
@@ -188,10 +249,37 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
 export async function openPinnedReader(inventoryRevision: string, host: PublicationHost, legacyHeadings?: LegacyHeadingRanges) {
   const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(inventoryRevision, host)
-  const readText = async (path: string) => new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(path))
+  const pendingText = new Map<string, Promise<string>>()
+  function readText(path: string) {
+    const pending = pendingText.get(path)
+    if (pending) return pending
+    const read = readBytes(path)
+      .then(bytes => new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+      .finally(() => pendingText.delete(path))
+    pendingText.set(path, read)
+    return read
+  }
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
-  const reader = createReader(manifest, readText, legacyHeadings)
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
+  if (catalog) {
+    const invalid = () => new DocsError("DOCS_ARTIFACT_INTEGRITY", "Projection catalog refers to unavailable capabilities or files.", { source: "manifest.json" })
+    if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.targets)) throw invalid()
+    const targets = new Set<string>()
+    for (const entry of catalog.targets) {
+      if (!entry || typeof entry.target !== "string" || targets.has(entry.target) || !Array.isArray(entry.requiredManifestFields)) throw invalid()
+      targets.add(entry.target)
+      for (const field of entry.requiredManifestFields) if (typeof field !== "string" || !Object.hasOwn(manifest, field)) throw invalid()
+    }
+    if (targets.has("search") && (!manifest.search || !Object.hasOwn(files, manifest.search.path))) throw invalid()
+    if (catalog.deliveries !== undefined && !Array.isArray(catalog.deliveries)) throw invalid()
+    for (const delivery of catalog.deliveries ?? []) {
+      if (!delivery || typeof delivery.id !== "string" || typeof delivery.version !== "string" || !Array.isArray(delivery.files)) throw invalid()
+      for (const path of delivery.files) if (typeof path !== "string" || !path.startsWith("delivery/" + delivery.id + "/") || !Object.hasOwn(files, path)) throw invalid()
+      if (delivery.requires !== undefined && !Array.isArray(delivery.requires)) throw invalid()
+      for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
+    }
+  }
+  const reader = createReader(manifest, readText, legacyHeadings)
   return {
     buildRevision, manifest, reader, readBytes, readText, artifact,
     projectionCatalog() {

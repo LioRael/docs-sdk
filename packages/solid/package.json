@@ -1,7 +1,7 @@
 {
   "name": "@docs-sdk-dev/solid",
   "version": "0.3.0",
-  "description": "Solid 2 static site adapter and component reference preset for Docs SDK",
+  "description": "Solid 2 runtime, headless components and themes for Docs SDK",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -18,7 +18,7 @@
   "files": [
     "dist/*.js",
     "dist/*.d.ts",
-    "assets"
+    "styles"
   ],
   "exports": {
     ".": {
@@ -28,28 +28,146 @@
     "./component-reference": {
       "types": "./dist/component-reference.d.ts",
       "default": "./dist/component-reference.js"
+    },
+    "./workbench": {
+      "types": "./dist/workbench.d.ts",
+      "default": "./dist/workbench.js"
+    },
+    "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./composition": {
+      "types": "./dist/composition.d.ts",
+      "default": "./dist/composition.js"
+    },
+    "./search-ui": {
+      "types": "./dist/search-ui.d.ts",
+      "default": "./dist/search-ui.js"
+    },
+    "./legacy-site": {
+      "types": "./dist/legacy-site.d.ts",
+      "default": "./dist/legacy-site.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "default": "./dist/render.js"
+    },
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "default": "./dist/navigation.js"
+    },
+    "./navigation-tree": {
+      "types": "./dist/navigation-tree.d.ts",
+      "default": "./dist/navigation-tree.js"
+    },
+    "./anchor-navigation": {
+      "types": "./dist/anchor-navigation.d.ts",
+      "default": "./dist/anchor-navigation.js"
+    },
+    "./outline": {
+      "types": "./dist/outline.d.ts",
+      "default": "./dist/outline.js"
+    },
+    "./scroll-spy": {
+      "types": "./dist/scroll-spy.d.ts",
+      "default": "./dist/scroll-spy.js"
+    },
+    "./context": {
+      "types": "./dist/context.d.ts",
+      "default": "./dist/context.js"
+    },
+    "./search": {
+      "types": "./dist/search.d.ts",
+      "default": "./dist/search.js"
+    },
+    "./search-behavior": {
+      "types": "./dist/search-behavior.d.ts",
+      "default": "./dist/search-behavior.js"
+    },
+    "./dimension-picker": {
+      "types": "./dist/dimension-picker.d.ts",
+      "default": "./dist/dimension-picker.js"
+    },
+    "./islands": {
+      "types": "./dist/islands.d.ts",
+      "default": "./dist/islands.js"
+    },
+    "./agent": {
+      "types": "./dist/agent.d.ts",
+      "default": "./dist/agent.js"
+    },
+    "./document": {
+      "types": "./dist/document.d.ts",
+      "default": "./dist/document.js"
+    },
+    "./reading": {
+      "types": "./dist/reading.d.ts",
+      "default": "./dist/reading.js"
+    },
+    "./feedback": {
+      "types": "./dist/feedback.d.ts",
+      "default": "./dist/feedback.js"
+    },
+    "./content": {
+      "types": "./dist/content.d.ts",
+      "default": "./dist/content.js"
+    },
+    "./content/reference": {
+      "types": "./dist/reference.d.ts",
+      "default": "./dist/reference.js"
+    },
+    "./content/code-block": {
+      "types": "./dist/code-block.d.ts",
+      "default": "./dist/code-block.js"
+    },
+    "./content/choices": {
+      "types": "./dist/choices.d.ts",
+      "default": "./dist/choices.js"
+    },
+    "./content/playground": {
+      "types": "./dist/playground.d.ts",
+      "default": "./dist/playground.js"
+    },
+    "./content/api-request": {
+      "types": "./dist/api-request.d.ts",
+      "default": "./dist/api-request.js"
+    },
+    "./content/interactive": {
+      "types": "./dist/content-interactive.d.ts",
+      "default": "./dist/content-interactive.js"
+    },
+    "./island-adapter": {
+      "types": "./dist/island-adapter.d.ts",
+      "default": "./dist/island-adapter.js"
+    },
+    "./sandbox-preview": {
+      "types": "./dist/sandbox-preview.d.ts",
+      "default": "./dist/sandbox-preview.js"
+    },
+    "./theme-definition": {
+      "types": "./dist/theme-definition.d.ts",
+      "default": "./dist/theme-definition.js"
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0",
-    "@docs-sdk-dev/typescript": "0.3.0",
-    "@pierre/highlights": "0.5.2",
-    "@solidjs/vite-plugin": "3.0.1",
-    "@solidjs/web": "2.0.3",
-    "@ui-sdk/core": "0.1.0-beta.16",
-    "@ui-sdk/solid": "0.1.0-beta.16",
-    "@zbsearch/static": "4.0.4",
-    "katex": "0.19.1",
-    "lightningcss": "1.33.0",
-    "solid-js": "2.0.3",
-    "vite": "8.3.8",
-    "@docs-sdk-dev/framework-solid": "0.3.0"
+    "@docs-sdk-dev/core": "0.3.0"
   },
   "peerDependencies": {
-    "mermaid": "12.4.0"
+    "solid-js": "2.0.3",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "@docs-sdk-dev/typescript": "0.3.0"
   },
   "peerDependenciesMeta": {
-    "mermaid": {
+    "@solidjs/web": {
+      "optional": true
+    },
+    "@ui-sdk/solid": {
+      "optional": true
+    },
+    "@docs-sdk-dev/typescript": {
       "optional": true
     }
   }

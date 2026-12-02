@@ -536,7 +536,7 @@ test.describe("without JavaScript", () => {
     await expect(page.locator('link[rel="alternate"][hreflang]'), "a page with one locale has no alternates").toHaveCount(0)
     await expect(page.locator("h2#start-locally"), "headings inside a section have linkable anchors").toHaveText("Start locally")
     await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link"), "a guide outlines its headings")
-      .toHaveText(["Set up with an agent", "Start locally", "Read without a browser", "Maintain a shared template"])
+      .toHaveText(["Set up with an agent", "Preview an existing Markdown folder", "Start locally", "Read without a browser", "Maintain a shared template"])
   })
   test("an old URL redirects to the page that replaced it", async ({ page }) => {
     await openSite(page, "", "/guide/start/")
@@ -815,4 +815,43 @@ test.describe("long documentation navigation", () => {
       await expect(page).not.toHaveURL(/\/guide\/getting-started\/$/)
     })
   }
+})
+
+test("declared reading preferences share a URL choice across a real tab group and navigation", async ({ page }) => {
+  await openSite(page, "?ctx.runtime=browser", "/guide/reading-preferences/")
+  const browser = page.getByRole("tab", { name: "browser", exact: true })
+  const node = page.getByRole("tab", { name: "node", exact: true })
+  await expect(browser).toHaveAttribute("aria-selected", "true")
+  await node.click()
+  await expect(page).toHaveURL(/ctx\.runtime=node/)
+  await expect(page.getByRole("tabpanel", { name: "node" })).toContainText("openPackageDocs")
+  await page.reload()
+  await expect(node).toHaveAttribute("aria-selected", "true")
+  await page.locator('a[href="/guide/getting-started/"]').filter({ visible: true }).first().click()
+  await expect(page).toHaveURL(/getting-started\/\?ctx\.runtime=node/)
+})
+
+test("the local Agent edits only declared controls in an already open playground", async ({ page }) => {
+  type Actions = ReturnType<typeof import("@docs-sdk-dev/solid/agent").createPlaygroundActions>["actions"]
+  await openSite(page, "?agent=1")
+  const actions = () => page.evaluate(() =>
+    (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.list())
+  await page.waitForFunction(() => "docsAgent" in window)
+  expect(await actions()).toEqual([])
+  const open = page.getByRole("button", { name: "Run Disclosure example" })
+  await open.click()
+  await expect.poll(actions).toHaveLength(1)
+  const [{ ref, controls }] = await actions() as [ReturnType<Actions["list"]>[number]]
+  expect(controls.map(control => control.name)).toContain("title")
+  const applied = await page.evaluate(ref => {
+    const methods = (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds
+    return [methods.set(ref, "title", "Agent preview"), methods.set(ref, "unknown", "No"), methods.set(ref, "defaultOpen", "No")]
+  }, ref)
+  expect(applied).toEqual([{ ok: true }, { ok: false }, { ok: false }])
+  await expect(page.locator(".example-body button")).toHaveText("Agent preview")
+  await page.evaluate(ref => (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.reset(ref), ref)
+  await expect(page.locator(".example-body button")).toHaveText("Advanced options")
+  await open.click()
+  expect(await actions()).toEqual([])
+  expect(await page.evaluate(ref => (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.set(ref, "title", "No"), ref)).toEqual({ ok: false })
 })

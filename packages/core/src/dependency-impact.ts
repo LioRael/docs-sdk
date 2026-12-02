@@ -13,7 +13,7 @@ export function collectDependants(index: SemanticIndex, changedVariants: Readonl
     for (const variant of entity.variants) contexts.set(canonicalJson(variant.context), variant.context)
   }
   for (const edge of index.relations) {
-    if (!["contains", "derivedFrom", "references", "requires"].includes(edge.type)) continue
+    if (!edge.propagatesImpact && !["contains", "derivedFrom", "references", "requires"].includes(edge.type)) continue
     let list = incoming.get(edge.target)
     if (!list) incoming.set(edge.target, list = [])
     list.push(edge)

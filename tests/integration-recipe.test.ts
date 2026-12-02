@@ -63,6 +63,34 @@ test("a third-party guide links two installed packages, public exports and a rep
   const shared = await resolveIntegration(root, recipe.intent, options)
   assert.equal(shared.status, "exact")
   assert.deepEqual(shared.lock, previous)
+  const batch = { from: [".", "apps/web/src"], queries: [
+    { package: "router", export: "usage" }, { intent: recipe.intent, providers: ["router-db-guide"] },
+  ] }
+  const batchRequest = parseCommand("context", ["--batch", JSON.stringify(batch)])!
+  const fleet = (await execute(root, batchRequest, ["read"], false)).result as {
+    consumers: { from: string; results: number[] }[]; evidence: unknown[]
+  }
+  assert.deepEqual(fleet.consumers, [{ from: ".", results: [0, 1] }, { from: "apps/web/src", results: [0, 2] }])
+  assert.deepEqual(fleet.evidence, [(await execute(root, { operation: "docs.context", input: batch.queries[0] }, ["read"], false)).result, shared, miss])
+  const sources = (await execute(root, { operation: "docs.context", input: { batch: { ...batch, view: "sources" } } }, ["read"], false)).result as {
+    consumers: { installations: { name: string; manifest: string; version: string }[] }[]
+    evidence: [{ markdown: string; provenance: unknown }, { lock: unknown }, unknown]
+  }
+  assert.deepEqual(sources.consumers.map(consumer =>
+    consumer.installations.find(read => read.name === "db")), [
+    { from: ".", name: "db", manifest: "node_modules/db/package.json", version: "1.4.0" },
+    { from: "apps/web/src", name: "db", manifest: "apps/web/node_modules/db/package.json", version: "2.0.0" },
+  ])
+  assert.equal(sources.evidence[0].markdown, (fleet.evidence[0] as typeof result.guide).value.markdown)
+  assert.deepEqual(sources.evidence[0].provenance, (fleet.evidence[0] as typeof result.guide).value.provenance)
+  assert.deepEqual(sources.evidence[1].lock, shared.status === "exact" && shared.lock)
+  assert.deepEqual(sources.evidence[2], miss)
+  for (const invalid of [{ from: [], queries: batch.queries }, { from: [".."], queries: batch.queries },
+    { from: ["."], queries: [{ package: "router" }] }]) {
+    const response = await execute(root, { operation: "docs.context", input: { batch: invalid } }, ["read"], false)
+    assert.notEqual(response.status, "ok")
+    assert.equal(response.result, undefined)
+  }
   const withExamples = { ...recipe, examples: ["usage"] }
   await install(root, "router-db-guide", "2.1.0", { docsSdk, docsSdkIntegrations: [withExamples] })
   const exampleResult = await resolveIntegration(root, recipe.intent, options)

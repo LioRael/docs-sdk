@@ -1,0 +1,107 @@
+import { readingContext, openPinnedReader, type PublicationHost } from "./document-reader.js"
+import { DocsError } from "./model.js"
+import type { OpenDocumentModule } from "./module.js"
+import { doc, type ContentView, type packageDoc } from "./references.js"
+import type { CollectionRecord } from "./collection-view.js"
+import type { createSemanticLoader } from "./reader.js"
+import { resolveContext, type Context, type EntityType } from "./semantic.js"
+import type { createSearch, SearchIndex } from "./search.js"
+
+type LocalRef = string | ReturnType<typeof doc>
+type PackageRef = ReturnType<typeof packageDoc>
+
+export async function openDocs({ revision, host, packages = [] }: { revision: string; host: PublicationHost; packages?: readonly OpenDocumentModule[] }) {
+  const modules = new Map(packages.map(module => [module.software.name, module]))
+  if (modules.size !== packages.length) throw new DocsError("DOCS_REFERENCE_CONFLICT", "Select one publication per imported software package.")
+  const pinned = await openPinnedReader(revision, host)
+  let index: Promise<ReturnType<typeof createSearch>> | undefined
+  let facts: Promise<ReturnType<typeof createSemanticLoader>> | undefined
+  async function semantic() {
+    const pointer = pinned.manifest.semantic
+    if (!pointer) return undefined
+    facts ??= import("./reader.js").then(({ createSemanticLoader }) => createSemanticLoader(pointer, pinned.readText))
+      .catch(error => { facts = undefined; throw error })
+    return facts
+  }
+  function scoped(requested: Context) {
+    const context = readingContext(pinned.manifest.preferences, requested)
+    async function read(ref: string | ReturnType<typeof doc>, options?: { section?: string; fallback?: Context }) {
+      const target = typeof ref === "string" ? doc(ref) : ref
+      const section = options?.section ?? target.section
+      let result = pinned.reader.resolveCompatible({ ...target, dimensions: context })
+      const fallback = result.status === "unsupported-context" && options?.fallback !== undefined
+      if (fallback) result = pinned.reader.resolveCompatible({ ...target, dimensions: { ...context, ...options.fallback } })
+      if (result.status === "ambiguous") return result
+      if (result.status === "unsupported-context") return { status: "unavailable" as const, available: result.available }
+      if (result.status === "not-found") return { status: "missing" as const }
+      const value = await pinned.reader.read(result.value.identity, section)
+      if (!value) return { status: "missing" as const }
+      return { status: fallback ? "fallback" as const : "exact" as const, value, identity: result.value.identity, revision }
+    }
+    async function readPackage(ref: PackageRef) {
+      const module = modules.get(ref.package)
+      if (!module) throw new DocsError("DOCS_REFERENCE_DENIED", "The host has not supplied a pinned publication for " + ref.package + ".")
+      const result = await module.readExport(ref.export, context)
+      if (result.status === "exact" && result.kind !== "markdown")
+        throw new DocsError("DOCS_REFERENCE_INVALID", "Document composition requires a page or section export: " + ref.export)
+      if (result.status === "not-found") return { status: "missing" as const, ref }
+      if (result.status === "unsupported-context") return { status: "unavailable" as const, available: result.available, ref }
+      return result
+    }
+    function compose(refs: readonly LocalRef[]): Promise<Awaited<ReturnType<typeof read>>[]>
+    function compose(refs: readonly (LocalRef | PackageRef)[] | ContentView): Promise<(Awaited<ReturnType<typeof read>> | Awaited<ReturnType<typeof readPackage>>)[]>
+    function compose(refs: readonly (LocalRef | PackageRef)[] | ContentView) {
+      const targets = "content" in refs ? refs.content.map(item => item.include) : refs
+      return Promise.all(targets.map(ref => typeof ref === "object" && "package" in ref ? readPackage(ref) : read(ref)))
+    }
+    return {
+      revision, read, readPackage, compose, manifest: pinned.manifest, readText: pinned.readText, reader: pinned.reader,
+      async resolve(id: string, dimensions: Context = {}) {
+        const loader = await semantic()
+        return loader ? loader.resolve(id, { ...context, ...dimensions }) : { status: "not-found" as const }
+      },
+      withContext(dimensions: Context) { return scoped({ ...context, ...dimensions }) },
+      /** Resolve only the members declared by a published facts collection, in its recorded order. */
+      async collection<Value>(name: string, project: (data: unknown, id: string) => Value, options: { type?: EntityType } = {}) {
+        const loader = await semantic()
+        const catalog = "catalog:" + name
+        if (!loader || (await loader.resolve(catalog, context)).status !== "exact")
+          throw new DocsError("DOCS_QUERY_SOURCE", "Missing published collection " + name + ".")
+        const membership = await loader.relations(catalog, { type: "contains", context })
+        const ids = [...new Set(membership.map(edge => edge.target))].filter(id => !options.type || id.startsWith(options.type + ":"))
+        const records: CollectionRecord<Value>[] = []
+        for (const id of ids) {
+          const selected = await loader.resolve(id, context)
+          if (selected.status === "ambiguous") throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + id + ".")
+          if (selected.status !== "exact") continue
+          const variant = selected.value
+          records.push({ id, context: variant.context, revision: variant.revision, value: project(variant.data, id), provenance: variant.provenance })
+        }
+        return records
+      },
+      async entities<Value>(type: EntityType, project: (data: unknown, id: string) => Value, subjectPrefix = "") {
+        const records: CollectionRecord<Value>[] = []
+        const loader = await semantic()
+        if (!loader) return records
+        for await (const entity of loader.entities({ type, subjectPrefix })) {
+          const selected = resolveContext(entity.variants, context)
+          if (selected.status === "ambiguous") throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + entity.id + ".")
+          if (selected.status !== "exact") continue
+          const variant = selected.value
+          records.push({ id: entity.id, context: variant.context,
+            revision: variant.revision, provenance: variant.provenance, value: project(variant.data, entity.id) })
+        }
+        return records
+      },
+      async search(query: string) {
+        const pointer = pinned.manifest.search
+        if (!pointer || !query.trim()) return []
+        index ??= Promise.all([import("./search.js"), pinned.readText(pointer.path)])
+          .then(([engine, raw]) => engine.createSearch(JSON.parse(raw) as SearchIndex))
+          .catch(error => { index = undefined; throw error })
+        return (await index).query(query, { context }).results
+      },
+    }
+  }
+  return scoped({})
+}

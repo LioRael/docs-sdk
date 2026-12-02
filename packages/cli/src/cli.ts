@@ -5,6 +5,16 @@ import type { OperationEffect } from "@docs-sdk-dev/core"
 import { commands, help, parseCommand, usage } from "./commands.js"
 import { formatDiagnostics, formatResult, outputFormat, styleFor, withoutOutputFlags } from "./human.js"
 
+async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) => Promise<T>) {
+  if (!["docs.build", "sources.inspect", "sources.sync", "sources.restore"].includes(operation)) return run()
+  const controller = new AbortController()
+  const interrupt = () => controller.abort()
+  process.once("SIGINT", interrupt)
+  process.once("SIGTERM", interrupt)
+  try { return await run(controller.signal) }
+  finally { process.off("SIGINT", interrupt); process.off("SIGTERM", interrupt) }
+}
+
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
 const argv = process.argv.slice(2)
 const rootFlag = argv.indexOf("--root")
@@ -29,13 +39,40 @@ try {
     const guide = args.includes("--advanced") ? (await import("./guide.js")).agentGuide(true) : (await import("./guide-summary.js")).shortAgentGuide()
     process.stdout.write(guide)
   }
+  else if (command === "init") {
+    if (args.length > 1 || args[0]?.startsWith("--")) throw new Error("Expected docs init [new-or-empty-directory].")
+    const directory = resolve(root, args[0] ?? ".")
+    const { createProject } = await import("create-docs-sdk")
+    const files = await createProject(directory)
+    if (format === "text") console.log(`Created ${directory}. Install its dependencies, then run npm run dev.`)
+    else console.log(JSON.stringify({ directory, files }, null, 2))
+  }
+  else if (command === "typegen") {
+    const [directory, flag, pin] = args
+    if (args.length > 3 || directory?.startsWith("--") || (args.length > 1 && (flag !== "--pin" || !pin)))
+      throw new Error("Expected docs typegen [publication-dir [--pin <inventory-sha256>]].")
+    const { referenceTypes } = await import("./reference-types.js")
+    process.stdout.write(await referenceTypes(resolve(root, directory ?? "dist/site"), pin))
+  }
+  else if (command === "preview" && (!args.length || args[0] === "--port")) {
+    const port = args.length ? Number(args[1]) : undefined
+    if (args.length && (args.length !== 2 || !Number.isInteger(port) || port! < 0 || port! > 65535)) throw new Error("Expected docs preview [--port <port>].")
+    const { servePreview } = await import("./dev.js")
+    const preview = await servePreview(root, { port })
+    process.stderr.write("Serving the existing publication at " + preview.url + "\n")
+  }
   else if (command === "dev") {
     if (args.includes("--no-project-code")) throw new Error("docs dev requires permission to execute project code.")
     const portFlag = args.indexOf("--port")
     const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
     if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) throw new Error("--port takes a port number, such as 4173.")
     const { serveDev } = await import("./dev.js")
-    await serveDev(root, { port })
+    await serveDev(root, { port, workbench: args.includes("--workbench") })
+  }
+  else if (command === "lsp") {
+    // Without --root, the editor's workspace folder names the project.
+    const { serveLsp } = await import("./lsp.js")
+    await serveLsp({ root: rootFlag === -1 ? undefined : root, cwd: root })
   }
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.
@@ -54,19 +91,20 @@ try {
     } else if (pinFlag !== -1) throw new Error("--pin applies to docs mcp --remote <site-url>.")
     else {
       const { serveMcp } = await import("./mcp.js")
-      await serveMcp({ root, advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+      await serveMcp({ root, extensions: args.includes("--extensions"), advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
     }
   } else if (command === "operations") {
     const { describeOperations } = await import("@docs-sdk-dev/core")
-    const { operations } = await import("./operations.js")
-    console.log(JSON.stringify(describeOperations(operations), null, 2))
+    const { projectOperations } = await import("./operations.js")
+    console.log(JSON.stringify(describeOperations(await projectOperations(root, args.includes("--extensions"), !args.includes("--no-project-code"))), null, 2))
   } else if (command === "op") {
     const allowFlag = args.indexOf("--allow")
     const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
-    const positional = args.filter((arg, index) => arg !== "--no-project-code" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
+    const positional = args.filter((arg, index) => arg !== "--no-project-code" && arg !== "--extensions" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
     const input = positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
-    const { execute } = await import("./operations.js")
-    const response = await execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"))
+    const { execute, projectOperations } = await import("./operations.js")
+    const registry = await projectOperations(root, args.includes("--extensions"), !args.includes("--no-project-code"))
+    const response = await runCancellable(positional[0] ?? "", signal => execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"), registry, signal))
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {
@@ -75,7 +113,7 @@ try {
     const request = parseCommand(command, args.filter(arg => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")))
     if (!request) throw new Error(usage)
     const { execute } = await import("./operations.js")
-    const response = await execute(root, request, undefined, allowProjectCode)
+    const response = await runCancellable(request.operation, signal => execute(root, request, undefined, allowProjectCode, undefined, signal))
     if (response.status !== "ok") {
       printDiagnostics(response.diagnostics)
       process.exitCode = 1

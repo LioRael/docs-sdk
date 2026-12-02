@@ -63,3 +63,60 @@ Component definitions are project code. Projection reuse in `docs dev` and page 
 - Server-rendering the island. The first paint is the projection, which is also the no-JS and agent view.
 - Components for frameworks other than Solid, React, Vue and Svelte, and component props from TypeScript types. The descriptor can be generated later.
 - Components in the Fumadocs migrator. `inspectMdx` accepts a registry, so `docs migrate` can report declared components as supported once the CLI passes it.
+
+## Portable content extensions
+
+Import a trusted extension once in `docs.config.ts` and add it to `extensions`. The compiler uses its registered MDX names, native block schemas, source providers, templates and contracts. A pinned Reader sees the extension descriptors in the manifest and reads published content without installing the producer package.
+
+```ts
+import { schema } from "@docs-sdk-dev/core"
+import { content, createRegistry, defineContentType, defineExtension } from "@docs-sdk-dev/core/extensions"
+
+const measurement = defineContentType({
+  id: "lab/measurement",
+  name: "measurement",
+  kind: "block",
+  version: 1,
+  schema: schema.object({ label: schema.string() }),
+  fallback: data => data.label,
+  project: data => [content.paragraph(data.label)],
+  mdx: "Measurement",
+})
+const lab = defineExtension({ id: "lab", version: "1.0.0", contentTypes: [measurement] })
+const registry = createRegistry({ extensions: [lab] })
+const body = registry.content.group([registry.content.measurement({ label: "Amber" })])
+```
+
+A template section can return `body` directly. Use `<Measurement label="Amber" />` in MDX or serialize the builder's portable nodes into the `blocks` of a native document. A `container` content type receives its resolved children. An `inline` type wraps annotated children in a link, emphasis, strong or strikethrough. Versioned native attributes can migrate through explicit steps in the definition's `migrations` map. Schemas use Standard Schema with synchronous validation for build-time projections. Keep their input and output portable JSON. A custom block includes a text alternative for readers composing its source tree without a registered projector.
+
+Use `projection.semantic({ props, children })` to define an MDX component directly from portable blocks. Returning child blocks preserves their projected markup and nested islands. Use `projection.markdown` for an explicit string projection, or `decorative: true` to forward all children. The original `markdown` callback remains supported. Choose one authoritative projection per component.
+
+Extensions can compose imported definitions with `extends` and declare exact dependency versions in `requires`. Content IDs are namespaced and their builder names are unique in a registry. Semantic entity IDs retain the existing lowercase type and path form. Custom relations use a namespaced ID, declared endpoint types, edition policy and an explicit impact policy. A compatible-edition relation may propagate impact to its dependants. Explicit cross-edition relations remain informational. Source and target must exist and have compatible editions.
+
+Declare named block slots with `slots: ["Footer"]` and author them as direct children such as `<Panel.Footer>…</Panel.Footer>`. The semantic callback receives ordinary `children` plus `slots.Footer`. Absent slots are empty, and unknown or repeated slots produce a located diagnostic. Forwarding the original blocks retains nested islands and source positions.
+
+A registered entity builder stores validated JSON input with its schema version. A typed registry read migrates a copy through the definition’s `migrations` and returns the validator’s output. This lets a new host read earlier facts while independent Readers retain the exact published data. Unversioned facts use schema version 1. Use `registry.context({ ... })` to validate registered dimension values and apply their defaults.
+
+A project component with a Web module can declare `activation` as `visible` (default), `idle`, `eager`, `interaction` or `static`. Interaction activation renders a keyboard-accessible button and transfers focus into the mounted component. Static activation publishes the declared projection with no browser module. The other policies load the registered module on the indicated trigger. An unavailable module leaves the fallback readable. When composing a server theme renderer around an island, call `renderDefault()` to retain its activation wrapper, literal props and child slot.
+
+Published type descriptors include their JSON wire schema. For third-party Standard Schema validators, use `portableSchema(validator, inputJsonSchema, outputJsonSchema?)` so independent consumers can inspect the input and any transformed output.
+
+## Referencing a registered example
+
+Register reusable examples in `docs.config.ts`. The Markdown is the readable fallback for every output. A named module export supplies the interactive preview.
+
+```ts
+import { defineExample, source } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const counter = defineExample({
+  id: "counter",
+  source: source.module("site/counters.tsx", { export: "Counter" }),
+  execution: { framework: "react" },
+  markdown: "The counter starts at zero. Each press adds one.",
+})
+
+export default defineConfig({ examples: [counter] })
+```
+
+Use `<Example ref="counter" />` on its own line in MDX or return `counter` from a template section. Solid, React, Vue and Svelte examples retain their declared export. An optional `context: { packageManager: "bun" }` restricts the interactive preview to that reading choice. Switching away disposes it and keeps the Markdown readable.

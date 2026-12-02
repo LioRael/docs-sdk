@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { createCompiler, defineCollection, defineTemplate, DocsError, documentMarkdown, type Document } from "@docs-sdk-dev/core"
 import { apiReference, canTryOperation } from "../packages/openapi/src/index.ts"
-import { buildRequest, formatBody, initialValues, type PanelProps } from "../packages/solid/assets/api-request.ts"
+import { buildRequest, formatBody, initialValues, type PanelProps } from "@docs-sdk-dev/solid/content/api-request"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const files = new Map<string, string>()

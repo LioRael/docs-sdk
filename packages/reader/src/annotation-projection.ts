@@ -1,11 +1,19 @@
-import { extensionAttributes, type Inline, type InlineAnnotation, type LiteralBlock } from "./content-schema.js"
+import { extensionAttributes, type JsonValue, type Inline, type InlineAnnotation, type LiteralBlock } from "./content-schema.js"
 import type { AnnotationProjection, BlockOrigin } from "./composition.js"
 import { DocsError, type ProjectionLoss } from "./model.js"
+
+/** Build-local render hint. The portable mark still carries its complete semantic fallback. */
+export const annotationRenderer = Symbol("docs.annotation.renderer")
+export type RenderedMark = { [annotationRenderer]?: { type: string; props: JsonValue } }
 
 export function projectAnnotation(node: InlineAnnotation, projection: AnnotationProjection | undefined,
   source: string, losses: ProjectionLoss[], origin?: BlockOrigin) {
   const declined = projection?.allowsSource && (!origin || !projection.allowsSource(origin))
-  if (projection && !declined) return projection.project(extensionAttributes(node, projection.schema, source))
+  if (projection && !declined) {
+    const props = extensionAttributes(node, projection.schema, source)
+    const mark = projection.project(props)
+    return projection.renderer ? { ...mark, [annotationRenderer]: { type: projection.renderer, props } } : mark
+  }
   const reason = declined ? "Source policy declined" : "No projection for"
   for (const target of ["web", "markdown"] as const) losses.push({ target, source, kind: "custom-mark", severity: "warning",
     message: `${reason} annotation ${node.name}. Kept its annotated content.` })

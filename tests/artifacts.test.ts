@@ -101,10 +101,16 @@ test("a portable reader pins on open and verifies individual reads across a depl
   assert.deepEqual(reads, ["artifacts.json", "manifest.json"])
   assert.deepEqual(pinned.documentProjections(identity)?.targets.map(target => target.target), ["markdown"])
   assert.deepEqual(pinned.projectionCatalog(), { buildRevision: "one", inventoryRevision: revision, catalog: null })
-  assert.equal((await pinned.reader.read(identity))?.markdown, "first")
+  const concurrent = await Promise.all([pinned.reader.read(identity), pinned.readText("intro.md")])
+  assert.equal(concurrent[0]?.markdown, "first")
+  assert.equal(concurrent[1], "first")
+  assert.equal(reads.filter(path => path === "intro.md").length, 1)
   assert.deepEqual([...await pinned.readBytes("image")], [255, 0])
   await writeFile(join(root, "intro.md"), "other")
   await assert.rejects(pinned.reader.read(identity), { code: "DOCS_ARTIFACT_INTEGRITY" })
+  await writeFile(join(root, "intro.md"), "first")
+  assert.equal(await pinned.readText("intro.md"), "first")
+  assert.equal(reads.filter(path => path === "intro.md").length, 3)
   await assert.rejects(pinned.readText("__proto__"), { code: "DOCS_ARTIFACT_INTEGRITY" })
   assert.equal(reads.includes("__proto__"), false)
 })
@@ -445,4 +451,19 @@ test("mixed delivery resolves aliases, renders verified Markdown on demand and d
   assert.equal(await (await fetchMounted("/help/welcome/")).text(), "host asset")
   await writeFile(join(root, "help.md"), "unreviewed")
   await assert.rejects(request("/help/welcome/"), { code: "DOCS_ARTIFACT_INTEGRITY" })
+})
+
+test("a verified delivery catalog rejects missing declared files and targets", async t => {
+  const { createHash } = await import("node:crypto")
+  const { openPinnedReader } = await import("@docs-sdk-dev/reader")
+  const root = await mkdtemp(join(tmpdir(), "docs-delivery-catalog-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const host = { readBytes: (path: string) => readFile(join(root, path)), sha256: (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex") }
+  for (const delivery of [{ files: ["delivery/titles/absent"] }, { files: [], requires: ["web"] }]) {
+    await writeFile(join(root, "manifest.json"), JSON.stringify({ buildRevision: "one", schemaVersion: 1, documents: [],
+      projections: { schemaVersion: 1, targets: [], deliveries: [{ id: "titles", version: "1", ...delivery }] } }))
+    const { revision } = await sealArtifacts(root, "one")
+    await assert.rejects(openPinnedReader(revision, host), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    await rm(join(root, "artifacts.json"))
+  }
 })

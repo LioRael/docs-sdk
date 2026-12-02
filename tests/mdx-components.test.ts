@@ -124,3 +124,41 @@ test("a Vue or Svelte component fails the web build with the packages to install
       (error: unknown) => error instanceof DocsError && error.code === "DOCS_COMPONENT_INVALID" && error.message.includes(`Install ${packages} in this project`))
   }
 })
+
+test("MDX inspection recognizes literal fact references and standalone document includes", () => {
+  const source = [
+    'See <Reference entity="component:button" /> and <Value ref="Button.props.size.default" />.',
+    '<Include ref="guide/start" section="body" />',
+    '<Include package="docs" export="start" />',
+    '<Include ref="guide/start" extra="unsupported" />',
+    'Inline <Include ref="guide/start" />.',
+    '<Value ref="setting:size" select={dynamic} />',
+  ].join("\n\n")
+  assert.deepEqual(inspectMdx(source).map(item => item.supported), [true, true, true, true, false, false, false])
+})
+
+test("static route conditions preserve code samples, nested branches and unresolved host expressions", async () => {
+  const { materializeFumadocsConditions } = await import("@docs-sdk-dev/core")
+  const branch = '<show when={props.framework === "next" || props.framework === "astro" && props.locale !== "ja"}>'
+  const unknown = '<show when={getFramework()}>Unknown</show>'
+  const nested = branch + '\n\nCommon.\n\n<show when={props.framework !== "astro"}>Next only</show>\n\n</show>'
+  const sample = '\n\n```mdx\n' + branch + '\nCode sample\n</show>\n```'
+  const source = nested + '\n\n' + unknown + sample
+  const next = materializeFumadocsConditions(source, { framework: "next", locale: "ja" })
+  assert.match(next, /Common\.[\s\S]*Next only/)
+  assert.ok(next.includes(unknown + sample))
+  const astro = materializeFumadocsConditions(source, { framework: "astro", locale: "en" })
+  assert.ok(astro.includes("Common.") && !astro.includes("Next only"))
+  assert.ok(!materializeFumadocsConditions(source, { framework: "astro", locale: "ja" }).includes("Common."))
+  assert.equal(materializeFumadocsConditions(source, {}), source)
+})
+
+test("MDX source ranges identify literal element attributes and leave opaque expressions unexpanded", () => {
+  const source = '示例\n\n<Asset cwd name="a.ts" />\n\n<Asset name={path} />\n\n```mdx\n<Asset cwd />\n```'
+  const [literal, expression, extra] = inspectMdx(source, { sourceRanges: true })
+  assert.equal(source.slice(literal!.range!.start, literal!.range!.end), '<Asset cwd name="a.ts" />')
+  assert.deepEqual(literal!.literalAttributes, { cwd: true, name: "a.ts" })
+  assert.equal(expression?.literalAttributes, undefined)
+  assert.equal(extra, undefined)
+  assert.equal(inspectMdx(source)[0]?.range, undefined)
+})

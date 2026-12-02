@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "articles": { "kind": "http-json", "url": "https://cms.example.com/exports/articles", "bearerEnv": "DOCS_CMS_BEARER" }
+  }
+}

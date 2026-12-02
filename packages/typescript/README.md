@@ -46,3 +46,9 @@ const { entities } = componentEntities(component, { id: "component:editor/badge"
 ```
 
 Here `file` is a browser `File` and `revision` is the SHA-256 of its original bytes. Each prop entity carries its declaration range and extractor version.
+
+### Discover public components
+
+Use `components({ packageJson: "package.json" })` to follow a package's public exports. For source barrels, supply `entry` as a path, multiple paths or a glob such as `packages/*/src/index.tsx`. Globs support `exclude`. The CLI resolves installed declaration files and TypeScript's standard library without executing application modules. A prop introduced by an imported type retains its declaration path, line range and source revision.
+
+The scanner recognizes JSX-returning functions, inline React `memo` and `forwardRef` callbacks, namespace exports and `Object.assign(Root, { Icon })` compound components. The latter publishes `Group` and `Group.Icon` under their distinct public names when exported as `Group`. Provide `onUncertain` to collect unclassified uppercase callable exports, or supply `classify`, `select`, `filter` and `map` to define the project's component policy and stable identities.

@@ -2,6 +2,11 @@ import "./article.css"
 import type { SiteTheme } from "@docs-sdk-dev/solid"
 
 export default {
+  renderers: {
+    link: { variants: { anchor: props => <a href={props.node.href} data-manual-link={props.context.locale}>{props.children}</a> } },
+    paragraph: props => props.renderDefault(),
+    heading: { variants: { 3: props => <h3 id={props.node.anchor} data-manual-heading="">{props.children}</h3> } },
+  },
   Sidebar: props => {
     const links = () => props.navigation.groups.flatMap(group => group.items.map(item =>
       <a href={item.route} aria-current={item.current ? "page" : undefined}>{item.title}</a>))

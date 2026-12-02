@@ -91,3 +91,18 @@ Each edition is a page of its own for readers, search and agents, and they share
 Use `reader.resolve(identity)` for an exact published identity. Use `reader.resolveCompatible(identity)` to select the most specific edition whose declared dimensions match the requested context. The latter uses the semantic reader's selection rule and reports ambiguity when equally specific editions match.
 
 A host that offers navigation fallbacks can use `createEditions(documents, options).explain(identity, context)`. The result includes the strict match, attempted contexts, whether publication order broke a tie, and the final route decision. The same navigation policy drives the dimension switchers. A reader can distinguish an unavailable translation from a link to the original language or a version entry page.
+
+## Declare editions and reading preferences together
+
+A dimension with `kind: "edition"` participates in page identity and navigation. Omitting the kind preserves the existing edition behavior. A dimension with `kind: "preference"` contributes to the same published reading policy as the project's `preferences` option. Declare its allowed values and optional default once. Readers can switch that choice while staying on the same edition.
+
+```ts
+import { defineDimensions } from "@docs-sdk-dev/reader"
+
+export const dimensions = defineDimensions({
+  locale: { kind: "edition", values: ["en", "fr"], default: "en" },
+  packageManager: { kind: "preference", values: ["npm", "bun"], default: "bun" },
+})
+```
+
+A project can declare shared keys once with `defineContext` from `@docs-sdk-dev/core/context`. Pass the result as the top-level `context` in the site configuration. List keys in `preferences` for shareable reading choices, in `dimensions` for resource selection, and in a component’s `grants` for browser access. Pass the same declaration as the resource resolver’s dimension policy. A numeric preview control can be granted to one component without creating document editions.

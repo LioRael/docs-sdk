@@ -1,0 +1,20 @@
+.docs-ui-panel {
+  container-type: inline-size;
+  color: var(--docs-color-text, inherit);
+  background: var(--docs-color-canvas, transparent);
+}
+.docs-ui-panel [data-docs-layout] {
+  display: grid;
+  gap: var(--docs-layout-gap, 1.5rem);
+  align-items: start;
+}
+.docs-ui-panel [data-docs-layout] > * { min-inline-size: 0; }
+@container (min-width: 48rem) {
+  .docs-ui-panel [data-docs-layout] {
+    --docs-panel-nav: ;
+    --docs-panel-outline: ;
+    grid-template-columns: var(--docs-panel-nav) minmax(0, 1fr) var(--docs-panel-outline);
+  }
+  .docs-ui-panel [data-docs-layout]:has(> nav) { --docs-panel-nav: minmax(8rem, var(--docs-layout-sidebar-width, 14rem)); }
+  .docs-ui-panel [data-docs-layout]:has(> aside) { --docs-panel-outline: minmax(7rem, var(--docs-layout-outline-width, 12rem)); }
+}

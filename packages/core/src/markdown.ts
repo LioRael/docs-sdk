@@ -1,32 +1,91 @@
+import { hasValueToken, interpolateValues, parseValueReference, type ValueReference } from "./values.js"
+import { exampleModuleKey, webExampleVariants, contentScope, mergeContentScope, projectExample } from "./source-reference.js"
+import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
-import { isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
-import { checkInlineLink, projectAnnotation } from "./annotation-projection.js"
+import { isContentTree, isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
+import { annotationRenderer, type RenderedMark, checkInlineLink, projectAnnotation } from "./annotation-projection.js"
 import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import { markdownParser, projectedHeadings, treeHeadingPositions, visibleMarkdownText } from "./markdown-parser.js"
 import remarkMdx from "remark-mdx"
+import remarkGfm from "remark-gfm"
 import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
 import { pageBodyOffset } from "./pages.js"
-import { componentProps, type ComponentFramework, type ComponentRegistry } from "./components.js"
+import { componentProps, type ComponentFramework, type IslandActivation, type ComponentRegistry } from "./components.js"
 
 /**
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
  * `fallback` keeps the compiled children for an island to mount with.
  */
-interface ComponentNode { type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; children: Node[]; content: Node[]; position?: Node["position"] }
+type PropBindings = Record<string, { key: string; writable: boolean }>
+interface ComponentNode { bindings?: PropBindings; example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
 const parser = markdownParser().use(remarkStringify, { handlers: componentPrinter as never })
-const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
+const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-", handlers: componentPrinter as never })
+/** Serialize the portable Markdown projection as literal MDX without turning prose into expressions. */
+export function markdownAsMdx(markdown: string, source: string) {
+  const tree = parser.parse(markdown)
+  function check(node: Node) {
+    if (node.type === "html") throw new DocsError("DOCS_SCAFFOLD_MDX", "Raw HTML needs an authored MDX projection.", { source, line: node.position?.start.line })
+    if ("children" in node && Array.isArray(node.children)) for (const child of node.children) check(child)
+  }
+  for (const child of tree.children) check(child)
+  return markdownParser().use(remarkMdx).use(remarkStringify, { fences: true, bullet: "-" }).stringify(tree)
+}
+// Generated tables use the established compact reference-page format, with three dashes per delimiter.
+const templateTablePrinter = blockPrinter().use(remarkGfm, { stringLength: () => 3 })
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined
 const parseMdx = (text: string) => (mdx ??= createMdxParser()).parse(text)
+/** Materialize Fumadocs show blocks for a host-declared static route. Unknown expressions remain for migration diagnostics. */
+export function materializeFumadocsConditions(text: string, props: Readonly<Record<string, string>>) {
+  type ConditionalNode = Jsx & { position?: { start: { offset?: number }; end: { offset?: number } } }
+  const edits: { start: number; end: number }[] = []
+  function condition(source: string) {
+    const groups: boolean[] = []
+    for (const group of source.split("||")) {
+      const terms: boolean[] = []
+      for (const term of group.split("&&")) {
+        const match = /^\s*props\.([A-Za-z_$][\w$]*)\s*(===|!==)\s*(['"])([A-Za-z0-9_.-]+)\3\s*$/.exec(term)
+        if (!match || !Object.hasOwn(props, match[1]!)) return undefined
+        terms.push((props[match[1]!] === match[4]) === (match[2] === "==="))
+      }
+      groups.push(terms.every(Boolean))
+    }
+    return groups.some(Boolean)
+  }
+  function visit(node: ConditionalNode) {
+    if ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === "show") {
+      const [attribute] = node.attributes ?? []
+      const value = attribute?.value as { type?: string; value?: string } | undefined
+      const start = node.position?.start.offset, end = node.position?.end.offset
+      if (node.attributes?.length === 1 && attribute?.name === "when" && value?.type === "mdxJsxAttributeValueExpression"
+        && typeof value.value === "string" && start !== undefined && end !== undefined) {
+        const keep = condition(value.value)
+        if (keep === false) { edits.push({ start, end }); return }
+        const range = text.slice(start, end)
+        const opening = /^<show\s+when\s*=\s*\{[^{}]*\}\s*>/.exec(range)
+        const closing = /<\/show\s*>$/.exec(range)
+        if (keep && opening && closing) {
+          edits.push({ start, end: start + opening[0].length }, { start: end - closing[0].length, end })
+        }
+      }
+    }
+    for (const child of node.children ?? []) visit(child as ConditionalNode)
+  }
+  if (!text.includes("<show")) return text
+  visit(parseMdx(text) as ConditionalNode)
+  for (const edit of edits.sort((a, b) => b.start - a.start)) text = text.slice(0, edit.start) + text.slice(edit.end)
+  return text
+}
+
 /** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
 export function codeTitle(meta: string | null | undefined) {
   const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
@@ -38,11 +97,19 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   const component = node as ComponentNode
   const tagName = component.inline ? "span" : "div"
   const children = state.all(component)
+  if (component.example) {
+    const example = component.example
+    return { type: "element", tagName, properties: {}, children: [...(example.variants ? [{type:"element", tagName, properties:{dataDocsExampleFallback:""}, children}] : children), { type: "element", tagName,
+      properties: { dataDocsExampleIsland: example.framework && exampleModuleKey(example),
+        dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope), dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
+        dataDocsExampleContext: example.context && JSON.stringify(example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
+      }, children: [] }] }
+  }
   // An island receives the compiled children; the projection is what readers see until it mounts.
   const content = component.island && component.content.length
     ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
-  return { type: "element", tagName, properties: { dataDocsComponent: component.name, dataDocsProps: component.props,
-    ...(component.island && { dataDocsIsland: "" }) }, children: [...children, ...content] }
+  return { type: "element", tagName, properties: { dataDocsComponent: component.name, ...(component.contentType && { dataDocsType: component.contentType }), dataDocsProps: component.props, ...(component.bindings && {dataDocsBindings: JSON.stringify(component.bindings)}),
+    ...(component.island && { dataDocsIsland: "", ...(component.activation && { dataDocsActivation: component.activation }) }) }, children: [...children, ...content] }
 } } as {}
 
 // A titled code block becomes a figure captioned with its title. The sanitizer allows figure and figcaption, which
@@ -68,9 +135,9 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
-      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
-      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsCards"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
   .use(rehypeStringify)
@@ -141,7 +208,7 @@ function isBlock(node: Node): node is Block {
     "paragraph", "table", "thematicBreak"].includes(node.type)
 }
 
-type Jsx = { type: string; name?: string | null; attributes?: { type: string; name?: string; value?: unknown }[]; children?: unknown[]; value?: string }
+type Jsx = { bindings?: PropBindings; type: string; name?: string | null; attributes?: { type: string; name?: string; value?: unknown }[]; children?: unknown[]; value?: string }
 const calloutLabels: Record<string, string> = { info: "Note", note: "Note", warn: "Warning", warning: "Warning",
   error: "Danger", danger: "Danger", success: "Tip", tip: "Tip", idea: "Tip" }
 
@@ -153,6 +220,19 @@ function attributes(node: Jsx) {
     values[attribute.name] = attribute.value
   }
   return values
+}
+/** Shape shared by MDX inspection, literal edits and compile-time resolution. */
+function bindingAttributes(node: Jsx, topLevel: boolean) {
+  if (node.children?.length) return null
+  const props = attributes(node)
+  if (!props || Object.keys(props).length !== node.attributes?.length) return null
+  const only = (...names: string[]) => Object.keys(props).every(key => names.includes(key))
+  if (node.name === "Value" && props.ref && only("ref", "select", "factRevision", "args")) return props
+  if (node.name === "Reference" && props.entity && only("entity", "factRevision")) return props
+  if (topLevel && node.name === "Include" && node.type === "mdxJsxFlowElement"
+    && (props.ref && only("ref", "section") && (props.section === undefined || props.section)
+      || props.package && props.export && only("package", "export"))) return props
+  return null
 }
 const blank = (node: Jsx) => node.type === "text" && !node.value?.trim()
 /**
@@ -167,22 +247,22 @@ function itemsOf(node: Jsx, name: string): Jsx[] | null {
 }
 const stepsOf = (node: Jsx) => itemsOf(node, "Step")
 
-/** A Tabs `items` attribute, accepted only as a literal JSON array of strings; undefined when absent. */
+/** A Tabs `items` attribute, accepted only as a literal array of strings; undefined when absent. */
 function tabItems(node: Jsx): string[] | null | undefined {
   const attribute = node.attributes?.find(item => item.name === "items")
   if (!attribute) return undefined
-  const value = attribute.value as { type?: string; value?: string } | undefined
+  const value = attribute.value as { type?: string; data?: { estree?: Estree } } | undefined
   if (attribute.type !== "mdxJsxAttribute" || value?.type !== "mdxJsxAttributeValueExpression") return null
-  try {
-    const parsed: unknown = JSON.parse(value.value ?? "")
-    return Array.isArray(parsed) && parsed.every(item => typeof item === "string") ? parsed : null
-  } catch { return null }
+  const expression = value.data?.estree?.body?.[0]?.expression
+  if (expression?.type !== "ArrayExpression") return null
+  const labels = (expression.elements ?? []).map(element => element?.type === "Literal" ? element.value : undefined)
+  return labels.every((label): label is string => typeof label === "string") ? labels : null
 }
 /** A Tab's label: its value or title. */
-function tabLabel(node: Jsx) {
+function tabLabel(node: Jsx, fallback?: string) {
   const values = attributes(node)
   if (!values || Object.keys(values).some(key => key !== "value" && key !== "title")) return null
-  return values.title ?? values.value ?? null
+  return values.title ?? values.value ?? fallback ?? null
 }
 
 /** Built-in semantic components. Content may use them without imports. */
@@ -272,7 +352,7 @@ function treeList(entries: Jsx[]): Node {
   }) } as unknown as Node
 }
 
-type Estree = { type: string; value?: unknown; computed?: boolean; key?: Estree; name?: string; properties?: Estree[];
+type Estree = { type: string; value?: unknown; computed?: boolean; key?: Estree; name?: string; properties?: Estree[]; elements?: (Estree | null)[];
   quasis?: { value: { cooked?: string | null } }[]; expressions?: unknown[]; body?: { expression?: Estree }[] }
 /** A string, number, boolean or null literal, or a template literal without substitutions; undefined for anything else. */
 function literal(node: Estree | undefined): string | number | boolean | null | undefined {
@@ -337,11 +417,23 @@ function typeTable(rows: TypeRow[]): Node {
 }
 
 /** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
-function supportedTabs(node: Jsx) {
-  if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
-  if ((node.attributes ?? []).some(attribute => attribute.name !== "items") || tabItems(node) === null) return false
-  return (node.children as Jsx[] ?? []).every(child => blank(child)
-    || (itemsOf(child, "Tab")?.every(tab => tabLabel(tab) !== null) ?? false))
+function tabPanels(node: Jsx) {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return
+  if ((node.attributes ?? []).some(attribute => attribute.name !== "items" && !(attribute.name === "context" && typeof attribute.value === "string" && /^[A-Za-z][A-Za-z0-9._-]*$/.test(attribute.value)))) return
+  const labels = tabItems(node)
+  if (labels === null) return
+  const panels: { tab: Jsx; title: string }[] = []
+  for (const child of node.children as Jsx[] ?? []) {
+    if (blank(child)) continue
+    const tabs = itemsOf(child, "Tab")
+    if (!tabs) return
+    for (const tab of tabs) {
+      const title = tabLabel(tab, labels?.[panels.length])
+      if (title === null) return
+      panels.push({ tab, title })
+    }
+  }
+  if (!labels || labels.length === panels.length || panels.every(({ tab }) => tabLabel(tab) !== null)) return panels
 }
 
 /** Every code panel has an authored display name. Keep arbitrary MDX out of this literal projection. */
@@ -420,8 +512,9 @@ function componentLoss(node: Node, name: string, source: string): ProjectionLoss
 type ProjectedElement = (node: Node, name: string) => void
 
 /** Every node of a projection points at the element it came from, so diagnostics name the page's line. */
-function relocate(nodes: readonly Node[], position: Node["position"]) {
+function relocate(nodes: readonly Node[], position: Node["position"], original: ReadonlySet<Node>) {
   const visit = (node: { position?: Node["position"]; children?: unknown }) => {
+    if (original.has(node as Node)) return
     node.position = position
     if (Array.isArray(node.children)) node.children.forEach(visit)
   }
@@ -437,24 +530,78 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
   section: string | undefined, project: (node: Node) => Node, projectInline: (nodes: readonly Node[]) => Node[]): ComponentNode {
   const definition = components.get(element.name!)!
   const location = { source, section, line: element.position?.start.line }
+  if (definition.allowsSource && !definition.allowsSource({ kind: "placement", placement: source }))
+    throw new DocsError("DOCS_CONTENT_BLOCK_SOURCE", `Projection for ${definition.name} does not allow this source.`, location)
   const props = componentProps(definition, element.attributes, location)
-  const content = inline ? projectInline(element.children as Node[] ?? []) : (element.children as Node[] ?? []).map(project)
-  for (const child of content) assertProjectedTree(child, source, section)
-  const children = parser.stringify({ type: "root", children: inline ? [{ type: "paragraph", children: content } as Node] : content } as never).trim()
-  let text: unknown
-  try { text = definition.markdown({ props: props as never, children }) } catch (error) {
-    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> markdown projection failed: ${(error as Error)?.message ?? String(error)}`, location)
+  if (definition.exampleAssets) {
+    if (inline || element.children?.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Use a standalone Example reference with no children.", location)
+    let asset = definition.exampleAssets.get(String(props.ref))
+    if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + props.ref, location)
+    if (props.context !== undefined || props.locked !== undefined) asset = projectExample({...asset,example: {...asset.example,contextScope:contentScope(props.context ?? {}, props.locked)}}, asset.example.projectionContext ?? {})
+    return { type: "docsComponent", name: definition.name, example: asset.example, props: "{}", inline: false, island: false,
+      children: parser.parse(asset.markdown).children, content: [], position: element.position }
   }
-  if (typeof text !== "string")
-    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> markdown projection must return Markdown text.`, location)
-  let projected = parser.parse(text).children as Node[]
+  const raw = element.children as Node[] ?? []
+  const named = new Map<string, Node[]>()
+  const body: Node[] = []
+  const content: Node[] = []
+  for (const child of raw) {
+    const part = child as unknown as Jsx
+    if (definition.slots && part.type === "mdxJsxFlowElement" && part.name?.startsWith(definition.name + ".")) {
+      const name = part.name.slice(definition.name.length + 1)
+      if (!definition.slots.includes(name) || named.has(name) || part.attributes?.length)
+        throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid or duplicate slot <${part.name}>.`, { ...location, line: child.position?.start.line })
+      const nodes = (part.children as Node[] ?? []).map(project)
+      named.set(name, nodes)
+      content.push(...nodes)
+    } else {
+      const nodes = inline ? projectInline([child]) : [project(child)]
+      content.push(...nodes)
+      body.push(...nodes)
+    }
+  }
+  for (const child of content) assertProjectedTree(child, source, section)
+  const children = inline ? [{ type: "paragraph", children: body } as Node] : body
+  const asMarkdown = () => parser.stringify({ type: "root", children } as never).trim()
+  let projected: Node[]
+  try {
+    if (definition.decorative) projected = children
+    else if (definition.projection?.semantic) {
+      const originals = new Map<LiteralBlock, Node>()
+      const toBlocks = (nodes: readonly Node[]) => nodes.map(node => {
+        const block = portableBlock(node, () => parser.stringify({ type: "root", children: [node] } as never).trim())
+        originals.set(block, node)
+        return block
+      })
+      const slots = Object.fromEntries((definition.slots ?? []).map(name => [name, toBlocks(named.get(name) ?? [])]))
+      const result = definition.projection.semantic({ props: props as never, children: toBlocks(children), slots })
+      if (!isContentTree({ schemaVersion: 1, blocks: result })) throw new Error("Expected portable content blocks.")
+      const { toNode } = contentNodes(undefined, source, [])
+      projected = result.flatMap((block): Node[] => {
+        const original = originals.get(block)
+        if (original) return [original]
+        if (block.type === "markdown") return parser.parse(block.value).children
+        if (block.type === "media") return [mediaParagraph(block)]
+        return [toNode(block)]
+      })
+    } else {
+      const callback = definition.projection?.markdown ?? definition.markdown!
+      const text = callback({ props: props as never, children: asMarkdown() })
+      if (typeof text !== "string") throw new Error("markdown projection must return Markdown text.")
+      projected = parser.parse(text).children
+    }
+  } catch (error) {
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> ${definition.projection?.semantic ? "semantic" : "markdown"} projection failed: ${(error as Error)?.message ?? String(error)}`, location)
+  }
+  if (!definition.decorative && !projected.length)
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> needs a portable projection or an explicit decorative declaration.`, location)
   if (inline) {
     if (projected.length > 1 || projected.some(node => node.type !== "paragraph"))
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
-  return { type: "docsComponent", name: definition.name, props: JSON.stringify(props), inline, island: !!definition.web,
-    children: relocate(projected, element.position), content, position: element.position }
+  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, bindings: element.bindings, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static" && definition.activation !== "never", activation: definition.activation,
+    children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
 function projectMdx(node: Node, source: string, section?: string, onElement?: ProjectedElement, components?: ComponentRegistry): Node {
@@ -530,16 +677,18 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
     assertProjectedTree(projected, source, section)
     return projected
   }
-  if (supportedTabs(element)) {
+  const panels = tabPanels(element)
+  if (panels) {
     // The static projection retains every panel. Site adapters can enhance this list in place.
-    const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, "Tab")!).map(tab => {
-      const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: tabLabel(tab)! }] }] } as unknown as Node
+    const items = panels.map(({ tab, title }) => {
+      const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: title }] }] } as unknown as Node
       const content = tab.type === "mdxJsxTextElement"
         ? [{ type: "paragraph", children: tab.children } as unknown as Node]
         : (tab.children as Node[]).map(project)
       return { type: "listItem", spread: true, children: [label, ...content] }
     })
-    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
+    const preference = element.attributes?.find(attribute => attribute.name === "context")?.value
+    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(typeof preference === "string" && { dataDocsPreference: preference }), ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list
   }
@@ -585,6 +734,10 @@ export interface MdxConstruct {
   line?: number
   /** The last line it spans, such as the last of several adjacent import lines that parse as one block. */
   endLine?: number
+  /** Original UTF-16 source span, when requested by a source editor. */
+  range?: { start: number; end: number }
+  /** Literal JSX attributes when every attribute is static and sourceRanges was requested. */
+  literalAttributes?: Record<string, string | true>
   /** Whether compilation can project it to every target today. */
   supported: boolean
 }
@@ -593,18 +746,34 @@ export interface MdxConstruct {
  * List the MDX constructs in a document without compiling it, using the same rule as compilation (see `supported`). `lineOffset` accounts for lines a caller removed, such as
  * frontmatter, so lines point into the original file.
  */
-export function inspectMdx(text: string, options: { lineOffset?: number; components?: ComponentRegistry } = {}): MdxConstruct[] {
+export function inspectMdx(text: string, options: { lineOffset?: number; components?: ComponentRegistry; sourceRanges?: boolean } = {}): MdxConstruct[] {
   const constructs: MdxConstruct[] = []
   const offset = options.lineOffset ?? 0
-  function visit(node: Jsx & { position?: { start: { line: number }; end: { line: number } } }, insideSteps = false, item?: (node: Jsx) => boolean) {
+  function visit(node: Jsx & { position?: { start: { line: number; offset?: number }; end: { line: number; offset?: number } } }, insideSteps = false, item?: (node: Jsx) => boolean, topLevel = false) {
     const line = node.position ? node.position.start.line + offset : undefined
     const endLine = node.position ? node.position.end.line + offset : undefined
+    const span = options.sourceRanges && node.position?.start.offset !== undefined && node.position.end.offset !== undefined
+      ? { range: { start: node.position.start.offset, end: node.position.end.offset } } : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
-      constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
+      const literal = options.sourceRanges && node.attributes?.every(attr => attr.type === "mdxJsxAttribute"
+        && typeof attr.name === "string" && (attr.value === null || typeof attr.value === "string"))
+      constructs.push({ kind: "jsx", name: node.name ?? "<>", line, ...span, ...(span && { endLine }),
+        ...(literal && { literalAttributes: Object.fromEntries(node.attributes!.map(attr => [attr.name!, typeof attr.value === "string" ? attr.value : true as const])) }),
+        supported: !!bindingAttributes(node, topLevel) || supported(node) || !!codeGroup(node) || !!packageInstall(node) || !!tabPanels(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false)
           || (!!node.name && !!options.components?.has(node.name)) })
+      const slots = node.name && options.components?.get(node.name)?.slots
+      if (slots) {
+        const seen = new Set<string>()
+        for (const child of node.children as Jsx[] ?? []) visit(child as never, false, part => {
+          const name = part.name?.slice(node.name!.length + 1)
+          if (part.type !== "mdxJsxFlowElement" || !part.name?.startsWith(node.name + ".") || !name || !slots.includes(name) || seen.has(name) || part.attributes?.length) return false
+          seen.add(name)
+          return true
+        })
+        return
+      }
       if (supportedFiles(node)) {
         // Every entry of a supported tree is supported; list them so migration reports name each element.
         const walk = (entries: Jsx[]) => entries.forEach(entry => {
@@ -623,17 +792,18 @@ export function inspectMdx(text: string, options: { lineOffset?: number; compone
         for (const child of node.children as Jsx[] ?? []) for (const step of stepsOf(child) ?? []) visit(step as never, true)
         return
       }
-      if (supportedTabs(node)) {
-        for (const child of node.children as Jsx[] ?? []) for (const tab of itemsOf(child, "Tab") ?? []) visit(tab as never, true)
+      const panels = tabPanels(node)
+      if (panels) {
+        for (const { tab } of panels) visit(tab as never, false, () => true)
         return
       }
     } else if (node.type === "mdxjsEsm" || node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
       constructs.push({ kind: node.type === "mdxjsEsm" ? "esm" : "expression", name: (node.value ?? "").trim().split("\n")[0]!.slice(0, 80),
-        line, endLine, supported: false })
+        line, endLine, ...span, supported: false })
     }
     if (Array.isArray(node.children)) node.children.forEach(child => visit(child as never))
   }
-  visit(parseMdx(text) as never)
+  for (const node of parseMdx(text).children) visit(node as never, false, undefined, true)
   return constructs
 }
 
@@ -715,36 +885,277 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 export type ResolveLink = (source: string, url: string) => string
 /** A site link or asset URL after resolving relative document links. */
 export interface SiteLink { url: string; line?: number; image?: true; media?: true }
+/** Typed template content follows the same literal-attribute path as authored MDX. */
+export function bindingMarkup(content: import("./model.js").SemanticContent) {
+  const attr = (key: string, value: string) => " " + key + '="' + value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;") + '"'
+  if ("include" in content) {
+    const target = content.include
+    const attributes = "package" in target ? attr("package", target.package) + attr("export", target.export)
+      : attr("ref", target.scope + "/" + target.id) + (target.section ? attr("section", target.section) : "")
+    return "<Include" + attributes + " />"
+  }
+  const { entity, select, factRevision } = content.reference
+  const pin = factRevision === undefined ? "" : attr("factRevision", factRevision)
+  return select === undefined ? "<Reference" + attr("entity", entity) + pin + " />" : "<Value" + attr("ref", entity) + attr("select", select) + pin + " />"
+}
+export interface PackageInclude {
+  package: string
+  export: string
+}
+export interface IncludedMarkdown {
+  /** A consuming host may mount an upstream route at a different local placement. */
+  mountLink?: (href: string) => string | undefined
+  markdown: string
+  provenance: import("./model.js").Provenance[]
+  reference?: import("./semantic.js").ExternalReference
+  references?: readonly import("./semantic.js").ExternalReference[]
+  derivedFrom?: string
+  losses?: readonly ProjectionLoss[]
+  url?: string
+}
+export type ResolvePackageInclude = (target: PackageInclude, context: Record<string, string>, source: string) => Promise<IncludedMarkdown>
+
+export type ResolveDocumentInclude = (target: { ref: string; section?: string }, context: Record<string, string>, source: string) => Promise<IncludedMarkdown>
+
+export type ResolveMdxFact = (entity: string, selector: string | undefined, pin: string | undefined,
+  context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"]; reference?: IncludedMarkdown["reference"] }
+
+/** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
+/** Recognize scope delimiters only in ordinary top-level Markdown paragraphs. Code and quoted examples stay literal. */
+function markdownScopes(text: string, tree: ReturnType<typeof parser.parse>, source: string) {
+  type Scope = import("./model.js").ContentScope
+  const scopes = new WeakMap<object,Scope>()
+  if (!/^:::scope[ \t]/m.test(text)) return scopes
+  const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []
+  const markers = new Set<number>()
+  for (const node of tree.children) if (node.type === "paragraph" && node.position) {
+    for (const part of node.children) if (part.type === "text" && part.position)
+      for (let line = part.position.start.line; line <= part.position.end.line; line++)
+        if (/^:::(?:scope[ \t]|example[ \t]|[ \t]*(?:\r?\n)?$)/.test(lines[line-1]!)) markers.add(line-1)
+  }
+  const output: typeof tree.children = []
+  const stack: Scope[] = []
+  let start = 0, byteOffset = 0, expectClose = false
+  function flush(end: number) {
+    if (start >= end) return
+    const segment = lines.slice(start,end).join("")
+    const block = parser.parse(segment)
+    function relocate(node: {position?: Node["position"]; children?: unknown}) {
+      if (node.position) for (const point of [node.position.start,node.position.end]) {
+        point.line += start
+        if (point.offset !== undefined) point.offset += byteOffset
+      }
+      if (Array.isArray(node.children)) node.children.forEach(relocate)
+    }
+    for (const node of block.children) {
+      relocate(node)
+      if (stack.length) scopes.set(node,stack.at(-1)!)
+      output.push(node)
+    }
+    byteOffset += segment.length
+  }
+  for (const index of markers) {
+    const marker = lines[index]!.trimEnd()
+    if (marker.startsWith(":::example")) {expectClose = true; continue}
+    if (marker === ":::" && expectClose) {expectClose = false; continue}
+    if (marker === ":::" && !stack.length) continue
+    flush(index)
+    if (marker === ":::") stack.pop()
+    else {
+      const values: Record<string,string> = Object.create(null)
+      let locked: string[] | undefined
+      let rest = marker.slice(8).trim()
+      while (rest) {
+        const pair = /^([a-zA-Z][\w.-]*)=("(?:[^"\\]|\\.)*")(?:\s+|$)/.exec(rest)
+        if (!pair) throw new DocsError("DOCS_CONTEXT_SCOPE", "Expected quoted scope fields.", {source,line:index+1})
+        const field = pair[1]!
+        let value: string
+        try {value = JSON.parse(pair[2]!)} catch { throw new DocsError("DOCS_CONTEXT_SCOPE", "Invalid quoted scope value.", {source,line:index+1}) }
+        if (field === "locked") locked = value.split(",").map(key=>key.trim()).filter(Boolean)
+        else values[field] = value
+        rest = rest.slice(pair[0].length)
+      }
+      try {stack.push(mergeContentScope(stack.at(-1),contentScope(values,locked)))}
+      catch (error) {
+        if (error instanceof DocsError) throw new DocsError(error.code,error.message,{...error.location,source,line:index+1})
+        throw error
+      }
+    }
+    start = index + 1
+    byteOffset += lines[index]!.length
+  }
+  if (stack.length) throw new DocsError("DOCS_CONTEXT_SCOPE","Unclosed Markdown context scope.",{source,line:lines.length})
+  flush(lines.length)
+  tree.children = output
+  return scopes
+}
+export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry,
+  readValue?: (ref: ValueReference, line?: number, context?: Record<string,string>) => import("./content-schema.js").JsonValue, plainMarkdown = false, authorizeBinding?: (component: string, key: string, line?: number) => void) {
+  const tree = plainMarkdown ? parser.parse(text) : parseMdx(text)
+  const scopes = plainMarkdown ? markdownScopes(text, tree, source) : undefined
+  const receipts: IncludedMarkdown[] = []
+  function bind(node: Node, inherited?: import("./model.js").ContentScope): Node {
+    const scope = scopes?.get(node) ?? inherited
+    const element = node as Jsx
+    if (plainMarkdown && node.type === "paragraph" && node.children.length === 1 && node.children[0]?.type === "text") {
+      const directive = /^:::example[ \t]+([^\s]+)[ \t]*\n:::[ \t]*$/.exec(node.children[0].value)
+      if (directive) {
+        if (!components?.get("Example")?.exampleAssets?.has(directive[1]!)) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + directive[1], {source, line:node.position?.start.line})
+        const synthetic = {type:"mdxJsxFlowElement", name:"Example", attributes:[{type:"mdxJsxAttribute",name:"ref",value:directive[1]}, ...(scope ? [{type:"mdxJsxAttribute",name:"context",value:{type:"mdxJsxAttributeValueExpression",value:JSON.stringify(scope.values)}}, {type:"mdxJsxAttribute",name:"locked",value:{type:"mdxJsxAttributeValueExpression",value:JSON.stringify(scope.locked ?? [])}}] : [])], children:[], position:node.position}
+        return projectMdx(synthetic as Node, source, undefined, undefined, components)
+      }
+    }
+    const name = element.name
+    const line = node.position?.start.line
+    if (readValue) {
+      const project = (text: string) => interpolateValues(text, ref => readValue(ref, line, scope?.values), { source, line })
+      if (node.type === "text") node.value = project(node.value)
+      if (node.type === "link" || node.type === "image" || node.type === "definition") node.url = project(node.url)
+      if (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? "")) node.value = project(node.value)
+      for (const attr of element.attributes ?? []) {
+        if (attr.name?.startsWith("bind:")) {
+          const ref = typeof attr.value === "string" && parseValueReference(attr.value)
+          if (!ref || ref.kind !== "context" || ref.select) throw new DocsError("DOCS_VALUE_BINDING", "Bind requires a writable context key.", {source, line})
+          authorizeBinding?.(name ?? "", ref.key, line)
+          const prop = attr.name.slice(5)
+          const bindings = element.bindings ??= Object.create(null)
+          bindings[prop] = {key: ref.key, writable: true}
+          attr.name = prop
+          attr.value = {type: "mdxJsxAttributeValueExpression", value: JSON.stringify(readValue(ref, line))}
+          continue
+        }
+        const expression = attr.value as { type?: string; value?: string } | undefined
+        if (expression?.type !== "mdxJsxAttributeValueExpression" || typeof expression.value !== "string") continue
+        const literal = /^ref\(\s*("(?:[^"\\]|\\.)*")\s*(?:,\s*([\s\S]+?))?\s*\)$/.exec(expression.value.trim())
+        if (!literal) continue
+        let reference = parseValueReference(JSON.parse(literal[1]!))
+        if (!reference) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value expression " + expression.value, { source, line })
+        if (literal[2] !== undefined) {
+          if (reference.kind !== "compute" || reference.args !== undefined)
+            throw new DocsError("DOCS_VALUE_REFERENCE", "Only a compute reference accepts JSON arguments.", { source, line })
+          try { reference = { ...reference, args: JSON.parse(literal[2]) } }
+          catch { throw new DocsError("DOCS_VALUE_REFERENCE", "Expected literal JSON computation arguments.", { source, line }) }
+        }
+        if (reference.kind === "context" && !reference.select && attr.name)
+          (element.bindings ??= Object.create(null))[attr.name] = {key: reference.key, writable: false}
+        expression.value = JSON.stringify(readValue(reference, line))
+      }
+    }
+    if (name && !components?.has(name) && (name === "Reference" || name === "Value") && element.type.startsWith("mdxJsx")) {
+      const props = bindingAttributes(element, false)
+      const key = name === "Reference" ? "entity" : "ref"
+      if (!props)
+        throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
+      let reference = name === "Value" && parseValueReference(props[key]!)
+      if (props.args !== undefined) {
+        if (!reference || reference.kind !== "compute" || reference.args !== undefined || props.factRevision !== undefined)
+          throw new DocsError("DOCS_VALUE_REFERENCE", "Expected args on a registered compute reference.", { source, line })
+        try { reference = { ...reference, args: JSON.parse(props.args) } }
+        catch { throw new DocsError("DOCS_VALUE_REFERENCE", "Expected JSON computation arguments.", { source, line }) }
+      }
+      if (name === "Value" && props[key]?.startsWith("compute(") && !reference)
+        throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid computation reference.", { source, line })
+      if (reference && readValue && props.factRevision === undefined) {
+        const output = readValue(props.select === undefined ? reference : { ...reference, select: props.select }, line)
+        if (output !== null && typeof output === "object") throw new DocsError("DOCS_VALUE_TYPE", "Select a scalar field for text.", { source, line })
+        const child = { type: "text", value: String(output) }
+        return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
+      }
+      if (!resolveFact) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot resolve " + props[key] + ".", { source, line: node.position?.start.line })
+      const fact = resolveFact(props[key], name === "Value" ? props.select ?? "" : undefined, props.factRevision, context, source)
+      receipts.push({ markdown: "", provenance: fact.provenance, ...(fact.reference ? { reference: fact.reference } : { derivedFrom: fact.entity }) })
+      const child = fact.url ? { type: "link" as const, url: fact.url, children: [{ type: "text" as const, value: fact.text }] }
+        : { type: "text" as const, value: fact.text }
+      return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
+    }
+    if ("children" in node && Array.isArray(node.children)) node.children = node.children.map(child => bind(child,scope)) as typeof node.children
+    return node
+  }
+  tree.children = tree.children.map(node => bind(node) as typeof node)
+  const blocks: typeof tree.children = []
+  for (const node of tree.children) {
+    const element = node as Jsx
+    if (element.type !== "mdxJsxFlowElement" || element.name !== "Include" || components?.has("Include")) { blocks.push(node); continue }
+    const at = { source, line: node.position?.start.line }
+    const props = bindingAttributes(element, true)
+    let result: IncludedMarkdown
+    if (props?.ref) {
+      if (!resolveDocument) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot compose local document references.", at)
+      result = await resolveDocument({ ref: props.ref, section: props.section }, context, source)
+    } else if (props?.package) {
+      if (!resolve) throw new DocsError("DOCS_CONTENT_REFERENCE", "Declare the package and its publication pin in packageIncludes.", at)
+      result = await resolve({ package: props.package, export: props.export }, context, source)
+    } else throw new DocsError("DOCS_CONTENT_REFERENCE", "Include expects literal ref and optional section, or package and export.", at)
+    const included = parser.parse(result.markdown)
+    const headings = included.children.filter(child => child.type === "heading")
+    const shift = Math.max(0, level + 1 - Math.min(...headings.map(h => h.depth)))
+    for (const h of headings) {
+      if (h.depth + shift > 6) throw new DocsError("DOCS_FRAGMENT_HEADING", "The included heading hierarchy exceeds six levels here.", at)
+      h.depth = (h.depth + shift) as typeof h.depth
+    }
+    function scope(child: { type: string; identifier?: string; label?: string | null; url?: string; children?: unknown[] }) {
+      if (child.identifier) {
+        child.identifier = "include-" + receipts.length + "-" + child.identifier
+        child.label = child.identifier
+      }
+      if (child.url && !/^[a-z][a-z0-9+.-]*:/i.test(child.url)) {
+        const mounted = result.mountLink?.(child.url)
+        if (mounted !== undefined) child.url = mounted
+        else {
+          if (!result.url) throw new DocsError("DOCS_CONTENT_REFERENCE", "Configure the upstream site URL to resolve included links.", at)
+          const url = new URL(child.url, new URL(result.url, "https://docs.invalid"))
+          child.url = result.url.startsWith("/") && url.origin === "https://docs.invalid" ? url.pathname + url.search + url.hash : url.href
+        }
+      }
+      child.children?.forEach(item => scope(item as typeof child))
+    }
+    included.children.forEach(scope)
+    receipts.push(result)
+    blocks.push(...included.children)
+  }
+  tree.children = blocks
+  return { tree, receipts }
+}
+
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string,
-  components?: ComponentRegistry) {
+  components?: ComponentRegistry, preparedTree?: ReturnType<typeof parseMdx>, renderPlan = false) {
   const isMdx = source.endsWith(".mdx")
-  const tree = isMdx ? parseMdx(text) : parser.parse(text)
+  const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
   const losses: ProjectionLoss[] = []
+  const origins = renderPlan ? new Map<number, import("./render-plan.js").SemanticRenderOrigin>() : undefined
   if (isMdx) {
     tree.children = tree.children.map(node => projectMdx(node, source, section, (child, name) => {
+      if (origins && child.position?.start.offset !== undefined) {
+        // Preserve display metadata for built-ins. URL-bearing nodes take their resolved values from sanitized HAST.
+        const literal = attributes(child as Jsx)
+        const props = literal && Object.fromEntries(Object.entries(literal).filter(([key]) => ["type", "title", "groupId", "packages"].includes(key)))
+        origins.set(child.position.start.offset, { name, ...(props && Object.keys(props).length && { props }) })
+      }
       const component = components?.get(name)
       if (!component) losses.push(componentLoss(child, name, source))
-      else if (component.web) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
+      else if ((component.web && component.activation !== "static" && component.activation !== "never") || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
         message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
     }, components))
   }
-  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
-  const islands = new Map<string, { module: string; framework?: Exclude<ComponentFramework, "solid"> }>()
-  const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
+  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx || preparedTree !== undefined, origins })
+  const islands = new Map<string, { module: string; export?: string; framework?: Exclude<ComponentFramework, "solid"> }>()
+  const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
+  const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; children?: unknown }) => {
+    if (node.example) embeddedExamples.push(node.example)
     if (node.type === "docsComponent" && node.island) {
       const { web, framework } = components!.get(node.name!)!
-      islands.set(node.name!, { module: web!, ...(framework && framework !== "solid" && { framework }) })
+      islands.set(node.name!, { ...(typeof web === "string" ? { module: web } : { module: web!.path, export: web!.export }), ...(framework && framework !== "solid" && { framework }) })
     }
     if (Array.isArray(node.children)) node.children.forEach(collect)
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
   }
   if (components) tree.children.forEach(collect as never)
-  return { ...compiled, ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
+  return { ...compiled, ...(embeddedExamples.length && { embeddedExamples }), ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
 }
 
-function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
-  section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false,
-}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean } = {}) {
+function prepareProjection(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
+  section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false, origins,
+}: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean; origins?: ReadonlyMap<number, import("./render-plan.js").SemanticRenderOrigin> } = {}) {
   let changed = reprint
   // Raw HTML stays in Markdown but the sanitizer removes it from web output; record that instead of losing it silently.
   const links: SiteLink[] = []
@@ -796,7 +1207,8 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
   const custom: (string | undefined)[] = []
-  const customId = (node: { type: string; children?: unknown; data?: { hProperties?: Record<string, unknown> } }) => {
+  const outline = new Map<number, Omit<import("@docs-sdk-dev/reader").OutlineContribution, "anchor">>()
+  const customId = (node: { type: string; children?: unknown; data?: { hProperties?: Record<string, unknown>; docsOutline?: Omit<import("@docs-sdk-dev/reader").OutlineContribution, "anchor"> } }) => {
     if (node.type === "heading") {
       const last = (node.children as { type: string; value?: string }[] | undefined)?.at(-1)
       const match = last?.type === "text" ? /\s*\[#([\p{L}\p{N}_-]+)\]\s*$/u.exec(last.value ?? "") : null
@@ -806,6 +1218,7 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
       }
       const data = node.data ??= {}
       const properties = data.hProperties ??= {}
+      if (data.docsOutline) outline.set(custom.length, data.docsOutline)
       properties.dataDocsHeadingIndex = custom.length
       custom.push(match?.[1])
     } else if (Array.isArray(node.children)) (node.children as { type: string }[]).forEach(customId)
@@ -831,7 +1244,8 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
   }
   return {
     markdown,
-    ...(() => {
+    search: () => visibleMarkdownText(tree, false),
+    web() {
       const hast = html.runSync(tree)
       const anchors = anchorElements(hast as HastNode, custom, footnoteScope)
       if (anchors.headings && !changed && !text.includes("\r")) {
@@ -842,11 +1256,25 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
           projectedHeadings.set(anchors.headings, { text: markdown + "\n", positions: treeHeadingPositions(tree, prefix.length),
             words: { include: visibleMarkdownText(tree, true), exclude: visibleMarkdownText(tree, false) } })
       }
-      return { html: String(html.stringify(hast)), ...anchors }
-    })(),
+      const contributions = outline.size ? anchors.headings?.flatMap((heading, i) => {
+        const item = outline.get(anchors.headingIndexes?.indexes[i] ?? i)
+        return item ? [{ ...item, anchor: heading.id }] : []
+      }) : undefined
+      if (outline.size && contributions?.length !== outline.size) throw new DocsError("DOCS_OUTLINE_INVALID", "A projected outline heading has no visible anchor.", { source, section })
+      return { ...(origins ? planWebContent(hast as HastNode, node => String(html.stringify(node as typeof hast)), origins)
+        : { html: String(html.stringify(hast)), renderPlan: undefined }), ...anchors, ...(contributions?.length && { outline: contributions }) }
+    },
     losses,
     ...(links.length ? { links } : {}),
   }
+}
+
+function completeProjection({ web, search: _search, ...portable }: ReturnType<typeof prepareProjection>) {
+  return { ...portable, ...web() }
+}
+
+function compileTree(...args: Parameters<typeof prepareProjection>) {
+  return completeProjection(prepareProjection(...args))
 }
 
 /** Markdown is authoritative. Offsets refer to UTF-16 positions in this exact source string. */
@@ -1047,8 +1475,9 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
     ...(node.spread && { spread: true }), items }
 }
 
-export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
   source: string, losses: ProjectionLoss[], origin?: BlockOrigin) {
+  let renderMarks = 0
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
@@ -1058,8 +1487,13 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       if (!wrapper) return inlines(node.children, insideLink)
       checkInlineLink(wrapper.type, insideLink, source)
       const children = inlines(node.children, insideLink || wrapper.type === "link")
-      if (wrapper.type === "link") return [{ ...wrapper, children }]
-      return [{ type: wrapper.type === "strikethrough" ? "delete" : wrapper.type, children }]
+      const hint = (wrapper as RenderedMark)[annotationRenderer]
+      const mark: MarkdownInline = wrapper.type === "link" ? { ...wrapper, children }
+        : { type: wrapper.type === "strikethrough" ? "delete" : wrapper.type, children }
+      if (!hint) return [mark]
+      renderMarks++
+      return [{ type: "docsComponent", name: hint.type, contentType: hint.type, props: JSON.stringify(hint.props),
+        island: false, inline: true, content: [], children: [mark] } as unknown as MarkdownInline]
     })
   }
   const toList = (list: ListBlock): Extract<Node, { type: "list" }> => ({
@@ -1074,9 +1508,32 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
     if (block.type === "table") return { type: "table", align: block.align, children: block.rows.map(row => ({
       type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: inlines(cell) })),
     })) }
+    if (block.type === "heading" && block.outline) return { type: "heading", depth: block.depth, children: inlines(block.children), data: { docsOutline: block.outline } } as Node & { type: "heading" }
     return { ...block, children: inlines(block.children) }
   }
+  return { toNode, renderMarkCount: () => renderMarks }
+}
+
+export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink,
+  options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean; templateTable?: boolean; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] }) {
+  const { toNode, renderMarkCount } = contentNodes(annotations, source, losses, origin)
+  // A single native table already has a complete syntax tree. No cross-block Markdown can affect it.
+  const only = blocks.length === 1 && blocks[0]
+  if (only && only.type === "table" && !options?.renderGroups?.length) {
+    const tree = { type: "root" as const, children: [toNode(only)] }
+    const table = (options?.templateTable ? templateTablePrinter : blockPrinter).stringify(tree).trimEnd()
+    return prepareProjection(table, source, tree, { resolveLink, ...options, origins: options?.renderPlan ? new Map() : undefined })
+  }
+  const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
+  const outlineParts = new Map<number, NonNullable<Extract<LiteralBlock, { type: "heading" }>["outline"]>>()
+  const groups = options?.renderGroups ?? []
+  const boundaries = new Map<number, number>()
+  for (const group of groups) {
+    boundaries.set(group.start, 0)
+    boundaries.set(group.end, 0)
+  }
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
   function flush() {
@@ -1084,25 +1541,54 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
     parts.push(blockPrinter.stringify({ type: "root", children }).trimEnd())
     children = []
   }
-  for (const block of blocks) {
+  for (const [index, block] of blocks.entries()) {
+    if (boundaries.has(index)) { flush(); boundaries.set(index, parts.length) }
+    const before = renderMarkCount()
     if (block.type === "markdown") {
       flush()
       parts.push(block.value)
+    } else if (block.type === "heading" && block.outline) {
+      flush()
+      outlineParts.set(parts.length, block.outline)
+      const node = toNode(block)
+      if (renderMarkCount() > before) markedParts.set(parts.length, node)
+      parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
     } else if (block.type === "media") {
       if (!isMediaBlock(block)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
       mediaParts.set(parts.length, block)
       parts.push(blockPrinter.stringify({ type: "root", children: [mediaParagraph(block)] }).trimEnd())
       losses.push(mediaLoss(block.kind, source))
-    } else children.push(toNode(block))
+    } else {
+      const node = toNode(block)
+      if (renderMarkCount() > before) {
+        flush()
+        markedParts.set(parts.length, node)
+        parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
+      } else children.push(node)
+    }
   }
   flush()
+  boundaries.set(blocks.length, parts.length)
   const markdown = parts.join("\n\n")
   const tree = parser.parse(markdown)
-  if (mediaParts.size) {
+  if (mediaParts.size || outlineParts.size || markedParts.size) {
     const roots = new Map(tree.children.map(node => [node.position?.start.offset, node]))
     let offset = 0
     for (const [index, part] of parts.entries()) {
+      const marked = markedParts.get(index)
+      if (marked) {
+        const node = roots.get(offset)
+        if (node?.type !== marked.type || node.position?.end.offset !== offset + part.length)
+          throw new DocsError("DOCS_COMPONENT_PROJECTION", "Surrounding Markdown obscures an inline renderer.", { source })
+        Object.assign(node, marked)
+      }
+      const contribution = outlineParts.get(index)
+      if (contribution) {
+        const node = roots.get(offset)
+        if (node?.type !== "heading") throw new DocsError("DOCS_OUTLINE_INVALID", "Surrounding Markdown hides the contributed heading.", { source })
+        Object.assign(node.data ??= {}, { docsOutline: contribution })
+      }
       const media = mediaParts.get(index)
       if (media) {
         const node = roots.get(offset)
@@ -1114,7 +1600,40 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       offset += part.length + 2
     }
   }
-  return compileTree(markdown, "content.md", tree)
+  if (groups.length) {
+    let offset = 0
+    const starts = parts.map(part => { const start = offset; offset += part.length + 2; return start })
+    starts.push(offset)
+    const ranges = groups.map(group => ({ group, start: starts[boundaries.get(group.start)!]!, end: starts[boundaries.get(group.end)!]! - 2 }))
+    const roots: Node[] = []
+    const stack: { end: number; node: ComponentNode }[] = []
+    let next = 0
+    const invalid = () => new DocsError("DOCS_COMPONENT_PROJECTION", "Surrounding Markdown obscures the registered content fallback.", { source })
+    for (const node of tree.children) {
+      const { start, end } = node.position!
+      while (stack.length && stack.at(-1)!.end <= start.offset!) stack.pop()
+      let target = stack.at(-1)?.node.children ?? roots
+      while (next < ranges.length && ranges[next]!.start <= start.offset!) {
+        const entry = ranges[next++]!
+        if (entry.end < end.offset! || stack.length && entry.end > stack.at(-1)!.end) throw invalid()
+        const wrapper: ComponentNode = { type: "docsComponent", name: entry.group.type, contentType: entry.group.type, props: JSON.stringify(entry.group.props),
+          inline: false, island: false, children: [], content: [], position: { start, end } }
+        target.push(wrapper as unknown as Node)
+        target = wrapper.children
+        stack.push({ end: entry.end, node: wrapper })
+      }
+      if (stack.length && end.offset! > stack.at(-1)!.end || next < ranges.length && ranges[next]!.start < end.offset!) throw invalid()
+      target.push(node)
+      for (const entry of stack) entry.node.position!.end = end
+    }
+    if (next < ranges.length) throw invalid()
+    tree.children = roots
+  }
+  return prepareProjection(markdown, source, tree, { resolveLink, losses: [], ...options, origins: options?.renderPlan ? new Map() : undefined })
+}
+
+export function projectContentBlocks(...args: Parameters<typeof prepareContentBlocks>) {
+  return completeProjection(prepareContentBlocks(...args))
 }
 
 export interface MdxAttributeEdit {
@@ -1176,4 +1695,23 @@ export function editMdxAttribute(source: string, edit: MdxAttributeEdit, options
   const result = locate(next)?.attributes.find(attribute => attribute.name === edit.name)
   if ((result?.value ?? null) !== edit.value) return invalid("The replacement cannot be represented as a literal MDX property.")
   return next
+}
+
+/** Project a native content node's textual fields with the same scalar grammar as authored Markdown. */
+export function projectBlockValues(blocks: readonly LiteralBlock[], read: (ref: ValueReference, line?: number) => import("./content-schema.js").JsonValue): LiteralBlock[] {
+  function replace(text: string) { return interpolateValues(text, ref => read(ref)) }
+  function walk(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(walk)
+    if (!value || typeof value !== "object") return value
+    const node = { ...value } as Record<string, unknown>
+    if (node.type === "markdown" && typeof node.value === "string" && hasValueToken(node.value)) {
+      const tree = parser.parse(node.value)
+      tree.children = tree.children.map(child => walk(child) as typeof child)
+      node.value = parser.stringify(tree).trimEnd()
+    } else if ((node.type === "text" || (node.type === "codeBlock" || node.type === "code" && "lang" in node) && /(?:^|\s)docs-values(?:\s|$)/.test(String(node.meta ?? ""))) && typeof node.value === "string") node.value = replace(node.value)
+    for (const key of ["url", "alt", "title"]) if (typeof node[key] === "string") node[key] = replace(node[key])
+    for (const key of ["children", "blocks", "items", "rows"]) if (Array.isArray(node[key])) node[key] = walk(node[key])
+    return node
+  }
+  return blocks.map(block => walk(block) as LiteralBlock)
 }

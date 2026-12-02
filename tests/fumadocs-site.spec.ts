@@ -102,3 +102,37 @@ test("compiled host disclosures work even when a page has no portable projection
     await exited
   }
 })
+
+test("an explicitly adapted executable Fumadocs page keeps its portable projection and opens on demand in an isolated frame", async ({ page }) => {
+  const { execFileSync } = await import("node:child_process")
+  const { mkdir, symlink } = await import("node:fs/promises")
+  const { serveDev } = await import("../packages/cli/dist/dev.js")
+  const project = await mkdtemp(resolve(".docs-sdk/legacy-page-"))
+  await mkdir(join(project, "public"))
+  await symlink(resolve("node_modules"), join(project, "node_modules"), "dir")
+  const host = resolve("examples/fumadocs")
+  const rendered = JSON.parse(execFileSync(process.execPath, ["--import", "tsx", "--import", "./src/register-mdx.mjs", "./src/generated.mjs"], { cwd: host, encoding: "utf8" }))
+  const terms = rendered.find((item: { url: string }) => item.url === "/support/terms")
+  await writeFile(join(project, "public/legacy.html"), terms.html)
+  await writeFile(join(project, "legacy.mdx"), await readFile(join(host, "content/support/terms.mdx")))
+  await writeFile(join(project, "portable.md"), "Renew within fourteen days of expiration.")
+  await writeFile(join(project, "docs.config.ts"), `import { legacyPages } from "@docs-sdk-dev/core/authoring"
+    export default { collections: [legacyPages({ id: "handbook", pages: [{ id: "terms", title: "Terms", source: "legacy.mdx", url: "/legacy.html", projection: "portable.md" }] })] }`)
+  const server = await serveDev(project, { port: 0, log() {} })
+  try {
+    const requests: string[] = []
+    page.on("request", request => requests.push(request.url()))
+    await page.goto(new URL("/handbook/terms/", server.url).href)
+    await expect(page.getByText("Renew within fourteen days of expiration.")).toBeVisible()
+    await expect(page.locator("iframe")).toHaveCount(0)
+    expect(requests.some(url => url.endsWith("/legacy.html"))).toBe(false)
+    await page.getByRole("button", { name: "Open interactive page" }).press("Enter")
+    await expect(page.locator("iframe")).toHaveAttribute("sandbox", "")
+    const frame = page.frameLocator("iframe")
+    await frame.locator("summary").click()
+    await expect(frame.getByText("Renew within 14 days of expiration.")).toBeVisible()
+    await page.getByRole("button", { name: "Close interactive page" }).click()
+    await expect(page.locator("iframe")).toHaveCount(0)
+    expect(await readFile(join(project, "dist/site/content/handbook/terms/index.md"), "utf8")).toContain("fourteen days")
+  } finally { await server.close(); await rm(project, { recursive: true, force: true }) }
+})

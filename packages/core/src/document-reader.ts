@@ -1,5 +1,5 @@
 import { createReader as read, openPinnedReader as open, type Manifest, type PublicationHost, type LegacyHeadingRanges } from "@docs-sdk-dev/reader"
-export { resolveContext, sharedPageContext, documentKey, readPublicationArtifacts, type Manifest, type PublicationHost } from "@docs-sdk-dev/reader"
+export { doc, classifyLink, resolveContext, readingContext, sharedPageContext, type ReadingPreferences, documentKey, readPublicationArtifacts, type Manifest, type PublicationHost } from "@docs-sdk-dev/reader"
 
 const legacyHeadings: LegacyHeadingRanges = async (markdown, section) => {
   const { headingRanges } = await import("./markdown-parser.js")

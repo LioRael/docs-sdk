@@ -40,6 +40,14 @@
       "types": "./dist/content.d.ts",
       "default": "./dist/content.js"
     },
+    "./resources": {
+      "types": "./dist/resources.d.ts",
+      "default": "./dist/resources.js"
+    },
+    "./extensions": {
+      "types": "./dist/extensions.d.ts",
+      "default": "./dist/extensions.js"
+    },
     "./collection": {
       "types": "./dist/collection-view.d.ts",
       "default": "./dist/collection-view.js"
@@ -63,10 +71,27 @@
     "./theme": {
       "types": "./dist/theme.d.ts",
       "default": "./dist/theme.js"
+    },
+    "./authoring": {
+      "types": "./dist/authoring.d.ts",
+      "default": "./dist/authoring.js"
+    },
+    "./context": {
+      "types": "./dist/context.d.ts",
+      "default": "./dist/context.js"
+    },
+    "./presets": {
+      "types": "./dist/presets.d.ts",
+      "default": "./dist/presets.js"
+    },
+    "./sources": {
+      "types": "./dist/sources.d.ts",
+      "default": "./dist/sources.js"
     }
   },
   "dependencies": {
     "@docs-sdk-dev/reader": "0.3.0",
+    "csv-parse": "5.5.6",
     "jsonc-parser": "3.3.1",
     "micromark": "4.0.3",
     "micromark-util-decode-string": "2.0.1",
@@ -79,5 +104,176 @@
     "remark-stringify": "11.0.0",
     "unified": "11.0.5",
     "yaml": "2.9.1"
+  },
+  "docsSdkTemplates": {
+    "tutorial": {
+      "id": "tutorial",
+      "sections": [
+        {
+          "id": "prerequisites",
+          "title": "Prerequisites",
+          "field": "prerequisites"
+        },
+        {
+          "id": "steps",
+          "title": "Steps",
+          "field": "steps",
+          "required": true
+        },
+        {
+          "id": "verification",
+          "title": "Verification",
+          "field": "verification"
+        }
+      ]
+    },
+    "cli": {
+      "id": "cli",
+      "sections": [
+        {
+          "id": "synopsis",
+          "title": "Synopsis",
+          "field": "synopsis",
+          "required": true
+        },
+        {
+          "id": "arguments",
+          "title": "Arguments",
+          "field": "arguments"
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "field": "examples"
+        }
+      ]
+    },
+    "configuration": {
+      "id": "configuration",
+      "sections": [
+        {
+          "id": "setting",
+          "title": "Setting",
+          "field": "setting",
+          "required": true
+        },
+        {
+          "id": "default",
+          "title": "Default",
+          "field": "default"
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "field": "examples"
+        }
+      ]
+    },
+    "changelog": {
+      "id": "changelog",
+      "sections": [
+        {
+          "id": "changes",
+          "title": "Changes",
+          "field": "changes",
+          "required": true
+        },
+        {
+          "id": "migration",
+          "title": "Migration",
+          "field": "migration"
+        }
+      ]
+    },
+    "sdk": {
+      "id": "sdk",
+      "sections": [
+        {
+          "id": "installation",
+          "title": "Installation",
+          "field": "installation"
+        },
+        {
+          "id": "usage",
+          "title": "Usage",
+          "field": "usage",
+          "required": true
+        },
+        {
+          "id": "reference",
+          "title": "Reference",
+          "field": "reference"
+        }
+      ]
+    },
+    "faq": {
+      "id": "faq",
+      "sections": [
+        {
+          "id": "question",
+          "title": "Question",
+          "field": "question",
+          "required": true
+        },
+        {
+          "id": "answer",
+          "title": "Answer",
+          "field": "answer",
+          "required": true
+        }
+      ]
+    },
+    "component": {
+      "id": "component",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Overview",
+          "field": "overview",
+          "required": true
+        },
+        {
+          "id": "usage",
+          "title": "Usage",
+          "field": "usage"
+        },
+        {
+          "id": "props",
+          "title": "Props",
+          "field": "props"
+        },
+        {
+          "id": "accessibility",
+          "title": "Accessibility",
+          "field": "accessibility"
+        }
+      ]
+    },
+    "openapi": {
+      "id": "openapi",
+      "sections": [
+        {
+          "id": "operation",
+          "title": "Operation",
+          "field": "operation",
+          "required": true
+        },
+        {
+          "id": "request",
+          "title": "Request",
+          "field": "request"
+        },
+        {
+          "id": "responses",
+          "title": "Responses",
+          "field": "responses"
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "field": "examples"
+        }
+      ]
+    }
   }
 }

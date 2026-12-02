@@ -34,6 +34,8 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await expect(staticPage.locator("html")).toHaveAttribute("data-docs-contrast", "increased")
     await expect(staticPage.locator(".sidebar")).toHaveCSS("top", "24px")
     await expect(staticPage.locator(".prose p").first()).toHaveCSS("margin-bottom", "19px")
+    await expect(staticPage.locator("a[data-manual-link=en]")).toHaveAttribute("href", "#install")
+    await expect(staticPage.locator("h3[data-manual-heading]")).toHaveAttribute("id", "commands")
     await expect(staticPage.locator("main h1")).toHaveCSS("font-size", "33px")
     await expect(staticPage.locator(".prose h3")).toHaveCSS("font-size", "22px")
     await expect(staticPage.locator(".sidebar a").first()).toHaveCSS("font-size", "14px")

@@ -54,7 +54,7 @@ export function createReferenceReader(publications: readonly { project: string; 
       steps.push({ ...step, result })
       if (opened.status !== "opened" || result.status !== "exact") continue
       for (const edge of await opened.reader.relations(step.reference.entity, { context })) {
-        if (edge.type === "contains" || edge.type === "derivedFrom" || edge.type === "references")
+        if (edge.propagatesImpact || edge.type === "contains" || edge.type === "derivedFrom" || edge.type === "references")
           add({ ...step.reference, entity: edge.target, context: edge.targetContext ?? context }, position)
       }
       for (const ref of result.value.externalReferences ?? []) add(ref, position)
@@ -181,7 +181,7 @@ function createStore() {
         steps.push({ entity: step.entity, type: found!.type, variant: variantId, ...(step.via && { via: step.via }), data, provenance })
         for (const relation of matchingRelations(step.entity, { context: step.context }).sort(traceOrder)) {
           const pinned = includeEditions && relation.targetContext !== undefined && ["localizedFrom", "variantOf", "supersedes"].includes(relation.type)
-          if (!pinned && relation.type !== "derivedFrom" && relation.type !== "contains") continue
+          if (!pinned && !relation.propagatesImpact && relation.type !== "derivedFrom" && relation.type !== "contains") continue
           const nextContext = pinned ? relation.targetContext! : step.context
           const key = visitKey(relation.target, nextContext)
           if (seen.has(key)) continue

@@ -16,6 +16,14 @@ Set up Docs SDK for this project's documentation. Use Node 22.12 or later.
 
 A project made from the starter has an `AGENTS.md` that tells agents the same, so the next session starts informed too. To give an agent the documentation over MCP instead, see [Agents](./agents.md).
 
+## Preview an existing Markdown folder
+
+From an installed Docs SDK project, run `docs dev --root /path/to/handbook`. A plain documentation directory needs no package manifest or configuration. Its Markdown and MDX pages appear under `/guide/`. A root `README.md` maps to `/guide/index/`. Folder and file names become lowercase URL segments, and relative links to other source files retain their destinations. Hidden files and agent instruction files stay outside the page list. Put static assets in `public/` and link to them by site path.
+
+To start a new project using an installed CLI, run `docs init my-docs`, install the generated project's dependencies, then run `npm run dev`. The initializer shares the `create-docs-sdk` starter and accepts a new or empty directory. The Site package exposes `docs` and retains `docs-site` for existing scripts. Run `docs doctor` to see available capabilities and `docs preview` after building to serve the exported files without reloading project code.
+
+Use `docs audit --site` after a build to check the published canonical URLs, sitemap membership, heading anchors, redirect destinations and metadata alongside project diagnostics. A custom host can import `auditSite` from `@docs-sdk-dev/cli/audit` and provide the manifest, artifact text reader and inventory membership check. Use `docs sync <name>` to fetch a registered source, and `docs upgrade source <name>` to review changes to an installed resource. `docs template-preview <planId>` displays a saved template plan. The existing `docs preview <planId>` spelling still works.
+
 ## Start locally
 
 To work with the current repository source, run the following commands from a Docs SDK checkout.

@@ -14,6 +14,52 @@ For a site that uses Fumadocs i18n, pass the languages from its `defineI18n` wit
 
 Each language becomes a `locale` edition under an `@locale=fr` folder. Fumadocs puts the language first, so the plan proposes the [values URL style](./editions.md#put-the-language-or-version-first) in `config`, and `redirects.ts` exports it as `migratedDimensions`, `migratedEditions` and `migratedUrls`. With these settings, `/fr/docs/guide` keeps its URL as `/fr/docs/guide/`. A page with no translation is reported as `MIGRATE_UNTRANSLATED`, and its default-language edition stands in, as it did in Fumadocs.
 
+## Keep a page on its original host
+
+If a page uses executable MDX, keep its Fumadocs route and give Docs SDK a separate Markdown file for search and agent reads. Register the page in your project's collections:
+
+```ts
+import { legacyPages } from "@docs-sdk-dev/core/authoring"
+
+export default {
+  collections: [legacyPages({
+    id: "handbook",
+    pages: [{
+      id: "terms",
+      title: "Terms",
+      source: "legacy/terms.mdx",
+      url: "https://support.example.org/terms",
+      projection: "portable/terms.md",
+    }],
+  })],
+}
+```
+
+The original MDX contributes its source revision. The Site shows the Markdown and a link to the original page. Opening the interactive view loads the host page in a sandboxed frame. Set `scripts: true` only for a page that requires scripts in that frame. Without a Markdown projection the build records a projection warning, which the `projection-complete` contract can report.
+
+
+### Import a full Markdown export
+
+Set `projectionFormat: "document"` when `projection` points to a complete Markdown page exported by the original host. Docs SDK uses the collection page title, converts level-one headings in the export to level two, and resolves relative link, image and reference-definition URLs against the page's original `url`. Use the canonical page URL, including its trailing slash when applicable. The semantic record tracks the revisions of both the original source and the Markdown projection. For a Markdown fragment already written for the new site, omit the option or use `"fragment"`.
+
+### Reproduce the hosted migration
+
+From the Docs SDK repository, build the packages and run the broad migration against a Fumadocs Git checkout containing commit `794a87cef5cef0c130a207d64fcd0c79a1fd5516`. Keeping the trial preserves its route inventory and native output for the hosted migration.
+
+```sh
+bun install --frozen-lockfile
+bun run build:packages
+DOCS_KEEP_MIGRATION=1 node scripts/competitive/fumadocs-broad-migration.mjs /path/to/fumadocs
+```
+
+Use the trial directory printed on stderr as the second argument. Supply a new directory for the combined project.
+
+```sh
+node scripts/competitive/fumadocs-hosted-migration.mjs /path/to/fumadocs /path/to/trial /path/to/new-project
+```
+
+The script retains native pages and imports the remaining routes from the pinned deployment's Markdown exports. It verifies the export digests before building. An optional fourth argument supplies a local directory of the same captures for offline use. The finished project includes `migration-routes.json` with each locale and route's migration mode, and `migration-receipt.json` with the verified inventory revision and coverage counts. Verification checks published HTML and Reader output, original redirects, and the source and projection revisions for hosted pages.
+
 ## The plan
 
 The plan lists:

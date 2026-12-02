@@ -1,4 +1,4 @@
-import { defineSolidTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
+import { defineTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
 import "./scrub.css"
 
 function Scrub(props: DocsLayoutProps) {
@@ -15,4 +15,4 @@ function Scrub(props: DocsLayoutProps) {
   </div>
 }
 
-export default defineSolidTheme({ Layout: Scrub, EmbeddedLayout: Scrub })
+export default defineTheme({ Layout: Scrub, EmbeddedLayout: Scrub })

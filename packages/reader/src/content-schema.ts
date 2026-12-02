@@ -49,11 +49,38 @@ export type LiteralBlock = MediaBlock | { type: "markdown"; value: string; losse
 type StructuredBlock = (
   | ParagraphBlock
   | ListBlock
-  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
+  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[]; outline?: Omit<import("./outline.js").OutlineContribution, "anchor"> }
   | { type: "codeBlock"; value: string; language?: string; meta?: string }
   | { type: "blockquote"; blocks: StructuredBlock[] }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }) & { losses?: ProjectionLoss[] }
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+export interface ValueReference { kind: "context" | "data" | "param" | "entity" | "resource" | "provider" | "compute"; key: string; select?: string; args?: JsonValue }
+export function isValueReference(value: unknown): value is ValueReference {
+  return record(value) && typeof value.kind === "string" && ["context","data","param","entity","resource","provider","compute"].includes(value.kind)
+    && typeof value.key === "string" && !!value.key && (value.select === undefined || typeof value.select === "string" && !!value.select)
+    && (value.args === undefined || value.kind === "compute" && isComputeArguments(value.args))
+}
+/** Computation arguments cross a JSON boundary. Limit work before serializing a programmatically supplied graph. */
+export function isComputeArguments(value: unknown): value is JsonValue {
+  let remaining = 10000
+  function visit(item: unknown, depth: number): boolean {
+    if (--remaining < 0 || depth > 64) return false
+    if (item === null || typeof item === "string" || typeof item === "boolean") return true
+    if (typeof item === "number") return Number.isFinite(item)
+    if (Array.isArray(item)) {
+      if (item.length > remaining || Object.keys(item).length !== item.length) return false
+      for (let index = 0; index < item.length; index++) if (!Object.hasOwn(item, index) || !visit(item[index], depth + 1)) return false
+      return true
+    }
+    if (!record(item) || ![Object.prototype, null].includes(Object.getPrototypeOf(item))) return false
+    return Reflect.ownKeys(item).every(key => {
+      const property = Object.getOwnPropertyDescriptor(item, key)!
+      return typeof key === "string" && property.enumerable && "value" in property && visit(property.value, depth + 1)
+    })
+  }
+  return visit(value, 0)
+}
+export interface ValueBlock { type: "value"; ref: ValueReference }
 export type ParameterValue = string | number | boolean | null
 export interface FragmentParameter { type: "string" | "number" | "boolean"; nullable?: boolean; default?: ParameterValue }
 export type Arguments = Readonly<Record<string, ParameterValue>>
@@ -64,14 +91,18 @@ export interface FragmentInclude {
   arguments?: Arguments
   overrides?: Record<string, InstanceBlock[]>
 }
-export interface ContentReference { type: "reference"; target: string; label: string; factRevision?: string }
-export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string }
-export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference | CustomBlock
+export type ContentReference = { type: "reference"; target: string; factRevision?: string } & (
+  | { label: string; select?: never }
+  | { select: string; label?: never }
+)
+export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string; children?: InstanceBlock[] }
+export type InstanceBlock = ValueBlock | LiteralBlock | FragmentInclude | ContentReference | CustomBlock
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[]; parameters?: Record<string, FragmentParameter> }
 export interface CustomBlockSchema {
   version: number
   validate(attrs: JsonValue): boolean
+  normalize?(attrs: JsonValue): JsonValue
   /** The migration at version n produces the attributes for version n + 1. */
   migrations?: ReadonlyMap<number, (attrs: JsonValue) => JsonValue>
 }
@@ -85,7 +116,7 @@ function validInline(value: unknown, insideLink: boolean): boolean {
   if (!record(value)) return false
   if (value.type === "hardBreak") return true
   if (value.type === "text" || value.type === "code") return typeof value.value === "string"
-  if (value.type === "annotation") return typeof value.name === "string" && value.name.trim().length > 0 && json(value.attrs)
+  if (value.type === "annotation") return typeof value.name === "string" && value.name.trim().length > 0 && isJsonValue(value.attrs)
     && (value.version === undefined || validVersion(value.version)) && Array.isArray(value.children)
     && value.children.every(child => validInline(child, insideLink))
   if (value.type === "image" || value.type === "link") {
@@ -99,12 +130,12 @@ function validInline(value: unknown, insideLink: boolean): boolean {
 function inline(value: unknown): boolean {
   return validInline(value, false)
 }
-function json(value: unknown): boolean {
+export function isJsonValue(value: unknown): value is JsonValue {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true
   if (typeof value === "number") return Number.isFinite(value)
-  if (Array.isArray(value)) return value.every(json)
+  if (Array.isArray(value)) return value.every(isJsonValue)
   return record(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-    && Object.values(value).every(json)
+    && Object.values(value).every(isJsonValue)
 }
 
 const validVersion = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0
@@ -124,10 +155,13 @@ export function extensionAttributes(block: Pick<CustomBlock, "name" | "attrs" | 
     const migrate = schema.migrations?.get(version)
     if (!migrate) throw new DocsError("DOCS_BLOCK_SCHEMA", `Missing ${block.name} migration from version ${version}.`, location)
     attrs = migrate(attrs)
-    if (!json(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`, location)
+    if (!isJsonValue(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`, location)
   }
   if (!schema.validate(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid ${block.name} attributes for version ${schema.version}.`, location)
-  return attrs
+  if (!schema.normalize) return attrs
+  const normalized = schema.normalize(attrs)
+  if (!isJsonValue(normalized)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON after normalizing ${block.name}.`, location)
+  return normalized
 }
 
 export type ContentExtensionSchemas = ReadonlyMap<string, CustomBlockSchema> | {
@@ -153,6 +187,7 @@ export function visitContentExtensions(content: ContentTree, schemas: ContentExt
       case "custom": {
         const schema = registry.blocks?.get(node.name)
         if (schema) visit(node, schema, path)
+        node.children?.forEach((child, i) => block(child, [...path, "children", i]))
         break
       }
       case "paragraph": case "heading":
@@ -250,7 +285,10 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
     if (block.losses !== undefined && (["slot", "reference", "include", "custom"].some(type => type === block.type)
       || !Array.isArray(block.losses) || !block.losses.every(projectionLoss))) return false
     switch (block.type) {
-      case "reference": return typeof block.target === "string" && isEntityId(block.target) && typeof block.label === "string" && !!block.label.trim()
+      case "value": return isValueReference(block.ref)
+      case "reference": return typeof block.target === "string" && isEntityId(block.target) && (block.select === undefined
+        ? typeof block.label === "string" && !!block.label.trim()
+        : block.label === undefined && typeof block.select === "string" && /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(block.select))
         && (block.factRevision === undefined || typeof block.factRevision === "string")
       case "include": return typeof block.target === "string" && block.target.startsWith("fragment:")
         && (block.factRevision === undefined || typeof block.factRevision === "string")
@@ -258,7 +296,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
           || typeof value === "string" || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)))
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
-      case "custom": return typeof block.name === "string" && json(block.attrs)
+      case "custom": return typeof block.name === "string" && isJsonValue(block.attrs) && (block.children === undefined || validBlocks(block.children, false))
         && (block.fallbackText === undefined || typeof block.fallbackText === "string" && !!block.fallbackText.trim()) && (block.version === undefined || validVersion(block.version))
       case "blockquote": return validStructuredBlocks(block.blocks)
       case "list": return validList(block)
@@ -274,6 +312,10 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
       case "media": return isMediaBlock(block)
       case "markdown": return typeof block.value === "string"
       case "heading":
+        if (block.outline !== undefined && (!record(block.outline) || typeof block.outline.kind !== "string" || !block.outline.kind.trim()
+          || block.outline.parent !== undefined && (typeof block.outline.parent !== "string" || !block.outline.parent)
+          || block.outline.text !== undefined && typeof block.outline.text !== "string"
+          || block.outline.reference !== undefined && typeof block.outline.reference !== "string")) return false
       case "paragraph":
         return (block.type === "paragraph" || typeof block.depth === "number" && [1, 2, 3, 4, 5, 6].includes(block.depth))
           && Array.isArray(block.children) && block.children.every(inline)

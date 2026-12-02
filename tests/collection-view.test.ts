@@ -60,3 +60,23 @@ test("one query can supply two placements with different links and the same sour
   assert.equal(app.navigation[0]?.href, "/help/new")
   assert.notDeepEqual(site.content, app.content)
 })
+
+test("Reader and Site share typed view fields, tie breaking and membership changes", async () => {
+  const { defineView } = await import("@docs-sdk-dev/reader/collection")
+  type Component = { name: string; deprecated: boolean; groups: string[] }
+  const archive = defineView<Component>({ id: "deprecated", from: "components", where: { deprecated: true },
+    sortBy: "name", groupBy: "groups", link: item => ({ href: "/components/" + item.id, title: item.value.name }) })
+  const row = (id: string, name: string, deprecated: boolean) => ({
+    id, revision: name, value: { name, deprecated, groups: ["components"] }, provenance: [{ source: id + ".ts" }],
+  })
+  const sources = new Map([["components", [row("b", "Alias", true), row("c", "Current", false), row("a", "Alias", true)]]])
+  const before = archive.resolve(sources)
+  assert.deepEqual(before.navigation.map(item => item.id), ["a", "b"])
+  assert.deepEqual(before.selection.groups[0]?.items[0]?.provenance, [{ source: "a.ts" }])
+  sources.set("components", [row("c", "Current", true), row("b", "Alias", true)])
+  const after = archive.resolve(sources)
+  const diff = diffCollectionViews(before.selection, after.selection)
+  assert.deepEqual([diff.added, diff.removed], [["c"], ["a"]])
+  assert.deepEqual(archive.resolve(sources, { offset: 1, limit: 1 }).navigation.map(item => item.id), ["c"])
+  assert.throws(() => archive.resolve(new Map()), { code: "DOCS_QUERY_SOURCE" })
+})

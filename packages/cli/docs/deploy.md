@@ -78,7 +78,7 @@ npx docs eval
 
 `docs build` fails on broken links and contract errors. `docs eval` runs the project's retrieval questions, if it has them. To see what a pull request changes, build the base branch too and compare: `npx docs impact --against ../base/dist/site --format markdown` lists the pages, editions and sections it reaches, and the URLs it would leave without a page or redirect.
 
-On GitHub, the `docs-impact` action in this repository does that for you: it builds the base branch in a separate worktree, appends the report to the job summary and keeps one pull request comment up to date with it. Give the job `pull-requests: write`; with a read-only token, as on pull requests from forks, only the summary is written. Its `install`, `build` and `impact` inputs default to Bun commands; set them for npm, pnpm or Yarn.
+On GitHub, the `docs-impact` action in this repository does that for you: it builds the pull request’s exact base commit in a separate worktree, checks current contracts against the baseline inventory digest, appends the report to the job summary and keeps one pull request comment up to date with it. Give the job `pull-requests: write`; with a read-only token, as on pull requests from forks, only the summary is written. Its `install`, `build`, `check` and `impact` inputs default to Bun commands; set them for npm, pnpm or Yarn.
 
 ```yaml title=".github/workflows/docs.yml"
 on: pull_request
@@ -93,6 +93,7 @@ jobs:
         with:
           install: npm ci
           build: npx docs build
+          check: npx docs check
           impact: npx docs impact --format markdown --against
 ```
 

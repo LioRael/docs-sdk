@@ -1,49 +1,14 @@
+import { semanticOutline, selectNavigationView, type PublishedNavigation, type OutlineView, type OutlineDocument } from "@docs-sdk-dev/reader"
 import { documentKey } from "./document-reader.js"
 import type { EditionPolicy } from "./editions.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
-/** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
-export type LocalizedText = string | Readonly<Record<string, string>>
-
-/**
- * The text for a locale: its exact locale, then its language (`fr-CA` reads `fr`), then `fallback` (the project's
- * default locale), then the first one given. Plain text reads the same in every locale.
- */
-export function localizedText(text: LocalizedText, locale: string | undefined, fallback?: string): string {
-  if (typeof text === "string") return text
-  const language = locale?.split("-")[0]
-  for (const key of [locale, language, fallback]) if (key && Object.hasOwn(text, key)) return text[key]!
-  return Object.values(text)[0]!
-}
-
-/** Section and folder titles resolved for one locale. */
-export const localizedTitles = (titles: Readonly<Record<string, LocalizedText>> | undefined, locale: string | undefined, fallback?: string) =>
-  titles && Object.fromEntries(Object.entries(titles).map(([scope, title]) => [scope, localizedText(title, locale, fallback)]))
-
-/** The document fields navigation needs. Both compiled documents and manifest entries satisfy it. */
-export interface NavigableDocument {
-  key: string
-  route: string
-  title: string
-  identity: { scope: string; id: string; dimensions: Record<string, string> }
-}
-
-export interface NavigationItem {
-  /** The document entity, shared by all editions. */
-  entity: string
-  title: string
-  route: string
-  current: boolean
-}
-export interface NavigationGroup { scope: string; label: string; items: NavigationItem[] }
-/**
- * A scope in the navigation tree: its own pages, then the scopes nested in it (`reference/pets` sits under
- * `reference`). `active` marks the scopes on the current page's path. A scope with no pages of its own still appears
- * when scopes nest under it.
- */
-export interface NavigationNode { scope: string; label: string; items: NavigationItem[]; children: NavigationNode[]; active: boolean }
+import { createDirectoryNavigation, type NavigableDocument, type NavigationItem, type NavigationGroup, type NavigationNode } from "@docs-sdk-dev/reader"
+export { localizedText, localizedTitles, scopeLabel, type LocalizedText, type NavigableDocument, type NavigationItem, type NavigationGroup, type NavigationNode } from "@docs-sdk-dev/reader"
 export interface EditionLink { label: string; dimensions: Record<string, string>; route: string; title: string; current: boolean }
 
 export interface Navigation {
+  /** Exact published views available to theme regions and embedded layouts in this edition. */
+  views?: Record<string, PublishedNavigation>
   groups: NavigationGroup[]
   /** The same pages as `groups`, nested by scope path. Top-level nodes are the site's sections. */
   sections: NavigationNode[]
@@ -56,10 +21,6 @@ export interface Navigation {
 }
 
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
-export const scopeLabel = (scope: string) => {
-  const text = (scope.split("/").at(-1) ?? scope).replace(/[-_.]+/g, " ")
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
 export const editionLabel = (dimensions: Record<string, string>) =>
   Object.entries(dimensions).sort(([left], [right]) => sort(left, right)).map(([, value]) => value).join(" · ")
 
@@ -74,13 +35,12 @@ export function buildNavigation(documents: readonly NavigableDocument[], current
   return createNavigation(documents, options).for(current)
 }
 
-const entityKey = (document: NavigableDocument) => `document:${document.identity.scope}/${document.identity.id}`
-
 /**
  * Group the documents once, then compute each page's navigation from the groups. A site renders navigation for every
  * page, so regrouping per page made a build quadratic in the number of documents.
  */
 export interface NavigationOptions {
+  views?: readonly PublishedNavigation[]
   /** Names for scopes, by scope path. */
   labels?: Record<string, string>
   /** Dimension order for edition switchers; defaults to version, then locale, others alphabetically. */
@@ -92,54 +52,17 @@ export interface NavigationOptions {
 export function createNavigation(documents: readonly NavigableDocument[], options: NavigationOptions = {}) {
   // Switchers come from the Editions primitive, so the site, agents and embedded apps resolve editions alike.
   const editionModel = createEditions(documents, { dimensions: options.dimensions, editions: options.editions })
-  const entities = new Map<string, NavigableDocument[]>()
-  for (const document of documents) {
-    const key = entityKey(document)
-    const editions = entities.get(key)
-    if (editions) editions.push(document)
-    else entities.set(key, [document])
-  }
-  const order = [...entities]
+  const names = [...new Set(options.views?.map(view => view.name))]
+  const directory = createDirectoryNavigation(documents)
   return {
     for(current: NavigableDocument): Navigation {
-      const currentEntity = entityKey(current)
-      const shared = (document: NavigableDocument) => {
-        let count = 0
-        for (const key in document.identity.dimensions) if (current.identity.dimensions[key] === document.identity.dimensions[key]) count++
-        return count
-      }
-      const groups = new Map<string, NavigationGroup>()
-      for (const [entity, editions] of order) {
-        const target = editions.length === 1 ? editions[0]! : editions.find(document => document.key === current.key)
-          ?? editions.reduce((best, document) => shared(document) > shared(best) ? document : best)
-        const scope = target.identity.scope
-        let group = groups.get(scope)
-        if (!group) groups.set(scope, group = { scope, label: options.labels?.[scope] ?? scopeLabel(scope), items: [] })
-        group.items.push({ entity, title: target.title, route: target.route, current: entity === currentEntity })
-      }
-      const editions = entities.get(currentEntity) ?? [current]
-      // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
-      const nodes = new Map<string, NavigationNode>()
-      const sections: NavigationNode[] = []
-      const here = current.identity.scope
-      const node = (scope: string): NavigationNode => {
-        const found = nodes.get(scope)
-        if (found) return found
-        const parent = scope.includes("/") ? node(scope.slice(0, scope.lastIndexOf("/"))) : undefined
-        const created: NavigationNode = { scope, label: options.labels?.[scope] ?? scopeLabel(scope), items: [], children: [],
-          active: here === scope || here.startsWith(`${scope}/`) }
-        nodes.set(scope, created)
-        ;(parent ? parent.children : sections).push(created)
-        return created
-      }
-      for (const group of groups.values()) node(group.scope).items = group.items
-      const items = [...groups.values()].flatMap(group => group.items)
-      const position = items.findIndex(item => item.current)
+      const { variants: editions, ...navigation } = directory.for(current, options.labels)
       return {
-        groups: [...groups.values()],
-        sections,
-        ...(position > 0 ? { previous: items[position - 1] } : {}),
-        ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
+        ...navigation,
+        ...(options.views && { views: Object.fromEntries(names.flatMap(name => {
+          const view = selectNavigationView(options.views!, name, current.identity.dimensions)
+          return view ? [[name, view]] : []
+        })) }),
         switchers: editionModel.state(current).dimensions,
         editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
           dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
@@ -172,17 +95,17 @@ export function scopeBreadcrumbs(sections: readonly NavigationNode[]): ScopeBrea
  * What a page's "On this page" list shows: each titled section, then the shallowest headings inside each section
  * (nested one level under a titled section). Deeper headings stay out so the list stays short.
  */
-export interface OutlineItem { anchor: string; text: string; level: 1 | 2 }
-type Heading = { id: string; text: string; depth: number }
+export interface OutlineItem { anchor: string; text: string; level: number }
 /** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
-export function pageOutline(document: { sections: readonly ({ id: string; title?: string } &
-  ({ artifacts: readonly { headings?: readonly Heading[] }[] } | { headings?: readonly Heading[] }))[] }): OutlineItem[] {
+export function pageOutline(document: OutlineDocument): OutlineItem[] {
+  const decorated = document.sections.some(section => section.outline?.length || section.artifacts?.some(source => source.outline?.length))
+  const labels = decorated ? new Map(semanticOutline(document).map(entry => [entry.anchor, entry.text])) : undefined
   return document.sections.flatMap(section => {
-    const headings = "artifacts" in section ? section.artifacts.flatMap(artifact => artifact.headings ?? []) : section.headings ?? []
+    const headings = section.artifacts?.flatMap(artifact => artifact.headings ?? []) ?? section.headings ?? []
     const top = Math.min(...headings.map(heading => heading.depth))
     const inner = headings.filter(heading => heading.depth === top)
-      .map(heading => ({ anchor: heading.id, text: heading.text, level: section.title ? 2 as const : 1 as const }))
-    return section.title ? [{ anchor: section.id, text: section.title, level: 1 as const }, ...inner] : inner
+      .map(heading => ({ anchor: heading.id, text: labels?.get(heading.id) ?? heading.text, level: section.title ? 2 as const : 1 as const }))
+    return section.title ? [{ anchor: section.id, text: labels?.get(section.id) ?? section.title, level: 1 as const }, ...inner] : inner
   })
 }
 
@@ -216,6 +139,6 @@ export function editSource(document: { provenance: readonly { source: string; la
 }
 
 export function documentParts(document: NavigableDocument & Parameters<typeof pageOutline>[0],
-  navigation: ReturnType<typeof createNavigation>) {
-  return { navigation: navigation.for(document), outline: pageOutline(document) }
+  navigation: ReturnType<typeof createNavigation>, view?: OutlineView) {
+  return { navigation: navigation.for(document), outline: view ? semanticOutline(document as OutlineDocument, view) : pageOutline(document) }
 }

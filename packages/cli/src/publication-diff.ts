@@ -35,7 +35,8 @@ function readIndex(reader: PinnedBuild) {
 async function semanticChanges(before: PinnedBuild, after: PinnedBuild) {
   const [oldIndex, newIndex] = await Promise.all([readIndex(before), readIndex(after)])
   const diff = diffSemanticIndexes(oldIndex, newIndex)
-  return { ...diff, navigation: diff.navigation || documentOrderDiffers(before.manifest.documents, after.manifest.documents) }
+  return { ...diff, navigation: diff.navigation || canonicalJson(before.manifest.navigationViews) !== canonicalJson(after.manifest.navigationViews)
+    || documentOrderDiffers(before.manifest.documents, after.manifest.documents) }
 }
 
 function routeChanges(before: Manifest, after: Manifest) {

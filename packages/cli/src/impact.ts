@@ -1,7 +1,7 @@
 import { captureThemePackage, themePackagePrefix } from "./theme-packages.js"
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
+import { compileNavigationViews, canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
 import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SemanticDiff, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import { publicationRecord, verifyPublicationInputs } from "./publications.js"
 import { changedAssetReaders, assetReaders } from "./asset-impact.js"
@@ -196,10 +196,13 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
     ]
     if (compiled) after = compiled.index
     else {
-      const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
+      const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, relations: definition.relations, entities: definition.entities })
       if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
       after = index
     }
+    const views = definition.site?.navigation?.views
+    if (views || manifest.navigationViews) navigationOrderChanged ||= canonicalJson(manifest.navigationViews) !==
+      canonicalJson(views && compileNavigationViews(views, documents, after))
     const contracts = compiled?.contracts ?? checkContracts(after, createSemanticReader(after), { config: definition.contracts, additionalContracts: definition.contractRules })
     contractPolicyChanged = manifest.contracts?.configRevision === undefined ? undefined
       : manifest.contracts.configRevision !== digest(canonicalJson(definition.contracts ?? {}))

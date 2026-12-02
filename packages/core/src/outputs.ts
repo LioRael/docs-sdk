@@ -1,3 +1,4 @@
+import { semanticOutline } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
@@ -58,14 +59,16 @@ export function createManifest(documents: Document[], buildRevision: string, pro
 }
 function assembleManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text, locate: typeof headingPositions): Manifest {
   return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
+    if (document.sections.some(section => section.artifacts.some(artifact => artifact.outline?.length))) semanticOutline(document)
     const base = `content${document.route}`
     return {
       key: document.key, identity: document.identity, route: document.route, title: document.title,
-      ...(document.description ? { description: document.description } : {}), ...(document.meta ? { meta: document.meta } : {}), mode: document.mode,
+      ...(document.description ? { description: document.description } : {}), ...(document.meta ? { meta: document.meta } : {}), mode: document.mode, ...(document.origin && { origin: document.origin }),
       template: document.template, provenance: document.provenance, markdown: `${base}index.md`,
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
+        ...(section.artifacts.some(artifact => artifact.outline?.length) && { outline: section.artifacts.flatMap(artifact => artifact.outline ?? []) }),
         ...publishedHeadings(section, projectMarkdown, locate),
       })),
       ...(() => {
@@ -120,7 +123,7 @@ export function redirectHtml(to: string) {
 <title>Moved</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="${href}">
-<meta http-equiv="refresh" content="0; url=${href}">
+${to.startsWith("/") && !to.startsWith("//") && !to.includes("#") ? '<script>if (location.hash) location.replace(document.querySelector("link[rel=canonical]").href + location.hash)</script>\n' : ""}<meta http-equiv="refresh" content="0; url=${href}">
 </head>
 <body><p>This page moved to <a href="${href}">${href}</a>.</p></body>
 </html>
@@ -181,14 +184,14 @@ export function duplicateAnchors(documents: readonly Document[]) {
  * redirect are not checked, since the redirect may be to another site. Queries are ignored.
  */
 export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>, generatedAssets?: ReadonlySet<string>,
-  { checkImages = true } = {}): BrokenLink[] {
+  { checkImages = true, check }: { checkImages?: boolean; /** Read only these documents' links; all documents still count as targets. */ check?: (document: Document) => boolean } = {}): BrokenLink[] {
   const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
   if (documents[0]) anchors.set("/", anchors.get(documents[0].route)!)
   const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
   const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
     ...document.sections.map(section => `/content${document.route}sections/${section.id}.md`)]))
   const broken: BrokenLink[] = []
-  for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts) {
+  for (const document of documents) for (const section of check && !check(document) ? [] : document.sections) for (const artifact of section.artifacts) {
     const links = [...artifact.links ?? []]
     // Generated HTML can contribute an anchor without a Markdown source token.
     const known = new Set(links.map(link => link.url))

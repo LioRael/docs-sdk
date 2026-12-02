@@ -5,7 +5,7 @@ import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder
 import { capture, captureExpected, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
-import { siteBasePath, siteRoot, withWeb, writeOutputs } from "./web.js"
+import { siteBasePath, siteRoot, withDelivery, writeOutputs } from "./web.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
@@ -20,9 +20,22 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
   const input = project(snapshot, await loadProject(root, snapshot))
   const { collection, file, ids, config } = await input.binding(id)
   const docs = (await input.compile()).filter(document => document.binding === id)
+  const identifier = { type: "string", pattern: "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" }
+  const text = { type: "string" }
   const fragment = { oneOf: [
     { type: "object", required: ["file"], additionalProperties: false, properties: { file: { type: "string", minLength: 1 } } },
     { type: "object", required: ["markdown"], additionalProperties: false, properties: { markdown: { type: "string" }, source: { type: "string" } } },
+    { type: "object", required: ["include"], additionalProperties: false, properties: { source: text, include: { oneOf: [
+      { type: "object", required: ["scope", "id"], additionalProperties: false, properties: {
+        scope: { type: "string", pattern: "^[a-z0-9]+(?:[./-][a-z0-9]+)*$" }, id: identifier, section: identifier } },
+      { type: "object", required: ["package", "export"], additionalProperties: false, properties: {
+        package: { type: "string", pattern: "^(?:@[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*/)?[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*$" },
+        export: { type: "string", pattern: "\\S" } } },
+    ] } } },
+    { type: "object", required: ["reference"], additionalProperties: false, properties: { source: text, reference: {
+      type: "object", required: ["entity"], additionalProperties: false, properties: {
+        entity: { type: "string", pattern: "^[a-z][a-z0-9-]*:[^\\s@]+$" }, select: text, factRevision: text },
+    } } },
   ] }
   const insert = { oneOf: [fragment, { type: "array", items: fragment }, { type: "null" }] }
   const evidence = (items: Document["provenance"]) => items.map(item =>
@@ -36,6 +49,7 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
       id: collection.template.id, contractVersion: 1, source: collection.template.source,
       definitionRevision: await input.templateRevision(collection.template), edit: "source-only",
       sections: collection.template.sections.map(({ id, title, required }) => ({ id, title, required: required ?? false })),
+      ...(collection.template.jsonSchema && { dataSchema: collection.template.jsonSchema }),
       defaultOrder: ids, targets: ["web", "markdown", "manifest"],
       ...(collection.template.contract !== undefined && { contract: collection.template.contract }),
     }, editable: file ? { file, operations: ["section.move"], schema: {
@@ -129,10 +143,10 @@ export async function plan(root: string, request: Request) {
         : document.mode === "replacement" ? "whole-page-replacement" : document.customOrder ? "entry-order-override" : "same-output"
       impact.push({ key, identity: document.identity, route: document.route, changed, reason, before: beforeOrder, after: afterOrder })
     }
-    await withWeb(root, snapshot, after, async web => {
-      await writeOutputs(web.output, after, digest(candidate), web,
-        { snapshot, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: updatedDefinition.site, redirects: updatedDefinition.redirects, dimensions: updatedDefinition.dimensions, editions: updatedDefinition.editions, urls: updatedDefinition.urls })
-    }, updatedDefinition.site?.theme)
+    await withDelivery(root, snapshot, after, updatedDefinition, async (output, web) => {
+      await writeOutputs(output, after, digest(candidate), web,
+        { snapshot, registry: updatedDefinition.registry, publication: updatedDefinition.publication, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: updatedDefinition.site, redirects: updatedDefinition.redirects, dimensions: updatedDefinition.dimensions, editions: updatedDefinition.editions, urls: updatedDefinition.urls })
+    })
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,

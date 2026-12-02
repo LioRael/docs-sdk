@@ -752,3 +752,37 @@ test("only native media receives a player and surrounding Markdown keeps documen
     assert.throws(() => projectContent({ schemaVersion: 1, blocks: [bad] }), { code: "DOCS_CONTENT_INVALID" })
   }
 })
+
+test("value references project exact scalar facts and retain dependency evidence", () => {
+  const binding = fragment(view.document, [{ type: "reference", target: "prop:button#size", select: "default" }])
+  const prop = (data: unknown): EntityInput => ({ id: "prop:button#size", type: "prop", data, provenance: [{ source: "button.tsx" }] })
+  const initial = composeView(view, reader(binding, prop({ default: false })))
+  assert.equal(projectContent(initial.content).markdown.trim(), "false")
+  assert.equal(initial.dependencies.at(-1)?.provenance[0]?.source, "button.tsx")
+  assert.deepEqual(affectedViews([initial], reader(binding, prop({ default: true }))), [view.id])
+  for (const data of [{}, { default: {} }]) assert.throws(() => composeView(view, reader(binding, prop(data))), { code: "DOCS_CONTENT_SELECTOR" })
+})
+
+test("selected content projections share the portable Markdown tree and report target-specific losses", async () => {
+  const { parseContentMarkdown, projectContent, projectTargets } = await import("@docs-sdk-dev/core/content")
+  const parsed = parseContentMarkdown("## Hello [reader](/guide/)\n\n<b>raw</b>\n").content
+  const all = projectContent(parsed)
+  const portable = projectTargets(parsed, ["markdown", "search"])
+  assert.equal(portable.outputs.markdown, all.markdown)
+  assert.match(portable.outputs.search, /Hello reader/)
+  assert.equal("html" in portable.outputs, false)
+  assert.equal(portable.losses.some(item => item.target === "web"), false)
+  assert.deepEqual(projectTargets(parsed, ["html"]).outputs, { html: all.html })
+})
+
+test("named projection targets preserve output types and consume shared projections", async () => {
+  const { defineProjectionTarget, parseContentMarkdown, projectTargets } = await import("@docs-sdk-dev/core/content")
+  const content = parseContentMarkdown("# Guide\n\nUse the API.").content
+  const summary = defineProjectionTarget("summary", input => ({ blocks: input.content.blocks.length, text: input.search }))
+  const result = projectTargets(content, [summary, "search"])
+  const count: number = result.outputs.summary.blocks
+  assert.equal(count, content.blocks.length)
+  assert.equal(result.outputs.summary.text, result.outputs.search)
+  assert.throws(() => projectTargets(content, [summary, defineProjectionTarget("summary", () => null)]), /Duplicate/)
+  assert.throws(() => defineProjectionTarget("html", () => null), /distinct/)
+})

@@ -7,14 +7,37 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
  */
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
+  { name: "audit", arguments: "[--site]", operation: "docs.audit" },
+  { name: "resources", arguments: "plan <request-json>", operation: "resources.plan" },
+  { name: "resources", arguments: "coverage <request-json>", operation: "resources.coverage" },
+  { name: "resources", arguments: "variants <request-json>", operation: "resources.variants" },
+  { name: "resources", arguments: "validate <request-json>", operation: "resources.validate" },
+  { name: "resources", arguments: "materialize <request-json>", operation: "resources.materialize" },
+  { name: "context", arguments: "--validate <request-json>", operation: "docs.context.validate" },
+  { name: "context", arguments: "--available-values <request-json>", operation: "docs.context.available-values" },
+  { name: "scaffold", arguments: "preview <request-json>", operation: "content.scaffold.preview" },
+  { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
+  { name: "eject", arguments: "<resource> [--package <name> | --registry <file>]", operation: "registry.source.preview" },
+  { name: "eject", arguments: "<resource> [--package <name> | --registry <file>] --apply <review>", operation: "registry.source.apply" },
+  { name: "doctor", arguments: "", operation: "docs.doctor" },
+  { name: "registry", arguments: "list (--package <name>|--registry <file>)", operation: "registry.list" },
+  { name: "registry", arguments: "preview <name> (--package <name>|--registry <file>) [--mode copy|package]", operation: "registry.preview" },
+  { name: "registry", arguments: "apply <name> (--package <name>|--registry <file>) [--mode copy|package] --review <sha256>", operation: "registry.apply" },
+  { name: "templates", arguments: "[package]", operation: "template.registry.list" },
+  { name: "add", arguments: "template <name|package/name> [copy|package]", operation: "template.registry.preview" },
+  { name: "add", arguments: "template <name|package/name> [copy|package] --apply <review>", operation: "template.registry.apply" },
+  { name: "sources", arguments: "inspect", operation: "sources.inspect" },
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
+  { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
   { name: "build", arguments: "[--expected-snapshot <sha256>]", operation: "docs.build" },
+  { name: "build", arguments: "--isolated [--expected-snapshot <sha256>]", operation: "docs.build.isolated" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
+  { name: "diagnostics", arguments: "[--expected-snapshot <sha256>]", operation: "docs.diagnostics" },
   { name: "validate", arguments: "[--expected-snapshot <sha256>]", operation: "docs.validate" },
   { name: "content-replace", arguments: "<request-json>", operation: "content.replace" },
   { name: "content-upgrade", arguments: "preview <request-json>", operation: "content.upgrade.preview" },
@@ -35,7 +58,7 @@ export const commands: readonly Command[] = [
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
   { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
   { name: "plan-inputs", arguments: "<planId> [offset] [limit]", operation: "template.inputs" },
-  { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
+  { name: "template-preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
   { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
   { name: "projection-catalog", arguments: "<inventory-sha256>", operation: "docs.projection.catalog" },
@@ -45,28 +68,33 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
-  { name: "context", arguments: "<query> [context-json | --page <url>] | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
+  { name: "context", arguments: "<query> [context-json | --page <url>] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
-  { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
+  { name: "eval", arguments: "[dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
-  { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
+  { name: "context", arguments: "--changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]", operation: "contracts.check" },
+  { name: "check", arguments: "[--changed] [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
   { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
+  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
   { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
   { name: "migrate-file", arguments: "<request-json>", operation: "docs.migrate.file" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
+  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
 ]
 
 /** Commands that are not operations: they describe or serve the operations. */
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
-  { name: "dev", arguments: "[--port <port>]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
-  { name: "op", arguments: "<id> [input-json|-] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
-  { name: "operations", arguments: "", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
+  { name: "preview", arguments: "[--port <port>]", summary: "Serve an existing publication without loading project code or rebuilding." },
+  { name: "init", arguments: "[new-or-empty-directory]", summary: "Create a Docs Site project with the create-docs-sdk starter." },
+  { name: "typegen", arguments: "[publication-dir [--pin <inventory-sha256>]]", summary: "Print TypeScript declarations for the published document IDs, sections and module exports." },
+  { name: "dev", arguments: "[--port <port>] [--workbench]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
+  { name: "op", arguments: "<id> [input-json|-] [--extensions] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
+  { name: "operations", arguments: "[--extensions]", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
   { name: "guide", arguments: "[--advanced]", summary: "Print the agent guide for the installed version." },
-  { name: "mcp", arguments: "[--advanced] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory." },
+  { name: "lsp", arguments: "", summary: "Serve a language server for Markdown and MDX pages on stdio: diagnostics as you type, completion of routes, anchors, components, props and entity IDs, hover and go to definition." },
+  { name: "mcp", arguments: "[--advanced [--extensions]] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory." },
 ]
 
 /** Every command accepts `--root <dir>` to name the project, for callers that cannot set the working directory. */
@@ -74,7 +102,9 @@ export const usage = "Usage: docs dev | build | check [--changed] | context <que
 
 /** The commands most projects use, with what each does; `docs --help` prints them. */
 const everyday: readonly [string, string][] = [
+  ["init [folder]", "Create a new Docs Site project in a new or empty folder."],
   ["dev [--port <port>]", "Build, serve on http://localhost:4173, rebuild on every save and reload open pages."],
+  ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],
   ["validate", "Compile the project and check links without writing anything."],
   ["check [--changed]", "Check references, links and documentation contracts."],
@@ -82,8 +112,12 @@ const everyday: readonly [string, string][] = [
   ["search <query> [context-json]", "Rank published sections for a query."],
   ["impact [--against <dist-dir>]", "List the pages and facts a change makes stale."],
   ["translations", "Report missing and stale translations."],
-  ["migrate fumadocs [source]", "Plan a migration from a Fumadocs content folder; add --write to apply it."],
+  ["doctor | audit", "Inspect installed capabilities or check project diagnostics."],
+  ["add | eject | upgrade", "Preview and apply a versioned Site resource or template."],
+  ["sync <source>", "Fetch a registered source and pin its content."],
+  ["migrate <framework> [source]", "Plan a migration from a supported documentation project. Add --write to apply reviewed pages."],
   ["mcp", "Serve Context and Check to an agent over MCP on stdio."],
+  ["lsp", "Serve diagnostics, completion, hover and definitions to an editor on stdio."],
   ["guide [--advanced]", "Print the agent guide; --advanced lists every operation."],
 ]
 
@@ -106,14 +140,88 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
+    case "audit":
+      if (args.length > 1 || args.length && args[0] !== "--site") throw new Error("Expected audit [--site].")
+      return { operation: "docs.audit", input: args.length ? { site: true } : {} }
+    case "resources":
+      if (args.length !== 2 || !["plan", "variants", "coverage", "materialize", "validate"].includes(args[0]!)) throw new Error("Expected resources plan|variants|coverage|materialize|validate <request-json>.")
+      return { operation: "resources." + args[0], input: json(args[1], null) }
+    case "scaffold":
+      if (args.length !== 2 || !["preview", "apply"].includes(args[0]!)) throw new Error("Expected scaffold preview|apply <request-json>.")
+      return { operation: "content.scaffold." + args[0], input: json(args[1], null) }
+    case "doctor":
+      if (args.length) throw new Error("Expected docs doctor.")
+      return { operation: "docs.doctor" }
+    case "sync":
+      if (args.length !== 1) throw new Error("Expected docs sync <registered-source>.")
+      return parseCommand("sources", ["sync", ...args])
+    case "upgrade":
+      if (args[0] === "source") return parseCommand("eject", args.slice(1))
+      if (args[0] === "template") return parseCommand("add", args)
+      if (args[0] === "content") return parseCommand("content-upgrade", args.slice(1))
+      throw new Error("Expected upgrade source, template or content.")
+    case "registry": {
+      const [action, ...rest] = args
+      if (!action || !["list", "preview", "apply"].includes(action)) throw new Error("Expected registry list, preview or apply.")
+      const name = action === "list" ? undefined : rest.shift()
+      if (action !== "list" && (!name || name.startsWith("--"))) throw new Error("Expected a registry resource name.")
+      const input: Record<string, string> = name ? { name } : {}
+      const options = ["--package", "--registry", ...(name ? ["--mode"] : []), ...(action === "apply" ? ["--review"] : [])]
+      for (let i = 0; i < rest.length; i += 2) {
+        const key = rest[i]!, value = rest[i + 1]
+        if (!options.includes(key) || Object.hasOwn(input, key.slice(2)) || !value || value.startsWith("--")) throw new Error("Invalid registry option.")
+        input[key.slice(2)] = value
+      }
+      if (!!input.package === !!input.registry || action === "apply" && !input.review) throw new Error("Choose a single registry and supply the review for apply.")
+      return { operation: "registry." + action, input }
+    }
+    case "eject": {
+      const [name, ...flags] = args
+      if (!name || name.startsWith("--") || flags.length % 2) throw new Error("Expected eject <resource> [--package <name> | --registry <file>] [--apply <review>].")
+      const options = new Map<string, string>()
+      for (let i = 0; i < flags.length; i += 2) {
+        const flag = flags[i]!, value = flags[i + 1]!
+        if (!["--package", "--registry", "--apply"].includes(flag) || options.has(flag) || value.startsWith("--")) throw new Error("Invalid eject option.")
+        options.set(flag, value)
+      }
+      const review = options.get("--apply")
+      if (options.has("--registry") && options.has("--package")) throw new Error("Choose a registry file or a package.")
+      const source = options.has("--registry") ? { registry: options.get("--registry") } : { package: options.get("--package") ?? "@docs-sdk-dev/site-solid" }
+      return { operation: "registry.source." + (review ? "apply" : "preview"), input: { ...source, name, ...(review && { review }) } }
+    }
+    case "templates":
+      if (args.length > 1) throw new Error("Expected templates [package].")
+      return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }
+    case "add": {
+      if (args[0] === "source") return parseCommand("eject", args.slice(1))
+      const flag = args.indexOf("--apply")
+      const [kind, ...parts] = flag < 0 ? args : args.slice(0, flag)
+      const review = flag < 0 ? undefined : args[flag + 1]
+      if (kind !== "template" || !parts.length || (flag >= 0 && (!review || flag + 2 !== args.length)))
+        throw new Error("Expected add template <name|package/name> [copy|package] [--apply <review>].")
+      const mode = parts.at(-1) === "copy" || parts.at(-1) === "package" ? parts.pop()! : "copy"
+      const spec = parts[0]!
+      const split = spec.lastIndexOf("/")
+      const pkg = parts.length === 2 ? spec : split < 0 ? "@docs-sdk-dev/core" : spec.slice(0, split)
+      const template = parts.length === 2 ? parts[1]! : spec.slice(split + 1)
+      if (parts.length < 1 || parts.length > 2 || !pkg || !template || template.startsWith("-"))
+        throw new Error("Expected a template name and an installed package.")
+      return { operation: "template.registry." + (review ? "apply" : "preview"), input: { package: pkg, name: template, mode, ...(review && { review }) } }
+    }
     case "sources": {
+      if (args[0] === "inspect") return { operation: "sources.inspect", input: {} }
       if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")
       return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }
     }
+    case "module":
+      if (args[0] !== "publish" || !(args.length === 1 || args.length === 3 && args[1] === "--expected-snapshot"))
+        throw new Error("Expected module publish [--expected-snapshot <sha256>].")
+      return { operation: "module.publish", input: args.length === 1 ? {} : { expectedSnapshot: args[2] } }
     case "build":
+    case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")
-      return { operation: `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
+      return { operation: name === "build" && args.includes("--isolated") ? "docs.build.isolated" : `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
     }
     case "diff": {
       const baseline = args.indexOf("--baseline-pin"), current = args.indexOf("--current-pin")
@@ -157,7 +265,8 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "inspect-page": return { operation: "template.inspect.page", input: json(args[0], null) }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
     case "plan-inputs":
-    case "preview": return { operation: name === "preview" ? "template.preview" : "template.inputs", input: { planId: args[0] ?? "",
+    case "template-preview":
+    case "preview": return { operation: name === "plan-inputs" ? "template.inputs" : "template.preview", input: { planId: args[0] ?? "",
       ...(args[1] !== undefined && { offset: Number(args[1]) }), ...(args[2] !== undefined && { limit: Number(args[2]) }) } }
     case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
     case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),
@@ -185,12 +294,28 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "check": {
+      const base = args.indexOf("--base")
       const against = args.indexOf("--against"), baselinePin = args.indexOf("--baseline-pin"), snapshot = args.indexOf("--expected-snapshot")
-      return { operation: "contracts.check", input: { ...(args.includes("--changed") && { changed: true }),
+      return { operation: "contracts.check", input: { ...(base >= 0 && { base: args[base + 1] ?? "" }), ...(args.includes("--changed") && { changed: true }),
         ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
+      if (args[0] === "--validate" || args[0] === "--available-values") {
+        if (args.length !== 2) throw new Error("Expected one context request as JSON.")
+        return { operation: "docs.context." + args[0].slice(2), input: json(args[1], null) }
+      }
+      if (args[0] === "--batch") {
+        if (args.length !== 2) throw new Error("Expected a batch JSON object.")
+        return { operation: "docs.context", input: { batch: json(args[1], null) } }
+      }
+      if (args[0] === "--changed") {
+        const flags = new Set(["--base", "--against", "--baseline-pin", "--expected-snapshot"])
+        for (let i = 1; i < args.length; i += 2) {
+          if (!flags.delete(args[i]!) || !args[i + 1] || args[i + 1]!.startsWith("--")) throw new Error("Expected a changed-context baseline or snapshot option.")
+        }
+        return parseCommand("check", args)
+      }
       if (!args[0]?.startsWith("--")) {
         if (args.length === 3 && args[1] === "--page") return { operation: "docs.context", input: { query: args[0], page: args[2] } }
         if (args.length > 2 || args[1]?.startsWith("--")) throw new Error("Expected a query and optional context JSON.")
@@ -247,7 +372,24 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return write === -1 ? { operation: "docs.migrate", input: { ...input, ...(preview >= 0 && { includeContent: true }) } }
         : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {}, ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }) } }
     }
-    case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
+    case "eval": {
+      const input: { dataset?: string; run?: string; threshold?: number; answers?: string; suggestions?: boolean } = {}
+      for (let i = 0; i < args.length; i++) {
+        const arg = args[i]!
+        if (arg === "--fix") input.suggestions = true
+        else if (arg === "--threshold" || arg === "--run" || arg === "--answers") {
+          const value = args[++i]
+          if (!value || value.startsWith("--")) throw new Error("Missing value for " + arg)
+          if (arg === "--threshold") {
+            input.threshold = Number(value)
+            if (!Number.isFinite(input.threshold) || input.threshold < 0 || input.threshold > 1) throw new Error("Expected a recall threshold between 0 and 1.")
+          } else if (arg === "--run") input.run = value
+          else input.answers = value
+        } else if (arg.startsWith("--") || input.dataset) throw new Error("Unexpected eval argument: " + arg)
+        else input.dataset = arg
+      }
+      return { operation: "docs.eval", input }
+    }
     case "translations": {
       const value = (flag: string) => { const index = args.indexOf(flag); return index === -1 ? undefined : args[index + 1] ?? "" }
       const input = { scope: value("--scope"), locale: value("--locale"), version: value("--version"), expectedSnapshot: value("--expected-snapshot") }

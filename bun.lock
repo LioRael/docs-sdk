@@ -77,7 +77,7 @@
       "name": "@docs-sdk-dev/example-embedded-solid",
       "dependencies": {
         "@docs-sdk-dev/core": "workspace:*",
-        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@docs-sdk-dev/solid": "workspace:*",
         "@solidjs/web": "2.0.3",
         "@ui-sdk/solid": "0.1.0-beta.16",
         "solid-js": "2.0.3",
@@ -141,16 +141,19 @@
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
         "@docs-sdk-dev/reader": "0.3.0",
+        "acorn": "8.19.0",
+        "create-docs-sdk": "0.3.0",
+        "esbuild": "0.28.2",
         "parse5": "8.1.1",
         "tsx": "4.23.15",
       },
       "peerDependencies": {
         "@docs-sdk-dev/linker": "0.3.0",
-        "@docs-sdk-dev/solid": "0.3.0",
+        "@docs-sdk-dev/site-solid": "0.3.0",
       },
       "optionalPeers": [
         "@docs-sdk-dev/linker",
-        "@docs-sdk-dev/solid",
+        "@docs-sdk-dev/site-solid",
       ],
     },
     "packages/core": {
@@ -158,6 +161,7 @@
       "version": "0.3.0",
       "dependencies": {
         "@docs-sdk-dev/reader": "0.3.0",
+        "csv-parse": "5.5.6",
         "jsonc-parser": "3.3.1",
         "micromark": "4.0.3",
         "micromark-util-decode-string": "2.0.1",
@@ -183,7 +187,7 @@
       "name": "@docs-sdk-dev/framework-solid",
       "version": "0.3.0",
       "dependencies": {
-        "@docs-sdk-dev/core": "0.3.0",
+        "@docs-sdk-dev/solid": "0.3.0",
       },
       "peerDependencies": {
         "@solidjs/web": "2.0.3",
@@ -214,6 +218,15 @@
         "typescript": "6.0.3",
         "yaml": "2.9.1",
       },
+      "devDependencies": {
+        "graphql": "16.14.2",
+      },
+      "peerDependencies": {
+        "graphql": "^16.14.2",
+      },
+      "optionalPeers": [
+        "graphql",
+      ],
     },
     "packages/reader": {
       "name": "@docs-sdk-dev/reader",
@@ -224,19 +237,21 @@
       "version": "0.3.0",
       "bin": {
         "docs-site": "./dist/cli.js",
+        "docs": "./dist/cli.js",
       },
       "dependencies": {
         "@docs-sdk-dev/cli": "0.3.0",
+        "@docs-sdk-dev/site-solid": "0.3.0",
         "@docs-sdk-dev/solid": "0.3.0",
+        "@docs-sdk-dev/typescript": "0.3.0",
       },
     },
-    "packages/solid": {
-      "name": "@docs-sdk-dev/solid",
+    "packages/site-solid": {
+      "name": "@docs-sdk-dev/site-solid",
       "version": "0.3.0",
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
-        "@docs-sdk-dev/framework-solid": "0.3.0",
-        "@docs-sdk-dev/typescript": "0.3.0",
+        "@docs-sdk-dev/solid": "0.3.0",
         "@pierre/highlights": "0.5.2",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.3",
@@ -245,6 +260,7 @@
         "@zbsearch/static": "4.0.4",
         "katex": "0.19.1",
         "lightningcss": "1.33.0",
+        "parse5": "8.1.1",
         "solid-js": "2.0.3",
         "vite": "8.3.8",
       },
@@ -253,6 +269,24 @@
       },
       "optionalPeers": [
         "mermaid",
+      ],
+    },
+    "packages/solid": {
+      "name": "@docs-sdk-dev/solid",
+      "version": "0.3.0",
+      "dependencies": {
+        "@docs-sdk-dev/core": "0.3.0",
+      },
+      "peerDependencies": {
+        "@docs-sdk-dev/typescript": "0.3.0",
+        "@solidjs/web": "2.0.3",
+        "@ui-sdk/solid": "0.1.0-beta.16",
+        "solid-js": "2.0.3",
+      },
+      "optionalPeers": [
+        "@docs-sdk-dev/typescript",
+        "@solidjs/web",
+        "@ui-sdk/solid",
       ],
     },
     "packages/typescript": {
@@ -352,6 +386,8 @@
     "@docs-sdk-dev/reader": ["@docs-sdk-dev/reader@workspace:packages/reader"],
 
     "@docs-sdk-dev/site": ["@docs-sdk-dev/site@workspace:packages/site"],
+
+    "@docs-sdk-dev/site-solid": ["@docs-sdk-dev/site-solid@workspace:packages/site-solid"],
 
     "@docs-sdk-dev/solid": ["@docs-sdk-dev/solid@workspace:packages/solid"],
 
@@ -767,6 +803,8 @@
 
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
+    "csv-parse": ["csv-parse@5.5.6", "", {}, "sha512-uNpm30m/AGSkLxxy7d9yRXpJQFrZzVWLFBkS+6ngPcZkw/5k3L/jjFuj7tVnEpRn+QgmiXr21nDlhCiUK4ij2A=="],
+
     "cytoscape": ["cytoscape@3.35.0", "", {}, "sha512-sMvBIXiGMnhkCaWz2R06FwF/27MNlS+Tqvi17foO9UhnUg3XGZccKjxsvEqQFAQYMSSZmN5SxYzUYlQ0DOJJ3g=="],
 
     "cytoscape-cose-bilkent": ["cytoscape-cose-bilkent@4.1.0", "", { "dependencies": { "cose-base": "^1.0.0" }, "peerDependencies": { "cytoscape": "^3.2.0" } }, "sha512-wgQlVIUJF13Quxiv5e1gstZ08rnZj2XaLHGoFMYXz7SkNfCDOOteKBE6SYRfA9WxxI/iBc3ajfDoc6hb/MRAHQ=="],
@@ -956,6 +994,8 @@
     "github-slugger": ["github-slugger@2.0.0", "", {}, "sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw=="],
 
     "gopd": ["gopd@1.2.0", "", {}, "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg=="],
+
+    "graphql": ["graphql@16.14.2", "", {}, "sha512-Chq1s4CY7jmh8gO2qvLIJyfCDIN+EHLFW/9iShnp1z8FjBQMoodWP1kDC36VAMXXIvAjj4ARa7ntfAV2BrjsbA=="],
 
     "hachure-fill": ["hachure-fill@0.5.2", "", {}, "sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg=="],
 

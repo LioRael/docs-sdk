@@ -1,0 +1,25 @@
+import type { JSX } from "@solidjs/web"
+
+export interface SiteLayoutProps {
+  fumadocs: boolean
+  home: boolean
+  themeLayout?: () => JSX.Element
+  header: () => JSX.Element
+  navigation: () => JSX.Element
+  mobileOutline: () => JSX.Element
+  article: () => JSX.Element
+  desktopOutline: () => JSX.Element
+  footer: () => JSX.Element
+}
+
+/** Compose the built-in regions, retaining a layout supplied by the selected theme. */
+export default function SiteLayout(props: SiteLayoutProps) {
+  if (props.themeLayout) return props.themeLayout()
+  return <>
+    {!props.fumadocs && props.header()}
+    <div class={props.fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={props.home ? "home" : undefined}>
+      {props.navigation()}{props.mobileOutline()}{props.article()}{props.desktopOutline()}
+    </div>
+    {props.footer()}
+  </>
+}

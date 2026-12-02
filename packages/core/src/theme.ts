@@ -153,7 +153,7 @@ function validateTokens(tokens: ThemeTokens | undefined, field: string) {
     }
   }
 }
-export function defineTheme(preset: ThemePreset): ThemePreset {
+export function defineTokens(preset: ThemePreset): ThemePreset {
   checkFields(preset, "site.theme.presets[]", ["id", "title", "tokens"])
   if (typeof preset.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(preset.id) || preset.id === "default")
     invalid("site.theme.presets[].id", "expected a lowercase preset ID other than default")
@@ -172,7 +172,7 @@ export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
   const presets = new Map<string, ThemeTokens | undefined>()
   if (config.presets !== undefined && !Array.isArray(config.presets)) invalid("site.theme.presets", "expected an array")
   for (const entry of config.presets ?? []) {
-    const preset = defineTheme(entry)
+    const preset = defineTokens(entry)
     if (presets.has(preset.id) || builtInPresets.has(preset.id)) invalid("site.theme.presets", "duplicate preset " + preset.id)
     presets.set(preset.id, preset.tokens)
   }
@@ -206,3 +206,7 @@ export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
   return { preset, density, contrast, appearance: choice(config.appearance, ["system", "light", "dark"], "appearance"),
     cssMode: choice(config.cssMode, ["extend", "replace"], "cssMode"), light: resolve("light"), dark: resolve("dark") }
 }
+
+/** Declare a portable token preset for use across Web themes. */
+/** @deprecated Use defineTokens for token presets. */
+export const defineTheme = defineTokens

@@ -61,6 +61,79 @@ The editing arms had the same file tools. Their scores provide no demonstrated r
 
 Docs Site also integrates shared reading context across navigation, search, example selection and Agent output. Its development Inspector follows the current context to sources and change impact. These behaviors have executable product tests. A team needing them and the static Markdown starter has a concrete reason to evaluate the complete site. This experiment did not implement an equivalent custom Fumadocs integration or measure its maintenance cost or reader preference. [Edition and search browser test](../tests/site.spec.ts) · [Contextual example and Inspector browser test](../tests/contextual-example.spec.ts) · [Development Inspector test](../tests/dev.test.ts)
 
+## Experience Architecture rerun
+
+At SDK commit `f4dd8aef`, all five arms passed all four trials. The offline grader matched all 640 required field changes. The renderer independently rebuilt all 20 submissions from four distinct sets of engine and content inputs. The control settings and fixture were the same as above. [Run receipt](../scripts/competitive/maintenance-experience-results.json)
+
+| Arm | Total seconds | Input tokens | Cached input | Output tokens | Context/Check requests | Explicit Context7 reads | Completed shell calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fumadocs | 469.2 | 1,619,914 | 1,441,920 | 9,993 | 0 | 0 | 53 |
+| fumadocs-sdk | 419.8 | 1,490,828 | 1,313,280 | 9,061 | 1 | 0 | 39 |
+| site-files | 435.3 | 1,430,751 | 1,230,464 | 8,267 | 0 | 0 | 35 |
+| site-context | 426.7 | 1,316,202 | 1,174,656 | 7,628 | 8 | 0 | 47 |
+| fumadocs-context7 | 427.8 | 1,316,821 | 1,154,048 | 8,685 | 0 | 6 | 42 |
+
+Compared with native Fumadocs, Docs Site with Context/Check used 9.1% less wall time and 18.8% fewer total input and output tokens. The 50% target was missed on both measures. Each arm had two observations per task, running concurrently with other arms. These figures describe the fixture and model sessions in this run.
+
+Pass `scripts/competitive/maintenance-experience-results.json` to the report and renderer scripts below to reproduce the scoring and validate the rendered content.
+
+## Batch installed-context experiment
+
+The SDK at `fcfa0b28` adds a single CLI call that resolves the same exports and integration guides across several consumer directories. In the two SDK-enabled arms, the prompt advertised `node context.mjs batch` alongside the earlier single-query and Check commands. The batch adapter submits the three consumer directories and the two package exports and recipe selector to the public `docs context --batch` operation. The response contains verified source material, installation receipts and resolution diagnostics. Each agent still interprets the evidence, compares the historical snapshot and writes its own edits.
+
+The repeat used a fresh trial directory with copies of the four earlier installed package versions, source sections and Context7 responses. All five arms ran together in each of four blocks, with two repetitions per task. The model, timeout, tasks, starting targets, grading rules and render checks were identical to the Experience Architecture run.
+
+### End-to-end model results
+
+All four Docs Site + Context/Check and all four native Fumadocs trials passed. Comparing those two arms across the same four blocks, Docs Site used **21.2% less wall time and 21.9% fewer input plus output tokens**. The 50% target remains open on both measures. Fumadocs with the SDK also passed all four trials and used 21.7% less wall time and 10.5% fewer tokens than native Fumadocs. Seven of the eight SDK-enabled sessions used the batch command. Individual agent choices, the changed tool prompt and concurrent model-service latency limit attribution to batching. Each arm contributed two observations per task. [Run receipt](../scripts/competitive/maintenance-batch-results.json)
+
+| Arm | Passed | Total seconds | Input tokens | Cached input | Output tokens | Batch calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fumadocs | 4/4 | 329.2 | 1,395,295 | 1,228,032 | 9,805 | 0 |
+| Fumadocs + Docs SDK | 4/4 | 257.6 | 1,251,411 | 1,097,088 | 5,960 | 4 |
+| Docs Site, files only | 3/4 | 402.5 | 995,473 | 876,032 | 6,354 | 0 |
+| Docs Site + Context/Check | 4/4 | 259.3 | 1,090,881 | 939,776 | 5,940 | 3 |
+| Fumadocs + Context7 | 4/4 | 341.6 | 1,573,537 | 1,384,064 | 9,490 | 0 |
+
+The files-only Site arm timed out on the second upgrade trial after 180 seconds with all 19 required changes still outstanding. Its token figures cover three completed trials and its wall time covers all four. The other arms reported usage for every session. Overall, 19 of 20 trials passed with 621 of 640 required field changes correct. None introduced an unintended field change. The independent renderer reproduced all 19 passing submissions across four distinct engine/content builds.
+
+### Evidence acquisition
+
+Four paired measurements per task alternated the order of the two commands. The script expanded every result index and checked deep equality with all nine individual responses. The table gives the median time to launch the CLI processes, resolve the evidence and parse stdout, plus the raw stdout bytes for one complete read. A run on the previous session's copies reached the same equality and byte counts, with lower absolute latencies. Machine load and filesystem caches affect these command timings.
+
+| Fixture | Nine individual reads | One batch | Individual bytes | Batch bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Matrix | 4.20 s | 0.25 s | 33,232 | 27,120 |
+| Upgrade | 3.49 s | 0.39 s | 33,323 | 16,679 |
+
+Run `node scripts/competitive/maintenance-context.mjs <session-directory>` from a built checkout to reproduce this tool-level measurement. Model sessions include additional work to understand the request, edit files and check the result.
+
+### Where the remaining cost appeared
+
+The 20 trace hashes match the run receipt. The traces contain 192 completed shell commands and 3,768,531 UTF-8 bytes of recorded command output. A command's output here includes all shell operations in that command. The 27 commands returning at least 50,000 bytes account for 78.6% of the recorded bytes. The 13 commands invoking the SDK adapter, including compound shell commands, account for 4.2%. In the 19 trials that reported usage, the provider recorded 6,306,597 input tokens, of which 5,524,992 (87.6%) were cached, and 37,549 output tokens. Cached input remains in the experimental token metric.
+
+For the Site + Context/Check arm, four of 34 shell commands produced 485,775 of 656,537 bytes (74.0%). One read host-side agent guidance. The others listed dependency files, searched bundled code or read installed documentation directly. One large dependency search happened after the agent had received the verified batch evidence. The six commands containing an SDK invocation produced 62,069 bytes (9.5%), including unrelated output in a compound shell command. The model chose which commands to run. Trace stdout can exceed what the model actually saw after tool truncation, and the provider reported tokens only at the trial level.
+
+In a separate post-trial replay, four measurements per command gave median CLI times of 197 ms for matrix evidence and 184 ms for its check, and 205 ms and 195 ms for upgrade. Each measurement launched a fresh CLI process against a completed fixture. During model trials the Site arm used one batch and one check in three sessions, and neither tool in the fourth. Applying the replay medians to that call mix gives roughly 1.2 seconds of SDK execution against 259.3 seconds of recorded end-to-end wall time. This estimate excludes the model's interpretation of the evidence. The traces contain no per-command timestamps or separate provider-queue timings.
+
+Meeting the experimental target on this run would require another 94.7 seconds and 394,271 input-plus-output tokens saved across the four Site trials. The measured CLI work leaves little time to recover from another resolver optimization. The largest visible shell outputs came from the agent's own exploration. This pass therefore stops at trace analysis. A new product trial would need an independently useful change that replaces those reads in practice. The current traces do not establish the effect of shorter evidence on either agent behavior or total tokens.
+
+Use `node scripts/competitive/maintenance-traces.mjs <session-directory> scripts/competitive/maintenance-batch-results.json` to reproduce per-trial aggregates from the private traces without printing prompts or command contents.
+
+## Physical installation evidence rerun
+
+At SDK commit `4d092cd5`, the two enhanced arms used the batch's `sources` view. It returns the lookup directory, exact installed version and physical manifest location for observed packages, including dependencies inspected during recipe matching. Markdown appears with its provenance and receipt. Both enhanced prompts advertised the new physical-path evidence. The other arms retained their original prompts. This run reused the previous installed packages and source/Context7 captures in a fresh session, the five-arm concurrent blocks, two repetitions per task, model settings, 180-second deadline, byte-level grader and independent renders.
+
+| Arm | Passed | Total seconds | Input + output tokens |
+| --- | ---: | ---: | ---: |
+| Fumadocs | 4/4 | 280.1 | 1,329,052 |
+| Fumadocs + Docs SDK | 4/4 | 257.0 | 1,215,849 |
+| Docs Site, files only | 4/4 | 286.8 | 1,430,211 |
+| Docs Site + Context/Check | 4/4 | 222.7 | 1,155,681 |
+| Fumadocs + Context7 | 4/4 | 264.0 | 1,279,253 |
+
+The grader confirmed 640 of 640 required field changes. Four distinct framework/content builds reproduced all 20 passing submissions. Against contemporaneous native Fumadocs controls, Site with Context/Check used 20.5% less wall time and 13.0% fewer total tokens including cached input. All four Site + Context/Check sessions used the new view. Their 39 shell commands produced 789,483 recorded bytes, compared with 34 commands and 656,537 bytes in the previous run. The installation paths made the physical resolution auditable. This small sample shows no reduction in exploration volume across runs and falls short of the 50% goal on both measures. [Run receipt](../scripts/competitive/maintenance-sources-results.json)
+
 ## Reproduction
 
 To verify archived edits and counts, run the following from a checkout containing the result receipt. This uses Node's standard library and makes no network or model request.

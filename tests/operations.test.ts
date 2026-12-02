@@ -79,8 +79,8 @@ test("the host registry is a complete, discoverable contract", () => {
       assert.ok(operation.changes.every(state => state === "host-state"), `${operation.id} is read but changes ${operation.changes}`)
   }
   assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id),
-    ["sources.sync", "sources.restore", "block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply",
-      "content.mdx.apply", "docs.build", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
+    ["content.scaffold.apply", "registry.source.apply", "registry.apply", "template.registry.apply", "sources.sync", "sources.restore", "block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply",
+      "content.mdx.apply", "module.publish", "docs.build", "docs.build.isolated", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
 })
 
 test("read operations on an unbuilt project say to build it, and an out-of-range search limit is refused first", async () => {
@@ -144,4 +144,77 @@ test("the template plan contract requires the result fields needed for its statu
     assert.deepEqual(validateSchema(output, { status, diagnostics: [{ code: "DOCS_PLAN_STALE", severity: "error", message: "Stale." }] }), [])
   }
   assert.ok(validateSchema(output, { status: "ready" }).length, "a ready response must carry the plan and review evidence")
+})
+
+test("schema-backed operation calls infer wire types, validate transformed input and retain authorization", async () => {
+  const { createOperationClient, defineTypedOperation, portableSchema, schema } = await import("@docs-sdk-dev/core")
+  const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1,
+    validate(value) { return typeof value === "string" && value.length ? { value: value.length } : { issues: [{ message: "Expected a name." }] } },
+  } }, { type: "string" })
+  const op = defineTypedOperation({ id: "sample.names", version: 1, summary: "Measure names.", effect: "write", changes: ["host-state"],
+    idempotent: true, input: schema.object({ names: schema.array(length), unit: schema.optional(schema.literal("characters")) }),
+    output: schema.number(), run: async ({ names }) => names.reduce((total, n) => total + n, 0) })
+  const client = createOperationClient([op], { host: {}, allow: ["write"], digest })
+  const result: number | undefined = (await client.run(op, { names: ["ab", "c"] })).result
+  assert.equal(result, 3)
+  assert.equal((await client.run(op, { names: [""] })).diagnostics[0]?.field, "input.names.0")
+  // @ts-expect-error The wire format takes names even though the handler receives lengths.
+  assert.equal((await client.run(op, { names: [3] })).status, "invalid")
+  assert.equal((await createOperationClient([op], { host: {}, allow: ["read"], digest }).run(op, { names: ["a"] })).status, "denied")
+  assert.deepEqual(JSON.parse(JSON.stringify(describeOperations([op]))), describeOperations([op]))
+})
+
+test("the unified operation entry preserves handler and wire types for portable, JSON and mixed schemas", async () => {
+  const { createOperationClient, portableSchema } = await import("@docs-sdk-dev/core")
+  const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1, validate(text) {
+    return typeof text === "string" ? { value: text.length } : { issues: [{ message: "Expected a string." }] }
+  } } }, { type: "string" }, { type: "number" })
+  const base = { id: "legacy", version: 1, summary: "Repeat text.", effect: "read", changes: [], idempotent: true } as const
+  const legacy = defineOperation({ ...base, input: { type: "number" }, output: { type: "string" },
+    run: async (count: number, host: { prefix: string }) => host.prefix.repeat(count) })
+  const both = defineOperation({ ...base, id: "both", input: length, output: length,
+    run: async (count, host: { prefix: string }) => host.prefix.repeat(count) })
+  const inputOnly = defineOperation({ ...base, id: "input", input: length, output: { type: "number" }, run: async count => count * 2 })
+  const outputOnly = defineOperation({ ...base, id: "output", input: { type: "number" }, output: length, run: async (count: number) => "x".repeat(count) })
+  const client = createOperationClient([legacy, both, inputOnly, outputOnly], { host: { prefix: "ab" }, allow: ["read"], digest })
+  const legacyResult = await client.run(legacy, 2)
+  const portableResult = await client.run(both, "cat")
+  assert.equal(legacyResult.result?.toUpperCase(), "ABAB")
+  assert.equal(portableResult.result?.toFixed(1), "6.0")
+  assert.equal((await client.run(inputOnly, "abcd")).result, 8)
+  assert.equal((await client.run(outputOnly, 4)).result, 4)
+  // @ts-expect-error raw JSON operation uses the handler's input type.
+  assert.equal((await client.run(legacy, "2")).status, "invalid")
+  // @ts-expect-error callers provide the original string, not the parsed length.
+  assert.equal((await client.run(both, 3)).status, "invalid")
+  // @ts-expect-error numeric wire output cannot be assigned to string.
+  const wrongResult: string | undefined = portableResult.result
+  // @ts-expect-error the inferred legacy result is a string.
+  const wrongLegacy: number | undefined = legacyResult.result
+  // @ts-expect-error the output validator accepts strings from the handler.
+  defineOperation({ ...base, input: length, output: length, run: async () => 4 })
+  // @ts-expect-error the validator may produce any number.
+  defineOperation({ ...base, input: length, output: length, run: async (_count: 1) => "one" })
+})
+
+test("trusted extension operations use the same wire schemas, transforms and dispatch in separate config module instances", async t => {
+  const { writeFile } = await import("node:fs/promises")
+  const { projectOperations } = await import("../packages/cli/src/operations.ts")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/ext-ops-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineOperation, portableSchema, schema } from "@docs-sdk-dev/core"
+    import {defineExtension} from "@docs-sdk-dev/core/extensions"
+    const normalized = portableSchema({"~standard": { version: 1, vendor: "fixture", validate(value) {
+      return typeof value === "string" ? {value:value.length} : {issues:[{message:"Expected text."}]}
+    }}}, {type:"string"}, {type:"number"})
+    export default {extensions:[defineExtension({id:"measure", version:"1", operations:[defineOperation({
+      id:"text.measure",version:1,summary:"Measure the text",effect:"read",changes:[],projectCode:"required",idempotent:true,
+      input:schema.object({text:normalized}),output:normalized,run:async ({text})=>"x".repeat(text)})]})]}`)
+  await assert.rejects(projectOperations(root, true, false), { code: "DOCS_PROJECT_CODE_DENIED" })
+  const registry = await projectOperations(root, true, true)
+  const response = await execute(root, { operation: "text.measure", input: { text: "hello" } }, ["read"], true, registry)
+  assert.equal(response.status, "ok", JSON.stringify(response.diagnostics))
+  assert.equal(response.result, 5)
+  assert.equal(describeOperations(registry).find(op => op.id === "text.measure")?.output.type, "number")
 })

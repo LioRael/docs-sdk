@@ -24,7 +24,7 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
+export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; compiledExamples?: number; entities?: { reused: number; compiled: number }; sources?: { reused: number; stored: number }; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
@@ -59,6 +59,64 @@ async function serveMedia(request: IncomingMessage, response: ServerResponse, fi
   try { await pipeline(createReadStream(file, { start, end }), response) } catch (error) {
     if (!response.destroyed) response.destroy(error instanceof Error ? error : undefined)
   }
+}
+
+async function servePublishedFile(request: IncomingMessage, response: ServerResponse, url: URL, base: string, basePath: string,
+  transform?: (html: string, status: number) => string) {
+  if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
+    response.writeHead(302, { location: basePath + "/" + url.search })
+    return response.end()
+  }
+  if (basePath && !url.pathname.startsWith(basePath + "/")) return send404()
+  const path = decodeURIComponent(url.pathname.slice(basePath.length))
+  let file = resolve(base, `.${path}`)
+  if (file !== base && !file.startsWith(base + sep)) return send404()
+  const info = await stat(file).catch(() => null)
+  if (info?.isDirectory()) {
+    if (!path.endsWith("/")) {
+      response.writeHead(308, { location: `${url.pathname}/${url.search}` })
+      return response.end()
+    }
+    file = join(file, "index.html")
+  }
+  const actual = await realpath(file).catch(() => undefined)
+  if (!actual || !actual.startsWith(base + sep)) return send404()
+  file = actual
+  const type = types[extname(file).toLowerCase()]
+  if (info?.isFile() && type && /^(?:audio|video)\//.test(type))
+    return serveMedia(request, response, file, type, info.size)
+  const body = await readFile(file).catch(() => null)
+  if (!body) return send404()
+  return reply(file, body, 200)
+
+  async function send404() {
+    const fallback = await realpath(join(base, "404.html")).catch(() => undefined)
+    const page = fallback?.startsWith(base + sep) ? await readFile(fallback) : Buffer.from("Not found")
+    return reply(join(base, "404.html"), page, 404)
+  }
+  function reply(path: string, bytes: Buffer, status: number) {
+    const type = types[extname(path)] ?? "application/octet-stream"
+    const html = type.startsWith("text/html")
+    response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
+    response.end(html && transform ? transform(bytes.toString("utf8"), status) : bytes)
+  }
+}
+
+/** Serve the current exported files without loading project code or triggering a build. */
+export async function servePreview(root: string, options: { port?: number; host?: string } = {}) {
+  const base = await realpath(resolve(root, "dist/site"))
+  const manifest = JSON.parse(await readFile(join(base, "manifest.json"), "utf8")) as Pick<Manifest, "basePath">
+  const host = options.host ?? "127.0.0.1"
+  const server = createServer((request, response) => {
+    Promise.resolve().then(() => servePublishedFile(request, response, new URL(request.url ?? "/", "http://localhost"), base, manifest.basePath ?? "")).catch(() => {
+      response.writeHead(400)
+      response.end("Invalid preview request.")
+    })
+  })
+  await new Promise<void>((done, fail) => { server.once("error", fail); server.listen(options.port ?? 4173, host, done) })
+  const address = server.address()
+  return { url: `http://${host}:${typeof address === "object" && address ? address.port : options.port}/`,
+    close: () => new Promise<void>((done, fail) => server.close(error => error ? fail(error) : done())) }
 }
 
 function workerBuilder(root: string) {
@@ -122,7 +180,7 @@ events.addEventListener("message", event => {
 })
 </script>`
 
-export async function serveDev(root: string, options: { port?: number; host?: string; log?: (line: string) => void } = {}): Promise<DevServer> {
+export async function serveDev(root: string, options: { workbench?: boolean; port?: number; host?: string; log?: (line: string) => void } = {}): Promise<DevServer> {
   const log = options.log ?? (line => process.stderr.write(line + "\n"))
   const clients = new Set<ServerResponse>()
   let last: DevMessage | undefined
@@ -232,6 +290,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     throw new DocsError(initial.code, `The first build failed, so there is nothing to serve: ${initial.message}`, { source: initial.source, line: initial.line })
   }
 
+  const workbench = options.workbench ? (await import("./workbench-http.js")).workbenchHandler(root) : undefined
   let mount: { directory: string; basePath: string } | undefined
   async function activeMount() {
     const directory = await realpath(site)
@@ -254,47 +313,18 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     }
     // Resolve the pointer once so routing and file reads use the same publication.
     const { directory: base, basePath } = await activeMount()
+    if (workbench && (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/")))
+      return workbench(request, response, url, base)
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
       const page = await inspectPage(root, base, url.searchParams.get("route") ?? "/")
       response.writeHead(page ? 200 : 404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
       return response.end(page ?? "No published document for this route.")
     }
-    if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
-      response.writeHead(302, { location: basePath + "/" + url.search })
-      return response.end()
-    }
-    if (basePath && !url.pathname.startsWith(basePath + "/")) return send404()
-    const path = decodeURIComponent(url.pathname.slice(basePath.length))
-    let file = resolve(base, `.${path}`)
-    if (file !== base && !file.startsWith(base + sep)) return send404()
-    const info = await stat(file).catch(() => null)
-    if (info?.isDirectory()) {
-      if (!path.endsWith("/")) {
-        response.writeHead(308, { location: `${url.pathname}/${url.search}` })
-        return response.end()
-      }
-      file = join(file, "index.html")
-    }
-    const type = types[extname(file).toLowerCase()]
-    if (info?.isFile() && type && /^(?:audio|video)\//.test(type))
-      return serveMedia(request, response, file, type, info.size)
-    const body = await readFile(file).catch(() => null)
-    if (!body) return send404()
-    return reply(file, body, 200)
-
-    async function send404() {
-      const page = await readFile(join(base, "404.html")).catch(() => Buffer.from("Not found"))
-      return reply(join(base, "404.html"), page, 404)
-    }
-    function reply(path: string, bytes: Buffer, status: number) {
-      const type = types[extname(path)] ?? "application/octet-stream"
-      const html = type.startsWith("text/html")
-      response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
-      if (!html) return response.end(bytes)
-      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>` : ""
-      response.end(bytes.toString("utf8").replace("</main>", inspect + "</main>").replace("</body>", client + "</body>"))
-    }
+    return servePublishedFile(request, response, url, base, basePath, (html, status) => {
+      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>${workbench ? '<a href="/__docs/workbench">Open Workbench</a>' : ""}` : ""
+      return html.replace("</main>", inspect + "</main>").replace("</body>", client + "</body>")
+    })
   }
   const server = createServer((request, response) => {
     respond(request, response).catch(error => {

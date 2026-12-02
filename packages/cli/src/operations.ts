@@ -1,23 +1,34 @@
+import { createResourceRuntime, type DerivationPlan, type MaterializedResource, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
+import { applySourceResource, previewSourceResource, type SourceResource } from "./registry-source.js"
+import { diagnose } from "./diagnostics.js"
+import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
+import type { InstallationRead } from "@docs-sdk-dev/reader/node"
+import { readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
+import { listCatalog, type RegistryLocation } from "./registry-catalog.js"
+import { installRegistryItem, type RegistryInstall } from "./registry-install.js"
+import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
-import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
-import { isAbsolute, relative, resolve, sep } from "node:path"
-import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
-  type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
+import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
+import { basename, isAbsolute, relative, resolve, sep } from "node:path"
+import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSemanticIndexBuilder, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
+  type ReadSource, type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
+import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, evaluateAnswers, type EvaluationAnswers, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
+import { migrationFrameworks } from "./framework-migration.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, checkPage, translations, translationsPage } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact, impactPage, impactSections, type ImpactSection } from "./impact.js"
-import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
+import { applyMigration, migrateDocumentation, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
-import { capture, captureExpected, digest, loadProject, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
+import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
@@ -30,10 +41,96 @@ export interface PublicationSource {
   /** Open the active publication. With an inventory SHA-256, refuse any other active publication. */
   open(expectedInventoryRevision?: string): Promise<Awaited<ReturnType<typeof openPinnedReader>> & { inventoryRevision: string }>
 }
-export interface Host { root: string; publication?: PublicationSource }
+export interface Host { root: string; signal?: AbortSignal; publication?: PublicationSource }
 
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
+interface InstalledQuery { package?: string; export?: string; intent?: string; providers?: string[]; context?: Context }
+interface ContextBatch { from: string[]; queries: InstalledQuery[]; view?: "sources" | "full" }
+
+async function installedDirectory(host: Host, from = ".", onInstallation?: (read: InstallationRead) => void) {
+  if (host.publication) throw new DocsError("DOCS_CONTEXT_REMOTE", "Installed packages and integration guides are read from a local project, not a published site.",
+    { field: "input" })
+  const base = await realpath(host.root)
+  const directory = await realpath(resolve(base, from))
+  const path = relative(base, directory)
+  if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
+    throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
+  const options = { projectRoot: base, onInstallation, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
+
+  return { directory, options }
+}
+
+async function installedContext(location: Awaited<ReturnType<typeof installedDirectory>>, input: InstalledQuery) {
+  const { directory, options } = location
+  const requested = input.context ?? {}
+  const loadLinker = () => import("@docs-sdk-dev/linker").catch(error => {
+    if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
+      throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.")
+    throw error
+  })
+  if (input.intent !== undefined) {
+    const linker = await loadLinker()
+    return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
+  }
+  const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
+  const dependency = await discoverDocumentation(directory, input.package!, options)
+  if (dependency.status !== "opened") return dependency
+  const content = await dependency.readExport(input.export!, requested)
+  if (content.status !== "exact" || !Object.keys(dependency.imports ?? {}).length) return content
+  const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
+  return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
+}
+
+type InstalledResult = Awaited<ReturnType<typeof installedContext>>
+type MarkdownEvidence = Extract<InstalledResult, { status: "exact"; kind: "markdown" }>
+
+function sourceText(content: MarkdownEvidence) {
+  const { value, ...receipt } = content
+  return { ...receipt, markdown: value.markdown, provenance: value.provenance }
+}
+
+function sourceView(result: InstalledResult) {
+  if (result.status === "exact") {
+    if ("guide" in result) return { ...result, guide: sourceText(result.guide) }
+    if ("kind" in result && result.kind === "markdown") return sourceText(result)
+  }
+  return result
+}
+
+async function batchContext(host: Host, batch: ContextBatch) {
+  const count = batch.from.length * batch.queries.length
+  if (!count || count > 64)
+    throw new DocsError("DOCS_CONTEXT_BATCH_SIZE", "Supply between 1 and 64 consumer/query pairs.", { field: "input.batch" })
+  const evidence: (InstalledResult | ReturnType<typeof sourceView>)[] = []
+  const indices = new Map<string, number>()
+  const consumers = []
+  for (const from of batch.from) {
+    const reads = new Map<string, InstallationRead>()
+    const record = (read: InstallationRead) => {
+      const relativePath = (path: string) => relative(location.options.projectRoot, path).split(sep).join("/") || "."
+      const entry = { ...read, from: relativePath(read.from), ...(read.manifest && { manifest: relativePath(read.manifest) }) }
+      reads.set(canonicalJson(entry), entry)
+    }
+    const location = await installedDirectory(host, from, batch.view === "sources" ? record : undefined)
+    const results = []
+    for (const query of batch.queries) {
+      const resolved = await installedContext(location, query)
+      const result = batch.view === "sources" ? sourceView(resolved) : resolved
+      const key = canonicalJson(result)
+      let index = indices.get(key)
+      if (index === undefined) {
+        index = evidence.length
+        indices.set(key, index)
+        evidence.push(result)
+      }
+      results.push(index)
+    }
+    consumers.push({ from, results, ...(batch.view === "sources" && { installations: [...reads.values()] }) })
+  }
+  return { status: "resolved", queries: batch.queries, consumers, evidence }
+}
+
 const blockPath: JsonSchema = { type: "array", items: { type: ["string", "integer"], minimum: 0 }, description: "Object keys and array indices relative to the block." }
 const blockAddress = { blockId: text, blockIndex: { type: "integer", minimum: 0, description: "Position in the inspected source. Requires expectedSourceRevision." },
   expectedSourceRevision: text } satisfies Record<string, JsonSchema>
@@ -61,15 +158,23 @@ const mdxAttributeEdit: JsonSchema = {
     expected: { type: ["string", "null"] }, value: { type: ["string", "null"] } },
 }
 const context: JsonSchema = { type: "object", additionalProperties: { type: "string" } }
+const installedSelectors: JsonSchema[] = [
+  { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, context } },
+  { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, context } },
+]
+const contextBatch: JsonSchema = { type: "object", required: ["from", "queries"], additionalProperties: false,
+  description: "One to 64 consumer/query pairs. Each consumer's result indices refer to complete deduplicated evidence, in query order.",
+  properties: { view: { enum: ["full", "sources"] }, from: paths, queries: { type: "array", items: { type: "object", oneOf: installedSelectors } } } }
+
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 const buildCacheStats: JsonSchema = { type: "object", required: ["hits", "misses"], properties: { hits: offset, misses: offset } }
 const snapshotPinInput: JsonSchema = { type: "object", additionalProperties: false, properties: {
   expectedSnapshot: { ...sha256, description: "Require the source snapshot revision returned by docs.validate." },
 } }
 const migrationSource = {
-  from: { enum: ["fumadocs"], description: "The system to migrate from." },
-  source: { ...text, description: "Project-relative content folder. Default content/docs." },
-  sourceBasePath: { ...text, description: "Original Fumadocs URL prefix such as /docs or /support/docs. Defaults to the path of the selected scope." },
+  from: { enum: [...migrationFrameworks], description: "The system to migrate from." },
+  source: { ...text, description: "Project-relative content folder. Defaults to the selected framework’s content directory." },
+  sourceBasePath: { ...text, description: "Original URL prefix. Docusaurus and Fumadocs default to the selected scope. Other frameworks default to the site root." },
   scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
   i18n: { type: "object", required: ["languages", "defaultLanguage"], additionalProperties: false,
     description: "Fumadocs i18n as defineI18n declares it. Pages become locale editions, and the plan proposes values-style URLs (/fr/docs/page/) in config.",
@@ -130,13 +235,14 @@ const baselineReceiptSchema: JsonSchema = { type: "object", required: ["snapshot
 } }
 const contractCheckInput: JsonSchema = { ...snapshotPinInput, dependentRequired: { against: ["baselinePin"], baselinePin: ["against"] }, properties: {
   ...snapshotPinInput.properties, changed: { type: "boolean" },
+  base: { ...text, description: "Git revision for a changed check. Match retained publication inputs or check all entities." },
   against: { ...text, description: "Compare against this published directory instead of the active local build. Requires baselinePin." },
   baselinePin: { ...sha256, description: "Verified artifact inventory revision of the explicit baseline." },
 } }
 const contractCheckOutput = {
   type: "object", required: ["schemaVersion", "status", "checked", "summary", "findings", "scope", "snapshotRevision"], properties: {
     schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, checked: offset, snapshotRevision: sha256,
-    affected: paths, scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
+    baseCommit: text, affected: paths, scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
     baseline: baselineReceiptSchema,
     summary: { type: "object", required: ["errors", "warnings", "waived"], properties: { errors: offset, warnings: offset, waived: offset } },
     findings: { type: "array", items: { type: "object", required: ["contract", "severity", "entity", "message", "evidence"],
@@ -178,18 +284,20 @@ const resolutionSchema = (value: JsonSchema): JsonSchema => ({
   ],
 })
 const entityResolution = resolutionSchema(variant)
+const relationName = { type: "string" as const, pattern: `^(?:${relationTypes.join("|")}|[a-z][a-z0-9.-]*/[a-z][a-z0-9-]*)$` }
+
 const traceResolution = resolutionSchema({ type: "array", items: { type: "object",
   required: ["entity", "type", "variant", "provenance"], properties: {
     entity: text, type: text, variant: text, provenance,
     data: { description: "The resolved variant's facts." },
     via: { type: "object", required: ["relation", "type", "from"], properties: {
-      relation: text, type: { enum: relationTypes }, from: text, fromVariant: text,
+      relation: text, type: relationName, from: text, fromVariant: text,
     } },
   },
 } })
 const relationList: JsonSchema = { type: "array", items: { type: "object",
   required: ["id", "type", "source", "target", "evidence", "provenance"], properties: {
-    id: text, type: { enum: relationTypes }, source: text, target: text, evidence,
+    id: text, type: relationName, source: text, target: text, evidence,
     context, targetContext: context, order: { type: "number" }, factRevision: text, provenanceRevision: text, provenance,
   },
 } }
@@ -433,35 +541,51 @@ const retrievalQuestions: JsonSchema = { type: "array", items: {
 } }
 
 const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {
-  schemaVersion: { enum: [1] }, k: { type: "integer" }, minimumRecall: { type: "number" },
+  schemaVersion: { enum: [1] }, k: { type: "integer", minimum: 1 }, minimumRecall: { type: "number", minimum: 0, maximum: 1 },
   questions: { type: "array", items: { type: "object", required: ["id", "question", "expect"], additionalProperties: false, properties: {
     id: text, question: text, context,
     expect: { type: "object", required: ["section"], additionalProperties: false, properties: {
-      section: { type: ["string", "array"], items: text }, source: text } } } } } } }
+      section: { type: ["string", "array"], items: text }, source: text, answer: {
+        type: "object", additionalProperties: false, required: ["contains"], properties: { contains: { type: "array", items: text }, citations: paths } } } } } } } } }
+const answersSchema: JsonSchema = { type: "object", required: ["producer", "version", "answers"], additionalProperties: false,
+  properties: { producer: text, version: text, answers: { type: "object", additionalProperties: { type: "object",
+    required: ["text", "citations"], additionalProperties: false, properties: { text, citations: paths } } } } }
 
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
-export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
-  return buildSnapshot(root, await capture(root), projections, providers, assemblies, builders)
+export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, sourceHost: import("./project.js").SourceHostOptions = {}) {
+  return buildSnapshot(root, await capture(root, sourceHost.sourceAccess), projections, providers, assemblies, builders, root, sourceHost)
 }
 async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
-  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
+  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root, sourceHost: import("./project.js").SourceHostOptions = {}) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
-  const [disk, search, semantic] = await Promise.all([
-    !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(root) : undefined,
-    indexes && !builders.search ? openBuildCache(root, "search-text", isText) : undefined,
-    indexes && !builders.semantic ? openBuildCache(root, "semantic-shards", isText) : undefined,
+  const [disk, search, semantic, entityStore] = await Promise.all([
+    !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(stateRoot) : undefined,
+    indexes && !builders.search ? openBuildCache(stateRoot, "search-text", isText) : undefined,
+    indexes && !builders.semantic ? openBuildCache(stateRoot, "semantic-shards", isText) : undefined,
+    !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off" ? openBuildCache(stateRoot, "semantic-entities", isText) : undefined,
   ])
   const outputBuilders = {
+    entities: builders.entities ?? (entityStore ? createSemanticIndexBuilder(entityStore.cache) : undefined),
     manifest: builders.manifest,
     search: search ? createSearchRecordBuilder(search.cache).records : builders.search,
     semantic: semantic ? createSemanticShardEncoder({ digest }, semantic.cache).encode : builders.semantic,
   }
-  const definition = await loadProject(root, snapshot, undefined, providers)
-  const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
-  await Promise.all([disk?.save(), search?.save(), semantic?.save()])
-  const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
+  const entityStats = outputBuilders.entities?.stats()
+  const sourceCache = assemblies?.sources?.begin()
+  const pending = new Map<string, import("@docs-sdk-dev/core").ProviderCacheEntry>()
+  const staged = providers && { get: (id: string, key: string) => providers.get(id, key), set: (id: string, entry: import("@docs-sdk-dev/core").ProviderCacheEntry) => pending.set(id, entry) }
+  const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
+  const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
+  if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
+  const result = await publish(root, snapshot, documents, { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
+    registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
+  await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
+  if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
+  sourceCache?.commit()
+  const after = outputBuilders.entities?.stats()
+  const entityIndex = after && entityStats && {reused:after.reused - entityStats.reused, compiled:after.compiled - entityStats.compiled}
+  const receipt = { ...result, ...(entityIndex && {entityIndex}), snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
   if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
     return { ...receipt, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
@@ -469,16 +593,172 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
 }
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and MCP share this list. */
+function registryInput(apply = false): JsonSchema {
+  const common: Record<string, JsonSchema> = { mode: { enum: ["copy", "package"] } }
+  if (apply) common.review = sha256
+  const source: JsonSchema = { type: "object", additionalProperties: false, required: ["kind", "package", "export", "version"],
+    properties: { kind: { enum: ["package"] }, package: text, export: text, version: text } }
+  const inputs: Record<string, JsonSchema>[] = [{ package: text, name: text }, { registry: text, name: text }, { source }]
+  return { type: "object", oneOf: inputs.map(fields => {
+    const properties = { ...common, ...fields }
+    return { type: "object", additionalProperties: false, required: Object.keys(properties), properties }
+  }) }
+}
+const registryOutput: JsonSchema = { type: "object", required: ["file", "review", "pin", "status", "definition", "sections"],
+  properties: { file: text, review: sha256, status: { enum: ["current", "new", "upgrade"] }, sections: { type: "array", items: text },
+    pin: { type: "object" }, previous: { type: "object" }, definition: { type: "object" } } }
+
+const scaffoldInput: JsonSchema = { type: "object", additionalProperties: false, required: ["identity", "format"],
+  properties: { identity: documentIdentity, format: { enum: ["markdown", "mdx", "json", "overlay"] } } }
+const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts"],
+  properties: { key: text, file: text, source: text, snapshot: sha256, review: sha256,
+    removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
+
 export const operations = [
+  ...([
+    { id: "resources.plan", action: "plan" },
+    { id: "resources.variants", action: "variants" },
+    { id: "resources.coverage", action: "coverage" },
+    { id: "resources.materialize", action: "materialize" },
+    { id: "resources.validate", action: "validate-output" },
+    { id: "docs.context.validate", action: "validate" },
+    { id: "docs.context.available-values", action: "available-values" },
+  ] as const).map(({ id, action }) => defineOperation({
+    id, version: 1, reads: action === "coverage" ? ["sources", "output"] : ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
+    summary: action === "validate" ? "Validate a choice against the project’s declared profiles and compatibility rules."
+      : action === "validate-output" ? "Validate a staged resource against its pinned plan and target contracts without rerunning transformations."
+      : action === "available-values" ? "List compatible values for one axis while preserving the other selections."
+      : action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
+      : action === "coverage" ? "Compare sparse requested contexts against declarations and optionally a pinned published semantic index."
+      : action === "variants" ? "Read authored variants and explicitly requested publication targets."
+      : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
+    input: { type: "object", additionalProperties: false, required: action === "validate-output" ? ["provider","id","plan","output"] : action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context, expectedSnapshot: sha256, ...((action === "materialize" || action === "validate-output") && {plan:{type:"object",required:["provider","requested","generation","schemaVersion","steps","path"],properties:{schemaVersion:{enum:[1]},provider:text,requested:{type:"object",required:["id","context"],properties:{id:text,context}},generation:{type:"object"},steps:{type:"array"},path:{type:"object"}}}}), ...(action === "validate-output" && {output:{type:"object"}}), ...(action === "coverage" && { contexts: { type: "array", items: context }, verify: { type: "boolean" }, expectedInventoryRevision: sha256 }) } },
+    output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
+    async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; plan?: DerivationPlan; output?: MaterializedResource; verify?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
+      const { root } = host
+      const snapshot = await captureExpected(root, input.expectedSnapshot)
+      const definition = await loadProject(root, snapshot, undefined, undefined, false, { declarationsOnly: true })
+      const provider = definition.providers?.find(p => p.id === input.provider) as ResourceProvider | undefined
+      if (!provider?.resources) throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", { source: input.provider })
+      const { resources } = provider
+      const pin = { snapshotRevision: snapshot.revision }
+      if (action === "validate" || action === "available-values") {
+        const policy = resources.policy ?? { dimensions: {} }
+        const requested = input.context ?? {}
+        if (action === "available-values") return { ...pin, status: "available", values: availableContextValues(policy, input.key, requested) }
+        const validation = validateContext(policy, requested)
+        return { ...pin, status: validation.valid ? "valid" : "incompatible", ...validation }
+      }
+      if (action === "variants") return { ...pin, status: "available",
+        sources: resources.sources.filter(item => item.id === input.id), targets: resources.targets.filter(item => item.id === input.id) }
+      const runtime = createResourceRuntime({...resources, revision:{...resources.revision ?? {implementation:"1"},
+        configuration:digest(canonicalJson([resources.revision?.configuration,snapshot.revision]))}})
+      const read: ReadSource = async source => {
+        const file = snapshot.files.get(source)
+        if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Resource input is absent from the project snapshot.", { source })
+        return file
+      }
+      const materialize = (request: ResourceVariant) => runtime.materialize(request,read)
+      if (action === "coverage") {
+        const contexts = input.contexts ?? [...resources.sources, ...resources.targets].filter(row => row.id === input.id).map(row => row.context)
+        const unique = new Map(contexts.map(context => [variantId(input.id, context), context]))
+        const publication = input.expectedInventoryRevision ? await publicationFor(host, undefined, input.expectedInventoryRevision) : undefined
+        const entity = publication?.manifest.semantic ? await createSemanticLoader(publication.manifest.semantic, publication.readText, { digest }).entity(input.id) : undefined
+        const variants = []
+        for (const [, requestedContext] of [...unique].sort(([a], [b]) => a.localeCompare(b))) {
+          const plan = runtime.explain({ id: input.id, context: requestedContext })
+          const published = entity?.variants.find(item => "context" in plan && item.variantId === variantId(input.id, plan.context))
+          const verification = input.verify && "source" in plan ? await withProjectCode(definition, async () => {
+            try {
+              const output = await materialize({ id: input.id, context: requestedContext })
+              return { status: "materialized", sha256: digest(output.text), provenance: output.provenance, steps: output.steps }
+            } catch (error) {
+              return { status: "failed", message: error instanceof Error ? error.message : String(error),
+                ...(error instanceof DocsError && { code: error.code, location: error.location }) }
+            }
+          }) : undefined
+          variants.push({ requestedContext, plan, ...(verification && { verification }), ...(publication && { publication: published ? { status: "materialized", revision: published.revision,
+            provenance: published.provenance } : { status: "absent" } }) })
+        }
+        return { ...pin, status: "available", variants, ...(publication && { inventoryRevision: input.expectedInventoryRevision,
+          matchesWorkingSnapshot: publication.manifest.snapshot?.revision === snapshot.revision }) }
+      }
+      const request: ResourceVariant = { id: input.id, context: input.context ?? {} }
+      const explanation = runtime.explain(request)
+      const plan = input.plan ?? await runtime.plan(request,read)
+      if (plan.provider !== input.provider || plan.requested.id !== request.id ||
+        (input.context && canonicalJson(plan.requested.context) !== canonicalJson(input.context)))
+        throw new DocsError("DOCS_DERIVATION_STALE","The reviewed plan belongs to a different provider or target.")
+      if (action === "plan" || !input.plan && !("source" in explanation))
+        return {...pin,...explanation,plan,provenance:plan.generation.inputs}
+      if (action === "validate-output") return {...pin,...await withProjectCode(definition,()=>runtime.validate(plan,input.output!,read))}
+      const record = await withProjectCode(definition,()=>runtime.execute(plan,read))
+      return record.status === "materialized" ? {...pin,...record.output,status:record.status,plan} : {...pin,...record}
+    },
+  })),
+  defineOperation({ id: "content.scaffold.preview", version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [],
+    summary: "Compile and preview an authored Markdown page, native JSON document or pinned overlay for a generated edition.", idempotent: true,
+    input: scaffoldInput, output: scaffoldOutput, run: (input: ScaffoldInput, { root }: Host) => previewScaffold(root, input) }),
+  defineOperation({ id: "content.scaffold.apply", version: 1, reads: ["sources"], projectCode: "required", effect: "write", changes: ["sources", "host-state"],
+    summary: "Create a reviewed source file without overwriting an existing page.", idempotent: false,
+    input: { ...scaffoldInput, required: [...scaffoldInput.required!, "review"], properties: { ...scaffoldInput.properties, review: sha256 } },
+    output: scaffoldOutput, run: (input: ScaffoldInput & { review: string }, { root }: Host) => applyScaffold(root, input) }),
+  ...(["preview", "apply"] as const).map(action => defineOperation({
+    id: "registry.source." + action, version: 1, projectCode: "none", reads: ["sources"],
+    effect: action === "preview" ? "read" : "write", changes: action === "preview" ? [] : ["sources", "host-state"], idempotent: true,
+    summary: action === "preview" ? "Review source, dependencies and version of a local Site resource." : "Install the reviewed source without overwriting local edits.",
+    input: { type: "object", additionalProperties: false, required: ["name", ...(action === "apply" ? ["review"] : [])],
+      properties: { package: text, registry: text, name: text, ...(action === "apply" && { review: sha256 }) } },
+    output: { type: "object", required: ["status", "file", "pin", "source", "dependencies", "review"], properties:
+      { status: text, file: text, pin: { type: "object" }, source: { type: "string" }, dependencies: paths, review: sha256 } },
+    run: async (input: SourceResource & { review: string }, { root }: Host) => action === "preview" ? previewSourceResource(root, input) : applySourceResource(root, input),
+  })),
+  defineOperation({ id: "registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "List template and source resources from an installed package or a checked-out registry.",
+    input: { type: "object", additionalProperties: false, properties: { package: text, registry: text }, oneOf: [{ required: ["package"] }, { required: ["registry"] }] },
+    output: { type: "object", required: ["package", "version", "entries"], properties: { package: text, version: text, entries: { type: "array" } } },
+    run: (input: RegistryLocation, { root }: Host) => listCatalog(root, input) }),
+  ...(["preview", "apply"] as const).map(action => defineOperation({
+    id: "registry." + action, version: 1, projectCode: "none", reads: ["sources"], effect: action === "preview" ? "read" : "write",
+    changes: action === "preview" ? [] : ["sources", "host-state"], idempotent: true,
+    summary: action === "preview" ? "Review a registry item before installation." : "Install the reviewed registry item under the project lock.",
+    input: { type: "object", additionalProperties: false, required: ["name", ...(action === "apply" ? ["review"] : [])],
+      properties: { package: text, registry: text, name: text, mode: { enum: ["copy", "package"] }, ...(action === "apply" && { review: sha256 }) },
+      oneOf: [{ required: ["package"] }, { required: ["registry"] }] },
+    output: { type: "object", required: ["file", "review", "pin", "status"], properties: { file: text, review: sha256, pin: { type: "object" }, status: text } },
+    run: (input: RegistryInstall & { review?: string }, { root }: Host) => installRegistryItem(root, input, input.review),
+  })),
+  defineOperation({ id: "template.registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
+    summary: "List data templates declared by an installed npm package.", idempotent: true,
+    input: { type: "object", required: ["package"], additionalProperties: false, properties: { package: text } },
+    output: { type: "object", required: ["package", "version", "templates"], properties: { package: text, version: text, templates: { type: "array", items: text } } },
+    run: (input: { package: string }, { root }: Host) => listRegistry(root, input.package) }),
+  defineOperation({ id: "template.registry.preview", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
+    summary: "Preview a template from an installed npm package and read its definition, version and revision.", idempotent: true,
+    input: registryInput(), output: registryOutput, run: (input: RegistryInput, { root }: Host) => previewRegistry(root, input) }),
+  defineOperation({ id: "template.registry.apply", version: 1, reads: ["sources"], projectCode: "none", effect: "write", changes: ["sources", "host-state"],
+    summary: "Install or upgrade a reviewed template in package or editable copy mode.", idempotent: true,
+    input: registryInput(true),
+    output: registryOutput, run: (input: RegistryInput & { review: string }, { root }: Host) => applyRegistry(root, input) }),
+  defineOperation({ id: "sources.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "required",
+    summary: "Inspect adapter inputs, source revisions, discovery probes and shared placements for one captured project.",
+    effect: "read", changes: [], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["snapshotRevision", "sources"], properties: { snapshotRevision: sha256, sources: { type: "array" } } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
+      const snapshot = await captureExpected(root, expectedSnapshot)
+      const definition = await loadProject(root, snapshot, undefined, undefined, false, { inspectSources: true, signal })
+      await project(snapshot, definition).compile()
+      return { snapshotRevision: snapshot.revision, sources: definition.sourceReceipts?.() ?? [] }
+    } }),
   ...(["sync", "restore"] as const).map(action => defineOperation({
     id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",
-    summary: action === "sync" ? "Resolve a registered Git source and save its selected commit and content lock." : "Restore a registered Git source cache from its tracked lock.",
+    summary: action === "sync" ? "Resolve a registered Git or HTTP JSON source and save its revision lock." : "Restore a registered source cache from its tracked lock.",
     effect: "write", changes: action === "sync" ? ["sources", "host-state"] : ["host-state"], idempotent: action === "restore",
     input: { type: "object", required: ["name"], additionalProperties: false, properties: { name: text } },
-    output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"], properties: {
-      source: text, lock: text, commit: text, files: offset, ownership: { enum: ["upstream"] },
+    output: { type: "object", required: ["source", "lock", "files", "ownership"], properties: {
+      source: text, lock: text, commit: text, revision: text, files: offset, ownership: { enum: ["upstream"] },
     } },
-    run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
+    run: ({ name }: { name: string }, { root, signal }: Host) => updateGitSource(root, name, action, signal),
   })),
   defineOperation({
     id: "block.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
@@ -610,14 +890,49 @@ export const operations = [
     run: (input: Parameters<typeof applyMdx>[1], { root }: Host) => applyMdx(root, input),
   }),
   defineOperation({
+    id: "module.publish", version: 1, reads: ["sources", "output"], projectCode: "required",
+    summary: "Publish declared public document exports to a local content-addressed release in dist/docs.",
+    effect: "write", changes: ["output", "host-state"], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["directory", "inventoryRevision", "buildRevision", "software"], properties: {
+      directory: text, inventoryRevision: sha256, buildRevision: sha256,
+      software: { type: "object", required: ["name", "version"], properties: { name: text, version: text } },
+    } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const { publishDocumentation } = await import("./dependency.js")
+      return publishDocumentation({ root, expectedSnapshot, output: resolve(root, "dist/docs") })
+    },
+  }),
+  defineOperation({
     id: "docs.build", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
     effect: "write", changes: ["output", "host-state"], idempotent: false, input: snapshotPinInput,
     output: { type: "object", required: ["snapshotRevision", "buildRevision", "inventoryRevision", "documents", "directory"], properties: {
       snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset, directory: text,
       projectionCache: buildCacheStats, searchTextCache: buildCacheStats, semanticShardCache: buildCacheStats,
     } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
+      return buildSnapshot(root, await captureExpected(root, expectedSnapshot), undefined, undefined, undefined, {}, root, { signal })
+    },
+  }),
+  defineOperation({
+    id: "docs.build.isolated", version: 1, reads: ["sources"], projectCode: "required",
+    summary: "Build an independently pinned publication and caches in a fresh private run directory for verification.",
+    effect: "write", changes: ["host-state"], idempotent: false, input: snapshotPinInput,
+    output: { type: "object", required: ["run", "directory", "snapshotRevision", "buildRevision", "inventoryRevision", "documents"],
+      properties: { run: text, directory: text, snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset } },
     async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
-      return buildSnapshot(root, await captureExpected(root, expectedSnapshot))
+      const snapshot = await captureExpected(root, expectedSnapshot)
+      const base = resolve(await realpath(root), ".docs-sdk")
+      await mkdir(base, { recursive: true })
+      if (await realpath(base) !== base) throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
+      const state = await mkdtemp(resolve(base, "isolated-"))
+      try {
+        const result = await buildSnapshot(root, snapshot, undefined, undefined, undefined, {}, state)
+        const run = basename(state)
+        return { ...result, run, directory: ".docs-sdk/" + run + "/dist/site" }
+      } catch (error) {
+        await rm(state, { recursive: true, force: true })
+        throw error
+      }
     },
   }),
   defineOperation({
@@ -672,6 +987,61 @@ export const operations = [
     output: { type: "object", required: ["buildRevision", "inventoryRevision", "files"],
       properties: { ...diffReceipt.properties, files: offset, against: sha256, changes: artifactChanges } },
     run: (input: Parameters<typeof verifySite>[1], { root }: Host) => verifySite(root, input),
+  }),
+  defineOperation({
+    id: "docs.audit", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", effect: "read", changes: [],
+    summary: "Audit captured documentation and optionally inspect rendered HTML from a verified Site publication.",
+    idempotent: true, input: { type: "object", additionalProperties: false, properties: { site: { type: "boolean" },
+      expectedSnapshot: sha256, expectedInventoryRevision: sha256 } },
+    output: { type: "object", required: ["status", "snapshotRevision", "diagnostics"], properties: {
+      status: text, snapshotRevision: sha256, diagnostics: { type: "array" }, site: { type: "object" } } },
+    async run(input: { site?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string }, { root }: Host) {
+      const source = await diagnose(root, input.expectedSnapshot)
+      if (!input.site && !input.expectedInventoryRevision) return source
+      const receipt = await verifySite(root, { expectedRevision: input.expectedInventoryRevision })
+      const publication = await published(root, receipt.buildRevision, receipt.inventoryRevision)
+      const report = await (await import("./site-audit.js")).auditSite(publication.manifest, publication.readText, path => {
+        if (!("artifact" in publication)) return false
+        try { publication.artifact(path); return true } catch { return false }
+      })
+      return { ...source, diagnostics: [...source.diagnostics, ...report.findings], site: { status: report.status, checked: report.checked,
+        buildRevision: receipt.buildRevision, inventoryRevision: receipt.inventoryRevision, snapshotRevision: publication.manifest.snapshot?.revision,
+        matchesWorkingSnapshot: publication.manifest.snapshot?.revision === source.snapshotRevision } }
+    },
+  }),
+  defineOperation({
+    id: "docs.doctor", version: 1, projectCode: "none", reads: ["sources", "output"], effect: "read", changes: [], idempotent: true,
+    summary: "Report project configuration, installed CLI capabilities and publication availability without loading project code.",
+    input: none, output: { type: "object", required: ["node", "configuration", "capabilities", "published"],
+      properties: { node: text, configuration: text, capabilities: { type: "object" }, published: { type: "boolean" } } },
+    async run(_input: unknown, { root }: Host) {
+      const exists = (path: string) => realpath(path).then(() => true, error => {
+        if (error.code === "ENOENT") return false
+        throw error
+      })
+      const available = async (name: string) => {
+        try { return await exists(fileURLToPath(import.meta.resolve(name))) }
+        catch (error) { if ((error as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND") return false; throw error }
+      }
+      const [site, linker, configured, legacy, published] = await Promise.all([
+        available("@docs-sdk-dev/site-solid"), available("@docs-sdk-dev/linker"), exists(resolve(root, "docs.config.ts")),
+        exists(resolve(root, "content/project.ts")), exists(resolve(root, "dist/site/manifest.json")),
+      ])
+      return { node: process.versions.node, configuration: configured ? "docs.config.ts" : legacy ? "content/project.ts" : "automatic",
+        capabilities: { site, linker }, published }
+    },
+  }),
+  defineOperation({
+    id: "docs.diagnostics", version: 1, reads: ["sources", "host-state"], projectCode: "required",
+    summary: "Locate documentation problems and their evidence, waivers and available repair previews.",
+    effect: "read", changes: [], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["snapshotRevision", "status", "diagnostics"], properties: {
+      snapshotRevision: sha256, status: { enum: ["pass", "fail"] },
+      diagnostics: { type: "array", items: { type: "object", required: ["domain", "code", "severity", "message", "detail"],
+        properties: { domain: text, code: text, severity: { enum: ["error", "warning", "info"] }, message: text, detail: { type: "object" },
+          location: { type: "object" }, related: provenance, waived: text, fixes: { type: "array" } } } },
+    } },
+    run: ({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) => diagnose(root, expectedSnapshot),
   }),
   defineOperation({
     id: "docs.validate", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Compile the project without writing output.",
@@ -935,7 +1305,7 @@ export const operations = [
   defineOperation({
     id: "semantic.relations", version: 1, reads: ["output"], projectCode: "none", summary: "Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.",
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
-      direction: { enum: ["out", "in"] }, type: { enum: relationTypes },
+      direction: { enum: ["out", "in"] }, type: relationName,
       limit: { type: "integer", minimum: 1, maximum: 100, description: "Relations per page. Default 25." }, cursor: text } },
     output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
       revision: text, inventoryRevision: sha256, id: text, status: { enum: ["found", "not-found"] }, relations: relationList,
@@ -982,40 +1352,19 @@ export const operations = [
     id: "docs.context", version: 1, reads: ["output", "upstream"], projectCode: "none",
     summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Includes source evidence and edition diagnostics.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: { query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
+    input: { type: "object", additionalProperties: false, properties: { batch: contextBatch, query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
       package: text, export: text, intent: text, providers: paths, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
-      oneOf: [{ required: ["query"], additionalProperties: false, properties: { query: text, context } },
+      oneOf: [{ required: ["batch"], additionalProperties: false, properties: { batch: contextBatch } },
+        { required: ["query"], additionalProperties: false, properties: { query: text, context } },
         { required: ["query", "page"], additionalProperties: false, properties: { query: text, page: text } },
         { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
         { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
     output: { type: "object", required: ["status"], properties: { status: text } },
-    async run(input: { query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
+    async run(input: { batch?: ContextBatch; query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
+      if (input.batch) return batchContext(host, input.batch)
       let requested = input.context ?? {}
       if (input.intent !== undefined || input.package !== undefined) {
-        if (host.publication) throw new DocsError("DOCS_CONTEXT_REMOTE", "Installed packages and integration guides are read from a local project, not a published site.",
-          { field: input.package !== undefined ? "input.package" : "input.intent" })
-        const base = await realpath(host.root)
-        const directory = await realpath(resolve(base, input.from ?? "."))
-        const path = relative(base, directory)
-        if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
-          throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
-        const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
-        const loadLinker = () => import("@docs-sdk-dev/linker").catch(error => {
-          if (error?.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/linker'"))
-            throw new DocsError("DOCS_LINKER_MISSING", "Install @docs-sdk-dev/linker alongside the CLI to resolve document imports and integration guides.")
-          throw error
-        })
-        if (input.intent !== undefined) {
-          const linker = await loadLinker()
-          return linker.resolveIntegration(directory, input.intent, { ...options, context: requested, providers: input.providers! })
-        }
-        const { discoverDocumentation } = await import("@docs-sdk-dev/reader/node")
-        const dependency = await discoverDocumentation(directory, input.package!, options)
-        if (dependency.status !== "opened") return dependency
-        const content = await dependency.readExport(input.export!, requested)
-        if (content.status !== "exact" || !Object.keys(dependency.imports ?? {}).length) return content
-        const imports = await (await loadLinker()).resolveModuleImports(dependency, { ...options, context: requested })
-        return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
+        return installedContext(await installedDirectory(host, input.from), input)
       }
       const { search, receipt, manifest, readText } = await searchIndex(host)
       const reader = createReader(manifest, readText)
@@ -1024,8 +1373,8 @@ export const operations = [
         const url = new URL(input.page, "https://docs.invalid")
         const target = reader.route(url.pathname)
         if (target.status !== "document") return { ...receipt, ...target }
-        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
-      }
+        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams, manifest.preferences)
+      } else requested = readingContext(manifest.preferences, requested)
       const documents = new Map(manifest.documents.map(document =>
         [variantId(documentEntityId(document.identity), document.identity.dimensions), document]))
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()
@@ -1072,7 +1421,8 @@ export const operations = [
       query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
     }, host: Host) {
       if (limit < 1 || limit > 20) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      const { search, receipt } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
+      const { search, receipt, manifest } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
+      context = readingContext(manifest.preferences, context)
       const scope = digest(canonicalJson([receipt.buildRevision, receipt.indexRevision, query, context ?? {},
         ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
       const invalid = () => new DocsError("DOCS_SEARCH_CURSOR", "Invalid or stale search cursor. Restart the query.", { field: "input.cursor" })
@@ -1089,10 +1439,12 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.eval", version: 1, reads: ["sources", "output"], projectCode: "none",
+    id: "docs.eval", version: 1, reads: ["sources", "output", "host-state"], projectCode: "none",
     summary: "Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
+      run: { type: "string", pattern: "^isolated-[a-zA-Z0-9]{6}$", description: "Read the publication produced by docs build --isolated." },
+      threshold: { type: "number", minimum: 0, maximum: 1 }, answers: text, suggestions: { type: "boolean" },
       dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." },
       expectedDatasetRevision: { ...sha256, description: "Require these exact dataset bytes." },
       expectedIndexRevision: { ...sha256, description: "Require this published search index." }, expectedInventoryRevision: searchInventoryPin } },
@@ -1101,23 +1453,55 @@ export const operations = [
       schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, k: { type: "integer" }, minimumRecall: { type: "number" },
       recall: { type: "number", minimum: 0, maximum: 1 }, mrr: { type: "number", minimum: 0, maximum: 1 },
       citations: { type: "object", required: ["checked", "correct"], properties: { checked: offset, correct: offset } },
+      answersRevision: sha256, answers: { type: "object", required: ["checked", "passed"] }, gaps: { type: "array", items: { type: "object", required: ["id", "question", "suggestion"] } },
       questions: retrievalQuestions, dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text, inventoryRevision: sha256 } },
-    async run({ dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
-      dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
+    async run({ run, threshold, answers, suggestions, dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
+      run?: string; threshold?: number; answers?: string; suggestions?: boolean; dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
       const path = resolve(root, dataset)
       const local = relative(resolve(root), path)
       if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
-      const bytes = await readFile(path).catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
+      const projectRoot = await realpath(root)
+      const actual = await realpath(path).catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
+      const resolved = relative(projectRoot, actual)
+      if (!resolved || resolved === ".." || resolved.startsWith(".." + sep) || isAbsolute(resolved)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
+      const bytes = await readFile(actual)
       const datasetRevision = digest(bytes)
       if (expectedDatasetRevision && expectedDatasetRevision !== datasetRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The retrieval dataset differs from the expected revision.", { source: dataset })
       const parsed: unknown = JSON.parse(bytes.toString("utf8"))
       const issues = validateSchema(datasetSchema, parsed, "dataset")
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
-      const { search, receipt, path: indexPath } = await searchIndex({ root }, undefined, expectedInventoryRevision)
+      const runRoot = run ? resolve(projectRoot, ".docs-sdk", run) : projectRoot
+      if (run && await realpath(runRoot) !== runRoot) throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
+      const { search, receipt, path: indexPath } = await searchIndex({ root: runRoot }, undefined, expectedInventoryRevision)
       if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The search index differs from the expected revision.", { source: indexPath })
-      return { dataset, datasetRevision, ...receipt, ...evaluateRetrieval(parsed as RetrievalDataset, search) }
+      const tasks = parsed as RetrievalDataset
+      if (tasks.questions.some(q => q.expect.answer && !q.expect.answer.contains.length && !q.expect.answer.citations?.length))
+        throw new DocsError("DOCS_EVAL_INVALID", "Each answer needs at least one text or citation assertion.", { source: dataset })
+      const retrieval = evaluateRetrieval(threshold === undefined ? tasks : { ...tasks, minimumRecall: threshold }, search)
+      let submission: EvaluationAnswers | undefined
+      let answersRevision: string | undefined
+      if (answers) {
+        const path = await realpath(resolve(projectRoot, answers))
+        const local = relative(projectRoot, path)
+        if (!local || local === ".." || local.startsWith(".." + sep) || isAbsolute(local))
+          throw new DocsError("DOCS_OPERATION_INPUT", "The answers must be inside the project.", { field: "input.answers" })
+        const bytes = await readFile(path)
+        answersRevision = digest(bytes)
+        const input = JSON.parse(bytes.toString("utf8"))
+        const errors = validateSchema(answersSchema, input, "answers")
+        if (errors.length) throw new DocsError("DOCS_EVAL_INVALID", errors[0]!.message, { source: answers })
+        submission = input
+      }
+      const judged = evaluateAnswers(tasks, submission)
+      const gaps = retrieval.questions.flatMap((row, index) => !row.hit || row.cited === false ?
+        [{ id: row.id, question: tasks.questions[index]!.question, expected: tasks.questions[index]!.expect, retrieved: row.top,
+          suggestion: !row.hit ? "Check the expected section for the reader's terminology, then rebuild and rerun the same dataset." :
+            "Check provenance for the expected section and update the authoritative source." }] : [])
+      return { dataset, datasetRevision, ...receipt, ...retrieval, ...(suggestions && { gaps }),
+        ...(judged.checked || submission ? { answers: judged, ...(answersRevision && { answersRevision }) } : {}),
+        status: retrieval.status === "pass" && judged.checked === judged.passed ? "pass" : "fail" }
     },
   }),
   defineOperation({
@@ -1128,12 +1512,12 @@ export const operations = [
       ...migrationSource,
       includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." } } },
     output: { type: "object", required: ["from", "source", "target", "summary", "pages", "redirects", "diagnostics", "planRevision", "skipped", "files"], properties: {
-      ...migrationOutputFields, from: { enum: ["fumadocs"] }, source: text, summary: migrationSummary,
+      ...migrationOutputFields, from: { enum: [...migrationFrameworks] }, source: text, summary: migrationSummary,
       config: { type: "object", description: "With i18n: the dimensions, editions and urls settings that keep the Fumadocs language URLs." },
       pages: { type: "array", items: migrationRows.pages }, diagnostics: { type: "array", items: migrationRows.diagnostics },
       files: { type: "array", items: { ...migrationRows.files, properties: { ...migrationRows.files.properties, text: { type: "string" } } } },
     } },
-    run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
+    run: (input: Parameters<typeof migrateDocumentation>[1], { root }: Host) => migrateDocumentation(root, input),
   }),
   defineOperation({
     id: "docs.migrate.page", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [], idempotent: true,
@@ -1177,7 +1561,7 @@ export const operations = [
     output: { type: "object", required: ["status", "target", "planRevision", "written", "skipped", "redirects", "next"], properties: {
       ...migrationOutputFields, status: { enum: ["applied", "already-current"] }, written: paths, next: text,
     } },
-    run: (input: Parameters<typeof applyFumadocs>[1], { root }: Host) => applyFumadocs(root, input),
+    run: (input: Parameters<typeof applyMigration>[1], { root }: Host) => applyMigration(root, input),
   }),
   defineOperation({
     id: "docs.impact", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",
@@ -1251,6 +1635,21 @@ export async function audit(root: string, record: AuditRecord) {
   await appendFile(resolve(root, ".docs-sdk/audit.jsonl"), JSON.stringify({ at: new Date().toISOString(), ...record }) + "\n")
 }
 
-export function execute(root: string, request: OperationRequest, allow: readonly OperationEffect[] = ["read", "write"], allowProjectCode = true) {
-  return executeOperation(operations, request, { host: { root }, allow, allowProjectCode, digest, onAudit: record => audit(root, record) })
+/** Only an explicitly trusted project may contribute executable operations. */
+export async function projectOperations(root: string, includeExtensions: boolean, allowProjectCode: boolean): Promise<readonly Operation<any, any, Host>[]> {
+  if (!includeExtensions) return operations
+  if (!allowProjectCode) throw new DocsError("DOCS_PROJECT_CODE_DENIED", "Discovering extension operations requires project code.")
+  const project = await loadProject(root, await capture(root))
+  const extra: readonly Operation<any, any, Host>[] = project.registry?.operations ?? []
+  const ids = new Set(operations.map(item => item.id))
+  for (const item of extra) {
+    if (ids.has(item.id) || item.effect === "read" && item.changes.some(change => change !== "host-state"))
+      throw new DocsError("DOCS_EXTENSION_CONFLICT", "Conflicting operation ID or state change declaration.", { field: item.id })
+    ids.add(item.id)
+  }
+  return [...operations, ...extra]
+}
+
+export function execute(root: string, request: OperationRequest, allow: readonly OperationEffect[] = ["read", "write"], allowProjectCode = true, registry: readonly Operation<any, any, Host>[] = operations, signal?: AbortSignal) {
+  return executeOperation(registry, request, { host: { root, signal }, allow, allowProjectCode, digest, onAudit: record => audit(root, record) })
 }

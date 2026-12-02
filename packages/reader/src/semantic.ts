@@ -4,7 +4,7 @@ import type { Provenance } from "./model.js"
 export type EntityType = "document" | "section" | "component" | "prop" | "api" | "example" | "symbol" | (string & {})
 export const relationTypes = ["contains", "references", "implements", "demonstrates", "requires",
   "supersedes", "derivedFrom", "localizedFrom", "variantOf"] as const
-export type RelationType = typeof relationTypes[number]
+export type RelationType = typeof relationTypes[number] | `${string}/${string}`
 export type Context = Record<string, string>
 /** A reference to one independently verified publication, with an explicit target edition request. */
 export interface ExternalReference { project: string; inventoryRevision: string; entity: string; context?: Context }
@@ -31,6 +31,8 @@ export interface RelationContribution extends RelationInput {
 
 /** An entity variant contributed by a provider or preset. Identical contributions merge; differing data conflicts. */
 export interface EntityInput<Data = unknown> {
+  priority?: number
+  schemaVersion?: number
   id: string
   type: EntityType
   context?: Context
@@ -41,6 +43,8 @@ export interface EntityInput<Data = unknown> {
 }
 
 export interface EntityVariant<Data = unknown> {
+  priority?: number
+  schemaVersion?: number
   variantId: string
   externalReferences?: ExternalReference[]
   context: Context
@@ -59,6 +63,7 @@ export interface SemanticEntity<Data = unknown> {
 }
 
 export interface Relation {
+  propagatesImpact?: true
   factRevision?: string
   provenanceRevision?: string
   id: string
@@ -95,12 +100,12 @@ export interface SemanticShard {
   schemaVersion: 1
   subject: string
   sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
-  relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
+  entities: { id: string; type: EntityType; variants: { context: Context; priority?: number; schemaVersion?: number; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
+  relations: { propagatesImpact?: true; factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
 }
 
 export interface SemanticDiagnostic {
-  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
+  code: "DOCS_ENTITY_SCHEMA" | "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
   severity: "error"
   message: string
   entity?: string
@@ -127,25 +132,31 @@ export type Resolution<Value> =
   | { status: "unsupported-context"; available: Context[] }
   | { status: "ambiguous"; candidates: Context[] }
 
-export function resolveContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
+export function resolveContext<Value extends { context: Context; priority?: number }>(variants: readonly Value[], request: Context): Resolution<Value> {
   if (!variants.length) return { status: "not-found" }
-  let specificity = -1
-  let best: Value | undefined
-  let tied: Context[] | undefined
-  for (const variant of variants) {
-    const keys = Object.keys(variant.context)
-    if (keys.length < specificity || !keys.every(key => Object.hasOwn(request, key) && request[key] === variant.context[key])) continue
-    if (keys.length === specificity && best) {
-      tied ??= [best.context]
-      tied.push(variant.context)
-    } else {
-      best = variant
-      specificity = keys.length
-      tied = undefined
-    }
+  const groups = new Map<string, { keys: string[]; values: Value[] }>()
+  for (const value of variants) {
+    const keys = Object.keys(value.context).sort()
+    if (!keys.every(key => Object.hasOwn(request, key) && request[key] === value.context[key])) continue
+    // Matching selectors with identical axes necessarily agree on every value.
+    const shape = JSON.stringify(keys)
+    const group = groups.get(shape)
+    if (group) group.values.push(value)
+    else groups.set(shape, { keys, values: [value] })
   }
-  if (tied) return { status: "ambiguous", candidates: tied }
-  if (best) return { status: "exact", value: best }
+  const maximal: Value[] = []
+  const selectors: Context[] = []
+  for (const group of [...groups.values()].sort((a, b) => b.keys.length - a.keys.length)) {
+    if (selectors.some(other => group.keys.every(key => Object.hasOwn(other, key)))) continue
+    selectors.push(group.values[0]!.context)
+    for (const value of group.values) maximal.push(value)
+  }
+  let priority = -Infinity
+  for (const candidate of maximal) priority = Math.max(priority, candidate.priority ?? 0)
+  const preferred = maximal.filter(candidate => (candidate.priority ?? 0) === priority)
+  if (preferred.length === 1) return { status: "exact", value: preferred[0]! }
+  if (preferred.length) return { status: "ambiguous", candidates: preferred.map(value => value.context)
+    .sort((a, b) => sort(contextKey(a), contextKey(b))) }
   return { status: "unsupported-context", available: variants.map(variant => variant.context) }
 }
 

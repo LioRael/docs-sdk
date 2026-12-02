@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { createHash } from "node:crypto"
 import { lstat, readFile, realpath } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
@@ -83,7 +84,13 @@ function remoteBase(value: string) {
   return url.href
 }
 
-type DiscoveryOptions = { remoteBases?: readonly string[]; projectRoot?: string }
+export interface InstallationRead { from: string; name: string; version?: string; manifest?: string }
+export interface DiscoveryOptions {
+  remoteBases?: readonly string[]
+  projectRoot?: string
+  /** Observe actual package lookups, including missing packages and nested import origins. */
+  onInstallation?: (read: InstallationRead) => void
+}
 class MissingPublication extends Error {}
 
 /** A single operation sees each installed package declaration and opened publication exactly once. */
@@ -93,7 +100,12 @@ export function createDocumentationResolver(fromDirectory: string, options: Disc
   function find(name: string) {
     let location = locations.get(name)
     if (!location) {
-      location = findInstalledPackage(fromDirectory, name, options)
+      location = findInstalledPackage(fromDirectory, name, options).then(installed => {
+        options.onInstallation?.({ from: fromDirectory, name, ...(installed && {
+          version: installed.manifest.version, manifest: join(installed.directory, "package.json"),
+        }) })
+        return installed
+      })
       locations.set(name, location)
     }
     return location
@@ -110,6 +122,16 @@ export function createDocumentationResolver(fromDirectory: string, options: Disc
 
 export function discoverDocumentation(fromDirectory: string, name: string, options: DiscoveryOptions = {}) {
   return createDocumentationResolver(fromDirectory, options).open(name)
+}
+
+/** Resolve documentation relative to an importing module, including nested installs. */
+export async function openPackageDocs(name: string, { from, ...options }: DiscoveryOptions & { from: URL | string }) {
+  const file = new URL(from)
+  const path = fileURLToPath(file)
+  const directory = file.pathname.endsWith("/") ? path : dirname(path)
+  const result = await discoverDocumentation(directory, name, options)
+  if (result.status !== "opened") return result
+  return { status: result.status, docs: result }
 }
 
 async function openInstalled(name: string, find: (name: string) => Promise<Location | undefined>, options: DiscoveryOptions) {

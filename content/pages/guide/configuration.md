@@ -115,9 +115,9 @@ export default defineConfig({ site: { theme: { tokens: { colors: { accent: "#736
 For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default` and `fumadocs` are reserved.
 
 ```ts title="manual.ts"
-import { defineTheme } from "@docs-sdk-dev/site/config"
+import { defineTokens } from "@docs-sdk-dev/site/config"
 
-export const manual = defineTheme({
+export const manual = defineTokens({
   id: "manual", title: "Field manual",
   tokens: { colors: { accent: { light: "#394c90", dark: "#b7c4ff" } } },
 })
@@ -199,10 +199,10 @@ export default defineConfig({ site: { theme: { module: "@acme/manual/layout" } }
 An explicit module takes precedence over the local theme file. A theme package can export a small data-only config such as `{ module: "@acme/manual/layout", tokens: { /* brand values */ } }` for consumers to use as `site.theme`. Import its styles in the layout entry so the web build handles CSS and fonts alongside the layout. Plain Markdown sites need no theme configuration.
 
 ```tsx title="layout.tsx"
-import { defineSolidTheme } from "@docs-sdk-dev/framework-solid/theme"
+import { defineTheme } from "@docs-sdk-dev/framework-solid/theme"
 import "./manual.css"
 
-export default defineSolidTheme({
+export default defineTheme({
   Layout: ({ regions }) => <div class="manual">
     <header>{regions.header()}{regions.search()}</header>
     <div class="manual-spread">
@@ -218,9 +218,9 @@ export default defineSolidTheme({
 
 Each region is a function; call the regions you want once at their placement. `article()` supplies a complete main landmark. To move the title or pagination independently, render `articleHeader()`, `content()` and `pagination()` instead, and supply a `<main id="main" tabindex="-1">` for the skip link. Use CSS grid areas or media queries to reposition an existing region on mobile. Rendering a second search or article creates duplicate interaction hosts or IDs.
 
-The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/framework-solid/theme`. In a Site theme module, `defineSolidTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
+The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/framework-solid/theme`. In a Site theme module, `defineTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
 
-Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineSolidTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
+Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
 
 A theme that needs browser enhancement may expose a separate optional entry, e.g. `site.theme.clientModule: "@acme/manual/client"`. Export `mountTheme(root, signal)` from that module. Bind events to the signal and dispose observers when it aborts. The initial layout and links should work before enhancement or with JavaScript disabled. Only install and configure theme code you trust; portable document publications carry data.
 
@@ -263,3 +263,75 @@ export default defineConfig(({ environment }) => {
 ```
 
 Changing a declared value changes the snapshot, invalidates Provider and collection reuse, and requires a fresh review for snapshot-pinned plans. The manifest records a digest for the declared environment. Values explicitly returned in page content, site configuration or Provider facts are published as usual. Direct reads of `process.env` by trusted project code still observe the live process. Restart a development server to give it updated shell variables.
+
+## Bind a page to a template
+
+Export a template from `content/templates/topic.template.ts` to make its ID available to pages. A Markdown or MDX page can set `template: topic` and a `data` object in frontmatter. Put a section named `body` in the template to receive the authored prose. A named section can also be configured through the page's `sections` object.
+
+For the same template in a JSON page, save the following as `content/pages/guide/setup.doc.json`.
+
+```json
+{ "kind": "template", "template": "topic", "title": "Setup", "data": { "summary": "Install the package." } }
+```
+
+For a direct JSON page, use `kind: "document"`, a title and native content blocks. Version 2 requires an explicit ID for each top-level block.
+
+```json
+{
+  "kind": "document",
+  "schemaVersion": 2,
+  "title": "Setup",
+  "blocks": [
+    { "blockId": "install", "type": "codeBlock", "language": "sh", "value": "npm install @acme/ui" }
+  ]
+}
+```
+
+A reference block with a scalar selector can read an extracted fact, for example `{"blockId":"size","type":"reference","target":"prop:components/button#size","select":"default"}`. A missing property produces a diagnostic. Source revisions and dependencies are retained in the semantic publication.
+
+## Take ownership of Site rendering
+
+Run `docs eject theme`, `docs eject layout`, `docs eject component` or `docs eject site` to preview the source, target file, supplying package version, dependencies and review digest. Apply that preview with `docs eject layout --apply <review>`. The first-party resources live in the installed Site adapter. The build picks up `site/theme.tsx` and `site/layout.tsx` from the project. An explicit installed theme module keeps precedence over the local theme file. The layout receives the active theme layout and the page's navigation, article, outline, header and footer.
+
+`docs eject component` installs a local renderer registry in `site/renderers.tsx`. The initial Callout renderer delegates to the selected theme; edit it to take over that component and keep the rest of the theme. `docs eject site` installs `site/render-page.ts`, which owns the complete HTML string for each document. Its input contains the document, sibling documents, revision, assets, navigation and settings. Call `renderDefault()` to keep the Site shell while adding or replacing parts of it, or render the document with your own host. The build still publishes the same Reader inputs, route inventory and Markdown targets.
+
+Installed packages can offer editable TypeScript, JavaScript or CSS under `site/` through a `docsSdkRegistry` entry in their package manifest.
+
+```json
+{
+  "docsSdkRegistry": {
+    "accent": { "source": "styles/accent.css", "target": "site/style.css" }
+  }
+}
+```
+
+Run `docs eject accent --package my-docs-assets` to review it. Package source is read as text during preview and apply. Review executable source before building your project. After changing the installed package version, preview again to see the old and new bytes and pins. Local edits are preserved by refusing an overwrite. To roll back an untouched resource, restore the previous package version, preview and apply it. For an edited file, use your project's version history to reconcile changes.
+
+To use a checked-out registry, save its manifest and source files inside your project. The JSON manifest uses the same `name`, `version` and `docsSdkRegistry` fields as the npm package. Paths in its entries are relative to the manifest directory. Run `docs add source accent --registry vendor/brand/registry.json` to inspect the candidate, then repeat with `--apply <review>`. Commit the registry revision alongside the installed source to reproduce it.
+
+## Start with a preset
+
+A preset is a versioned Extension. Add it to `presets` in `docs.config.ts` to use the source and recommended page template together. Each adapter remains independently importable.
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { knowledgeBase, changelog } from "@docs-sdk-dev/core/presets"
+import { componentLibrary, sdkReference } from "@docs-sdk-dev/typescript"
+import { apiReferencePreset } from "@docs-sdk-dev/openapi"
+
+export default defineConfig({
+  presets: [
+    knowledgeBase({ pattern: "articles/**/*.md" }),
+    changelog({ pattern: "releases/*.md" }),
+    componentLibrary({ entry: "src/components/index.ts" }),
+    sdkReference({ entry: "src/api.ts", exports: ["ClientOptions"] }),
+    apiReferencePreset("openapi.json"),
+  ],
+})
+```
+
+Use `documentation({ pattern: "handbook/**/*.md" })` from `@docs-sdk-dev/core/presets` for a guide outside the normal pages directory. The three Markdown presets publish the author's prose under the requested scope. Component and SDK presets derive pages from the public TypeScript exports. The OpenAPI preset derives operation pages from the supplied specification. For projects with an explicit `docs.inputs.json`, include the external files those adapters read.
+
+An explicit project collection or provider with the same ID takes precedence over a preset recommendation. Conflicting recommendations without an explicit choice produce a diagnostic. Use `selectExtension(preset, ["collections"])` to retain named capabilities, or remove the preset from the configuration. Pin the installed adapter version in your package manager when updating the underlying implementation.
+
+Use `defineTokens` for named visual presets and `defineTheme` for layouts, renderers and profiles. Older token presets passed to `defineTheme` in Site config and older Solid modules importing `defineSolidTheme` continue to work.

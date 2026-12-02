@@ -92,3 +92,18 @@ Register `models` in the project’s `providers`, or call `runProviders` in a st
 When a site publishes only provider data, its root redirects to the manifest.
 
 Discover published models with `docs entities '{"subjectPrefix":"inventory/","type":"schema"}'` or the read-only MCP tool `semantic_entities`. Each result includes the ID and available contexts for an exact read. Pass the returned `nextCursor` with the same filters to continue in subject and ID order. Rebuilds that change the semantic revision require a fresh query.
+
+## Discover operations in a collection
+
+Save this module as `content/collections/api.collection.ts`. The host supplies the captured specification, including supported local references. The collection uses one entry per operation and can use a different template.
+
+```ts
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { apiTemplate, openapi } from "@docs-sdk-dev/openapi"
+
+export default defineCollection({
+  id: "api",
+  from: openapi("api.json"),
+  template: apiTemplate(),
+})
+```

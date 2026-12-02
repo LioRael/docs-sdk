@@ -1,7 +1,7 @@
-import { defineConfig, defineTheme } from "@docs-sdk-dev/site/config"
+import { defineConfig, defineTokens } from "@docs-sdk-dev/site/config"
 
 // An imported preset registers the same way as a local definition.
-const manual = defineTheme({
+const manual = defineTokens({
   id: "manual", title: "Manual", tokens: { layout: { sidebarWidth: "240px" }, code: { syntax: "ayu" }, colors: { accent: "#7366d9" } },
 })
 

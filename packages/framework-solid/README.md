@@ -39,3 +39,5 @@ const Help = props => <section class="docs-ui-panel">
   <DocsLayout {...props} theme={uiSdkTheme} />
 </section>
 ```
+
+New Solid applications use `@docs-sdk-dev/solid`. These compatibility entries forward the runtime, composition, theme, search control and stylesheet to that package.

@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import renderMath from "../packages/solid/assets/math.ts"
-import { highlightHtml } from "../packages/solid/assets/highlight.ts"
+import renderMath from "../packages/site-solid/assets/math.ts"
+import { highlightHtml } from "../packages/site-solid/assets/highlight.ts"
 
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
   .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))

@@ -1,3 +1,4 @@
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
@@ -823,6 +824,7 @@ const template = defineTemplate<Page>({
         ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
           data.operation.security ? authentication(data.operation.security, data.text) : ""]
           .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api],
+        outline: [{ anchor: "overview", kind: "api-endpoint", text: data.operation.method + " " + data.operation.path, reference: data.api }],
         ...(panel && { widget: { name: requestPanelWidget, props: panel, description: "API request panel" } }) }
     } },
     { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, scope, text } }) => operation.parameters.length ? {
@@ -873,6 +875,7 @@ const template = defineTemplate<Page>({
           ...rows.flatMap(row => exampleBlocks(row, text, row.multiple ? row.status + " " + row.contentType : row.status)),
           ...(headerRows.length ? [table([text.status, text.name, text.type, text.required, text.description], headerRows)] : []),
           ...headers.flatMap(({ status, header }) => exampleBlocks(header, text, `${status} ${header.name}`))].join("\n\n"), data.spec.source),
+        outline: [{ anchor: "responses", kind: "api-responses", reference: data.api }],
         derivedFrom: [data.api, ...models.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
   ],
@@ -927,4 +930,22 @@ export function apiReference(options: { id: string; scope: string; spec: string;
       })
     },
   })
+}
+
+/** Discover API entries from a captured specification for any compatible template. */
+export function openapi(spec: string, options: Omit<Parameters<typeof apiReference>[0], "id" | "scope" | "spec" | "source" | "templateConfig"> = {}) {
+  return Object.assign(({ scope, read }: { scope: string; read: ReadSource }) => apiReference({ ...options, id: scope, scope, spec }, read).load(), { sourceId: "api", cache: { version: "1", inputs: "context" as const, options: { spec, options } } })
+}
+
+/** Default OpenAPI sections, usable with a custom source or extendTemplate. */
+export function apiTemplate() {
+  return template
+}
+
+/** Install the OpenAPI source and recommended page template as one selectable Extension. */
+export function apiReferencePreset(spec: string, options: Parameters<typeof openapi>[1] & { scope?: string } = {}) {
+  const { scope = "api", ...settings } = options
+  return defineExtension({ id: "presets/api-reference/" + scope, version: "1", collections: [
+    { id: scope, scope, source: spec, from: openapi(spec, settings), template: apiTemplate() },
+  ] })
 }

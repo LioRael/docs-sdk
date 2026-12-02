@@ -2,7 +2,7 @@ import { findNodeAtLocation, parseTree, printParseErrorCode, type Node, type Par
 import { record, isContentTree, extensionAttributes, visitContentExtensions, type ContentBlock, type ContentExtensionSchemas, type JsonValue } from "./content-schema.js"
 import { DocsError } from "./model.js"
 
-function decode(source: string, file?: string) {
+function decodeRoot(source: string, file?: string) {
   function invalid(message: string, offset: number): never {
     throw new DocsError("DOCS_CONTENT_JSON", message, { source: file, line: source.slice(0, offset).split(/\r\n?|\n/).length })
   }
@@ -25,6 +25,11 @@ function decode(source: string, file?: string) {
     node.children.forEach(uniqueKeys)
   }
   uniqueKeys(root)
+  return { root, invalid }
+}
+
+function decode(source: string, file?: string) {
+  const { root, invalid } = decodeRoot(source, file)
   let content: unknown
   try { content = JSON.parse(source) } catch { return invalid("Expected strict JSON.", 0) }
   const version = findNodeAtLocation(root, ["schemaVersion"])
@@ -57,6 +62,13 @@ function decode(source: string, file?: string) {
     if (missing >= 0) return invalid(`Missing block ID at blocks[${missing}] in version 2.`, ranges[missing]!.start)
   }
   return { parsed: { source, sourceVersion, content, ranges }, blocks, version }
+}
+
+/** Decode a page envelope with the same duplicate-key and strict JSON rules as native blocks. */
+export function decodePageEnvelope(source: string, file: string): Record<string, unknown> {
+  const { root, invalid } = decodeRoot(source, file)
+  if (root.type !== "object") return invalid("Expected a document object.", root.offset)
+  return JSON.parse(source)
 }
 
 /** Decode native content with exact UTF-16 source ranges for the top-level blocks. */
@@ -93,6 +105,7 @@ export function inspectContentJsonBlocks(source: string, file?: string) {
         const container = findNodeAtLocation(node, keys)!
         items.forEach((child, index) => visit(child, container.children![index]!, [...path, ...keys, index]))
       }
+      if (block.type === "custom" && block.children) children(block.children, ["children"])
       if (block.type === "blockquote") children(block.blocks, ["blocks"])
       if (block.type === "list") block.items.forEach((item, index) => children(item.blocks, ["items", index, "blocks"]))
       if (block.type === "slot") children(block.fallback, ["fallback"])

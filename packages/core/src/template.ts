@@ -1,23 +1,39 @@
+import { projectBoundTabs } from "./bound-tabs.js"
+import { projectExample, type DefinedExample } from "./source-reference.js"
+import { projectBlockValues } from "./markdown.js"
+import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
+import { isContentTree, type ContentTree, type LiteralBlock } from "./content-schema.js"
+import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
-import { compileMarkdown, type ResolveLink } from "./markdown.js"
+import { bindingMarkup, compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
-import { documentKey } from "./reader.js"
+import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
+import { isEntityId } from "./semantic.js"
+import { createSemanticReader, documentKey } from "./reader.js"
 
 export interface PageInput {
   id: string
   scope: string
   title: string
   file: string
+  /** Revision supplied by the producer for a virtual native document. */
+  sourceRevision?: string
   description?: string
   dimensions?: Record<string, string>
   slug?: string
+  placementRoute?: string
   meta?: Document["meta"]
   references?: Document["references"]
   translation?: Document["translation"]
   git?: Provenance["git"]
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
   text?: string
+  content?: ContentTree
+  /** Upstream facts that supplied the native body. */
+  derivedFrom?: readonly string[]
+  /** Ordered producer-side fragments used by an authored document view. */
+  parts?: readonly Content[]
 }
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
@@ -55,8 +71,24 @@ function validateTemplateContract(contract: unknown, source: string) {
 }
 
 function checkContent(value: unknown) {
+  if (object(value) && ("include" in value || "reference" in value)) {
+    if (value.source !== undefined && typeof value.source !== "string") return false
+    const kind = "include" in value ? "include" : "reference"
+    const target = value[kind]
+    if (!object(target) || Object.keys(value).some(key => key !== kind && key !== "source")) return false
+    const only = (...keys: string[]) => Object.keys(target).every(key => keys.includes(key))
+    if (kind === "reference") return only("entity", "select", "factRevision")
+      && typeof target.entity === "string" && isEntityId(target.entity)
+      && (target.select === undefined || typeof target.select === "string")
+      && (target.factRevision === undefined || typeof target.factRevision === "string")
+    if ("package" in target) return only("package", "export") && typeof target.package === "string"
+      && isSoftwarePackageName(target.package) && typeof target.export === "string" && !!target.export.trim()
+    return only("scope", "id", "section") && typeof target.scope === "string" && target.scope.split("/").every(part => identifier.test(part))
+      && typeof target.id === "string" && identifier.test(target.id)
+      && (target.section === undefined || typeof target.section === "string" && identifier.test(target.section))
+  }
   return object(value) && (
-    (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
+    isContentTree(value) || (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
     || (typeof value.markdown === "string" && (value.source === undefined || typeof value.source === "string")
       && Object.keys(value).every(key => key === "markdown" || key === "source"))
   )
@@ -140,19 +172,27 @@ export function editionPrefix(dimensions: Readonly<Record<string, string>>, styl
  * `/cli/version/v2/locale/fr/install/`. A page without editions is `/<scope>/<slug>/`. With the values style the
  * values lead instead, `/v2/fr/cli/install/`, and `omit` leaves default values out.
  */
-export function editionRoute(identity: Identity, slug: string, style: readonly string[] | RouteStyle = defaultDimensions) {
-  return routeFor(identity, slug, "", routeStyleOf(style))
+export function editionRoute(identity: Identity, slug: string, style: readonly string[] | RouteStyle = defaultDimensions, placementRoute?: string) {
+  return routeFor(identity, slug, "", routeStyleOf(style), placementRoute)
 }
-function routeFor(identity: Identity, slug: string, source: string, style: RouteStyle) {
+function routeFor(identity: Identity, slug: string, source: string, style: RouteStyle, placementRoute?: string) {
   if (!identity.scope.split("/").every(part => identifier.test(part)) || !identifier.test(identity.id) || !identifier.test(slug))
     invalid("Invalid scope, ID or slug.", source)
   const edition = editionEntries(identity.dimensions ?? {}, style.order)
   if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
     invalid("Invalid dimension name or value.", source)
+  let prefix = "/" + identity.scope
+  if (placementRoute !== undefined) {
+    const parts = placementRoute.split("/")
+    if (parts.shift() !== "" || parts.pop() !== "" || !parts.length || !parts.every(part => identifier.test(part)))
+      invalid("Expected an absolute directory route for the view.", source)
+    slug = parts.pop()!
+    prefix = parts.length ? "/" + parts.join("/") : ""
+  }
   const kept = edition.filter(([key, value]) => style.omit?.[key] !== value)
-  if (style.editions === "values") return `${kept.map(([, value]) => `/${value}`).join("")}/${identity.scope}/${slug}/`
+  if (style.editions === "values") return `${kept.map(([, value]) => `/${value}`).join("")}${prefix}/${slug}/`
   const path = kept.map(([key, value]) => `/${key}/${value}`).join("")
-  return `/${identity.scope}${path}/${slug}/`
+  return `${prefix}${path}/${slug}/`
 }
 
 function array(contents: Contents | null | undefined): readonly Content[] {
@@ -212,28 +252,122 @@ export function createCompiler(read: ReadSource,
     /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
     linkRevision?: string
     /** Components MDX pages may use, with their Markdown projections. */
+    facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">
+    projections?: import("@docs-sdk-dev/reader/composition").ContentProjections
     components?: ComponentRegistry
     /** Revision of the code that defines `components`. Omit when it is unknown, and projections are not reused. */
+    resolveFact?: ResolveMdxFact
+    resolveDocumentInclude?: ResolveDocumentInclude
+    resolvePackageInclude?: ResolvePackageInclude
+    contextBridge?: import("./context.js").PublishedContext
+    sectionGeneration?: { cache: ReturnType<typeof import("./generation.js").createGenerationCache<Contents | null>>; revision: string }
+    values?: ValueEnvironment
+    renderPlan?: boolean
     componentsRevision?: string } = {}) {
+  const sectionGeneration = options.sectionGeneration
   const components = options.components?.size ? options.components : undefined
+  const registeredAssets = components?.get("Example")?.exampleAssets
+  const grouped = registeredAssets && [...registeredAssets.values()].some(asset => asset.example.variants)
+  const scopedRegistries = new Map<string, ComponentRegistry>()
+  const preparedAssets = new Map<DefinedExample, DefinedExample>()
+  function selectExample(asset: DefinedExample, effective: Record<string,string>) {
+    if (!asset.example.variants) return asset
+    let prepared = preparedAssets.get(asset)
+    if (!prepared) {
+      const variants = asset.example.variants.map(variant => ({...variant, fallbackHtml: compileMarkdown(variant.markdown, variant.source + ".md").html}))
+      prepared = {...asset, example: {...asset.example, variants}}
+      preparedAssets.set(asset, prepared)
+    }
+    return projectExample(prepared, effective)
+  }
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
+  function valueProjection(context: Record<string, string>, source: string) {
+    const provenance: Provenance[] = []
+    const entities = new Set<string>()
+    const reads: import("./values.js").ValueObservation[] = []
+    function readValue(ref: ValueReference, line?: number, params?: import("./content-schema.js").Arguments, local?: Record<string,string>) {
+      const result = resolveValue(ref, { ...options.values, params: {...options.values?.params, ...params}, context: { ...options.values?.context, ...context, ...local } }, { source, line }, (id, select) => {
+        const fact = options.facts?.resolve(id, {...context,...local})
+        if (fact?.status !== "exact") throw new DocsError("DOCS_VALUE_MISSING", id + ": " + (fact?.status ?? "not-found"), { source, line })
+        const selected = select ? resolveValue({ kind: "data", key: select }, { data: fact.value.data as import("./content-schema.js").JsonValue }, { source, line }).value : fact.value.data
+        return { value: selected as import("./content-schema.js").JsonValue, variant: fact.value.variantId, provenance: fact.value.provenance, entities: [id] }
+      })
+      reads.push(...result.reads ?? [])
+      provenance.push(...result.provenance ?? [])
+      for (const id of result.entities ?? []) entities.add(id)
+      return result.value
+    }
+    const projections = { ...options.projections,
+      observeValue(ref: ValueReference,value: import("./content-schema.js").JsonValue,variant?:string) {
+        reads.push({ref,value,...(variant && {variant})})
+        options.projections?.observeValue?.(ref,value,variant)
+      }, value: (ref: ValueReference, args: import("./content-schema.js").Arguments) => readValue(ref, undefined, args) }
+    return { readValue, provenance, entities, projections, reads }
+  }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string) {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}): Promise<import("./model.js").Artifact> {
+    const placement = content.contextScope
+    if (placement) context = {...context, ...placement.values}
+    const effective = {...Object.fromEntries(Object.entries(options.values?.context ?? {}).filter((entry): entry is [string,string] => typeof entry[1] === "string")), ...context}
+    let localComponents = components
+    if (grouped && components) {
+      const key = JSON.stringify(Object.entries(effective).sort(([a], [b]) => a.localeCompare(b)))
+      localComponents = scopedRegistries.get(key)
+      if (!localComponents) {
+        const entry = components.get("Example")!
+        localComponents = new Map(components).set("Example", {...entry, exampleAssets: new Map([...registeredAssets!].map(([id, asset]) => [id, selectExample(asset, effective)]))})
+        scopedRegistries.set(key, localComponents)
+      }
+    }
+    if ("exampleRef" in content && content.exampleRef) {
+      const asset = localComponents?.get("Example")?.exampleAssets?.get(content.exampleRef)
+      if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + content.exampleRef, {source: assembly.source})
+      content = placement ? selectExample({...asset,example:{...asset.example,contextScope:placement}}, effective) : asset
+    } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
+    if ("boundTabs" in content) {
+      return projectBoundTabs(content, source, placement, effective, options.contextBridge, async (block, variant) =>
+        fragment({schemaVersion:1, blocks:[block]}, assembly, section, headingLevel, undefined, footnoteScope, variant))
+    }
+    if ("blocks" in content) {
+      const values = valueProjection(context, source)
+      const result = composeContent(content, { kind: "placement", placement: source }, context, values.projections, options.facts)
+      const blocks = projectBlockValues(result.content.blocks, values.readValue)
+      const losses = blocks.flatMap(blockLosses)
+      const rendered = projectContentBlocks(blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
+      const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity), ...values.entities])]
+      return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
+        example: undefined, provenance: [{ source }, assembly, ...values.provenance, ...result.dependencies.flatMap(dep => dep.provenance)] }
+    }
     const file = "file" in content ? await read(source) : undefined
-    const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
+    const binding = "include" in content || "reference" in content ? bindingMarkup(content) : undefined
+    const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
+    const values = valueProjection(context, source)
+    const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
+    const included = includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text)
+      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, (ref,line,local) => values.readValue(ref,line,undefined,local), !includes && !source.endsWith(".mdx"), (component, key, line) => {
+        const grant = options.contextBridge?.grants[component]
+        const spec = options.contextBridge?.keys.find(item => item.id === key)
+        if (!spec || spec.writable === false || !grant?.read.includes(key) || !grant.write?.includes(key) || grant.scope?.locked?.includes(key))
+          throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Cannot bind " + component + " to " + key, { source, line })
+      }) : undefined
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
-      components ? options.componentsRevision : null])
-    let rendered = reusable ? cache.get(key) : undefined
+      components ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
+    let rendered = reusable && !included ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components)
-      if (reusable) cache.set(key, rendered)
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, localComponents, included?.tree, options.renderPlan)
+      if (reusable && !included) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
     if (widget) checkWidget(widget, rendered.markdown, source, section)
+    const receipts = included?.receipts ?? []
+    const derivedFrom = [...("derivedFrom" in content ? content.derivedFrom ?? [] : []), ...receipts.flatMap(item => item.derivedFrom ?? []), ...values.entities,
+      ...[..."example" in content && content.example ? [content.example] : [], ...rendered.embeddedExamples ?? []].flatMap(example => example.variants?.flatMap(variant => variant.resource?.id ?? []) ?? [])]
+    const externalReferences = receipts.flatMap(item => [...item.reference ? [item.reference] : [], ...item.references ?? []])
     const losses = [
       ...("losses" in content ? content.losses ?? [] : []),
+      ...receipts.flatMap(item => item.losses ?? []),
       ...rendered.losses.map(loss => ({ ...loss, source })),
       ...("example" in content && content.example ? [{ target: "markdown" as const, kind: "interactive-example" as const,
         severity: "info" as const, source: content.example.source,
@@ -243,15 +377,16 @@ export function createCompiler(read: ReadSource,
     ]
     const { losses: _losses, ...output } = rendered
     return {
-      ...output, ...(widget && { html: output.html + widgetHtml(widget) }),
+      ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
+      ...(values.reads.length && {valueReads:values.reads}),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
-      ...("derivedFrom" in content && content.derivedFrom?.length ? { derivedFrom: content.derivedFrom } : {}),
-      provenance: [{ source, revision: loaded.revision }, assembly],
+      ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
+      provenance: [{ source, ...(loaded.revision !== undefined && { revision: loaded.revision }) }, assembly, ...values.provenance, ...receipts.flatMap(item => item.provenance)],
     }
   }
 
-  function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string;
-    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"] },
+  function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string; placementRoute?: string;
+    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"]; provenance?: readonly Provenance[] },
     fallback: string) {
     const source = entry.source ?? fallback
     if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
@@ -262,23 +397,58 @@ export function createCompiler(read: ReadSource,
       || Object.values(translation.from).some(value => typeof value !== "string") || typeof translation.revision !== "string" || !translation.revision))
       invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
-    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style),
+    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute),
+      ...(entry.placementRoute && {placementRoute:entry.placementRoute}),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
       ...(translation ? { translation } : {}),
-      provenance: [{ source, layer: "entry" as const }],
+      provenance: [{ source, layer: "entry" as const }, ...entry.provenance ?? []],
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
+  async function nativeBody(page: PageInput, content: ContentTree, facts?: ReturnType<typeof createSemanticReader>) {
+    const blocks: LiteralBlock[] = []
+    let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
+    const dependencies = [...page.derivedFrom ?? []]
+    const values = valueProjection(page.dimensions ?? {}, page.file)
+    if (facts) {
+      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, values.projections)
+      blocks.push(...result.content.blocks)
+      renderGroups = result.content.renderGroups
+      dependencies.push(...result.dependencies.map(item => item.entity))
+      for (const item of result.dependencies) if (item.entity !== "fragment:" + page.scope + "/" + page.id)
+        values.provenance.push(...item.provenance)
+    } else for (const block of content.blocks) {
+      if (block.type === "value") {
+        const output = values.readValue(block.ref)
+        if (output !== null && typeof output === "object") throw new DocsError("DOCS_VALUE_TYPE", "Native text needs a scalar.", {source: page.file})
+        blocks.push({type: "paragraph", children: [{type: "text", value: String(output)}]})
+        continue
+      }
+      if (block.type === "reference" || block.type === "include" || block.type === "custom" || block.type === "slot")
+        throw new DocsError("DOCS_CONTENT_REFERENCE", `Compose the ${block.type} block with a semantic reader before publishing this page.`, { source: page.file })
+      blocks.push(block)
+    }
+    const projected = projectBlockValues(blocks, values.readValue)
+    const losses = projected.flatMap(blockLosses)
+    const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
+    return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
+      revision: page.sourceRevision ?? (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
+  }
+
   return {
-    async page(page: PageInput): Promise<Document> {
+    async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
-      const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
-      if (page.git) for (const item of body.provenance) Object.assign(item, { git: page.git })
+      const origin = { source: page.file, layer: "entry" as const }
+      const artifacts = page.parts
+        ? await Promise.all(page.parts.map(part => fragment(part, origin, "body", 1, undefined, undefined, page.dimensions)))
+        : [page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, origin, "body", 1, page.text, undefined, page.dimensions)]
+      if (page.git) for (const artifact of artifacts) for (const item of artifact.provenance)
+        if (item.source === page.file) Object.assign(item, { git: page.git })
       return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
-        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts }], omitted: [] }
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
-      options: { config?: unknown; definitionRevision: string }): Promise<Document[]> {
+      options: { config?: unknown; definitionRevision: string; authoredSections?: { source: string; sections?: TemplateConfig["sections"] } }): Promise<Document[]> {
       const { template } = collection
       validateTemplateContract(template.contract, template.source)
       const contract = template.contract
@@ -294,11 +464,11 @@ export function createCompiler(read: ReadSource,
         const source = entry.source ?? collection.source ?? template.source
         const base = baseDocument(collection.scope, entry, source)
         const common = { ...base, binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
-          provenance: [...base.provenance, { source: template.source, revision: options.definitionRevision, layer: "template" as const },
+          provenance: [...base.provenance, ...template.ancestors?.map(parent => ({ source: parent.source, revision: parent.revision, layer: "template" as const })) ?? [], { source: template.source, revision: options.definitionRevision, layer: "template" as const },
             ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
         if (entry.replace !== undefined) {
           if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
-          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1)
+          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1, undefined, undefined, entry.dimensions)
           return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: [body] }], omitted: [] }
         }
         const entityType = contract?.entityType
@@ -306,7 +476,17 @@ export function createCompiler(read: ReadSource,
           throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", `Template ${template.id} requires an entity of type ${entityType}.`,
             { source, field: "entities", document: base.key })
         }
-        if (template.validateData && !template.validateData(entry.data)) invalid("Entry data does not match the template contract.", source, "data")
+        let data = entry.data
+        if (template.schema) {
+          const result = await template.schema["~standard"].validate(data)
+          if (result.issues) {
+            const issue = result.issues[0]
+            const path = issue?.path?.map(segment => String(typeof segment === "object" ? segment.key : segment)) ?? []
+            invalid(issue?.message ?? "Invalid template data.", source, ["data", ...path].join("."))
+          }
+          data = result.value
+        }
+        if (template.validateData && !template.validateData(data)) invalid("Entry data does not match the template contract.", source, "data")
         const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
         const order = own.order === undefined ? sharedOrder : resolveOrder(ids, own.order, source)
         const omitted: Document["omitted"] = []
@@ -316,19 +496,30 @@ export function createCompiler(read: ReadSource,
           const shared = config.sections && Object.hasOwn(config.sections, id) ? config.sections[id] : undefined
           const local = own.sections && Object.hasOwn(own.sections, id) ? own.sections[id] : undefined
           function select<Key extends keyof SectionOverride>(key: Key) {
-            if (local?.[key] !== undefined) return { value: local[key], source, layer: "entry" as const }
+            if (local?.[key] !== undefined) return { value: local[key], source: options.authoredSections?.sections?.[id]?.[key] !== undefined ? options.authoredSections.source : source, layer: "entry" as const }
             if (shared?.[key] !== undefined) return { value: shared[key], source: configSource, layer: "collection" as const }
             return { value: undefined, source: template.source, layer: "template" as const }
           }
           const omit = select("omit")
           const title = select("title").value ?? definition.title
+          let generation: import("./generation.js").GenerationPlan | undefined
           const artifacts: Document["sections"][number]["artifacts"] = []
           if (!omit.value) {
             const before = select("before")
             const replace = select("replace")
             const after = select("after")
             const defaultBody = replace.value == null
-            const body = defaultBody ? definition.build({ data: entry.data, source }) : replace.value === false ? null : replace.value
+            const sectionInput = { data, source, context: entry.dimensions ?? {} }
+            let body: Contents | null
+            if (!defaultBody) body = replace.value === false ? null : replace.value!
+            else if (definition.prepare) {
+              const prepared = definition.prepare(sectionInput)
+              if (prepared.plan) generation = {...prepared.plan,generator:template.id+"/"+id,
+                inputs:[...prepared.plan.inputs,...(options.definitionRevision ? [{source:template.source,revision:options.definitionRevision}] : [])]}
+              try {
+                body = sectionGeneration ? await sectionGeneration.cache.run(JSON.stringify([sectionGeneration.revision,template.source,template.id,options.definitionRevision,collection.id,id,prepared.key]),prepared.generate) : prepared.generate()
+              } catch (error) {throw new DocsError("DOCS_TEMPLATE_GENERATION",error instanceof Error ? error.message : String(error),{source:template.source,document:base.key,section:id})}
+            } else body = definition.build(sectionInput)
             for (const [contents, origin, position] of [
               [before.value, before, "before"],
               [body, defaultBody ? { source: template.source, layer: "template" as const } : replace, "body"],
@@ -336,7 +527,7 @@ export function createCompiler(read: ReadSource,
             ] as const) {
               for (const item of array(contents)) {
                 const result = await fragment(item, { source: origin.source, layer: origin.layer, position },
-                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length)
+                  id, title ? 2 : 1, undefined, id + "--" + artifacts.length, entry.dimensions)
                 const loss = result.losses?.find(loss => loss.severity === "warning" && contract?.requiredProjections?.includes(loss.target))
                 if (loss) throw new DocsError("DOCS_PROJECTION_MISSING", `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
                   { source: loss.source, line: loss.line, section: id, document: base.key })
@@ -347,7 +538,7 @@ export function createCompiler(read: ReadSource,
           }
           if (!artifacts.length && definition.required) throw new DocsError("DOCS_REQUIRED_SECTION_EMPTY",
             `Required section ${id} must have content.`, { source: omit.value ? omit.source : source, section: id, document: base.key })
-          if (artifacts.length) sections.push({ id, title, artifacts })
+          if (artifacts.length) sections.push({ id, title, artifacts, ...(generation && {generation}) })
           if (omit.value) omitted.push({ id, provenance: [{ source: omit.source, layer: omit.layer }] })
         }
         return { ...common, mode: "template" as const, customOrder: own.order !== undefined, sections, omitted }

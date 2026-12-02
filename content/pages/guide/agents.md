@@ -5,7 +5,7 @@ tags: [agents, search]
 
 # Agents
 
-Edit Markdown and MDX under `content/pages` with your usual editor or agent file tools. Generated references identify the source files to edit.
+Edit Markdown and MDX under `content/pages` with your usual editor or agent file tools. Generated references identify the source files to edit. `docs lsp` checks pages as you type in an editor; see [Editor integration](/guide/editors/).
 
 ## Ask a question
 
@@ -16,8 +16,11 @@ bun run docs context "disclosure defaultOpen" '{"version":"v1","locale":"en"}'
 bun run docs context "disclosure defaultOpen" --page "/components/version/v1/locale/en/disclosure/?pm=pnpm"
 bun run docs context --package example-ui --export button --from apps/store
 bun run docs context --intent route-to-db --provider router-db-guide --from apps/store
-bun run docs check --changed
+bun run docs check --changed --base main
+bun run docs context --changed --base main
 ```
+
+A Git base resolves to an exact commit. Check compares against a retained publication whose complete source map matches that commit. When it cannot establish a unique baseline, it checks the full graph and reports the reason. Both commands read the current working tree, including uncommitted edits.
 
 The page form resolves the URL path against the local publication and reads every dimension declared by that edition. When a reader navigates to a general guide, the URL retains their edition in `ctx.version`, `ctx.locale` and other public `ctx.*` parameters. A destination with its own edition selects its declared values. `pm` carries the package-manager selection. The local browser Agent Bridge exposes the same dimensions, publication revision and Markdown source through `window.docsAgent.context()`. A shared URL never triggers a remote fetch. Use the host of the matching publication. Browser search also allows discovery across editions when a dimension is unspecified. Agent Context only returns an applicable edition and reports missing selections.
 
@@ -157,3 +160,5 @@ Use the same pin with `docs read-chunk` or `docs_read_chunk`. Repeat it with eac
 The same `expectedInventoryRevision` pins `semantic.entities`, `semantic.entity`, `semantic.relations` and `semantic.trace`. The query verifies each shard it reads and returns the inventory digest alongside the semantic index revision. Repeat the pin when continuing an entity or relation listing with `nextCursor`.
 
 Pass the same pin to `docs.search` or `docs.eval` to verify the published search index. Both return the inventory digest alongside the search index revision. Repeat the pin with a search cursor. For a repeatable retrieval evaluation, also pass `expectedDatasetRevision` to verify the dataset bytes.
+
+Run `docs context --changed` to get the affected document editions and current contract findings after editing source. The result names the checked snapshot and includes source evidence for each finding. It uses the changed-only contract operation. A missing local baseline expands the check to all entities and records the reason in `scope`.

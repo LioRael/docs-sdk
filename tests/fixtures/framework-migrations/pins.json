@@ -1,0 +1,161 @@
+{
+  "mintlify": {
+    "repo": "modelcontextprotocol/modelcontextprotocol",
+    "tag": "2025-11-25",
+    "sha": "38c84e9f93ad191d9eb26d92b945d17bd0efcaf3",
+    "files": {
+      "project/docs.json": {
+        "path": "docs/docs.json",
+        "sha256": "4b6f2b25b49b6bb3681f439441e94980724156598b53227b99eeed1f905c7f3b"
+      },
+      "project/community/antitrust.mdx": {
+        "path": "docs/community/antitrust.mdx",
+        "sha256": "c21588fc5bb5f4af545b8de9ee08cc28ac4dc3ad738642e7cc3b7b914201fabb"
+      },
+      "project/community/communication.mdx": {
+        "path": "docs/community/communication.mdx",
+        "sha256": "4862e3683d5b32a66c7d81407a3f9bb072ea1bf981f38e570f5bca3e58a8aaf8"
+      },
+      "LICENSE": {
+        "path": "LICENSE",
+        "sha256": "346e57dc40801e3d58165e97f64d45b42c4571a68a76ecb10c3c12858acecb3f"
+      },
+      "project/community/working-interest-groups.mdx": {
+        "path": "docs/community/working-interest-groups.mdx",
+        "sha256": "1e1323fadeec28f39bf19056e83aa0c003c30315e7338ebceda1751205256f90"
+      },
+      "project/community/sep-guidelines.mdx": {
+        "path": "docs/community/sep-guidelines.mdx",
+        "sha256": "b841728e53ec3b2a708ff2f218b73f339259367d8e6237a392f571f76f2b8eb4"
+      },
+      "project/community/governance.mdx": {
+        "path": "docs/community/governance.mdx",
+        "sha256": "2bdaaea67e558f72a069449e2681edeea1b86b2ccf655b950080c0498277057c"
+      }
+    }
+  },
+  "docusaurus": {
+    "repo": "facebook/docusaurus",
+    "tag": "v3.9.2",
+    "sha": "abfbe5621b08407bc3dcbe6111ff118d4c22f7a1",
+    "files": {
+      "project/docs/tutorial-basics/create-a-page.md": {
+        "path": "packages/create-docusaurus/templates/shared/docs/tutorial-basics/create-a-page.md",
+        "sha256": "9527b2dd4bf9c3b9f535f98a9c515bdc0271eff617e641f9fc5b86c15102d270"
+      },
+      "project/docs/tutorial-basics/deploy-your-site.md": {
+        "path": "packages/create-docusaurus/templates/shared/docs/tutorial-basics/deploy-your-site.md",
+        "sha256": "9cbd82b46bb89decdee2958cb0c8f8afc4a95a226888d5da44d185df91902652"
+      },
+      "project/docs/tutorial-basics/markdown-features.mdx": {
+        "path": "packages/create-docusaurus/templates/shared/docs/tutorial-basics/markdown-features.mdx",
+        "sha256": "090fd8edc7f75b47c93c29f5fef3bfbfb4beeb998080ba8bd7cd2e8dd11cb95e"
+      },
+      "project/docs/tutorial-basics/_category_.json": {
+        "path": "packages/create-docusaurus/templates/shared/docs/tutorial-basics/_category_.json",
+        "sha256": "a90547675a740b11e0e466f80983715127aa6772d5a389d737f374c94315a433"
+      },
+      "LICENSE": {
+        "path": "LICENSE",
+        "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      }
+    }
+  },
+  "starlight": {
+    "repo": "withastro/starlight",
+    "tag": "@astrojs/starlight@0.36.2",
+    "sha": "27e8b6caa1756e23da10bc88867976c73e09bf50",
+    "files": {
+      "project/astro.config.mjs.fixture": {
+        "path": "examples/basics/astro.config.mjs",
+        "sha256": "8fdd25710b35e92093962354b1eabc9c36c413000b1552225a02b818389819f4"
+      },
+      "project/src/content/docs/guides/example.md": {
+        "path": "examples/basics/src/content/docs/guides/example.md",
+        "sha256": "515d9abd750ee638417af4bd384e0da8a506fb0b8dfe495c0d7bfc4ea7bb71e0"
+      },
+      "project/src/content/docs/index.mdx": {
+        "path": "examples/basics/src/content/docs/index.mdx",
+        "sha256": "893cf90c89201a3e9125a8b26aef80fa07b228143c605aa8006d74583dd24d10"
+      },
+      "project/src/content/docs/reference/example.md": {
+        "path": "examples/basics/src/content/docs/reference/example.md",
+        "sha256": "f8934524ab1ed892e08c8b462c9965554a04f04634ea3992de134a2d0027b162"
+      },
+      "LICENSE": {
+        "path": "LICENSE",
+        "sha256": "a0ee39c239b80f632b663fc02a44893be6c8489815a776e231a2fff17c12ef42"
+      }
+    }
+  },
+  "vitepress": {
+    "repo": "vuejs/vitepress",
+    "tag": "v1.6.4",
+    "sha": "1fc537b78cda287fa23c1129a815ad9455fd8106",
+    "files": {
+      "project/markdown-examples.md": {
+        "path": "template/markdown-examples.md",
+        "sha256": "5058f57c958f6a9400da4b162618321c606200481357b94319b2e166bcaff10e"
+      },
+      "project/api-examples.md": {
+        "path": "template/api-examples.md",
+        "sha256": "04378b5b3087aab34699560cbe4d208a82e34d064c868feb885def8df5313fd4"
+      },
+      "LICENSE": {
+        "path": "LICENSE",
+        "sha256": "6db2f08c2112251083b26df3117dde40c5589d337195953531e7e677d1a600e5"
+      },
+      "templates/.vitepress/config.js.fixture": {
+        "path": "template/.vitepress/config.js",
+        "sha256": "9f05663aea5a641bc06ca15792fab4568d1cab0056a2bddc8492dbbe75fe60d3"
+      },
+      "templates/index.md": {
+        "path": "template/index.md",
+        "sha256": "f8657d252a16f09b7ff45976eedbb8291cd493187421df59ae05f27e9c2b1ddb"
+      }
+    },
+    "generated": {
+      "project/.vitepress/config.mjs.fixture": "2c956c6cf3d3000de4a6be0980329e1e37da8004a62e088e6c04e32b719c2b58",
+      "project/index.md": "3dae184f8f27f7642fab225e1627060a28f8f868d6c34d3168b1111c1065815a"
+    },
+    "scaffold": {
+      "package": "vitepress@1.6.4",
+      "title": "VitePress migration sample",
+      "description": "Tagged default starter",
+      "theme": "default theme",
+      "useTs": false,
+      "injectNpmScripts": false
+    }
+  },
+  "nextra": {
+    "repo": "shuding/nextra",
+    "tag": "nextra@4.6.1",
+    "sha": "9c33703b305bf9a8ed5daa40d0ad826dbb921684",
+    "files": {
+      "project/app/_meta.global.ts.fixture": {
+        "path": "examples/custom-theme/app/_meta.global.ts",
+        "sha256": "5803757e5df95c0f59ef491db37d7bc50a48e84efc8c7e0d33f8fdab108f26dd"
+      },
+      "project/app/page.mdx": {
+        "path": "examples/custom-theme/app/page.mdx",
+        "sha256": "972a389ecc8169d7a253941aa34d0b29f213f933c7dc00831f8c08596696cad2"
+      },
+      "project/app/docs/page.mdx": {
+        "path": "examples/custom-theme/app/docs/page.mdx",
+        "sha256": "cb275965f0e7758d7eaedf85e2f5ec5ad1b216a3fd25d9d3fcfab2b2f6485a26"
+      },
+      "project/app/docs/nested-level/bar/page.mdx": {
+        "path": "examples/custom-theme/app/docs/nested-level/bar/page.mdx",
+        "sha256": "348e51c16161c5ba41c7591c027b5d56445920b2f0a6dca1e2eb4dd10d5f7f02"
+      },
+      "project/app/docs/one-level/page.mdx": {
+        "path": "examples/custom-theme/app/docs/one-level/page.mdx",
+        "sha256": "c19d79486ca89d237fa04f035faf280df38fad15c24c046f341f83e27b35eab1"
+      },
+      "LICENSE": {
+        "path": "LICENSE",
+        "sha256": "c75f396ea53044324cfb385912ec1983c246ec3c5070ab1cd1732175597d70a3"
+      }
+    }
+  }
+}

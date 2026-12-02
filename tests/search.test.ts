@@ -252,3 +252,15 @@ test("result highlighting marks query words as ranking matches them", async () =
   assert.deepEqual(marked("<b>tags</b> & more", "tags"), ["tags"])
   assert.deepEqual(matchedRanges("Anything", "  "), [])
 })
+
+test("offline answer assertions distinguish grounded citations and missing answer text", async () => {
+  const { evaluateAnswers } = await import("@docs-sdk-dev/core/reader")
+  const dataset = { schemaVersion: 1 as const, questions: [{ id: "setup", question: "How?", expect: {
+    section: "section:tools/guide#body", answer: { contains: ["docs build"], citations: ["tools/guide#body"] }
+  }}] }
+  assert.equal(evaluateAnswers(dataset).passed, 0)
+  const submission = { producer: "fixture", version: "1", answers: { setup: { text: "Run docs build.", citations: [] as string[] } } }
+  assert.deepEqual(evaluateAnswers(dataset, submission).results[0]!.missingCitations, ["tools/guide#body"])
+  submission.answers.setup.citations.push("tools/guide#body")
+  assert.equal(evaluateAnswers(dataset, submission).passed, 1)
+})

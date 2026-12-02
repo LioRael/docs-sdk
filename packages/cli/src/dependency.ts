@@ -1,18 +1,21 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
-import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type ModuleImport } from "@docs-sdk-dev/reader/node"
+import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type DocumentModule, type ModuleImport } from "@docs-sdk-dev/reader/node"
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { validateSemantics } from "./web.js"
-import { capture, digest, loadProject, project } from "./project.js"
+import { captureExpected, digest, loadProject, project } from "./project.js"
 
 /** Produce a pure-data, immutable release for an installed software package, without invoking a Web adapter. */
 export async function publishDocumentation(options: {
   root: string
   /** Parent of content-addressed releases, e.g. the sidecar's docs/ directory. */
   output: string
-  exports: Record<string, DocumentExport>
+  expectedSnapshot?: string
+  facts?: readonly import("@docs-sdk-dev/core").EntityInput[]
+  adaptation?: DocumentModule["adaptation"]
+  exports?: Record<string, DocumentExport>
   imports?: Record<string, ModuleImport>
 }) {
   const root = resolve(options.root)
@@ -20,12 +23,13 @@ export async function publishDocumentation(options: {
   const inside = relative(root, output)
   if (inside === "" || (!inside.startsWith(".." + sep) && inside !== ".." && !["dist", ".docs-sdk"].includes(inside.split(sep)[0]!)))
     throw new Error("Place releases in dist/, .docs-sdk/, or outside the source project.")
-  const snapshot = await capture(root)
+  const snapshot = await captureExpected(root, options.expectedSnapshot)
   const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
-  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: options.exports, ...(options.imports && { imports: options.imports }) })
-  const projectDefinition = await loadProject(root, snapshot)
+  const projectDefinition = await loadProject(root, snapshot, undefined, undefined, options.exports === undefined)
+  const declaration = options.exports === undefined ? projectDefinition.module : options
+  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, ...(options.adaptation && { adaptation: options.adaptation }), exports: declaration?.exports, imports: options.imports ?? declaration?.imports })
   const compiled = await project(snapshot, projectDefinition).compile()
-  const { index } = validateSemantics(compiled, projectDefinition)
+  const { index } = validateSemantics(compiled, options.facts?.length ? { ...projectDefinition, entities: [...projectDefinition.entities ?? [], ...options.facts] } : projectDefinition)
   const pages = new Map<string, Set<string | undefined>>()
   const entities = new Set<string>()
   for (const target of Object.values(module.exports)) {
@@ -61,6 +65,7 @@ export async function publishDocumentation(options: {
     example.provenance.some(source => receipt.id === "example-runtime:" + source.source && receipt.revision === "v1:" + source.revision)
     && receipt.inputs.every(input => example.provenance.some(source => source.source === input.source && source.revision === input.revision))))
   const manifest = createManifest(documents, "")
+  if (projectDefinition.preferences) manifest.preferences = projectDefinition.preferences
   if (receipts?.length) manifest.providers = receipts
   if (semantic) manifest.semantic = semantic.pointer
   const revision = digest(canonicalJson([module, manifest, documents.map(document => digest(documentMarkdown(document)))]))
@@ -93,3 +98,5 @@ export async function publishDocumentation(options: {
     return { directory, software: module.software, inventoryRevision, buildRevision: revision }
   } finally { await rm(stage, { recursive: true, force: true }) }
 }
+
+export { adaptDependencyDocs, type DependencySource } from "./dependency-adapter.js"

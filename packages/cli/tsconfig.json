@@ -13,13 +13,16 @@
       "path": "../core"
     },
     {
-      "path": "../solid"
+      "path": "../site-solid"
     },
     {
       "path": "../reader"
     },
     {
       "path": "../linker"
+    },
+    {
+      "path": "../create"
     }
   ]
 }

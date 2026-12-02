@@ -2,12 +2,13 @@ import assert from "node:assert/strict"
 import { createServer } from "node:http"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
+import { pathToFileURL } from "node:url"
 import { join } from "node:path"
 import { once } from "node:events"
 import type { AddressInfo } from "node:net"
 import test from "node:test"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
-import { compareDocumentExports, createDocumentationResolver, discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
+import { compareDocumentExports, createDocumentationResolver, openPackageDocs, discoverDocumentation, findInstalledPackage } from "@docs-sdk-dev/reader/node"
 
 test("two physical installs import one public name from a sidecar and an explicitly allowed HTTP publication", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-module-"))
@@ -54,8 +55,9 @@ test("two physical installs import one public name from a sidecar and an explici
   assert.equal((await discoverDocumentation(second, name)).status, "remote-denied")
   assert.equal(requests.length, 0)
   for (const [from, version] of [[first, "1.0.0"], [second, "2.0.0"]]) {
-    const doc = await discoverDocumentation(from!, name, { remoteBases: [base] })
-    assert.equal(doc.status, "opened")
+    const opened = await openPackageDocs(name, { from: pathToFileURL(join(from!, "consumer.mjs")).href, remoteBases: [base] })
+    assert.equal(opened.status, "opened")
+    const doc = opened.docs
     const result = await doc.readExport("usage")
     assert.equal(result.status, "exact")
     assert.equal(result.kind, "markdown")

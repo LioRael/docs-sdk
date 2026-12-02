@@ -1,3 +1,4 @@
+import { isValueReference, type ValueReference } from "./content-schema.js"
 import { materializeAnnotations } from "./annotation-projection.js"
 import { DocsError, type Provenance, type ProjectionLoss } from "./model.js"
 import { createSemanticReader } from "./reader.js"
@@ -5,7 +6,7 @@ import type { ReadDocumentExport } from "./module.js"
 import { resolveContext, variantId, type Context, type SemanticEntity, type EntityVariant } from "./semantic.js"
 
 import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type AttributeSchema, type FragmentInclude, type CustomBlockSchema,
-  type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
+  type JsonValue, type LiteralBlock, type ContentTree, type InstanceBlock } from "./content-schema.js"
 
 /** A location chosen by a consuming application. Embedded placements can omit a route. */
 export interface ViewPlacement {
@@ -27,15 +28,21 @@ type ReadFact = (id: string) => EntityVariant
 export type BlockOrigin = { kind: "placement"; placement: string } |
   { kind: "entity"; entity: string; variant: string; provenance: readonly Provenance[] }
 
+export interface ContentRenderGroup { type: string; props: JsonValue; start: number; end: number }
 export interface BlockProjection {
+  /** Trusted content type dispatched by an optional renderer after semantic projection. */
+  renderer?: string
   /** Host policy, checked before attribute validation, migration and projection. */
   allowsSource?(origin: BlockOrigin): boolean
   schema?: CustomBlockSchema
   /** Trusted host code validates attributes, then projects them to portable blocks. Reads are tracked. */
-  project(attrs: JsonValue, read: ReadFact, parameters?: Arguments): readonly LiteralBlock[]
+  project(attrs: JsonValue, read: ReadFact, parameters?: Arguments, children?: readonly LiteralBlock[]): readonly LiteralBlock[]
 }
 
 export interface ContentProjections {
+  /** Resolve producer-owned or request-specific data. Untrusted published nodes carry descriptions only. */
+  observeValue?(ref: ValueReference, value: JsonValue, variant?: string): void
+  value?(ref: ValueReference, parameters: Arguments, origin: BlockOrigin): JsonValue
   blocks?: ReadonlyMap<string, BlockProjection>
   annotations?: ReadonlyMap<string, AnnotationProjection>
 }
@@ -47,6 +54,23 @@ export interface ViewDependency {
   revision: string
   provenanceRevision?: string
   provenance: Provenance[]
+}
+
+/** Resolve the same scalar selector for JSON blocks and authored MDX. */
+export function readFactScalar(data: unknown, target: string, selector: string, source: string) {
+  let value = data
+  for (const key of selector.split(".")) {
+    if (!key || !record(value) || !Object.hasOwn(value, key))
+      throw new DocsError("DOCS_CONTENT_SELECTOR", `Missing ${selector} on ${target} in ${source}.`, { source })
+    value = value[key]
+  }
+  if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
+    throw new DocsError("DOCS_CONTENT_SELECTOR", `Expected a scalar at ${target}.${selector} in ${source}.`, { source })
+  return value
+}
+
+export function selectFactValue(data: unknown, target: string, selector: string, source: string) {
+  return String(readFactScalar(data, target, selector, source))
 }
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */
@@ -61,11 +85,43 @@ export function detachFragment(instance: FragmentInclude, context: Context, read
   return { content: structuredClone(resolved.content), sources: structuredClone(resolved.dependencies) }
 }
 
-function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root: FragmentInclude, reader: Reader,
+/** Resolve a directly authored tree with the same reference and projection rules as an included fragment. */
+export function composeContent(content: ContentTree, origin: BlockOrigin, context: Context, extensions: Projections = {}, reader?: Reader) {
+  return materialize({ id: origin.kind === "entity" ? origin.entity : origin.placement, context }, { content, origin },
+    reader ?? { resolve: () => ({ status: "not-found" as const }) }, extensions)
+}
+
+function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root: FragmentInclude | { content: ContentTree; origin: BlockOrigin }, reader: Reader,
   extensions: Projections) {
   const { blocks: blockProjections, annotations } = "get" in extensions ? { blocks: extensions } : extensions
+  const valueProvider = "get" in extensions ? undefined : extensions.value
+  function resolveValue(ref: ValueReference, args: Arguments, origin: BlockOrigin): JsonValue {
+    function observed(value: JsonValue, variant?: string) {
+      if (!("get" in extensions)) extensions.observeValue?.(ref,value,variant)
+      return value
+    }
+    if (ref.kind === "entity" && ref.select) {
+      const fact = read(ref.key)
+      return observed(readFactScalar(fact.data, ref.key, ref.select, view.id),fact.variantId)
+    }
+    if (ref.kind === "param" && Object.hasOwn(args, ref.key) && !ref.select) return observed(args[ref.key]!)
+    if (ref.kind === "context" && view.context && Object.hasOwn(view.context, ref.key) && !ref.select) return observed(view.context[ref.key]!)
+    if (valueProvider) return valueProvider(ref, args, origin)
+    throw new DocsError("DOCS_VALUE_MISSING", "No value provider for " + ref.key, { source: view.id })
+  }
+  function resolveAttrs(attrs: JsonValue, args: Arguments, origin: BlockOrigin): JsonValue {
+    if (attrs === null || typeof attrs !== "object") return attrs
+    if (Array.isArray(attrs)) return attrs.map(item => resolveAttrs(item, args, origin))
+    if (Object.keys(attrs).length === 1 && Object.hasOwn(attrs, "$value")) {
+      if (!isValueReference(attrs.$value)) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid native value reference.", {source: view.id})
+      return resolveValue(attrs.$value, args, origin)
+    }
+    return Object.fromEntries(Object.entries(attrs).map(([key, value]) => [key, resolveAttrs(value, args, origin)]))
+  }
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
+  type Group = Pick<ContentRenderGroup, "type" | "props">
+  let owners: WeakMap<LiteralBlock, Group[]> | undefined
   const path = new Set<string>()
   function read(entity: string) {
     const result = reader.resolve(entity, view.context)
@@ -102,8 +158,18 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
   }
   function emit(block: InstanceBlock, parameters: Arguments, origin: BlockOrigin) {
     if (block.type === "include") include(block, origin)
+    else if (block.type === "value") {
+      const value = resolveValue(block.ref, parameters, origin)
+      if (typeof value === "object" && value !== null) throw new DocsError("DOCS_VALUE_TYPE", "Native text needs a scalar value.", {source: view.id})
+      blocks.push({type: "paragraph", children: [{type: "text", value: String(value)}]})
+    }
     else if (block.type === "reference") {
       const fact = target(block.target, block.factRevision)
+      if (block.select !== undefined) {
+        const value = selectFactValue(fact.data, block.target, block.select, view.id)
+        blocks.push({ type: "paragraph", children: [{ type: "text", value }] })
+        return
+      }
       const url = view.links && Object.hasOwn(view.links, block.target) ? view.links[block.target]
         : block.target.startsWith("document:") && record(fact.data) ? fact.data.route : undefined
       if (typeof url !== "string" || !url.trim()) throw new DocsError("DOCS_CONTENT_PLACEMENT", `Missing link for ${block.target} in ${view.id}.`)
@@ -118,20 +184,50 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
         const losses = (["web", "markdown"] as const).map((target): ProjectionLoss => ({
           target, kind: "custom-block", severity: "warning", source, message: `Used the author's text alternative for ${block.name} in ${view.id}.` }))
         blocks.push({ type: "paragraph", children: [{ type: "text", value: block.fallbackText }], losses })
+        for (const child of block.children ?? []) emit(child, parameters, origin)
         return
       }
       if (!extension.schema && (block.version ?? 1) !== 1)
         throw new DocsError("DOCS_BLOCK_SCHEMA", `No versioned schema registered for ${block.name}.`)
-      const attrs = extension.schema ? upgradeCustomBlock(block, extension.schema).attrs : block.attrs
-      for (const projected of extension.project(attrs, read, parameters)) append(projected, origin)
+      const input = resolveAttrs(block.attrs, parameters, origin)
+      const attrs = extension.schema ? upgradeCustomBlock({...block, attrs: input}, extension.schema).attrs : input
+      const start = blocks.length
+      for (const child of block.children ?? []) emit(child, parameters, origin)
+      const children = block.children?.length ? blocks.splice(start) : undefined
+      const group = extension.renderer && { type: extension.renderer, props: attrs }
+      for (const projected of extension.project(attrs, read, parameters, children)) {
+        const output = append(projected, origin)
+        if (group) (owners ??= new WeakMap()).set(output, [group, ...owners.get(projected) ?? []])
+      }
     } else append(block, origin)
   }
   function append(block: LiteralBlock, origin: BlockOrigin) {
-    blocks.push(annotations ? materializeAnnotations(block, annotations, origin) : block)
+    const output = annotations ? materializeAnnotations(block, annotations, origin) : block
+    blocks.push(output)
+    return output
   }
-  include(root)
+  if ("content" in root) {
+    if (!isContentTree(root.content)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid structured content.", { source: view.id })
+    const parameters = bindArguments(view.id, root.content.parameters)
+    for (const block of root.content.blocks) {
+      if (block.type === "slot") for (const child of block.fallback) emit(child, parameters, root.origin)
+      else emit(block, parameters, root.origin)
+    }
+  } else include(root)
+  const renderGroups: ContentRenderGroup[] = []
+  let active: { owner: Group; span: ContentRenderGroup }[] = []
+  if (owners) for (const [index, block] of blocks.entries()) {
+    const path = owners.get(block) ?? []
+    active = path.map((owner, depth) => {
+      const existing = active[depth]
+      if (existing?.owner === owner) { existing.span.end = index + 1; return existing }
+      const span = { ...owner, start: index, end: index + 1 }
+      renderGroups.push(span)
+      return { owner, span }
+    })
+  }
   const losses = blocks.flatMap(blockLosses)
-  return { content: { schemaVersion: 1 as const, blocks, ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
+  return { content: { schemaVersion: 1 as const, blocks, ...(renderGroups.length && { renderGroups }), ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
 }
 
 /** Re-resolve recorded reads to catch removed, changed, ambiguous and newly more-specific variants. */
@@ -151,6 +247,7 @@ export function blockLosses(block: LiteralBlock): ProjectionLoss[] {
 }
 
 export interface AnnotationProjection {
+  renderer?: string
   schema: AttributeSchema
   /** Host policy. A restricted projection requires an origin and is checked before running the schema. */
   allowsSource?(origin: BlockOrigin): boolean

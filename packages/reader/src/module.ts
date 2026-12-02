@@ -1,6 +1,6 @@
 import { documentEntityId, sectionEntityId, isEntityId, type Context } from "./semantic.js"
 import { createSemanticLoader } from "./reader.js"
-import { openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
+import { readingContext, openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
 
 /** A stable public name maps to an identity across editions, optionally restricted to one section. */
 export type DocumentExport = { scope: string; id: string; section?: string } | { entity: string }
@@ -9,6 +9,7 @@ export interface ModuleImport { package: string; version: string; export: string
 export interface DocumentModule {
   schemaVersion: 1
   software: { name: string; version: string }
+  adaptation?: { provider: string; sources: Record<string, { path: string; sha256: string; kind: "markdown" | "declaration" }> }
   exports: Record<string, DocumentExport>
   imports?: Record<string, ModuleImport>
 }
@@ -22,6 +23,14 @@ export function decodeDocumentModule(value: unknown): DocumentModule {
       || ("entity" in target ? typeof target.entity !== "string" || !isEntityId(target.entity) || "scope" in target || "id" in target || "section" in target
         : !string(target.scope) || !string(target.id) || (target.section !== undefined && !string(target.section)))))
     throw new Error("Invalid version 1 document module or public export.")
+  if (value.adaptation !== undefined) {
+    const adaptation = value.adaptation
+    if (!object(adaptation) || !string(adaptation.provider) || !object(adaptation.sources)
+      || Object.keys(value.exports).some(name => !Object.hasOwn(adaptation.sources as object, name))
+      || Object.entries(adaptation.sources).some(([name, source]) => !Object.hasOwn(value.exports as object, name) || !object(source)
+        || !string(source.path) || !string(source.sha256) || !/^[0-9a-f]{64}$/.test(source.sha256)
+        || !["markdown", "declaration"].includes(String(source.kind)))) throw new Error("Invalid third-party adaptation sources.")
+  }
   if (value.imports !== undefined && (!object(value.imports) || Object.entries(value.imports).some(([name, target]) =>
     !string(name) || !object(target) || !string(target.package) || !isSoftwarePackageName(target.package) || !string(target.version) || !string(target.export))))
     throw new Error("Invalid public document import. Each name needs a package, version range and export.")
@@ -73,8 +82,9 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
   const documentContexts = validateDocumentExports(module, pinned.manifest)
   const facts = pinned.manifest.semantic && createSemanticLoader(pinned.manifest.semantic, pinned.readText)
   let evidence: Promise<ReturnType<typeof import("./evidence.js").createEvidenceReader>> | undefined
-  return { status: "opened" as const, software, inventoryRevision, exports: module.exports, imports: module.imports,
+  return { status: "opened" as const, software, inventoryRevision, exports: module.exports, imports: module.imports, ...(module.adaptation && { adaptation: module.adaptation }),
     async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
+      dimensions = readingContext(pinned.manifest.preferences, dimensions)
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
       const entity = "entity" in target ? target.entity : target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section)
@@ -97,6 +107,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       return contexts.map(context => ({ ...context }))
     },
     async consumersOf(name: string, dimensions: Record<string, string> = {}) {
+      dimensions = readingContext(pinned.manifest.preferences, dimensions)
       const target = Object.hasOwn(module.exports, name) && module.exports[name]
       if (!target || !("entity" in target) || !facts) return []
       const edges = await facts.relations(target.entity, { context: dimensions, direction: "in" })
@@ -113,13 +124,15 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       return consumers
     },
     async readExport(name: string, dimensions: Record<string, string> = {}) {
+      dimensions = readingContext(pinned.manifest.preferences, dimensions)
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const, export: name }
       const target = module.exports[name]!
+      const attribution = module.adaptation && { provider: module.adaptation.provider, source: module.adaptation.sources[name]! }
       if ("entity" in target) {
         if (!facts) throw new Error("Public fact requires a semantic index.")
         const result = await facts.resolve(target.entity, dimensions)
         if (result.status !== "exact") return result
-        return { status: "exact" as const, kind: "entity" as const, software, inventoryRevision, export: name, entity: target.entity, value: result.value }
+        return { status: "exact" as const, kind: "entity" as const, software, inventoryRevision, export: name, entity: target.entity, value: result.value, ...(attribution && { adaptation: attribution }) }
       }
       const result = pinned.reader.resolveCompatible({ scope: target.scope, id: target.id, dimensions })
       if (result.status !== "exact") return result
@@ -127,7 +140,9 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       if (!value) throw new Error(`Missing published export ${name}.`)
       const path = target.section === undefined ? result.value.markdown : result.value.sections.find(section => section.id === target.section)!.markdown
       return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name,
+        ...(attribution && { adaptation: attribution }),
         entity: target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section),
+        route: result.value.route, losses: (result.value.losses ?? []).filter(loss => target.section === undefined || loss.section === target.section),
         contentSha256: pinned.artifact(path).sha256, identity: result.value.identity, value }
     } }
 }

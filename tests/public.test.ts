@@ -113,6 +113,10 @@ test("public/ is copied byte for byte, checked against generated output, and att
       ["public/guide", /the page or redirect at \/guide\/overview\//], ["public/assets", /a directory the build writes/]] as const)
       assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT", message: inside })
 
+    assert.doesNotThrow(() => checkSite(documents, definition.redirects, ["public/images/logo.png", "public/guide/screenshot.png"]))
+    for (const file of ["public/guide/index.html", "public/guide/index.html/image.png"])
+      assert.throws(() => checkSite(documents, definition.redirects, ["public/images/logo.png", file]), { code: "DOCS_PUBLIC_CONFLICT" })
+
     // docs validate checks site settings too, so a bad one fails before a build would.
     const settings = resolve(root, "content/settings.ts")
     const original = await readFile(settings, "utf8")

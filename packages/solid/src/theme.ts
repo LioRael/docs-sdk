@@ -1,55 +1,81 @@
-import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { readFile, writeFile } from "node:fs/promises"
-import { join } from "node:path"
-import type { ResolvedTheme, SyntaxPalette } from "@docs-sdk-dev/core/theme"
+import { defineTheme } from "./theme-definition.js"
+import { mergeRenderers, type ContentRenderers, type RendererProfile } from "./renderers.js"
+export { defineRenderers, defineThemeProfile, type ContentRenderContext, type ContentRendererProps, type ContentRenderers } from "./renderers.js"
+import { dynamic, type JSX } from "@solidjs/web"
+import type { Document } from "@docs-sdk-dev/core"
+import type { Navigation } from "@docs-sdk-dev/core/reader"
 
-export interface CodePresentation {
-  light: SyntaxPalette
-  dark: SyntaxPalette
-  lineNumbers: boolean
+export interface ThemeRegionProps {
+  document: Document
+  navigation: Navigation
+  locale: string
+  siteTitle: string
+  children: JSX.Element
 }
 
-export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
+export type DocsRegions = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search" | "articleHeader" | "content" | "pagination", () => JSX.Element>
 
-const geistLatin = "U+0000-017F,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD"
-
-export async function themeStyles(theme: ResolvedTheme, output: string, digest: (value: Uint8Array) => string) {
-  const readAsset = (file: string) => readFile(new URL(`../assets/${file}`, import.meta.url), "utf8")
-  const presetAsset = theme.preset === "default" ? "ui-sdk.css" : theme.preset === "fumadocs" ? "fumadocs.css" : undefined
-  const fumadocs = theme.preset === "fumadocs"
-  const [components, presetStyles, upstream, license] = await Promise.all([
-    readAsset("style.css"), presetAsset ? readAsset(presetAsset) : "",
-    fumadocs ? Promise.all([readAsset("fumadocs/lenso.css"), readAsset("fumadocs/theme.css")]) : [],
-    fumadocs ? Promise.all([readAsset("fumadocs/LENSO-LICENSE"), readAsset("fumadocs/LICENSE")]).then(files => files.join("\n")) : "",
-  ])
-  const fonts = theme.preset === "default" ? await Promise.all(["Geist", "Geist-Mono"].flatMap(name =>
-    [false, true].map(async latin => {
-      const source = latin ? `${name}-Latin` : name
-      const font = await readFile(new URL(`../assets/fonts/${source}.woff2`, import.meta.url))
-      const file = `${source}-${digest(font).slice(0, 12)}.woff2`
-      await writeFile(join(output, "assets", file), font)
-      const range = latin ? ` unicode-range: ${geistLatin};` : ""
-      return `@font-face { font-family: "${name.replace("-", " ")}"; src: url("./${file}") format("woff2"); font-weight: 100 900; font-display: swap;${range} }`
-    }),
-  )) : []
-  const notice = fonts.length ? await readAsset("fonts/Geist-OFL.txt") : license
-  const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
-  const lensoStyles = upstream.join("\n")
-    .replaceAll("48rem <= width < 80rem", `width > ${mobileBreakpoint}) and (width <= ${narrowBreakpoint}`)
-    .replaceAll(/width (?:>= 48rem|> 43rem)/g, `width > ${mobileBreakpoint}`)
-    .replaceAll(/(?:width < 48rem|max-width: 43rem)/g, `width <= ${mobileBreakpoint}`)
-    .replaceAll("width >= 80rem", `width > ${narrowBreakpoint}`)
-    .replaceAll(/(?:width < 80rem|max-width: 64rem)/g, `width <= ${narrowBreakpoint}`)
-  const styles = fumadocs ? `@layer shared, lenso-docs, lenso-theme, adapter;
-@layer shared { ${components} }
-${lensoStyles}
-@layer adapter { ${presetStyles} }` : components + presetStyles
-  const responsive = styles.replaceAll("/* mobile */560px", mobileBreakpoint).replaceAll("/* narrow */900px", narrowBreakpoint)
-  return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
-${fonts.join("\n")}
-${themeTokenStyles(theme)}
-@layer docs.components {
-${responsive}
+/** Both a compiled site and a manifest-only host can supply these values. */
+export interface DocsLayoutProps {
+  document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
+  navigation: Navigation
+  locale: string
+  siteTitle: string
+  regions: DocsRegions
 }
-`
+
+type Layout = (props: DocsLayoutProps) => JSX.Element
+type Region = (props: ThemeRegionProps) => JSX.Element
+
+export type SolidDocsTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", Region>> & {
+  renderers?: ContentRenderers
+  profiles?: Record<string, RendererProfile>
+  Layout?: Layout
+  EmbeddedLayout?: Layout
+}
+
+/** The first-party Site shell. Each host supplies its own region contents. */
+export const uiSdkTheme = defineTheme({
+  Layout(props) {
+    const Grid = dynamic(() => "div" as const)
+    return [
+      props.regions.header(),
+      props.regions.search(),
+      Grid({
+        class: "layout",
+        "data-docs-layout": "",
+        get "data-layout"() { return props.document.meta?.layout === "home" ? "home" : undefined },
+        get children() { return [props.regions.navigation(), props.regions.article(), props.regions.outline()] },
+      }),
+      props.regions.footer(),
+    ]
+  },
+})
+
+const empty = () => null
+const articleOnly: Layout = props => props.regions.article()
+
+/** Render public document metadata with host-owned routing, article content and controls. */
+export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
+  theme?: SolidDocsTheme
+  surface?: "page" | "embedded"
+  regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
+}): JSX.Element {
+  const Layout = dynamic(() => (props.surface !== "page" && props.theme?.EmbeddedLayout) || props.theme?.Layout || articleOnly)
+  return Layout({
+    get document() { return props.document },
+    get navigation() { return props.navigation },
+    get locale() { return props.locale },
+    get siteTitle() { return props.siteTitle },
+    get regions() { return { header: empty, navigation: empty, outline: empty, footer: empty, search: empty, articleHeader: empty, content: props.regions.article, pagination: empty, ...props.regions } },
+  })
+}
+
+export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
+
+export { defineTheme, defineTheme as defineSolidTheme } from "./theme-definition.js"
+
+export function themeRenderers(theme: SolidDocsTheme, profile?: string) {
+  return profile && theme.profiles && Object.hasOwn(theme.profiles, profile)
+    ? mergeRenderers(theme.renderers, theme.profiles[profile]!.renderers) : theme.renderers
 }

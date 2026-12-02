@@ -6,6 +6,7 @@ The guides for this installed version. Read the guide for your task. `../llms.tx
 - [Getting started](./getting-started.md): Build the sample site, read sections without a browser, and maintain a shared template.
 - [Authoring](./authoring.md): Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.
 - [Custom components](./mdx-components.md): Declare MDX components with literal props and a required Markdown projection, and render them on the web with Solid, React, Vue or Svelte.
+- [Editor integration](./editors.md): Run docs lsp in VS Code, Neovim or Zed for diagnostics, completion, hover and go to definition while you write pages.
 - [Versions and languages](./editions.md): Publish a page in several versions or languages as editions of one document, each at its own URL.
 - [Primitives](./primitives.md): Use documentation behaviors from an app or script without a browser, such as picking a page's version and language with the Editions primitive, and render their parts in any framework.
 - [Add Docs SDK to an existing content host](./existing-host.md): Read host-owned MDX, check provider facts against local pages, and migrate a structured draft.
@@ -18,3 +19,6 @@ The guides for this installed version. Read the guide for your task. `../llms.tx
 - [Solid reference pages](./component-reference.md): Generate reference pages from Solid source files: input tables, live previews, examples, editions and a shared section order.
 - [API reference](./api-reference.md): Generate one page per OpenAPI operation, with field tables, tag groups and schemas shared across files.
 - [Migrate from Fumadocs](./migrate-from-fumadocs.md): Plan a Fumadocs site's move, see what needs attention, then write the pages and redirects.
+- [Generating documentation](./generating-documentation.md): Discover source entries, validate template data and overlay generated pages.
+- [Publish without a website](./portable-publication.md): Publish Markdown and semantic shards for a Reader or Agent, select search and add a custom delivery file.
+- [Reading preferences](./reading-preferences.md)

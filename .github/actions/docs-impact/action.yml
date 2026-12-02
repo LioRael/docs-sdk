@@ -2,8 +2,8 @@ name: Documentation impact
 description: Build the pull request's base branch, report which pages, editions and sections the change reaches, and keep one up-to-date pull request comment with the report.
 inputs:
   base-ref:
-    description: The branch to compare with. Defaults to the pull request's base branch.
-    default: ${{ github.base_ref }}
+    description: The commit or branch to compare with. Defaults to the pull request's exact base commit.
+    default: ${{ github.event.pull_request.base.sha }}
   build:
     description: The command that builds the site in a checkout, writing dist/site.
     default: bun --silent run build
@@ -13,6 +13,9 @@ inputs:
   install:
     description: The command that installs dependencies in the base checkout.
     default: bun install --frozen-lockfile
+  check:
+    description: The contract-check command. The action appends the base publication directory and its inventory pin.
+    default: bun --silent run docs check
   comment:
     description: Post or update a pull request comment. Needs pull-requests write permission; read-only tokens, as on forks, keep the job summary only.
     default: "true"
@@ -36,6 +39,20 @@ runs:
       run: |
         eval "$IMPACT \"\$RUNNER_TEMP/docs-impact-base/dist/site\"" > "$RUNNER_TEMP/docs-impact.md"
         cat "$RUNNER_TEMP/docs-impact.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Check contracts against the base publication
+      shell: bash
+      env:
+        CHECK: ${{ inputs.check }}
+      run: |
+        baseline="$RUNNER_TEMP/docs-impact-base/dist/site"
+        pin=$(sha256sum "$baseline/artifacts.json" | cut -d ' ' -f 1)
+        result="$RUNNER_TEMP/docs-contracts.json"
+        status=0
+        eval "$CHECK --against \"\$baseline\" --baseline-pin \"\$pin\" --json" > "$result" || status=$?
+        if jq -e '.scope and .summary' "$result" > /dev/null; then
+          jq -r '"Contract check (" + .scope.mode + "): " + (.summary.errors | tostring) + " errors, " + (.summary.warnings | tostring) + " warnings."' "$result" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
     - name: Update the pull request comment
       if: inputs.comment == 'true' && github.event_name == 'pull_request'
       shell: bash

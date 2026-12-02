@@ -12,6 +12,7 @@ export interface PublicationProjection {
 }
 export interface PublicationProjectionCatalog {
   schemaVersion: 1
+  deliveries?: readonly { id: string; version: string; requires?: readonly PublicationProjection["target"][]; files: readonly string[] }[]
   targets: readonly PublicationProjection[]
 }
 

@@ -107,3 +107,38 @@ The sign-in example checks the article ID and every provenance record before run
 ## Native recordings
 
 A `media` block supplies `kind: "audio" | "video"`, a title and an absolute HTTP or HTTPS URL. Supply `transcript: { title, url }` to associate an authored text alternative. The HTML player’s caption links to the recording and the transcript. Markdown renders both as labeled links and records the reduction of the player. The host serves the recording and transcript at their URLs.
+
+### Navigation views and semantic outlines
+
+Use `site.navigation.views` for explicit placements. The Site reads `sidebar` and `header` independently. An absent view keeps the automatic directory navigation, including folder metadata. Additional names are available to embedded hosts. Placement order follows the definition, collection entries follow document order, and queries use the published semantic index and the current edition.
+
+```ts
+import { defineNavigation, defineOutline, nav } from "@docs-sdk-dev/core"
+
+export default {
+  site: {
+    navigation: { views: { sidebar: defineNavigation([
+      nav.group("Learn", [nav.document("guide/start")]),
+      nav.group("Reference", [nav.collection("commands")]),
+      nav.group("Deprecated", [nav.query({ type: "api", where: { deprecated: true } })]),
+    ]) } },
+    outline: defineOutline({ depth: [2, 6] }),
+  },
+}
+```
+
+A publication reader's `navigation(identity, view, placement?)` returns ordered nodes, breadcrumbs and neighbors. Links use each edition's canonical route. When a page appears twice, the first placement is the default. A host router may retain the other placement's ID. Supply a stable `id` for groups that are renamed or localized. A view omits unavailable editions and reports unknown document references and cycles.
+
+`reader.outline(identity, { include, depth })` selects semantic entries from the same section IDs and heading anchors used by `reader.read`. A template fragment may supply `outline: [{ anchor, kind, text, reference }]` for a rendered section or heading. An optional `parent` places a contribution under an earlier canonical anchor. If a filter hides that parent, the child appears under its nearest visible ancestor. The publisher rejects missing anchors and duplicate contributions. The built-in API reference contributes endpoint and response entries. Configure `site.outline` to opt into this model's full depth on the Site. Older manifests provide their recorded sections and headings.
+
+### Edition dimensions
+
+In `docs.config.ts`, use `dimensions: defineDimensions({ platform: { label: "Runtime", values: ["web", "ios", "android"], default: "web", fallback: "web" } })`. The key order controls the display and route axis order. A declared list orders the offered choices and validates published values. Omitting the list discovers values from each document's editions. A fallback selects a real edition of that document while retaining its other axis values. Missing choices have no href. `urls` still controls URL style and omission of default version/locale segments. The existing dimension order array and `editions` settings remain supported.
+
+### Captured catalog sources
+
+`@docs-sdk-dev/core/sources` exports `storybook({ index })` for a built Storybook v4/v5 index and `designTokens({ source })` for design-token JSON. Pass either instance to `defineCollection({ id, from })` to publish facts. Add a template to publish pages, or pass the same instance to `enrichSource` to join records by stable keys. Story facts retain the original Storybook IDs and their metadata. Token facts retain authored and resolved values, inherited types, and alias dependencies. Group extensions and JSON Pointer token aliases produce a located diagnostic.
+
+After publication, `openDocs(...).collection("stories", project, { type: "storybook" })` reads a named facts collection from the pinned semantic shards. The projection receives the published entity data and its identity. Pass those records to `defineView(...).resolve()` for edition-aware selection, grouping and pagination. A data view can omit `link` and consume `selection.items` directly.
+
+A source-backed `defineView` can group by a scalar or multi-label record field. Its `link` callback supplies the title and URL for each placed record. Site and Reader resolve the active edition before displaying the groups. Setting `route` also publishes a static directory page under the `views/<id>` document identity. Moving a routed query or a composed View preserves that identity. Explicit directory paths follow the project’s edition URL style and default aliases.

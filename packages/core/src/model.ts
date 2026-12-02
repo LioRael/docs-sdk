@@ -2,6 +2,7 @@ export { DocsError, isDocsError, type Identity, type Provenance, type Projection
 import type { Context, Identity, Provenance, ProjectionLoss, MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
 export type { ViewPlacement } from "@docs-sdk-dev/reader/composition"
 
+import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { EntityInput, EntityType } from "./semantic.js"
 
 /** One prop a reader can change in an example's playground, and the value it starts with. */
@@ -34,20 +35,29 @@ export interface Widget {
   /** What Markdown readers miss, for the projection loss, such as "API request panel". */
   description: string
 }
+export interface ResourcePreview { id: string; entry: string; css: readonly string[]; source: string; export: string }
+export interface ExampleModule { files?: readonly string[]; resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
+export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackHtml?: string }
+export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
+export interface ExampleAsset extends ExampleModule { contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
 export interface Fragment {
+  /** A registered example placement authored in a template. */
+  exampleRef?: string
+  outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
   /** Losses reported while producing this fragment from another source. */
   losses?: readonly ProjectionLoss[]
   markdown: string
   source?: string
   /** Optional dimensions restrict when the browser can run this example. */
-  example?: { id: string; source: string; context?: Context; controls?: ExampleControls }
+  example?: ExampleAsset
   /** A web-only widget shown after the fragment's content. The fragment still needs Markdown text of its own. */
   widget?: Widget
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */
   derivedFrom?: readonly string[]
 }
 
-export type Content = Fragment | { file: string }
+export type SemanticContent = (ReturnType<typeof import("@docs-sdk-dev/reader").include> | ReturnType<typeof import("@docs-sdk-dev/reader").reference>) & { source?: string }
+export type Content = (import("./bound-tabs.js").BoundTabs | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   before?: Contents | null
@@ -71,14 +81,20 @@ export interface Template<Data> {
   source: string
   /** Definition revision supplied by a packaged template. The host hashes local template sources by default. */
   revision?: string
+  ancestors?: readonly { id: string; source: string; revision?: string }[]
   contract?: TemplateContract
   sections: readonly {
     id: string
     title?: string
     required?: boolean
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
-    build: (context: { data: Data; source: string }) => Contents | null
+    build: (context: { data: Data; source: string; context?: Readonly<Record<string, string>> }) => Contents | null
+    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => { plan?: import("./generation.js").GenerationPlan; key: string; generate(): Contents | null }
   }[]
+  /** Validates entry input and supplies the normalized data to every section. */
+  schema?: StandardSchemaV1<unknown, Data>
+  /** JSON Schema for field completion and form consumers. */
+  jsonSchema?: Readonly<Record<string, unknown>>
   validateData?: (data: unknown) => data is Data
 }
 interface EntryMetadata {
@@ -94,6 +110,8 @@ interface EntryMetadata {
   slug?: string
   dimensions?: Record<string, string>
   source?: string
+  /** Captured secondary sources used to assemble this entry, including field-specific enrichment. */
+  provenance?: readonly Provenance[]
   /** Typed entities a provider extracted for this entry, such as a component and its props. */
   entities?: readonly EntityInput[]
 }
@@ -111,7 +129,15 @@ export interface Collection<Data> {
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
 }
 
+export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
+
 export interface Artifact {
+  valueReads?: readonly import("./values.js").ValueObservation[]
+  renderPlan?: readonly import("./render-plan.js").RenderSegment[]
+  renderKinds?: readonly import("./render-plan.js").RenderKind[]
+
+  outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
+  externalReferences?: readonly import("./semantic.js").ExternalReference[]
   markdown: string
   html: string
   provenance: Provenance[]
@@ -125,10 +151,12 @@ export interface Artifact {
   anchors?: string[]
   example?: Fragment["example"]
   /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
-  islands?: { name: string; module: string; framework?: "react" | "vue" | "svelte" }[]
+  embeddedExamples?: NonNullable<Fragment["example"]>[]
+  islands?: { name: string; module: string; export?: string; framework?: "react" | "vue" | "svelte" }[]
   derivedFrom?: readonly string[]
 }
 export interface Section {
+  generation?: import("./generation.js").GenerationPlan
   id: string
   title?: string
   artifacts: Artifact[]
@@ -136,6 +164,7 @@ export interface Section {
 export interface Translation { from: Record<string, string>; revision: string }
 
 export interface Document {
+  placementRoute?: string
   identity: Identity & { dimensions: Record<string, string> }
   key: string
   route: string
@@ -146,6 +175,7 @@ export interface Document {
   meta?: Record<string, unknown>
   /** Entities the page describes, pinned to the entity revision it was written against. */
   references?: readonly { object: string; revision?: string }[]
+  origin?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["origin"]
   mode: "template" | "replacement" | "markdown"
   binding?: string
   template?: { id: string; revision: string }
@@ -156,6 +186,9 @@ export interface Document {
   entities?: readonly EntityInput[]
 }
 export interface ReadSource {
+  readonly signal?: AbortSignal
+  /** Read a host-authorized, pinned external snapshot. */
+  external?(name: string): ReturnType<ReadSource>
   /** Byte-capable hosts can also expose an independent copy of the original input on demand. */
   (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>
 }

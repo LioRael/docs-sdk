@@ -1,0 +1,36 @@
+{
+  "query": "*[_type == \"article\"]{_id,_rev,title,body}",
+  "result": [
+    {
+      "_id": "relay",
+      "_rev": "wmO7cbVUYRte9BbFOjv3Ph",
+      "title": "Queue relay",
+      "body": [
+        {
+          "_type": "block",
+          "_key": "01a4e1",
+          "style": "normal",
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "ops",
+              "href": "https://example.org/operations"
+            }
+          ],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "01a4e1a",
+              "text": "Review the queue.",
+              "marks": [
+                "strong",
+                "ops"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ms": 2
+}

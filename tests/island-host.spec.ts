@@ -1,0 +1,73 @@
+import {expect, test} from "@playwright/test"
+import {createElement} from "react"
+import {renderToString} from "react-dom/server"
+import {mkdir, mkdtemp, rm, writeFile} from "node:fs/promises"
+import {resolve} from "node:path"
+import {createServer} from "vite"
+
+test("independent host hydrates genuine React SSR, keeps snapshots on the mount path and cancels async manual islands", async ({page}) => {
+  await mkdir(".docs-sdk", {recursive:true})
+  const root = await mkdtemp(resolve(".docs-sdk/island-host-"))
+  const server = await createServer({root, configFile:false, server:{host:"127.0.0.1", port:0}, logLevel:"error"})
+  try {
+    const ssr = renderToString(createElement("button", null, "React 0"))
+    const island = (id: string, component: string, mode: string, html: string) => '<section id="' + id + '" data-docs-island data-docs-component="' + component + '" data-docs-activation="' + mode + '">' + html + '</section>'
+    await writeFile(resolve(root, "index.html"), '<!doctype html><title>Embedded gallery</title>' +
+      island("actual", "React", "manual", '<div data-ssr="react">' + ssr + '</div>') +
+      island("snapshot", "React", "manual", '<div data-ssr="vue">Portable snapshot</div>') +
+      island("never", "Never", "never", "Permanent fallback") + island("late", "Late", "manual", "Late fallback") +
+      '<button id="open">Activate</button><button id="later">Start delayed mount</button><button id="cancel">Cancel</button><script type="module" src="/host.js"></script>')
+    await writeFile(resolve(root,"host.js"), `
+      import {createElement, useState} from "react"
+      import {createRoot, hydrateRoot} from "react-dom/client"
+      import {mountContentIslands} from "@docs-sdk-dev/solid/islands"
+      import {createIslandLoader, defineIslandAdapter} from "@docs-sdk-dev/solid/island-adapter"
+      const controller = new AbortController()
+      function Counter({label = "React"}) { const [n, set] = useState(0); return createElement("button", {onClick: () => set(n+1)}, label + " " + n) }
+      const entry = createIslandLoader(defineIslandAdapter({id:"react",
+        mount({module,host,portalRoot}) {const root=createRoot(host); root.render(createElement(module)); window.shadow = portalRoot === host.getRootNode(); return {dispose: () => root.unmount(),update:props=>root.render(createElement(module,props))}},
+        hydrate({module,host}) { const root=hydrateRoot(host,createElement(module)); return {dispose: () => root.unmount()} }
+      }), async () => {window.requests++;return Counter})
+      window.requests=0
+      const registry={React:entry, Never:async()=>{throw Error("never imported")}, Late:async()=>async ({signal})=>{
+        window.started=true
+        await new Promise(resolve => window.finish = resolve)
+        window.aborted=signal.aborted
+        return () => {window.disposed=true}
+      }}
+      window.original = document.querySelector("#actual button")
+      const controls=mountContentIslands(document, registry, {signal:controller.signal, shadow:name=>name==="React", prefetchOnHover:name=>name==="React",
+        hydration(wrapper) {const host=wrapper.querySelector("[data-ssr]"); return host && {host,adapter:host.dataset.ssr}},
+        onError(error) { throw error }})
+      window.update = () => controls.update(document.querySelector("#snapshot"), {label:"Native"})
+      document.querySelector("#open").onclick = () => Promise.all(["actual","snapshot","never"].map(id => controls.activate(document.getElementById(id))))
+      document.querySelector("#later").onclick = () => controls.activate(document.querySelector("#late"))
+      document.querySelector("#cancel").onclick = () => {controller.abort(); window.finish()}
+      window.ready=true
+    `)
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await page.waitForFunction(() => (window as any).ready)
+    expect(await page.evaluate(() => (window as any).requests)).toBe(0)
+    await page.locator("#actual").hover()
+    await expect.poll(() => page.evaluate(() => (window as any).requests)).toBe(1)
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
+    await page.getByText("Activate", {exact:true}).click()
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(2)
+    expect(await page.evaluate(() => document.querySelector("#actual button") === (window as any).original)).toBe(true)
+    expect(await page.evaluate(() => (window as any).shadow)).toBe(true)
+    await page.locator("#actual button").click()
+    await expect(page.locator("#actual button")).toHaveText("React 1")
+    await expect(page.locator("#snapshot button")).toHaveText("React 0")
+    expect(await page.evaluate(() => (window as any).update())).toBe(true)
+    await expect(page.locator("#snapshot button")).toHaveText("Native 0")
+    await page.getByText("Start delayed mount").click()
+    await page.waitForFunction(() => (window as any).started)
+    await page.getByText("Cancel").click()
+    await page.waitForFunction(() => (window as any).aborted && (window as any).disposed)
+    await expect(page.locator("#actual")).toHaveText("React 0")
+    await expect(page.locator("#late")).toHaveText("Late fallback")
+    await expect(page.locator("#never")).toHaveText("Permanent fallback")
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
+  } finally {await server.close(); await rm(root,{recursive:true,force:true})}
+})

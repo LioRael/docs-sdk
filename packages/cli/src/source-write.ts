@@ -1,4 +1,4 @@
-import { mkdir, open, readFile, rename, rm, stat } from "node:fs/promises"
+import { link, writeFile, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError } from "@docs-sdk-dev/core"
@@ -32,5 +32,14 @@ export async function replaceSource(path: string, file: string, beforeRevision: 
   } catch (error) {
     if (error instanceof DocsError) throw error
     throw new DocsError("DOCS_WRITE_FAILED", `Unable to confirm the source write: ${String(error)}`, { source: file })
+  } finally { await rm(temporary, { force: true }) }
+}
+
+/** Publish complete bytes without replacing a file that appeared since preview. */
+export async function createSource(path: string, source: string) {
+  const temporary = resolve(dirname(path), ".template-" + randomUUID())
+  try {
+    await writeFile(temporary, source, { flag: "wx" })
+    await link(temporary, path)
   } finally { await rm(temporary, { force: true }) }
 }

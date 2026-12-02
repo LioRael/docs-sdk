@@ -20,6 +20,10 @@
     "dist/*.d.ts"
   ],
   "exports": {
+    "./build-profile": {
+      "types": "./dist/build-profile.d.ts",
+      "default": "./dist/build-profile.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
@@ -31,9 +35,12 @@
   },
   "dependencies": {
     "@docs-sdk-dev/cli": "0.3.0",
-    "@docs-sdk-dev/solid": "0.3.0"
+    "@docs-sdk-dev/solid": "0.3.0",
+    "@docs-sdk-dev/site-solid": "0.3.0",
+    "@docs-sdk-dev/typescript": "0.3.0"
   },
   "bin": {
-    "docs-site": "./dist/cli.js"
+    "docs-site": "./dist/cli.js",
+    "docs": "./dist/cli.js"
   }
 }

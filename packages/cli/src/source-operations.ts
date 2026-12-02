@@ -1,7 +1,9 @@
+import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { DocsError, isProviderAssetPath, type Provenance } from "@docs-sdk-dev/core"
+import { syncHttpSource, mountHttpSource } from "./http-source.js"
 import { openGitSource, pinGitSource, restoreGitSource, withFetchedGitSource, type GitSourceLock } from "./git-source.js"
 
 async function readLock(path: string) {
@@ -10,19 +12,20 @@ async function readLock(path: string) {
 
 const remoteRepository = (repository: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(repository) ? new URL(repository) : undefined
 const sourceName = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
-export async function updateGitSource(root: string, name: string, action: "sync" | "restore") {
+export async function updateGitSource(root: string, name: string, action: "sync" | "restore", signal?: AbortSignal): Promise<{ source: string; lock: string; commit?: string; revision?: string; files: number; ownership: string }> {
   const config = join(root, "docs.sources.json")
   const original = await readFile(config, "utf8")
   const settings = JSON.parse(original)
   if (!sourceName.test(name) || settings?.schemaVersion !== 1 || !settings.sources || !Object.hasOwn(settings.sources, name))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a source registered in docs.sources.json.", { source: name })
+  const access = sourceAccess(settings)
+  if (access.timeoutMs) signal = AbortSignal.any([AbortSignal.timeout(access.timeoutMs), ...(signal ? [signal] : [])])
+  if (!access.allowed(name)) throw new DocsError("DOCS_SOURCE_PERMISSION", "Source is outside the granted synchronization scope.", { source: name })
+  const checkActive = () => {
+    if (signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source synchronization was cancelled.", { source: name })
+  }
+  checkActive()
   const spec = settings.sources[name]
-  if (!spec || typeof spec.repository !== "string" || !spec.repository || typeof spec.ref !== "string" || !spec.ref
-    || (spec.directory !== undefined && typeof spec.directory !== "string"))
-    throw new DocsError("DOCS_GIT_SOURCE", "Expected a repository path, ref and optional directory.", { source: name })
-  const remote = remoteRepository(spec.repository)
-  const file = name + ".git-lock.json"
-  const path = join(root, file)
   const state = join(root, ".docs-sdk")
   await mkdir(state, { recursive: true })
   const writer = join(state, name + ".git-source.lock")
@@ -31,6 +34,16 @@ export async function updateGitSource(root: string, name: string, action: "sync"
     throw error
   })
   try {
+    if (spec?.kind === "http-json") return await syncHttpSource(root, name, spec, action, async () => {
+      checkActive()
+      if (await readFile(config, "utf8") !== original) throw new DocsError("DOCS_WRITE_CONFLICT", "HTTP source declaration changed during synchronization.", { source: name })
+    }, signal)
+    if (!spec || typeof spec.repository !== "string" || !spec.repository || typeof spec.ref !== "string" || !spec.ref
+      || (spec.directory !== undefined && typeof spec.directory !== "string"))
+      throw new DocsError("DOCS_GIT_SOURCE", "Expected a repository path, ref and optional directory.", { source: name })
+    const remote = remoteRepository(spec.repository)
+    const file = name + ".git-lock.json"
+    const path = join(root, file)
     const previous = await readLock(path)
     if (action === "restore" && !previous) throw new DocsError("DOCS_GIT_SOURCE", "Missing tracked source lock. Sync this source first.", { source: file })
     const tracked: GitSourceLock | undefined = action === "restore" ? JSON.parse(previous!) : undefined
@@ -43,9 +56,10 @@ export async function updateGitSource(root: string, name: string, action: "sync"
       await restoreGitSource(repo, join(state, "git"), pin)
       return pin
     }
-    const pin = remote ? await withFetchedGitSource(remote, spec.ref, tracked?.commit, state, restore)
+    const pin = remote ? await withFetchedGitSource(remote, spec.ref, tracked?.commit, state, restore, signal)
       : await restore(resolve(root, spec.repository))
     const bytes = JSON.stringify(pin, null, 2) + "\n"
+    checkActive()
     if (await readFile(config, "utf8") !== original) throw new DocsError("DOCS_WRITE_CONFLICT", "Git source configuration changed during restoration.", { source: name })
     if (await readLock(path) !== previous) throw new DocsError("DOCS_WRITE_CONFLICT", "Tracked Git source lock changed during restoration.", { source: file })
     if (action === "sync" && bytes !== previous) {
@@ -61,15 +75,25 @@ export async function updateGitSource(root: string, name: string, action: "sync"
 
 /** Mount verified upstream pages and provider inputs into the project snapshot. The cache and upstream working tree stay read-only. */
 export async function mountGitSources(root: string, files: Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>,
-  publicAssets: Map<string, Uint8Array>) {
+  publicAssets: Map<string, Uint8Array>, authorized?: SourceAccess) {
   const configuration = files.get("docs.sources.json")
   if (!configuration) return
   const settings = JSON.parse(configuration.text)
   if (settings?.schemaVersion !== 1 || !settings.sources || typeof settings.sources !== "object" || Array.isArray(settings.sources))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a version 1 sources object.", { source: "docs.sources.json" })
+  const access = sourceAccess(settings, authorized)
   for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; providerInputs?: boolean | string[]; mount?: {
     scope: string; dimensions?: Record<string, string>; assets?: string[]
   }; directory?: string }][]) {
+    if (!access.allowed(name)) continue
+    if (spec && "kind" in spec && spec.kind === "http-json") {
+      if (!sourceName.test(name)) throw new DocsError("DOCS_HTTP_SOURCE", "Invalid HTTP source name.", { source: name })
+      const target = "sources/" + name + "/snapshot.json"
+      if (files.has(target)) throw new DocsError("DOCS_HTTP_SOURCE", "HTTP mount would replace an existing project input.", { source: target })
+      const http = spec as unknown as Parameters<typeof mountHttpSource>[2]
+      files.set(target, await mountHttpSource(root, name, http, files.get(name + ".http-lock.json")?.text))
+      continue
+    }
     const inputs = spec?.providerInputs
     const selected = Array.isArray(inputs) ? inputs : []
     if ((inputs !== undefined && typeof inputs !== "boolean" && !Array.isArray(inputs))
@@ -103,7 +127,8 @@ export async function mountGitSources(root: string, files: Map<string, { text: s
     const prefix = ["content/pages", scope, ...Object.keys(dimensions).sort().map(key => "@" + key + "=" + dimensions[key])].join("/")
     for (const path of Object.keys(lock.files).sort()) {
       const providerInput = inputs === true || providerPaths.has(path)
-      const page = spec.mount && (/\.mdx?$/.test(path) || path.split("/").at(-1) === "_meta.json")
+      const metadata = /(?:^|\/)(?:_?meta\.json|meta\.ts)$/.test(path)
+      const page = spec.mount && (/\.mdx?$/.test(path) || metadata)
       if (!providerInput && !page) continue
       const git = mount.provenance(path).git
       if (providerInput) {
@@ -114,6 +139,13 @@ export async function mountGitSources(root: string, files: Map<string, { text: s
       }
       if (page) {
         const target = prefix + "/" + path
+        if (metadata) {
+          const folder = target.slice(0, target.lastIndexOf("/") + 1)
+          if (["_meta.json", "meta.json", "meta.ts"].some(name => {
+            const local = files.get(folder + name)
+            return local && !local.git
+          })) continue
+        }
         if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted page would replace another project input.", { source: target })
         files.set(target, { ...await mount.read(path), git })
       }

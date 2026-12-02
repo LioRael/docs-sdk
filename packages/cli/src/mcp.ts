@@ -3,7 +3,7 @@ import { createInterface } from "node:readline"
 import { canonicalJson, DocsError, documentEntityId, editionLabel, executeOperation, variantId, type JsonSchema, type Manifest, type Operation, type OperationEffect,
   type OperationResponse } from "@docs-sdk-dev/core"
 import { createSemanticLoader } from "@docs-sdk-dev/core/reader"
-import { audit, execute, operations, published, type Host } from "./operations.js"
+import { audit, execute, operations, projectOperations, published, type Host } from "./operations.js"
 import { digest } from "./project.js"
 import { openRemoteSite, type RemoteSiteOptions } from "./remote-site.js"
 
@@ -181,12 +181,12 @@ function createProtocolServer(spec: ServerSpec) {
   return { handle, describe }
 }
 
-interface McpOptions { advanced?: boolean; root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
+interface McpOptions { extensions?: boolean; advanced?: boolean; root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
 
-export function createMcpServer(options: McpOptions) {
+export function createMcpServer(options: McpOptions, registry: readonly Operation<any, any, Host>[] = operations) {
   const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
-  const enabled = options.advanced ? operations : operations.filter(operation => ["docs.context", "contracts.check"].includes(operation.id))
+  const enabled = options.advanced ? registry : operations.filter(operation => ["docs.context", "contracts.check"].includes(operation.id))
   const available = enabled.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length)
     && (options.allowProjectCode !== false || operation.projectCode === "none"))
   const server = createProtocolServer({
@@ -199,7 +199,7 @@ export function createMcpServer(options: McpOptions) {
       "Edit ordinary Markdown with your native file tools.",
       options.advanced && "Advanced operations are enabled. Inspect each tool's inputs and effects before use.",
     ].filter(Boolean).join(" "),
-    call: (operation, input) => execute(options.root, { operation: operation.id, input }, options.allow, options.allowProjectCode),
+    call: (operation, input) => execute(options.root, { operation: operation.id, input }, options.allow, options.allowProjectCode, registry),
     async refuse(operation, input) {
       const name = toolName(operation.id)
       const restricted = options.allowProjectCode === false && operation.projectCode !== "none"
@@ -227,7 +227,7 @@ const remoteOperationIds = ["docs.search", "docs.read", "docs.context", "semanti
 /** docs.context over a site: a question, optionally asked from one of its pages. Installed packages need a local project. */
 function remoteContext(operation: Operation): Operation {
   const variants = (operation.input.oneOf ?? []) as JsonSchema[]
-  const questions = variants.filter(variant => !variant.required?.includes("package") && !variant.required?.includes("intent"))
+  const questions = variants.filter(variant => variant.required?.includes("query"))
   return { ...operation, summary: "Resolve applicable knowledge from the published site for a question, optionally in the edition of one of its pages. Includes source evidence and edition diagnostics.",
     reads: ["output"], input: { type: "object", additionalProperties: false, oneOf: questions,
       properties: Object.assign({}, ...questions.map(variant => variant.properties)) } }
@@ -324,7 +324,9 @@ async function serveStdio(server: { handle(message: Message): Promise<Response |
 
 /** Serve on stdio until the client closes stdin. Only protocol messages go to stdout. */
 export async function serveMcp(options: McpOptions) {
-  await serveStdio(createMcpServer(options))
+  if (options.extensions && !options.advanced) throw new DocsError("DOCS_OPERATION_INPUT", "Extension tools require advanced discovery.")
+  const registry = await projectOperations(options.root, !!options.extensions, options.allowProjectCode !== false)
+  await serveStdio(createMcpServer(options, registry))
 }
 
 /**

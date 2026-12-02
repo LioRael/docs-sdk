@@ -1,4 +1,4 @@
-import { createManifestBuilder, createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
+import { createSemanticIndexBuilder, createManifestBuilder, createSemanticShardEncoder, createSearchRecordBuilder, createProjectionCache, DocsError, type ProviderCache } from "@docs-sdk-dev/core"
 import { buildSite } from "./operations.js"
 import { digest, createPageAssemblyCache } from "./project.js"
 import { StaleCommonJsModule } from "./project-commonjs.js"
@@ -9,6 +9,7 @@ export type DevBuildReply =
   | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
 
 export function createDevBuilder(root: string) {
+  const entities = createSemanticIndexBuilder()
   const manifest = createManifestBuilder()
   const semantic = createSemanticShardEncoder({ digest })
   const search = createSearchRecordBuilder()
@@ -16,13 +17,15 @@ export function createDevBuilder(root: string) {
   const projections = createProjectionCache()
   const providers: ProviderCache = new Map()
   return async function build(): Promise<DevBuildReply> {
+    const sourceStats = assemblies.sources!.stats()
     const previousPages = assemblies.stats()
     const previousCollections = assemblies.collectionStats()
     const before = projections.stats()
     try {
-      const result = await buildSite(root, projections, providers, assemblies, { manifest, search: search.records, semantic: semantic.encode })
-      const after = projections.stats()
-      return { event: { type: "built", documents: result.documents, webCache: result.webCache,
+      const result = await buildSite(root, projections, providers, assemblies, { entities, manifest, search: search.records, semantic: semantic.encode })
+      const after = projections.stats(), sourceAfter = assemblies.sources!.stats()
+      return { event: { type: "built", documents: result.documents, webCache: result.webCache, entities: result.entityIndex, compiledExamples: result.compiledExamples,
+        sources: { reused: sourceAfter.hits - sourceStats.hits, stored: sourceAfter.loads - sourceStats.loads },
         collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },
         pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
         projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } } }

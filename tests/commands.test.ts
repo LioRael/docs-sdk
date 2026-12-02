@@ -7,6 +7,20 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
+  "content.scaffold.preview": ["preview", "{}"], "content.scaffold.apply": ["apply", "{}"],
+  "registry.list": ["list", "--package", "example"],
+  "registry.preview": ["preview", "theme", "--registry", "registry.json"],
+  "registry.apply": ["apply", "theme", "--registry", "registry.json", "--review", "a".repeat(64)],
+  "docs.audit": ["--site"],
+  "resources.coverage": ["coverage", "{}"], "resources.plan": ["plan", "{}"], "resources.materialize": ["materialize", "{}"], "resources.validate":["validate","{}"], "resources.variants": ["variants", "{}"],
+  "docs.context.validate": ["--validate", "{}"], "docs.context.available-values": ["--available-values", "{}"],
+  "registry.source.preview": ["theme"], "registry.source.apply": ["theme", "--apply", "0".repeat(64)],
+  "docs.doctor": [],
+  "docs.build.isolated": ["--isolated"],
+  "template.registry.list": [],
+  "template.registry.preview": ["template", "@docs-sdk-dev/core", "tutorial", "copy"],
+  "template.registry.apply": ["template", "@docs-sdk-dev/core", "tutorial", "copy", "--apply", "0".repeat(64)],
+  "module.publish": ["publish"],
   "docs.diff.page": ['{"against":"dist/previous","section":"artifacts"}'],
   "docs.migrate.page": ['{"from":"fumadocs","section":"files"}'],
   "docs.migrate.file": ['{"from":"fumadocs","path":"index.md","expectedPlan":"' + "0".repeat(64) + '"}'],
@@ -15,7 +29,7 @@ const samples: Record<string, string[]> = {
   "fragment.preview": ["preview", "{}"], "fragment.apply": ["apply", "{}"],
   "navigation.preview": ["preview", "{}"], "navigation.apply": ["apply", "{}"],
   "content.mdx.inspect": ['{"file":"content/pages/a.mdx"}'],
-  "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.apply": ["{}"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.validate": [], "template.inspect": ["components"], "template.inspect.page": ['{"binding":"components"}'], "template.plan": ["{}"], "template.read": ['{"target":"configuration","side":"after"}'], "template.inputs": ["plan", "1", "2"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
+  "sources.inspect": ["inspect"], "sources.sync": ["sync", "museum"], "sources.restore": ["restore", "museum"], "content.mdx.apply": ["{}"], "content.mdx.preview": ["content/pages/a.mdx"], "docs.build": [], "docs.verify": [], "docs.diff": ["dist/previous"], "docs.history": [], "docs.rollback": ["old", "current"], "docs.diagnostics": [], "docs.validate": [], "template.inspect": ["components"], "template.inspect.page": ['{"binding":"components"}'], "template.plan": ["{}"], "template.read": ['{"target":"configuration","side":"after"}'], "template.inputs": ["plan", "1", "2"], "template.preview": ["plan", "1", "2"], "template.apply": ["plan"],
   "docs.projection.catalog": ["0".repeat(64)], "docs.projections": ['{"identity":{"scope":"guide","id":"overview"}}'], "docs.read.chunk": ['{"identity":{"scope":"guide","id":"overview"}}'], "docs.read": ['{"scope":"guide","id":"overview"}', "body"], "semantic.entity": ["document:guide/overview"],
   "semantic.entities": [], "semantic.relations": ["document:guide/overview"], "semantic.trace": ["document:guide/overview", "{}"], "docs.context": ["query"], "docs.search": ["query"], "docs.eval": [], "docs.impact": ["--files"], "docs.impact.page": ['{"section":"documents"}'],
   "contracts.check": ["--changed"], "contracts.check.page": ['{"limit":1}'], "docs.translations": ["--locale", "fr"], "docs.translations.page": ['{"locale":"fr","limit":1}'], "docs.migrate": ["fumadocs"], "docs.migrate.apply": ["fumadocs", "--write"],
@@ -68,4 +82,13 @@ test("trace accepts a step limit with or without an edition", () => {
   assert.deepEqual(parseCommand("trace", [id, '{"locale":"en"}', "--max-steps", "2"]), {
     operation: "semantic.trace", input: { id, context: { locale: "en" }, maxSteps: 2 },
   })
+})
+
+test("official and qualified template shorthands use the existing review and pin operations", () => {
+  assert.deepEqual(parseCommand("add", ["template", "component"]), {
+    operation: "template.registry.preview", input: { package: "@docs-sdk-dev/core", name: "component", mode: "copy" },
+  })
+  assert.deepEqual(parseCommand("add", ["template", "@acme/docs/faq", "package", "--apply", "review"]),
+    parseCommand("add", ["template", "@acme/docs", "faq", "package", "--apply", "review"]))
+  assert.throws(() => parseCommand("add", ["template", "faq", "--apply"]))
 })

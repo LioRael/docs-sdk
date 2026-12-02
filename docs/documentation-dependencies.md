@@ -92,6 +92,18 @@ The upgrade report also records removed editions for public names present in bot
 
 An application can use its existing error or command identifier as a public export name, for example `errors/timeout`. Map that name to a section in the producer's export table. The handler calls `readExport("errors/timeout", context)`; the CLI can display the same guidance with `docs context --package client-lib --export errors/timeout --from apps/editor`. A file move affects only the producer's mapping. Applications still authorize their own users and choose which publications are visible.
 
+To compare installed documentation across a workspace, request the same exports and integration guides from each consumer directory.
+
+```sh
+docs context --batch '{"from":["apps/editor","apps/web"],"queries":[{"package":"client-lib","export":"errors/timeout"},{"intent":"connect-client","providers":["client-recipes"]}]}'
+```
+
+Each entry in `consumers` lists result indices in query order. Look up those indices in `evidence` for the complete individual responses, including any missing packages or inapplicable integrations. Identical responses occupy one entry. A batch accepts up to 64 consumer/query pairs and reads each installation independently.
+
+Set `"view":"sources"` on the batch to read the full Markdown alongside its provenance, release and content digest. Each consumer also reports which installed manifests were actually consulted, with the project-relative lookup directory, physical manifest path and installed version. Missing lookups retain the directory and package name. This works for hoisted packages and package lookups made by integration recipes or nested imports. Entity exports, conflicting versions, ambiguous recipes, projection losses and integration locks retain their evidence.
+
+
+
 To retain a local gap report, run the same Context command with `--gap-report > docs-gaps.json`. Reports contain resolution reasons and the relevant package, export or document identifiers when available. They omit free-text queries, source paths, page content, user context values and network endpoints. Hosts decide whether to share the file.
 
 ## Import another module
@@ -112,3 +124,43 @@ await publishDocumentation({
 `docs context --package recipes --export guide` uses the optional Linker when the published module declares imports. It returns the guide with the verified imported values, or an unresolved report with the failing aliases. An application can call `resolveModuleImports(openedModule, { projectRoot, remoteBases, context })` from `@docs-sdk-dev/linker` directly. Pure Reader clients can inspect declarations and read individual exports without installing the Linker.
 
 The Linker resolves each dependency from the importing software's physical package directory. A receipt records each selected release, each local alias, and the exact pinned semantic reference. Numeric positions distinguish two installations of the same package. Sorted aliases make traversal deterministic. Missing packages or exports, nonmatching ranges, incompatible editions and cycles produce explicit diagnostics. The optional lock records this receipt and reports drift when a transitive pin changes. The executable nested-version example is in `tests/module-imports.test.ts`.
+
+### Read from the importing module
+
+```ts
+import { openPackageDocs } from "@docs-sdk-dev/reader/node"
+
+const result = await openPackageDocs("@acme/ui", { from: import.meta.url })
+if (result.status === "opened") {
+  const usage = await result.docs.readExport("usage", { locale: "en" })
+  if (usage.status === "exact" && usage.kind === "markdown") console.log(usage.value.markdown)
+}
+```
+
+Pass a file URL for the importing module or a directory URL ending in a slash. Use the existing `discoverDocumentation(directory, name)` API when the caller already holds a directory path.
+
+For a site publication, open its inventory once and reuse the host across independent contexts.
+
+```ts
+import { doc, openDocs } from "@docs-sdk-dev/reader"
+
+const publication = await openDocs({ revision: inventorySha256, host })
+const docs = publication.withContext({ locale: "en" })
+const usage = await docs.read("components/button", { section: "props" })
+const results = await docs.search("button props")
+const sections = await docs.compose([doc("guide/installation"), doc("components/button", { section: "props" })])
+```
+
+Each composed item carries its own resolution outcome in input order. An exact read includes its resolved identity, inventory revision, Markdown and provenance. Missing names or sections, unavailable editions and ambiguous matches have distinct statuses. Host read failures and digest mismatches reject the read. Search loads the published index on its first query.
+
+### Publish named exports
+
+Create `content/documentation.module.ts` in the software package.
+
+```ts
+import { defineModule, doc } from "@docs-sdk-dev/core/authoring"
+
+export default defineModule({ exports: { usage: doc("guide/installation") } })
+```
+
+Run `docs module publish`. The release is written to `dist/docs/<inventoryRevision>`. Its receipt identifies the software name and version from package.json. An embedding package can copy that directory under `docs/` and use the inventory digest in its `docsSdk` declaration. The command publishes only to the local filesystem.

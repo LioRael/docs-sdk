@@ -1,0 +1,52 @@
+[
+  {
+    "id": "button/basic",
+    "module": "react.tsx",
+    "files": [
+      "button.css"
+    ],
+    "framework": "react",
+    "export": "Button",
+    "when": {
+      "framework": "react",
+      "styling": "css"
+    },
+    "markdown": "React CSS example."
+  },
+  {
+    "id": "button/basic",
+    "module": "react-tailwind.tsx",
+    "files": [
+      "utilities.css"
+    ],
+    "framework": "react",
+    "export": "Button",
+    "when": {
+      "framework": "react",
+      "styling": "tailwind"
+    },
+    "markdown": "React utility-class example."
+  },
+  {
+    "id": "button/basic",
+    "module": "solid.tsx",
+    "files": [],
+    "framework": "solid",
+    "export": "Button",
+    "when": {
+      "framework": "solid"
+    },
+    "markdown": "Solid example."
+  },
+  {
+    "id": "button/basic",
+    "module": "button.vue",
+    "files": [],
+    "framework": "vue",
+    "export": "Button",
+    "when": {
+      "framework": "vue"
+    },
+    "markdown": "Vue example."
+  }
+]

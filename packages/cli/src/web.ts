@@ -1,11 +1,14 @@
+import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
+import { isPublicationPath } from "@docs-sdk-dev/reader"
+import { documentKey, exampleModuleKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { writeSectionMarkdown } from "./section-markdown.js"
-import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, splitSearchIndex, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
+import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
+  brokenLinks, duplicateAnchors, type BrokenLink, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
   type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy, type UrlPolicy } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
@@ -14,33 +17,39 @@ import { capture, digest, generatedDirectories, pageTitles, presentationRevision
 
 import { captureThemePackage, themePackageName, themePackagePrefix } from "./theme-packages.js"
 
-type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
+type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/site-solid").buildSite>>
 type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
-  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig) {
-  let adapter: typeof import("@docs-sdk-dev/solid")
+  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig, stateRoot = root) {
+  let adapter: typeof import("@docs-sdk-dev/site-solid")
   try {
-    adapter = await import("@docs-sdk-dev/solid")
+    adapter = await import("@docs-sdk-dev/site-solid")
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND"
-      && error.message.startsWith("Cannot find package '@docs-sdk-dev/solid'")) {
-      throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/solid to build or validate Web output.")
+      && error.message.startsWith("Cannot find package '@docs-sdk-dev/site-solid'")) {
+      throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output.")
     }
     throw error
   }
+  // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
   const output = join(stage, "public")
   try {
-    const examples = documents.flatMap(document => document.sections.flatMap(section =>
+    const declaredExamples = documents.flatMap(document => document.sections.flatMap(section =>
       // A playground also loads the component itself, to render it with the reader's props.
-      section.artifacts.flatMap(artifact => artifact.example ? [artifact.example.source, ...artifact.example.controls ? [artifact.example.controls.source] : []] : [])))
+      section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []])))
+    const assets = declaredExamples.flatMap((asset): readonly import("@docs-sdk-dev/core").ExampleModule[] => asset.variants ?? [asset])
+    const examples = assets.filter(asset => !asset.framework && !asset.resource).flatMap(asset => [asset.source, ...(asset.controls ? [asset.controls.source] : [])])
     // Project components the pages mount on the web, by name; every page agrees on a name's module.
-    const components: Record<string, { module: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
+    const components: Record<string, { module: string; export?: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
     for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
       for (const { name, ...island } of artifact.islands ?? []) components[name] = island
+    for (const asset of assets) if (asset.framework) components[exampleModuleKey(asset)] = {
+      module: asset.controls?.source ?? asset.source, export: asset.controls?.export ?? asset.export, framework: asset.framework,
+    }
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
-    const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
+    const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(stateRoot, ".docs-sdk/cache/web"),
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
     const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
@@ -55,7 +64,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))
     const packageFiles = new Map(packages.flatMap(pkg => [...pkg.files].map(([path, file]) => ["node_modules/" + pkg.name + "/" + path, file] as const)))
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
-      { resolvedTheme, components, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { resolvedTheme, components, exampleSources: declaredExamples.flatMap(asset => asset.variants?.filter(variant => !variant.resource).flatMap(variant => variant.files ?? [variant.source]) ?? []), local: { layout: snapshot.files.has("site/layout.tsx"), page: snapshot.files.has("site/render-page.ts"), renderers: snapshot.files.has("site/renderers.tsx") }, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))
@@ -92,7 +101,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       if (!webEnvironmentInput(path) && path && path !== ".." && !path.startsWith("../") && !isAbsolute(path) && !path.split("/").some(ignoredInput))
         projectionInputs[path] = revision
     }
-    for (const path of ["site/style.css", "site/theme.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
+    for (const path of ["site/style.css", "site/theme.tsx", "site/layout.tsx", "site/render-page.ts", "site/renderers.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
     await callback({ ...build, projectionInputs, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
@@ -132,6 +141,14 @@ export function sitemap(url: string, documents: readonly Document[]) {
   })))
 }
 
+/** What is wrong with a broken link, as builds and editors report it with DOCS_LINK_BROKEN. */
+export function brokenLinkMessage(link: Pick<BrokenLink, "url" | "reason">) {
+  return link.reason === "fragment" ? `${link.url} names a section or heading that page does not have.`
+    : link.reason === "file" ? link.url.startsWith("/content/") ? `${link.url} is not a published Markdown file.`
+      : `${link.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
+    : `${link.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
+}
+
 /**
  * Checks that depend on the whole site rather than one document: redirects against the published routes, and every
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
@@ -147,11 +164,7 @@ export function checkSite(documents: readonly Document[], declared: readonly Red
   if (broken.length) {
     const [first] = broken
     const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
-    const problem = first!.reason === "fragment" ? `${first!.url} names a section or heading that page does not have.`
-      : first!.reason === "file" ? first!.url.startsWith("/content/") ? `${first!.url} is not a published Markdown file.`
-        : `${first!.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
-      : `${first!.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
-    throw new DocsError("DOCS_LINK_BROKEN", problem + more, { source: first!.source, line: first!.line, document: first!.document })
+    throw new DocsError("DOCS_LINK_BROKEN", brokenLinkMessage(first!) + more, { source: first!.source, line: first!.line, document: first!.document })
   }
   return redirects
 }
@@ -162,13 +175,21 @@ const generated = new Set([inventoryPath, "index.html", "404.html", "manifest.js
 
 /** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
 function checkPublic(files: readonly string[], documents: readonly Document[], redirects: readonly Redirect[]) {
-  const pages = [...documents.map(document => document.route), ...redirects.map(redirect => redirect.from)].map(route => route.slice(1))
+  const routes = documents.map(document => document.route)
+  // A directory shared with child pages owns its redirect index, not every sibling asset.
+  const ancestors = new Set<string>()
+  for (const route of routes) for (let slash = route.indexOf("/", 1); slash < route.length - 1 && slash !== -1; slash = route.indexOf("/", slash + 1))
+    ancestors.add(route.slice(0, slash + 1))
+  const shared = redirects.filter(({ from }) => ancestors.has(from))
+  const sharedRoutes = new Set(shared.map(({ from }) => from))
+  const reservedFiles = [...generated, ...shared.map(({ from }) => from.slice(1) + "index.html")]
+  const pages = [...routes, ...redirects.filter(({ from }) => !sharedRoutes.has(from)).map(({ from }) => from)].map(route => route.slice(1))
+  const directories = [...generatedDirectories, ...pages.filter(Boolean)]
   for (const file of files) {
     const path = file.slice("public/".length)
     // A file inside a generated directory, or named like one (public/guide while /guide/... pages exist), cannot coexist.
-    const directories = [...generatedDirectories, ...pages.filter(Boolean)]
     const inside = directories.find(directory => path.startsWith(directory) || directory.startsWith(`${path}/`))
-    const conflict = [...generated].some(name => path === name || path.startsWith(name + "/")) ? "a file the build writes"
+    const conflict = reservedFiles.some(name => path === name || path.startsWith(name + "/")) ? "a file the build writes"
       : inside ? generatedDirectories.includes(inside) ? "a directory the build writes" : `the page or redirect at /${inside}` : undefined
     if (conflict) throw new DocsError("DOCS_PUBLIC_CONFLICT", `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`, { source: file })
   }
@@ -191,7 +212,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   return files
 }
 
-export interface OutputOptions { relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
+export interface OutputOptions { publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: import("./config.js").DocsConfig["site"];
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
@@ -236,7 +257,7 @@ function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
   const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some(key => key !== "sidebar" && key !== "titles"))
+  if (!keys || keys.some(key => key !== "sidebar" && key !== "titles" && key !== "views"))
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
   return navigation
 }
@@ -291,8 +312,8 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
 }
 
 export function validateSemantics(documents: readonly Document[],
-  { entities, relations, contracts, contractRules }: Pick<OutputOptions, "entities" | "relations" | "contracts" | "contractRules">) {
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities, relations })
+  { entities, relations, contracts, contractRules, registry }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">, build = buildSemanticIndex) {
+  const { index, diagnostics } = build(documents, { digest, entities, relations, registry })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
@@ -308,17 +329,19 @@ export function validateSemantics(documents: readonly Document[],
 }
 
 export interface OutputBuilders {
+  entities?: ReturnType<typeof import("@docs-sdk-dev/core").createSemanticIndexBuilder>
   manifest?: typeof createManifest
   search?: typeof searchRecords
   semantic?: (index: SemanticIndex) => ReturnType<typeof encodeSemanticShards>
 }
 
-export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild,
-  { snapshot, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
-  semantics = validateSemantics(documents, { entities, relations, contracts, contractRules })) {
+export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild | undefined,
+  { snapshot, publication, registry, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
+  semantics = validateSemantics(documents, { entities, relations, contracts, contractRules, registry })) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
-  const assets = await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
+  const selected = publicationTargets(publication)
+  const assets = web ? await readdir(join(output, "assets"), { recursive: true, withFileTypes: true }) : []
   const generatedAssets = new Set(assets.filter(entry => entry.isFile())
     .map(entry => "/" + relative(output, join(entry.parentPath, entry.name)).split(sep).join("/")))
   const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
@@ -328,19 +351,27 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
+  if (Object.keys(policy).length || dimensions) manifest.dimensionPolicy = { ...policy, order: dimensions ?? ["version", "locale"], axes: policy.axes ?? {} }
+  if (site?.outline) manifest.outlineView = defineOutline(site.outline)
+  if (registry) manifest.extensions = registry.descriptor
+  if (preferences) manifest.preferences = preferences
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
+  manifest.projections.targets = manifest.projections.targets.filter(item => selected.targets.has(item.target))
   if (providerReceipts?.length) manifest.providers = providerReceipts
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
   const folderTitles = snapshot ? pageTitles(snapshot) : {}
   const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
+  if (titles) manifest.navigationTitles = titles
+  if (site?.navigation?.views || registry?.ordered.some(extension => extension.navigation))
+    manifest.navigationViews = compileNavigationViews(site?.navigation?.views, documents, semantics.index, registry?.ordered, titles)
   if (prefix) manifest.basePath = prefix
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
-  const render = (document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
+  const render = (web: WebBuild, document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      const html = web.render(document, documents, revision, web.assets, { root, title, labels, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, context: site?.context, navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))
@@ -357,14 +388,15 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     ...(providerAssets?.size && { providerAssets: assetReaders(documents, new Set([...providerAssets.keys()].map(path => "/" + path)), "") }) })
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", configRevision: digest(canonicalJson(contracts ?? {})), status: report.status, ...report.summary }
-  const records = (builders.search ?? searchRecords)(documents, searchCode)
+  const records = selected.targets.has("search") ? (builders.search ?? searchRecords)(documents, searchCode) : []
   const search = indexSearchRecords(records)
   const searchText = canonicalJson(search)
-  manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
+  if (selected.targets.has("search")) manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
   // The site's search box loads only its page's locale; agents and other readers use the full index.
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
-  const locales = [...splitSearchIndex(search).keys()]
+  const languages = [...new Set(records.flatMap(record => record.context.locale ? [record.context.locale] : []))].sort()
+  const locales = languages.length > 1 ? languages : []
   // Pages narrow site search by their `tags` frontmatter. Only the site's index carries them, so search.json, agent
   // search and the evaluation stay as they are.
   const pageTags = new Map(documents.flatMap(document => {
@@ -383,8 +415,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
     presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls),
-    projectionInputs: web.projectionInputs,
-    roles: { ...Object.fromEntries([...Object.keys(web.projectionInputs), ...snapshot.publicAssets.keys(), ...[...snapshot.files.keys()].filter(webEnvironmentInput)]
+    projectionInputs: web?.projectionInputs ?? {},
+    roles: { ...Object.fromEntries([...Object.keys(web?.projectionInputs ?? {}), ...snapshot.publicAssets.keys(), ...[...snapshot.files.keys()].filter(webEnvironmentInput)]
       .map(path => [path, "projection" as const])), ...sourceRoles },
     ...toolchainState(snapshot.files) }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
@@ -405,74 +437,124 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await Promise.all(inFlight.splice(0))
     if (writeError !== undefined) throw writeError
   }
-  let home: string | undefined
-  const fullText: Parameters<typeof llmsFullText>[0][number][] = []
-  for (const [index, document] of documents.entries()) {
-    for (const section of document.sections) {
-      for (const { example } of section.artifacts) {
-        if (example && !web.examples.has(example.source)) throw new DocsError(
-          "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
-          { source: example.source, section: section.id, document: document.key },
-        )
+  try {
+    let home: string | undefined
+    const fullText: Parameters<typeof llmsFullText>[0][number][] = []
+    for (const [index, document] of documents.entries()) {
+      if (web) for (const section of document.sections) {
+        for (const { example } of section.artifacts) {
+          if (example && !example.variants && !example.framework && !web.examples.has(example.source)) throw new DocsError(
+            "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
+            { source: example.source, section: section.id, document: document.key },
+          )
+        }
       }
+      const listed = manifest.documents[index]!
+      if (web) {
+        const rendered = render(web, document, { root, preview: true })
+        home ??= rendered
+        await write(`${document.route}index.html`, rendered)
+      }
+      const pageMarkdown = markdown(documentMarkdown(document))
+      fullText.push({ route: prefix + document.route, dimensions: document.identity.dimensions, markdown: pageMarkdown })
+      await write(listed.markdown, pageMarkdown)
+      for (const [position, section] of document.sections.entries())
+        await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
     }
-    const listed = manifest.documents[index]!
-    const rendered = render(document, { root, preview: true })
-    home ??= rendered
-    await write(`${document.route}index.html`, rendered)
-    const pageMarkdown = markdown(documentMarkdown(document))
-    fullText.push({ route: prefix + document.route, dimensions: document.identity.dimensions, markdown: pageMarkdown })
-    await write(listed.markdown, pageMarkdown)
-    for (const [position, section] of document.sections.entries())
-      await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
+    if (web) {
+      await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
+      // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
+      // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
+      const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
+        mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
+          markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
+          html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
+      await write("404.html", render(web, notFound, {}))
+      await write("content/404/index.md", markdown(documentMarkdown(notFound)))
+    }
+    for (const file of semantic.files) await write(file.path, file.text)
+    await write("dependencies.json", dependencies + "\n")
+    const contractText = canonicalJson(report)
+    await write("contracts.json", contractText + "\n")
+    if (manifest.search) await write("search.json", searchText + "\n")
+    // Section filters use the navigation's labels, in the index's language.
+    if (web) for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
+      await write(`search/${key}/${path}`, bytes)
+    if (web && site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
+    const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
+    if (web) for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))
+    if (web && deliveryRedirects.length) await write("_redirects", hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))))
+    for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
+    for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
+    if (selected.custom.size) {
+      const deliveries = []
+      const byKey = new Map(documents.map(doc => [doc.key, doc]))
+      const pkg = JSON.parse(snapshot?.files.get("package.json")?.text ?? "{}")
+      const host = {
+        ...(typeof pkg.name === "string" && typeof pkg.version === "string" && { package: { name: pkg.name, version: pkg.version } }),
+        markdown(identity: import("@docs-sdk-dev/reader").Identity, sectionId?: string) {
+          const doc = byKey.get(documentKey(identity))
+          if (!doc) return
+          if (sectionId === undefined) return markdown(documentMarkdown(doc))
+          const section = doc.sections.find(item => item.id === sectionId)
+          if (section) return markdown(sectionMarkdown(section))
+        },
+      }
+      for (const adapter of selected.custom.values()) {
+        const files = []
+        for (const [name, bytes] of Object.entries(await adapter.deliver(structuredClone(manifest), host))) {
+          if (!isPublicationPath(name)) throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid delivery path.", { source: name })
+          const path = `delivery/${adapter.id}/${name}`
+          if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
+            throw new DocsError("DOCS_PUBLICATION_INVALID", "Delivery path conflicts with an asset.", { source: path })
+          files.push(path)
+          await write(path, bytes)
+        }
+        deliveries.push({ id: adapter.id, version: adapter.version, requires: [...new Set(adapter.requires)].sort(), files: files.sort() })
+      }
+      manifest.projections.deliveries = deliveries
+    }
+    await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
+    await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt")))
+    await write("llms-full.txt", llmsFullText(fullText, title))
+  } finally {
+    await flush()
   }
-  await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
-  // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
-  // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
-  const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
-    mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
-      markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
-      html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
-  await write("404.html", render(notFound, {}))
-  await write("content/404/index.md", markdown(documentMarkdown(notFound)))
-  for (const file of semantic.files) await write(file.path, file.text)
-  await write("dependencies.json", dependencies + "\n")
-  const contractText = canonicalJson(report)
-  await write("contracts.json", contractText + "\n")
-  await write("search.json", searchText + "\n")
-  // Section filters use the navigation's labels, in the index's language.
-  for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
-    await write(`search/${key}/${path}`, bytes)
-  if (site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
-  const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
-  for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))
-  if (deliveryRedirects.length) await write("_redirects", hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))))
-  for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
-  for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
-  await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt")))
-  await write("llms-full.txt", llmsFullText(fullText, title))
-  await flush()
+}
+
+export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "publication" | "site">,
+  run: (output: string, web?: WebBuild) => Promise<void>, stateRoot = root) {
+  if (publicationTargets(options.publication).targets.has("web"))
+    return withWeb(root, snapshot, documents, async web => {
+      await rm(join(web.output, ".vite/manifest.json"), { force: true })
+      await run(web.output, web)
+    }, options.site?.theme, stateRoot)
+  const directory = resolve(stateRoot, ".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const stage = await mkdtemp(join(directory, "portable-"))
+  try { await run(stage) } finally { await rm(stage, { recursive: true, force: true }) }
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}) {
+  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root) {
   let revision = ""
   let inventoryRevision = ""
+  let compiledExamples = 0
   let webCache: "hit" | "miss" | "off" = "off"
-  await withWeb(root, snapshot, documents, async web => {
-    webCache = web.cache
+  await withDelivery(root, snapshot, documents, options, async (output, web) => {
+    webCache = web?.cache ?? "off"
+    compiledExamples = web?.compiledExamples ?? 0
     // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
-    const { providerAssets, ...settings } = options
+    const { providerAssets, publication, registry, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
-    const semantics = validateSemantics(documents, options)
+    const semantics = validateSemantics(documents, options, builders.entities?.build)
     const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
-    revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web.identity, web.projectionInputs, semantics.report,
-      { ...settings, ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
-    await writeOutputs(web.output, documents, revision, web, { ...options, snapshot }, builders, semantics)
-    const sealed = await sealArtifacts(web.output, revision)
+    revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
+      { ...settings, ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
+    await writeOutputs(output, documents, revision, web, { ...options, snapshot }, builders, semantics)
+    const sealed = await sealArtifacts(output, revision)
     inventoryRevision = sealed.revision
     for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
       throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
@@ -483,27 +565,27 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
           throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Asset differs from provider ${provider.id}'s receipt.`, { source: asset.path })
       }
     }
-    await withPublicationLock(root, async () => {
+    await withPublicationLock(stateRoot, async () => {
       if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
-      for (const [key, revision] of Object.entries(web.projectionInputs)) {
+      for (const [key, revision] of Object.entries(web?.projectionInputs ?? {})) {
         if (key.startsWith(themePackagePrefix) && (await captureThemePackage(root, key.slice(themePackagePrefix.length)))?.revision !== revision)
           throw new Error("Theme package changed during build. Retry.")
       }
-      const dist = resolve(root, "dist")
+      const dist = resolve(stateRoot, "dist")
       const versions = join(dist, "revisions")
       await mkdir(versions, { recursive: true })
       const target = join(versions, revision)
       try {
-        await rename(web.output, target)
+        await rename(output, target)
       } catch (error) {
         if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
         await verifyLocalPublication(target, inventoryRevision)
       }
-      await activatePublication(root, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
+      await activatePublication(stateRoot, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
         inventoryRevision, files: snapshotSourceMap(snapshot) })
     })
-  }, options.site?.theme)
+  }, stateRoot)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
-  return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
+  return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
 }

@@ -1,0 +1,10 @@
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogClose } from "@ui-sdk/solid/dialog"
+import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "@ui-sdk/solid/popover"
+import { Tree, TreeGroup, TreeItem, TreeItemLabel, TreeItemIndicator, createTreeController } from "@ui-sdk/solid/tree"
+
+export const FileTree = { Root: Tree, Node: TreeItem, Label: TreeItemLabel, Indicator: TreeItemIndicator, Children: TreeGroup }
+export { createTreeController as createFileTreeBehavior }
+export const MediaZoom: { Root: typeof Dialog; Trigger: typeof DialogTrigger; Preview: typeof DialogContent; Title: typeof DialogTitle; Close: typeof DialogClose } =
+  { Root: Dialog, Trigger: DialogTrigger, Preview: DialogContent, Title: DialogTitle, Close: DialogClose }
+export const ReferencePreview: { Root: typeof Popover; Trigger: typeof PopoverTrigger; Content: typeof PopoverContent; Close: typeof PopoverClose } =
+  { Root: Popover, Trigger: PopoverTrigger, Content: PopoverContent, Close: PopoverClose }

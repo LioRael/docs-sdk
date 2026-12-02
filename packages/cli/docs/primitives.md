@@ -63,6 +63,11 @@ A CLI project sets a `providers` array in `docs.config.ts`. The host reads from 
 
 A deterministic provider may declare a complete `inputs` array. Every listed input is required and enters the receipt, and its reader rejects undeclared paths. Dev builds reuse the provider output while its declared inputs, implementation revision and captured project code match. Leave the declaration absent when a provider discovers its inputs dynamically. Standalone hosts can share a `ProviderCache` between calls to `runProviders` using the fourth argument, `{ cache, hostRevision }`.
 
+A deterministic `defineSource` adapter can declare `cache: { version: "1", inputs: "context", permissions: "public-v1" }`. Bump the version when extraction changes. Include a permissions revision if the adapter's allowed inputs or operations can change. Represent every other input through the source context or serializable adapter options. The development builder rechecks actual file reads, absent files, matching glob members, full file inventory access and installed declaration probes before reusing records. Project code, configuration and declared environment revisions participate in the host key.
+
+The TypeScript component and OpenAPI adapters opt in for serializable options. Callback options and adapters without the declaration run again. Nested source joins re-execute the join and can reuse independently verified children. Each successful local build commits one generation in memory. Failed or superseded builds cannot replace it. Static publications contain the same artifacts in either mode.
+
+
 ### Declare a provider's outputs
 
 Set `declaration.outputs` to the kinds a provider may produce (`entities`, `relations`, `assets` and `diagnostics`). You can narrow entity types with `entityTypes`. Declare `relations` when producing either independent relation contributions or edges attached to entities. The runner checks each result, including cache hits. Optional `runtime` and `credentialNames` describe what the host supplies. Keep credential values in the host.
@@ -260,3 +265,70 @@ An adapter can implement `readPublishedBatch(ids, releaseRevision)` to read the 
 For a document or fragment tree, pass its entity identity, placement ID and context to `composeView`. Set `factRevision` to require a particular root fact. The result records reads from nested fragments and custom projections. Use `affectedViews` for composed documents. Re-run a collection query against the next set of records and compare selections with `diffCollectionViews` to detect new matches.
 
 For static output, select records from the publication being built. A request-time host supplies only records the current reader can access and keeps the result within that request.
+
+### Authenticated JSON snapshots
+
+Declare an HTTP JSON export in `docs.sources.json`. The optional `bearerEnv` names a variable available to the sync process.
+
+```json
+{"schemaVersion":1,"sources":{"articles":{"kind":"http-json","url":"https://cms.example.com/exports/articles","bearerEnv":"DOCS_CMS_BEARER"}}}
+```
+
+Run `docs sources sync articles` to capture the endpoint’s UTF-8 JSON response and write `articles.http-lock.json`. Commit the lock with the configuration. A source adapter can read `sources/articles/snapshot.json` from its source context. Builds verify and read those bytes offline. On a fresh checkout, `docs sources restore articles` retrieves the pinned bytes and fails if the endpoint has changed. A warm restore verifies the existing cache. Sync accepts up to 16 MiB per snapshot over HTTPS or loopback HTTP. The lock records the credential-free URL and digest. Re-sync to review a new revision.
+
+Run `docs sources inspect` in a trusted project to capture adapter receipts for one build. Each receipt identifies the source scope and consuming collections, file revisions, missing probes, glob membership and output record revisions. When an adapter reads the whole captured file list, the receipt includes its inventory digest. Input values and record bodies stay out of this local report. The outer snapshot revision identifies the captured project. Multiple placements of the same configured instance share one extraction during the build.
+
+A paginated HTTP JSON source can declare `pagination: {items: "articles", next: "nextCursor", parameter: "after"}`. Synchronization follows opaque cursors against the original endpoint, records the digest of each response and exposes one array in the snapshot. A repeated cursor, failed response or batch timeout leaves the previous lock intact.
+
+### Locked CMS sources
+
+`notionBlocks({ file, id, title })`, `sanityDocuments({ file })` and `contentfulEntries({ file })` are optional adapters exported by `@docs-sdk-dev/core/sources`. Register the source directly, or use it in a collection or a View. A captured body publishes as native content. Sanity and Contentful rows without a body stay queryable as facts. Use `output: "facts"` to keep a captured body out of the page list, or bind `cmsTemplate()` to generate sections explicitly. A pinned Notion block list, Sanity GROQ response or Contentful Delivery entry collection can become Reader documents with source provenance and a queryable `cms:<scope>/<id>` fact. The fact includes the upstream fields returned for that record. Select public fields at synchronization time. The adapters also accept tracked local JSON snapshots.
+
+The HTTP declaration accepts a `request` with `kind: "notion"` and a Notion API `version`, `kind: "sanity"` and a `groq` query, or `kind: "contentful"` with a `contentType` and optional `locale`. Only explicit source synchronization makes authenticated requests. Notion supports cursor pagination for direct leaf blocks. Sanity accepts Portable Text paragraphs and headings. Contentful expects one complete page of entries in a resolved locale. Unsupported rich-text nodes produce diagnostics identifying the field in the captured snapshot. See the source configurations and supported node types in the repository's `examples/cms` project.
+
+## Publish a Notion page tree or data source
+
+Use the producer-side `notion` adapter for direct documents. A page root follows child pages and their nested blocks. A data source root queries its member pages using the Notion API version `2025-09-03`. Both paths follow cursors to completion and publish portable content. The default document ID is the upstream page UUID without hyphens, so renaming the page preserves its identity and route.
+
+```ts
+import { notion } from "@docs-sdk-dev/cli/notion"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+
+const connection = notion.connect({ token: () => process.env.NOTION_TOKEN })
+const policy = {
+  audience: "public",
+  revision: "public-v2",
+  page: (page: Readonly<Record<string, unknown>>) =>
+    ["2f8b2fedad0c44c190292ee06346ea81", "b5850fabb786439da452e3dbcc585d66"]
+      .includes(String(page.id).replaceAll("-", "")),
+}
+const handbook = notion({
+  root: { page: "2f8b2fedad0c44c190292ee06346ea81" },
+  connection,
+  policy,
+})
+const releases = notion({
+  root: { dataSource: "9710cd1863bf44d284a3233df51d26a3" },
+  connection,
+  policy,
+  properties: { status: "Status", date: "Release date" },
+})
+export default {
+  collections: [
+    defineCollection({ id: "handbook", from: handbook }),
+    defineCollection({ id: "releases", from: releases, where: { status: "Stable" }, sortBy: "date" }),
+  ],
+}
+```
+
+For one root you can pass `token` directly. Select one page or data source ID per source. For a legacy database, retrieve its concrete data source ID first. Use `sourceId` to name multiple differently mapped instances of the same root and audience. An optional `documentId(page)` can map a permanent upstream ID to a project identifier. Change the presentation route separately with `slug(page)`.
+
+A build performs a fresh scan. Set a publication policy for each audience. With no policy the audience is the integration itself, and all pages it can read below the chosen root are eligible. A page predicate receives the upstream metadata before body extraction. A block predicate can remove a subtree. Mentions and relation properties export targets only when the scan has admitted the target page. Explicit property mappings publish status, select, date start, scalar, rich text, title or relation fields. The `cms:<scope>/<id>` fact records admitted block IDs and zero-based nested positions. An unsupported block retains its text or a readable type label and a located projection warning.
+
+To publish static attachments, allow their exact HTTPS origins in `policy.assetOrigins`. The build downloads those bytes without forwarding the Notion token, emits a content-addressed file and replaces the temporary URL. Supported types are PNG, JPEG, GIF, WebP, MP3, MP4 and PDF, up to 32 MiB per file. Other attachments can use a trusted host's `policy.assetProxy({page, block})` URL. That host is responsible for viewer authentication and grant checks. Without either option readers see the caption and the CMS fact records the omission.
+
+Failed network scans and invalid or repeated cursors abort the build and preserve the active revision. A fresh authoritative access denial excludes the affected page and its children. An invalid connection token excludes the entire root. Trigger another build on access changes and replace the published revision. Serve private publications behind an audience-aware host and retire access to previous revisions there. A copy already downloaded by a reader stays in that reader's possession.
+
+For explicit server refreshes, await `notion.scan(options)`. Persist its JSON only after success in storage restricted to that audience. To build offline, use `notion.pinned(snapshot, { revision, audience, policyRevision })` with an independently selected pin and current grant version. Rotate the grant version and require a new authorized scan after a revocation. Ordinary independent Readers consume the sealed publication with no Notion adapter, network request or credential.
+
+The adapter's request and file formats follow the [Notion data source query](https://developers.notion.com/reference/query-a-data-source), [block children](https://developers.notion.com/reference/get-block-children), and [file object](https://developers.notion.com/reference/file-object) references.

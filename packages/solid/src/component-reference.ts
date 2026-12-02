@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { defineCollection, defineTemplate, DocsError, inlineCode, markdown, type Context, type EntityInput, type Entry, type ExampleControl, type ExampleControls,
   type ReadSource } from "@docs-sdk-dev/core"
+import { content, parseContentMarkdown, type Inline } from "@docs-sdk-dev/core/content"
 import { componentEntities, exampleProps, extractComponent, type PropFact } from "@docs-sdk-dev/typescript"
 
 export type { PropFact } from "@docs-sdk-dev/typescript"
@@ -60,6 +61,27 @@ export const propsTable = (props: readonly PropFact[], text: PresetText = englis
   return [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...props.map(prop => `| ${[inlineCode(prop.name),
     inlineCode(quote(prop.type)), prop.required ? text.yes : text.no, ...defaults ? [prop.default ? inlineCode(quote(prop.default)) : ""] : [],
     quote(describe(prop))].join(" | ")} |`)].join("\n")
+}
+
+function propsContent(data: ComponentData) {
+  const { props, text } = data
+  const defaults = props.some(prop => prop.default !== undefined)
+  const columns = [text.prop, text.type, text.required, ...(defaults ? [text.default] : []), text.description]
+  const rows: (Inline | Inline[] | string)[][] = []
+  for (const prop of props) {
+    // Descriptions may contain authored Markdown. Preserve opaque constructs through the existing Markdown path.
+    const description = [prop.deprecated, prop.description].filter(Boolean).join(" ").replaceAll("\n", " ")
+    const blocks = /[^\p{L}\p{N} .,;:!?()\-]/u.test(description) ? parseContentMarkdown(description).content.blocks
+      : [content.paragraph(description)]
+    if (blocks.length > 1 || blocks[0] && blocks[0].type !== "paragraph")
+      return markdown(propsTable(props, text), data.source)
+    const details: Inline[] = blocks[0]?.type === "paragraph" ? blocks[0].children : []
+    const cell: Inline[] = prop.deprecated === undefined ? details
+      : [{ type: "strong", children: [content.text(text.deprecated)] }, ...(details.length ? [content.text(" "), ...details] : [])]
+    rows.push([content.inlineCode(prop.name), content.inlineCode(prop.type), prop.required ? text.yes : text.no,
+      ...(defaults ? [prop.default ? content.inlineCode(prop.default) : ""] : []), cell])
+  }
+  return { ...content.group([content.table({ columns, rows })]), source: data.source }
 }
 
 /**
@@ -131,7 +153,7 @@ const component = defineTemplate<ComponentData>({
     { id: "examples", title: "Examples", build: ({ data }) =>
       ({ ...markdown(codeFence(data.code), data.example), derivedFrom: [data.ids.example] }) },
     { id: "props", title: "Props", required: true, build: ({ data }) =>
-      ({ ...markdown(propsTable(data.props, data.text), data.source), derivedFrom: [data.ids.component] }) },
+      ({ ...propsContent(data), derivedFrom: [data.ids.component] }) },
     { id: "accessibility", title: "Accessibility", build: ({ data, source }) =>
       ({ ...markdown(data.accessibility, source), derivedFrom: [data.ids.component] }) },
     { id: "source", title: "Source", build: ({ data }) => ({

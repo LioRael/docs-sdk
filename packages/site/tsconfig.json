@@ -13,6 +13,9 @@
       "path": "../cli"
     },
     {
+      "path": "../site-solid"
+    },
+    {
       "path": "../solid"
     }
   ]
