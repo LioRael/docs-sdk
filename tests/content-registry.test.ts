@@ -120,6 +120,12 @@ test("an installed extension supplies native, MDX and template content to an ind
   const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", root, resolve("tests/fixtures/content-extension")], { encoding: "utf8" }).trim()
   execFileSync("npm", ["install", "--offline", "--legacy-peer-deps", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], { cwd: root, stdio: "pipe" })
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await mkdir(resolve(root, "site"))
+  await writeFile(resolve(root, "site/theme.tsx"), `export default { renderers: {
+    "component:field/measurement": props => <section data-field-value={props.node.props.label}>{props.renderDefault()}</section>,
+    "component:field/note": props => <aside data-field-note={props.node.props.label}>{props.renderDefault()}</aside>,
+    "component:field/observed": props => <i data-field-observed="verified">{props.renderDefault()}</i>,
+  } }`)
   await writeFile(resolve(root, "docs.config.ts"), `import notes from "field-notes-extension"
 import { createRegistry, defineExtension } from "@docs-sdk-dev/core/extensions"
 const {content} = createRegistry({extensions: [notes]})
@@ -155,6 +161,9 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
     assert.match(html.toString(), /data-docs-type="field\/note"/)
     assert.match(html.toString(), /data-docs-type="field\/measurement"/)
     assert.match(html.toString(), /data-docs-type="field\/observed"/)
+    assert.match(html.toString(), /data-field-note="Results"/)
+    assert.match(html.toString(), /data-field-value="Amber"/)
+    assert.match(html.toString(), /data-field-observed="verified"/)
     assert.match(html.toString(), /<strong>Confirmed<\/strong>/)
   }
   const reader = await openDocs({ revision: inventoryRevision, host: { readBytes, sha256: digest } })
@@ -168,6 +177,12 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
   assert.equal((await runtime.facts.resolve("document:guide/native")).status, "exact")
   assert.ok((await createDocsRuntime({ reader: release }).search("Amber")).length)
   const graph = createSemanticLoader(release.manifest.semantic!, release.readText)
+  const trace = await graph.trace("section:guide/from-template#body")
+  assert.ok(trace.status === "exact" && trace.value.some(step => step.entity === "fragment:guide/reused"))
+  const react = execFileSync(process.execPath, [resolve("tests/fixtures/extension-reader.mjs"), resolve(root, "dist/site"), inventoryRevision], { encoding: "utf8" })
+  assert.match(react, /<h1>Native<\/h1>/)
+  assert.match(react, /<p>Results<\/p>/)
+  assert.match(react, /<p>Amber<\/p>/)
   const original = await graph.resolve("fragment:guide/native", {})
   assert.ok(original.status === "exact")
   assert.deepEqual((original.value.data as { blocks: unknown }).blocks, blocks)
