@@ -1,0 +1,39 @@
+# Example Runtime owner and consumer acceptance
+
+Example Runtime owns execution, patching, verification and restoration. Docs SDK accepts the three pinned inputs from an already-running session, publishes their facts and renders a consumer-selected preview. This run used Example Runtime `d8fadce` with benchmark runner `a0150ced`, and Docs SDK based on `a307725e`. Both repositories were checked locally on 2026-12-03. [Original product vision](https://chatgpt.com/space/page_4629979924348191892e98047374c70c)
+
+## MVP contracts
+
+| Original section | Evidence and limits |
+| --- | --- |
+| §§1–3 and §15, portable identity and model | The owner's `packages/core/src/model.ts` validates, serializes and hashes a snippet or multi-file definition. `tests/runtime.test.ts` checks reordering files preserves identity and a file edit changes the revision. Imports in Core are independent of UI packages. The MVP has pinned framework presets, network-off, an optional viewport/timeout and repository/commit provenance. |
+| §§4–5 and §15, adapter discovery and lifecycle | `runtime.capabilities()` and `resolve()` expose two adapters. `browser-native` handles dependency-free HTML and `browser-vite` uses two distinct compiler presets for Solid and React. The SDK deliberately uses one Vite adapter ID for both. The owner's tests exercise unsupported inputs, explicit trust, concurrency, timeout, cancellation, teardown and temporary directory cleanup. |
+| §§6–7, §13 steps 1–7 and §15, editing and verification | `bun run demo` created a failing Solid revision, collected build diagnostics, created a failing React revision, collected browser diagnostics, repaired both, then wrote a passing report and PNG for each. `tests/agent.test.ts` runs the real JSONL CLI and checks revision conflicts, patch/run/observe/verify/snapshot/stop. `tests/runtime.test.ts` rejects partial reports, distinguishes unverified previews, captures accessibility failures and compares regenerated preview bytes. The owner test run passed 13/13 with 96 assertions. |
+| §§8–9 and §15, declared isolation, reproducibility and evidence | The supported execution domain is trusted client code. Native snippet tests check blocked outbound requests and inaccessible cookies/storage. Vite restores pinned dependencies and compiles in a disposable directory. Every measured session revalidated the complete snapshot with `restoreExample`. Preview bytes can reproduce while verification report times and their manifest digest vary by session. The product does not offer arbitrary package installation, terminal/ports, a compute service, a cross-session build cache or per-process CPU/memory enforcement. |
+| §10, §13 step 8 and §15, actual Docs SDK integration | `scripts/check-live-example-runtime.mjs` opened real Solid and React sessions through the independent packages, passed each to `captureExampleRuntimeEvidence`, restored its snapshot, then stopped the producer sessions. A fresh Docs project consumed the captured files via the public provider. `docs build` and `docs entity` verified each revision, manifest pin and check. Chromium clicked both counters inside separate-origin sandboxed frames on the built Site, using exclusively restored preview bytes. The Markdown publication retained a fallback for each frame. [Live session receipts](receipts/example-runtime-live.json) |
+| §§10–12 and §14, product and roadmap boundaries | Technical research is recorded in the owner's `docs/engine-research.md` and measured substrate trials in `docs/spike.md`. The Phase 0 live hosted-provider comparison remains unmeasured. Phase 1 and Phase 2 cover trusted local projects and the agent lifecycle. The owner exposes TypeScript and JSONL. An independent installable MCP transport, a versioned agent skill and a broad editor UI remain additional integration work. Phase 3 explicitly introduces optional remote execution. Phase 4 introduces ecosystem integrations such as Storybook, IDEs, registry and further frameworks. The two-framework Docs consumer is a delivered slice of Phase 4. Provider licensing, cost and hosted quotas require their respective environments. |
+
+## Startup and verification by adapter
+
+Five rounds ran the three examples serially in a single parent process using Bun 1.4.4, Apple M2 Pro, arm64 Darwin 27.2.0, Chrome 157.0.8103.79 and Playwright 1.65.1. Each sample opened a fresh browser/session. Toolchain packages were already installed. Ready time starts before `resolve` and ends at the ready observation. Verification includes browser reload, smoke assertions, accessibility checks and screenshot capture. Snapshot creation and restoration follow verification. Snapshot timings are rounded to the nearest millisecond. [Per-run measurements and toolchains](receipts/example-runtime-benchmark.json)
+
+| Fixture | Ready median (range), ms | Verify median (range), ms | Preview bytes |
+| --- | ---: | ---: | ---: |
+| Native HTML | 1,707 (882–8,747) | 434 (346–1,104) | 88 |
+| Vite, Solid 2.0.4 | 1,915 (1,353–7,751) | 559 (401–1,556) | 28,900 |
+| Vite, React 19.3.1 | 2,235 (1,142–2,808) | 417 (356–754) | 218,927 |
+
+All 15 reports passed. The first native and Solid launches were substantially slower than subsequent samples. The sample sizes and local load support a reproducible baseline, not an adapter ranking or performance guarantee.
+
+## Reproduction
+
+From the Example Runtime checkout at `a0150ced`, run the following with Chrome available. Set `EXAMPLE_RUNTIME_BROWSER=bundled` to select the installed Playwright Chromium instead.
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun run check && bun run build && bun test
+bun run demo
+bun run bench:adapters 5
+```
+
+From the Docs SDK checkout, run `bun run check` and `bun scripts/check-live-example-runtime.mjs /path/to/example-sdk`. The script needs the built producer checkout, local browser and loopback sockets. It creates and removes an isolated Docs project and does not acquire paid cloud resources. Physical-device acceptance was excluded by request.

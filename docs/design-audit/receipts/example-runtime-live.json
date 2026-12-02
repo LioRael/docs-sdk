@@ -1,0 +1,30 @@
+[
+  {
+    "framework": "solid",
+    "id": "solid/counter",
+    "revision": "ca0d7cb1ed76019de9da0fc6fb71fa877df97ca2324425ae3afc0cdef0a3f6ff",
+    "manifestDigest": "d589bcbd7c908c68353998ea8142c51a023d2c9772b53e049f85ab295be59da4",
+    "manifestPath": "content/snapshots/solid/manifest.json",
+    "checks": [
+      "build",
+      "smoke",
+      "accessibility",
+      "screenshot"
+    ],
+    "browser": "Count: 0 -> Count: 1"
+  },
+  {
+    "framework": "react",
+    "id": "react/counter",
+    "revision": "2c923563fb59d519f6f49dbaee0b893c78ad8e2472efc5a2217b82a4ab6e5dde",
+    "manifestDigest": "e45b7391df6156fe5e7264a1b670bf40177e3da864d5839767b431f56da32443",
+    "manifestPath": "content/snapshots/react/manifest.json",
+    "checks": [
+      "build",
+      "smoke",
+      "accessibility",
+      "screenshot"
+    ],
+    "browser": "Count: 0 -> Count: 1"
+  }
+]

@@ -1,0 +1,187 @@
+{
+  "format": 1,
+  "environment": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M2 Pro",
+    "bun": "1.4.4"
+  },
+  "repetitions": 5,
+  "profiles": {
+    "vanilla/greeting": {
+      "revision": "907150f27a347e4b2e7827b7fdf08fe06f70a86536875106872b75947980d0b4",
+      "adapter": {
+        "id": "browser-native",
+        "version": "0.2.0"
+      },
+      "toolchain": {
+        "chromium": "157.0.8103.79",
+        "playwright": "1.65.1",
+        "axe-core": "4.14.1"
+      },
+      "checks": [
+        "smoke",
+        "accessibility",
+        "screenshot"
+      ],
+      "previewBytes": 88
+    },
+    "solid/counter": {
+      "revision": "ca0d7cb1ed76019de9da0fc6fb71fa877df97ca2324425ae3afc0cdef0a3f6ff",
+      "adapter": {
+        "id": "browser-vite",
+        "version": "0.2.0"
+      },
+      "toolchain": {
+        "engine": "bun@1.4.4",
+        "solid-js": "2.0.4",
+        "@solidjs/web": "2.0.4",
+        "vite": "8.4.0",
+        "@solidjs/vite-plugin": "3.0.1",
+        "@solidjs/compiler": "2.0.3",
+        "chromium": "157.0.8103.79",
+        "playwright": "1.65.1",
+        "axe-core": "4.14.1"
+      },
+      "checks": [
+        "build",
+        "smoke",
+        "accessibility",
+        "screenshot"
+      ],
+      "previewBytes": 28900
+    },
+    "react/counter": {
+      "revision": "2c923563fb59d519f6f49dbaee0b893c78ad8e2472efc5a2217b82a4ab6e5dde",
+      "adapter": {
+        "id": "browser-vite",
+        "version": "0.2.0"
+      },
+      "toolchain": {
+        "engine": "bun@1.4.4",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "vite": "8.4.0",
+        "@vitejs/plugin-react": "6.3.0",
+        "chromium": "157.0.8103.79",
+        "playwright": "1.65.1",
+        "axe-core": "4.14.1"
+      },
+      "checks": [
+        "build",
+        "smoke",
+        "accessibility",
+        "screenshot"
+      ],
+      "previewBytes": 218927
+    }
+  },
+  "samples": [
+    {
+      "trial": 1,
+      "example": "vanilla/greeting",
+      "readyMs": 8747,
+      "verifyMs": 1104,
+      "snapshotMs": 34
+    },
+    {
+      "trial": 1,
+      "example": "solid/counter",
+      "readyMs": 7751,
+      "verifyMs": 1556,
+      "snapshotMs": 2
+    },
+    {
+      "trial": 1,
+      "example": "react/counter",
+      "readyMs": 2257,
+      "verifyMs": 417,
+      "snapshotMs": 1
+    },
+    {
+      "trial": 2,
+      "example": "vanilla/greeting",
+      "readyMs": 1570,
+      "verifyMs": 346,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 2,
+      "example": "solid/counter",
+      "readyMs": 1915,
+      "verifyMs": 401,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 2,
+      "example": "react/counter",
+      "readyMs": 1142,
+      "verifyMs": 356,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 3,
+      "example": "vanilla/greeting",
+      "readyMs": 882,
+      "verifyMs": 400,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 3,
+      "example": "solid/counter",
+      "readyMs": 1353,
+      "verifyMs": 409,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 3,
+      "example": "react/counter",
+      "readyMs": 1370,
+      "verifyMs": 754,
+      "snapshotMs": 1
+    },
+    {
+      "trial": 4,
+      "example": "vanilla/greeting",
+      "readyMs": 1776,
+      "verifyMs": 434,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 4,
+      "example": "solid/counter",
+      "readyMs": 1733,
+      "verifyMs": 728,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 4,
+      "example": "react/counter",
+      "readyMs": 2235,
+      "verifyMs": 540,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 5,
+      "example": "vanilla/greeting",
+      "readyMs": 1707,
+      "verifyMs": 713,
+      "snapshotMs": 0
+    },
+    {
+      "trial": 5,
+      "example": "solid/counter",
+      "readyMs": 2032,
+      "verifyMs": 559,
+      "snapshotMs": 2
+    },
+    {
+      "trial": 5,
+      "example": "react/counter",
+      "readyMs": 2808,
+      "verifyMs": 373,
+      "snapshotMs": 0
+    }
+  ]
+}
