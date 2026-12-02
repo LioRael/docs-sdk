@@ -468,8 +468,8 @@ try {
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.
   await writeFile(join(created, "package.json"), JSON.stringify({ ...createdPackage, dependencies: {
     "@docs-sdk-dev/site": "file:" + tarballs.get("site"),
-  }, overrides: Object.fromEntries([...tarballs].filter(([name]) => name !== "site")
-    .map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) }))
+  }, overrides: { "create-docs-sdk": "file:" + join(scratch, creator!.filename),
+    ...Object.fromEntries([...tarballs].filter(([name]) => name !== "site").map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) } }))
   run("npm", ["install", "--no-audit", "--no-fund"], created)
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
