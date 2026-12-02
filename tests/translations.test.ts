@@ -57,3 +57,23 @@ test("translations: missing, untracked, current after recording translatedFrom, 
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("sibling scopes can translate from different original languages", async t => {
+  await mkdir(".docs-sdk", {recursive:true})
+  const root = await mkdtemp(resolve(".docs-sdk/translation-scopes-"))
+  t.after(() => rm(root, {recursive:true, force:true}))
+  await writeFile(resolve(root, "docs.config.ts"), `export default { scopes: {
+    reader:{dimensions:{locale:{values:["en","fr"],default:"en"}}},
+    editor:{dimensions:{locale:{values:["en","fr"],default:"fr"}}}
+  }}`)
+  for (const [scope, locale] of [["reader","en"], ["editor","fr"]]) {
+    const folder = resolve(root, "content/pages", scope!, "@locale=" + locale)
+    await mkdir(folder, { recursive: true })
+    await writeFile(resolve(folder, "usage.md"), "# Usage")
+  }
+  const report = await translations(root)
+  assert.equal(report.defaultLocale, undefined)
+  assert.deepEqual(report.rows.map(row => [row.document, row.originalLocale, row.locale, row.status]), [
+    ["document:editor/usage", "fr", "en", "missing"], ["document:reader/usage", "en", "fr", "missing"],
+  ])
+})

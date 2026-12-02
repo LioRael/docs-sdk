@@ -251,6 +251,7 @@
       "version": "0.3.0",
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
+        "@docs-sdk-dev/reader": "0.3.0",
         "@docs-sdk-dev/solid": "0.3.0",
         "@pierre/highlights": "0.5.2",
         "@solidjs/vite-plugin": "3.0.1",

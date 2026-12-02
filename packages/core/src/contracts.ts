@@ -6,7 +6,7 @@ import type { Context, EntityType, EntityVariant, Relation, RelationType, Semant
 export type ContractSeverity = "error" | "warning"
 
 /** Frontmatter fields Docs SDK reads on pages (kept in step with `pageFields`). */
-const pageFieldNames = ["title", "description", "order", "id", "slug", "dimensions", "translatedFrom", "references"]
+const pageFieldNames = ["title", "description", "order", "id", "slug", "dimensions", "dimensionDefinitions", "scope", "translatedFrom", "references"]
 /** Edit distance between two short words. */
 function distance(left: string, right: string) {
   let previous = Array.from({ length: right.length + 1 }, (_, index) => index)

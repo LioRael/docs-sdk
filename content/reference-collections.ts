@@ -1,4 +1,5 @@
-import { defineCollection, defineTemplate, markdown, type ReadSource } from "@docs-sdk-dev/core"
+import { defineCollection, defineTemplate, markdown, value, type ReadSource } from "@docs-sdk-dev/core"
+import { content } from "@docs-sdk-dev/core/content"
 import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 import { apiReference } from "@docs-sdk-dev/openapi"
 import { cliCommands, cliReference } from "./cli-reference.ts"
@@ -15,6 +16,26 @@ const releaseTemplate = defineTemplate<{ summary: string; changes: string }>({
     { id: "changes", title: "Changes", required: true, build: ({ data }) => markdown(data.changes) },
   ],
 })
+const hosts = defineCollection({
+  id: "reader-hosts", scope: "guide",
+  load: () => [{ id: "reader-host", title: "Choose a Reader host", data: {} }],
+  template: defineTemplate({
+    id: "reader-host", source: "content/reference-collections.ts",
+    sections: [
+      { id: "overview", build: () => markdown("Reader verifies the files of a published revision. Choose the runtime that will supply those files.") },
+      { id: "runtime", title: "Read a publication", build: () => content.tabs({
+        bind: value.bind(value.context("runtime")),
+        items: ({ context }) => context.options("runtime").map(runtime => ({
+          value: runtime, label: runtime === "node" ? "Node" : "Browser",
+          content: content.paragraph(runtime === "node"
+            ? "Use the Node adapter to open an installed package's documentation. Resolve the package from the directory of the consuming application."
+            : "Use an HTTP byte reader with openDocs. Supply the publication's inventory digest to verify the files as Reader opens them."),
+        })),
+      }) },
+    ],
+  }),
+})
+
 export function referenceCollections(read: ReadSource) {
   const components = componentReference({
     id: "components", scope: "components", templateConfig: "content/templates/components.json", source: "content/reference-collections.ts",
@@ -46,7 +67,7 @@ export function referenceCollections(read: ReadSource) {
     } }],
   })
   const api = apiReference({ id: "api", scope: "reference", spec: "content/api/components.openapi.json" }, read)
-  return { commands: cliCommands, cli: cliReference(read), components, releases,
+  return { commands: cliCommands, cli: cliReference(read), components, releases, hosts,
     api: { ...api, template: { ...api.template, contract: { entityType: "api" } },
       cache: { revision: "2", inputs: ["content/api/components.openapi.json"] } } }
 }

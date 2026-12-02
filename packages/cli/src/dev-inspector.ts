@@ -23,7 +23,9 @@ export async function inspectPage(root: string, directory: string, route: string
   const doc = resolved.document
   const entity = documentEntityId(doc.identity)
   const edition = doc.identity.dimensions ?? {}
-  const context = sharedPageContext(edition, current.searchParams.get("pm"), current.searchParams, manifest.preferences)
+  const requested = sharedPageContext({}, current.searchParams.get("pm"), current.searchParams, manifest.preferences)
+  const inspection = published.reader.context(doc.identity, { requested, edition })
+  const context = { ...requested, ...inspection.resolved }
   const reader = createSemanticLoader(manifest.semantic, published.readText, { digest })
   const ids = [entity, ...doc.sections.map(section => sectionEntityId(doc.identity, section.id))]
   const variants = new Set(ids.map(id => variantId(id, edition)))
@@ -67,6 +69,8 @@ ${doc.origin ? '<h2>Authoring source</h2>' + list([
   "Upstream revision " + doc.origin.upstreamRevision,
 ], "") : ""}
 <h2>Reading context</h2>${list(Object.entries(context).map(([key, value]) => key + " = " + value), "No dimensions selected.")}
+${inspection.definitions.length ? "<h2>Dimension definitions</h2>" + list(inspection.definitions.map(axis =>
+  axis.id + " · " + axis.values.join(", ") + " · " + axis.sources.join(", ")), "") : ""}
 <h2>Source locations</h2>${list([...new Set(provenance.map(p => p.source + (p.range ? ":" + p.range.start + "–" + p.range.end : "") + (p.evidence ? " · " + p.evidence : "")))].sort(), "No source recorded.")}
 <h2>Dependencies</h2>${list(references.map(e => e.source + " → " + e.type + " → " + e.target), "No outgoing references recorded.")}
 <h2>Used by</h2>${list(consumers.map(e => e.source + " → " + e.type + " → " + e.target), "No external uses in this publication.")}

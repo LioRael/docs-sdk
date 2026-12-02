@@ -67,7 +67,7 @@ test("an MCP client reads a deployed static site through docs mcp --remote, veri
     assert.deepEqual(tools.map(tool => tool.name).sort(), ["docs_context", "docs_read", "docs_search", "semantic_entity", "semantic_trace"])
     assert.ok(tools.every(tool => tool.annotations?.readOnlyHint === true && tool.annotations.openWorldHint === true))
     const contextSchema = tools.find(tool => tool.name === "docs_context")!.inputSchema as { properties: Record<string, unknown> }
-    assert.deepEqual(Object.keys(contextSchema.properties).sort(), ["context", "page", "query"], "installed packages need a local project")
+    assert.deepEqual(Object.keys(contextSchema.properties).sort(), ["context", "document", "page", "query"], "installed packages need a local project")
 
     const found = await client.callTool({ name: "docs_search", arguments: { query: "quince rootstock" } })
     assert.ok(!found.isError, JSON.stringify(found.content))
@@ -77,6 +77,10 @@ test("an MCP client reads a deployed static site through docs mcp --remote, veri
     assert.match(search.results[0]!.route, /^\/guide\/orchard\/#/)
 
     const identity = { scope: "guide", id: "orchard" }
+    const inspection = await client.callTool({ name: "docs_context", arguments: { document: identity } })
+    const inspected = inspection.structuredContent as { inventoryRevision: string; availability: unknown[] }
+    assert.equal(inspected.inventoryRevision, inventoryRevision)
+    assert.deepEqual(inspected.availability, [{ route: "/guide/orchard/", dimensions: {} }])
     const heading = await client.callTool({ name: "docs_read", arguments: { identity, section: "body", heading: "grafting" } })
     const part = JSON.parse((heading.content as { text: string }[])[0]!.text) as { markdown: string; inventoryRevision: string }
     assert.equal(part.markdown, "## Grafting\n\nGraft quince rootstock in spring. See [planting](/kb/guide/planting/).\n", "links carry the mount path")

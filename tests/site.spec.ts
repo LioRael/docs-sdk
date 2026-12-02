@@ -270,7 +270,7 @@ test("search switches languages without clearing the query or loading inactive d
   const requests: string[] = []
   page.on("request", request => {
     const path = new URL(request.url()).pathname
-    if (/\/search\/(en|fr)\//.test(path)) requests.push(path)
+    if (/\/search\/(all|en|fr)\//.test(path)) requests.push(path)
   })
   await openSite(page, "", "/components/version/v1/locale/en/disclosure/")
   await page.getByRole("button", { name: /^Search/ }).click()
@@ -281,7 +281,7 @@ test("search switches languages without clearing the query or loading inactive d
   await input.fill("disclosure")
   const results = page.locator('[data-slot="command-list"]').getByRole("option")
   await expect(results.first()).toContainText("Disclosure")
-  expect(requests.some(path => path.includes("/search/en/"))).toBe(true)
+  expect(requests.some(path => path.includes("/search/all/"))).toBe(true)
   expect(requests.some(path => path.includes("/search/fr/"))).toBe(false)
 
   await language.focus()
@@ -382,7 +382,7 @@ test("an agent can open search, query it and run a result through the Agent Brid
     .find(entry => entry.component === "command")?.value)).toBe("/reference/list-components/#parameters")
   // Running the result navigates away at once, so the step's own result never returns to this page.
   await page.evaluate(() => { void (window as unknown as { docsAgent: Bridge }).docsAgent.act({ steps: [{ ref: "Search query", action: "run" }] }) })
-  await expect(page).toHaveURL(/\/reference\/list-components\/\?ctx\.locale=en#parameters$/)
+  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
 })
 
 test("the 404 page offers navigation and search, and names no canonical URL", async ({ page }) => {
@@ -650,25 +650,49 @@ test("a phone reader can share a heading and immediately type into a cold search
   } finally { await context.close() }
 })
 
-test("edition context follows a reader to a neutral guide and agrees with the Agent Bridge and search", async ({ page }) => {
+test("a neutral guide keeps scoped requests dormant and exposes only project preferences", async ({ page }) => {
   await openSite(page, "?agent=1&pm=pnpm")
   await page.getByRole("link", { name: "Quickstart", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
   const shared = new URL(page.url())
-  expect(shared.searchParams.get("ctx.version")).toBe("v1")
-  expect(shared.searchParams.get("ctx.locale")).toBe("en")
+  expect(shared.searchParams.get("want.scope:components:locale")).toBe("en")
   expect(shared.searchParams.get("pm")).toBe("pnpm")
-  type Bridge = { context(): { dimensions: Record<string, string>; markdown: string; buildRevision: string; url: string } }
+  type Bridge = { context(): { dimensions: Record<string, string> } }
   const evidence = await page.evaluate(() => (window as unknown as { docsAgent: Bridge }).docsAgent.context())
-  expect(evidence).toEqual({ dimensions: { version: "v1", locale: "en", packageManager: "pnpm" },
-    url: shared.href, markdown: "/content/guide/getting-started/index.md", buildRevision: expect.stringMatching(/^[0-9a-f]{64}$/) })
-  shared.searchParams.set("ctx.version", "missing-release")
-  await page.goto(shared.href)
-  await page.getByRole("button", { name: /^Search/ }).click()
-  await page.getByRole("combobox", { name: "Search query" }).fill("disclosure defaultOpen")
-  await expect(page.locator('[data-slot="command-input"]')).toHaveValue("disclosure defaultOpen")
-  await expect(page.getByRole("option").first()).toBeVisible()
-  await expect(page.getByRole("option").filter({ hasText: /^Disclosure › Props/ })).toHaveCount(0)
+  expect(evidence.dimensions).toEqual({ packageManager: "pnpm", runtime: "node" })
+})
+
+test("scoped preferences synchronize bound tabs with a named picker and survive fallback and history", async ({page}) => {
+  await openSite(page, "", "/components/locale/fr/accessibility/")
+  await expect(page.locator('[data-docs-switcher="locale"] [role="status"]')).toBeAttached()
+  await page.getByRole("link", {name:"composant Disclosure", exact:true}).click()
+  await expect(page).toHaveURL(/locale\/fr\/disclosure\//)
+  await page.goBack()
+  const tab = page.getByRole("tab", {name:"pointer", exact:true})
+  await tab.click()
+  const picker = page.getByRole("combobox", {name:"Input method"})
+  await expect(picker).toContainText("pointer")
+  await picker.focus()
+  await picker.press("ArrowDown")
+  await page.getByRole("option", {name:"keyboard"}).click()
+  await expect(page.getByRole("tab", {name:"keyboard", exact:true})).toHaveAttribute("aria-selected","true")
+  await page.getByRole("link", {name:"Examiner un encadré"}).click()
+  await expect(page).toHaveURL(/locale\/en\/callout-check\//)
+  await expect(page.locator('[data-docs-switcher="locale"] [role="status"]')).toContainText("fr → en")
+  await page.getByRole("link", {name:"testing a disclosure"}).click()
+  await expect(page).toHaveURL(/locale\/fr\/accessibility\//)
+  await expect(picker).toContainText("keyboard")
+  await page.goBack()
+  await expect(page.getByRole("heading", {level:1})).toHaveText("Inspect a sample callout")
+})
+
+test("scoped edition links are accessible without JavaScript", async ({browser}) => {
+  const page = await browser.newPage({javaScriptEnabled:false})
+  try {
+    await openSite(page, "", "/components/locale/en/accessibility/")
+    await page.getByRole("navigation", {name:"Language"}).getByRole("link", {name:"Français"}).click()
+    await expect(page.getByRole("heading",{level:1})).toHaveText("Tester le panneau dépliable")
+  } finally { await page.close() }
 })
 
 test("a shared package-manager selection applies to install commands, clipboard and navigation", async ({ page, browserName }) => {

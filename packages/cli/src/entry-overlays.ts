@@ -1,9 +1,10 @@
-import { canonicalJson, DocsError, documentKey, validateConfig, type createCompiler,
+import { documentDimensions, canonicalJson, DocsError, documentKey, validateConfig, type createCompiler,
   type Document, type Entry, type PageInput, type TemplateConfig } from "@docs-sdk-dev/core"
 import { doc } from "@docs-sdk-dev/reader"
 
 interface Overlay {
   file: string
+  dimensionDeclarations: ReturnType<typeof documentDimensions>
   patch: TemplateConfig
   data?: Record<string, unknown>
   pin?: string
@@ -28,7 +29,7 @@ export function entryOverlays(input: PageInput[]) {
     if (fields.upstreamRevision !== undefined && (typeof fields.upstreamRevision !== "string" || !/^[0-9a-f]{64}$/.test(fields.upstreamRevision)))
       invalid("upstreamRevision must be the generated document digest.")
     if (page.text?.trim()) invalid("Use an explicit section override to place overlay prose.")
-    overlays.set(key, { file: page.file, data: fields.data as Overlay["data"], pin: fields.upstreamRevision as Overlay["pin"],
+    overlays.set(key, { file: page.file, dimensionDeclarations: documentDimensions(target.scope, {...page, id:target.id}, page.file), data: fields.data as Overlay["data"], pin: fields.upstreamRevision as Overlay["pin"],
       patch: { sections: fields.sections as TemplateConfig["sections"], order: fields.sectionOrder as TemplateConfig["order"] } })
     return false
   })
@@ -59,7 +60,7 @@ export function generatedCompiler(compiler: Compiler, overlays: ReadonlyMap<stri
         sections, order: patch.order ?? entry.order } as Entry<typeof entry.data>
       const [result] = await compiler.collection(collection, [updated], { ...settings, authoredSections: { source: overlay.file, sections: patch.sections } })
       const provenance = { source: overlay.file, layer: "entry" as const }
-      return { ...result!, origin: { ...origin, kind: "overlay" as const, authored: overlay.file },
+      return { ...result!, ...(overlay.dimensionDeclarations.length && {dimensionDeclarations: [...result!.dimensionDeclarations ?? [], ...overlay.dimensionDeclarations]}), origin: { ...origin, kind: "overlay" as const, authored: overlay.file },
         provenance: [...result!.provenance, provenance], sections: result!.sections.map(section =>
           overlay.data || patch.sections?.[section.id] ? { ...section, artifacts: section.artifacts.map(artifact =>
             ({ ...artifact, provenance: [...artifact.provenance, provenance] })) } : section) } satisfies Document

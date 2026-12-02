@@ -1,3 +1,4 @@
+import { contextualSearch } from "./context-search.js"
 import { readingContext, openPinnedReader, type PublicationHost } from "./document-reader.js"
 import { DocsError } from "./model.js"
 import type { OpenDocumentModule } from "./module.js"
@@ -28,15 +29,16 @@ export async function openDocs({ revision, host, packages = [] }: { revision: st
     async function read(ref: string | ReturnType<typeof doc>, options?: { section?: string; fallback?: Context }) {
       const target = typeof ref === "string" ? doc(ref) : ref
       const section = options?.section ?? target.section
-      let result = pinned.reader.resolveCompatible({ ...target, dimensions: context })
-      const fallback = result.status === "unsupported-context" && options?.fallback !== undefined
-      if (fallback) result = pinned.reader.resolveCompatible({ ...target, dimensions: { ...context, ...options.fallback } })
+      let result = pinned.reader.resolveEdition({ ...target, dimensions: context })
+      const explicitFallback = result.status === "unsupported-context" && options?.fallback !== undefined
+      if (explicitFallback) result = pinned.reader.resolveEdition({ ...target, dimensions: { ...context, ...options.fallback } })
       if (result.status === "ambiguous") return result
       if (result.status === "unsupported-context") return { status: "unavailable" as const, available: result.available }
       if (result.status === "not-found") return { status: "missing" as const }
       const value = await pinned.reader.read(result.value.identity, section)
       if (!value) return { status: "missing" as const }
-      return { status: fallback ? "fallback" as const : "exact" as const, value, identity: result.value.identity, revision }
+      return { status: explicitFallback || result.resolution?.status === "fallback" ? "fallback" as const : "exact" as const, value,
+        identity: result.value.identity, revision, ...(result.resolution && { resolution: result.resolution }) }
     }
     async function readPackage(ref: PackageRef) {
       const module = modules.get(ref.package)
@@ -99,7 +101,9 @@ export async function openDocs({ revision, host, packages = [] }: { revision: st
         index ??= Promise.all([import("./search.js"), pinned.readText(pointer.path)])
           .then(([engine, raw]) => engine.createSearch(JSON.parse(raw) as SearchIndex))
           .catch(error => { index = undefined; throw error })
-        return (await index).query(query, { context }).results
+        const options = pinned.manifest.dimensionDeclarations?.length
+          ? contextualSearch(pinned.manifest, pinned.reader, context).options : { context }
+        return (await index).query(query, options).results
       },
     }
   }

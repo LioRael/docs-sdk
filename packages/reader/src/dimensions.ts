@@ -22,9 +22,15 @@ export interface Dimension {
   values?: readonly string[]
   default?: string
   fallback?: string
+  persistence?: string
+  presentation?: { regions: readonly string[] }
   label?: string
 }
 export type DimensionDefinitions = Readonly<Record<string, Dimension>>
+/** Author-side selection with completion for the names and literal values in defineDimensions. */
+export type DimensionSelection<D extends DimensionDefinitions> = {
+  [Name in keyof D]?: D[Name] extends { values: readonly (infer Value extends string)[] } ? Value : string
+}
 
 export function defineDimensions<const D extends DimensionDefinitions>(definitions: D): D {
   const token = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
@@ -35,7 +41,10 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
       || !(axis.kind === "preference" ? /^[A-Za-z][A-Za-z0-9._-]*$/ : /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/).test(name)
       || axis.kind !== undefined && axis.kind !== "edition" && axis.kind !== "preference"
       || axis.kind === "preference" && (axis.values === undefined || axis.fallback !== undefined)
-      || Object.keys(axis).some(key => !["values", "default", "fallback", "label", "kind"].includes(key))) invalid(name)
+      || Object.keys(axis).some(key => !["values", "default", "fallback", "label", "kind", "persistence", "presentation"].includes(key))) invalid(name)
+    if (axis.persistence !== undefined && (typeof axis.persistence !== "string" || !axis.persistence.trim())) invalid(name)
+    if (axis.presentation !== undefined && (!axis.presentation || !Array.isArray(axis.presentation.regions)
+      || axis.presentation.regions.some(region => typeof region !== "string" || !region.trim()))) invalid(name)
     if (axis.label !== undefined && (typeof axis.label !== "string" || !axis.label.trim())) invalid(name)
     if (axis.kind === "preference") {
       defineContext({ [name]: { values: axis.values!, default: axis.default } })

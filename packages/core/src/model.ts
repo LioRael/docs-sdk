@@ -109,6 +109,7 @@ interface EntryMetadata {
   translation?: Translation
   slug?: string
   dimensions?: Record<string, string>
+  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   source?: string
   /** Captured secondary sources used to assemble this entry, including field-specific enrichment. */
   provenance?: readonly Provenance[]
@@ -164,6 +165,7 @@ export interface Section {
 export interface Translation { from: Record<string, string>; revision: string }
 
 export interface Document {
+  dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   placementRoute?: string
   identity: Identity & { dimensions: Record<string, string> }
   key: string

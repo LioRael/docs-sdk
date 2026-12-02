@@ -88,16 +88,17 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
       const entity = "entity" in target ? target.entity : target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section)
-      if (!facts && !("entity" in target)) {
-        const edition = pinned.reader.resolveCompatible({ ...target, dimensions })
-        if (edition.status !== "exact") return edition
+      const edition = "entity" in target ? undefined : pinned.reader.resolveEdition({ ...target, dimensions })
+      if (edition && edition.status !== "exact") return edition
+      const selection = edition?.resolution && { resolution: edition.resolution }
+      if (edition && !facts && !("entity" in target)) {
         const page = edition.value
         const artifact = target.section === undefined ? page : page.sections.find(section => section.id === target.section)!
-        return { status: "published-content" as const, entity, identity: page.identity, mode: page.mode,
+        return { status: "published-content" as const, entity, identity: page.identity, mode: page.mode, ...selection,
           inventoryRevision, contentSha256: pinned.artifact(artifact.markdown).sha256, provenance: artifact.provenance }
       }
       evidence ??= import("./evidence.js").then(({ createEvidenceReader }) => createEvidenceReader(pinned, facts))
-      return (await evidence)(entity, dimensions)
+      return { ...await (await evidence)(entity, edition?.value.identity.dimensions ?? dimensions), ...selection }
     },
     async exportContexts(name: string): Promise<Context[]> {
       const target = Object.hasOwn(module.exports, name) && module.exports[name]
@@ -134,7 +135,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
         if (result.status !== "exact") return result
         return { status: "exact" as const, kind: "entity" as const, software, inventoryRevision, export: name, entity: target.entity, value: result.value, ...(attribution && { adaptation: attribution }) }
       }
-      const result = pinned.reader.resolveCompatible({ scope: target.scope, id: target.id, dimensions })
+      const result = pinned.reader.resolveEdition({ ...target, dimensions })
       if (result.status !== "exact") return result
       const value = await pinned.reader.read(result.value.identity, target.section)
       if (!value) throw new Error(`Missing published export ${name}.`)
@@ -142,6 +143,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name,
         ...(attribution && { adaptation: attribution }),
         entity: target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section),
+        ...(result.resolution && { resolution: result.resolution }),
         route: result.value.route, losses: (result.value.losses ?? []).filter(loss => target.section === undefined || loss.section === target.section),
         contentSha256: pinned.artifact(path).sha256, identity: result.value.identity, value }
     } }

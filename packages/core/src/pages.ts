@@ -1,3 +1,4 @@
+import { defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import { LineCounter, parseDocument } from "yaml"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
 import type { ContentTree } from "./content-schema.js"
@@ -8,7 +9,7 @@ import type { LocalizedText } from "./navigation.js"
  * Pages from files, as Lenso Docs finds them: every `.md` and `.mdx` file under the pages directory is a page. Its
  * folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
  * is the page's first `# heading`, or `title` in YAML frontmatter, which may also set `description`, `order`, `id`,
- * `slug`, `dimensions`, `translatedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
+ * `slug`, `scope`, `dimensionDefinitions`, `dimensions`, `translatedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
  * the rest follow by `order`, then title. `@name=value` folders give a page an edition, as in Lenso Docs:
  * `cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`. Nothing is registered by hand.
  *
@@ -22,6 +23,7 @@ export interface DiscoveredPage {
   slug?: string
   /** From `@name=value` folders, such as `@version=v2/@locale=fr`, and from `dimensions` in frontmatter. */
   dimensions?: Record<string, string>
+  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   title: string
   description?: string
   /**
@@ -50,7 +52,7 @@ export interface PageDiscovery {
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
 /** The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`. */
-export const pageFields = ["title", "description", "order", "id", "slug", "dimensions", "translatedFrom", "references"] as const
+export const pageFields = ["title", "description", "order", "id", "slug", "dimensions", "dimensionDefinitions", "scope", "translatedFrom", "references"] as const
 const fail = (message: string, source: string, extra: { field?: string; line?: number } = {}): never => {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
 }
@@ -121,7 +123,6 @@ export function readPage(path: string, content: string, source: string): Discove
     dimensions[match![1]!] = match![2]!
   }
   const scopeParts = parts.filter(item => !item.startsWith("@"))
-  if (!scopeParts.length) fail("Put the page in a folder: the folder is its scope, such as guide/.", source)
   for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
   const fields = path.endsWith(".doc.json") ? contentPageFields(content, source) : undefined
@@ -146,6 +147,14 @@ export function readPage(path: string, content: string, source: string): Discove
       if (Object.hasOwn(dimensions, key) && dimensions[key] !== value) invalid("dimensions", `dimensions.${key} is ${value}, but the page's folder says ${dimensions[key]}.`)
       dimensions[key] = value as string
     }
+  }
+  if (values.scope === undefined && !scopeParts.length) fail("Put the page in a folder or declare its semantic scope.", source)
+  const scope = values.scope ?? scopeParts.join("/")
+  if (typeof scope !== "string" || scope.split("/").some(part => !identifier.test(part))) invalid("scope", "Expected a semantic document scope, such as guide or reference/components.")
+  let dimensionDefinitions: DimensionDefinitions | undefined
+  if (values.dimensionDefinitions !== undefined) {
+    try { dimensionDefinitions = defineDimensions(values.dimensionDefinitions as DimensionDefinitions) }
+    catch (error) { invalid("dimensionDefinitions", (error as Error).message) }
   }
   const translatedFrom = (values.translatedFrom as string | undefined)?.trim()
   if (translatedFrom !== undefined && !dimensions.locale)
@@ -173,7 +182,7 @@ export function readPage(path: string, content: string, source: string): Discove
   }
   if (!title && values.overlay === true) title = id
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
-  return { scope: scopeParts.join("/"), id, ...slug && slug !== id ? { slug } : {}, ...Object.keys(dimensions).length ? { dimensions } : {},
+  return { scope: scope as string, id, ...(dimensionDefinitions && {dimensionDefinitions}), ...slug && slug !== id ? { slug } : {}, ...Object.keys(dimensions).length ? { dimensions } : {},
     title: title!.trim(), ...translatedFrom ? { translatedFrom } : {},
     ...values.description ? { description: (values.description as string).trim() } : {}, ...references ? { references } : {},
     ...Object.keys(meta).length ? { meta } : {},
