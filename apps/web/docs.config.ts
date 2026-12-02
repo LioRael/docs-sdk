@@ -8,10 +8,6 @@ export default defineConfig({
     title: "Docs SDK",
     url: "https://docs-sdk.dev",
     context: promptContext,
-    navigation: { titles: {
-      "get-started": "Get Started", agent: "Build with an Agent", site: "Docs Site",
-      framework: "Docs Framework", sdk: "Docs SDK", reference: "Reference",
-    } },
   },
   redirects,
   collections: () => referenceCollections(),

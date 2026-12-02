@@ -2,8 +2,7 @@ import { test, expect } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
-test("Quick Start copies the task for each layer and starting point", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost" })
+test.beforeEach(async ({ page }) => {
   await page.route("http://localhost/**", async request => {
     const { pathname } = new URL(request.request().url())
     const file = resolve("apps/web/dist/site", "." + pathname, pathname.endsWith("/") ? "index.html" : "")
@@ -11,6 +10,10 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
     try { await request.fulfill({ body: await readFile(file), contentType: types[extname(file)] }) }
     catch { await request.fulfill({ status: 404 }) }
   })
+})
+
+test("Quick Start copies the task for each layer and starting point", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost" })
   await page.goto("http://localhost/get-started/quick-start/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
   for (const [layer, task] of [["Site", "Publish a static"], ["Framework", "Render one documentation"], ["SDK", "Read one section"]]) {
@@ -28,4 +31,23 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
   }
   await page.getByRole("main").getByRole("link", { name: "Installation", exact: true }).click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
+})
+
+test("the mobile directory links each product layer and preserves the old section addresses", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("http://localhost/")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
+  const navigation = page.getByRole("navigation", { name: "Documentation", exact: true })
+  await navigation.getByRole("button", { name: "Menu", exact: true }).click()
+  for (const name of ["Get Started", "Build with an Agent", "Docs Site", "Docs Framework", "Docs SDK", "Reference"])
+    await expect(navigation.getByRole("link", { name, exact: true })).toBeVisible()
+  await navigation.getByRole("link", { name: "Docs Framework", exact: true }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bring existing content into a publication")
+
+  for (const [old, destination] of [
+    ["/guide/", "/get-started/introduction/"], ["/cli/", "/reference/cli/commands/"], ["/releases/", "/reference/compatibility/"],
+  ]) {
+    await page.goto("http://localhost" + old)
+    await expect(page).toHaveURL("http://localhost" + destination)
+  }
 })
