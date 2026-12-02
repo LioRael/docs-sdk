@@ -1,3 +1,4 @@
+export {defineMeta, type FolderMetadata} from "@docs-sdk-dev/core"
 import type { ModuleDefinition, SourceCollection, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"

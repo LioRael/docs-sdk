@@ -1,4 +1,5 @@
 import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
+import {folderInput} from "./folder-metadata.js"
 import {groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
@@ -90,7 +91,7 @@ export type Snapshot = Awaited<ReturnType<typeof capture>>
 
 /** Markdown and MDX files under this directory are pages; folders are scopes, `_meta.json` orders and names them. */
 export const pagesDirectory = "content/pages"
-export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => ({ path, text: file.text }))
+export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => folderInput(path, file))
 /** Folder titles from `_meta.json` files, by scope. */
 const plainDirectoryProjects = new WeakSet<ProjectDefinition>()
 const plainDirectorySnapshots = new WeakSet<Snapshot>()
@@ -101,13 +102,13 @@ function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; 
     // A plain documentation directory has no project manifest. Its original paths remain the link/provenance identities.
     files = [...snapshot.files].flatMap(([source, file]) => {
       if (source.split("/").some(part => part.startsWith(".")) || /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i.test(source)) return []
-      if (!/\.mdx?$/i.test(source) && !/(?:^|\/)_meta\.json$/.test(source)) return []
+      if (!/\.mdx?$/i.test(source) && !/(?:^|\/)(?:_?meta\.json|meta\.ts)$/.test(source)) return []
       const parts = source.split("/")
       const filename = parts.pop()!
       const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "")
-      const name = /^readme\.mdx?$/i.test(filename) ? "index.md" : filename === "_meta.json" ? filename : normalized(filename)
+      const name = /^readme\.mdx?$/i.test(filename) ? "index.md" : /^(?:_?meta\.json|meta\.ts)$/.test(filename) ? filename : normalized(filename)
       const path = [pagesDirectory, "guide", ...parts.map(normalized), name].join("/")
-      return [{ path, source, text: file.text }]
+      return [folderInput(path, file, source)]
     })
   }
   return discoverPages(files.map(file => candidate && candidate.file === (file.source ?? file.path) ? { ...file, text: candidate.text } : file), pagesDirectory)

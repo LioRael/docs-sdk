@@ -44,3 +44,34 @@ test("review and apply nested navigation without project code, preserving titles
   await assert.rejects(previewNavigation(root, { file, pages: ["missing"] }), { code: "DOCS_PAGE_INVALID" })
   await assert.rejects(previewNavigation(root, { file: "package.json", pages: [] }), { code: "DOCS_PAGE_INVALID" })
 })
+
+test("typed and JSON metadata share folder order, conflict diagnostics and local write ownership", async t => {
+  const {capture, pageTitles} = await import("../packages/cli/src/project.ts")
+  const root = await mkdtemp(join(tmpdir(), "docs-meta-"))
+  t.after(() => rm(root, {recursive:true,force:true}))
+  const folder = "content/pages/guide"
+  const file = folder + "/meta.json"
+  const nested = folder + "/nested/meta.ts"
+  await mkdir(join(root, folder, "nested"), {recursive:true})
+  for (const name of ["alpha","beta","nested/one","nested/two"]) await writeFile(join(root, folder, name + ".md"), "# " + name)
+  await writeFile(join(root, file), JSON.stringify({title:"Guide",pages:["nested","...","alpha"]}))
+  const metadata = 'import {defineMeta as folder} from "@docs-sdk-dev/site/config";\nexport default folder({title:"Nested", pages:["two","one"]} as const)'
+  await writeFile(join(root, nested), metadata)
+  const snapshot = await capture(root)
+  assert.equal(pageTitles(snapshot)["guide/nested"], "Nested")
+  const request = {file, pages:["alpha","...","nested"]}
+  const preview = await previewNavigation(root, request)
+  assert.deepEqual(preview.before.map(path=>path.slice(folder.length+1)), ["nested/two.md","nested/one.md","beta.md","alpha.md"])
+  await writeFile(join(root, nested), metadata.replace("Nested","Updated"))
+  assert.equal(pageTitles(snapshot)["guide/nested"], "Nested")
+  assert.equal(pageTitles(await capture(root))["guide/nested"], "Updated")
+  await assert.rejects(applyNavigation(root,{...request,expectedSnapshot:preview.snapshot,candidateRevision:preview.candidateRevision}), {code:"DOCS_PLAN_STALE"})
+  const fresh = await previewNavigation(root,request)
+  await applyNavigation(root,{...request,expectedSnapshot:fresh.snapshot,candidateRevision:fresh.candidateRevision})
+  await assert.rejects(previewNavigation(root,{file:nested,pages:["one"]}), {code:"DOCS_PAGE_INVALID"})
+  await writeFile(join(root, folder, "_meta.json"), "{}")
+  await assert.rejects(previewNavigation(root,request), /Conflicting folder metadata/)
+  await rm(join(root, folder, "_meta.json"))
+  await writeFile(join(root, nested), 'throw Error("executed"); export default {}')
+  await assert.rejects(previewNavigation(root,request), /Expected a default metadata declaration/)
+})

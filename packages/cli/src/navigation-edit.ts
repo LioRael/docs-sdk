@@ -5,8 +5,8 @@ import { replaceSource, withSourceLock } from "./source-write.js"
 
 export interface NavigationEdit { file: string; pages: string[] }
 async function localNavigation(root: string, { file, pages }: NavigationEdit) {
-  if (!file.startsWith(pagesDirectory + "/") || !file.endsWith("/_meta.json") || new Set(pages).size !== pages.length)
-    throw new DocsError("DOCS_PAGE_INVALID", "Expected a local _meta.json and distinct page or folder names.", { source: file })
+  if (!file.startsWith(pagesDirectory + "/") || !/\/_?meta\.json$/.test(file) || new Set(pages).size !== pages.length)
+    throw new DocsError("DOCS_PAGE_INVALID", "Expected a local meta.json or _meta.json and distinct page or folder names.", { source: file })
   const snapshot = await capture(root)
   const source = snapshot.files.get(file)
   if (!source || source.git) throw new DocsError("DOCS_PAGE_INVALID", "Expected locally owned navigation metadata.", { source: file })
@@ -19,11 +19,11 @@ async function localNavigation(root: string, { file, pages }: NavigationEdit) {
 
 function review(file: string, { source, snapshot, candidate, candidateRevision }: Awaited<ReturnType<typeof localNavigation>>) {
   const files = snapshotFiles(snapshot)
-  const folder = file.slice(0, -"_meta.json".length)
+  const folder = file.slice(0, file.lastIndexOf("/") + 1)
   const order = (inputs: typeof files) => discoverPages(inputs, pagesDirectory).pages
     .filter(page => page.file.startsWith(folder)).map(page => page.file)
   const before = order(files)
-  const after = order(files.map(input => input.path === file ? { path: file, text: candidate } : input))
+  const after = order(files.map(input => input.path === file ? { ...input, text: candidate } : input))
   return { file, before, after, snapshot: snapshot.revision, sourceRevision: source.revision, candidateRevision }
 }
 

@@ -190,17 +190,20 @@ export function localized(value: unknown): value is LocalizedText {
 const trimText = (text: LocalizedText): LocalizedText =>
   typeof text === "string" ? text.trim() : Object.fromEntries(Object.entries(text).map(([key, value]) => [key, value.trim()]))
 
-interface Meta { title?: LocalizedText; pages?: string[] }
+export interface FolderMetadata { title?: LocalizedText; pages?: readonly string[] }
+export const defineMeta = (metadata: FolderMetadata): FolderMetadata => metadata
+type Meta = FolderMetadata
 function readMeta(text: string, source: string): Meta {
+  const filename = source.split("/").at(-1)
   let value: unknown
   try {
     value = JSON.parse(text)
   } catch (error) {
-    fail(`_meta.json is not valid JSON: ${(error as Error).message}`, source)
+    fail(`${filename} is not valid JSON: ${(error as Error).message}`, source)
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) fail("_meta.json holds an object.", source)
+  if (typeof value !== "object" || value === null || Array.isArray(value)) fail(`${filename} holds an object.`, source)
   const meta = value as Record<string, unknown>
-  for (const key of Object.keys(meta)) if (key !== "title" && key !== "pages") fail(`Unknown _meta.json field ${key}; it takes title and pages.`, source, { field: key })
+  for (const key of Object.keys(meta)) if (key !== "title" && key !== "pages") fail(`Unknown ${filename} field ${key}; it takes title and pages.`, source, { field: key })
   if (meta.title !== undefined && !localized(meta.title))
     fail("title is non-empty text, or text per locale such as {\"en\": \"Guides\", \"fr\": \"Guides pratiques\"}.", source, { field: "title" })
   if (meta.pages !== undefined && (!Array.isArray(meta.pages) || meta.pages.some(item => typeof item !== "string")))
@@ -220,7 +223,11 @@ export function discoverPages(files: Iterable<{ path: string; source?: string; t
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
     const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
-    if (local.endsWith("/_meta.json") || local === "_meta.json") metas.set(folder, { ...readMeta(text, source), source })
+    if (/(?:^|\/)_?meta\.json$/.test(local)) {
+      const previous = metas.get(folder)
+      if (previous) fail("Conflicting folder metadata: " + [previous.source, source].sort().join(", "), [previous.source, source].sort()[0]!)
+      metas.set(folder, { ...readMeta(text, source), source })
+    }
     else if (/(?:\.mdx?|\.doc\.json)$/.test(local)) pages.push({ ...readPage(local, text, source), folder })
   }
   const seen = new Map<string, string>()
@@ -244,9 +251,10 @@ export function discoverPages(files: Iterable<{ path: string; source?: string; t
     ]
     const meta = metas.get(folder)
     const listed = meta?.pages ?? []
-    for (const name of listed) if (!items.some(item => item.name === name))
-      fail(`_meta.json lists ${name}, which is neither a page nor a folder here.`, meta!.source, { field: "pages" })
-    const rank = (item: Item) => { const index = listed.indexOf(item.name); return index === -1 ? listed.length : index }
+    if (new Set(listed).size !== listed.length) fail("Duplicate name in folder navigation.", meta!.source, {field:"pages"})
+    for (const name of listed) if (name !== "..." && !items.some(item => item.name === name))
+      fail(`${meta!.source.split("/").at(-1)} lists ${name}, which is neither a page nor a folder here.`, meta!.source, { field: "pages" })
+    const rank = (item: Item) => { const index = listed.indexOf(item.name); return index === -1 ? (listed.includes("...") ? listed.indexOf("...") : listed.length) : index }
     items.sort((left, right) => rank(left) - rank(right) || left.order - right.order
       || (left.title < right.title ? -1 : left.title > right.title ? 1 : 0))
     for (const item of items) {
@@ -258,7 +266,7 @@ export function discoverPages(files: Iterable<{ path: string; source?: string; t
   }
   visit("")
   for (const folder of metas.keys()) if (folder && !folders.has(folder))
-    fail("_meta.json is in a folder without pages.", metas.get(folder)!.source)
+    fail(`${metas.get(folder)!.source.split("/").at(-1)} is in a folder without pages.`, metas.get(folder)!.source)
   // A folder inside edition folders names the same scope as its other editions.
   const scopeOf = (folder: string) => folder.split("/").filter(part => !part.startsWith("@")).join("/")
   // A folder outside edition folders names its scope for every edition; one inside them only when there is none.

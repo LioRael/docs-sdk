@@ -115,7 +115,8 @@ export async function mountGitSources(root: string, files: Map<string, { text: s
     const prefix = ["content/pages", scope, ...Object.keys(dimensions).sort().map(key => "@" + key + "=" + dimensions[key])].join("/")
     for (const path of Object.keys(lock.files).sort()) {
       const providerInput = inputs === true || providerPaths.has(path)
-      const page = spec.mount && (/\.mdx?$/.test(path) || path.split("/").at(-1) === "_meta.json")
+      const metadata = /(?:^|\/)(?:_?meta\.json|meta\.ts)$/.test(path)
+      const page = spec.mount && (/\.mdx?$/.test(path) || metadata)
       if (!providerInput && !page) continue
       const git = mount.provenance(path).git
       if (providerInput) {
@@ -126,6 +127,13 @@ export async function mountGitSources(root: string, files: Map<string, { text: s
       }
       if (page) {
         const target = prefix + "/" + path
+        if (metadata) {
+          const folder = target.slice(0, target.lastIndexOf("/") + 1)
+          if (["_meta.json", "meta.json", "meta.ts"].some(name => {
+            const local = files.get(folder + name)
+            return local && !local.git
+          })) continue
+        }
         if (files.has(target)) throw new DocsError("DOCS_GIT_SOURCE", "Mounted page would replace another project input.", { source: target })
         files.set(target, { ...await mount.read(path), git })
       }
