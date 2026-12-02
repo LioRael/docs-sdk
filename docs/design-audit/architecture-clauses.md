@@ -141,7 +141,7 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 18 | 核心要求：框架与宿主无关；不依赖 Solid、React、DOM、CSS 或 Web Router；可在 Node、Bun、Workers 等适合的环境使用；支… | [Isolated package installs](#isolated-package-installs), [Deployment adapters](#deployment-adapters) |
 | 20 | Docs Site 是面向大多数开发者的开箱即用文档网站产品，定位接近 Fumadocs、Starlight 这类完整产品，但由 Docs SDK 驱动。 | [Installed Site starter](#installed-site-starter) |
 | 22 | - 创建项目后即可得到完整、精致、响应迅速的文档网站。 | [Installed Site starter](#installed-site-starter), [External outcome](#external-outcome) |
-| 23 | - 默认提供导航、Sidebar、TOC、Search、MDX、代码展示、Playground、版本与语言切换。 | [Navigation and outline](#navigation-and-outline), [Search interaction](#search-interaction), [Semantic MDX](#semantic-mdx), [Live runtime integration](#live-runtime-integration) |
+| 23 | - 默认提供导航、Sidebar、TOC、Search、MDX、代码展示、Playground、版本与语言切换。 | [Navigation and outline](#navigation-and-outline), [Search interaction](#search-interaction), [Semantic MDX](#semantic-mdx), [Documentation examples](#documentation-examples) |
 | 24 | - 提供 Templates、Collections 和官方内容模板。 | [Root project configuration](#root-project-configuration), [Content product proof](#content-product-proof) |
 | 25 | - 提供 SEO、Sitemap、部署配置及静态输出能力。 | [Mounted routes and SEO](#mounted-routes-and-seo), [Static and server delivery](#static-and-server-delivery) |
 | 26 | - 内置 Agent Skills、项目说明、文档查询与诊断入口。 | [Installed guidance](#installed-guidance), [Agent permissions](#agent-permissions) |
@@ -290,7 +290,7 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 63 | - DocumentTabs：产品、版本、语言和其他维度的切换。 | [Edition resolution](#edition-resolution) |
 | 64 | - ContentCollection：内容集合、生命周期和集合级操作。 | [Collection queries](#collection-queries) |
 | 65 | - APIReference：API、参数、返回值、示例、版本与源码关联。 | [API references](#api-references) |
-| 66 | - Playground：可运行示例、目标框架、依赖和执行状态。 | [Live runtime integration](#live-runtime-integration) |
+| 66 | - Playground：可运行示例、目标框架、依赖和执行状态。 | [Documentation examples](#documentation-examples) |
 | 67 | 并非所有文档概念都必须成为 Primitive。简单数据操作仍应保持为普通函数或数据结构。Primitive 的边界必须由真实组合需求决定。 | [Design scope](#design-scope) |
 | 71 | Content Source → Parser → Semantic AST → Document IR → Indexes / Graph → Consume… | [Content and inline schema](#content-and-inline-schema), [Projection fidelity](#projection-fidelity) |
 | 72 | - MDX 是默认、优先支持的内容编写格式；Markdown 是低门槛基础格式。 | [Plain Markdown](#plain-markdown), [Semantic MDX](#semantic-mdx) |
@@ -417,7 +417,7 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 225 | - 提供从现有文档系统逐步采用的路径，不要求先全面迁移。 | [Gradual adoption](#gradual-adoption) |
 | 226 | - 用公开、可复现的测试证明 Agent 完成任务的正确率、调用成本和维护效率。 | [Historical comparisons](#historical-comparisons) |
 | 227 | - 争取外部项目真实使用、社区贡献和长期维护者，而不仅是社交媒体关注。 | [External outcome](#external-outcome) |
-| 228 | 一个重要的样板用户类型是多框架 SDK 或组件库：它们需要维护共享概念、不同框架的安装方式、API 差异、运行示例、版本和 Agent 文档。Docs SDK … | [Software upgrade impact](#software-upgrade-impact), [Live runtime integration](#live-runtime-integration), [External outcome](#external-outcome) |
+| 228 | 一个重要的样板用户类型是多框架 SDK 或组件库：它们需要维护共享概念、不同框架的安装方式、API 差异、运行示例、版本和 Agent 文档。Docs SDK … | [Software upgrade impact](#software-upgrade-impact), [Documentation examples](#documentation-examples), [External outcome](#external-outcome) |
 | 230 | 建立可重复的性能和正确性测试，而不是只使用主观感受。 | [Build cost and RSS](#build-cost-and-rss) |
 | 232 | - CLI 与开发服务器启动时间。 | [CLI startup timing](#cli-startup-timing) |
 | 233 | - 首次构建和增量构建时间。 | [Build cost and RSS](#build-cost-and-rss) |
@@ -425,11 +425,11 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 235 | - 页面 HTML 与客户端 JS 体积。 | [Rendering cost](#rendering-cost) |
 | 236 | - 首屏和交互响应时间。 | [Rendering cost](#rendering-cost), [Search cost and memory](#search-cost-and-memory) |
 | 237 | - 搜索索引加载、查询延迟和内存。 | [Search cost and memory](#search-cost-and-memory) |
-| 238 | - 示例编译、加载和执行成本。 | [Live runtime integration](#live-runtime-integration) |
+| 238 | - 示例编译、加载和执行成本。 | [Documentation examples](#documentation-examples) |
 | 239 | - SSR/SSG 输出正确性。 | [Static and server delivery](#static-and-server-delivery), [Embedded Solid application](#embedded-solid-application) |
 | 241 | - 多版本、多语言、多框架的解析正确性。 | [Edition resolution](#edition-resolution) |
 | 242 | - 链接、引用和符号解析正确性。 | [Reference resolution](#reference-resolution) |
-| 243 | - 示例在目标框架中的编译与运行正确性。 | [Framework-bound examples](#framework-bound-examples), [Live runtime integration](#live-runtime-integration) |
+| 243 | - 示例在目标框架中的编译与运行正确性。 | [Framework-bound examples](#framework-bound-examples), [Documentation examples](#documentation-examples) |
 | 244 | - Agent 查询是否返回正确版本、框架和来源。 | [Located facts](#located-facts) |
 | 245 | - 修改影响分析是否能发现显式依赖问题。 | [Change attribution](#change-attribution) |
 | 246 | - 无障碍、键盘导航和 UI SDK 行为一致性。 | [UI SDK interaction tests](#ui-sdk-interaction-tests) |
@@ -451,7 +451,7 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 267 | - 实现 CLI 的 JSON 输出和结构化诊断。 | [Command entry points](#command-entry-points) |
 | 268 | - 让 Agent 能从空项目搭建、修改和验证文档。 | [Scaffold and edit](#scaffold-and-edit) |
 | 270 | - 完成 React/Next.js 的真实接入。 | [React consumer and adapter scope](#react-consumer-and-adapter-scope) |
-| 271 | - 支持 React 和 Solid 的交互示例分别构建、展示和测试。 | [Live runtime integration](#live-runtime-integration) |
+| 271 | - 支持 React 和 Solid 的交互示例分别构建、展示和测试。 | [Documentation examples](#documentation-examples) |
 | 272 | - 根据采用需求扩展 Vue、Svelte 和其他 Adapter。 | [Future design decision](#future-design-decision) |
 | 273 | - 增加 OpenAPI、TypeScript 等 Source。 | [API references](#api-references), [TypeScript declarations](#typescript-declarations) |
 | 274 | - 开放 Plugin API。 | [Extension ordering](#extension-ordering) |
@@ -467,7 +467,7 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 287 | 3. 首个切片：开发者能否读取文档与章节，而不安装任何 Web UI。 | [Isolated package installs](#isolated-package-installs), [Heading reads](#heading-reads) |
 | 288 | 4. 首个切片及首版稳定阶段：Solid 用户能否获得自然的开发体验，并通过真实性能测量验证。 | [Rendering cost](#rendering-cost), [External outcome](#external-outcome) |
 | 289 | 5. 第二个 Web Adapter 阶段：React 项目能否通过 Adapter 使用同一套核心能力。 | [React consumer and adapter scope](#react-consumer-and-adapter-scope) |
-| 290 | 6. 示例生态扩展阶段：React 与 Solid 的示例是否能分别构建、展示和验证。 | [Live runtime integration](#live-runtime-integration) |
+| 290 | 6. 示例生态扩展阶段：React 与 Solid 的示例是否能分别构建、展示和验证。 | [Documentation examples](#documentation-examples) |
 | 291 | 7. 首个切片：Agent 能否准确读取指定 edition 和来源的文档，缺失组合是否有明确结果。 | [Located facts](#located-facts), [Edition resolution](#edition-resolution) |
 | 292 | 8. 首个切片：Agent 能否 inspect 模板、预览和验证候选变更，并使用 revision 前提修改一个共享配置文件。 | [Guarded template editing](#guarded-template-editing) |
 | 293 | 9. 首版稳定与来源扩展阶段：公共 API 修改后，Diagnostics 能否发现相关页面、引用和示例问题。 | [Software upgrade impact](#software-upgrade-impact) |
@@ -653,7 +653,7 @@ Lines 67–82, 85–99 and 103–111 illustrate candidate configuration, directo
 | 26 | TypeChecker/tsconfig/真实 symbols/跨文件、源码位置  ·  独立 TS provider、公开 API coverage | [TypeScript declarations](#typescript-declarations) |
 | 27 | MDX component registry/editor schema/Agent projection  ·  可扩展 semantic blocks/re… | [Custom rendering](#custom-rendering), [Semantic MDX](#semantic-mdx) |
 | 28 | MDX props edit/navigation move/candidate preview  ·  unified operations、source-p… | [Editor transactions](#editor-transactions), [Guarded template editing](#guarded-template-editing) |
-| 29 | 多示例、多框架/HTML、iframe/playground/多文件编辑、controlled props、examples tests  ·  通过独立 Ex… | [Live runtime integration](#live-runtime-integration), [Framework-bound examples](#framework-bound-examples) |
+| 29 | 多示例、多框架/HTML、iframe/playground/多文件编辑、controlled props、examples tests  ·  通过独立 Ex… | [Documentation examples](#documentation-examples), [Framework-bound examples](#framework-bound-examples) |
 | 30 | OpenAPI Try it、CLI discovery/SDK/token/Storybook/code module references  ·  prov… | [API references](#api-references), [TypeScript declarations](#typescript-declarations), [Tool catalog integrations](#tool-catalog-integrations) |
 | 31 | Node/Workers SSR + SSG mix、部署 adapters  ·  独立 projection/host delivery mode，按实际需… | [Static and server delivery](#static-and-server-delivery) |
 | 32 | 跨进程编译/HTML/index cache、SHA256 校验、作用域失效  ·  新语义依赖图下复用成熟算法并验证影响 | [Incremental parity](#incremental-parity), [Build cost and RSS](#build-cost-and-rss) |
@@ -992,9 +992,9 @@ This is a historical checkpoint or past baseline. Its pass counts, versions and 
 
 `docs/search-lazy-benchmark.md` measures cold search latency. `scripts/bench-cli-search-memory.mjs` measures the GC-adjusted page heap before opening search and after its first real result. This is retained page heap, not a search-only peak.
 
-### Live runtime integration
+### Documentation examples
 
-`docs/design-audit/example-runtime.md` records live producer verification and both restored Solid/React counters interacting inside the built Site.
+Core registers module exports and contextual variants with `defineExample`. `tests/registered-examples.spec.ts` exercises the registered examples in Markdown, MDX and templates, including static fallbacks and disposal on navigation. Independent multi-file execution and editing are deferred.
 
 ### Pinned shards
 
