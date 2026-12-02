@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mountHtml, mountMarkdown } from "../packages/cli/src/site-mount.ts"
+import { mountHtml, mountMarkdown } from "../packages/node/src/site-mount.ts"
 
 test("mounted artifacts preserve external URLs, fragments, code and opaque resource data", () => {
   const html = mountHtml('<img src="/icon" srcset="data:image/png;base64,abc 1x, /icon-2 2x"><template><a href="/guide/">Guide</a></template><a href="//other.test">Other</a><a href="#a">Here</a><pre>href="/guide/"</pre>', "/manual")

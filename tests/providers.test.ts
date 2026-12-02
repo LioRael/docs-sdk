@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { runProviders, type ContentProvider, type ProviderCache } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject } from "../packages/node/src/project.ts"
 
 test("independent providers share captured reads and retain their own source revisions and diagnostics", async () => {
   let reads = 0

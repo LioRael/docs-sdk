@@ -17,7 +17,8 @@
   },
   "files": [
     "dist/*.js",
-    "dist/*.d.ts"
+    "dist/*.d.ts",
+    "assets"
   ],
   "exports": {
     "./build-profile": {
@@ -31,16 +32,86 @@
     "./config": {
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
+    },
+    "./adapter": {
+      "types": "./dist/adapter.d.ts",
+      "default": "./dist/adapter.js"
+    },
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "default": "./dist/build.js"
+    },
+    "./dev": {
+      "types": "./dist/dev.d.ts",
+      "default": "./dist/dev.js"
+    },
+    "./server": {
+      "types": "./dist/site-server.d.ts",
+      "default": "./dist/site-server.js"
+    },
+    "./workbench-bundle": {
+      "types": "./dist/workbench-bundle.d.ts",
+      "default": "./dist/workbench-bundle.js"
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/cli": "0.3.0",
+    "@docs-sdk-dev/core": "0.3.0",
+    "@docs-sdk-dev/reader": "0.3.0",
+    "@pierre/highlights": "0.5.2",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/core": "0.1.0-beta.16",
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "@zbsearch/static": "4.0.4",
+    "katex": "0.19.1",
+    "lightningcss": "1.33.0",
+    "solid-js": "2.0.3",
+    "vite": "8.3.8",
     "@docs-sdk-dev/solid": "0.3.0",
-    "@docs-sdk-dev/site-solid": "0.3.0",
-    "@docs-sdk-dev/typescript": "0.3.0"
+    "parse5": "8.1.1",
+    "@docs-sdk-dev/web": "0.3.0",
+    "@docs-sdk-dev/typescript": "0.3.0",
+    "@docs-sdk-dev/node": "0.3.0"
   },
   "bin": {
-    "docs-site": "./dist/cli.js",
-    "docs": "./dist/cli.js"
+    "docs-site": "./dist/cli.js"
+  },
+  "peerDependencies": {
+    "mermaid": "12.4.0"
+  },
+  "peerDependenciesMeta": {
+    "mermaid": {
+      "optional": true
+    }
+  },
+  "docsSdkRegistry": {
+    "theme": {
+      "source": "assets/registry/theme.tsx",
+      "target": "site/theme.tsx",
+      "dependencies": [
+        "@docs-sdk-dev/solid"
+      ]
+    },
+    "layout": {
+      "source": "assets/registry/layout.tsx",
+      "target": "site/layout.tsx",
+      "dependencies": [
+        "@solidjs/web"
+      ]
+    },
+    "site": {
+      "source": "assets/registry/site.ts",
+      "target": "site/render-page.ts",
+      "dependencies": [
+        "@docs-sdk-dev/site"
+      ]
+    },
+    "component": {
+      "source": "assets/registry/component.tsx",
+      "target": "site/renderers.tsx",
+      "dependencies": [
+        "@docs-sdk-dev/solid"
+      ]
+    }
   }
 }

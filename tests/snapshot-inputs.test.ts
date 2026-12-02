@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { createRequire } from "node:module"
 import { execFileSync } from "node:child_process"
-import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, createPageAssemblyCache, loadProject, project } from "../packages/node/src/project.ts"
 
 test("scoped project snapshots prune unrelated files and check local config imports against the capture", async t => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -81,7 +81,7 @@ test("a configuration helper cannot supply stale exports by restoring the file d
 
 function freshSiteTitle(root: string) {
   return execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
-    import { capture, loadProject } from "./packages/cli/src/project.ts"
+    import { capture, loadProject } from "./packages/node/src/project.ts"
     const root = process.argv[1]
     process.stdout.write((await loadProject(root, await capture(root))).site.title)
   `, root], { encoding: "utf8" })

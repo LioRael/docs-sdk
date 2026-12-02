@@ -1,7 +1,7 @@
 import { discoverPages, DocsError } from "@docs-sdk-dev/core"
 import { writeOrder } from "./move.js"
-import { capture, digest, pagesDirectory, projectPath, snapshotFiles } from "./project.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { capture, digest, pagesDirectory, projectPath, snapshotFiles } from "@docs-sdk-dev/node/internal/project"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 
 export interface NavigationEdit { file: string; pages: string[] }
 async function localNavigation(root: string, { file, pages }: NavigationEdit) {

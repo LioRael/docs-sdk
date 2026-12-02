@@ -1,5 +1,7 @@
 # Embed documentation in a Solid application
 
+For React or Next.js, start with [Choose a Web host](hosts.md).
+
 Use the Framework when your application owns routing or a help panel needs to share its host's navigation. The example uses `@docs-sdk-dev/solid`. For earlier runtime entry points, see [package compatibility](../reference/compatibility.md). Build the documentation once. Give the Solid runtime the manifest and a function that reads publication text, or pass a pinned Reader adapter. Keep source discovery and compilation out of the browser bundle.
 
 ```ts

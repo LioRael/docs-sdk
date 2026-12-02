@@ -139,6 +139,7 @@ const html = unified()
       div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleGroupFallback", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
+      li: [...defaultSchema.attributes?.li ?? [], "dataDocsTabValue"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
   .use(rehypeStringify)
@@ -709,14 +710,16 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
   const panels = tabPanels(element)
   if (panels) {
     // The static projection retains every panel. Site adapters can enhance this list in place.
+    const preference = element.attributes?.find(attribute => attribute.name === "context")?.value
     const items = panels.map(({ tab, title }) => {
       const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: title }] }] } as unknown as Node
       const content = tab.type === "mdxJsxTextElement"
         ? [{ type: "paragraph", children: tab.children } as unknown as Node]
         : (tab.children as Node[]).map(project)
-      return { type: "listItem", spread: true, children: [label, ...content] }
+      const value = typeof preference === "string" ? attributes(tab)?.value : undefined
+      return { type: "listItem", spread: true, children: [label, ...content],
+        ...(value !== undefined && { data: { hProperties: { dataDocsTabValue: value } } }) }
     })
-    const preference = element.attributes?.find(attribute => attribute.name === "context")?.value
     const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(typeof preference === "string" && { dataDocsPreference: preference }), ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list

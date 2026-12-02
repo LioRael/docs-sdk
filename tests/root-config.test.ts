@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { execute } from "../packages/cli/src/operations.ts"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 
 test("Markdown-only project, discovered extensions and root config precedence", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-root-config-"))

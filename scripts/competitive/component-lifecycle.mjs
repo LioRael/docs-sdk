@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { createMcpServer } from "../../packages/cli/dist/mcp.js"
-import { createDevBuilder } from "../../packages/cli/dist/dev-builder.js"
+import { createDevBuilder } from "../../packages/site/dist/dev-builder.js"
 
 const upstream = "794a87cef5cef0c130a207d64fcd0c79a1fd5516"
 const repo = resolve(process.argv[2])

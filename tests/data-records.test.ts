@@ -7,7 +7,7 @@ import {openDocs} from "@docs-sdk-dev/reader"
 import {dataRecords} from "@docs-sdk-dev/core/sources"
 import {schema} from "@docs-sdk-dev/core"
 import {buildSite} from "../packages/cli/src/operations.ts"
-import {digest} from "../packages/cli/src/project.ts"
+import {digest} from "../packages/node/src/project.ts"
 
 test("public authoring entries publish CSV, YAML, JSON, and JSDoc-backed JavaScript exports for an independent Reader", async t => {
   const root=await mkdtemp(join(tmpdir(),"docs-records-"))

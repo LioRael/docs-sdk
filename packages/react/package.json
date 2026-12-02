@@ -1,0 +1,81 @@
+{
+  "version": "0.3.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "styles"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "name": "@docs-sdk-dev/react",
+  "description": "Native React rendering, hooks and themes for Docs SDK",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/react"
+  },
+  "exports": {
+    "./validation": {
+      "types": "./dist/validation.d.ts",
+      "default": "./dist/validation.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./content": {
+      "types": "./dist/content.d.ts",
+      "default": "./dist/content.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    },
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "default": "./dist/navigation.js"
+    },
+    "./copy": {
+      "types": "./dist/copy.d.ts",
+      "default": "./dist/copy.js"
+    },
+    "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
+    "./styles.css": "./styles/site.css"
+  },
+  "dependencies": {
+    "@docs-sdk-dev/web": "0.3.0",
+    "@docs-sdk-dev/core": "0.3.0",
+    "@ui-sdk/react": "0.1.0-beta.16",
+    "parse5": "8.1.1",
+    "property-information": "7.2.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.3",
+    "@ui-sdk/core": "0.1.0-beta.16"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
+  }
+}

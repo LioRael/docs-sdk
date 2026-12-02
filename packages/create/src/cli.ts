@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-import { createProject } from "./index.js"
+import { createProject, starterArgs } from "./index.js"
 
-const [target, ...extra] = process.argv.slice(2)
 try {
-  if (!target || target.startsWith("-") || extra.length) throw new Error("Usage: create-docs-sdk <folder>")
-  await createProject(target)
+  const { target, framework } = starterArgs(process.argv.slice(2))
+  if (!target) throw new Error("Usage: create-docs-sdk <folder> [--framework solid|react|next]")
+  await createProject(target, { framework })
   process.stdout.write([`Created ${target}.`, "", "Next:", `  cd ${target}`, "  npm install        (or bun install, pnpm install)",
-    "  npx docs dev       serves the site and rebuilds on save", "",
+    framework && framework !== "solid" ? "  npm run dev        serves the documentation in the selected host" : "  npx docs dev       serves the site and rebuilds on save", "",
     "Pages are the Markdown files in content/pages. AGENTS.md tells your agent where the docs are.", ""].join("\n"))
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)

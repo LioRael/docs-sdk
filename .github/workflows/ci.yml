@@ -35,6 +35,8 @@ jobs:
       - run: bun run docs eval --root .docs-sdk/playground-tests
       - name: Verify version-matched manuals, skills and packed installations
         run: bun run test:pack
+      - name: Verify independent React and Next.js installations
+        run: bun run test:framework-pack
       - name: Archive the production static site
         uses: actions/upload-artifact@v4
         with:

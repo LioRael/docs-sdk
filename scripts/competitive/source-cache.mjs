@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tmpdir, cpus, loadavg } from "node:os"
 import { buildSite } from "../../packages/cli/dist/operations.js"
-import { createPageAssemblyCache } from "../../packages/cli/dist/project.js"
+import { createPageAssemblyCache } from "../../packages/node/dist/project.js"
 import { createProjectionCache } from "@docs-sdk-dev/core"
 
 const base = fileURLToPath(new URL("../../", import.meta.url))

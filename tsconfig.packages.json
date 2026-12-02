@@ -1,7 +1,9 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/linker" },
+    {
+      "path": "./packages/linker"
+    },
     {
       "path": "./packages/cli"
     },
@@ -13,6 +15,15 @@
     },
     {
       "path": "./packages/site"
+    },
+    {
+      "path": "./packages/react"
+    },
+    {
+      "path": "./packages/next"
+    },
+    {
+      "path": "./packages/site-solid"
     }
   ]
 }

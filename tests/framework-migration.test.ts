@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import test from "node:test"
 import { applyMigration, migrateDocumentation } from "../packages/cli/src/migrate.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 const fixtures = resolve("tests/fixtures/framework-migrations")
 const cases = {

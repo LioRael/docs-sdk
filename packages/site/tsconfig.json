@@ -10,13 +10,16 @@
   ],
   "references": [
     {
-      "path": "../cli"
-    },
-    {
-      "path": "../site-solid"
+      "path": "../core"
     },
     {
       "path": "../solid"
+    },
+    {
+      "path": "../node"
+    },
+    {
+      "path": "../web"
     }
   ]
 }

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import {dirname,join,resolve} from "node:path"
 import {serveDev} from "../packages/cli/src/dev.ts"
 import {openDocs} from "@docs-sdk-dev/reader"
-import {digest} from "../packages/cli/src/project.ts"
+import {digest} from "../packages/node/src/project.ts"
 
 test("a discovered directory runs the selected native preview and lists its own captured files",async ({page}) => {
   await mkdir(".docs-sdk",{recursive:true})

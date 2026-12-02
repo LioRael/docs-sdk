@@ -4,8 +4,8 @@ import {join,resolve} from "node:path"
 import test from "node:test"
 import {buildSemanticIndex,createSemanticIndexBuilder,type EntityInput} from "@docs-sdk-dev/core"
 import {buildSite} from "../packages/cli/src/operations.ts"
-import {createDevBuilder} from "../packages/cli/src/dev-builder.ts"
-import {digest} from "../packages/cli/src/project.ts"
+import {createDevBuilder} from "../packages/site/src/dev-builder.ts"
+import {digest} from "../packages/node/src/project.ts"
 
 test("warm entities and edges match cold through dangling targets, merged evidence, deletions and repair", () => {
   const builder = createSemanticIndexBuilder()

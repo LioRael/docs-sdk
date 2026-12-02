@@ -17,7 +17,7 @@ fs.rename = async (from, to) => {
 }
 syncBuiltinESMExports()
 if (rollback) {
-  const { rollbackPublication } = await import("../../packages/cli/dist/publications.js")
+  const { rollbackPublication } = await import("../../packages/node/dist/publications.js")
   await rollbackPublication(directory, JSON.parse(draft))
 } else if (staticSite) {
   const { buildSite } = await import("../../packages/cli/dist/operations.js")

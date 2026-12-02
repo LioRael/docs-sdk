@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { readArtifactRange, sealArtifacts, verifyArtifacts, verifySite } from "../packages/cli/src/artifacts.ts"
+import { readArtifactRange, sealArtifacts, verifyArtifacts, verifySite } from "../packages/node/src/artifacts.ts"
 
 test("a verified artifact range can span stream chunks while checking the rest of the file", async t => {
   const directory = await mkdtemp(join(tmpdir(), "docs-artifact-range-"))
@@ -73,7 +73,7 @@ test("verification parses the manifest bytes it hashed even if the file changes 
     console.log(JSON.stringify((await verifyArtifacts(root, pin)).snapshot))
   `
   const result = execFileSync(process.execPath, ["--input-type=module", "-e", child,
-    resolve("packages/cli/dist/artifacts.js"), root, revision, manifest("later")], { encoding: "utf8" })
+    resolve("packages/node/dist/artifacts.js"), root, revision, manifest("later")], { encoding: "utf8" })
   assert.deepEqual(JSON.parse(result), { revision: "sealed" })
   assert.equal(await readFile(path, "utf8"), manifest("later"))
   await assert.rejects(verifyArtifacts(root, revision), { code: "DOCS_ARTIFACT_INTEGRITY" })
@@ -117,7 +117,7 @@ test("a portable reader pins on open and verifies individual reads across a depl
 
 test("publication diff ties byte and route changes to semantic consumer changes in one verified comparison", async t => {
   const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
-  const { digest } = await import("../packages/cli/src/project.ts")
+  const { digest } = await import("../packages/node/src/project.ts")
   const { diffPublications } = await import("../packages/cli/src/publication-diff.ts")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
@@ -290,7 +290,7 @@ test("a portal resolves colliding external IDs only from the selected project, r
   const { readFile } = await import("node:fs/promises")
   const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
   const { createReferenceReader } = await import("@docs-sdk-dev/core/reader")
-  const { digest } = await import("../packages/cli/src/project.ts")
+  const { digest } = await import("../packages/node/src/project.ts")
   const { renderApiReference, renderReferenceSources } = await import("../examples/react/src/references.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-portal-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -383,7 +383,7 @@ test("a portal resolves colliding external IDs only from the selected project, r
 test("mixed delivery resolves aliases, renders verified Markdown on demand and delegates unowned paths", async t => {
   const { readFile } = await import("node:fs/promises")
   const { openPinnedReader, documentKey } = await import("@docs-sdk-dev/core/reader")
-  const { digest } = await import("../packages/cli/src/project.ts")
+  const { digest } = await import("../packages/node/src/project.ts")
   const { createPortalHandler } = await import("../examples/react/src/delivery.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-mixed-delivery-"))
   t.after(() => rm(root, { recursive: true, force: true }))

@@ -5,8 +5,8 @@ import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
-import { updateGitSource } from "../packages/cli/src/source-operations.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { updateGitSource } from "../packages/node/src/source-operations.ts"
 
 test("an authorized HTTP sync pins bytes and a fresh build reads selected articles offline", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-http-source-"))
@@ -110,7 +110,7 @@ test("cursor sync fixes an entire batch to one revision and preserves the old lo
 })
 
 test("read-only HTTP retries transient status within its deadline and leaves longer waits to the caller",async()=>{
-  const {readHttpResponse}=await import("../packages/cli/src/source-http-response.ts")
+  const {readHttpResponse}=await import("../packages/node/src/source-http-response.ts")
   let requests=0
   const result=await readHttpResponse(async()=> ++requests===1
     ? new Response(null,{status:429,headers:{"retry-after":"0"}}) : Response.json({complete:true}))

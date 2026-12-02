@@ -8,7 +8,7 @@ import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/cli
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 import { buildSemanticIndex, runProviders } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { gitHelpProvider } from "../examples/content/src/git-help.ts"
 
 test("clones restore pinned upstream help and bytes offline after HEAD moves, and cache damage is detectable and repairable", async t => {
@@ -195,7 +195,7 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
 
 test("smart HTTP synchronizes a named ref and restores its old commit after the branch advances", async t => {
   const { createServer } = await import("node:http")
-  const { updateGitSource } = await import("../packages/cli/src/source-operations.ts")
+  const { updateGitSource } = await import("../packages/node/src/source-operations.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-remote-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const repo = join(root, "remote.git"), project = join(root, "project")
@@ -260,7 +260,7 @@ test("fresh CLI builds compose selective Git inputs into reference pages, indepe
   const { execFile } = await import("node:child_process")
   const { promisify } = await import("node:util")
   const { execute } = await import("../packages/cli/src/operations.ts")
-  const { capture } = await import("../packages/cli/src/project.ts")
+  const { capture } = await import("../packages/node/src/project.ts")
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/git-provider-"))
   t.after(() => rm(root, { recursive: true, force: true }))

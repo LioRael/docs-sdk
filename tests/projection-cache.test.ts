@@ -5,7 +5,7 @@ import { resolve } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
 import { createProjectionCache, type Provenance } from "@docs-sdk-dev/core"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 
 const cli = resolve("packages/cli/dist/cli.js")
 const run = promisify(execFile)
@@ -119,8 +119,13 @@ test("a change in the installed compiler bytes invalidates the persistent projec
   const host = resolve(root, ".docs-sdk/host")
   await mkdir(host, { recursive: true })
   await cp("packages/cli/dist", resolve(host, "dist"), { recursive: true })
-  for (const name of ["package.json", "config-inputs.mjs"]) await cp(resolve("packages/cli", name), resolve(host, name))
-  const core = resolve(host, "node_modules/@docs-sdk-dev/core")
+  await cp("packages/cli/package.json", resolve(host, "package.json"))
+  const nodeHost = resolve(host, "node_modules/@docs-sdk-dev/node")
+  await mkdir(nodeHost, { recursive: true })
+  for (const name of ["dist", "package.json", "config-format.mjs", "config-inputs.mjs"]) {
+    await cp(resolve("packages/node", name), resolve(nodeHost, name), { recursive: true })
+  }
+  const core = resolve(nodeHost, "node_modules/@docs-sdk-dev/core")
   await mkdir(core, { recursive: true })
   await cp("packages/core/dist", resolve(core, "dist"), { recursive: true })
   await cp("packages/core/package.json", resolve(core, "package.json"))

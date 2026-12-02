@@ -4,7 +4,7 @@ import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { documentMarkdown } from "@docs-sdk-dev/core"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
-import { capture, loadProject, pageTitles, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, pageTitles, project } from "../packages/node/src/project.ts"
 import manifest from "../packages/cli/package.json" with { type: "json" }
 
 /** Compile the same sources used by the website. Keep only text in the installed manual. */

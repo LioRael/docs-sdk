@@ -7,7 +7,7 @@ import { performance } from "node:perf_hooks"
 import { existsSync } from "node:fs"
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { digest, capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
+import { digest, capture, createPageAssemblyCache, loadProject, project } from "../packages/node/src/project.ts"
 import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
 
 /**

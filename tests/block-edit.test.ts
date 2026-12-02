@@ -36,7 +36,7 @@ test("native help block review preserves other bytes and rejects stale or unrevi
 test("the help host commits reviewed migration bytes through the write operation and detects competing drafts", async t => {
   const { reviewHelpUpgrade } = await import("../examples/content/src/help.ts")
   const { execute } = await import("../packages/cli/src/operations.ts")
-  const { digest } = await import("../packages/cli/src/project.ts")
+  const { digest } = await import("../packages/node/src/project.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-native-commit-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const file = "content/help.json"
@@ -68,7 +68,7 @@ test("the help host commits reviewed migration bytes through the write operation
 })
 
 test("the built CLI reads a large reviewed document from stdin and retains operation permissions", async t => {
-  const { digest } = await import("../packages/cli/src/project.ts")
+  const { digest } = await import("../packages/node/src/project.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-native-stdin-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"))
@@ -89,7 +89,7 @@ test("the built CLI reads a large reviewed document from stdin and retains opera
 
 test("a native v2 upgrade crosses CLI review and MCP apply while preserving the authored bytes", async t => {
   const { createMcpServer } = await import("../packages/cli/src/mcp.ts")
-  const { digest } = await import("../packages/cli/src/project.ts")
+  const { digest } = await import("../packages/node/src/project.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-native-upgrade-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"))

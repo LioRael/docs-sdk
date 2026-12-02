@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import test from "node:test"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { createPortalHandler } from "../examples/react/src/delivery.ts"
 import { openOfflinePublication, saveOfflinePublication } from "../examples/react/src/offline-publication.ts"
 

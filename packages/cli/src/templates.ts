@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promise
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
-import { capture, captureExpected, digest, loadProject, materializeSnapshot, project, projectPath, replaceSnapshotInput, toolchainState, type Snapshot } from "./project.js"
-import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { capture, captureExpected, digest, loadProject, materializeSnapshot, project, projectPath, replaceSnapshotInput, toolchainState, type Snapshot } from "@docs-sdk-dev/node/internal/project"
+import { publicationTargets, type PublicationConfig } from "@docs-sdk-dev/node/internal/publication-targets"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 import { moveOrder, writeOrder } from "./move.js"
 import { preparePublication, publicationOptions, siteBasePath, siteRoot, withDelivery } from "./web.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
@@ -143,7 +143,7 @@ export async function plan(root: string, request: Request) {
     const prefix = (url?: string) => url === undefined ? "" : siteBasePath(siteRoot(url))
     const beforePrefix = prefix(definition.site?.url)
     const afterPrefix = prefix(updatedDefinition.site?.url)
-    const mount = beforePrefix || afterPrefix ? (await import("./site-mount.js")).mountMarkdown : undefined
+    const mount = beforePrefix || afterPrefix ? (await import("@docs-sdk-dev/node/internal/site-mount")).mountMarkdown : undefined
     const projectMarkdown = (document: Document | undefined, basePath: string) => {
       if (!document) return undefined
       const text = documentMarkdown(document)

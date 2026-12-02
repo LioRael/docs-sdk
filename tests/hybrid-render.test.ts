@@ -4,7 +4,7 @@ import { dynamic } from "@solidjs/web"
 import { createCompiler, type Document } from "@docs-sdk-dev/core"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { defineTheme, themeRenderers, type ContentRendererProps } from "@docs-sdk-dev/solid/theme"
-import { checkRenderedContent } from "../packages/site-solid/assets/content-anchors.ts"
+import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
 
 const document = { route: "/guide/sample/", title: "Sample", identity: { scope: "guide", id: "sample", dimensions: {} } }
 const context = { document, section: { id: "body" }, source: undefined, locale: "en", surface: "page" as const }

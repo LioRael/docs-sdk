@@ -5,7 +5,7 @@ import test from "node:test"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/core/reader"
 import { commandCatalog } from "../examples/command-catalog/src/catalog.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 const example = "examples/command-catalog"
 const source = "content/sources/acme.json"

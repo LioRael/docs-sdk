@@ -279,7 +279,7 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
   const { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile, readdir } = await import("node:fs/promises")
   const { resolve } = await import("node:path")
   const { applyFumadocs } = await import("../packages/cli/src/migrate.ts")
-  const { capture, loadProject, project } = await import("../packages/cli/src/project.ts")
+  const { capture, loadProject, project } = await import("../packages/node/src/project.ts")
   const { publish } = await import("../packages/cli/src/web.ts")
   const checkout = process.cwd()
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })

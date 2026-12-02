@@ -3,9 +3,9 @@ import test from "node:test"
 import { mkdtemp, mkdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { digest } from "../packages/cli/src/project.ts"
-import { sealArtifacts } from "../packages/cli/src/artifacts.ts"
-import { rollbackPublication } from "../packages/cli/src/publications.ts"
+import { digest } from "../packages/node/src/project.ts"
+import { sealArtifacts } from "../packages/node/src/artifacts.ts"
+import { rollbackPublication } from "../packages/node/src/publications.ts"
 
 test("legacy rollback verifies source attribution with numeric filenames and appended Git pages", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-legacy-publication-"))

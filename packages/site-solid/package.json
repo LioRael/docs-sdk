@@ -1,7 +1,7 @@
 {
   "name": "@docs-sdk-dev/site-solid",
   "version": "0.3.0",
-  "description": "Internal Solid build adapter for Docs Site",
+  "description": "Compatibility entry points for the former Docs Site Solid adapter",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -17,8 +17,7 @@
   },
   "files": [
     "dist/*.js",
-    "dist/*.d.ts",
-    "assets"
+    "dist/*.d.ts"
   ],
   "exports": {
     "./build-profile": {
@@ -35,57 +34,6 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0",
-    "@docs-sdk-dev/reader": "0.3.0",
-    "@pierre/highlights": "0.5.2",
-    "@solidjs/vite-plugin": "3.0.1",
-    "@solidjs/web": "2.0.3",
-    "@ui-sdk/core": "0.1.0-beta.16",
-    "@ui-sdk/solid": "0.1.0-beta.16",
-    "@zbsearch/static": "4.0.4",
-    "katex": "0.19.1",
-    "lightningcss": "1.33.0",
-    "solid-js": "2.0.3",
-    "vite": "8.3.8",
-    "@docs-sdk-dev/solid": "0.3.0",
-    "parse5": "8.1.1"
-  },
-  "peerDependencies": {
-    "mermaid": "12.4.0"
-  },
-  "peerDependenciesMeta": {
-    "mermaid": {
-      "optional": true
-    }
-  },
-  "docsSdkRegistry": {
-    "theme": {
-      "source": "assets/registry/theme.tsx",
-      "target": "site/theme.tsx",
-      "dependencies": [
-        "@docs-sdk-dev/solid"
-      ]
-    },
-    "layout": {
-      "source": "assets/registry/layout.tsx",
-      "target": "site/layout.tsx",
-      "dependencies": [
-        "@solidjs/web"
-      ]
-    },
-    "site": {
-      "source": "assets/registry/site.ts",
-      "target": "site/render-page.ts",
-      "dependencies": [
-        "@docs-sdk-dev/site-solid"
-      ]
-    },
-    "component": {
-      "source": "assets/registry/component.tsx",
-      "target": "site/renderers.tsx",
-      "dependencies": [
-        "@docs-sdk-dev/solid"
-      ]
-    }
+    "@docs-sdk-dev/site": "0.3.0"
   }
 }

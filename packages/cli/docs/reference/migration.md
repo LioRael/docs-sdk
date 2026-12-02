@@ -12,6 +12,6 @@ The preview lists pages, proposed files, redirects and located diagnostics. A pa
 
 Run the same migration with `--write --expected-plan <planRevision>`, supplying the revision returned by the preview. Include the same source, route and locale options. A stale review requires a new plan. Inspect the candidate files and register the generated redirects in the destination config.
 
-Run `docs validate`, `docs check` and `docs build`. Open an old route, follow a translated link and verify an anchor in its destination. Read one migrated page through `docs context` as well as in the browser to catch a missing portable projection.
+Run `docs validate` and `docs check`, then build with `docs build` for Site or `npm run build` in the Next starter. The Next starter loads the published redirects into its router. Open an old route, follow a translated link and verify an anchor in its destination. Read one migrated page through `docs context` as well as in the browser to catch a missing portable projection.
 
 Run `docs --help` to see which importers your CLI supports. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](cli/commands.md). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.

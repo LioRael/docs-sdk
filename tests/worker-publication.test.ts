@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import test from "node:test"
 import worker from "../examples/react/src/worker.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 test("the Worker reuses verified metadata only for the same bucket, prefix and pin", async t => {
   await mkdir(".docs-sdk", { recursive: true })

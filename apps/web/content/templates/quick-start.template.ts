@@ -16,7 +16,7 @@ const goals = {
   Framework: {
     label: "Framework",
     summary: "Render published documentation in a route your application owns.",
-    task: "Render one documentation page at request time using Solid SSR. Read the built publication in the host application's route and render the guide in its layout. Fetch the route and verify the response HTML contains the guide text before any browser JavaScript runs. Run the host's type check.",
+    task: "Render a real documentation page using the host application's native adapter. Read Choose a Web host, select Solid, React or Next.js, and render the compiled guide inside the application's own route and layout. Fetch the route and verify the guide text is in the server response. Run the host type check and production build.",
   },
   SDK: {
     label: "SDK",

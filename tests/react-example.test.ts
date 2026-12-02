@@ -3,7 +3,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { buildSemanticIndex, createManifest } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 import { renderPage } from "../examples/react/src/page.ts"
 
 const snapshot = await capture(playground)
@@ -35,7 +35,7 @@ test("React renders a guide with its description and no facts table", () => {
   assert.match(outline, /<li data-level="1"><a href="#start-locally">Start locally<\/a><\/li>/, "the outline comes from manifest headings")
 })
 
-test("the React example depends on Core and React only", async () => {
+test("the React example uses the native React SDK without Solid or Site", async () => {
   const { dependencies } = JSON.parse(await readFile("examples/react/package.json", "utf8")) as { dependencies: Record<string, string> }
-  assert.deepEqual(Object.keys(dependencies).sort(), ["@docs-sdk-dev/core", "react", "react-dom"])
+  assert.deepEqual(Object.keys(dependencies).sort(), ["@docs-sdk-dev/core", "@docs-sdk-dev/react", "react", "react-dom"])
 })

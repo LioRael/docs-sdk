@@ -6,7 +6,7 @@ import test from "node:test"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
 import { asyncapi } from "@docs-sdk-dev/openapi/asyncapi"
 import { graphql } from "@docs-sdk-dev/openapi/graphql"
-import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 
 test("upstream Store and Streetlights inputs compile through public config into queryable facts and references", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-schema-sources-"))

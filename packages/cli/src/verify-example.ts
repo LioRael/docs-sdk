@@ -73,12 +73,12 @@ async function checkTypes(root: string, stage: string, project: ProjectRequire, 
 async function bundle(root: string, stage: string, example: ExampleModule, env: Record<string,string>): Promise<Outcome> {
   if (example.resource) return skipped("Resource previews require their producing build profile.")
   const host = createRequire(import.meta.url)
-  const entry = packageFile(host, "@docs-sdk-dev/site-solid")
+  const entry = packageFile(host, "@docs-sdk-dev/site/adapter")
   if (!entry) return skipped("Install the Site adapter to build examples.")
   const adapter = createRequire(entry)
   env.vite = adapter("vite/package.json").version
   env.siteAdapter = JSON.parse(await readFile(join(dirname(entry), "../package.json"), "utf8")).version
-  const {buildSite} = await import("@docs-sdk-dev/site-solid")
+  const {buildSite} = await import("@docs-sdk-dev/site/adapter")
   // The normal host selects an export dynamically. A static re-export also makes a missing
   // selected export a linker error when the producer requests build verification alone.
   const selected = [example, ...(example.controls ? [example.controls] : [])]

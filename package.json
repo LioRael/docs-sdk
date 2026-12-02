@@ -31,7 +31,8 @@
     "docs:package": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/package-docs.ts",
     "build:playground": "node scripts/playground-inputs.mjs && bun --silent run docs build --root apps/playground",
     "dev:playground": "node scripts/playground-inputs.mjs && bun run docs dev --root apps/playground",
-    "test:playground": "node --import tsx scripts/build-playground-fixture.ts"
+    "test:playground": "node --import tsx scripts/build-playground-fixture.ts",
+    "test:framework-pack": "bun run build:packages && node --import tsx scripts/test-framework-pack.ts"
   },
   "dependencies": {
     "@docs-sdk-dev/cli": "workspace:*",
@@ -39,7 +40,9 @@
     "@docs-sdk-dev/openapi": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
     "@solidjs/web": "2.0.3",
-    "@ui-sdk/solid": "0.1.0-beta.16"
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "@docs-sdk-dev/node": "workspace:*",
+    "@docs-sdk-dev/site": "workspace:*"
   },
   "devDependencies": {
     "@changesets/cli": "3.0.3",

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { defineSource } from "@docs-sdk-dev/core/authoring"
-import { createSourceCache } from "../packages/cli/src/source-cache.ts"
-import { sourceSession } from "../packages/cli/src/source-session.ts"
+import { createSourceCache } from "../packages/node/src/source-cache.ts"
+import { sourceSession } from "../packages/node/src/source-session.ts"
 
 test("source reuse revalidates observed inputs, scope, permissions, versions and configuration", async () => {
   const cache = createSourceCache()
@@ -87,7 +87,7 @@ test("actual dev builds observe changes to installed declarations outside the ca
   const { mkdir, mkdtemp, readFile, rm, symlink, writeFile } = await import("node:fs/promises")
   const { resolve, join } = await import("node:path")
   const { buildSite } = await import("../packages/cli/src/operations.ts")
-  const { createPageAssemblyCache } = await import("../packages/cli/src/project.ts")
+  const { createPageAssemblyCache } = await import("../packages/node/src/project.ts")
   await mkdir(".docs-sdk", { recursive: true })
   const temp = await mkdtemp(resolve(".docs-sdk/external-source-"))
   t.after(() => rm(temp, { recursive: true, force: true }))

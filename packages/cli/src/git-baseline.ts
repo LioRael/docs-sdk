@@ -3,9 +3,9 @@ import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { promisify } from "node:util"
 import { canonicalJson } from "@docs-sdk-dev/core"
-import { digest, type Snapshot } from "./project.js"
-import { publicationHistory, publicationRecord, verifyLocalPublication, verifyPublicationInputs } from "./publications.js"
-import { ignoredInput, snapshotSelection } from "./snapshot-inputs.js"
+import { digest, type Snapshot } from "@docs-sdk-dev/node/internal/project"
+import { publicationHistory, publicationRecord, verifyLocalPublication, verifyPublicationInputs } from "@docs-sdk-dev/node/internal/publications"
+import { ignoredInput, snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 
 const run = promisify(execFile)
 

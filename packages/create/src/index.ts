@@ -9,8 +9,26 @@ import { fileURLToPath } from "node:url"
 const own = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 const template = fileURLToPath(new URL("../template/", import.meta.url))
 
+const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
+export type StarterFramework = "solid" | "react" | "next"
+
+export function starterArgs(args: readonly string[]) {
+  const positionals: string[] = []
+  let framework: StarterFramework | undefined
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!
+    if (arg === "--framework" && !framework) {
+      const choice = args[++i]
+      if (choice !== "solid" && choice !== "react" && choice !== "next") throw new Error("Expected --framework solid, react or next.")
+      framework = choice
+    } else if (!arg.startsWith("-") && !positionals.length) positionals.push(arg)
+    else throw new Error("Expected one new or empty directory and an optional --framework.")
+  }
+  return { target: positionals[0], framework }
+}
+
 /** Create a project in `target`; returns the files written, relative to it. */
-export async function createProject(target: string, options: { name?: string; version?: string } = {}) {
+export async function createProject(target: string, options: { name?: string; version?: string; framework?: StarterFramework } = {}) {
   const directory = resolve(target)
   await mkdir(directory, { recursive: true })
   const existing = (await readdir(directory)).filter(name => name !== ".git")
@@ -20,6 +38,33 @@ export async function createProject(target: string, options: { name?: string; ve
   await cp(template, directory, { recursive: true })
   // npm never publishes a file named .gitignore, so the template carries it as gitignore.
   await rename(join(directory, "gitignore"), join(directory, ".gitignore"))
+  if (options.framework && options.framework !== "solid") {
+    const framework = options.framework
+    await cp(join(hosts, framework), directory, { recursive: true })
+    const packagePath = join(directory, "package.json")
+    const manifest = JSON.parse(await readFile(packagePath, "utf8"))
+    manifest.dependencies = {
+      "@docs-sdk-dev/cli": "{{version}}", "@docs-sdk-dev/core": "{{version}}",
+      "@docs-sdk-dev/react": "{{version}}", react: "19.3.1", "react-dom": "19.3.1",
+      ...(framework === "next" && { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" }),
+    }
+    if (framework === "react") manifest.devDependencies = { esbuild: "0.28.2" }
+    manifest.scripts = {
+      "prepare-docs": "docs prepare-web", check: "docs check",
+      dev: framework === "next" ? "npm run prepare-docs && next dev" : "npm run build && npm start",
+      build: "npm run prepare-docs && node build.mjs",
+      start: framework === "next" ? "next start" : "node server.mjs",
+    }
+    await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
+    const configPath = join(directory, "docs.config.ts")
+    const config = await readFile(configPath, "utf8")
+    await writeFile(configPath, config.replace("@docs-sdk-dev/site/config", "@docs-sdk-dev/cli/config"))
+    await writeFile(join(directory, "AGENTS.md"), "# Documentation\n\nEdit content under `content/pages`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n")
+    if (framework === "next") {
+      const ignore = join(directory, ".gitignore")
+      await writeFile(ignore, (await readFile(ignore, "utf8")) + ".next/\n")
+    }
+  }
   const written: string[] = []
   async function fill(folder: string) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {

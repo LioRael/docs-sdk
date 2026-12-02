@@ -5,7 +5,7 @@ import test from "node:test"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/core/reader"
 import { codeModuleCatalog } from "../examples/code-modules/src/catalog.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 const source = "content/sources/lenso.modules.toml"
 

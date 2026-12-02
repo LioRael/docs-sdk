@@ -32,6 +32,7 @@ export const commands: readonly Command[] = [
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
   { name: "build", arguments: "[--ssr] [--expected-snapshot <sha256>]", operation: "docs.build" },
   { name: "build", arguments: "--isolated [--expected-snapshot <sha256>]", operation: "docs.build.isolated" },
+  { name: "prepare-web", arguments: "[--expected-snapshot <sha256>]", operation: "docs.prepare-web" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
@@ -89,7 +90,7 @@ export const commands: readonly Command[] = [
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
   { name: "start", arguments: "[--host <address>] [--port <port>]", summary: "Serve a Site built with docs build --ssr, rendering pages on each request." },
   { name: "preview", arguments: "[--port <port>]", summary: "Serve an existing publication without loading project code or rebuilding." },
-  { name: "init", arguments: "[new-or-empty-directory]", summary: "Create a Docs Site project with the create-docs-sdk starter." },
+  { name: "init", arguments: "[new-or-empty-directory] [--framework solid|react|next]", summary: "Create a documentation project for the selected host." },
   { name: "typegen", arguments: "[publication-dir [--pin <inventory-sha256>]]", summary: "Print TypeScript declarations for the published document IDs, sections and module exports." },
   { name: "dev", arguments: "[--port <port>] [--workbench]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
   { name: "op", arguments: "<id> [input-json|-] [--extensions] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
@@ -189,7 +190,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       }
       const review = options.get("--apply")
       if (options.has("--registry") && options.has("--package")) throw new Error("Choose a registry file or a package.")
-      const source = options.has("--registry") ? { registry: options.get("--registry") } : { package: options.get("--package") ?? "@docs-sdk-dev/site-solid" }
+      const source = options.has("--registry") ? { registry: options.get("--registry") } : { package: options.get("--package") ?? "@docs-sdk-dev/site" }
       return { operation: "registry.source." + (review ? "apply" : "preview"), input: { ...source, name, ...(review && { review }) } }
     }
     case "templates":
@@ -200,7 +201,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         const parts = args.slice(1)
         const i = parts.indexOf("--apply")
         if (i >= 0) parts[i] = "--review"
-        if (!parts.includes("--package") && !parts.includes("--registry")) parts.push("--package", "@docs-sdk-dev/site-solid")
+        if (!parts.includes("--package") && !parts.includes("--registry")) parts.push("--package", "@docs-sdk-dev/site")
         return parseCommand("registry", [i >= 0 ? "apply" : "preview", ...parts])
       }
       if (args[0] === "source") return parseCommand("eject", args.slice(1))
@@ -238,6 +239,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         input: { ...(ssr && { ssr: true }), ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }) },
       } : {}) }
     }
+    case "prepare-web":
+      if (!args.length) return { operation: "docs.prepare-web" }
+      if (args.length === 2 && args[0] === "--expected-snapshot") return { operation: "docs.prepare-web", input: { expectedSnapshot: args[1] } }
+      throw new Error("Expected docs prepare-web [--expected-snapshot <sha256>].")
     case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")

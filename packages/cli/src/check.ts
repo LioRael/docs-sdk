@@ -5,7 +5,7 @@ import { assetFiles, checkSite } from "./web.js"
 import { gitBaseline } from "./git-baseline.js"
 import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
-import { captureExpected, digest, loadProject, project } from "./project.js"
+import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
 export interface CheckOptions {
   base?: string

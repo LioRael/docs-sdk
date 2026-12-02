@@ -6,7 +6,7 @@ import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/core/reade
 import { designTokenCatalog } from "../examples/tokens/src/catalog.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 const source = "content/sources/site.tokens.json"
 const id = (path: string) => "token:tokens/" + encodeURIComponent(path)

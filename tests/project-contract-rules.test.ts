@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
 import { check } from "../packages/cli/src/check.ts"
-import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject } from "../packages/node/src/project.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 
 test("contract checks pin their source snapshot and compare a verified older publication", async t => {

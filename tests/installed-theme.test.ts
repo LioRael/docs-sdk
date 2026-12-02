@@ -3,9 +3,9 @@ import test from "node:test"
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { captureThemePackage } from "../packages/cli/src/theme-packages.ts"
+import { captureThemePackage } from "../packages/node/src/theme-packages.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 
 test("theme module configuration accepts package entries without executing them", () => {

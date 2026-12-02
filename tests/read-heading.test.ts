@@ -108,8 +108,8 @@ test("heading positions combine a titled template section's Markdown and MDX fra
 })
 
 test("a small heading on a mounted, large page reads only its inventoried chunk", async () => {
-  const { writeSectionMarkdown } = await import("../packages/cli/src/section-markdown.ts")
-  const { mountMarkdown } = await import("../packages/cli/src/site-mount.ts")
+  const { writeSectionMarkdown } = await import("../packages/node/src/section-markdown.ts")
+  const { mountMarkdown } = await import("../packages/node/src/site-mount.ts")
   const source = "## Introduction\n\n[Docs](/guide/). " + "Text. ".repeat(6000) + "\n\n## Short\n\nRead [Setup](/guide/setup/)."
   const page = await createCompiler(async () => ({ text: source, revision: "r" })).page({ ...identity, title: "Setup", file: "setup.md" })
   const project = (text: string) => mountMarkdown(text, "/manual")
@@ -126,7 +126,7 @@ test("a small heading on a mounted, large page reads only its inventoried chunk"
 
 test("incremental manifest indexes match a clean build across source and deployment-prefix changes", async () => {
   const { createManifestBuilder } = await import("@docs-sdk-dev/core")
-  const { mountMarkdown } = await import("../packages/cli/src/site-mount.ts")
+  const { mountMarkdown } = await import("../packages/node/src/site-mount.ts")
   const cached = createManifestBuilder()
   for (const [prefix, text] of [["", "Read this."], ["/manual", "Read this."], ["/manual", "Changed."], ["", ""]]) {
     const compiler = createCompiler(async () => ({ text: "## A\n\n[Setup](/setup/)\n\n## Next\n\n" + text, revision: text }))

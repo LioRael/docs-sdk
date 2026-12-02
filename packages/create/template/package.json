@@ -11,6 +11,7 @@
     "validate": "docs validate"
   },
   "dependencies": {
-    "@docs-sdk-dev/site": "{{version}}"
+    "@docs-sdk-dev/site": "{{version}}",
+    "@docs-sdk-dev/cli": "{{version}}"
   }
 }

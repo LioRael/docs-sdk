@@ -3,7 +3,7 @@ import test from "node:test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { openDocumentModule, createDimensionRuntime, type Manifest } from "@docs-sdk-dev/reader"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { publishDocumentation } from "../packages/cli/src/dependency.ts"
 
 test("Markdown, source views and generated editions publish their inherited context without a site adapter", async t => {

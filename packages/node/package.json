@@ -1,0 +1,46 @@
+{
+  "version": "0.3.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "name": "@docs-sdk-dev/node",
+  "description": "Shared Docs SDK Node project and publication host",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/node"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "config-format.mjs",
+    "config-inputs.mjs"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
+    "./internal/*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@docs-sdk-dev/core": "0.3.0",
+    "parse5": "8.1.1",
+    "tsx": "4.23.15",
+    "@docs-sdk-dev/reader": "0.3.0",
+    "acorn": "8.19.0",
+    "esbuild": "0.28.2"
+  }
+}

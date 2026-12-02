@@ -3,8 +3,8 @@ import { readlink } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type ExampleAsset, type ExampleModule } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/reader"
-import { capture, digest, loadProject, project, snapshotSourceMap } from "./project.js"
-import { publicationRecord, verifyLocalPublication } from "./publications.js"
+import { capture, digest, loadProject, project, snapshotSourceMap } from "@docs-sdk-dev/node/internal/project"
+import { publicationRecord, verifyLocalPublication } from "@docs-sdk-dev/node/internal/publications"
 import { verifyExample } from "./verify-example.js"
 
 const validator = { id: "docs-sdk/verify-examples", version: createRequire(import.meta.url)("../package.json").version as string }

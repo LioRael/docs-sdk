@@ -18,7 +18,8 @@
   "files": [
     "dist/*.js",
     "dist/*.d.ts",
-    "template"
+    "template",
+    "hosts"
   ],
   "bin": {
     "create-docs-sdk": "./dist/cli.js"

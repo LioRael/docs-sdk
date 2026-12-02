@@ -1,0 +1,54 @@
+import type { Context, EntityVariant, Identity, Provenance } from "@docs-sdk-dev/core"
+import type { Manifest, Resolution } from "@docs-sdk-dev/core/reader"
+import type { DocsRuntime } from "./runtime.js"
+export { classifyLink } from "@docs-sdk-dev/core/document-reader"
+
+type Page = Manifest["documents"][number]
+export type ReferenceTarget = (Identity & { section?: string }) | { entity: string }
+export interface ResolvedReference {
+  kind: "document" | "section" | "entity"
+  title: string
+  href?: string
+  description?: string
+  provenance: readonly Provenance[]
+  /** A document reads only its requested section; a fact already carries its data. */
+  preview(): Promise<string | EntityVariant | undefined>
+}
+
+/** Resolve against the host's current Reader; opening a link never requires fetching its article body. */
+export function createReferenceBehavior(runtime: Pick<DocsRuntime, "reader"> & {
+  facts?: { resolve(id: string, context: Context): Promise<Resolution<EntityVariant>> }
+}, host: {
+  allowed?(target: ReferenceTarget, context: Context): boolean
+  href?(page: Page, section?: Page["sections"][number]): string | undefined
+  describeEntity?(id: string, fact: EntityVariant): { title: string; href?: string; description?: string }
+} = {}) {
+  return {
+    async resolve(target: ReferenceTarget, context: Context = {}): Promise<Resolution<ResolvedReference>> {
+      const permitted = () => host.allowed?.(target, context) ?? true
+      if (!permitted()) return { status: "not-found" }
+      if ("entity" in target) {
+        if (!runtime.facts) return { status: "not-found" }
+        const result = await runtime.facts.resolve(target.entity, context)
+        if (!permitted()) return { status: "not-found" }
+        if (result.status !== "exact") return result
+        const fact = result.value
+        const description = host.describeEntity?.(target.entity, fact) ?? { title: target.entity }
+        return { status: "exact", value: { kind: "entity", ...description,
+          provenance: fact.provenance, preview: async () => permitted() ? fact : undefined } }
+      }
+      const result = runtime.reader.resolve({ ...target, dimensions: { ...context, ...target.dimensions } })
+      if (result.status !== "exact") return result
+      const page = result.value
+      const section = target.section === undefined ? undefined : page.sections.find(item => item.id === target.section)
+      if (target.section !== undefined && !section) return { status: "not-found" }
+      const href = host.href ? host.href(page, section) : page.route + (section ? "#" + encodeURIComponent(section.id) : "")
+      return { status: "exact", value: { kind: section ? "section" : "document", title: section?.title ?? page.title,
+        href, description: page.description, provenance: section?.provenance ?? page.provenance, async preview() {
+          if (!permitted()) return undefined
+          const value = await runtime.reader.read(page.identity, section?.id)
+          return permitted() ? value?.markdown : undefined
+        } } }
+    },
+  }
+}

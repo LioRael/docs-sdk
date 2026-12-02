@@ -2,8 +2,8 @@ import { inspectMarkdownBlocks, locateMarkdownBlock, reviewMarkdownBlock } from 
 import { DocsError, pageBodyOffset } from "@docs-sdk-dev/core"
 import { inspectContentJsonBlocks, locateContentJsonValue, parseContentJson, reviewContentJsonEdit, upgradeContentJsonDocument,
   type ContentJsonEdit, type PositionalContentJsonEdit } from "@docs-sdk-dev/core/content-json"
-import { capture, digest, pagesDirectory, projectPath } from "./project.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { capture, digest, pagesDirectory, projectPath } from "@docs-sdk-dev/node/internal/project"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 
 export type BlockEdit = { file: string } & ((ContentJsonEdit & { expectedSourceRevision?: string }) |
   (PositionalContentJsonEdit & { expectedSourceRevision: string }))

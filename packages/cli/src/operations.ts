@@ -1,17 +1,18 @@
+import { buildProjectSnapshot } from "./site-host.js"
 import { createResourceRuntime, type DerivationPlan, type MaterializedResource, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
-import { applySourceResource, previewSourceResource, type SourceResource } from "./registry-source.js"
+import { applySourceResource, previewSourceResource, type SourceResource } from "@docs-sdk-dev/node/internal/registry-source"
 import { diagnose } from "./diagnostics.js"
-import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
+import { applyScaffold, previewScaffold, type ScaffoldInput } from "@docs-sdk-dev/node/internal/scaffold"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import { contextualSearch, readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
-import { listCatalog, type RegistryLocation } from "./registry-catalog.js"
+import { listCatalog, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry-catalog"
 import { installRegistryItem, type RegistryInstall } from "./registry-install.js"
-import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
-import { configMigration } from "./load-config.js"
+import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "@docs-sdk-dev/node/internal/template-registry"
+import { configMigration } from "@docs-sdk-dev/node/internal/load-config"
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { basename, isAbsolute, relative, resolve, sep } from "node:path"
-import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSemanticIndexBuilder, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
+import { canonicalJson, documentEntityId, sectionEntityId, variantId, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type ReadSource, type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, evaluateAnswers, type EvaluationAnswers, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
@@ -20,18 +21,17 @@ import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewCo
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
 import { migrationFrameworks } from "./framework-migration.js"
-import { updateGitSource } from "./source-operations.js"
+import { updateGitSource } from "@docs-sdk-dev/node/internal/source-operations"
 import { check, checkPage, translations, translationsPage } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
-import { publicationHistory, rollbackPublication } from "./publications.js"
-import { readArtifactRange, verifySite } from "./artifacts.js"
+import { publicationHistory, rollbackPublication } from "@docs-sdk-dev/node/internal/publications"
+import { readArtifactRange, verifySite } from "@docs-sdk-dev/node/internal/artifacts"
 import { impact, impactPage, impactSections, type ImpactSection } from "./impact.js"
 import { applyMigration, migrateDocumentation, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
-import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
+import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "@docs-sdk-dev/node/internal/project"
 import { apply, inspect, inspectPage, plan, planArtifacts, planInputs, preview, readPlanContent } from "./templates.js"
-import { openBuildCache, openProjectionCache } from "./projection-cache.js"
-import { type OutputBuilders, assetFiles, checkSite, publicationOptions, publish, siteSettings, validateSemantics } from "./web.js"
+import { type OutputBuilders, assetFiles, checkSite, siteSettings, validateSemantics } from "./web.js"
 
 /**
  * A published site that read operations consult instead of the project's `dist/site`, such as a deployed static site.
@@ -558,44 +558,8 @@ const answersSchema: JsonSchema = { type: "object", required: ["producer", "vers
   properties: { producer: text, version: text, answers: { type: "object", additionalProperties: { type: "object",
     required: ["text", "citations"], additionalProperties: false, properties: { text, citations: paths } } } } }
 
-/** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
-export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, sourceHost: import("./project.js").SourceHostOptions = {}) {
-  return buildSnapshot(root, await capture(root, sourceHost.sourceAccess), projections, providers, assemblies, builders, root, sourceHost)
-}
-async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
-  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root, sourceHost: import("./project.js").SourceHostOptions = {}, ssr = false) {
-  const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
-  const isText = (value: unknown): value is string => typeof value === "string"
-  const [disk, search, semantic, entityStore] = await Promise.all([
-    !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(stateRoot) : undefined,
-    indexes && !builders.search ? openBuildCache(stateRoot, "search-text", isText) : undefined,
-    indexes && !builders.semantic ? openBuildCache(stateRoot, "semantic-shards", isText) : undefined,
-    !builders.entities && process.env.DOCS_SDK_INDEX_CACHE !== "off" ? openBuildCache(stateRoot, "semantic-entities", isText) : undefined,
-  ])
-  const outputBuilders = {
-    entities: builders.entities ?? (entityStore ? createSemanticIndexBuilder(entityStore.cache) : undefined),
-    manifest: builders.manifest,
-    search: search ? createSearchRecordBuilder(search.cache).records : builders.search,
-    semantic: semantic ? createSemanticShardEncoder({ digest }, semantic.cache).encode : builders.semantic,
-  }
-  const entityStats = outputBuilders.entities?.stats()
-  const sourceCache = assemblies?.sources?.begin()
-  const pending = new Map<string, import("@docs-sdk-dev/core").ProviderCacheEntry>()
-  const staged = providers && { get: (id: string, key: string) => providers.get(id, key), set: (id: string, entry: import("@docs-sdk-dev/core").ProviderCacheEntry) => pending.set(id, entry) }
-  const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
-  const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
-  if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
-  const result = await publish(root, snapshot, documents, { ...publicationOptions(definition), ...(ssr && { ssr }) }, outputBuilders, stateRoot)
-  await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
-  if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
-  sourceCache?.commit()
-  const after = outputBuilders.entities?.stats()
-  const entityIndex = after && entityStats && {reused:after.reused - entityStats.reused, compiled:after.compiled - entityStats.compiled}
-  const receipt = { ...result, ...(entityIndex && {entityIndex}), snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
-    ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
-  if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
-    return { ...receipt, configMigration: "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array." }
-  return receipt
+export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, sourceHost: import("@docs-sdk-dev/node/internal/project").SourceHostOptions = {}) {
+  return buildProjectSnapshot(root, await capture(root, sourceHost.sourceAccess), { projections, providers, assemblies, builders, sourceHost })
 }
 
 /** Every Docs SDK operation the Node host offers. The CLI, SDK callers and MCP share this list. */
@@ -918,7 +882,18 @@ export const operations = [
       serverDirectory: text, projectionCache: buildCacheStats, searchTextCache: buildCacheStats, semanticShardCache: buildCacheStats,
     } },
     async run({ expectedSnapshot, ssr }: { expectedSnapshot?: string; ssr?: boolean }, { root, signal }: Host) {
-      return buildSnapshot(root, await captureExpected(root, expectedSnapshot), undefined, undefined, undefined, {}, root, { signal }, ssr)
+      return buildProjectSnapshot(root, await captureExpected(root, expectedSnapshot), { sourceHost: { signal }, ssr })
+    },
+  }),
+  defineOperation({
+    id: "docs.prepare-web", version: 1, reads: ["sources"], projectCode: "required",
+    summary: "Compile a private build input for a native Web host in .docs-sdk/web-publication.json.",
+    effect: "write", changes: ["host-state"], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["file", "documents", "buildRevision"],
+      properties: { file: text, documents: offset, buildRevision: sha256 } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const { writeWebPublication } = await import("@docs-sdk-dev/node/internal/web-publication")
+      return writeWebPublication(root, undefined, expectedSnapshot)
     },
   }),
   defineOperation({
@@ -934,7 +909,7 @@ export const operations = [
       if (await realpath(base) !== base) throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
       const state = await mkdtemp(resolve(base, "isolated-"))
       try {
-        const result = await buildSnapshot(root, snapshot, undefined, undefined, undefined, {}, state)
+        const result = await buildProjectSnapshot(root, snapshot, { stateRoot: state })
         const run = basename(state)
         return { ...result, run, directory: ".docs-sdk/" + run + "/dist/site" }
       } catch (error) {
@@ -1032,7 +1007,7 @@ export const operations = [
         catch (error) { if ((error as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND") return false; throw error }
       }
       const [site, linker, configured, legacy, published] = await Promise.all([
-        available("@docs-sdk-dev/site-solid"), available("@docs-sdk-dev/linker"), exists(resolve(root, "docs.config.ts")),
+        available("@docs-sdk-dev/site"), available("@docs-sdk-dev/linker"), exists(resolve(root, "docs.config.ts")),
         exists(resolve(root, "content/project.ts")), exists(resolve(root, "dist/site/manifest.json")),
       ])
       return { node: process.versions.node, configuration: configured ? "docs.config.ts" : legacy ? "content/project.ts" : "automatic",

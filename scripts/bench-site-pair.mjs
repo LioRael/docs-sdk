@@ -19,7 +19,7 @@ async function start(checkout) {
   await mkdir(dir, { recursive: true })
   // The runner's source imports are relative to one level below the checkout.
   const runner = resolve(dir, `paired-runner-${randomUUID()}.ts`)
-  await copyFile(new URL("./bench-site.ts", import.meta.url), runner, constants.COPYFILE_EXCL)
+  await copyFile(resolve(checkout, "scripts/bench-site.ts"), runner, constants.COPYFILE_EXCL)
   runners.push(runner)
   const child = spawn(process.execPath, ["--import", "tsx", runner, "--fixture-root", resolve(corpus), "--step-stdin", kind, "--verify-clean", "1000"],
     { cwd: resolve(checkout), stdio: ["pipe", "pipe", "inherit"] })

@@ -1,0 +1,119 @@
+{
+  "version": "0.3.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LioRael/docs-sdk.git",
+    "directory": "packages/web"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "name": "@docs-sdk-dev/web",
+  "description": "Shared Web Foundation for Docs SDK native adapters",
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "styles"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    },
+    "./dimension": {
+      "types": "./dist/dimension.d.ts",
+      "default": "./dist/dimension.js"
+    },
+    "./islands": {
+      "types": "./dist/islands.d.ts",
+      "default": "./dist/islands.js"
+    },
+    "./island-adapter": {
+      "types": "./dist/island-adapter.d.ts",
+      "default": "./dist/island-adapter.js"
+    },
+    "./resource-preview": {
+      "types": "./dist/resource-preview.d.ts",
+      "default": "./dist/resource-preview.js"
+    },
+    "./scroll-spy": {
+      "types": "./dist/scroll-spy.d.ts",
+      "default": "./dist/scroll-spy.js"
+    },
+    "./anchor-navigation": {
+      "types": "./dist/anchor-navigation.d.ts",
+      "default": "./dist/anchor-navigation.js"
+    },
+    "./reference": {
+      "types": "./dist/reference.d.ts",
+      "default": "./dist/reference.js"
+    },
+    "./api-request": {
+      "types": "./dist/api-request.d.ts",
+      "default": "./dist/api-request.js"
+    },
+    "./playground": {
+      "types": "./dist/playground.d.ts",
+      "default": "./dist/playground.js"
+    },
+    "./search-contract": {
+      "types": "./dist/search-contract.d.ts",
+      "default": "./dist/search-contract.js"
+    },
+    "./renderers": {
+      "types": "./dist/renderers.d.ts",
+      "default": "./dist/renderers.js"
+    },
+    "./content-anchors": {
+      "types": "./dist/content-anchors.d.ts",
+      "default": "./dist/content-anchors.js"
+    },
+    "./copy": {
+      "types": "./dist/copy.d.ts",
+      "default": "./dist/copy.js"
+    },
+    "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
+    "./context-bridge": {
+      "types": "./dist/context-bridge.d.ts",
+      "default": "./dist/context-bridge.js"
+    },
+    "./search-behavior": {
+      "types": "./dist/search-behavior.d.ts",
+      "default": "./dist/search-behavior.js"
+    },
+    "./site.css": "./styles/site.css",
+    "./default-theme.css": "./styles/default-theme.css",
+    "./fonts.css": "./styles/fonts.css",
+    "./fonts/*": "./styles/fonts/*",
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "default": "./dist/navigation.js"
+    },
+    "./choices": {
+      "types": "./dist/choices.d.ts",
+      "default": "./dist/choices.js"
+    },
+    "./agent": {
+      "types": "./dist/agent.d.ts",
+      "default": "./dist/agent.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    }
+  },
+  "dependencies": {
+    "@docs-sdk-dev/core": "0.3.0",
+    "@ui-sdk/core": "0.1.0-beta.16",
+    "parse5": "8.1.1"
+  }
+}

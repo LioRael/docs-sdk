@@ -13,7 +13,8 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
     const ssr = renderToString(createElement("button", null, "React 0"))
     const island = (id: string, component: string, mode: string, html: string) => '<section id="' + id + '" data-docs-island data-docs-component="' + component + '" data-docs-activation="' + mode + '">' + html + '</section>'
     await writeFile(resolve(root, "index.html"), '<!doctype html><title>Embedded gallery</title>' +
-      island("actual", "React", "manual", '<div data-ssr="react">' + ssr + '</div>') +
+      island("actual", "React", "manual", '<div data-ssr="react" data-revision="current">' + ssr + '</div>') +
+      island("stale", "React", "manual", '<div data-ssr="react" data-revision="older">' + ssr + '</div>') +
       island("snapshot", "React", "manual", '<div data-ssr="vue">Portable snapshot</div>') +
       island("never", "Never", "never", "Permanent fallback") + island("late", "Late", "manual", "Late fallback") +
       '<button id="open">Activate</button><button id="later">Start delayed mount</button><button id="cancel">Cancel</button><script type="module" src="/host.js"></script>')
@@ -27,7 +28,7 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
       const entry = createIslandLoader(defineIslandAdapter({id:"react",
         mount({module,host,portalRoot}) {const root=createRoot(host); root.render(createElement(module)); window.shadow = portalRoot === host.getRootNode(); return {dispose: () => root.unmount(),update:props=>root.render(createElement(module,props))}},
         hydrate({module,host}) { const root=hydrateRoot(host,createElement(module)); return {dispose: () => root.unmount()} }
-      }), async () => {window.requests++;return Counter})
+      }), async () => {window.requests++;return Counter}, {revision:"current"})
       window.requests=0
       const registry={React:entry, Never:async()=>{throw Error("never imported")}, Late:async()=>async ({signal})=>{
         window.started=true
@@ -36,11 +37,12 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
         return () => {window.disposed=true}
       }}
       window.original = document.querySelector("#actual button")
+      window.originalStale = document.querySelector("#stale button")
       const controls=mountContentIslands(document, registry, {signal:controller.signal, shadow:name=>name==="React", prefetchOnHover:name=>name==="React",
-        hydration(wrapper) {const host=wrapper.querySelector("[data-ssr]"); return host && {host,adapter:host.dataset.ssr}},
+        hydration(wrapper) {const host=wrapper.querySelector("[data-ssr]"); return host && {host,adapter:host.dataset.ssr,revision:host.dataset.revision}},
         onError(error) { throw error }})
       window.update = () => controls.update(document.querySelector("#snapshot"), {label:"Native"})
-      document.querySelector("#open").onclick = () => Promise.all(["actual","snapshot","never"].map(id => controls.activate(document.getElementById(id))))
+      document.querySelector("#open").onclick = () => Promise.all(["actual","stale","snapshot","never"].map(id => controls.activate(document.getElementById(id))))
       document.querySelector("#later").onclick = () => controls.activate(document.querySelector("#late"))
       document.querySelector("#cancel").onclick = () => {controller.abort(); window.finish()}
       window.ready=true
@@ -53,8 +55,9 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
     await expect.poll(() => page.evaluate(() => (window as any).requests)).toBe(1)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
     await page.getByText("Activate", {exact:true}).click()
-    await expect(page.locator("[data-docs-mounted]")).toHaveCount(2)
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(3)
     expect(await page.evaluate(() => document.querySelector("#actual button") === (window as any).original)).toBe(true)
+    expect(await page.evaluate(() => document.querySelector("#stale button") === (window as any).originalStale)).toBe(false)
     expect(await page.evaluate(() => (window as any).shadow)).toBe(true)
     await page.locator("#actual button").click()
     await expect(page.locator("#actual button")).toHaveText("React 1")

@@ -1,7 +1,7 @@
 import { DocsError } from "@docs-sdk-dev/core"
-import { openRegistry, type RegistryLocation } from "./registry-catalog.js"
-import { previewRegistry, applyRegistry } from "./template-registry.js"
-import { previewSourceResource, applySourceResource, installPackageResource } from "./registry-source.js"
+import { openRegistry, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry-catalog"
+import { previewRegistry, applyRegistry } from "@docs-sdk-dev/node/internal/template-registry"
+import { previewSourceResource, applySourceResource, installPackageResource } from "@docs-sdk-dev/node/internal/registry-source"
 
 export interface RegistryInstall extends RegistryLocation { name: string; mode?: "copy" | "package" }
 

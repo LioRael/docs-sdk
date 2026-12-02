@@ -1,0 +1,27 @@
+{
+  "name": "@docs-sdk-dev/example-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --import tsx prepare.ts",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@docs-sdk-dev/next": "workspace:*",
+    "@docs-sdk-dev/react": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@docs-sdk-dev/core": "workspace:*",
+    "@docs-sdk-dev/reader": "workspace:*",
+    "solid-js": "2.0.3",
+    "@solidjs/web": "2.0.3",
+    "vue": "3.5.46",
+    "svelte": "5.59.2"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "3.5.46",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}
