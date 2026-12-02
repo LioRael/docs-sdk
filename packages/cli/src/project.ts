@@ -300,6 +300,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
   const host = { root, revision: hostRevision, verifyResult }
+  if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
   collectionHost.set(definition, host)
   if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
@@ -375,7 +376,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (allowed && !allowed.has(source))
       throw new DocsError("DOCS_SOURCE_MISSING", "Declare this collection input before using it.", { source })
     if (candidate?.file === source) return { text: candidate.text, revision: digest(candidate.text) }
-    const file = snapshot.files.get(source)
+    const file = snapshot.files.get(source) ?? definition.federation?.inputs.get(source)
     if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Source was absent in the project snapshot.", { source })
     return file
   }
@@ -390,7 +391,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       throw new DocsError("DOCS_PAGE_INVALID", policy.defaultLocale ? "translatedFrom marks a translation; this page is in the default locale."
         : "translatedFrom needs editions.defaultLocale in the project configuration to identify the language of the originals.", { source: page.file, field: "translatedFrom" })
     return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
-  }), ...definition.pages ?? []]
+  }), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
@@ -406,7 +407,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
   const hostRoot = collectionHost.get(definition)?.root
-  const resolvePackageInclude = hostRoot && definition.packageIncludes ? packageIncludes(hostRoot, definition.packageIncludes) : undefined
+  const resolvePackageInclude = hostRoot && (definition.packageIncludes || definition.federation) ? packageIncludes(hostRoot, definition.packageIncludes ?? {}, definition.federation, authorRoutes) : undefined
   const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact) => createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]

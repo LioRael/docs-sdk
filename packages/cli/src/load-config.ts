@@ -16,6 +16,7 @@ export function registerCollection<Data>(collection: Collection<Data>, cache?: {
   }
 }
 export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
+  federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>

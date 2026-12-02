@@ -481,3 +481,56 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
     await rm(path)
   }
 })
+
+test("workspace federation mounts independently pinned packages, maps contexts and reports missing or conflicting members", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-federation-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const config = join(root, "docs.config.ts")
+  await writeFile(join(root, "package.json"), JSON.stringify({ name: "handbook", version: "1.0.0", workspaces: ["packages/*"] }))
+  const versions = { alpha: "1.0.0", beta: "2.1.0" }
+  for (const [name, version] of Object.entries(versions)) {
+    const pkg = join(root, "packages", name)
+    await mkdir(join(pkg, "content/pages/guide/@locale=en"), { recursive: true })
+    await writeFile(join(pkg, "package.json"), JSON.stringify({ name, version }))
+    await writeFile(join(pkg, "content/pages/guide/@locale=en/start.md"), "# " + name + " manual\n\n" + name + " instructions. [Start again](/guide/locale/en/start/).\n")
+    const release = await publishDocumentation({ root: pkg, output: join(pkg, "dist"), exports: { start: doc("guide/start") } })
+    const { rename } = await import("node:fs/promises")
+    await mkdir(join(pkg, "docs"))
+    await rename(release.directory, join(pkg, "docs", release.inventoryRevision))
+    await writeFile(join(pkg, "package.json"), JSON.stringify({ name, version, docsSdk: { schemaVersion: 1, distribution: "embedded", inventoryRevision: release.inventoryRevision } }))
+    await writeFile(join(pkg, "docs.config.ts"), 'throw Error("Host must never load the package config")')
+  }
+  const writeConfig = (betaScope: string, version = versions.beta) => writeFile(config, "export default " + JSON.stringify({ modules: [{
+    workspace: "packages/*", mounts: { alpha: { scope: "libraries/alpha", dimensions: { locale: "language" }, exports: { start: "intro" } },
+      beta: { scope: betaScope, version, dimensions: { locale: "language" }, exports: { start: "intro" } } },
+  }] }))
+  await writeConfig("libraries/beta")
+  async function compile() { const snap = await capture(root); return project(snap, await loadProject(root, snap)).compile() }
+  const pages = await compile()
+  assert.equal(pages.length, 2)
+  for (const page of pages) {
+    const name = page.meta!.module as keyof typeof versions
+    assert.equal(page.meta!.version, versions[name])
+    assert.equal(page.identity.dimensions.language, "en")
+    assert.match(page.sections[0].artifacts[0].markdown, new RegExp(name + " instructions"))
+    assert.equal(page.sections[0].artifacts[0].externalReferences![0]!.context!.locale, "en")
+    assert.ok(page.sections[0].artifacts[0].provenance.some(item => item.source === "packages/" + name + "/package.json"))
+  }
+  const { symlink } = await import("node:fs/promises")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const { execute } = await import("../packages/cli/src/operations.ts")
+  const built = await execute(root, { operation: "docs.build", input: {} })
+  assert.equal(built.status, "ok", JSON.stringify(built.diagnostics))
+  const html = await readFile(join(root, "dist/site/libraries/alpha/language/en/intro/index.html"), "utf8")
+  assert.match(html, /href="\/libraries\/alpha\/language\/en\/intro\/"/)
+  const search = await execute(root, { operation: "docs.search", input: { query: "alpha instructions", context: { language: "en" } } })
+  assert.equal(search.status, "ok")
+  assert.match(JSON.stringify(search), /libraries\/alpha/)
+  await writeConfig("libraries/alpha")
+  await assert.rejects(compile(), /Conflicting mounted document/)
+  await writeConfig("libraries/beta", "9.0.0")
+  await assert.rejects(compile(), /differs from the host pin/)
+  await writeConfig("libraries/beta")
+  await rm(join(root, "packages/beta"), { recursive: true })
+  await assert.rejects(compile(), /Missing declared workspace module beta/)
+})

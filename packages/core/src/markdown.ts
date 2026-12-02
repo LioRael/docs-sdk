@@ -721,6 +721,8 @@ export interface PackageInclude {
   export: string
 }
 export interface IncludedMarkdown {
+  /** A consuming host may mount an upstream route at a different local placement. */
+  mountLink?: (href: string) => string | undefined
   markdown: string
   provenance: import("./model.js").Provenance[]
   reference?: import("./semantic.js").ExternalReference
@@ -787,9 +789,13 @@ export async function prepareIncludes(text: string, source: string, level: numbe
         child.label = child.identifier
       }
       if (child.url && !/^[a-z][a-z0-9+.-]*:/i.test(child.url)) {
-        if (!result.url) throw new DocsError("DOCS_CONTENT_REFERENCE", "Configure the upstream site URL to resolve included links.", at)
-        const url = new URL(child.url, new URL(result.url, "https://docs.invalid"))
-        child.url = result.url.startsWith("/") && url.origin === "https://docs.invalid" ? url.pathname + url.search + url.hash : url.href
+        const mounted = result.mountLink?.(child.url)
+        if (mounted !== undefined) child.url = mounted
+        else {
+          if (!result.url) throw new DocsError("DOCS_CONTENT_REFERENCE", "Configure the upstream site URL to resolve included links.", at)
+          const url = new URL(child.url, new URL(result.url, "https://docs.invalid"))
+          child.url = result.url.startsWith("/") && url.origin === "https://docs.invalid" ? url.pathname + url.search + url.hash : url.href
+        }
       }
       child.children?.forEach(item => scope(item as typeof child))
     }

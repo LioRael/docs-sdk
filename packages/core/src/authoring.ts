@@ -94,3 +94,17 @@ export function extendTemplate<Data>(base: Template<Data>, extension: {
 export type ModuleDefinition = Pick<DocumentModule, "exports" | "imports">
 
 export function defineModule<const Definition extends ModuleDefinition>(definition: Definition) { return definition }
+
+export interface ModuleMount {
+  scope?: string
+  version?: string
+  inventoryRevision?: string
+  siteUrl?: string
+  /** Map upstream public names to page IDs at this mount; omitted exports stay private to the mount. */
+  exports?: Readonly<Record<string, string>>
+  /** Rename upstream edition dimensions into the host's context vocabulary. */
+  dimensions?: Readonly<Record<string, string>>
+}
+export function workspace(pattern: string, mounts: Readonly<Record<string, ModuleMount>> = {}) {
+  return { workspace: pattern, mounts }
+}

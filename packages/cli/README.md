@@ -55,3 +55,26 @@ const release = await adaptDependencyDocs({
 ```
 
 A published result contains the immutable directory and inventory revision for Reader. Each named export reports its adapter, original path and SHA-256 digest. Readers see the declaration text as code. A version mismatch or missing file returns a gap before publication. The adapter reads local files without executing the library.
+
+### Mount independently published workspace documentation
+
+A root site can discover workspace packages with embedded or installed sidecar documentation. Publish each package's module first, then commit its inventory pin in that package's `docsSdk` declaration. The host opens these publications without importing workspace application code or running their site configurations.
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/cli/config"
+import { workspace } from "@docs-sdk-dev/core/authoring"
+
+export default defineConfig({
+  modules: [workspace("packages/*", {
+    "@acme/forms": {
+      scope: "libraries/forms",
+      exports: { introduction: "start" },
+      dimensions: { locale: "language" },
+    },
+  })],
+})
+```
+
+Each public document or section gets a page in the root navigation and search index. The default scope follows the package name; use an export mapping to select and rename pages. The host rewrites links to unambiguous mounted document routes. Set `siteUrl` to resolve links to upstream pages or assets outside the mount. A local MDX page can include a mounted package export with `<Include package="@acme/forms" export="introduction" />`. Facts retain the upstream version and inventory in their module. Mounts with imports use the Linker to check the declared bindings per edition.
+
+For a published dependency, supply `{ package, version, inventoryRevision, scope }` in `modules` instead. A conflicting placement or missing explicitly named workspace package fails the build. Projects with a restricted `docs.inputs.json` include their workspace manifest directories in the snapshot.
