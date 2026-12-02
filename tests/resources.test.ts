@@ -196,3 +196,18 @@ test("incomparable matches require disambiguation even when they constrain diffe
   const exact = { ...source, context }
   assert.deepEqual(plan([a, b, exact]), { status: "authored", source: exact, steps: [], context })
 })
+
+test("only an explicit fallback can use a different variant and the consumer can identify its effective context", async () => {
+  const requested = { format: "legacy" }
+  const resource = { id: source.id, context: requested }
+  const runtime = createResourceRuntime({ ...project, fallbacks: [{ id: source.id, requested, use: request.context }] })
+  assert.equal(runtime.plan(resource).status, "fallback")
+  const output = await runtime.materialize(resource, async path => ({ text: path === "source.txt" ? "hello" : "!", revision: path }))
+  assert.equal(output.text, "HELLO!")
+  assert.deepEqual(output.context, request.context)
+  assert.deepEqual(output.fallback, { requestedContext: requested, effectiveContext: request.context })
+  assert.equal(runtime.plan({ id: source.id, context: { format: "unknown" } }).status, "unavailable")
+  const override = createResourceRuntime({ ...project, sources: [...project.sources, { ...resource, source: "legacy.txt" }],
+    fallbacks: [{ id: source.id, requested, use: request.context }] })
+  assert.equal(override.plan(resource).status, "authored")
+})

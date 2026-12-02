@@ -35,10 +35,12 @@ export interface ResourceProject {
   sources: readonly ResourceSource[]
   steps: readonly ResourceStep[]
   /** Only these requests are materialized by the publication provider. */
+  fallbacks?: readonly { id: string; requested: Context; use: Context }[]
   targets: readonly ResourceVariant[]
 }
 export type ResourcePlan =
   | { status: "authored" | "generatable"; source: ResourceSource; steps: string[]; context: Context }
+  | { status: "fallback"; requestedContext: Context; source: ResourceSource; steps: string[]; context: Context }
   | { status: "unavailable" | "cycle" | "ambiguous" | "incompatible"; candidates: string[] }
 
 function problem(source: string, message: string) {
@@ -62,7 +64,14 @@ export function createResourceResolver(project: ResourceProject) {
       throw problem(step.id, "Expected a unique transformer ID, version, resource kind and target selector.")
     steps.set(step.id, step)
   }
-  function plan(request: ResourceVariant): ResourcePlan {
+  const fallbacks = new Map<string, Context>()
+  for (const rule of project.fallbacks ?? []) {
+    const key = variantId(rule.id, rule.requested)
+    if (!isEntityId(rule.id) || fallbacks.has(key) || contextKey(rule.requested) === contextKey(rule.use))
+      throw problem(key, "Expected a distinct resource fallback with a different destination.")
+    fallbacks.set(key, rule.use)
+  }
+  function direct(request: ResourceVariant): ResourcePlan {
     if (project.policy) {
       const validation = validateContext(project.policy, request.context)
       if (!validation.valid) return { status: "incompatible", candidates: validation.reasons.map(item => item.key + "=" + item.value + " (" + item.reason + ")").sort() }
@@ -105,10 +114,19 @@ export function createResourceResolver(project: ResourceProject) {
     }
     return cycles.size ? { status: "cycle", candidates: [...cycles].sort() } : { status: "unavailable", candidates: [] }
   }
+  function plan(request: ResourceVariant): ResourcePlan {
+    const result = direct(request)
+    if (result.status !== "unavailable") return result
+    const use = fallbacks.get(variantId(request.id, request.context))
+    if (!use) return result
+    const replacement = direct({ id: request.id, context: use })
+    return "source" in replacement ? { ...replacement, status: "fallback", requestedContext: request.context } : replacement
+  }
   return { plan }
 }
 
 export interface MaterializedResource {
+  fallback?: { requestedContext: Context; effectiveContext: Context }
   source: string
   text: string
   context: Context
@@ -153,7 +171,8 @@ export function createResourceRuntime(project: ResourceProject) {
       text = signal ? await generate() : await cache.run(revision, generate)
     }
     signal?.throwIfAborted()
-    return { text, context: { ...context }, provenance, steps: lineage, source: source.source }
+    return { text, context: { ...context }, provenance, steps: lineage, source: source.source,
+      ...(result.status === "fallback" && { fallback: { requestedContext: request.context, effectiveContext: context } }) }
   }
   return { plan, materialize }
 }
@@ -190,7 +209,7 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
     inputs.add(plan.source.source)
     for (const name of plan.steps) for (const path of project.steps.find(step => step.id === name)!.inputs ?? []) inputs.add(path)
   }
-  return { resources: project, id: project.id, revision: canonicalJson([profiles.map(({ build, ...metadata }) => metadata), project.policy ?? null, project.sources, project.targets, project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
+  return { resources: project, id: project.id, revision: canonicalJson([profiles.map(({ build, ...metadata }) => metadata), project.policy ?? null, project.sources, project.targets, project.fallbacks ?? [], project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
     inputs: [...inputs].sort(), declaration: { outputs: profiles.length ? ["entities", "assets"] : ["entities"] },
     async collect(read) {
       const entities: EntityInput[] = []
