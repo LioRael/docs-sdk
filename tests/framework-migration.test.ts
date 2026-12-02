@@ -65,3 +65,15 @@ for (const [from, example] of Object.entries(cases)) test("tagged " + from + " i
   }
   if (from === "nextra") assert.ok(html.includes("https://nextra.site"))
 })
+
+test("literal native components retain their contents and lines while fenced examples and shadowed bindings survive", async () => {
+  const { inspectMdx } = await import("@docs-sdk-dev/core")
+  const { starlightComponents, mintlifyComponents } = await import("../packages/cli/src/framework-migration.ts")
+  const options = { sourceRanges: true, lineOffset: 4 }
+  const mint = ["import { Danger } from './host'", "", "<Tip>Save this.</Tip>", "", "<Danger>Host provided.</Danger>", "", "```mdx", "<Tip>Example.</Tip>", "```"].join("\n")
+  const diagnostics: import("../packages/cli/src/migrate.ts").MigrationDiagnostic[] = []
+  assert.equal(mintlifyComponents(mint, inspectMdx(mint, options), "source.mdx", diagnostics), mint.replace("<Tip>Save this.</Tip>", '<Callout type="tip">Save this.</Callout>'))
+  assert.deepEqual(diagnostics.map(row => row.line), [7])
+  const star = ["import { Steps } from '@astrojs/starlight/components'", "", "<Steps>", "", "1. Read the guide.", "", "</Steps>"].join("\n")
+  assert.equal(starlightComponents(star, inspectMdx(star, options), 4, "guide.mdx", diagnostics), "\n\n\n\n1. Read the guide.\n\n")
+})

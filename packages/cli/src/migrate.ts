@@ -1,4 +1,4 @@
-import { defaultContentDirectory, frameworkFixes, frameworkNavigation, migrationFrameworks, sourceUrl, viteCleanUrls } from "./framework-migration.js"
+import { defaultContentDirectory, frameworkFixes, frameworkNavigation, mintlifyComponents, migrationFrameworks, sourceUrl, starlightComponents, viteCleanUrls } from "./framework-migration.js"
 import { isUtf8 } from "node:buffer"
 import { createHash } from "node:crypto"
 import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
@@ -162,6 +162,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
   const diagnostics: MigrationDiagnostic[] = []
   const viteUrls = framework === "vitepress" ? await viteCleanUrls(source, await captureConfig(root, inputs), diagnostics) : true
   const pages: MigratedPage[] = []
+  const parsedBodies = new Map<string, string>()
   const project = (path: string) => posix.join(source, path)
 
   async function readInput(path: string) {
@@ -182,7 +183,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
     for (const entry of entries) {
       const pathInProject = project(posix.join(path, entry.name))
       if (framework !== "fumadocs" && (entry.name.startsWith(".") || ignoredInput(entry.name) || pathInProject === "content/pages/" + base
-        || framework === "nextra" && entry.name.startsWith("_"))) continue
+        || (framework === "nextra" || framework === "docusaurus") && entry.name.startsWith("_"))) continue
       if (!entry.isFile() && !entry.isDirectory())
         throw new DocsError("DOCS_MIGRATION_SOURCE", "Expected a regular migration source file or folder.", { source: project(posix.join(path, entry.name)) })
       if (entry.isDirectory()) names.set(entry.name, "folder")
@@ -273,7 +274,12 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       const sourceLines = (text ?? "").split("\n")
       const header = migrationHeader(sourceLines, sourceFile, diagnostics, framework)
       const bodyLine = header.end + 1
-      if (framework !== "fumadocs") frameworkFixes(framework, sourceFile, sourceLines, header.end, header.values, diagnostics)
+      if (framework !== "fumadocs") {
+        const changes: MigrationDiagnostic[] = []
+        frameworkFixes(framework, sourceFile, sourceLines, header.end, header.values, changes)
+        diagnostics.push(...changes)
+        for (const { code, fix } of changes) if (code === "MIGRATE_ANCHOR" && fix) sourceLines[fix.line - 1] = fix.to
+      }
       const heading = sourceLines.slice(header.end).find(line => line.trim())?.match(/^#\s+(.+?)\s*#*\s*$/)?.[1]?.replace(/`/g, "")
       const authoredTitle = typeof header.values.title === "string" ? header.values.title.trim() : undefined
       const title = authoredTitle || heading || name
@@ -291,10 +297,23 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       if (framework !== "fumadocs" && urlPath === "/") diagnostics.push({ code: "MIGRATE_ROOT_PLACEMENT", severity: "error", source: sourceFile, line: 1,
         message: "Choose the Site home placement to preserve the upstream root URL." })
       const oldUrl = prefixed ? `/${walking.locale}${urlPath}` : !viteUrls && name !== "index" ? urlPath + ".html" : urlPath
-      const body = (text ?? "").split("\n").slice(bodyLine - 1).join("\n")
+      let body = sourceLines.slice(bodyLine - 1).join("\n")
+      if (framework !== "fumadocs") parsedBodies.set(sourceFile, body)
       let constructs: MdxConstruct[] = []
       if (text !== undefined && (file.endsWith(".mdx") || framework === "docusaurus" || framework === "nextra" || framework === "mintlify")) {
-        try { constructs = inspectMdx(body, { lineOffset: bodyLine - 1 }) } catch (error) {
+        try {
+          constructs = inspectMdx(body, { lineOffset: bodyLine - 1, sourceRanges: framework === "starlight" || framework === "mintlify" })
+          if (framework === "starlight" || framework === "mintlify") {
+            const normalized = framework === "starlight" ? starlightComponents(body, constructs, bodyLine - 1, sourceFile, diagnostics) : mintlifyComponents(body, constructs, sourceFile, diagnostics)
+            if (normalized !== body) {
+              body = normalized
+              parsedBodies.set(sourceFile, body)
+              const input = inputs.get(sourceFile)!
+              input.text = [...sourceLines.slice(0, bodyLine - 1), body].join("\n")
+              constructs = inspectMdx(body, { lineOffset: bodyLine - 1 })
+            }
+          }
+        } catch (error) {
           if (!(error instanceof Error) || !("ruleId" in error) || typeof error.ruleId !== "string") throw error
           unparsedPages.add(sourceFile)
           diagnostics.push({ code: "MIGRATE_MDX_SYNTAX", severity: "error", source: sourceFile,
@@ -372,7 +391,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
   for (const page of pages) {
     if (unparsedPages.has(page.file)) continue
     const original = inputs.get(page.file)!.text!
-    const body = original.split("\n").slice(page.bodyLine - 1).join("\n")
+    const body = parsedBodies.get(page.file) ?? original.split("\n").slice(page.bodyLine - 1).join("\n")
     const offset = original.length - body.length
     for (const { url, line, image, media, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
@@ -389,7 +408,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
         continue
       }
       if (media) {
-        diagnostics.push({ code: "MIGRATE_ASSET", severity: "warning", source: page.file, line: index + 1,
+        diagnostics.push({ code: "MIGRATE_ASSET", severity: framework === "fumadocs" ? "warning" : "error", source: page.file, line: index + 1,
           message: `Copy the media file ${url} into the project's public folder before publishing.` })
         continue
       }
@@ -397,7 +416,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
         // Fumadocs serves images from the Next.js app's public/ folder; Docs SDK serves them from this project's public/.
         const [path] = url.split(/[?#]/) as [string]
         diagnostics.push(path.startsWith("/")
-          ? { code: "MIGRATE_ASSET", severity: "warning", source: page.file, line: index + 1,
+          ? { code: "MIGRATE_ASSET", severity: framework === "fumadocs" ? "warning" : "error", source: page.file, line: index + 1,
             message: `Image ${path} comes from the Fumadocs app's public/ folder. Copy it to public${path} here, or the build reports a broken image.` }
           : { code: "MIGRATE_ASSET_RELATIVE", severity: "error", source: page.file, line: index + 1,
             message: `Image ${url} is relative to the page. Move it into public/ and link it by its site path, such as /images/${posix.basename(path)}.` })

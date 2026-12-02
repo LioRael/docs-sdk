@@ -757,7 +757,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number; compone
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       const literal = options.sourceRanges && node.attributes?.every(attr => attr.type === "mdxJsxAttribute"
         && typeof attr.name === "string" && (attr.value === null || typeof attr.value === "string"))
-      constructs.push({ kind: "jsx", name: node.name ?? "<>", line, ...span,
+      constructs.push({ kind: "jsx", name: node.name ?? "<>", line, ...span, ...(span && { endLine }),
         ...(literal && { literalAttributes: Object.fromEntries(node.attributes!.map(attr => [attr.name!, typeof attr.value === "string" ? attr.value : true as const])) }),
         supported: !!bindingAttributes(node, topLevel) || supported(node) || !!codeGroup(node) || !!packageInstall(node) || !!tabPanels(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
