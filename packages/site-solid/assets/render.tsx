@@ -9,7 +9,7 @@ import { semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
 import { exampleModuleKey, type Document, type EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
-import theme, { localLayout } from "virtual:docs-theme"
+import theme, { localLayout, localPage } from "virtual:docs-theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
@@ -57,7 +57,13 @@ function firstRoute(node: NavigationNode): string | undefined {
   }
 }
 
-export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
+export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
+  if (!localPage) return defaultHtmlPage(...args)
+  const [document, documents, revision, assets, site] = args
+  return localPage({ document, documents, revision, assets, site, renderDefault: () => defaultHtmlPage(...args) })
+}
+
+function defaultHtmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
   site: { context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"

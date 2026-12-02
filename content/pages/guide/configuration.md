@@ -289,9 +289,11 @@ For a direct JSON page, use `kind: "document"`, a title and native content block
 
 A reference block with a scalar selector can read an extracted fact, for example `{"blockId":"size","type":"reference","target":"prop:components/button#size","select":"default"}`. A missing property produces a diagnostic. Source revisions and dependencies are retained in the semantic publication.
 
-## Take ownership of a theme or layout
+## Take ownership of Site rendering
 
-Run `docs eject theme` or `docs eject layout` to preview the source, target file, supplying package version, dependencies and review digest. Apply that preview with `docs eject layout --apply <review>`. The first-party resources live in the installed Site adapter. The build picks up `site/theme.tsx` and `site/layout.tsx` from the project. An explicit installed theme module keeps precedence over the local theme file. The layout receives the active theme layout and the page's navigation, article, outline, header and footer.
+Run `docs eject theme`, `docs eject layout`, `docs eject component` or `docs eject site` to preview the source, target file, supplying package version, dependencies and review digest. Apply that preview with `docs eject layout --apply <review>`. The first-party resources live in the installed Site adapter. The build picks up `site/theme.tsx` and `site/layout.tsx` from the project. An explicit installed theme module keeps precedence over the local theme file. The layout receives the active theme layout and the page's navigation, article, outline, header and footer.
+
+`docs eject component` installs a local renderer registry in `site/renderers.tsx`. The initial Callout renderer delegates to the selected theme; edit it to take over that component and keep the rest of the theme. `docs eject site` installs `site/render-page.ts`, which owns the complete HTML string for each document. Its input contains the document, sibling documents, revision, assets, navigation and settings. Call `renderDefault()` to keep the Site shell while adding or replacing parts of it, or render the document with your own host. The build still publishes the same Reader inputs, route inventory and Markdown targets.
 
 Installed packages can offer editable TypeScript, JavaScript or CSS under `site/` through a `docsSdkRegistry` entry in their package manifest.
 

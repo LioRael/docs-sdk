@@ -23,6 +23,15 @@ type Render = (document: Document, documents: Document[], revision: string, asse
   site: { context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, string>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
 
 const virtualExamples = "virtual:docs-examples"
+/** Inputs available to a project-owned complete Site HTML renderer. */
+export interface SitePageRenderInput {
+  document: Parameters<Render>[0]
+  documents: Parameters<Render>[1]
+  revision: string
+  assets: Omit<Assets, "script"> & { script?: string }
+  site: Parameters<Render>[4]
+  renderDefault(): string
+}
 const virtualTheme = "virtual:docs-theme"
 
 /**
@@ -212,7 +221,7 @@ function mathPlugin(enabled: boolean): Plugin {
     load: key => key === "\0" + id ? "export default undefined" : undefined }
 }
 
-function themePlugin(file?: string, installed?: string, client = false, hasLocalLayout = false): Plugin {
+function themePlugin(file?: string, installed?: string, client = false, local?: { layout?: boolean; page?: boolean; renderers?: boolean }): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
   const id = client ? "virtual:docs-theme-client" : virtualTheme
@@ -228,8 +237,13 @@ function themePlugin(file?: string, installed?: string, client = false, hasLocal
     if (key !== virtual) return
     if (client) return installed ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})` : "export const loadThemeClient = undefined"
     const source = installed ?? (file && "/" + file)
-    const theme = source ? `export { default } from ${JSON.stringify(source)}` : "export default {}"
-    return theme + (hasLocalLayout ? '\nexport { default as localLayout } from "/site/layout.tsx"' : "\nexport const localLayout = undefined")
+    const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
+    const theme = local?.renderers ? `import renderers from "/site/renderers.tsx"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+export default defineTheme({ extends: base, renderers })` : "export default base"
+    const layout = local?.layout ? 'export { default as localLayout } from "/site/layout.tsx"' : "export const localLayout = undefined"
+    const page = local?.page ? 'export { default as localPage } from "/site/render-page.ts"' : "export const localPage = undefined"
+    return [base, theme, layout, page].join("\n")
   } }
 }
 
@@ -424,7 +438,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; hasLocalLayout?: boolean; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -445,7 +459,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const environment = cache && vite.loadEnv(mode, envDir)
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
-  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, hasLocalLayout: !!options.hasLocalLayout, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
+  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, local: options.local, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(), exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
     components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1),
@@ -485,7 +499,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       experimental: { renderBuiltUrl(file, { hostType }) {
         if (hostType === "css") return "./" + posix.relative("assets", file)
       } },
-      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", "@docs-sdk-dev/framework-solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage, false, options.hasLocalLayout), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", "@docs-sdk-dev/framework-solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage, false, options.local), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))

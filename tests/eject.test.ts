@@ -11,6 +11,7 @@ test("eject previews, pins and applies local Site source, preserves edits and re
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "content/pages/guide/start.md"), "# Start\n\nThe published handbook.\n")
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await writeFile(join(root, "content/pages/guide/example.mdx"), "# Examples\n\n<Callout>\nImportant note.\n</Callout>\n")
   const html = async () => {
     const response = await execute(root, { operation: "docs.build" })
     assert.equal(response.status, "ok", JSON.stringify(response.diagnostics))
@@ -18,11 +19,11 @@ test("eject previews, pins and applies local Site source, preserves edits and re
   }
   const before = await html()
   const cmd = (...args: string[]) => parseCommand("eject", args)!
-  for (const name of ["theme", "layout"]) {
+  for (const [name, expectedFile] of Object.entries({ theme: "site/theme.tsx", layout: "site/layout.tsx", component: "site/renderers.tsx", site: "site/render-page.ts" })) {
     const preview = await execute(root, cmd(name), ["read"], false)
     assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
     const { file, review, pin } = preview.result as { file: string; review: string; pin: { revision: string } }
-    assert.equal(file, "site/" + name + ".tsx")
+    assert.equal(file, expectedFile)
     assert.match(pin.revision, /^[a-f0-9]{64}$/)
     assert.equal((await execute(root, cmd(name, "--apply", review), ["read"], false)).status, "denied")
     assert.equal((await execute(root, cmd(name, "--apply", "a".repeat(64)), ["write"], false)).diagnostics[0]?.code, "DOCS_PLAN_STALE")
@@ -33,6 +34,11 @@ test("eject previews, pins and applies local Site source, preserves edits and re
   const article = (s: string) => /<main[\s\S]+?<\/main>/.exec(s)?.[0]
   assert.ok(article(before)?.includes("published handbook"))
   assert.equal(article(owned), article(before))
+  const page = join(root, "site/render-page.ts"), component = join(root, "site/renderers.tsx")
+  await writeFile(page, (await readFile(page, "utf8")).replace("return page.renderDefault()", 'return page.renderDefault().replace("</head>", "<meta name=owned-site></head>")'))
+  await writeFile(component, (await readFile(component, "utf8")).replace("props => props.renderDefault()", 'props => <aside data-owned-callout="yes">{props.renderDefault()}</aside>'))
+  assert.match(await html(), /name=owned-site/)
+  assert.match(await readFile(join(root, "dist/site/guide/example/index.html"), "utf8"), /data-owned-callout="yes"/)
   const layout = join(root, "site/layout.tsx")
   await writeFile(layout, (await readFile(layout, "utf8")).replace("if (props.themeLayout) return props.themeLayout()", 'if (props.themeLayout) return <div data-owned="yes">{props.themeLayout()}</div>').replace("data-docs-layout data-layout", 'data-docs-layout data-owned="yes" data-layout'))
   assert.match(await html(), /data-owned="yes"/)

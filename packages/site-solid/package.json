@@ -71,6 +71,20 @@
       "dependencies": [
         "@solidjs/web"
       ]
+    },
+    "site": {
+      "source": "assets/registry/site.ts",
+      "target": "site/render-page.ts",
+      "dependencies": [
+        "@docs-sdk-dev/site-solid"
+      ]
+    },
+    "component": {
+      "source": "assets/registry/component.tsx",
+      "target": "site/renderers.tsx",
+      "dependencies": [
+        "@docs-sdk-dev/solid"
+      ]
     }
   }
 }

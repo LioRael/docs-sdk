@@ -453,7 +453,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (git) mountedAssets.set(`${git.source}:${git.path}`, path.slice("public".length).split("/").map(encodeURIComponent).join("/"))
   }
   const origins = [...snapshot.files].flatMap(([path, file]) => file.git ? [[path, file.git.source, file.git.path]] : [])
-  const renderPlan = !!definition.site?.theme?.module || snapshot.files.has("site/theme.tsx")
+  const renderPlan = !!definition.site?.theme?.module || snapshot.files.has("site/theme.tsx") || snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(JSON.stringify([[...authorRoutes], [...mountedAssets], origins, renderPlan]))
   // Components run project code, so their projections are reused only while that code is unchanged.
   const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry, definition.examples)
