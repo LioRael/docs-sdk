@@ -31,3 +31,20 @@ Each response can also carry `headers`. Entries preserve the header name, type, 
 Browser editors can dynamically import this provider and implement `ReadSource` over a file picker or a map of project-relative paths to browser `File` objects. The reader supplies the original text and revision for each requested path. References resolve relative to the file that declares them, so retain directory names when populating the map. A JSON API can reference a YAML model in another directory, with field provenance pointing back to that model.
 
 For a dictionary with no named or patterned properties, an explicit `additionalProperties` schema supplies the value type. For example, GitHub’s repository languages response is a named `language` model with type `Record<string, integer>`: each language name maps to a byte count. Reference sections show the underlying type of named fieldless models alongside their examples. Models with fixed properties retain their field tables.
+
+## AsyncAPI 3 and GraphQL SDL sources
+
+Use either source in a collection. Adding the reference template publishes a page for each record. Omitting it publishes the collection’s selected entities. The GraphQL subpath requires the optional `graphql` peer, tested with 16.14.2.
+
+```ts
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { asyncapi, schemaReferenceTemplate } from "@docs-sdk-dev/openapi/asyncapi"
+import { graphql } from "@docs-sdk-dev/openapi/graphql"
+
+export default { collections: [
+  defineCollection({ id: "events", from: asyncapi("api/streetlights.yaml"), template: schemaReferenceTemplate() }),
+  defineCollection({ id: "store", from: graphql("api/store.graphql") }),
+] }
+```
+
+The AsyncAPI source publishes the specification metadata, channels and operations. Send and receive operations reference their declared channel. The YAML projection retains message examples, traits, bindings and payloads. Structural references used to extract channels and operations must resolve in the captured file. The GraphQL source validates complete local schema SDL, groups type extensions, and records field signatures, named type references and declaration line ranges. The definition projection retains descriptions, directive arguments, enum values and default values. Both sources accept captured local input and perform static extraction. [AsyncAPI 3 specification](https://www.asyncapi.com/docs/reference/specification/v3.0.0) · [GraphQL.js language API](https://www.graphql-js.org/api-v16/language/)
