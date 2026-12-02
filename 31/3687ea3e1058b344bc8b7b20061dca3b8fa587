@@ -1,0 +1,53 @@
+bun.lock
+  s_82470075271117::t_4e427eeeb57cf7 144,228
+content/pages/guide/getting-started.md
+  s_82470075271117::t_04ccb0e2ee659f 23-28
+packages/cli/docs/getting-started.md
+  s_82470075271117::t_3bb3da2f0118db 19-24
+packages/cli/package.json
+  s_82470075271117::t_1b1c38dd318497 61-62
+packages/cli/src/cli.ts
+  s_82470075271117::t_e58468c552988f 32-39
+packages/cli/src/commands.ts
+  s_82470075271117::t_03714a56974463 76,91
+packages/cli/src/project.ts
+  s_82470075271117::t_aac0859c18435e 93-111,418
+packages/cli/tsconfig.json
+  s_82470075271117::t_276d124eeea632 23-25
+packages/core/src/pages.ts
+  s_82470075271117::t_81147581c72cad 215,219,223-224
+packages/create/src/cli.ts
+  s_82470075271117::t_9659c1e38e4074 9
+packages/create/template/AGENTS.md
+  s_82470075271117::t_3ef801b8a8a5a9 5
+packages/create/template/README.md
+  s_82470075271117::t_9bf75c9dfa51f5 7,10
+packages/create/template/content/pages/guide/introduction.md
+  s_82470075271117::t_9f9233a8375b15 7
+packages/create/template/content/pages/guide/writing.md
+  s_82470075271117::t_72cfb0bb7ff2d9 21
+packages/create/template/package.json
+  s_82470075271117::t_0e20e497f3836f 6-9
+packages/site/package.json
+  s_82470075271117::t_c0d240f58b4279 39-40
+scripts/test-pack.ts
+  s_82470075271117::t_2721ddd112ff49 45-47,49,437,490-494
+tests/progressive-start.test.ts
+  s_82470075271117::t_e1622c1f636d69 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "313687ea3e1058b344bc8b7b20061dca3b8fa587",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
