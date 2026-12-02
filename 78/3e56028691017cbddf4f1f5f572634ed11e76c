@@ -7,6 +7,7 @@ packages/core/src/content-registry.ts
 packages/core/src/markdown.ts
   s_82470075271117::t_5d52a7f47af96c 4,456-484,1182-1183,1211-1214,1217
   s_82470075271117::t_d3937dfd580bd5 485,1215
+  s_82470075271117::t_59471750591d25 1216
 packages/core/src/extensions.ts
   s_82470075271117::t_1e16d7c103ebd1 2-66,68,70,74-85,90-96,105-125,127-153,156-161,163-170
   s_82470075271117::t_234b0dfcba0b7f 126
@@ -32,10 +33,13 @@ packages/cli/src/load-config.ts
   s_82470075271117::t_fd5c29b0d40d5e 1,20,59-63,66,90,92-94,97
 packages/cli/src/operations.ts
   s_82470075271117::t_1549eec5368d20 186-187,193,199,1001
+  s_82470075271117::t_59471750591d25 469
 packages/cli/src/project.ts
   s_82470075271117::t_de89ff6ad3603f 507
+  s_82470075271117::t_59471750591d25 431
 packages/cli/src/web.ts
   s_82470075271117::t_87e4eb8013cea5 305-306,329,345
+  s_82470075271117::t_59471750591d25 205,328
 packages/core/package.json
   s_82470075271117::t_22b62f4c9b1497 43-46
 packages/core/src/content-json.ts
@@ -50,6 +54,7 @@ packages/core/src/semantic.ts
   s_82470075271117::t_44a48757a30b2d 1-2,33,49-55,99,101-107,115,121-128,136
 packages/core/src/template.ts
   s_82470075271117::t_c7efaa2f6fd8a3 1-2,62,218,232-234,236-238,297
+  s_82470075271117::t_59471750591d25 235
 packages/reader/src/document-reader.ts
   s_82470075271117::t_466ab8b19f4c03 58-65
 packages/reader/src/reader.ts
