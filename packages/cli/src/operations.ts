@@ -671,8 +671,8 @@ export const operations = [
     id: "registry.source." + action, version: 1, projectCode: "none", reads: ["sources"],
     effect: action === "preview" ? "read" : "write", changes: action === "preview" ? [] : ["sources", "host-state"], idempotent: true,
     summary: action === "preview" ? "Review source, dependencies and version of a local Site resource." : "Install the reviewed source without overwriting local edits.",
-    input: { type: "object", additionalProperties: false, required: ["package", "name", ...(action === "apply" ? ["review"] : [])],
-      properties: { package: text, name: text, ...(action === "apply" && { review: sha256 }) } },
+    input: { type: "object", additionalProperties: false, required: ["name", ...(action === "apply" ? ["review"] : [])],
+      properties: { package: text, registry: text, name: text, ...(action === "apply" && { review: sha256 }) } },
     output: { type: "object", required: ["status", "file", "pin", "source", "dependencies", "review"], properties:
       { status: text, file: text, pin: { type: "object" }, source: { type: "string" }, dependencies: paths, review: sha256 } },
     run: async (input: SourceResource & { review: string }, { root }: Host) => action === "preview" ? previewSourceResource(root, input) : applySourceResource(root, input),

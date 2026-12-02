@@ -73,3 +73,26 @@ test("an installed source registry supports reviewed upgrades and rollback to a 
   assert.equal((await apply((await preview()).review)).status, "ok")
   assert.equal(await readFile(join(root, "site/style.css"), "utf8"), original)
 })
+
+test("a checked-out registry reuses package review and ownership rules", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/local-registry-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const vendor = join(root, "vendor")
+  await mkdir(vendor)
+  const manifest = { name: "brand", version: "2.0.0", docsSdkRegistry: { accent: { source: "accent.css", target: "site/accent.css" } } }
+  await writeFile(join(vendor, "registry.json"), JSON.stringify(manifest))
+  await writeFile(join(vendor, "accent.css"), "body { color: blue }")
+  const args = ["source", "accent", "--registry", "vendor/registry.json"]
+  const preview = await execute(root, parseCommand("add", args)!, ["read"], false)
+  assert.equal(preview.status, "ok")
+  const { pin, review } = preview.result as { pin: { registry: string; version: string }; review: string }
+  assert.equal(pin.registry, "vendor/registry.json")
+  assert.equal(pin.version, "2.0.0")
+  assert.equal((await execute(root, parseCommand("add", [...args, "--apply", review])!, ["write"], false)).status, "ok")
+  await writeFile(join(root, "site/accent.css"), "body { color: green }")
+  assert.equal((await execute(root, parseCommand("add", args)!)).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
+  assert.throws(() => parseCommand("add", [...args, "--package", "brand"]))
+  await symlink(resolve("package.json"), join(vendor, "outside.json"))
+  assert.equal((await execute(root, parseCommand("add", ["source", "accent", "--registry", "vendor/outside.json"])!)).diagnostics[0]?.code, "DOCS_REGISTRY_RESOURCE")
+})

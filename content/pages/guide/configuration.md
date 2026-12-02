@@ -307,6 +307,8 @@ Installed packages can offer editable TypeScript, JavaScript or CSS under `site/
 
 Run `docs eject accent --package my-docs-assets` to review it. Package source is read as text during preview and apply. Review executable source before building your project. After changing the installed package version, preview again to see the old and new bytes and pins. Local edits are preserved by refusing an overwrite. To roll back an untouched resource, restore the previous package version, preview and apply it. For an edited file, use your project's version history to reconcile changes.
 
+To use a checked-out registry, save its manifest and source files inside your project. The JSON manifest uses the same `name`, `version` and `docsSdkRegistry` fields as the npm package. Paths in its entries are relative to the manifest directory. Run `docs add source accent --registry vendor/brand/registry.json` to inspect the candidate, then repeat with `--apply <review>`. Commit the registry revision alongside the installed source to reproduce it.
+
 ## Start with a preset
 
 A preset is a versioned Extension. Add it to `presets` in `docs.config.ts` to use the source and recommended page template together. Each adapter remains independently importable.
