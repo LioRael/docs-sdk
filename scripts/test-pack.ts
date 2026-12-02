@@ -2,10 +2,11 @@ import assert from "node:assert/strict"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import { createServer } from "node:http"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
@@ -629,6 +630,49 @@ try {
   assert.deepEqual(cached.semanticShardCache, { hits: coldCache.semanticShardCache.misses, misses: 0 })
   assert.equal(cached.inventoryRevision, built.inventoryRevision)
   assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
+  // A static origin receives only the publication, in a sibling with no project, install or SDK server.
+  const deployment = join(scratch, "static-deployment")
+  await cp(await realpath(join(created, "dist/site")), deployment, { recursive: true })
+  const staticServer = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url!, "http://localhost")
+    const path = join(deployment, pathname, pathname.endsWith("/") ? "index.html" : "")
+    const bytes = await readFile(path).catch(() => undefined)
+    if (!bytes) { response.writeHead(404).end(); return }
+    const types: Record<string, string> = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+      ".json": "application/json", ".md": "text/markdown" }
+    response.writeHead(200, { "Content-Type": types[extname(path)] ?? "application/octet-stream" }).end(bytes)
+  })
+  staticServer.listen(0, "127.0.0.1")
+  await once(staticServer, "listening")
+  try {
+    const address = staticServer.address()
+    assert.ok(address && typeof address === "object")
+    const origin = "http://127.0.0.1:" + address.port
+    async function get(path: string) {
+      const response = await fetch(new URL(path, origin))
+      assert.equal(response.status, 200, path)
+      return response
+    }
+    const html = await (await get("/guide/writing/")).text()
+    assert.match(html, /<h1>Writing pages<\/h1>/)
+    const assets = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map(match => match[1]!)
+    assert.ok(assets.some(path => path.endsWith(".css")) && assets.some(path => path.endsWith(".js")))
+    for (const path of new Set(assets)) {
+      const asset = await get(path)
+      assert.equal(asset.headers.get("Content-Type"), path.endsWith(".css") ? "text/css" : "text/javascript")
+      assert.ok((await asset.arrayBuffer()).byteLength > 0)
+    }
+    const { openPinnedReader } = await import("@docs-sdk-dev/reader")
+    const deployed = await openPinnedReader(built.inventoryRevision, {
+      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+      readBytes: async path => new Uint8Array(await (await get(path)).arrayBuffer()),
+    })
+    const writing = await deployed.reader.read({ scope: "guide", id: "writing" })
+    assert.match(writing!.markdown, /Writing pages/)
+    assert.equal((await fetch(origin + "/docs.config.ts")).status, 404)
+    console.log(JSON.stringify({ recipe: "standalone-static-deployment", documents: deployed.manifest.documents.length,
+      assets: new Set(assets).size, revision: built.inventoryRevision }))
+  } finally { staticServer.closeAllConnections(); await new Promise<void>(done => staticServer.close(() => done())) }
   const markdownOnly = join(scratch, "markdown-only")
   await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
   const canonicalCommand = join(created, "node_modules/.bin/docs")

@@ -131,7 +131,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 
 | Original line | Requirement | Evidence and scope |
 | --- | --- | --- |
-| 05 L197 | Fresh starter, zero-config build, deployment | tests/progressive-start.test.ts and scripts/test-pack.ts exercise local installs/builds. External account deployment was outside this run. |
+| 05 L197 | Fresh starter, zero-config build, deployment | scripts/test-pack.ts installs the starter tarball in a fresh directory, runs dev/check/build, copies only the generated publication into a separate static HTTP root, requests HTML, JS and CSS, opens its pinned Reader over HTTP and verifies source files are unavailable. tests/progressive-start.test.ts covers zero-config Markdown. |
 | 05 L198 | Component, OpenAPI, blog and custom sources | tests/experience.test.ts, tests/site-presets.test.ts and tests/source-composition.test.ts. |
 | 05 L199 | Reference, include, composition, authorization, historical pins | tests/module-imports.test.ts, tests/source-references.test.ts, tests/documentation-dependency.test.ts. |
 | 05 L200 | Reader-only install, compatibility, cache and typegen | scripts/test-pack.ts, tests/private-knowledge.test.ts and tests/experience.test.ts. |
@@ -148,9 +148,9 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 05 L300 | Replace discovery/filter/ID mapping without running modules | tests/typescript-sdk-reference.test.ts and tests/source-composition.test.ts. |
 | 05 L301 | Template inheritance, registry install, conflict and upgrade | tests/core.test.ts and tests/eject.test.ts. |
 | 05 L302 | Direct and generated MD/MDX/JSON share publication semantics | tests/content-json.test.ts and tests/hybrid-projections.test.ts. |
-| 05 L303 | Explicit export, safe scaffold and loss reporting | tests/projection.test.ts and tests/apply-safety.test.ts. Full cross-format scaffold permutations unverified here. |
+| 05 L303 | Explicit export, safe scaffold and loss reporting | tests/experience.test.ts exercises public scaffold preview/apply for Markdown, MDX, native JSON and a partial overlay. All formats compare exact reviewed bytes, retain identity/edition/route, reject stale input and occupied destinations, and report flattened section/artifact IDs. Materialized documents report the original interactive-widget loss; the overlay retains the live upstream widget. |
 | 05 L304 | Separate runtime host, authorized snapshots | tests/private-knowledge.test.ts and tests/embedded-solid.spec.ts. |
-| 05 L305 | Real component library lifecycle and measurements | docs/experience-architecture-acceptance.md records the lifecycle. This audit did not reproduce a combined memory, browser and Agent trial. |
+| 05 L305 | Real component library lifecycle and measurements | docs/experience-architecture-acceptance.md records twelve lifecycle states. scripts/competitive/component-lifecycle.mjs measures elapsed time and process RSS per step. docs/reading-benchmark.md records browser bytes and docs/competitive-maintenance.md records the separate Agent task measurements. No new Fumadocs or comparative Agent trial was requested. |
 | 05 L403 | Binding updates and invalid or stale evidence | tests/fact-evidence.test.ts and tests/value-reference.test.ts. |
 | 05 L404 | Framework, package manager and edition context | tests/scoped-context.test.ts and tests/contextual-example.spec.ts. |
 | 05 L405 | Checked, failed and untested evidence | tests/fact-evidence.test.ts and tests/example-runtime.test.ts. |

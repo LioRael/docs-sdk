@@ -577,25 +577,33 @@ test("a real installed library's README and declarations open as attributed thir
 })
 
 test("scaffolding previews exact edition bytes, preserves routes and refuses stale or occupied destinations", async t => {
-  const { previewScaffold, applyScaffold } = await import("../packages/cli/src/scaffold.ts")
+  const { execute, parseCommand } = await import("@docs-sdk-dev/cli")
+  async function operation(action: string, input: object) {
+    const report = await execute(root, parseCommand("scaffold", [action, JSON.stringify(input)])!)
+    if (report.status !== "ok") throw Object.assign(new Error(report.diagnostics[0]?.message), {code:report.diagnostics[0]?.code})
+    return report.result as Awaited<ReturnType<typeof import("../packages/cli/src/scaffold.ts").previewScaffold>>
+  }
   const root = await mkdtemp(join(tmpdir(), "docs-scaffold-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const source = join(root, "docs.config.ts")
   const config = (text: string) => `export default { collections: [{ id: "notes",
     from: () => [{ id: "intro", title: "Start", slug: "start-here", dimensions: { locale: "en" }, source: "docs.config.ts", data: {} }],
-    template: { id: "note", source: "docs.config.ts", sections: [{ id: "intro", title: "Introduction", build: () => ({ markdown: ${JSON.stringify(text)} }) }] }
+    template: { id: "note", source: "docs.config.ts", sections: [{ id: "intro", title: "Introduction", build: () => ({ markdown: ${JSON.stringify(text)}, widget: {name: "demo",description: "interactive demo",props:{}} }) }] }
   }] }`
   await writeFile(source, config("First edition. Use {token} or `{token}`."))
   const identity = { scope: "notes", id: "intro", dimensions: { locale: "en" } }
   for (const format of ["markdown", "mdx", "json", "overlay"] as const) {
     const input = { identity, format }
-    const review = await previewScaffold(root, input)
+    const review = await operation("preview", input)
+    assert.deepEqual(review.flattenedArtifacts, format === "overlay" ? [] : ["intro/0"])
+    assert.deepEqual(review.losses.map(loss => [loss.artifact,loss.target,loss.kind,loss.source]),
+      format === "overlay" ? [] : [["intro/0","markdown","interactive-example","docs.config.ts"]])
     const path = join(root, review.file)
     await assert.rejects(readFile(path), { code: "ENOENT" })
     await writeFile(source, config("Second edition."))
-    await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_PLAN_STALE" })
+    await assert.rejects(operation("apply", { ...input, review: review.review }), { code: "DOCS_PLAN_STALE" })
     await writeFile(source, config("First edition. Use {token} or `{token}`."))
-    await applyScaffold(root, { ...input, review: (await previewScaffold(root, input)).review })
+    await operation("apply", { ...input, review: (await operation("preview", input)).review })
     assert.equal(await readFile(path, "utf8"), review.source)
     const snapshot = await capture(root)
     const [page] = await project(snapshot, await loadProject(root, snapshot)).compile()
@@ -603,7 +611,7 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
     assert.match(page.route, /start-here\/$/)
     assert.match(page.sections[0].artifacts[0].markdown, /First edition/)
     assert.match(page.sections[0].artifacts[0].html, /Use \{token\} or <code>\{token\}<\/code>/)
-    await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_SCAFFOLD_SOURCE" })
+    await assert.rejects(operation("apply", { ...input, review: review.review }), { code: "DOCS_SCAFFOLD_SOURCE" })
     await rm(path)
   }
 })

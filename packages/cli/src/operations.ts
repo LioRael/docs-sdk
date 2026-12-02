@@ -613,8 +613,10 @@ const registryOutput: JsonSchema = { type: "object", required: ["file", "review"
 
 const scaffoldInput: JsonSchema = { type: "object", additionalProperties: false, required: ["identity", "format"],
   properties: { identity: documentIdentity, format: { enum: ["markdown", "mdx", "json", "overlay"] } } }
-const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts"],
+const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts", "losses"],
   properties: { key: text, file: text, source: text, snapshot: sha256, review: sha256,
+    losses: { type: "array", items: { type: "object", required: ["artifact", "source", "target", "severity", "kind", "message"],
+      properties: { artifact: text, source: text, target: text, severity: text, kind: text, message: text, line: { type: "integer" } } } },
     removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
 
 export const operations = [
