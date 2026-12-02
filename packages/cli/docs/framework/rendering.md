@@ -14,6 +14,12 @@ export function embeddedHelp(manifest: Manifest,
 
 Provide the resulting runtime to `DocsProvider`. Its document presenter supplies sections, navigation and the outline. The host chooses which regions to render. Use the runtime's search function to return ranked sections inside a command palette or help panel. The [Solid declarations](../reference/api/solid.md) list both ways to create a runtime.
 
+## Render a guide on the server
+
+Build the publication when the docs change. In your Solid application's request handler, map the URL to a document identity and return a 404 if the publication has no matching guide. Render the matching guide inside the host layout and return the HTML. Check the route with `curl` and look for a sentence from the guide in the response body.
+
+The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
+
 ## Bind a choice inside a guide
 
 A preference can select instructions within the current page. Declare its available values once, then use the same context key on related tabs. For example, configure `preferences.runtime` with `values: ["node", "browser"]`.

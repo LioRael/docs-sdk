@@ -4,7 +4,7 @@ import { defineContextKey } from "@docs-sdk-dev/core/context"
 
 const goals = {
   Site: "Publish a static documentation site with one real guide. Build it and verify its route and Markdown output.",
-  Framework: "Render one documentation page inside an application-owned layout. Verify it through the host's normal route and type check.",
+  Framework: "Render one documentation page at request time using Solid SSR. Read the built publication in the host application's route and render the guide in its layout. Fetch the route and verify the response HTML contains the guide text before any browser JavaScript runs. Run the host's type check.",
   SDK: "Read one section of a published document from a small program. Verify its content and how a missing section is reported.",
 }
 const goal = defineContextKey({ id: "goal", values: Object.keys(goals), default: "Site", writable: true })
@@ -40,6 +40,6 @@ export default defineTemplate({
         value: label, label, content: content.code(prompt(context.get(goal) as keyof typeof goals, label === "Existing project"), "text"),
       })),
     }) },
-    { id: "manual", title: "Set up manually", build: () => markdown("Follow [Installation](/get-started/installation/) for the commands and workspace layout. Use [Choosing an approach](/get-started/choosing-an-approach/) if your application already owns the route.") },
+    { id: "manual", title: "Set up manually", build: () => markdown("Follow [Installation](/get-started/installation/) for the commands and workspace layout. For request-time SSR, follow [Embed documentation in a Solid application](/framework/rendering/#render-a-guide-on-the-server).") },
   ],
 })
