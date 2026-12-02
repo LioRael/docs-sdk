@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid
 import { Button } from "@ui-sdk/solid/button"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { pageContext, watchPackageManager } from "./package-manager.ts"
-import examples from "virtual:docs-examples"
+import examples, {sources} from "virtual:docs-examples"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
@@ -124,9 +124,71 @@ function FrameworkExample(props: { moduleKey: string; context?: import("@docs-sd
   return <div ref={surface}><div data-docs-island="" data-docs-component={props.moduleKey} data-docs-props={JSON.stringify(props.inputs ?? {})} /></div>
 }
 
-export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge?: import("./context-bridge.ts").IslandContext) {
+type ContextBridge = import("./context-bridge.ts").IslandContext
+type WebVariant = import("@docs-sdk-dev/core").ExampleVariant & {island?: string}
+
+function mountVariants(element: HTMLElement, variants: WebVariant[], signal: AbortSignal, register?: RegisterPlayground, bridge?: ContextBridge) {
+  const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]") ? element.previousElementSibling as HTMLElement : undefined
+  const initialFallback = fallback?.innerHTML
+  let current: WebVariant | undefined
+  let lifetime: AbortController | undefined
+  function select() {
+    const result = resolveContext(variants, pageContext())
+    const next = result.status === "exact" ? result.value : undefined
+    if (lifetime && next === current) return
+    lifetime?.abort()
+    const controller = new AbortController()
+    lifetime = controller
+    current = next
+    element.replaceChildren()
+    if (fallback) {
+      fallback.hidden = !next
+      if (next?.fallbackHtml !== undefined) fallback.innerHTML = next.fallbackHtml
+    }
+    if (!next) {
+      const message = document.createElement("p")
+      message.setAttribute("role", "status")
+      message.textContent = result.status === "ambiguous" ? "Ambiguous example for this context." : "Example unavailable for this context."
+      element.append(message)
+      return
+    }
+    const host = document.createElement("div")
+    host.dataset.docsExample = next.source
+    host.dataset.docsExampleName = next.id
+    if (next.export) host.dataset.docsExampleExport = next.export
+    if (next.island) host.dataset.docsExampleIsland = next.island
+    if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
+    const source = document.createElement("details")
+    const title = document.createElement("summary")
+    title.textContent = next.source
+    const code = document.createElement("code")
+    const pre = document.createElement("pre")
+    pre.append(code)
+    source.append(title, pre)
+    source.addEventListener("toggle", async () => {
+      if (!source.open || code.hasChildNodes()) return
+      try {
+        const module = await sources[next.source]!()
+        if (!controller.signal.aborted) code.textContent = module.default
+      } catch { if (!controller.signal.aborted) code.textContent = "Source unavailable." }
+    }, {signal: controller.signal})
+    element.append(host, source)
+    mount(controller.signal, register, bridge, element)
+  }
+  signal.addEventListener("abort", () => {
+    lifetime?.abort()
+    if (fallback) {fallback.hidden = false; fallback.innerHTML = initialFallback ?? ""}
+  }, {once:true})
+  watchPackageManager(select, signal)
+  select()
+}
+export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge?: ContextBridge, root: ParentNode = document) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
-  for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
+  for (const element of root.querySelectorAll<HTMLElement>("[data-docs-example]")) {
+    if (element.dataset.docsExampleVariants) {
+      mountVariants(element, JSON.parse(element.dataset.docsExampleVariants), signal, register, bridge)
+      continue
+    }
     const file = element.dataset.docsExample
     const name = element.dataset.docsExampleName
     if (!file || !name) continue

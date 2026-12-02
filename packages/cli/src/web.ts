@@ -36,9 +36,10 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
   const output = join(stage, "public")
   try {
-    const assets = documents.flatMap(document => document.sections.flatMap(section =>
+    const declaredExamples = documents.flatMap(document => document.sections.flatMap(section =>
       // A playground also loads the component itself, to render it with the reader's props.
       section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []])))
+    const assets = declaredExamples.flatMap((asset): readonly import("@docs-sdk-dev/core").ExampleModule[] => asset.variants ?? [asset])
     const examples = assets.filter(asset => !asset.framework).flatMap(asset => [asset.source, ...(asset.controls ? [asset.controls.source] : [])])
     // Project components the pages mount on the web, by name; every page agrees on a name's module.
     const components: Record<string, { module: string; export?: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
@@ -63,7 +64,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))
     const packageFiles = new Map(packages.flatMap(pkg => [...pkg.files].map(([path, file]) => ["node_modules/" + pkg.name + "/" + path, file] as const)))
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
-      { resolvedTheme, components, hasLocalLayout: snapshot.files.has("site/layout.tsx"), themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { resolvedTheme, components, exampleSources: declaredExamples.flatMap(asset => asset.variants?.map(variant => variant.source) ?? []), hasLocalLayout: snapshot.files.has("site/layout.tsx"), themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))
@@ -440,7 +441,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     for (const [index, document] of documents.entries()) {
       if (web) for (const section of document.sections) {
         for (const { example } of section.artifacts) {
-          if (example && !example.framework && !web.examples.has(example.source)) throw new DocsError(
+          if (example && !example.variants && !example.framework && !web.examples.has(example.source)) throw new DocsError(
             "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
             { source: example.source, section: section.id, document: document.key },
           )

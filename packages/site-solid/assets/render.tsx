@@ -1,3 +1,4 @@
+import { webExampleVariants } from "@docs-sdk-dev/core"
 import { checkRenderedContent } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
@@ -341,7 +342,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         class={fumadocs && section.artifacts.some(artifact => artifact.example) ? "doc-preview" : undefined}>
         {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
         {section.artifacts.map((artifact, index) => <>
-          <div class="prose" innerHTML={(() => {
+          <div class="prose" data-docs-example-fallback={artifact.example?.variants ? "" : undefined} innerHTML={(() => {
             const body = renderers ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers) : artifact.html
             if (body !== artifact.html) checkRenderedContent(artifact, body)
             const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
@@ -352,6 +353,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
               data-docs-example-island={artifact.example.framework && exampleModuleKey(artifact.example)}
+              data-docs-example-variants={artifact.example.variants && JSON.stringify(webExampleVariants(artifact.example.variants))}
               data-docs-example-context={artifact.example.context && JSON.stringify(artifact.example.context)}
               data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id} data-docs-example-export={artifact.example.export}
               data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}>

@@ -1,5 +1,5 @@
 import { hasValueToken, interpolateValues, parseValueReference, type ValueReference } from "./values.js"
-import { exampleModuleKey } from "./source-reference.js"
+import { exampleModuleKey, webExampleVariants } from "./source-reference.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
@@ -99,9 +99,9 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   const children = state.all(component)
   if (component.example) {
     const example = component.example
-    return { type: "element", tagName, properties: {}, children: [...children, { type: "element", tagName,
+    return { type: "element", tagName, properties: {}, children: [...(example.variants ? [{type:"element", tagName, properties:{dataDocsExampleFallback:""}, children}] : children), { type: "element", tagName,
       properties: { dataDocsExampleIsland: example.framework && exampleModuleKey(example),
-        dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
+        dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
         dataDocsExampleContext: example.context && JSON.stringify(example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
       }, children: [] }] }
   }
@@ -135,8 +135,8 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
-      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
@@ -926,6 +926,14 @@ export async function prepareIncludes(text: string, source: string, level: numbe
   const receipts: IncludedMarkdown[] = []
   function bind(node: Node): Node {
     const element = node as Jsx
+    if (plainMarkdown && node.type === "paragraph" && node.children.length === 1 && node.children[0]?.type === "text") {
+      const directive = /^:::example[ \t]+([^\s]+)[ \t]*\n:::[ \t]*$/.exec(node.children[0].value)
+      if (directive) {
+        if (!components?.get("Example")?.exampleAssets?.has(directive[1]!)) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + directive[1], {source, line:node.position?.start.line})
+        const synthetic = {type:"mdxJsxFlowElement", name:"Example", attributes:[{type:"mdxJsxAttribute",name:"ref",value:directive[1]}], children:[], position:node.position}
+        return projectMdx(synthetic as Node, source, undefined, undefined, components)
+      }
+    }
     const name = element.name
     const line = node.position?.start.line
     if (readValue) {

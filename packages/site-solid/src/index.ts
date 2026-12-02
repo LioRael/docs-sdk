@@ -29,7 +29,7 @@ const virtualTheme = "virtual:docs-theme"
  * Bundle exactly the examples that documents declare, each as its own on-demand chunk. Paths are project-relative;
  * the client maps an example's declared source to its loader.
  */
-function examplesPlugin(examples: readonly string[]): Plugin {
+function examplesPlugin(examples: readonly string[], sources: readonly string[]): Plugin {
   for (const file of examples) {
     if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
       throw new DocsError("DOCS_EXAMPLE_INVALID", "Examples must be project-relative JavaScript or TypeScript modules.", { source: file })
@@ -38,7 +38,8 @@ function examplesPlugin(examples: readonly string[]): Plugin {
   return {
     name: "docs-sdk-examples",
     resolveId: source => source === virtualExamples ? resolved : undefined,
-    load: id => id === resolved ? `export default {${[...new Set(examples)].sort()
+    load: id => id === resolved ? `export const sources = {${[...new Set(sources)].sort().map(file => JSON.stringify(file) + ": () => import(" + JSON.stringify("/" + file + "?raw") + ")").join(",")}};
+export default {${[...new Set(examples)].sort()
       .map(file => `${JSON.stringify(file)}: () => import(${JSON.stringify("/" + file)})`).join(",\n")}}` : undefined,
   }
 }
@@ -423,7 +424,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; hasLocalLayout?: boolean; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; hasLocalLayout?: boolean; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -446,7 +447,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
   const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, hasLocalLayout: !!options.hasLocalLayout, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
-    environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(),
+    environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(), exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
     components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1),
     compilers: compilers.map(compiler => [compiler.framework, compiler.revision]) }))
   const slot = cache && key ? join(cache.directory, key) : undefined
@@ -488,7 +489,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(examples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(examples, options.exampleSources ?? []), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.

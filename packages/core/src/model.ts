@@ -35,14 +35,19 @@ export interface Widget {
   /** What Markdown readers miss, for the projection loss, such as "API request panel". */
   description: string
 }
+export interface ExampleModule { id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
+export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackHtml?: string }
+export interface ExampleAsset extends ExampleModule { variants?: readonly ExampleVariant[] }
 export interface Fragment {
+  /** A registered example placement authored in a template. */
+  exampleRef?: string
   outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
   /** Losses reported while producing this fragment from another source. */
   losses?: readonly ProjectionLoss[]
   markdown: string
   source?: string
   /** Optional dimensions restrict when the browser can run this example. */
-  example?: { id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
+  example?: ExampleAsset
   /** A web-only widget shown after the fragment's content. The fragment still needs Markdown text of its own. */
   widget?: Widget
   /** Entity IDs this content was generated from. They become derivedFrom relations of the section. */

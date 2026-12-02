@@ -1,5 +1,5 @@
-import { DocsError, isPublicationPath, isSoftwarePackageName } from "@docs-sdk-dev/reader"
-import type { Fragment, ExampleControl, ExampleControls } from "./model.js"
+import { DocsError, contextKey, resolveContext, isPublicationPath, isSoftwarePackageName } from "@docs-sdk-dev/reader"
+import type { Fragment, ExampleControl, ExampleControls, ExampleVariant } from "./model.js"
 
 export interface FileSource { kind: "file"; path: string }
 export interface ModuleSource { kind: "module"; path: string; export: string }
@@ -34,11 +34,17 @@ export function exampleModuleKey(example: NonNullable<Fragment["example"]>) {
 }
 
 /** A versioned example remains ordinary template content with a portable first paint. */
-export function defineExample(definition: {
+interface ExampleDefinition {
   id: string; source: string | ModuleSource; markdown: string
   propsSchema?: import("./schema.js").PortableSchema<any, any>; initialProps?: Record<string, string | number | boolean>
   execution?: { framework: "solid" | "react" | "vue" | "svelte" }; controls?: ExampleControls; context?: Record<string, string>
-}): Fragment & { example: NonNullable<Fragment["example"]> } {
+}
+export type DefinedExample = Fragment & { example: NonNullable<Fragment["example"]> }
+interface VariantDefinition extends Omit<ExampleDefinition, "id" | "context" | "markdown"> { when: Record<string,string>; markdown?: string }
+export function defineExample(definition: ExampleDefinition | {id: string; markdown: string; variants: readonly VariantDefinition[]}): DefinedExample {
+  if ("variants" in definition) return groupExamples(definition.id, definition.markdown, definition.variants.map(variant =>
+    defineExample({...variant, id: definition.id, context: variant.when, markdown: variant.markdown ?? definition.markdown})))
+
   if (!definition.id?.trim() || !definition.markdown?.trim()) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity and portable Markdown.")
   const { id, markdown, context } = definition
   const module = typeof definition.source === "string" ? source.module(definition.source, { export: "default" }) : definition.source
@@ -63,4 +69,28 @@ export function defineExample(definition: {
     if (props.length) controls = { source: module.path, export: module.export, ...controls, props }
   }
   return { markdown, source: module.path, example: { id, ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
+}
+
+export function groupExamples(id: string, markdown: string, assets: readonly DefinedExample[]): DefinedExample {
+  if (!id.trim() || !markdown.trim() || !assets.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a named example with variants and a portable fallback.")
+  const variants = assets.flatMap(asset => asset.example.variants ?? [{...asset.example, markdown: asset.markdown, context: asset.example.context ?? {}}])
+    .sort((a,b) => contextKey(a.context).localeCompare(contextKey(b.context)))
+  const contexts = new Set<string>()
+  for (const variant of variants) {
+    const key = contextKey(variant.context)
+    if (contexts.has(key)) throw new DocsError("DOCS_EXAMPLE_INVALID", "Duplicate example variant " + id + " " + key, {source: variant.source})
+    contexts.add(key)
+  }
+  return {markdown, example: {id, source: variants[0]!.source, variants}}
+}
+
+export function projectExample(asset: DefinedExample, context: Record<string,string>): DefinedExample {
+  if (!asset.example.variants) return asset
+  const selected = resolveContext(asset.example.variants, context)
+  if (selected.status === "ambiguous") throw new DocsError("DOCS_EXAMPLE_AMBIGUOUS", "Ambiguous example " + asset.example.id + ": " + selected.candidates.map(contextKey).join(", "))
+  return selected.status === "exact" ? {...asset, markdown: selected.value.markdown} : asset
+}
+
+export function webExampleVariants(variants?: readonly ExampleVariant[]) {
+  return variants?.map(variant => ({...variant, ...(variant.framework && {island: exampleModuleKey(variant)})}))
 }

@@ -1,4 +1,5 @@
 import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
+import { content } from "@docs-sdk-dev/core/content"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const examples = (["solid", "react", "vue", "svelte"] as const).map(framework => defineExample({
@@ -19,12 +20,19 @@ const readers = [
   {name: "VueReading", framework: "vue", web: "site/vue-reading.vue"},
   {name: "SvelteReading", framework: "svelte", web: "site/svelte-reading.svelte"},
 ] as const
+const variants = defineExample({id:"counter/basic", markdown:"Counter example.", variants: examples.map(asset => ({
+  when: {framework: asset.example.framework ?? "solid"}, source: source.module(asset.example.source,{export: "Counter"}),
+  execution: {framework: asset.example.framework ?? "solid"}, markdown: "Portable variant for " + (asset.example.framework ?? "solid") + ".",
+}))})
 export default defineConfig({
   preferences: {framework: {default: "react", values: ["react","solid","vue","svelte"]}, packageManager: {default:"npm", values:["npm","pnpm","yarn","bun"]}},
   components: [defineComponent({name: "Choice", web: source.module("site/choices.tsx", {export:"Choice"}), props: {field:{type:"string", required:true}}, markdown: ({props}) => String(props.field)}),
     ...["Command","LockedCommand"].map(name => defineComponent({name, web: source.module("site/choices.tsx", {export:"Command"}), markdown: () => "Install dependencies."})), defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),
     ...readers.map(reader => defineComponent({...reader, props: {radius: {type: "number"}}, markdown: ({props}) => reader.name + " fallback " + props.radius}))],
-  examples: [...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
+  examples: [variants, defineExample({id:"sparse", markdown:"Sparse example.",variants:[
+    {when:{framework:"react",styling:"css"}, source:source.module("site/react.tsx",{export:"Counter"}), execution:{framework:"react"}},
+    {when:{framework:"solid"}, source:source.module("site/solid.tsx",{export:"Counter"}), execution:{framework:"solid"}},
+  ]}), ...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
     markdown: "Portable controlled counter.", propsSchema: schema.object({label: schema.string()}), initialProps: {label: "First"} })],
   site: {context: { keys: [{id: "radius", default: 8}, {id:"framework",default:"react", values:["react","solid","vue","svelte"]}, {id:"packageManager",default:"npm",values:["npm","pnpm","yarn","bun"]}], grants: {
     Choice: {read: ["framework","packageManager"], write:["framework","packageManager"]},
@@ -32,7 +40,8 @@ export default defineConfig({
     ...Object.fromEntries(examples.map(({example}) =>
     [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])),
     ...Object.fromEntries(readers.map(reader => [reader.name, {read: ["radius"]}])), Dial: {read: ["radius"], write: ["radius"]} } }},
-  collections: [{
+  collections: [{id: "variants", scope:"reference", load: () => [{id:"variants",title:"Template variants",data:{}}],
+    template: {id:"variants",source:"docs.config.ts",sections:[{id:"preview",build: () => content.example("counter/basic")}]}}, {
     id: "examples", scope: "reference",
     load: () => [{ id: "counters", title: "Generated counters", data: {} }],
     template: { id: "examples", source: "docs.config.ts", sections: [{ id: "counters", build: () => templateExamples }] },

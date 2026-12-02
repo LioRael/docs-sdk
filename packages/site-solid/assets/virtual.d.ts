@@ -2,6 +2,7 @@ declare module "virtual:docs-examples" {
   import type { JSX } from "@solidjs/web"
   /** Declared example sources mapped to their on-demand loaders, generated per build. */
   const examples: Record<string, () => Promise<{ default: () => JSX.Element }>>
+  export const sources: Record<string, () => Promise<{default: string}>>
   export default examples
 }
 

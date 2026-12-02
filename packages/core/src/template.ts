@@ -1,3 +1,4 @@
+import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
 import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
 import { isContentTree, type ContentTree, type LiteralBlock } from "./content-schema.js"
@@ -249,6 +250,20 @@ export function createCompiler(read: ReadSource,
     componentsRevision?: string } = {}) {
   const sectionGeneration = options.sectionGeneration
   const components = options.components?.size ? options.components : undefined
+  const registeredAssets = components?.get("Example")?.exampleAssets
+  const grouped = registeredAssets && [...registeredAssets.values()].some(asset => asset.example.variants)
+  const scopedRegistries = new Map<string, ComponentRegistry>()
+  const preparedAssets = new Map<DefinedExample, DefinedExample>()
+  function selectExample(asset: DefinedExample, effective: Record<string,string>) {
+    if (!asset.example.variants) return asset
+    let prepared = preparedAssets.get(asset)
+    if (!prepared) {
+      const variants = asset.example.variants.map(variant => ({...variant, fallbackHtml: compileMarkdown(variant.markdown, variant.source + ".md").html}))
+      prepared = {...asset, example: {...asset.example, variants}}
+      preparedAssets.set(asset, prepared)
+    }
+    return projectExample(prepared, effective)
+  }
   const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
   function valueProjection(context: Record<string, string>, source: string) {
@@ -270,6 +285,22 @@ export function createCompiler(read: ReadSource,
   }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
+    const effective = {...Object.fromEntries(Object.entries(options.values?.context ?? {}).filter((entry): entry is [string,string] => typeof entry[1] === "string")), ...context}
+    let localComponents = components
+    if (grouped && components) {
+      const key = JSON.stringify(Object.entries(effective).sort(([a], [b]) => a.localeCompare(b)))
+      localComponents = scopedRegistries.get(key)
+      if (!localComponents) {
+        const entry = components.get("Example")!
+        localComponents = new Map(components).set("Example", {...entry, exampleAssets: new Map([...registeredAssets!].map(([id, asset]) => [id, selectExample(asset, effective)]))})
+        scopedRegistries.set(key, localComponents)
+      }
+    }
+    if ("exampleRef" in content && content.exampleRef) {
+      const asset = localComponents?.get("Example")?.exampleAssets?.get(content.exampleRef)
+      if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + content.exampleRef, {source: assembly.source})
+      content = asset
+    } else if ("example" in content && content.example?.variants) content = selectExample(content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
     if ("blocks" in content) {
       const values = valueProjection(context, source)
@@ -286,18 +317,18 @@ export function createCompiler(read: ReadSource,
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
     const values = valueProjection(context, source)
     const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
-    const included = includes || hasValueToken(loaded.text)
-      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : components, values.readValue, !includes && !source.endsWith(".mdx"), (component, key, line) => {
+    const included = includes || hasValueToken(loaded.text) || /^:::example\s/m.test(loaded.text)
+      ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, values.readValue, !includes && !source.endsWith(".mdx"), (component, key, line) => {
         const grant = options.contextBridge?.grants[component]
         const spec = options.contextBridge?.keys.find(item => item.id === key)
         if (!spec || spec.writable === false || !grant?.read.includes(key) || !grant.write?.includes(key) || grant.scope?.locked?.includes(key))
           throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Cannot bind " + component + " to " + key, { source, line })
       }) : undefined
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
-      components ? options.componentsRevision : null, !!options.renderPlan])
+      components ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
     let rendered = reusable && !included ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, components, included?.tree, options.renderPlan)
+      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, localComponents, included?.tree, options.renderPlan)
       if (reusable && !included) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined

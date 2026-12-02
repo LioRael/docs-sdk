@@ -115,3 +115,43 @@ test("MDX and template examples load the named exports and dispose each framewor
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("one registered example selects its native module and matching source across Markdown, MDX and templates", async ({browser, page}) => {
+  await mkdir(".docs-sdk",{recursive:true})
+  const root = await mkdtemp(resolve(".docs-sdk/example-variants-"))
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  const noJS = await browser.newContext({javaScriptEnabled:false})
+  try {
+    await cp(resolve("tests/fixtures/registered-examples"),root,{recursive:true})
+    server = await serveDev(root,{port:0,log(){}})
+    const address = (path: string) => new URL(path,server!.url).href
+    const staticPage = await noJS.newPage()
+    for (const route of ["/guide/variants/", "/guide/directive/", "/reference/variants/"]) {
+      await staticPage.goto(address(route))
+      await expect(staticPage.getByText("Portable variant for react.", {exact:true})).toBeVisible()
+      expect(await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8")).toContain("Portable variant for react.")
+    }
+    const requested: Response[] = []
+    page.on("response", response => { if (response.request().resourceType() === "script") requested.push(response) })
+    await page.goto(address("/guide/variants/?ctx.framework=react"))
+    await expect(page.getByRole("button",{name:"react 0",exact:true})).toBeVisible()
+    const first = await Promise.all(requested.map(async r => ({url:r.url(), body:await r.text()})))
+    const selected = (body:string, fw:string) => body.includes("disposed-" + fw)
+    expect(first.some(script=>selected(script.body,"react"))).toBe(true)
+    for (const fw of ["solid","vue","svelte"]) expect(first.some(script=>selected(script.body,fw))).toBe(false)
+    for (const fw of ["vue","svelte"]) expect(first.filter(script=>script.url.toLowerCase().includes(fw+"-islands"))).toHaveLength(0)
+    await page.getByText("site/react.tsx", {exact:true}).click()
+    await expect(page.locator("details[open] code")).toContainText("export function Counter(")
+    await page.getByRole("combobox",{name:"framework"}).selectOption("vue")
+    await expect(page.getByRole("button",{name:"vue 0",exact:true})).toBeVisible()
+    await expect(page.getByRole("button",{name:"react 0",exact:true})).toHaveCount(0)
+    await expect(page.getByText("Portable variant for vue.", {exact:true})).toBeVisible()
+    await expect(page.getByText("Portable variant for react.", {exact:true})).toHaveCount(0)
+    await page.getByText("site/vue.vue", {exact:true}).click()
+    await expect(page.locator("details[open] code")).toContainText("export const Counter")
+    expect(new URL(page.url()).pathname).toBe("/guide/variants/")
+    await page.goto(address("/guide/sparse/?ctx.framework=vue"))
+    await expect(page.getByText("Example unavailable for this context.")).toBeVisible()
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
+  } finally {await noJS.close();await server?.close();await rm(root,{recursive:true,force:true})}
+})

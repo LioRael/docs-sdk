@@ -1,3 +1,4 @@
+import { groupExamples, type DefinedExample } from "./source-reference.js"
 import type { LiteralBlock } from "./content-schema.js"
 import { validateData, type DataSchema, type OutputOf } from "./extension-schema.js"
 import { DocsError } from "./model.js"
@@ -118,8 +119,14 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
   }
   if (examples.length) {
     if (registry.has("Example")) throw new DocsError("DOCS_EXAMPLE_INVALID", "Registered examples reserve the MDX Example component.", { source })
-    const assets = new Map(examples.map(asset => [asset.example.id, asset]))
-    if (assets.size !== examples.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Duplicate example identity.", { source })
+    const byId = new Map<string, DefinedExample[]>()
+    for (const asset of examples) {
+      const id = asset.example.id
+      const group = byId.get(id)
+      if (group) group.push(asset); else byId.set(id, [asset])
+    }
+    const assets = new Map<string, DefinedExample>()
+    for (const [id, group] of byId) assets.set(id, group.length === 1 ? group[0]! : groupExamples(id, id, group))
     registry.set("Example", { name: "Example", props: { ref: { type: "string", required: true } }, exampleAssets: assets })
   }
   return registry

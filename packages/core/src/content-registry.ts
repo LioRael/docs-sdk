@@ -12,6 +12,7 @@ function valueBlock(ref: string | import("./values.js").ValueReference, select?:
   return typeof ref === "string" ? {type: "reference", target: ref, select: select!, ...(factRevision && {factRevision})} : {type: "value", ref}
 }
 const builtins = {
+  example: (id: string): import("./model.js").Fragment => ({markdown: id, exampleRef: id}),
   dynamic: dynamicContent,
   group: (blocks: readonly ContentBlock[]) => ({ schemaVersion: 1 as const, blocks: [...blocks] }),
   text: (value: string): Inline => ({ type: "text", value }),
