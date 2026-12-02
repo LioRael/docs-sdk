@@ -146,11 +146,11 @@
       },
       "peerDependencies": {
         "@docs-sdk-dev/linker": "0.3.0",
-        "@docs-sdk-dev/solid": "0.3.0",
+        "@docs-sdk-dev/site-solid": "0.3.0",
       },
       "optionalPeers": [
         "@docs-sdk-dev/linker",
-        "@docs-sdk-dev/solid",
+        "@docs-sdk-dev/site-solid",
       ],
     },
     "packages/core": {
@@ -183,7 +183,7 @@
       "name": "@docs-sdk-dev/framework-solid",
       "version": "0.3.0",
       "dependencies": {
-        "@docs-sdk-dev/core": "0.3.0",
+        "@docs-sdk-dev/solid": "0.3.0",
       },
       "peerDependencies": {
         "@solidjs/web": "2.0.3",
@@ -227,16 +227,17 @@
       },
       "dependencies": {
         "@docs-sdk-dev/cli": "0.3.0",
+        "@docs-sdk-dev/site-solid": "0.3.0",
         "@docs-sdk-dev/solid": "0.3.0",
+        "@docs-sdk-dev/typescript": "0.3.0",
       },
     },
-    "packages/solid": {
-      "name": "@docs-sdk-dev/solid",
+    "packages/site-solid": {
+      "name": "@docs-sdk-dev/site-solid",
       "version": "0.3.0",
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
-        "@docs-sdk-dev/framework-solid": "0.3.0",
-        "@docs-sdk-dev/typescript": "0.3.0",
+        "@docs-sdk-dev/solid": "0.3.0",
         "@pierre/highlights": "0.5.2",
         "@solidjs/vite-plugin": "3.0.1",
         "@solidjs/web": "2.0.3",
@@ -253,6 +254,24 @@
       },
       "optionalPeers": [
         "mermaid",
+      ],
+    },
+    "packages/solid": {
+      "name": "@docs-sdk-dev/solid",
+      "version": "0.3.0",
+      "dependencies": {
+        "@docs-sdk-dev/core": "0.3.0",
+      },
+      "peerDependencies": {
+        "@docs-sdk-dev/typescript": "0.3.0",
+        "@solidjs/web": "2.0.3",
+        "@ui-sdk/solid": "0.1.0-beta.16",
+        "solid-js": "2.0.3",
+      },
+      "optionalPeers": [
+        "@docs-sdk-dev/typescript",
+        "@solidjs/web",
+        "@ui-sdk/solid",
       ],
     },
     "packages/typescript": {
@@ -352,6 +371,8 @@
     "@docs-sdk-dev/reader": ["@docs-sdk-dev/reader@workspace:packages/reader"],
 
     "@docs-sdk-dev/site": ["@docs-sdk-dev/site@workspace:packages/site"],
+
+    "@docs-sdk-dev/site-solid": ["@docs-sdk-dev/site-solid@workspace:packages/site-solid"],
 
     "@docs-sdk-dev/solid": ["@docs-sdk-dev/solid@workspace:packages/solid"],
 

@@ -40,7 +40,7 @@
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0"
+    "@docs-sdk-dev/solid": "0.3.0"
   },
   "peerDependencies": {
     "solid-js": "2.0.3",

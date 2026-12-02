@@ -9,7 +9,7 @@ This checkout includes the next-generation Reader and Linker. The npm starter be
 Create a project with `npm create docs-sdk@0.3.0 my-docs`, or install the packages that fit your host.
 
 - **Docs Site** uses `@docs-sdk-dev/site`. Add Markdown under `content/pages` and run `docs-site dev` or `docs-site build`. The creator writes a typed root config, two pages and project instructions.
-- **Solid Framework** uses `@docs-sdk-dev/framework-solid` with an application's own reader, router and layout. See [the embedded help example](examples/embedded-solid/src/help.tsx).
+- **Solid Framework** uses `@docs-sdk-dev/solid` with an application's own reader, router and layout. See [the embedded help example](examples/embedded-solid/src/help.tsx).
 - **Foundation** uses the standalone Reader for published documents, semantic queries and composition. Producers use Core to compile sources. A query view selects records in context and supplies placement-specific navigation with source receipts on the selected records.
 
 To try the latest source from a local checkout, generate a project from the checkout in an empty or new directory.
@@ -37,7 +37,7 @@ The workspace packages build ESM JavaScript and TypeScript declarations. They us
 | `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON or YAML) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and headless project operations. Reads and validation of a plain project work without Solid. |
 | `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
-| `@docs-sdk-dev/framework-solid` | Solid provider, document parts, publication search and reactive composed views. |
+| `@docs-sdk-dev/framework-solid` | Compatibility entries for existing Solid hosts. |
 | `@docs-sdk-dev/site` | The complete Site, its configuration and the `docs-site` executable. |
 | `create-docs-sdk` | The project creator: `bunx create-docs-sdk my-docs` or `npm create docs-sdk my-docs`. |
 

@@ -16,7 +16,7 @@ declare module "virtual:docs-math" {
 }
 
 declare module "virtual:docs-theme-client" {
-  export const loadThemeClient: undefined | (() => Promise<{ mountTheme: import("@docs-sdk-dev/framework-solid/theme").MountTheme }>)
+  export const loadThemeClient: undefined | (() => Promise<{ mountTheme: import("@docs-sdk-dev/solid/theme").MountTheme }>)
 }
 
 declare module "virtual:docs-components" {

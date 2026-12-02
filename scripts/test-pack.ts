@@ -13,7 +13,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "solid", "site", "framework-solid"]
+const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "solid", "site-solid", "site", "framework-solid"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -48,10 +48,10 @@ try {
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)
-  install(embedded, ["reader", "core", "framework-solid"])
+  install(embedded, ["reader", "core", "solid", "framework-solid"])
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
-    import { createDocsRuntime } from "@docs-sdk-dev/framework-solid"
+    import { createDocsRuntime } from "@docs-sdk-dev/solid"
     import { useComposedView } from "@docs-sdk-dev/framework-solid/composition"
     assert.equal(typeof useComposedView, "function")
     const runtime = createDocsRuntime({ documents: [] }, () => Promise.resolve(""))
@@ -389,7 +389,7 @@ try {
   const unbuildable = spawnSync(join(headless, "node_modules/.bin/docs"), ["build"], { cwd: headless, encoding: "utf8" })
   assert.equal(unbuildable.status, 1, unbuildable.stdout)
   assert.deepEqual(JSON.parse(unbuildable.stderr).diagnostics.map((item: { code: string; message: string }) => [item.code, item.message]),
-    [["DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/solid to build or validate Web output."]])
+    [["DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output."]])
   const contracts = docs(headless, "operations") as { id: string; effect: string; reads: string[] }[]
   assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
   assert.deepEqual(contracts.find(operation => operation.id === "docs.read")?.reads, ["output"])

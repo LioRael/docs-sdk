@@ -31,7 +31,9 @@
   },
   "dependencies": {
     "@docs-sdk-dev/cli": "0.3.0",
-    "@docs-sdk-dev/solid": "0.3.0"
+    "@docs-sdk-dev/solid": "0.3.0",
+    "@docs-sdk-dev/site-solid": "0.3.0",
+    "@docs-sdk-dev/typescript": "0.3.0"
   },
   "bin": {
     "docs-site": "./dist/cli.js"

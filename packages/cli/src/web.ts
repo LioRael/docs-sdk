@@ -16,17 +16,17 @@ import { capture, digest, generatedDirectories, pageTitles, presentationRevision
 
 import { captureThemePackage, themePackageName, themePackagePrefix } from "./theme-packages.js"
 
-type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/solid").buildSite>>
+type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/site-solid").buildSite>>
 type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
   callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig) {
-  let adapter: typeof import("@docs-sdk-dev/solid")
+  let adapter: typeof import("@docs-sdk-dev/site-solid")
   try {
-    adapter = await import("@docs-sdk-dev/solid")
+    adapter = await import("@docs-sdk-dev/site-solid")
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND"
-      && error.message.startsWith("Cannot find package '@docs-sdk-dev/solid'")) {
-      throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/solid to build or validate Web output.")
+      && error.message.startsWith("Cannot find package '@docs-sdk-dev/site-solid'")) {
+      throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output.")
     }
     throw error
   }

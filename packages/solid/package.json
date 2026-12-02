@@ -1,7 +1,7 @@
 {
   "name": "@docs-sdk-dev/solid",
   "version": "0.3.0",
-  "description": "Solid 2 static site adapter and component reference preset for Docs SDK",
+  "description": "Solid 2 runtime, headless components and themes for Docs SDK",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -18,7 +18,7 @@
   "files": [
     "dist/*.js",
     "dist/*.d.ts",
-    "assets"
+    "styles"
   ],
   "exports": {
     ".": {
@@ -32,28 +32,42 @@
     "./workbench": {
       "types": "./dist/workbench.d.ts",
       "default": "./dist/workbench.js"
+    },
+    "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./composition": {
+      "types": "./dist/composition.d.ts",
+      "default": "./dist/composition.js"
+    },
+    "./search-ui": {
+      "types": "./dist/search-ui.d.ts",
+      "default": "./dist/search-ui.js"
+    },
+    "./legacy-site": {
+      "types": "./dist/legacy-site.d.ts",
+      "default": "./dist/legacy-site.js"
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0",
-    "@docs-sdk-dev/typescript": "0.3.0",
-    "@pierre/highlights": "0.5.2",
-    "@solidjs/vite-plugin": "3.0.1",
-    "@solidjs/web": "2.0.3",
-    "@ui-sdk/core": "0.1.0-beta.16",
-    "@ui-sdk/solid": "0.1.0-beta.16",
-    "@zbsearch/static": "4.0.4",
-    "katex": "0.19.1",
-    "lightningcss": "1.33.0",
-    "solid-js": "2.0.3",
-    "vite": "8.3.8",
-    "@docs-sdk-dev/framework-solid": "0.3.0"
+    "@docs-sdk-dev/core": "0.3.0"
   },
   "peerDependencies": {
-    "mermaid": "12.4.0"
+    "solid-js": "2.0.3",
+    "@solidjs/web": "2.0.3",
+    "@ui-sdk/solid": "0.1.0-beta.16",
+    "@docs-sdk-dev/typescript": "0.3.0"
   },
   "peerDependenciesMeta": {
-    "mermaid": {
+    "@solidjs/web": {
+      "optional": true
+    },
+    "@ui-sdk/solid": {
+      "optional": true
+    },
+    "@docs-sdk-dev/typescript": {
       "optional": true
     }
   }

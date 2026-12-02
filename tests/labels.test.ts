@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { englishLabels, fill, labelsFor } from "../packages/solid/assets/labels.ts"
+import { englishLabels, fill, labelsFor } from "../packages/site-solid/assets/labels.ts"
 
 test("labels come from the project's overrides, then the built-in language, then English", () => {
   assert.equal(labelsFor("en").onThisPage, "On this page")

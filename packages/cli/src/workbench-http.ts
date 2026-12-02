@@ -27,7 +27,7 @@ export function workbenchHandler(root: string) {
         return
       }
       if (request.method === "GET" && url.pathname === path + "/client.js") {
-        bundle ??= import("@docs-sdk-dev/solid/workbench").then(module => module.buildWorkbench()).catch(error => { bundle = undefined; throw error })
+        bundle ??= import("@docs-sdk-dev/site-solid/workbench").then(module => module.buildWorkbench()).catch(error => { bundle = undefined; throw error })
         send(200, "text/javascript", await bundle); return
       }
       if (request.method !== "POST" || request.headers.origin !== "http://" + host || request.headers["content-type"] !== "application/json") {

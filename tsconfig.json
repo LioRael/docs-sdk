@@ -5,5 +5,5 @@
     "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
     "skipLibCheck": true, "types": ["node", "vite/client"]
   },
-  "include": ["packages/*/src", "packages/solid/assets", "examples/*/src", "examples/*/vite.config.ts", "content", "site", "scripts", "tests", "*.ts"]
+  "include": ["packages/*/src", "packages/site-solid/assets", "examples/*/src", "examples/*/vite.config.ts", "content", "site", "scripts", "tests", "*.ts"]
 }
