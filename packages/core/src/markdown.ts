@@ -1,3 +1,4 @@
+import { exampleModuleKey } from "./source-reference.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
@@ -55,7 +56,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   if (component.example) {
     const example = component.example
     return { type: "element", tagName, properties: {}, children: [...children, { type: "element", tagName,
-      properties: example.framework ? { dataDocsIsland: "", dataDocsComponent: "example:" + example.id, dataDocsProps: "{}" } : {
+      properties: { dataDocsExampleIsland: example.framework && exampleModuleKey(example),
         dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
         dataDocsExampleContext: example.context && JSON.stringify(example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
       }, children: [] }] }
@@ -90,7 +91,7 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],

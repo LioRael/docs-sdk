@@ -1,6 +1,6 @@
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
-import { compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
+import { exampleModuleKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
@@ -43,7 +43,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const components: Record<string, { module: string; export?: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
     for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
       for (const { name, ...island } of artifact.islands ?? []) components[name] = island
-    for (const asset of assets) if (asset.framework) components["example:" + asset.id] = {
+    for (const asset of assets) if (asset.framework) components[exampleModuleKey(asset)] = {
       module: asset.source, export: asset.export, framework: asset.framework,
     }
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.

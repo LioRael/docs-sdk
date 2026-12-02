@@ -98,6 +98,21 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
   </Collapsible>
 }
 
+/** Keep a context-bound framework island inside the same availability boundary as Solid playgrounds. */
+function FrameworkExample(props: { moduleKey: string }) {
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  let surface!: HTMLDivElement
+  onSettled(() => {
+    void import("./components.tsx").then(module => {
+      if (!controller.signal.aborted) module.mount(controller.signal, surface)
+    }).catch(error => {
+      if (!controller.signal.aborted) console.error("Could not load the example adapter.", error)
+    })
+  })
+  return <div ref={surface}><div data-docs-island="" data-docs-component={props.moduleKey} data-docs-props="{}" /></div>
+}
+
 export function mount(signal: AbortSignal) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
@@ -113,7 +128,8 @@ export function mount(signal: AbortSignal) {
     } : loader
     const controls = element.dataset.docsControls ? JSON.parse(element.dataset.docsControls) as ExampleControls : undefined
     const component = controls && Object.hasOwn(examples, controls.source) ? examples[controls.source] as unknown as () => Promise<Record<string, unknown>> : undefined
-    if (load) {
+    const foreign = element.dataset.docsExampleIsland
+    if (load || foreign) {
       element.replaceChildren()
       element.hidden = false
       const required: Record<string, string> | undefined = element.dataset.docsExampleContext ? JSON.parse(element.dataset.docsExampleContext) : undefined
@@ -123,7 +139,7 @@ export function mount(signal: AbortSignal) {
       const requirements = Object.entries(required ?? {}).map(([key, value]) => key + "=" + value).join(", ")
       const dispose = render(() => <Show when={available()} fallback={
         <p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>
-      }><Playground name={name} load={load} inline={inline} controls={component ? controls : undefined} component={component} /></Show>, element)
+      }>{foreign ? <FrameworkExample moduleKey={foreign} /> : <Playground name={name} load={load!} inline={inline} controls={component ? controls : undefined} component={component} />}</Show>, element)
       signal.addEventListener("abort", dispose, { once: true })
     }
   }

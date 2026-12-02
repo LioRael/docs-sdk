@@ -100,3 +100,23 @@ A registered entity builder stores validated JSON input with its schema version.
 A project component with a Web module can declare `activation` as `visible` (default), `idle`, `eager`, `interaction` or `static`. Interaction activation renders a keyboard-accessible button and transfers focus into the mounted component. Static activation publishes the declared projection with no browser module. The other policies load the registered module on the indicated trigger. An unavailable module leaves the fallback readable. When composing a server theme renderer around an island, call `renderDefault()` to retain its activation wrapper, literal props and child slot.
 
 Published type descriptors include their JSON wire schema. For third-party Standard Schema validators, use `portableSchema(validator, inputJsonSchema, outputJsonSchema?)` so independent consumers can inspect the input and any transformed output.
+
+## Referencing a registered example
+
+Register reusable examples in `docs.config.ts`. The Markdown is the readable fallback for every output. A named module export supplies the interactive preview.
+
+```ts
+import { defineExample, source } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const counter = defineExample({
+  id: "counter",
+  source: source.module("site/counters.tsx", { export: "Counter" }),
+  execution: { framework: "react" },
+  markdown: "The counter starts at zero. Each press adds one.",
+})
+
+export default defineConfig({ examples: [counter] })
+```
+
+Use `<Example ref="counter" />` on its own line in MDX or return `counter` from a template section. Solid, React, Vue and Svelte examples retain their declared export. An optional `context: { packageManager: "bun" }` restricts the interactive preview to that reading choice. Switching away disposes it and keeps the Markdown readable.

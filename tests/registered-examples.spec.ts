@@ -1,0 +1,85 @@
+import { test, expect, type Response } from "@playwright/test"
+import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
+import { resolve } from "node:path"
+import { serveDev } from "../packages/cli/src/dev.ts"
+
+const frameworks = ["solid", "react", "vue", "svelte"] as const
+
+test("MDX and template examples load the named exports and dispose each framework on navigation", async ({ browser, page }) => {
+  test.setTimeout(90_000)
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/registered-examples-"))
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  const noScript = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    await cp(resolve("tests/fixtures/registered-examples"), root, { recursive: true })
+    server = await serveDev(root, { port: 0, log() {} })
+    const staticPage = await noScript.newPage()
+    const routes = ["/guide/counters/", "/reference/counters/"]
+    for (const route of routes) {
+      const markdown = await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8")
+      await staticPage.goto(new URL(route, server.url).href)
+      for (const framework of frameworks) {
+        expect(markdown).toContain("Portable **" + framework + "** counter.")
+        await expect(staticPage.getByText("Portable " + framework + " counter.")).toBeVisible()
+      }
+    }
+    const scripts: Response[] = []
+    page.on("response", response => { if (response.request().resourceType() === "script") scripts.push(response) })
+    const errors: string[] = []
+    page.on("pageerror", error => errors.push(error.message))
+    await page.goto(new URL(routes[0] + "?pm=npm", server.url).href)
+    await expect(page.getByText(/packageManager=bun/)).toHaveCount(frameworks.length)
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
+    const unavailableScripts = new Set(scripts.map(response => response.url()))
+    await page.getByRole("tab", { name: "Bun", exact: true }).click()
+    await expect(page).toHaveURL(new URL(routes[0] + "?pm=bun", server.url).href)
+    await page.evaluate(kinds => {
+      for (const kind of kinds) window.addEventListener("disposed-" + kind, () => { document.documentElement.setAttribute("data-disposed-" + kind, "") })
+    }, frameworks)
+    for (const route of routes) {
+      if (route === routes[1]) {
+        await page.locator('#body a[href="/reference/counters/"]').click()
+        await expect(page).toHaveURL(new URL(route + "?pm=bun", server.url).href)
+        for (const framework of frameworks) await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
+      }
+      for (const framework of frameworks) {
+        if (framework === "solid") await page.getByRole("button", { name: "Run solid-counter example" }).click()
+        const label = framework === "react" && route === routes[1] ? "react-template" : framework
+        const counter = page.getByRole("button", { name: label + " 0", exact: true })
+        await counter.scrollIntoViewIfNeeded()
+        await counter.click()
+        await expect(page.getByRole("button", { name: label + " 1", exact: true })).toBeVisible()
+      }
+      if (route === routes[0]) {
+        await page.getByRole("tab", { name: "npm", exact: true }).click()
+        await expect(page.getByText(/packageManager=bun/)).toHaveCount(frameworks.length)
+        for (const framework of frameworks) await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
+        await page.evaluate(kinds => { for (const kind of kinds) document.documentElement.removeAttribute("data-disposed-" + kind) }, frameworks)
+        await page.getByRole("tab", { name: "Bun", exact: true }).click()
+        await page.getByRole("button", { name: "Run solid-counter example" }).click()
+        for (const framework of frameworks) await expect(page.getByRole("button", { name: framework + " 0", exact: true })).toBeVisible()
+      }
+      await expect(page.getByText(/Wrong (Solid|React|Vue|Svelte) export/)).toHaveCount(0)
+    }
+    const scriptBodies = await Promise.all(scripts.map(async response => ({ url: response.url(), body: await response.text() })))
+    const reactChunk = scriptBodies.find(script => script.body.includes("disposed-react"))!
+    expect(reactChunk).toBeDefined()
+    expect(unavailableScripts.has(reactChunk.url)).toBe(false)
+    const offlinePage = await browser.newPage()
+    try {
+      await offlinePage.route(reactChunk.url, route => route.abort())
+      const aborted = offlinePage.waitForEvent("requestfailed", { predicate: request => request.url() === reactChunk.url })
+      await offlinePage.goto(new URL(routes[0] + "?pm=bun", server.url).href)
+      await offlinePage.locator('[data-docs-example-name="react-counter"]').scrollIntoViewIfNeeded()
+      await aborted
+      await expect(offlinePage.getByText("Portable react counter.")).toBeVisible()
+      await expect(offlinePage.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
+    } finally { await offlinePage.close() }
+    expect(errors).toEqual([])
+  } finally {
+    await noScript.close()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

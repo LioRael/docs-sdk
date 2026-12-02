@@ -6,7 +6,7 @@ import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
-import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
+import { exampleModuleKey, type Document, type EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
@@ -347,10 +347,10 @@ export function htmlPage(document: Document, documents: Document[], revision: st
               `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
             return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
           })()}></div>
-          {artifact.example?.framework && <div data-docs-component={"example:" + artifact.example.id} data-docs-island="" data-docs-props="{}" />}
-          {artifact.example && !artifact.example.framework && <>
+          {artifact.example && <>
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
+              data-docs-example-island={artifact.example.framework && exampleModuleKey(artifact.example)}
               data-docs-example-context={artifact.example.context && JSON.stringify(artifact.example.context)}
               data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id} data-docs-example-export={artifact.example.export}
               data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}>

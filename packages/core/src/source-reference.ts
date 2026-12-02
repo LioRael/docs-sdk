@@ -28,6 +28,11 @@ export const source = {
   },
 }
 
+/** A loader key identifies the executable, independently of the example's document-local display identity. */
+export function exampleModuleKey(example: NonNullable<Fragment["example"]>) {
+  return "example:" + JSON.stringify([example.framework ?? "solid", example.source, example.export ?? "default"])
+}
+
 /** A versioned example remains ordinary template content with a portable first paint. */
 export function defineExample(definition: {
   id: string; source: string | ModuleSource; markdown: string
