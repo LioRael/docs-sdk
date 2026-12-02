@@ -1,0 +1,27 @@
+packages/cli/src/framework-migration.ts
+  s_82470075271117::t_57ad9ddac7848a 236,244-245,247-252,261-320
+  s_82470075271117::t_1ae075282e347a 246
+  s_82470075271117::t_facadc98c785c8 137,223-225,227-235,237-238,241-243,321-332
+packages/cli/src/migrate.ts
+  s_82470075271117::t_c7d03a48305424 1,165,186,277-282,300-301,304-316,394,411,419
+packages/core/src/markdown.ts
+  s_82470075271117::t_132f0ae1d3562b 757
+tests/framework-migration.test.ts
+  s_82470075271117::t_d5ee9a03160c19 68-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "17044e843de40c18cc383c1c00a9f0dd9e869dfa",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
