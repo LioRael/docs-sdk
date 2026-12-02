@@ -1,0 +1,47 @@
+docs/mdx-components.md
+  s_82470075271117::t_6e59bbc2c196eb 101-120
+packages/cli/src/web.ts
+  s_82470075271117::t_34a6ac9c89a01e 3,46
+packages/core/src/markdown.ts
+  s_82470075271117::t_f6ab3412641c5f 1,56,91
+packages/core/src/source-reference.ts
+  s_82470075271117::t_d16997ce81bb2c 31-35
+packages/site-solid/assets/components.tsx
+  s_82470075271117::t_c458240c5811c3 9,14-15
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_eadbb19ba60d73 101-115,131-132,142
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_21a4d36d15e9f6 9,350,353
+tests/fixtures/registered-examples/content/pages/guide/counters.mdx
+  s_82470075271117::t_0840c3e5d46d86 1-13
+tests/fixtures/registered-examples/docs.config.ts
+  s_82470075271117::t_906e1856c0f274 1-23
+tests/fixtures/registered-examples/site/react.tsx
+  s_82470075271117::t_6d5ca748e07485 1-10
+tests/fixtures/registered-examples/site/solid.tsx
+  s_82470075271117::t_72a8b515825251 1-8
+tests/fixtures/registered-examples/site/svelte-counter.svelte
+  s_82470075271117::t_df6bb8e8d3f9b7 1-6
+tests/fixtures/registered-examples/site/svelte.svelte
+  s_82470075271117::t_a23802ef1348bb 1-4
+tests/fixtures/registered-examples/site/vue.vue
+  s_82470075271117::t_e1f668e2c7d54d 1-12
+tests/registered-examples.spec.ts
+  s_82470075271117::t_1a5011b5b7ae91 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e21f7942dae5823cd37b8d48ca89659c1f4f5482",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
