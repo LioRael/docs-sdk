@@ -40,7 +40,7 @@ async function mountPage() {
     if (signal.aborted) return
     module.mount(signal)
   }
-  if (document.querySelector("ul[data-docs-tabs]")) {
+  if (document.querySelector("ul[data-docs-tabs],[data-docs-bound-case]")) {
     const module = await import("./tabs.tsx")
     if (signal.aborted) return
     module.mount(signal, context)

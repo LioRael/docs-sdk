@@ -1,4 +1,4 @@
-import { projectBoundTabs } from "./bound-tabs.js"
+import { projectCallbackContent } from "./bound-tabs.js"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
 import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
@@ -326,9 +326,9 @@ export function createCompiler(read: ReadSource,
       content = placement ? selectExample({...asset,example:{...asset.example,contextScope:placement}}, effective) : asset
     } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
-    if ("boundTabs" in content) {
-      return projectBoundTabs(content, source, placement, effective, options.contextBridge, async (block, variant) =>
-        fragment({schemaVersion:1, blocks:[block]}, assembly, section, headingLevel, undefined, footnoteScope, variant))
+    if ("boundTabs" in content || "dynamicBody" in content) {
+      return projectCallbackContent(content, source, placement, effective, options.contextBridge, variant => valueProjection(variant, source), async (tree, variant) =>
+        fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant))
     }
     if ("blocks" in content) {
       const values = valueProjection(context, source)

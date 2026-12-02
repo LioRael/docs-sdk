@@ -5,6 +5,7 @@ import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { openPinnedReader } from "@docs-sdk-dev/reader"
+import { compile as compileTailwind } from "tailwindcss"
 import { operations } from "../packages/cli/src/operations.ts"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
@@ -105,9 +106,9 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(page.getByText("Use the primary Button.", { exact: true })).toBeVisible()
     const react = page.getByRole("button", { name: "React CSS button", exact: true }),
       vue = page.getByRole("button", { name: "Vue button", exact: true })
-    await react.scrollIntoViewIfNeeded()
+    await page.locator("[data-docs-example-variants]").first().scrollIntoViewIfNeeded()
     await expect(react).toBeVisible()
-    await vue.scrollIntoViewIfNeeded()
+    await page.locator("[data-docs-example-variants]").last().scrollIntoViewIfNeeded()
     await expect(vue).toBeVisible()
     const tab = (name: string) => page.getByRole("tab", { name, exact: true })
     const commands = page.getByRole("tabpanel").filter({ has: page.locator("code") })
@@ -133,7 +134,10 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await tab("tailwind").click()
     const utility = page.getByRole("button", { name: "React utility button", exact: true })
     await expect(utility).toBeVisible()
-    await expect(utility).toHaveCSS("border-radius", "9999px")
+    await expect(utility).toHaveCSS("border-radius", "37px")
+    const tailwind=await compileTailwind(await readFile(resolve(root,"site/utilities.css"),"utf8"))
+    expect(await readFile(resolve(root,"dist/site/notion-demo/button-tailwind.css"),"utf8")).toBe(tailwind.build(["rounded-[37px]"]))
+    await expect(page.getByText("Effective Button: react @acme/button",{exact:true})).toBeVisible()
     await page.getByText("site/react-tailwind.tsx", { exact: true }).click()
     const source = page.locator("details").filter({ has: page.getByText("site/react-tailwind.tsx", { exact: true }) })
     await expect(source.locator("code")).toContainText("React utility button")
@@ -146,6 +150,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toBeVisible()
     await expect(vue).toBeVisible()
     await expect(commands.getByText("npm install @acme/button-solid", { exact: true })).toHaveCount(2)
+    await expect(page.getByText("Effective Button: solid @acme/button",{exact:true})).toBeVisible()
     await tab("svelte").click()
     await expect(page.getByRole("status").filter({ hasText: "Example unavailable" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toHaveCount(0)
@@ -180,6 +185,7 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     expect(await readFile(resolve(root, "dist/site/content/guide/sibling/index.md"), "utf8")).toBe(siblingBytes)
     await server.settled()
     await expect(page.getByText(body, { exact: true })).toBeVisible()
+    await page.locator("[data-docs-example-variants]").first().scrollIntoViewIfNeeded()
     await expect(page.getByRole("button", { name: "Updated React CSS button", exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "Updated React CSS button", exact: true })).toHaveCSS(
       "border-radius",

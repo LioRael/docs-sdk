@@ -57,7 +57,7 @@ export interface Fragment {
 }
 
 export type SemanticContent = (ReturnType<typeof import("@docs-sdk-dev/reader").include> | ReturnType<typeof import("@docs-sdk-dev/reader").reference>) & { source?: string }
-export type Content = (import("./bound-tabs.js").BoundTabs | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
+export type Content = (import("./bound-tabs.js").CallbackContent | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   before?: Contents | null

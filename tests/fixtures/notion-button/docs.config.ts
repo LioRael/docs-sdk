@@ -1,3 +1,4 @@
+import { compile as compileTailwind } from "tailwindcss"
 import { examples, discover } from "@docs-sdk-dev/core/sources"
 import { notion } from "@docs-sdk-dev/cli/notion"
 import { resourceProvider } from "@docs-sdk-dev/core/resources"
@@ -37,10 +38,10 @@ const framework = defineContextKey({
 const styling = defineContextKey({ id: "styling", values: ["css", "tailwind"], default: "css", url: false })
 const tabs = content.tabs({
   bind: value.bind(value.context(packageManager)),
-  items: ({ context }) =>
+  items: ({ context, read }) =>
     context.options(packageManager).map((manager) => ({
       value: manager,
-      label: manager,
+      label: String(read(value.data("labels." + manager))),
       content: content.code(
         value.compute("command", {
           manager,
@@ -66,6 +67,8 @@ const body = [
   include(doc("guide/button")),
   tabs,
   tabs,
+  content.dynamic(({ context, read }) => content.group([content.paragraph("Effective Button: " + context.get(framework)
+    + " " + read(value.entity("component:button", "package")))])),
   choices(framework),
   choices(styling),
   content.example("button/basic"),
@@ -81,6 +84,7 @@ export default defineConfig({
     },
   ],
   values: {
+    data: {labels:{pnpm:"pnpm",npm:"npm"}},
     computed: {
       command: ({ args }) => {
         const { manager, pkg, framework } = args as Record<string, string>
@@ -92,12 +96,22 @@ export default defineConfig({
     context: {
       keys: [packageManager, framework, styling],
       grants: {
+        Dynamic: {read:["framework"]},
         Tabs: { read: ["packageManager", "framework", "styling"], write: ["packageManager", "framework", "styling"] },
       },
     },
   },
   sources: [handbook, demos],
-  providers: [
+  providers: [{
+    id:"button-tailwind", revision:"tailwindcss@4.1.18",inputs:["site/react-tailwind.tsx","site/utilities.css"],
+    async collect(read) {
+      const template=(await read("site/react-tailwind.tsx")).text
+      const classes=template.match(/className:\s*"([^"]+)"/)?.[1]?.split(/\s+/)
+      if (!classes) throw Error("The Tailwind variant must declare class names.")
+      const compiler=await compileTailwind((await read("site/utilities.css")).text)
+      return {entities:[],assets:[{path:"notion-demo/button-tailwind.css",bytes:new TextEncoder().encode(compiler.build(classes))}]}
+    },
+  },
     resourceProvider({
       id: "reviewed-buttons",
       sources: [

@@ -1,3 +1,4 @@
+import { boundedBytes, readHttpResponse } from "./source-http-response.js"
 import { createHash } from "node:crypto"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import type { SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
@@ -72,7 +73,7 @@ function connect(options: ConnectionOptions) {
     async request(path: string, signal?: AbortSignal, body?: JsonObject): Promise<JsonObject> {
       const token = typeof options.token === "string" ? options.token : options.token()
       if (!token) fail("A server-side Notion token is required.", path)
-      const response = await transport("https://api.notion.com/v1/" + path, {
+      const response = await readHttpResponse(()=>transport("https://api.notion.com/v1/" + path, {
         method: body ? "POST" : "GET",
         redirect: "error",
         signal,
@@ -82,11 +83,15 @@ function connect(options: ConnectionOptions) {
           ...(body && { "Content-Type": "application/json" }),
         },
         ...(body && { body: JSON.stringify(body) }),
-      })
+      }),signal)
+      if (!response.ok) await response.body?.cancel()
       if (response.status === 401) throw new Revoked(path)
       if ([403, 404].includes(response.status)) throw new Denied(path)
       if (!response.ok) fail("Notion returned HTTP " + response.status + ". The scan was discarded.", path)
-      const payload = await response.json()
+      if (!response.body) fail("Expected a Notion JSON response.",path)
+      const bytes=await boundedBytes(response,16*1024*1024,()=>new DocsError("DOCS_NOTION_SOURCE","Notion response exceeds 16 MiB.",{source:path}),signal)
+      let payload:unknown
+      try {payload=JSON.parse(bytes.toString("utf8"))} catch {fail("Expected a Notion JSON response.",path)}
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) fail("Expected a Notion object.", path)
       return payload as JsonObject
     },
@@ -107,31 +112,29 @@ const extensions: Record<string, string> = {
   "video/mp4": "mp4",
   "application/pdf": "pdf",
 }
-async function attachment(response: Response, source: string) {
+async function attachment(response: Response, source: string, signal:AbortSignal) {
   const ext = extensions[response.headers.get("content-type")?.split(";")[0] ?? ""]
   if (!response.ok || !ext || !response.body)
     fail("Attachment must be readable and have a supported media type.", source)
-  const reader = response.body.getReader(),
-    chunks: Uint8Array[] = []
-  let length = 0
-  try {
-    for (;;) {
-      const next = await reader.read()
-      if (next.done) break
-      length += next.value.length
-      if (length > 32 * 1024 * 1024) fail("Attachment exceeds 32 MiB.", source)
-      chunks.push(next.value)
-    }
-  } finally {
-    await reader.cancel()
-  }
-  const bytes = Buffer.concat(chunks)
+  const bytes=await boundedBytes(response,32*1024*1024,()=>new DocsError("DOCS_NOTION_SOURCE","Attachment exceeds 32 MiB.",{source}),signal)
   return { path: "notion-media/" + hash(bytes) + "." + ext, base64: bytes.toString("base64") }
 }
 
 type Block = { id: string; type: string; fields: JsonObject; position: number[] }
 type CapturedPage = { raw: JsonObject; blocks: Block[] }
 async function scan(options: NotionOptions): Promise<NotionSnapshot> {
+  const timeout = AbortSignal.timeout(120_000)
+  const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout
+  signal.throwIfAborted()
+  let aborted!: () => void
+  const stopped = new Promise<never>((_, reject) => {
+    aborted = () => reject(signal.reason)
+    signal.addEventListener("abort", aborted, { once: true })
+  })
+  try { return await Promise.race([captureNotion(options, signal), stopped]) }
+  finally { signal.removeEventListener("abort", aborted) }
+}
+async function captureNotion(options: NotionOptions, signal: AbortSignal): Promise<NotionSnapshot> {
   const root = object(options.root),
     pageRoot = Object.hasOwn(root, "page")
   if (Object.hasOwn(root, "database"))
@@ -143,15 +146,17 @@ async function scan(options: NotionOptions): Promise<NotionSnapshot> {
   const rootId = id(pageRoot ? root.page : root.dataSource, "root")
   const policy = options.policy ?? { audience: "integration", revision: "1" }
   if (!policy.audience || !policy.revision) fail("Declare the publication audience and policy revision.", "policy")
-  const timeout = AbortSignal.timeout(120_000)
-  const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout
+
   const captured = new Map<string, CapturedPage>(),
     visited = new Set<string>()
   const pending: (string | JsonObject)[] = []
   let requests = 0
   async function request(path: string, body?: JsonObject) {
     if (++requests > 10_000) fail("Exceeded the scan request budget.", path)
-    return connection.request(path, signal, body)
+    signal.throwIfAborted()
+    const result = await connection.request(path, signal, body)
+    signal.throwIfAborted()
+    return result
   }
   async function list(path: string, post = false) {
     const rows: JsonObject[] = [],
@@ -241,6 +246,7 @@ async function scan(options: NotionOptions): Promise<NotionSnapshot> {
   const pages: SnapshotPage[] = []
   const ids = new Set<string>()
   for (const [pageId, { raw, blocks }] of captured) {
+    signal.throwIfAborted()
     const documentId = options.documentId?.(raw) ?? pageId
     if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(documentId) || ids.has(documentId))
       fail("Invalid or duplicate mapped document ID.", pageId)
@@ -312,6 +318,7 @@ async function scan(options: NotionOptions): Promise<NotionSnapshot> {
     }
     const listItems = new Map<string, Extract<LiteralBlock, { type: "list" }>["items"][number]>()
     for (const block of blocks) {
+      signal.throwIfAborted()
       const { type, fields } = block
       // Native lists can contain nested structured blocks. Media retains a top-level projection.
       const parentItem = listItems.get(block.position.slice(0, -1).join("/"))
@@ -360,8 +367,8 @@ async function scan(options: NotionOptions): Promise<NotionSnapshot> {
             remote = candidate && URL.parse(candidate)
           if (remote && policy.assetOrigins?.includes(remote.origin)) {
             const asset = await attachment(
-              await connection.transport(remote, { redirect: "error", signal, credentials: "omit" }),
-              block.id,
+              await readHttpResponse(()=>connection.transport(remote, { redirect: "error", signal, credentials: "omit" }),signal),
+              block.id,signal,
             )
             assets.push(asset)
             url = "/" + asset.path
@@ -407,6 +414,7 @@ async function scan(options: NotionOptions): Promise<NotionSnapshot> {
     policyRevision: policy.revision,
     pages,
   }
+  signal.throwIfAborted()
   return { ...metadata, revision: hash(canonicalJson(metadata)) }
 }
 
@@ -453,7 +461,10 @@ function sourceIdentity(options: Settings) {
   )
 }
 function live(options: NotionOptions): SourceInstance<Data> {
-  return Object.assign(async ({ scope }: { scope: string }) => records(await scan(options), scope), {
+  return Object.assign(async ({ scope, signal }: { scope: string; signal?: AbortSignal }) => {
+    const effective = signal && options.signal ? AbortSignal.any([signal, options.signal]) : signal ?? options.signal
+    return records(await scan({ ...options, signal: effective }), scope)
+  }, {
     sourceId: sourceIdentity(options),
   })
 }
