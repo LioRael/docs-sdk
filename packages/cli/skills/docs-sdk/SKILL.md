@@ -14,3 +14,7 @@ Edit Markdown and MDX directly under `content/pages`. Use the file tools you alr
 - `docs mcp` exposes Context and Check. Check evaluates trusted local project configuration. Start with `--no-project-code` for published data only.
 
 For an advanced task, read the corresponding guide in `node_modules/@docs-sdk-dev/cli/docs/index.md` or use `docs guide --advanced` for operation contracts.
+
+For a generated edition, inspect its provenance before editing. To keep a local change across regeneration, preview `docs scaffold preview` with the exact scope, ID, dimensions and format (`overlay`, `markdown`, `mdx` or `json`). Review lost section IDs and flattened artifacts before using the returned digest with `docs scaffold apply`. For an interactive preview, `docs dev --workbench` serves the editor at `/__docs/workbench`.
+
+A JSON reference block and MDX `Value` can read the same scalar selector. For a dependency, first declare its public entity export in the consuming project's pinned `packageIncludes` entry. Use `defineClaim` in `contractRules` to check an expected value across editions and inspect the source evidence in `docs check`.

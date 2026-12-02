@@ -248,3 +248,5 @@ export function exampleProps(text: string, source: string, component: string): R
 export { packageExportCoverage, resolvePackageEntries, type DocumentedExport, type PackageEntry } from "./package-exports.js"
 export { extractSdkExports, type SdkExport, type SdkExportOptions } from "./sdk-exports.js"
 export { components, componentTemplate } from "./components.js"
+
+export { typescriptDeclarations } from "./declarations.js"

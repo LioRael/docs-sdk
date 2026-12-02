@@ -25,8 +25,6 @@ const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state:
 } }
 const parser = markdownParser().use(remarkStringify, { handlers: componentPrinter as never })
 const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
-const mdxPrinter = markdownParser().use(remarkMdx).use(remarkStringify, { fences: true, bullet: "-" })
-
 /** Serialize the portable Markdown projection as literal MDX without turning prose into expressions. */
 export function markdownAsMdx(markdown: string, source: string) {
   const tree = parser.parse(markdown)
@@ -35,7 +33,7 @@ export function markdownAsMdx(markdown: string, source: string) {
     if ("children" in node && Array.isArray(node.children)) for (const child of node.children) check(child)
   }
   for (const child of tree.children) check(child)
-  return mdxPrinter.stringify(tree)
+  return markdownParser().use(remarkMdx).use(remarkStringify, { fences: true, bullet: "-" }).stringify(tree)
 }
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined

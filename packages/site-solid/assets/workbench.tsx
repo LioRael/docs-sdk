@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Textarea } from "@ui-sdk/solid/textarea"
@@ -58,6 +58,40 @@ function TemplateForm(props: { source: Source; draft: string; change(text: strin
   </details></Show>
 }
 
+type Folder = { path: string; pages: Page[]; children: Map<string, Folder> }
+function groupDocuments(pages: Page[]) {
+  const root: Folder = { path: "", pages: [], children: new Map() }
+  for (const page of pages) {
+    const parts = (page.identity.scope + "/" + page.identity.id).split("/")
+    let folder = root
+    for (const name of parts.slice(0, -1)) {
+      let child = folder.children.get(name)
+      if (!child) {
+        child = { path: folder.path + name + "/", pages: [], children: new Map() }
+        folder.children.set(name, child)
+      }
+      folder = child
+    }
+    folder.pages.push(page)
+  }
+  return root
+}
+
+function DocumentList(props: { folder: Folder; selected?: Page; busy: boolean; choose(page: Page): void }) {
+  return <ul>
+    <For each={[...props.folder.children]}>{([name, folder]) =>
+      <li><details open={!!props.selected && (props.selected.identity.scope + "/" + props.selected.identity.id).startsWith(folder.path)}>
+        <summary>{name}</summary><DocumentList folder={folder} selected={props.selected} busy={props.busy} choose={props.choose} />
+      </details></li>}
+    </For>
+    <For each={props.folder.pages}>{item => <li><Button disabled={props.busy}
+      aria-current={props.selected?.key === item.key ? "page" : undefined} onClick={() => props.choose(item)}>
+      {item.title}<small>{[...Object.entries(item.identity.dimensions).map(([key, value]) => key + "=" + value),
+        item.origin?.kind === "overlay" ? "Overlay" : item.file?.endsWith(".doc.json") ? "JSON" : item.file?.endsWith(".mdx") ? "MDX" : item.file ? "Markdown" : "Generated"].join(" · ")}</small>
+    </Button></li>}</For>
+  </ul>
+}
+
 function Workbench() {
   const [pages, setPages] = createSignal<Page[]>([])
   const [page, setPage] = createSignal<Page>()
@@ -68,6 +102,7 @@ function Workbench() {
   const [format, setFormat] = createSignal("overlay")
   const [status, setStatus] = createSignal("")
   const [busy, setBusy] = createSignal(true)
+  const tree = createMemo(() => groupDocuments(pages()))
   const dirty = () => source() && source()!.source !== draft()
   async function run(operation: () => Promise<void>) {
     setBusy(true); setStatus("")
@@ -110,12 +145,9 @@ function Workbench() {
   }
   return <>
     <header><h1>Docs Workbench</h1><span>Local development</span></header>
-    <label>Document<select disabled={busy()} value={page()?.key ?? ""} onChange={event => {
-      const select = event.currentTarget
-      const next = pages().find(item => item.key === select.value)!
-      select.value = page()?.key ?? ""
-      if (!dirty() || window.confirm("Discard unsaved changes?")) void run(() => open(next))
-    }}><For each={pages()}>{item => <option value={item.key}>{item.title} · {item.identity.scope}/{item.identity.id} {Object.values(item.identity.dimensions).join(" / ")}</option>}</For></select></label>
+    <div class="workspace"><nav class="documents" aria-label="Documents"><DocumentList folder={tree()} selected={page()} busy={busy()} choose={next => {
+      if (next.key !== page()?.key && (!dirty() || window.confirm("Discard unsaved changes?"))) void run(() => open(next))
+    }} /></nav><div class="editor">
     <Show when={page()}>{selected => <section>
       <nav><a href={selected().route} target="_blank" rel="noreferrer">Open published page</a>
         <a href={"/__docs/inspect?route=" + encodeURIComponent(selected().route)} target="_blank" rel="noreferrer">Inspect sources and evidence</a></nav>
@@ -144,6 +176,7 @@ function Workbench() {
       <For each={result().flattenedArtifacts}>{artifact => <p>Converted to static text · {artifact}</p>}</For>
       <For each={result().pages}>{item => <details><summary>{item.key}</summary><pre>{item.markdown}</pre></details>}</For>
     </section>}</Show>
+    </div></div>
   </>
 }
 render(() => <Workbench />, document.getElementById("workbench")!)
