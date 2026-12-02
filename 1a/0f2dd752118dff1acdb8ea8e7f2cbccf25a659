@@ -1,0 +1,78 @@
+packages/cli/docs/agents.md
+  s_c86777ada0407e::t_51195fda5332c4 14-15,18
+  s_c86777ada0407e::t_e2c33ed9432a15 19
+packages/cli/src/git-baseline.ts
+  s_c86777ada0407e::t_87a4421a9dc596 1-6,8-12,14-53,60
+  s_c86777ada0407e::t_94d9c508782880 7,13,54-59
+packages/cli/docs/existing-host.md
+  s_c86777ada0407e::t_51195fda5332c4 94-110
+packages/cli/src/commands.ts
+  s_c86777ada0407e::t_87a4421a9dc596 54-55,67,195,197,203
+content/pages/guide/api-reference.md
+  s_c86777ada0407e::t_06af28802ac878 99-113
+packages/cli/src/load-config.ts
+  s_c86777ada0407e::t_9ea890952f1b35 22
+  s_c86777ada0407e::t_de34f5f62ebd89 1-2,88-93
+packages/cli/docs/component-reference.md
+  s_c86777ada0407e::t_6177ef78fe224e 108-111
+packages/openapi/src/index.ts
+  s_c86777ada0407e::t_06af28802ac878 931-940
+packages/cli/docs/authoring.md
+  s_c86777ada0407e::t_06af28802ac878 242-273
+  s_c86777ada0407e::t_e5047afdfd5a11 274-277
+packages/cli/src/check.ts
+  s_c86777ada0407e::t_87a4421a9dc596 4,10,24-26,31-32,48-49,91
+packages/cli/src/templates.ts
+  s_c86777ada0407e::t_9ea890952f1b35 39
+packages/core/src/template.ts
+  s_c86777ada0407e::t_9ea890952f1b35 330-340,362
+  s_c86777ada0407e::t_4b9a9ecd06cd68 318
+packages/core/src/model.ts
+  s_c86777ada0407e::t_9ea890952f1b35 5,75,84-87
+content/pages/guide/component-reference.md
+  s_c86777ada0407e::t_6177ef78fe224e 112-115
+tests/experience.test.ts
+  s_c86777ada0407e::t_9ea890952f1b35 101-106,121,124-129
+  s_c86777ada0407e::t_6177ef78fe224e 51-57
+  s_c86777ada0407e::t_06af28802ac878 130,135,160-175,180
+  s_c86777ada0407e::t_829831aaf2d8ca 3-4,68-82,131-134,136-159,176-179,181-196
+packages/cli/docs/api-reference.md
+  s_c86777ada0407e::t_06af28802ac878 95-109
+content/pages/guide/authoring.mdx
+  s_c86777ada0407e::t_06af28802ac878 236-267
+  s_c86777ada0407e::t_6d47a26d0814b4 268-271
+packages/cli/src/operations.ts
+  s_c86777ada0407e::t_87a4421a9dc596 133,140
+content/pages/guide/agents.md
+  s_c86777ada0407e::t_f7160905b8a93d 19-20,23-24
+content/pages/guide/existing-host.md
+  s_c86777ada0407e::t_ca70c3fe9b0e1a 98-114
+packages/cli/src/cli.ts
+  s_c86777ada0407e::t_c60c305786c586 32-38
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_494b0a8941456c 437-442
+packages/cli/src/reference-types.ts
+  s_c86777ada0407e::t_1280c5f39f7714 1-43
+packages/core/src/authoring.ts
+  s_c86777ada0407e::t_a5682977397ad9 3,6,13-14,26-53,58-75,80-82,90
+packages/typescript/src/components.ts
+  s_c86777ada0407e::t_712fba1eb57025 40-49,64-65,71,77,81-107,109
+tests/project-contract-rules.test.ts
+  s_c86777ada0407e::t_ad20cdf5628830 26-29,43-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a0f2dd752118dff1acdb8ea8e7f2cbccf25a659",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
