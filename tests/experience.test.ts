@@ -263,6 +263,34 @@ test("MDX embeds only authorized package exports with exact publication and edit
   await assert.rejects(compile(), /not-found/)
   await writeFile(page, '# Help\n\n<Include package="notes" export="api" />')
   await assert.rejects(compile(), /document or section export/)
+  const native = join(host, "content/pages/help/bound.doc.json")
+  const target = "document:guide/start"
+  const binding = (factRevision?: string) => JSON.stringify({ schemaVersion: 2, kind: "document", title: "Bound",
+    blocks: [{ blockId: "value", type: "reference", target, select: "title", factRevision }] })
+  await writeFile(native, binding())
+  await writeFile(page, '# Help\n\n<Value ref="document:guide/start" select="title" />')
+  await assert.rejects(compile(), /not-found/)
+  const importFacts = (facts: string[], inventoryRevision = release.inventoryRevision) => writeFile(config, "export default " + JSON.stringify({
+    packageIncludes: { notes: { version: "1.0.0", inventoryRevision, facts } },
+  }))
+  await importFacts(["setup"])
+  await assert.rejects(compile(), /public entity export/)
+  await importFacts(["api"], "0".repeat(64))
+  await assert.rejects(compile(), /pin/)
+  await importFacts(["api"])
+  const bound = await compile()
+  for (const document of bound) {
+    const value = document.sections[0].artifacts[0]
+    assert.match(value.markdown, /Setup/)
+    assert.deepEqual(value.externalReferences, [{ project: "notes", entity: target, inventoryRevision: release.inventoryRevision, context: {} }])
+    assert.ok(value.provenance.some(p => p.source === "notes@1.0.0/content/pages/guide/start.md"))
+    assert.ok(!value.derivedFrom?.includes(target))
+  }
+  assert.deepEqual(buildSemanticIndex(bound, { digest }).diagnostics, [])
+  await writeFile(native, binding("obsolete"))
+  await assert.rejects(compile(), /Stale fact pin/)
+  await rm(native)
+  await writeFile(page, '# Help\n\n' + include)
   await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: { ...locator, distribution: "remote", base: "https://example.invalid" } }))
   await assert.rejects(compile(), /remote-denied/)
 })

@@ -242,7 +242,7 @@ export function createCompiler(read: ReadSource,
     if (widget) checkWidget(widget, rendered.markdown, source, section)
     const receipts = included?.receipts ?? []
     const derivedFrom = [...("derivedFrom" in content ? content.derivedFrom ?? [] : []), ...receipts.flatMap(item => item.derivedFrom ?? [])]
-    const externalReferences = receipts.flatMap(item => item.reference ?? [])
+    const externalReferences = receipts.flatMap(item => [...item.reference ? [item.reference] : [], ...item.references ?? []])
     const losses = [
       ...("losses" in content ? content.losses ?? [] : []),
       ...receipts.flatMap(item => item.losses ?? []),

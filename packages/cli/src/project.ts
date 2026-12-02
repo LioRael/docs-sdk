@@ -408,7 +408,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const components = componentRegistry(definition.components, semanticComponents, discoverConfig(snapshot.files).entry)
   const componentsRevision = components.size ? collectionHost.get(definition)?.revision : ""
   const hostRoot = collectionHost.get(definition)?.root
-  const resolvePackageInclude = hostRoot && (definition.packageIncludes || definition.federation) ? packageIncludes(hostRoot, definition.packageIncludes ?? {}, definition.federation, authorRoutes) : undefined
+  const packages = hostRoot && (definition.packageIncludes || definition.federation) ? packageIncludes(hostRoot, definition.packageIncludes ?? {}, definition.federation, authorRoutes) : undefined
+  const resolvePackageInclude = packages?.include
   const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact) => createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
@@ -509,6 +510,14 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const first = factIndex.diagnostics[0]!
       throw new DocsError(first.code, first.message, { source: first.source })
     }
+    const imported = await packages?.loadFacts()
+    if (factIndex && imported?.size) {
+      const local = new Set([...factIndex.index.entities.map(entity => entity.id), ...validated.map(documentEntityId), ...outputs.flat().map(page => documentEntityId(page.identity))])
+      for (const entity of imported.values()) {
+        if (local.has(entity.id)) throw new DocsError("DOCS_CONTENT_REFERENCE", "Imported fact conflicts with a local entity: " + entity.id, { source: "docs.config.ts" })
+        factIndex.index.entities.push(entity)
+      }
+    }
     const facts = factIndex && createSemanticReader(factIndex.index)
     const resolveFact: ResolveMdxFact = (ref, selector, pin, context, source) => {
       let entity = ref
@@ -557,10 +566,22 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         if (target.section && !section) throw new DocsError("DOCS_CONTENT_REFERENCE", "Missing section " + target.section + " in " + target.ref, { source })
         const artifacts = (section ? [section] : doc.sections).flatMap(item => item.artifacts)
         return { markdown: section ? sectionMarkdown(section) : documentMarkdown(doc), url: doc.route,
+          references: artifacts.flatMap(item => item.externalReferences ?? []),
           provenance: [...doc.provenance, ...artifacts.flatMap(item => item.provenance)], losses: artifacts.flatMap(item => item.losses ?? []),
           derivedFrom: section ? sectionEntityId(doc.identity, section.id) : documentEntityId(doc.identity) }
       }, resolveFact) : compiler
       const document = await compileAuthored(page, pageCompiler)
+      if (imported?.size) for (const section of document.sections) for (const artifact of section.artifacts) {
+        const external = artifact.derivedFrom?.filter(id => imported.has(id)) ?? []
+        if (!external.length) continue
+        artifact.derivedFrom = artifact.derivedFrom!.filter(id => !imported.has(id))
+        for (const id of new Set(external)) {
+          const resolved = facts!.resolve(id, document.identity.dimensions)
+          if (resolved.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", "Unresolved imported fact: " + id, { source: page.file })
+          artifact.externalReferences = [...artifact.externalReferences ?? [], ...resolved.value.externalReferences ?? []]
+          for (const item of resolved.value.provenance) if (!artifact.provenance.some(p => p.source === item.source && p.revision === item.revision)) artifact.provenance.push(item)
+        }
+      }
       completed.set(page, document)
       return document
     }

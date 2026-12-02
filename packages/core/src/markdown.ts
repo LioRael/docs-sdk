@@ -726,6 +726,7 @@ export interface IncludedMarkdown {
   markdown: string
   provenance: import("./model.js").Provenance[]
   reference?: import("./semantic.js").ExternalReference
+  references?: readonly import("./semantic.js").ExternalReference[]
   derivedFrom?: string
   losses?: readonly ProjectionLoss[]
   url?: string

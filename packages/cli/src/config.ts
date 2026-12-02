@@ -10,7 +10,7 @@ type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 export interface DocsConfig {
   preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
-  packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string }>>
+  packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string; facts?: readonly string[] }>>
   modules?: readonly (ReturnType<typeof import("@docs-sdk-dev/core/authoring").workspace> | (import("@docs-sdk-dev/core/authoring").ModuleMount & { package: string; version: string; inventoryRevision: string }))[]
   module?: ModuleDefinition
   collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections)

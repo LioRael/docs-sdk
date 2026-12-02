@@ -78,3 +78,17 @@ See <Reference entity="component:components/button" />.
 ```
 
 When a component name identifies one applicable public component, `<Value ref="Button.props.size.default" />` selects the same field. A missing field or ambiguous name produces a diagnostic.
+
+### Bind an installed package fact
+
+In `docs.config.ts`, add `facts: ["button-size"]` to the package's existing `packageIncludes` declaration alongside its exact software version and inventory revision. The name must be a public entity export of that publication. If it exports `prop:controls/button#size`, use the same entity ID and field selector in both authoring formats.
+
+```mdx
+The default size is <Value ref="prop:controls/button#size" select="default" />.
+```
+
+```json
+{ "blockId": "size", "type": "reference", "target": "prop:controls/button#size", "select": "default" }
+```
+
+Both forms record the upstream package, inventory revision, entity, edition and provenance. An optional `factRevision` pins the individual fact. A version mismatch, an unlisted fact or a conflicting identity fails the build.
