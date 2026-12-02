@@ -63,7 +63,7 @@ export const commands: readonly Command[] = [
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
   { name: "context", arguments: "<query> [context-json | --page <url>] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
-  { name: "eval", arguments: "[dataset] [--run <isolated-run>]", operation: "docs.eval" },
+  { name: "eval", arguments: "[dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "context", arguments: "--changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]", operation: "contracts.check" },
@@ -328,10 +328,22 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {}, ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }) } }
     }
     case "eval": {
-      const flag = args.indexOf("--run")
-      if (flag < 0) return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
-      if (flag > 1 || args.length !== flag + 2) throw new Error("Expected eval [dataset] --run <isolated-run>.")
-      return { operation: "docs.eval", input: { ...(flag === 1 && { dataset: args[0] }), run: args[flag + 1] } }
+      const input: { dataset?: string; run?: string; threshold?: number; answers?: string; suggestions?: boolean } = {}
+      for (let i = 0; i < args.length; i++) {
+        const arg = args[i]!
+        if (arg === "--fix") input.suggestions = true
+        else if (arg === "--threshold" || arg === "--run" || arg === "--answers") {
+          const value = args[++i]
+          if (!value || value.startsWith("--")) throw new Error("Missing value for " + arg)
+          if (arg === "--threshold") {
+            input.threshold = Number(value)
+            if (!Number.isFinite(input.threshold) || input.threshold < 0 || input.threshold > 1) throw new Error("Expected a recall threshold between 0 and 1.")
+          } else if (arg === "--run") input.run = value
+          else input.answers = value
+        } else if (arg.startsWith("--") || input.dataset) throw new Error("Unexpected eval argument: " + arg)
+        else input.dataset = arg
+      }
+      return { operation: "docs.eval", input }
     }
     case "translations": {
       const value = (flag: string) => { const index = args.indexOf(flag); return index === -1 ? undefined : args[index + 1] ?? "" }

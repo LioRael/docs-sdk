@@ -77,3 +77,9 @@ A question that misses usually means the answer is there but uses different word
 A question that slips from first to second place is worth reading too: a new page may quote the question's wording without answering it. Keep each question's wording out of pages other than the one that answers it, and add a question for each new page that only that page answers.
 
 Chinese, Japanese and Korean content uses the platform's word segmenter when indexing and querying. The search language selects the dictionary. For example, searching for `權限` can reach the heading `管理用戶權限` in both the site search box and the Agent reader. Displayed titles and snippets retain the original text.
+
+## Evaluate task answers
+
+`docs eval --threshold 0.8 --fix` runs the project's retrieval dataset with a recall threshold and reports questions whose expected section or source was missing. The suggestions identify the question, expected evidence and actual matches. Edit the authoritative page and rerun the same dataset.
+
+To test an answer separately from retrieval, add an `answer` assertion to a question's `expect` object. For example, `{"contains":["docs build"],"citations":["guide/installation#commands"]}` requires both the command text and that citation identifier. Supply answers with `docs eval --answers eval-answers.json`. The file contains `producer`, `version` and an `answers` object keyed by question ID. Each submitted answer has `text` and a `citations` array. The report pins the submitted bytes, identifies each missing literal or citation and reports answer checks separately from retrieval recall. These checks run offline and measure the declared assertions.

@@ -118,7 +118,7 @@ export interface RetrievalQuestion {
   question: string
   context?: Context
   /** Acceptable section entity IDs (without edition); any one in the top k counts as a hit. */
-  expect: { section: string | string[]; source?: string }
+  expect: { section: string | string[]; source?: string; answer?: { contains: string[]; citations?: string[] } }
 }
 export interface RetrievalDataset { schemaVersion: 1; k?: number; minimumRecall?: number; questions: RetrievalQuestion[] }
 
@@ -152,4 +152,24 @@ export function evaluateRetrieval(dataset: RetrievalDataset, search: ReturnType<
     citations: { checked: citations.length, correct: cited },
     questions,
   }
+}
+
+export interface EvaluationAnswers {
+  producer: string
+  version: string
+  answers: Record<string, { text: string; citations: string[] }>
+}
+
+/** Evaluate explicit answer assertions independently of the retrieval score. No network or model execution. */
+export function evaluateAnswers(dataset: RetrievalDataset, submission?: EvaluationAnswers) {
+  const results = dataset.questions.flatMap(question => {
+    const expected = question.expect.answer
+    if (!expected) return []
+    const answer = submission && Object.hasOwn(submission.answers, question.id) ? submission.answers[question.id] : undefined
+    const missingText = expected.contains.filter(text => !answer?.text.includes(text))
+    const missingCitations = (expected.citations ?? []).filter(citation => !answer?.citations.includes(citation))
+    return [{ id: question.id, passed: !!answer && !missingText.length && !missingCitations.length, missingText, missingCitations }]
+  })
+  return { method: "literal-assertions", ...(submission && { producer: submission.producer, version: submission.version }),
+    checked: results.length, passed: results.filter(row => row.passed).length, results }
 }

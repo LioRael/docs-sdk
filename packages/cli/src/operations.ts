@@ -10,7 +10,7 @@ import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/prom
 import { basename, isAbsolute, relative, resolve, sep } from "node:path"
 import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
-import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
+import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, evaluateAnswers, type EvaluationAnswers, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
@@ -537,11 +537,15 @@ const retrievalQuestions: JsonSchema = { type: "array", items: {
 } }
 
 const datasetSchema: JsonSchema = { type: "object", required: ["schemaVersion", "questions"], additionalProperties: false, properties: {
-  schemaVersion: { enum: [1] }, k: { type: "integer" }, minimumRecall: { type: "number" },
+  schemaVersion: { enum: [1] }, k: { type: "integer", minimum: 1 }, minimumRecall: { type: "number", minimum: 0, maximum: 1 },
   questions: { type: "array", items: { type: "object", required: ["id", "question", "expect"], additionalProperties: false, properties: {
     id: text, question: text, context,
     expect: { type: "object", required: ["section"], additionalProperties: false, properties: {
-      section: { type: ["string", "array"], items: text }, source: text } } } } } } }
+      section: { type: ["string", "array"], items: text }, source: text, answer: {
+        type: "object", additionalProperties: false, required: ["contains"], properties: { contains: { type: "array", items: text }, citations: paths } } } } } } } } }
+const answersSchema: JsonSchema = { type: "object", required: ["producer", "version", "answers"], additionalProperties: false,
+  properties: { producer: text, version: text, answers: { type: "object", additionalProperties: { type: "object",
+    required: ["text", "citations"], additionalProperties: false, properties: { text, citations: paths } } } } }
 
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
 export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
@@ -1336,6 +1340,7 @@ export const operations = [
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
       run: { type: "string", pattern: "^isolated-[a-zA-Z0-9]{6}$", description: "Read the publication produced by docs build --isolated." },
+      threshold: { type: "number", minimum: 0, maximum: 1 }, answers: text, suggestions: { type: "boolean" },
       dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." },
       expectedDatasetRevision: { ...sha256, description: "Require these exact dataset bytes." },
       expectedIndexRevision: { ...sha256, description: "Require this published search index." }, expectedInventoryRevision: searchInventoryPin } },
@@ -1344,26 +1349,55 @@ export const operations = [
       schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, k: { type: "integer" }, minimumRecall: { type: "number" },
       recall: { type: "number", minimum: 0, maximum: 1 }, mrr: { type: "number", minimum: 0, maximum: 1 },
       citations: { type: "object", required: ["checked", "correct"], properties: { checked: offset, correct: offset } },
+      answersRevision: sha256, answers: { type: "object", required: ["checked", "passed"] }, gaps: { type: "array", items: { type: "object", required: ["id", "question", "suggestion"] } },
       questions: retrievalQuestions, dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text, inventoryRevision: sha256 } },
-    async run({ run, dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
-      run?: string; dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
+    async run({ run, threshold, answers, suggestions, dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
+      run?: string; threshold?: number; answers?: string; suggestions?: boolean; dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
       const path = resolve(root, dataset)
       const local = relative(resolve(root), path)
       if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
-      const bytes = await readFile(path).catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
+      const projectRoot = await realpath(root)
+      const actual = await realpath(path).catch(() => { throw new DocsError("DOCS_SOURCE_MISSING", "No retrieval dataset.", { source: dataset }) })
+      const resolved = relative(projectRoot, actual)
+      if (!resolved || resolved === ".." || resolved.startsWith(".." + sep) || isAbsolute(resolved)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
+      const bytes = await readFile(actual)
       const datasetRevision = digest(bytes)
       if (expectedDatasetRevision && expectedDatasetRevision !== datasetRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The retrieval dataset differs from the expected revision.", { source: dataset })
       const parsed: unknown = JSON.parse(bytes.toString("utf8"))
       const issues = validateSchema(datasetSchema, parsed, "dataset")
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
-      const projectRoot = await realpath(root)
       const runRoot = run ? resolve(projectRoot, ".docs-sdk", run) : projectRoot
       if (run && await realpath(runRoot) !== runRoot) throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
       const { search, receipt, path: indexPath } = await searchIndex({ root: runRoot }, undefined, expectedInventoryRevision)
       if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The search index differs from the expected revision.", { source: indexPath })
-      return { dataset, datasetRevision, ...receipt, ...evaluateRetrieval(parsed as RetrievalDataset, search) }
+      const tasks = parsed as RetrievalDataset
+      if (tasks.questions.some(q => q.expect.answer && !q.expect.answer.contains.length && !q.expect.answer.citations?.length))
+        throw new DocsError("DOCS_EVAL_INVALID", "Each answer needs at least one text or citation assertion.", { source: dataset })
+      const retrieval = evaluateRetrieval(threshold === undefined ? tasks : { ...tasks, minimumRecall: threshold }, search)
+      let submission: EvaluationAnswers | undefined
+      let answersRevision: string | undefined
+      if (answers) {
+        const path = await realpath(resolve(projectRoot, answers))
+        const local = relative(projectRoot, path)
+        if (!local || local === ".." || local.startsWith(".." + sep) || isAbsolute(local))
+          throw new DocsError("DOCS_OPERATION_INPUT", "The answers must be inside the project.", { field: "input.answers" })
+        const bytes = await readFile(path)
+        answersRevision = digest(bytes)
+        const input = JSON.parse(bytes.toString("utf8"))
+        const errors = validateSchema(answersSchema, input, "answers")
+        if (errors.length) throw new DocsError("DOCS_EVAL_INVALID", errors[0]!.message, { source: answers })
+        submission = input
+      }
+      const judged = evaluateAnswers(tasks, submission)
+      const gaps = retrieval.questions.flatMap((row, index) => !row.hit || row.cited === false ?
+        [{ id: row.id, question: tasks.questions[index]!.question, expected: tasks.questions[index]!.expect, retrieved: row.top,
+          suggestion: !row.hit ? "Check the expected section for the reader's terminology, then rebuild and rerun the same dataset." :
+            "Check provenance for the expected section and update the authoritative source." }] : [])
+      return { dataset, datasetRevision, ...receipt, ...retrieval, ...(suggestions && { gaps }),
+        ...(judged.checked || submission ? { answers: judged, ...(answersRevision && { answersRevision }) } : {}),
+        status: retrieval.status === "pass" && judged.checked === judged.passed ? "pass" : "fail" }
     },
   }),
   defineOperation({
