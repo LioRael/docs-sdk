@@ -30,6 +30,8 @@ export interface PageInput {
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
   text?: string
   content?: ContentTree
+  /** Upstream facts that supplied the native body. */
+  derivedFrom?: readonly string[]
   /** Ordered producer-side fragments used by an authored document view. */
   parts?: readonly Content[]
 }
@@ -406,7 +408,7 @@ export function createCompiler(read: ReadSource,
   async function nativeBody(page: PageInput, content: ContentTree, facts?: ReturnType<typeof createSemanticReader>) {
     const blocks: LiteralBlock[] = []
     let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
-    const dependencies: string[] = []
+    const dependencies = [...page.derivedFrom ?? []]
     const values = valueProjection(page.dimensions ?? {}, page.file)
     if (facts) {
       const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, values.projections)

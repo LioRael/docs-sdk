@@ -2,9 +2,9 @@ import { DocsError } from "./model.js"
 import type { SourceInstance } from "./authoring.js"
 import type { ContentTree, Inline, JsonValue, LiteralBlock } from "@docs-sdk-dev/reader/content-schema"
 
-interface Article { id: string; title: string; blocks: LiteralBlock[]; original: JsonValue; revision?: string }
-interface CmsRecord extends Article { entity: string }
-interface Options { file: string }
+interface Article { id: string; title: string; blocks?: LiteralBlock[]; original: JsonValue; revision?: string }
+interface CmsRecord extends Article { blocks: LiteralBlock[]; entity: string }
+interface Options { file: string; output?: "document" | "facts" }
 interface Fields extends Options { titleField?: string; bodyField?: string }
 type Row = Record<string, unknown>
 
@@ -48,10 +48,13 @@ function source(kind: string, options: Options, extract: (raw: unknown, d: Decod
       const id = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(article.id) && !article.id.startsWith("cms-id-") ? article.id :
         "cms-id-" + Array.from(new TextEncoder().encode(article.id), byte => byte.toString(16).padStart(2, "0")).join("")
       const entity = { id: "cms:" + ctx.scope + "/" + id, type: "cms", data: { provider: kind, remoteId: article.id,
-        ...(article.revision && { revision: article.revision }), original: article.original }, provenance: [{ source: options.file, revision: file.revision }] }
-      return { id, title: article.title, data: { ...article, entity: entity.id }, source: options.file, entities: [entity] }
+        ...(article.revision && { revision: article.revision }), original: article.original }, provenance: [{ source: options.file, revision: file.revision, symbol:article.id, ...(file.git && {git:file.git}) }] }
+      const document = options.output !== "facts" && article.blocks ? {id, scope:ctx.scope, title:article.title, file:options.file,
+        sourceRevision:file.revision, ...(file.git && {git:file.git}), derivedFrom:[entity.id], content:{schemaVersion:1 as const, blocks:article.blocks}} : undefined
+      return { id, title: article.title, data: { ...article, blocks:article.blocks ?? [], entity: entity.id }, source: options.file, entities: [entity],
+        ...(document && {document}) }
     })
-  }, { sourceId: kind, cache: { version: "1", inputs: "context" as const, options } })
+  }, { sourceId: kind, cache: { version: "2", inputs: "context" as const, options } })
 }
 
 /** Keep the selected record queryable and link the generated section to its upstream fact. */
@@ -89,7 +92,8 @@ export function sanityDocuments(options: Fields) {
   return source("sanity", options, (raw, d) => d.array(d.row(raw, "$").result, "result").map((item, i) => {
     const at = "result[" + i + "]", doc = d.row(item, at)
     const bodyPath = at + "." + (options.bodyField ?? "body")
-    const blocks = d.array(doc[options.bodyField ?? "body"], bodyPath).map((value, n) => {
+    const body = doc[options.bodyField ?? "body"]
+    const blocks = body == null ? undefined : d.array(body, bodyPath).map((value, n) => {
       const field = bodyPath + "[" + n + "]", block = d.row(value, field)
       if (block._type !== "block" || block.listItem !== undefined) d.fail(field, "Expected a Portable Text paragraph or heading.")
       const defs = d.array(block.markDefs ?? [], field + ".markDefs").map(def => d.row(def, field + ".markDefs"))
@@ -118,15 +122,16 @@ export function contentfulEntries(options: Fields) {
       const at = "items[" + i + "]", doc = d.row(item, at), sys = d.row(doc.sys, at + ".sys"), fields = d.row(doc.fields, at + ".fields")
       if (sys.type !== "Entry") d.fail(at + ".sys.type", "Expected a Contentful Entry.")
       const bodyPath = at + ".fields." + (options.bodyField ?? "body")
-      const body = d.row(fields[options.bodyField ?? "body"], bodyPath)
-      if (body.nodeType !== "document") d.fail(bodyPath, "Expected a Contentful Rich Text document.")
+      const value = fields[options.bodyField ?? "body"]
+      const body = value == null ? undefined : d.row(value, bodyPath)
+      if (body && body.nodeType !== "document") d.fail(bodyPath, "Expected a Contentful Rich Text document.")
       function text(value: unknown, path: string): Inline {
         const span = d.row(value, path)
         if (span.nodeType !== "text") return d.fail(path, "Unsupported Contentful inline. Resolve linked entries and assets separately.")
         const marks = d.array(span.marks, path + ".marks").map(mark => d.text(d.row(mark, path).type, path))
         return d.marked(d.text(span.value, path + ".value"), marks, path)
       }
-      const blocks = d.array(body.content, bodyPath + ".content").map((item, n) => {
+      const blocks = body && d.array(body.content, bodyPath + ".content").map((item, n) => {
         const path = bodyPath + ".content[" + n + "]", block = d.row(item, path)
         const children = d.array(block.content, path + ".content").map((item, j) => {
           const field = path + ".content[" + j + "]", node = d.row(item, field)

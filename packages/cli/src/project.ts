@@ -599,9 +599,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (draftPage) inputs.push(draftPage)
     const { pages: validated, overlays } = entryOverlays(inputs)
     const nativePages = validated.filter(page => "content" in page && page.content)
-    const nativeEntities = new Map(nativePages.map(page => [page.file, {
+    const nativeEntities = new Map(nativePages.map(page => [documentKey(page), {
       id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
       context: page.dimensions ?? {}, data: page.content,
+      ...(page.derivedFrom?.length && {relations:page.derivedFrom.map(target => ({type:"derivedFrom" as const,target}))}),
       provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : ("sourceRevision" in page ? page.sourceRevision : undefined) ?? snapshot.files.get(page.file)?.revision }],
     }]))
     // Collections can resolve captured provider and native facts before generated pages are assembled.
@@ -778,7 +779,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       }
     }
     async function compileAuthored(page: typeof validated[number], compiler: ReturnType<typeof makeCompiler>) {
-      const native = nativeEntities.get(page.file)
+      const native = nativeEntities.get(documentKey(page))
       if (page.meta && Object.hasOwn(page.meta, "template")) {
         const { template: id, data, sections, sectionOrder, ...meta } = page.meta
         const template = typeof id === "string" && definition.templates?.get(id)

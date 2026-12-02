@@ -72,7 +72,7 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
     const parent = typeof view.from === "function" ? undefined : view.from
     const all = await session.select({...placement, where:parent?.where})
     for (const record of all) {
-      const page = record.document
+      const page = placement.template ? undefined : record.document
       const context = page?.dimensions ?? record.dimensions ?? {}
       contexts.set(canonicalJson(context), context)
       const identity = {scope:page?.scope ?? placement.scope ?? placement.id, id:page?.id ?? record.id, dimensions:context}

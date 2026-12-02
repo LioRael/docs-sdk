@@ -253,7 +253,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       const all = await select(collection)
       const selected = selectRecord ? all.filter(selectRecord) : all
       for (const record of selected) {
-        if (record.document) pages.push(record.document)
+        if (record.document && !collection.template) pages.push(record.document)
         for (const asset of record.assets ?? []) {
           if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array))
             throw new DocsError("DOCS_SOURCE_ASSET", "Expected a relative asset path and bytes.", { source: collection.id })
@@ -271,7 +271,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
           entities.push(fact)
           contributed.push(fact)
         }
-        if (!record.document) for (const fact of contributed) {
+        for (const fact of contributed) {
           const key = canonicalJson([fact.id, fact.context ?? {}])
           if (!members.has(key)) members.set(key, { type: "contains", target: fact.id, context: fact.context, order: members.size })
         }

@@ -108,3 +108,89 @@ test("incomplete pages, nested Notion content and unsupported rich text carry sn
   await assert.rejects(async () => contentfulEntries({ file: "fixture" })(context(contentful)),
     { code: "DOCS_CMS_SOURCE", location: { source: "fixture", field: "$" } })
 })
+
+test("captured CMS bodies publish natively from sources, collections and Views, with fact-only records and cache invalidation", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/cms-documents-"))
+  t.after(() => rm(root, {recursive:true,force:true}))
+  const notion = JSON.parse(await fixture("notion-2"))
+  const sanity = JSON.parse(await fixture("sanity"))
+  const contentful = JSON.parse(await fixture("contentful"))
+  const first = sanity.result[0]
+  sanity.result.push({...structuredClone(first), _id:"backup", title:"Backup relay"}, {_id:"pending",_rev:"draft",title:"Scheduled"})
+  await Promise.all([["notion",notion],["sanity",sanity],["contentful",contentful]].map(([name, data]) =>
+    writeFile(join(root,name+".json"),JSON.stringify(data))))
+  await writeFile(join(root,"docs.config.ts"), `
+import {defineCollection,defineView} from "@docs-sdk-dev/core/authoring"
+import {cmsTemplate,notionBlocks,sanityDocuments,contentfulEntries} from "@docs-sdk-dev/core/sources"
+const articles = sanityDocuments({file:"sanity.json"})
+const support = contentfulEntries({file:"contentful.json"})
+const explicit = defineCollection({id:"generated", from:contentfulEntries({file:"contentful.json"}), template:cmsTemplate()})
+export default {
+  sources:[notionBlocks({file:"notion.json",id:"handoff",title:"Handoff"})],
+  collections:[defineCollection({id:"articles",from:articles}),
+    defineCollection({id:"inventory",from:sanityDocuments({file:"sanity.json",output:"facts"})}), explicit],
+  views:[defineView({id:"support",from:support}),defineView({id:"templated",from:explicit})],
+}`)
+  const {createPageAssemblyCache} = await import("../packages/cli/src/project.ts")
+  const cache = createPageAssemblyCache()
+  async function publish(reuse = true) {
+    const result = await buildSite(root,undefined,undefined,reuse ? cache : undefined)
+    const reader = await openPinnedReader(result.inventoryRevision,{sha256:digest,readBytes:path=>readFile(join(root,result.directory,path))})
+    return {reader:reader.reader, manifest:reader.manifest, facts:createSemanticLoader(reader.manifest.semantic!,reader.readText), revision:result.inventoryRevision}
+  }
+  const cold = await publish()
+  assert.deepEqual(cold.manifest.documents.map(doc=>doc.route).sort(),
+    ["/articles/backup/","/articles/relay/","/contentful/cutover/","/generated/cutover/","/notion/handoff/"])
+  for (const [scope,id,text,file] of [
+    ["articles","relay","Review the queue.","sanity.json"],["articles","backup","Review the queue.","sanity.json"],
+    ["contentful","cutover","Finish the cutover.","contentful.json"],["notion","handoff","Record the incoming shift.","notion.json"],
+  ] as const) {
+    const page = await cold.reader.read({scope,id})
+    assert.ok(page?.markdown.includes(text))
+    const edges = await cold.facts.relations("section:"+scope+"/"+id+"#body",{type:"derivedFrom"})
+    assert.ok(edges.some(edge=>edge.target==="cms:"+scope+"/"+id))
+    const fragment = await cold.facts.relations("fragment:"+scope+"/"+id,{type:"derivedFrom"})
+    assert.ok(fragment.some(edge=>edge.target==="cms:"+scope+"/"+id))
+    const fact = await cold.facts.resolve("cms:"+scope+"/"+id,{})
+    assert.ok(fact.status==="exact" && fact.value.provenance.some(p=>p.source===file && p.revision===digest(Buffer.from(JSON.stringify(file==="sanity.json"?sanity:file==="contentful.json"?contentful:notion)))))
+  }
+  assert.equal((await cold.facts.resolve("cms:inventory/relay",{})).status,"exact")
+  assert.equal((await cold.facts.resolve("cms:articles/pending",{})).status,"exact")
+  assert.equal(cold.reader.navigation({scope:"contentful",id:"cutover",dimensions:{}},"support")?.current?.route,"/contentful/cutover/")
+  assert.equal(cold.manifest.documents.find(doc=>doc.identity.scope==="generated")?.mode,"template")
+  assert.equal((await publish()).revision,cold.revision)
+  const warm = cache.sources!.stats()
+  assert.ok(warm.hits > 0)
+  first.body[0].children[0].text = "Inspect the new queue."
+  await writeFile(join(root,"sanity.json"),JSON.stringify(sanity))
+  const changed = await publish()
+  assert.ok((await changed.reader.read({scope:"articles",id:"relay"}))?.markdown.includes("Inspect the new queue."))
+  assert.ok((await changed.reader.read({scope:"articles",id:"backup"}))?.markdown.includes("Review the queue."))
+  assert.ok(cache.sources!.stats().loads > warm.loads)
+  assert.equal((await publish(false)).revision,changed.revision)
+})
+
+test("with a pinned producer revision only the changed CMS recording is extracted again",async()=>{
+  const {sourceSession}=await import("../packages/cli/src/source-session.ts")
+  const {createSourceCache}=await import("../packages/cli/src/source-cache.ts")
+  const cache=createSourceCache()
+  const snapshots=new Map([["notion.json",await fixture("notion-2")],["sanity.json",await fixture("sanity")]])
+  async function select() {
+    const groups=[{id:"notes",from:notionBlocks({file:"notion.json",id:"notes",title:"Notes"})},
+      {id:"articles",from:sanityDocuments({file:"sanity.json"})}]
+    const transaction=cache.begin()
+    const session=sourceSession(async path=>{
+      const text=snapshots.get(path)!
+      return {text,revision:digest(Buffer.from(text))}
+    },[...snapshots.keys()],undefined,groups,true,{cache:transaction,hostRevision:"pinned"})
+    await session.collect(groups)
+    transaction.commit()
+  }
+  await select()
+  await select()
+  assert.deepEqual(cache.stats(),{loads:2,hits:2})
+  snapshots.set("sanity.json",snapshots.get("sanity.json")+"\n")
+  await select()
+  assert.deepEqual(cache.stats(),{loads:3,hits:3})
+})
