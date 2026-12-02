@@ -233,6 +233,11 @@ button {
   padding-left: .55rem;
   border-radius: 5px;
 }
+[data-docs-navigation-list] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 /* Nested scopes are folders: a summary line, then their pages and folders indented beneath. */
 .nav-folder {
   margin: .15rem 0;

@@ -32,6 +32,7 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   assert.deepEqual(states[0]!.choices.map(choice => [choice.value, choice.route, choice.via]), [
     ["web", web.route, undefined], ["mac", mac.route, undefined], ["linux", web.route, "fallback"]])
   const routes: string[] = []
+  behavior.select(mac, "unknown", "other", route => routes.push(route))
   behavior.select(mac, "audience", "readers", route => routes.push(route))
   behavior.select(mac, "platform", "linux", route => routes.push(route))
   assert.deepEqual(routes, [web.route])

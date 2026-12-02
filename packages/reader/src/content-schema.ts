@@ -285,6 +285,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
       case "markdown": return typeof block.value === "string"
       case "heading":
         if (block.outline !== undefined && (!record(block.outline) || typeof block.outline.kind !== "string" || !block.outline.kind.trim()
+          || block.outline.parent !== undefined && (typeof block.outline.parent !== "string" || !block.outline.parent)
           || block.outline.text !== undefined && typeof block.outline.text !== "string"
           || block.outline.reference !== undefined && typeof block.outline.reference !== "string")) return false
       case "paragraph":

@@ -129,7 +129,7 @@ export default {
 
 A publication reader's `navigation(identity, view, placement?)` returns ordered nodes, breadcrumbs and neighbors. Links use each edition's canonical route. When a page appears twice, the first placement is the default. A host router may retain the other placement's ID. Supply a stable `id` for groups that are renamed or localized. A view omits unavailable editions and reports unknown document references and cycles.
 
-`reader.outline(identity, { include, depth })` selects semantic entries from the same section IDs and heading anchors used by `reader.read`. A template fragment may supply `outline: [{ anchor, kind, text, reference }]` for a rendered section or heading. The publisher rejects missing anchors and duplicate contributions. The built-in API reference contributes endpoint and response entries. Configure `site.outline` to opt into this model's full depth on the Site. Older manifests provide their recorded sections and headings.
+`reader.outline(identity, { include, depth })` selects semantic entries from the same section IDs and heading anchors used by `reader.read`. A template fragment may supply `outline: [{ anchor, kind, text, reference }]` for a rendered section or heading. An optional `parent` places a contribution under an earlier canonical anchor. If a filter hides that parent, the child appears under its nearest visible ancestor. The publisher rejects missing anchors and duplicate contributions. The built-in API reference contributes endpoint and response entries. Configure `site.outline` to opt into this model's full depth on the Site. Older manifests provide their recorded sections and headings.
 
 ### Edition dimensions
 

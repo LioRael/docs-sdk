@@ -4,7 +4,8 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
-import { navigationPath, selectNavigationView, type PublishedNavigation } from "./navigation-view.js"
+import { createDirectoryNavigation, localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
+import { navigationPath, selectNavigationView, type PublishedNavigation, type NavigationPlacement } from "./navigation-view.js"
 import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
 
 export type ReadingPreferences = Readonly<Record<string, { values: readonly string[]; default?: string }>>
@@ -55,6 +56,7 @@ export function resolveDocumentContext<Document extends { identity: { dimensions
 export interface Manifest {
   dimensionPolicy?: { order: readonly string[]; axes: import("./dimensions.js").DimensionDefinitions; defaultLocale?: string;
     defaultVersion?: string; locales?: readonly string[]; fallbackToDefaultLocale?: boolean; entry?: string }
+  navigationTitles?: Record<string, LocalizedText>
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
   extensions?: readonly {
@@ -135,13 +137,29 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     if (group) group.push(document)
     else editions.set(key, [document])
   }
+  let directory: ReturnType<typeof createDirectoryNavigation> | undefined
+  function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
+    directory ??= createDirectoryNavigation(manifest.documents)
+    const context = page.identity.dimensions
+    const labels = localizedTitles(manifest.navigationTitles, context.locale, manifest.dimensionPolicy?.defaultLocale)
+    const { sections } = directory.for(page, labels)
+    function group(node: NavigationNode): NavigationPlacement {
+      return { id: "scope:" + node.scope, title: node.label, kind: "group", children: [
+        ...node.items.map(item => ({ id: item.entity, title: item.title, kind: "document", route: item.route, document: routes.get(item.route)!.key })),
+        ...node.children.map(group),
+      ] }
+    }
+    return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
+  }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   return {
     lookup,
     navigation(identity: Identity, view = "sidebar", placement?: string) {
       const page = lookup(identity)
-      const model = page && selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions)
-      return model && { view: model, ...navigationPath(model, page!.key, placement) }
+      if (!page) return null
+      const model = selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions)
+        ?? (view === "sidebar" ? automaticView(page) : undefined)
+      return model && { view: model, ...navigationPath(model, page.key, placement) }
     },
     outline(identity: Identity, view?: OutlineView) {
       const page = lookup(identity)

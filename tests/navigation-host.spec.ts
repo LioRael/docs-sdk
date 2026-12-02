@@ -60,3 +60,47 @@ test("an independent host navigates the public tree by keyboard and tracks async
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("the Site sidebar keeps named placements and their keyboard disclosure across a windowed soft navigation", async ({ page, browser }) => {
+  test.setTimeout(90_000)
+  const { serveDev } = await import("../packages/cli/src/dev.ts")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/named-navigation-"))
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  let server: Awaited<ReturnType<typeof serveDev>> | undefined
+  try {
+    const pages = resolve(root, "content/pages/manual")
+    await mkdir(pages, { recursive: true })
+    await Promise.all(Array.from({ length: 30 }, (_, i) => writeFile(resolve(pages, "step-" + i + ".md"), "# Step " + i + "\n\nInstructions.")))
+    await writeFile(resolve(root, "docs.config.ts"), `import { nav } from "@docs-sdk-dev/core"
+      export default { site: { navigation: { sidebar: "window", views: {
+        sidebar:[nav.group("Lessons", Array.from({ length:30 }, (_, i) => nav.document("manual/step-" + i)))]
+      } } } }`)
+    server = await serveDev(root, { port: 0, log() {} })
+    const start = new URL("/manual/step-0/", server.url).href
+    const staticPage = await context.newPage()
+    await staticPage.goto(start)
+    const staticRail = staticPage.locator('[data-docs-nav="sidebar"]')
+    await expect(staticRail.getByRole("link", { name: "Step 21", exact: true })).toHaveCount(0)
+    await staticRail.getByRole("link", { name: "Step 20", exact: true }).click()
+    await expect(staticRail.getByRole("link", { name: "Step 21", exact: true })).toBeVisible()
+    await page.goto(start)
+    const rail = page.locator('[data-docs-nav="sidebar"]')
+    const trigger = rail.getByRole("button", { name: "Lessons" })
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await trigger.press("Space")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await trigger.press("Enter")
+    await page.evaluate(() => document.documentElement.setAttribute("data-host-session", "live"))
+    await rail.getByRole("link", { name: "Step 20", exact: true }).click()
+    await expect(page).toHaveURL(/\/manual\/step-20\/$/)
+    await expect(page.locator("html")).toHaveAttribute("data-host-session", "live")
+    await expect(rail.getByRole("link", { name: "Step 20", exact: true })).toHaveAttribute("aria-current", "page")
+    await expect(rail.getByRole("link", { name: "Step 21", exact: true })).toBeVisible()
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  } finally {
+    await context.close()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

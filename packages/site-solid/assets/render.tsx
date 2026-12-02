@@ -1,10 +1,10 @@
 import { checkRenderedContent } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
-import { NavigationTree, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
+import { NavigationTree, createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/solid/navigation"
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
-import { selectNavigationView, semanticOutline } from "@docs-sdk-dev/core/reader"
+import { semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
@@ -67,12 +67,12 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   let navigator = byLocale.get(locale)
   if (!navigator) byLocale.set(locale, navigator = createDocumentPresenter(documents, {
     labels: localizedTitles(site.titles, document.identity.dimensions.locale, site.editions?.defaultLocale),
-    dimensions: site.dimensions, editions: site.editions }, site.outlineView))
+    views: site.navigationViews, dimensions: site.dimensions, editions: site.editions }, site.outlineView))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const { navigation, outline } = navigator(document)
   const viewState = (name: string) => {
-    const model = site.navigationViews && selectNavigationView(site.navigationViews, name, document.identity.dimensions)
+    const model = navigation.views?.[name]
     return model && createNavigationBehavior(model, document.key)
   }
   const sidebarView = viewState("sidebar")
@@ -106,25 +106,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const link = (item: NavigationItem) => <a aria-current={item.current ? "page" : undefined} href={item.route}>{item.title}</a>
   function siblings<T>(items: readonly T[], active: (item: T) => boolean, render: (item: T) => JSX.Element,
     gap = () => <span aria-hidden="true">…</span>) {
-    const size = 20
-    if (!windowed || items.length <= size) return items.map(render)
-    const current = Math.max(0, items.findIndex(active))
-    const start = current - current % size
-    const end = Math.min(start + size, items.length)
-    const result: JSX.Element[] = []
-    if (start > 0) {
-      if (start > 1) result.push(render(items[0]!), gap())
-      result.push(render(items[start - 1]!))
-    }
-    result.push(...items.slice(start, end).map(render))
-    if (end < items.length) {
-      result.push(render(items[end]!))
-      if (end < items.length - 1) {
-        if (end < items.length - 2) result.push(gap())
-        result.push(render(items[items.length - 1]!))
-      }
-    }
-    return result
+    return navigationWindow(items, active, windowed ? 20 : items.length).map(item => item === null ? gap() : render(item))
   }
   const links = (items: readonly NavigationItem[], desktop = false) => siblings(items, item => !!item.current, item => <>
     {link(item)}
@@ -149,7 +131,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
   const scopedUiSidebar = uiSdk && site.sidebar === undefined
   const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
-  const groups = (desktop: boolean) => sidebarView ? <div data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}><NavigationTree state={sidebarView} /></div> : <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
+  const groups = (desktop: boolean) => sidebarView ? <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}><NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} /></div> : <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
     {scopedUiSidebar && !desktop && navigation.sections.length > 1 && <div class="nav-group">
       <p>{labels.primaryNavigation}</p>
       {navigation.sections.map(section => <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>{section.label}</a>)}
@@ -175,7 +157,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       </li>, railGap),
     ]
   }
-  const navigationTree = (scoped: boolean) => sidebarView ? <NavigationTree state={sidebarView} /> : <ul>
+  const navigationTree = (scoped: boolean) => sidebarView ? <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} /> : <ul>
     {scoped && activeSection ? railItems(activeSection, 0) : siblings(navigation.sections, activeNode, section => <li data-docs-nav-key={section.scope}>
       {compact && !section.active ? <a href={firstRoute(section)}>{section.label}</a> :
         <><span class="sidebar-group">{section.label}</span><ul>{railItems(section, 1)}</ul></>}

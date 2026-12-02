@@ -48,6 +48,19 @@ test("named views resolve collections, semantic queries and repeated placements 
   }
 })
 
+test("zero-config Reader uses the same localized directory and edition routes as Site", () => {
+  const en = page("intro", "en"), fr = page("intro", "fr"), other = page("next", "en")
+  const manifest = createManifest([en, fr, other], "rev")
+  manifest.navigationTitles = { guide: { en: "Manual", fr: "Manuel" } }
+  const reader = createReader(manifest, async () => "")
+  const state = reader.navigation(fr.identity)!
+  assert.deepEqual(state.breadcrumbs.map(node => node.title), ["Manuel", "intro"])
+  assert.equal(state.current?.route, fr.route)
+  assert.equal(state.next?.route, other.route)
+  assert.equal(reader.navigation(en.identity)?.current?.id, state.current?.id)
+  assert.equal(reader.navigation(fr.identity, "undeclared"), undefined)
+})
+
 test("custom outline contributions decorate real anchors, preserve levels, and resolve independent filtered views", () => {
   const entry = page("custom", "en")
   entry.sections[0]!.artifacts.push({ markdown: "", html: "", provenance: [{ source: "vendor/recipe.json" }], headings: [
@@ -58,6 +71,8 @@ test("custom outline contributions decorate real anchors, preserve levels, and r
     ["usage", "recipe", 2, undefined], ["prepare", "heading", 3, "usage"], ["prepare-1", "step", 6, "prepare"],
   ])
   assert.deepEqual(semanticOutline(entry, { include: ["step"], depth: [3, 6] }).map(item => [item.anchor, item.parent]), [["prepare-1", undefined]])
+  entry.sections[0]!.artifacts[0]!.outline = [{ anchor: "prepare-1", kind: "step", text: "Fermentation", parent: "usage" }]
+  assert.equal(semanticOutline(entry).at(-1)?.parent, "usage")
   const hit = createSearch(buildSearchIndex([entry])).query("fermentation").results[0]!
   assert.equal(hit.route, entry.route + "#prepare-1")
   entry.sections[0]!.artifacts[0]!.outline = [{ anchor: "missing", kind: "step" }]
@@ -77,6 +92,13 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
       views: { sidebar: defineNavigation([nav.group("Handbook", [nav.document("guide/start")])]) }
     } } }
   `)
+  await mkdir(resolve(root, "site"))
+  await writeFile(resolve(root, "site/theme.tsx"), `
+    export default {
+      Sidebar: props => <aside data-active-view={props.navigation.views.sidebar.name}>{props.children}</aside>,
+      renderers: { heading: { variants: { 6: props => <h6 data-custom-heading="" id={props.node.anchor}>{props.children}</h6> } } },
+    }
+  `)
   await buildSite(root)
   const files = resolve(root, "dist/site")
   const reader = createReader(JSON.parse(await readFile(resolve(files, "manifest.json"), "utf8")), path => readFile(resolve(files, path), "utf8"))
@@ -87,6 +109,8 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
   const deep = outline.at(-1)!
   assert.match((await reader.read(identity, deep.section, deep.anchor))!.markdown, /Expected text/)
   const html = await readFile(resolve(files, "guide/start/index.html"), "utf8")
+  assert.match(html.match(/<aside[^>]*data-active-view[^>]*>/)?.[0] ?? "", /data-active-view="sidebar"/)
+  assert.match(html.match(/<h6[^>]*>/)?.[0] ?? "", /data-custom-heading(?:[ =>])/)
   assert.match(html, /<summary[^>]*>Handbook<\/summary>/)
   assert.ok(html.includes('href="#' + deep.anchor + '"'))
   assert.ok(html.includes('id="' + deep.anchor + '"'))

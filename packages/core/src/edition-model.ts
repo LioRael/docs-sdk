@@ -123,6 +123,7 @@ export function createEditions<Document extends NavigableDocument>(documents: re
     const mine = page.identity.dimensions
     const result = { value, current: mine[dimension] === value }
     const axis = configured(dimension)
+    if (!axis && !Object.hasOwn(mine, dimension) && !editionsOf(page).some(candidate => Object.hasOwn(candidate.identity.dimensions, dimension))) return result
     if (axis) {
       if (axis.values && !axis.values.includes(value)) return result
       const candidates = editionsOf(page)

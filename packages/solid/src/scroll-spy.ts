@@ -31,6 +31,7 @@ export function createScrollSpyBehavior(options: {
   }
   function refresh() {
     if (signal.aborted) return
+    for (const { link } of entries) link.removeAttribute("aria-current")
     entries = options.links().flatMap(link => {
       let anchor: string
       try { anchor = decodeURIComponent(link.hash.slice(1)) } catch { return [] }
@@ -49,7 +50,8 @@ export function createScrollSpyBehavior(options: {
     win.cancelAnimationFrame(frame)
     options.signal?.removeEventListener("abort", destroy)
   }
-  if (!options.signal?.aborted) {
+  if (options.signal?.aborted) destroy()
+  else {
     observer?.observe(surface, { childList: true, subtree: true })
     ;(scrollRoot ?? win).addEventListener("scroll", schedule, { passive: true, signal })
     win.addEventListener("resize", schedule, { signal })

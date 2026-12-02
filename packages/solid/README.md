@@ -62,3 +62,5 @@ The clipboard writer, package choices, playground inputs, API request transport 
 For custom hosts, `mountContentIslands(root, registry, { signal })` from `/islands` discovers registered wrappers under the supplied surface. Each loader resolves to a mount function that returns its disposer. Abort when replacing the view. Site retains the readable fallback while loading and restores it on disposal.
 
 Add `--browser` to check Chromium paint, no-JavaScript reading, soft navigation, island disposal and retained heap across eight transitions. The [benchmark record](../../docs/hybrid-rendering-benchmark.md) includes a static baseline.
+
+A manifest-only host can call `reader.navigation(identity)` to obtain the default sidebar, including localized directory labels for a zero-config publication. Named views are available to layout and region overrides through `props.navigation.views`. The `/navigation` entry exports `Breadcrumb`, `Pagination` and `navigationWindow` alongside the disclosure tree. Pass the same placement state to each component to preserve the selected path when a document occurs twice.
