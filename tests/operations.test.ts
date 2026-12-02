@@ -145,3 +145,21 @@ test("the template plan contract requires the result fields needed for its statu
   }
   assert.ok(validateSchema(output, { status: "ready" }).length, "a ready response must carry the plan and review evidence")
 })
+
+test("schema-backed operation calls infer wire types, validate transformed input and retain authorization", async () => {
+  const { createOperationClient, defineTypedOperation, portableSchema, schema } = await import("@docs-sdk-dev/core")
+  const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1,
+    validate(value) { return typeof value === "string" && value.length ? { value: value.length } : { issues: [{ message: "Expected a name." }] } },
+  } }, { type: "string" })
+  const op = defineTypedOperation({ id: "sample.names", version: 1, summary: "Measure names.", effect: "write", changes: ["host-state"],
+    idempotent: true, input: schema.object({ names: schema.array(length), unit: schema.optional(schema.literal("characters")) }),
+    output: schema.number(), run: async ({ names }) => names.reduce((total, n) => total + n, 0) })
+  const client = createOperationClient([op], { host: {}, allow: ["write"], digest })
+  const result: number | undefined = (await client.run(op, { names: ["ab", "c"] })).result
+  assert.equal(result, 3)
+  assert.equal((await client.run(op, { names: [""] })).diagnostics[0]?.field, "input.names.0")
+  // @ts-expect-error The wire format takes names even though the handler receives lengths.
+  assert.equal((await client.run(op, { names: [3] })).status, "invalid")
+  assert.equal((await createOperationClient([op], { host: {}, allow: ["read"], digest }).run(op, { names: ["a"] })).status, "denied")
+  assert.deepEqual(JSON.parse(JSON.stringify(describeOperations([op]))), describeOperations([op]))
+})

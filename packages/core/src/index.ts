@@ -11,3 +11,5 @@ export { inspectMdx, markdownLinks, semanticComponents, type ResolveMdxFact, typ
 export * from "./providers.js"
 export * from "./components.js"
 export * from "./frontmatter.js"
+
+export * from "./schema.js"

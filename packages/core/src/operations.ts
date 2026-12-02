@@ -1,3 +1,5 @@
+import type { PortableSchema, SchemaInput, SchemaOutput } from "./schema.js"
+import type { StandardSchemaV1 } from "./frontmatter.js"
 import { DocsError, isDocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
 
@@ -45,6 +47,35 @@ export interface Operation<Input = any, Output = any, Host = unknown> {
   run(input: Input, host: Host): Promise<Output>
 }
 export const defineOperation = <Input, Output, Host>(operation: Operation<Input, Output, Host>) => operation
+
+type AnySchema = PortableSchema<any, any>
+const validators = new WeakMap<Operation, { input: AnySchema; output: AnySchema }>()
+declare const wireTypes: unique symbol
+type TypedOperation<I, O, H, Wire, Result> = Operation<I, O, H> & { readonly [wireTypes]?: [Wire, Result] }
+
+/** Standard Schema supplies the implementation types and validation; discovery exposes only JSON Schema. */
+export function defineTypedOperation<I extends AnySchema, O extends AnySchema, H>(
+  definition: Omit<Operation<SchemaOutput<I>, SchemaInput<O>, H>, "input" | "output"> & { input: I; output: O }
+): TypedOperation<SchemaOutput<I>, SchemaInput<O>, H, SchemaInput<I>, SchemaOutput<O>> {
+  const { input, output, ...rest } = definition
+  const operation = { ...rest, input: input.jsonSchema, output: output.jsonSchema }
+  validators.set(operation, { input, output })
+  return operation
+}
+
+export function createOperationClient<H>(registry: readonly Operation<any, any, H>[], options: Parameters<typeof executeOperation<H>>[2]) {
+  return {
+    async run<I, O, Wire, Result>(operation: TypedOperation<I, O, H, Wire, Result>, input: NoInfer<Wire>): Promise<OperationResponse<Result>> {
+      if (registry.find(item => item.id === operation.id) !== operation) throw new DocsError("DOCS_OPERATION_UNKNOWN", "The descriptor does not belong to this registry.")
+      return executeOperation(registry, { operation: operation.id, version: operation.version, input }, options) as Promise<OperationResponse<Result>>
+    },
+  }
+}
+
+function schemaIssues(issues: readonly StandardSchemaV1.Issue[], prefix: string, code: string): Diagnostic[] {
+  return issues.map(issue => ({ code, severity: "error", message: issue.message,
+    field: [prefix, ...(issue.path ?? []).map(part => typeof part === "object" ? String(part.key) : String(part))].join(".") }))
+}
 
 export interface SchemaIssue { path: string; message: string }
 
@@ -165,11 +196,19 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
 
   let response: OperationResponse
   try {
-    const result = await operation.run(input, options.host)
+    const schemas = validators.get(operation)
+    const parsed = schemas ? await schemas.input["~standard"].validate(input) : { value: input }
+    if (parsed.issues) return finish(respond("invalid", schemaIssues(parsed.issues, "input", "DOCS_OPERATION_INPUT")))
+    const result = await operation.run(parsed.value, options.host)
     const problems = validateSchema(operation.output, result, "result")
     response = problems.length
       ? respond("error", problems.map(issue => error("DOCS_OPERATION_OUTPUT", `Result breaks the ${operation.id} contract: ${issue.message}`, { field: issue.path })))
       : respond("ok", [], result)
+    if (!problems.length && schemas) {
+      const parsed = await schemas.output["~standard"].validate(result)
+      response = parsed.issues ? respond("error", schemaIssues(parsed.issues, "result", "DOCS_OPERATION_OUTPUT"))
+        : respond("ok", [], parsed.value)
+    }
   } catch (cause) {
     response = respond("error", [isDocsError(cause) ? cause.diagnostic() as Diagnostic
       : error("DOCS_OPERATION_FAILED", cause instanceof Error ? cause.message : String(cause))])
