@@ -9,6 +9,8 @@ import { join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
+import { checkLensoDocs } from "./check-lenso-docs.ts"
+
 type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
 
 const checkout = process.cwd()
@@ -40,6 +42,7 @@ try {
   assert.deepEqual(packed.map(pkg => pkg.name).sort(), packages.map(name => "@docs-sdk-dev/" + name).sort())
   const tarballs = new Map(packed.map(pkg => {
     const paths = pkg.files.map(file => file.path)
+    if (pkg.name === "@docs-sdk-dev/cli") assert.ok(paths.includes("lenso/extension.toml"))
     for (const path of ["LICENSE", "README.md", "package.json", "dist/index.js", "dist/index.d.ts"]) assert.ok(paths.includes(path))
     assert.ok(paths.every(path => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
     return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
@@ -50,6 +53,14 @@ try {
   const install = (root: string, names: string[]) => run(
     "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
   )
+
+  if (process.env.DOCS_SDK_LENSO_BIN) {
+    const project = join(scratch, "lenso")
+    await cp(join(checkout, "examples/lenso-cli/project"), project, { recursive: true })
+    install(project, packages)
+    await checkLensoDocs(process.env.DOCS_SDK_LENSO_BIN, project)
+    console.log("Verified Lenso init, guarded re-initialization, locked build, standalone artifact parity and a live development request.")
+  }
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)

@@ -1,0 +1,13 @@
+{
+  "name": "docs-sdk-lenso-cli-example",
+  "private": true,
+  "scripts": {
+    "docs:init": "docs init docs",
+    "docs:build": "docs build --root docs",
+    "docs:dev": "docs dev --root docs --port 0"
+  },
+  "dependencies": {
+    "@docs-sdk-dev/site": "0.3.0",
+    "@docs-sdk-dev/cli": "0.3.0"
+  }
+}

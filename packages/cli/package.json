@@ -21,6 +21,7 @@
     "llms.txt",
     "docs",
     "skills",
+    "lenso",
     "config-format.mjs",
     "config-inputs.mjs"
   ],
