@@ -1,6 +1,6 @@
 # Official manual content audit
 
-The December 2026 site split separates the product manual in `apps/web` from the integration project in `apps/playground`. The playground owns the inputs that integration and visual tests exercise. Former guide files can be discarded after their tests are pointed at the relevant fixtures. This inventory covers the Markdown pages and every collection that contributed additional routes to the former site.
+The December 2026 site split separates the product manual in `apps/web` from the integration project in `apps/playground`. The former manual has been removed. Four short playground pages exercise the home layout, source-code copying, MDX widgets and reading preferences. Eleven small passages in `tests/fixtures/playground-guides` and the original retrieval questions build into an isolated test publication. This inventory covers the Markdown pages and every collection that contributed additional routes to the former site.
 
 ## Previous page inventory
 

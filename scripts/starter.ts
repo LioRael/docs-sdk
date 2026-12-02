@@ -3,6 +3,7 @@ import { cp, mkdir, readdir, writeFile } from "node:fs/promises"
 import { basename, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import manifest from "../package.json" with { type: "json" }
+import tsconfig from "../tsconfig.json" with { type: "json" }
 
 const source = fileURLToPath(new URL("../", import.meta.url))
 
@@ -16,9 +17,10 @@ async function createStarter(target: string) {
   } }
   await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", { flag: "wx" })
 
+  await writeFile(resolve(target, "tsconfig.json"), JSON.stringify({ ...tsconfig, include: ["content", "site", "docs.config.ts"] }, null, 2) + "\n")
   await cp(resolve(source, "starter/docs.config.ts"), resolve(target, "docs.config.ts"))
   await cp(resolve(source, "starter/content"), resolve(target, "content"), { recursive: true, force: false, errorOnExist: true })
-  for (const file of [".gitignore", "LICENSE", "bun.lock", "tsconfig.json", "tsconfig.package.json", "tsconfig.packages.json",
+  for (const file of [".gitignore", "LICENSE", "bun.lock", "tsconfig.package.json", "tsconfig.packages.json",
     "packages", "site", "content/templates/components.json"]) {
     const directory = file === "site" || file.startsWith("content/") ? resolve(source, "apps/playground") : source
     await cp(resolve(directory, file), resolve(target, file), {

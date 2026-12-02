@@ -76,6 +76,6 @@ export async function handbook(faqFile: string, specFile: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const origin = "http://127.0.0.1:4183"
-  const handler = await handbook("tests/fixtures/fumadocs/content/docs/faq.md", "content/api/components.openapi.json")
+  const handler = await handbook("tests/fixtures/fumadocs/content/docs/faq.md", "apps/playground/content/api/components.openapi.json")
   createFetchServer(origin, handler).listen(4183, "127.0.0.1", () => console.log(origin + "/handbook"))
 }

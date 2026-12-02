@@ -18,7 +18,7 @@ const reader = (...entities: EntityInput[]) => createSemanticReader(buildSemanti
 
 test("the authored MDX guide keeps source evidence and both projections through native JSON", async () => {
   const file = "content/pages/guide/authoring.mdx"
-  const source = await readFile(new URL("../" + file, import.meta.url), "utf8")
+  const source = await readFile(new URL("../apps/playground/" + file, import.meta.url), "utf8")
   // Exercise line endings and UTF-16 positions in frontmatter without changing the guide on disk.
   const page = source.replace("Write guides", "📝 Write guides").replace(/\r?\n/g, "\r\n")
   const parsed = parseContentMdx(page, { file, page: true })

@@ -9,4 +9,6 @@ export async function copyPlayground(root: string) {
     ...["content", "site"].map(file => cp(resolve(playground, file), resolve(root, file), { recursive: true })),
     ...["package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(file), resolve(root, file), { recursive: true })),
   ])
+  await cp(resolve("tests/fixtures/playground-guides"), resolve(root, "content/pages/guide"), { recursive: true })
+  await cp(resolve("tests/fixtures/playground-retrieval.json"), resolve(root, "content/evals/retrieval.json"))
 }

@@ -64,6 +64,7 @@ export function cliReference(read: ReadSource) {
             mcpTool: toolName(operation.id), input: operation.input },
           provenance: [{ source: registry, revision, symbol: operation.id, range: { start: start + 1, end: next ?? lines.length } }] }]
         return { id: operation.id.replaceAll(".", "-"), title: operation.id, description: operation.summary, source: registry, entities,
+          sections: { input: { title: operation.id + " input" } },
           data: { operation, entity, commands: commands.filter(command => command.operation === operation.id)
             .map(command => [command.name, command.arguments].filter(Boolean).join(" ")) } }
       })

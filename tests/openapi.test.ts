@@ -12,7 +12,7 @@ const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const spec = "content/api/components.openapi.json"
 const files = new Map<string, string>()
 const read = async (path: string) => {
-  const text = files.get(path) ?? await readFile("apps/playground/" + path, "utf8")
+  const text = files.get(path) ?? await readFile(path === spec ? "apps/playground/" + path : path, "utf8")
   return { text, revision: digest(text) }
 }
 

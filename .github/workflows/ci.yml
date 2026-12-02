@@ -25,9 +25,14 @@ jobs:
       - run: bun run docs check --root apps/web
       - name: Check documentation diagnostics
         run: bun run docs diagnostics --root apps/web --json
+      - name: Audit published links, metadata, canonical URLs and headings
+        run: |
+          bun --silent run docs audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
+          jq -e '.site.status == "pass"' "$RUNNER_TEMP/site-audit.json"
       - run: bun run docs eval --root apps/web
       - run: bun run build:playground
-      - run: bun run docs eval --root apps/playground
+      - run: bun run test:playground
+      - run: bun run docs eval --root .docs-sdk/playground-tests
       - name: Verify version-matched manuals, skills and packed installations
         run: bun run test:pack
       - name: Archive the production static site
