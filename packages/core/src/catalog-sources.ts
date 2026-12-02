@@ -36,16 +36,42 @@ function records<Data extends Named>(kind: string, options: Options, extract: (v
   }, { sourceId: kind, cache: { version: "1", inputs: "context" as const, options } })
 }
 
-export interface RegistryFact extends RegistryEntry { name: string; package: string; version: string }
+export type RegistryItem = { kind: "template"; definition: JsonValue; dependencies?: string[] } | ({ kind: "source" } & RegistryEntry)
+export type RegistryFact = { name: string; package: string; version: string } & RegistryItem
+
+/** Normalize the original template map and source descriptors into a single, collision-checked catalog. */
+export function readRegistryCatalog(value: unknown, source: string) {
+  if (!object(value) || typeof value.name !== "string" || !isSoftwarePackageName(value.name) || typeof value.version !== "string" || !value.version)
+    return invalid(source, "Expected a named, versioned Docs SDK registry.")
+  const entries = new Map<string, RegistryItem>()
+  for (const key of ["docsSdkTemplates", "docsSdkRegistry"] as const) {
+    const catalog = value[key]
+    if (catalog === undefined) continue
+    if (!object(catalog)) return invalid(source, "Expected a registry object.", key)
+    for (const [name, item] of Object.entries(catalog)) {
+      const field = key + "." + name
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || entries.has(name)) return invalid(source, "Invalid or conflicting registry name.", field)
+      if (key === "docsSdkTemplates" || object(item) && item.kind === "template") {
+        const definition = key === "docsSdkTemplates" ? item : (item as Record<string, unknown>).definition
+        if (!object(definition)) return invalid(source, "Expected a template definition.", field)
+        const dependencies = key === "docsSdkRegistry" && object(item) ? item.dependencies : undefined
+        if (dependencies !== undefined && (!Array.isArray(dependencies) || !dependencies.every(dep => typeof dep === "string" && isSoftwarePackageName(dep))))
+          return invalid(source, "Expected template dependency package names.", field + ".dependencies")
+        entries.set(name, { kind: "template", definition: definition as JsonValue, ...(dependencies && { dependencies }) })
+      } else {
+        if (!isRegistryEntry(item) || ("kind" in item && item.kind !== "source")) return invalid(source, "Invalid registry entry.", field)
+        entries.set(name, { kind: "source", source: item.source, target: item.target, ...(item.dependencies && { dependencies: item.dependencies }) })
+      }
+    }
+  }
+  if (value.docsSdkTemplates === undefined && value.docsSdkRegistry === undefined) return invalid(source, "Expected a Docs SDK registry catalog.")
+  return { name: value.name, version: value.version, entries }
+}
+
 export function registry(options: Options): SourceInstance<RegistryFact> {
   return records("registry", options, (value, source) => {
-    if (!object(value) || typeof value.name !== "string" || !isSoftwarePackageName(value.name) || typeof value.version !== "string"
-      || !value.version || !object(value.docsSdkRegistry)) return invalid(source, "Expected a named, versioned Docs SDK registry.")
-    const owner = value.name, version = value.version
-    return Object.entries(value.docsSdkRegistry).map(([name, entry]) => {
-      if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || !isRegistryEntry(entry)) return invalid(source, "Invalid registry entry.", "docsSdkRegistry." + name)
-      return { name, package: owner, version, source: entry.source, target: entry.target, ...(entry.dependencies && { dependencies: entry.dependencies }) }
-    })
+    const catalog = readRegistryCatalog(value, source)
+    return [...catalog.entries].map(([name, item]) => ({ name, package: catalog.name, version: catalog.version, ...item }))
   })
 }
 

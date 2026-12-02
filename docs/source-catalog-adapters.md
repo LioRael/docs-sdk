@@ -27,3 +27,16 @@ export default {
 ```
 
 With these facts-only collections, a Reader can look up entries such as `registry:ui/theme` and `configuration:options/access`. Install or eject a resource through the CLI when its actual source files are needed.
+
+## Install from a registry
+
+A versioned package manifest or project-relative registry JSON can declare Site files and portable templates in the same `docsSdkRegistry` map. A template entry has `kind: "template"` and `definition` containing its template ID and sections. A source entry has `kind: "source"`, `source`, `target` and optional `dependencies`. The original `docsSdkTemplates` map and source entries without a kind are accepted. A name collision between the old and new maps produces a located diagnostic.
+
+```sh
+docs registry list --registry upstream/package.json
+docs registry preview recipe --registry upstream/package.json --mode package
+docs registry apply recipe --registry upstream/package.json --mode package --review "$review"
+docs registry preview theme --package @docs-sdk-dev/site-solid
+```
+
+Set `review` to the digest printed by preview. Use either a checked-out registry or an installed package. Template `package` mode rechecks owner, version and definition digest when loading the project. Template `copy` mode keeps the definition under project ownership. Site sources copy their reviewed bytes to their declared target. Existing `docs templates`, `docs add template`, and `docs eject` commands use the same catalog reader and keep their original pins. Installation rechecks the candidate under the project lock and preserves local modifications. [Mixed catalog and existing installation tests](../tests/eject.test.ts)

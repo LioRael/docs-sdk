@@ -96,3 +96,46 @@ test("a checked-out registry reuses package review and ownership rules", async t
   await symlink(resolve("package.json"), join(vendor, "outside.json"))
   assert.equal((await execute(root, parseCommand("add", ["source", "accent", "--registry", "vendor/outside.json"])!)).diagnostics[0]?.code, "DOCS_REGISTRY_RESOURCE")
 })
+
+test("one checked-out catalog lists, pins and upgrades templates and Site source through the public registry commands", async t => {
+  const root = await mkdtemp(resolve(".docs-sdk/mixed-registry-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "upstream"))
+  const manifest = join(root, "upstream/package.json"), code = join(root, "upstream/theme.tsx")
+  const publish = (version: string) => writeFile(manifest, JSON.stringify({
+    name: "product-docs", version, docsSdkTemplates: { legacy: { id: "legacy", sections: [] } },
+    docsSdkRegistry: { theme: { kind: "source", source: "theme.tsx", target: "site/theme.tsx" },
+      recipe: { kind: "template", definition: { id: "recipe", sections: [{ id: "intro", markdown: "Release " + version }] } } },
+  }))
+  await publish("1")
+  await writeFile(code, "export default {}\n")
+  const location = ["--registry", "upstream/package.json"]
+  const command = (...args: string[]) => parseCommand("registry", [...args, ...location])!
+  const list = await execute(root, command("list"), ["read"], false)
+  assert.deepEqual((list.result as any).entries, [{ name: "legacy", kind: "template" }, { name: "recipe", kind: "template" }, { name: "theme", kind: "source" }])
+  for (const [name, mode] of [["theme", "copy"], ["recipe", "package"]] as const) {
+    const preview = await execute(root, command("preview", name, "--mode", mode), ["read"], false)
+    assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
+    const { review } = preview.result as { review: string }
+    const request = command("apply", name, "--mode", mode, "--review", review)
+    assert.equal((await execute(root, request, ["read"], false)).status, "denied")
+    assert.equal((await execute(root, request, ["read", "write"], false)).status, "ok")
+  }
+  const file = "content/templates/recipe.template.json"
+  const record = await readFile(join(root, file), "utf8")
+  const { loadRegistryTemplate } = await import("../packages/cli/src/template-registry.ts")
+  assert.equal((await loadRegistryTemplate(root, record, file)).id, "recipe")
+  await publish("2")
+  await assert.rejects(() => loadRegistryTemplate(root, record, file), { code: "DOCS_TEMPLATE_INVALID_CONFIG" })
+  const upgrade = await execute(root, command("preview", "recipe", "--mode", "package"), ["read"], false)
+  assert.equal((upgrade.result as any).status, "upgrade")
+  await publish("3")
+  const stale = await execute(root, command("apply", "recipe", "--mode", "package", "--review", (upgrade.result as any).review), ["read", "write"], false)
+  assert.equal(stale.diagnostics[0]?.code, "DOCS_PLAN_STALE")
+  await writeFile(join(root, "site/theme.tsx"), "/* edited */\n")
+  assert.equal((await execute(root, command("preview", "theme"), ["read"], false)).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
+  const invalid = JSON.parse(await readFile(manifest, "utf8"))
+  invalid.docsSdkRegistry.legacy = invalid.docsSdkRegistry.recipe
+  await writeFile(manifest, JSON.stringify(invalid))
+  assert.equal((await execute(root, command("list"), ["read"], false)).diagnostics[0]?.code, "DOCS_SOURCE_INVALID")
+})

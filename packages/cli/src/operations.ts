@@ -4,6 +4,8 @@ import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import { readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
+import { listCatalog, type RegistryLocation } from "./registry-catalog.js"
+import { installRegistryItem, type RegistryInstall } from "./registry-install.js"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
@@ -591,7 +593,7 @@ function registryInput(apply = false): JsonSchema {
   if (apply) common.review = sha256
   const source: JsonSchema = { type: "object", additionalProperties: false, required: ["kind", "package", "export", "version"],
     properties: { kind: { enum: ["package"] }, package: text, export: text, version: text } }
-  const inputs: Record<string, JsonSchema>[] = [{ package: text, name: text }, { source }]
+  const inputs: Record<string, JsonSchema>[] = [{ package: text, name: text }, { registry: text, name: text }, { source }]
   return { type: "object", oneOf: inputs.map(fields => {
     const properties = { ...common, ...fields }
     return { type: "object", additionalProperties: false, required: Object.keys(properties), properties }
@@ -696,6 +698,21 @@ export const operations = [
     output: { type: "object", required: ["status", "file", "pin", "source", "dependencies", "review"], properties:
       { status: text, file: text, pin: { type: "object" }, source: { type: "string" }, dependencies: paths, review: sha256 } },
     run: async (input: SourceResource & { review: string }, { root }: Host) => action === "preview" ? previewSourceResource(root, input) : applySourceResource(root, input),
+  })),
+  defineOperation({ id: "registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [], idempotent: true,
+    summary: "List template and source resources from an installed package or a checked-out registry.",
+    input: { type: "object", additionalProperties: false, properties: { package: text, registry: text }, oneOf: [{ required: ["package"] }, { required: ["registry"] }] },
+    output: { type: "object", required: ["package", "version", "entries"], properties: { package: text, version: text, entries: { type: "array" } } },
+    run: (input: RegistryLocation, { root }: Host) => listCatalog(root, input) }),
+  ...(["preview", "apply"] as const).map(action => defineOperation({
+    id: "registry." + action, version: 1, projectCode: "none", reads: ["sources"], effect: action === "preview" ? "read" : "write",
+    changes: action === "preview" ? [] : ["sources", "host-state"], idempotent: true,
+    summary: action === "preview" ? "Review a registry item before installation." : "Install the reviewed registry item under the project lock.",
+    input: { type: "object", additionalProperties: false, required: ["name", ...(action === "apply" ? ["review"] : [])],
+      properties: { package: text, registry: text, name: text, mode: { enum: ["copy", "package"] }, ...(action === "apply" && { review: sha256 }) },
+      oneOf: [{ required: ["package"] }, { required: ["registry"] }] },
+    output: { type: "object", required: ["file", "review", "pin", "status"], properties: { file: text, review: sha256, pin: { type: "object" }, status: text } },
+    run: (input: RegistryInstall & { review?: string }, { root }: Host) => installRegistryItem(root, input, input.review),
   })),
   defineOperation({ id: "template.registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
     summary: "List data templates declared by an installed npm package.", idempotent: true,

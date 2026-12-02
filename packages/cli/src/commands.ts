@@ -19,6 +19,9 @@ export const commands: readonly Command[] = [
   { name: "eject", arguments: "<resource> [--package <name> | --registry <file>]", operation: "registry.source.preview" },
   { name: "eject", arguments: "<resource> [--package <name> | --registry <file>] --apply <review>", operation: "registry.source.apply" },
   { name: "doctor", arguments: "", operation: "docs.doctor" },
+  { name: "registry", arguments: "list (--package <name>|--registry <file>)", operation: "registry.list" },
+  { name: "registry", arguments: "preview <name> (--package <name>|--registry <file>) [--mode copy|package]", operation: "registry.preview" },
+  { name: "registry", arguments: "apply <name> (--package <name>|--registry <file>) [--mode copy|package] --review <sha256>", operation: "registry.apply" },
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
   { name: "add", arguments: "template <name|package/name> [copy|package]", operation: "template.registry.preview" },
   { name: "add", arguments: "template <name|package/name> [copy|package] --apply <review>", operation: "template.registry.apply" },
@@ -156,6 +159,21 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args[0] === "template") return parseCommand("add", args)
       if (args[0] === "content") return parseCommand("content-upgrade", args.slice(1))
       throw new Error("Expected upgrade source, template or content.")
+    case "registry": {
+      const [action, ...rest] = args
+      if (!action || !["list", "preview", "apply"].includes(action)) throw new Error("Expected registry list, preview or apply.")
+      const name = action === "list" ? undefined : rest.shift()
+      if (action !== "list" && (!name || name.startsWith("--"))) throw new Error("Expected a registry resource name.")
+      const input: Record<string, string> = name ? { name } : {}
+      const options = ["--package", "--registry", ...(name ? ["--mode"] : []), ...(action === "apply" ? ["--review"] : [])]
+      for (let i = 0; i < rest.length; i += 2) {
+        const key = rest[i]!, value = rest[i + 1]
+        if (!options.includes(key) || Object.hasOwn(input, key.slice(2)) || !value || value.startsWith("--")) throw new Error("Invalid registry option.")
+        input[key.slice(2)] = value
+      }
+      if (!!input.package === !!input.registry || action === "apply" && !input.review) throw new Error("Choose a single registry and supply the review for apply.")
+      return { operation: "registry." + action, input }
+    }
     case "eject": {
       const [name, ...flags] = args
       if (!name || name.startsWith("--") || flags.length % 2) throw new Error("Expected eject <resource> [--package <name> | --registry <file>] [--apply <review>].")
