@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
-import { defineCollection, doc, extendTemplate, legacyPages, packageDoc } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, doc, extendTemplate, legacyPages, packageDoc, include, defineView } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
@@ -214,8 +214,8 @@ test("MDX embeds only authorized package exports with exact publication and edit
   const manifest = join(installed, "package.json")
   await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: locator }))
   const page = join(host, "content/pages/help/start.mdx"), config = join(host, "docs.config.ts")
-  const include = '<Include package="notes" export="setup" />'
-  await writeFile(page, '# Help\n\n' + include + '\n\n```mdx\n' + include + '\n```')
+  const includeMarkup = '<Include package="notes" export="setup" />'
+  await writeFile(page, '# Help\n\n' + includeMarkup + '\n\n```mdx\n' + includeMarkup + '\n```')
   const compile = async () => { const snapshot = await capture(host); return project(snapshot, await loadProject(host, snapshot)).compile() }
   await assert.rejects(compile(), /Declare the package/)
   const pin = async (inventoryRevision: string) => writeFile(config, "export default " + JSON.stringify({
@@ -251,6 +251,8 @@ test("MDX embeds only authorized package exports with exact publication and edit
   } })
   const parts = await composed.compose([doc("help/start"), packageDoc("host-help", "article")])
   assert.deepEqual(parts.map(item => item.status), ["exact", "exact"])
+  const view = defineView({ id: "integrated-help", content: [include(doc("help/start")), include(packageDoc("host-help", "article"))] })
+  assert.deepEqual(await composed.compose(view), parts)
   assert.equal((await composed.readPackage(packageDoc("host-help", "undeclared"))).status, "missing")
   await assert.rejects(composed.readPackage(packageDoc("host-help", "subject")), { code: "DOCS_REFERENCE_INVALID" })
   const records = await reader.entities("section", (_data, id) => id, "help/start")
@@ -298,7 +300,7 @@ test("MDX embeds only authorized package exports with exact publication and edit
   await writeFile(native, binding("obsolete"))
   await assert.rejects(compile(), /Stale fact pin/)
   await rm(native)
-  await writeFile(page, '# Help\n\n' + include)
+  await writeFile(page, '# Help\n\n' + includeMarkup)
   await writeFile(manifest, JSON.stringify({ ...release.software, docsSdk: { ...locator, distribution: "remote", base: "https://example.invalid" } }))
   await assert.rejects(compile(), /remote-denied/)
 })

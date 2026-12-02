@@ -1,3 +1,4 @@
+import type { ContentView } from "./references.js"
 import type { ListBlock } from "./content-schema.js"
 import { DocsError, type Provenance } from "./model.js"
 import type { ViewPlacement } from "./composition.js"
@@ -107,13 +108,21 @@ type FieldOf<Value, Kind> = Extract<{ [Key in keyof Value]-?: Value[Key] extends
 type Scalar = string | number | boolean | null
 
 /** Bind a named record source to a placed view using the ordinary edition, paging and dependency rules. */
-export function defineView<Value extends object>(definition: ViewPlacement & {
+type QueryDefinition<Value extends object> = ViewPlacement & {
   from: string
   where?: Partial<Pick<Value, FieldOf<Value, Scalar>>>
   sortBy?: FieldOf<Value, string | number>
   groupBy?: FieldOf<Value, string | readonly string[]>
   link: QueryView<Value>["link"]
-}) {
+}
+
+export function defineView(definition: ContentView): ContentView
+export function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value>>
+export function defineView<Value extends object>(definition: ContentView | QueryDefinition<Value>) {
+  return "content" in definition ? definition : queryView(definition)
+}
+
+function queryView<Value extends object>(definition: QueryDefinition<Value>) {
   const { from, where, sortBy, groupBy, ...view } = definition
   return {
     ...view, from,

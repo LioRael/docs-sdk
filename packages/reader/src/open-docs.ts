@@ -1,7 +1,7 @@
 import { readingContext, openPinnedReader, type PublicationHost } from "./document-reader.js"
 import { DocsError } from "./model.js"
 import type { OpenDocumentModule } from "./module.js"
-import { doc, type packageDoc } from "./references.js"
+import { doc, type ContentView, type packageDoc } from "./references.js"
 import type { CollectionRecord } from "./collection-view.js"
 import type { createSemanticLoader } from "./reader.js"
 import { resolveContext, type Context, type EntityType } from "./semantic.js"
@@ -42,9 +42,10 @@ export async function openDocs({ revision, host, packages = [] }: { revision: st
       return result
     }
     function compose(refs: readonly LocalRef[]): Promise<Awaited<ReturnType<typeof read>>[]>
-    function compose(refs: readonly (LocalRef | PackageRef)[]): Promise<(Awaited<ReturnType<typeof read>> | Awaited<ReturnType<typeof readPackage>>)[]>
-    function compose(refs: readonly (LocalRef | PackageRef)[]) {
-      return Promise.all(refs.map(ref => typeof ref === "object" && "package" in ref ? readPackage(ref) : read(ref)))
+    function compose(refs: readonly (LocalRef | PackageRef)[] | ContentView): Promise<(Awaited<ReturnType<typeof read>> | Awaited<ReturnType<typeof readPackage>>)[]>
+    function compose(refs: readonly (LocalRef | PackageRef)[] | ContentView) {
+      const targets = "content" in refs ? refs.content.map(item => item.include) : refs
+      return Promise.all(targets.map(ref => typeof ref === "object" && "package" in ref ? readPackage(ref) : read(ref)))
     }
     return {
       revision, read, readPackage, compose,
