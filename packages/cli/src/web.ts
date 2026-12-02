@@ -429,74 +429,77 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await Promise.all(inFlight.splice(0))
     if (writeError !== undefined) throw writeError
   }
-  let home: string | undefined
-  const fullText: Parameters<typeof llmsFullText>[0][number][] = []
-  for (const [index, document] of documents.entries()) {
-    if (web) for (const section of document.sections) {
-      for (const { example } of section.artifacts) {
-        if (example && !example.framework && !web.examples.has(example.source)) throw new DocsError(
-          "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
-          { source: example.source, section: section.id, document: document.key },
-        )
+  try {
+    let home: string | undefined
+    const fullText: Parameters<typeof llmsFullText>[0][number][] = []
+    for (const [index, document] of documents.entries()) {
+      if (web) for (const section of document.sections) {
+        for (const { example } of section.artifacts) {
+          if (example && !example.framework && !web.examples.has(example.source)) throw new DocsError(
+            "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
+            { source: example.source, section: section.id, document: document.key },
+          )
+        }
       }
+      const listed = manifest.documents[index]!
+      if (web) {
+        const rendered = render(web, document, { root, preview: true })
+        home ??= rendered
+        await write(`${document.route}index.html`, rendered)
+      }
+      const pageMarkdown = markdown(documentMarkdown(document))
+      fullText.push({ route: prefix + document.route, dimensions: document.identity.dimensions, markdown: pageMarkdown })
+      await write(listed.markdown, pageMarkdown)
+      for (const [position, section] of document.sections.entries())
+        await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
     }
-    const listed = manifest.documents[index]!
     if (web) {
-      const rendered = render(web, document, { root, preview: true })
-      home ??= rendered
-      await write(`${document.route}index.html`, rendered)
+      await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
+      // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
+      // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
+      const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
+        mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
+          markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
+          html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
+      await write("404.html", render(web, notFound, {}))
+      await write("content/404/index.md", markdown(documentMarkdown(notFound)))
     }
-    const pageMarkdown = markdown(documentMarkdown(document))
-    fullText.push({ route: prefix + document.route, dimensions: document.identity.dimensions, markdown: pageMarkdown })
-    await write(listed.markdown, pageMarkdown)
-    for (const [position, section] of document.sections.entries())
-      await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
-  }
-  if (web) {
-    await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
-    // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
-    // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
-    const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
-      mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
-        markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
-        html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
-    await write("404.html", render(web, notFound, {}))
-    await write("content/404/index.md", markdown(documentMarkdown(notFound)))
-  }
-  for (const file of semantic.files) await write(file.path, file.text)
-  await write("dependencies.json", dependencies + "\n")
-  const contractText = canonicalJson(report)
-  await write("contracts.json", contractText + "\n")
-  if (manifest.search) await write("search.json", searchText + "\n")
-  // Section filters use the navigation's labels, in the index's language.
-  if (web) for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
-    await write(`search/${key}/${path}`, bytes)
-  if (web && site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
-  const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
-  if (web) for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))
-  if (web && deliveryRedirects.length) await write("_redirects", hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))))
-  for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
-  for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
-  if (selected.custom.size) {
-    const deliveries = []
-    for (const adapter of selected.custom.values()) {
-      const files = []
-      for (const [name, bytes] of Object.entries(await adapter.deliver(structuredClone(manifest)))) {
-        if (!isPublicationPath(name)) throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid delivery path.", { source: name })
-        const path = `delivery/${adapter.id}/${name}`
-        if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
-          throw new DocsError("DOCS_PUBLICATION_INVALID", "Delivery path conflicts with an asset.", { source: path })
-        files.push(path)
-        await write(path, bytes)
+    for (const file of semantic.files) await write(file.path, file.text)
+    await write("dependencies.json", dependencies + "\n")
+    const contractText = canonicalJson(report)
+    await write("contracts.json", contractText + "\n")
+    if (manifest.search) await write("search.json", searchText + "\n")
+    // Section filters use the navigation's labels, in the index's language.
+    if (web) for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
+      await write(`search/${key}/${path}`, bytes)
+    if (web && site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
+    const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
+    if (web) for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))
+    if (web && deliveryRedirects.length) await write("_redirects", hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))))
+    for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
+    for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
+    if (selected.custom.size) {
+      const deliveries = []
+      for (const adapter of selected.custom.values()) {
+        const files = []
+        for (const [name, bytes] of Object.entries(await adapter.deliver(structuredClone(manifest)))) {
+          if (!isPublicationPath(name)) throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid delivery path.", { source: name })
+          const path = `delivery/${adapter.id}/${name}`
+          if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
+            throw new DocsError("DOCS_PUBLICATION_INVALID", "Delivery path conflicts with an asset.", { source: path })
+          files.push(path)
+          await write(path, bytes)
+        }
+        deliveries.push({ id: adapter.id, version: adapter.version, files: files.sort() })
       }
-      deliveries.push({ id: adapter.id, version: adapter.version, files: files.sort() })
+      manifest.projections.deliveries = deliveries
     }
-    manifest.projections.deliveries = deliveries
+    await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
+    await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt")))
+    await write("llms-full.txt", llmsFullText(fullText, title))
+  } finally {
+    await flush()
   }
-  await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-  await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt")))
-  await write("llms-full.txt", llmsFullText(fullText, title))
-  await flush()
 }
 
 export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "publication" | "site">,
@@ -519,12 +522,12 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
     // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
     // content: otherwise a changed web adapter with unchanged content would find its revision already published and
     // keep serving the old pages.
-    const { providerAssets, publication, ...settings } = options
+    const { providerAssets, publication, registry, ...settings } = options
     const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
     const semantics = validateSemantics(documents, options)
     const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
     revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
-      { ...settings, ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
+      { ...settings, ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
     await writeOutputs(output, documents, revision, web, { ...options, snapshot }, builders, semantics)
     const sealed = await sealArtifacts(output, revision)
     inventoryRevision = sealed.revision
