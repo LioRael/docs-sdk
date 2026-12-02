@@ -873,7 +873,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   return { ...compiled, ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
 }
 
-function compileTree(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
+function prepareProjection(text: string, source: string, tree: ReturnType<typeof parser.parse>, {
   section, headingLevel = 1, resolveLink, footnoteScope = "", losses = [], reprint = false, origins,
 }: { section?: string; headingLevel?: number; resolveLink?: ResolveLink; footnoteScope?: string; losses?: ProjectionLoss[]; reprint?: boolean; origins?: ReadonlyMap<number, string> } = {}) {
   let changed = reprint
@@ -962,7 +962,8 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
   }
   return {
     markdown,
-    ...(() => {
+    search: () => visibleMarkdownText(tree, false),
+    web() {
       const hast = html.runSync(tree)
       const anchors = anchorElements(hast as HastNode, custom, footnoteScope)
       if (anchors.headings && !changed && !text.includes("\r")) {
@@ -975,10 +976,18 @@ function compileTree(text: string, source: string, tree: ReturnType<typeof parse
       }
       return { ...(origins ? planWebContent(hast as HastNode, node => String(html.stringify(node as typeof hast)), origins)
         : { html: String(html.stringify(hast)), renderPlan: undefined }), ...anchors }
-    })(),
+    },
     losses,
     ...(links.length ? { links } : {}),
   }
+}
+
+function completeProjection({ web, search: _search, ...portable }: ReturnType<typeof prepareProjection>) {
+  return { ...portable, ...web() }
+}
+
+function compileTree(...args: Parameters<typeof prepareProjection>) {
+  return completeProjection(prepareProjection(...args))
 }
 
 /** Markdown is authoritative. Offsets refer to UTF-16 positions in this exact source string. */
@@ -1211,7 +1220,7 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
   return { toNode }
 }
 
-export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
   source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink,
   options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean }) {
   const { toNode } = contentNodes(annotations, source, losses, origin)
@@ -1253,7 +1262,11 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       offset += part.length + 2
     }
   }
-  return compileTree(markdown, source, tree, { resolveLink, losses: [], ...options, origins: options?.renderPlan ? new Map() : undefined })
+  return prepareProjection(markdown, source, tree, { resolveLink, losses: [], ...options, origins: options?.renderPlan ? new Map() : undefined })
+}
+
+export function projectContentBlocks(...args: Parameters<typeof prepareContentBlocks>) {
+  return completeProjection(prepareContentBlocks(...args))
 }
 
 export interface MdxAttributeEdit {

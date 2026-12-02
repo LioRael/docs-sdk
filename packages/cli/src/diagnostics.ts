@@ -20,7 +20,7 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       if (!isDocsError(error)) throw error
       errors.push(error)
     }
-    const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities: definition.entities, relations: definition.relations })
+    const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, entities: definition.entities, relations: definition.relations })
     const { findings } = checkContracts(index, createSemanticReader(index), { config: definition.contracts, additionalContracts: definition.contractRules })
     return result(documentationDiagnostics({ findings, documents, providers: definition.providerReceipts, semantic: diagnostics, errors }))
   } catch (error) {

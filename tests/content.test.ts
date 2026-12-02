@@ -762,3 +762,15 @@ test("value references project exact scalar facts and retain dependency evidence
   assert.deepEqual(affectedViews([initial], reader(binding, prop({ default: true }))), [view.id])
   for (const data of [{}, { default: {} }]) assert.throws(() => composeView(view, reader(binding, prop(data))), { code: "DOCS_CONTENT_SELECTOR" })
 })
+
+test("selected content projections share the portable Markdown tree and report target-specific losses", async () => {
+  const { parseContentMarkdown, projectContent, projectTargets } = await import("@docs-sdk-dev/core/content")
+  const parsed = parseContentMarkdown("## Hello [reader](/guide/)\n\n<b>raw</b>\n").content
+  const all = projectContent(parsed)
+  const portable = projectTargets(parsed, ["markdown", "search"])
+  assert.equal(portable.outputs.markdown, all.markdown)
+  assert.match(portable.outputs.search, /Hello reader/)
+  assert.equal("html" in portable.outputs, false)
+  assert.equal(portable.losses.some(item => item.target === "web"), false)
+  assert.deepEqual(projectTargets(parsed, ["html"]).outputs, { html: all.html })
+})
