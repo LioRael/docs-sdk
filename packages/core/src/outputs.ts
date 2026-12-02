@@ -123,7 +123,7 @@ export function redirectHtml(to: string) {
 <title>Moved</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="${href}">
-<meta http-equiv="refresh" content="0; url=${href}">
+${to.startsWith("/") && !to.startsWith("//") && !to.includes("#") ? '<script>if (location.hash) location.replace(document.querySelector("link[rel=canonical]").href + location.hash)</script>\n' : ""}<meta http-equiv="refresh" content="0; url=${href}">
 </head>
 <body><p>This page moved to <a href="${href}">${href}</a>.</p></body>
 </html>
