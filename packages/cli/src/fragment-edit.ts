@@ -1,8 +1,8 @@
 import { canonicalJson, DocsError, type Context } from "@docs-sdk-dev/core"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { capture, digest, loadProject, project, projectPath } from "./project.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { capture, digest, loadProject, project, projectPath } from "@docs-sdk-dev/node/internal/project"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 import { validateSemantics } from "./web.js"
 
 export interface FragmentEdit { id: string; file: string; context?: Context; markdown: string }

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { applyNavigation, previewNavigation } from "../packages/cli/src/navigation-edit.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 
 test("review and apply nested navigation without project code, preserving titles, bytes and repeatability", async t => {
@@ -46,7 +46,7 @@ test("review and apply nested navigation without project code, preserving titles
 })
 
 test("typed and JSON metadata share folder order, conflict diagnostics and local write ownership", async t => {
-  const {capture, pageTitles} = await import("../packages/cli/src/project.ts")
+  const {capture, pageTitles} = await import("../packages/node/src/project.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-meta-"))
   t.after(() => rm(root, {recursive:true,force:true}))
   const folder = "content/pages/guide"

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { runProviders } from "@docs-sdk-dev/core"
 import { captureExampleRuntimeEvidence, exampleRuntimeProvider } from "@docs-sdk-dev/cli/example-runtime"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { providers } from "../examples/runtime/content/project.ts"
 
 test("two upstream verification reports contribute independent multi-file examples with captured evidence", async () => {

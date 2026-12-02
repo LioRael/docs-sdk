@@ -18,7 +18,7 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
   for (const [layer, task] of [
     ["Site (static)", "Publish a static"], ["Site (SSR)", "Serve one real guide"],
-    ["Framework", "Render one documentation"], ["SDK", "Read one section"],
+    ["Framework", "Render a real documentation"], ["SDK", "Read one section"],
   ]) {
     await page.getByRole("tab", { name: layer, exact: true }).click()
     for (const kind of ["Existing project", "New project"]) {
@@ -63,5 +63,17 @@ test("the mobile directory links each product layer and preserves the old sectio
   ]) {
     await page.goto("http://localhost" + old)
     await expect(page).toHaveURL("http://localhost" + destination)
+  }
+})
+
+test("the same guide switches between native Web host instructions", async ({ page }) => {
+  await page.goto("http://localhost/framework/hosts/")
+  for (const [name, framework] of [["Next.js", "next"], ["React", "react"]]) {
+    const tab = page.getByRole("tab", { name, exact: true })
+    await expect(tab).toBeEnabled()
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+    const panel = page.locator(`[id="${await tab.getAttribute("aria-controls")}"]`)
+    await expect(panel.getByText("docs init handbook --framework " + framework, { exact: true })).toBeVisible()
   }
 })

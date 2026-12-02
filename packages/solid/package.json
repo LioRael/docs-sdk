@@ -149,10 +149,15 @@
     "./theme-definition": {
       "types": "./dist/theme-definition.d.ts",
       "default": "./dist/theme-definition.js"
+    },
+    "./content/copy": {
+      "types": "./dist/copy.d.ts",
+      "default": "./dist/copy.js"
     }
   },
   "dependencies": {
-    "@docs-sdk-dev/core": "0.3.0"
+    "@docs-sdk-dev/core": "0.3.0",
+    "@docs-sdk-dev/web": "0.3.0"
   },
   "peerDependencies": {
     "solid-js": "2.0.3",

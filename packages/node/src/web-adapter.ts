@@ -1,0 +1,50 @@
+import type { Document, SearchRecord } from "@docs-sdk-dev/core"
+import type { ResolvedTheme, SyntaxPalette, ThemeConfig } from "@docs-sdk-dev/core/theme"
+import type { Snapshot } from "./project.js"
+
+export interface CodePresentation {
+  light: SyntaxPalette
+  dark: SyntaxPalette
+  lineNumbers: boolean
+}
+
+export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
+
+export type SiteAssets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string }
+/**
+ * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
+ * slash; with it, pages name absolute canonical and hreflang links.
+ */
+export type SiteRender = (document: Document, documents: Document[], revision: string, assets: SiteAssets,
+  site: { dimensionManifest?: import("@docs-sdk-dev/reader").Manifest; context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
+
+/** Inputs available to a project-owned complete Site HTML renderer. */
+export interface SitePageRenderInput {
+  document: Parameters<SiteRender>[0]
+  documents: Parameters<SiteRender>[1]
+  revision: string
+  assets: Omit<SiteAssets, "script"> & { script?: string }
+  site: Parameters<SiteRender>[4]
+  renderDefault(): string
+}
+export interface SiteSsrInput {
+  documents: Document[]
+  revision: string
+  pages: readonly { route: string; document: Document; site: SitePageRenderInput["site"] }[]
+}
+
+export interface WebBuild {
+  render: SiteRender
+  assets: SiteAssets
+  prepareSsrBundle(directory: string): Promise<string>
+  prepareSsr(directory: string, input: SiteSsrInput): Promise<void>
+  examples: ReadonlySet<string>
+  compiledExamples: number
+  cache: "hit" | "miss" | "off"
+  identity: string
+  projectionInputs: Record<string, string | null>
+  search(records: readonly (SearchRecord & { tags?: readonly string[] })[], options?: { labels?: Readonly<Record<string, string>> }): Promise<Map<string, Uint8Array>>
+}
+
+export type WithWeb = (root: string, snapshot: Snapshot, documents: readonly Document[],
+  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig, stateRoot?: string) => Promise<void>

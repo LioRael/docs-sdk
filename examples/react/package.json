@@ -6,7 +6,8 @@
   "dependencies": {
     "@docs-sdk-dev/core": "workspace:*",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@docs-sdk-dev/react": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

@@ -4,7 +4,7 @@ import {mkdir,mkdtemp,readFile,rm,writeFile} from "node:fs/promises"
 import {join,resolve} from "node:path"
 import {createResourceRuntime,defineDerivation,type ResourceProject} from "@docs-sdk-dev/core/resources"
 import {buildSite,operations} from "../packages/cli/src/operations.ts"
-import {digest} from "../packages/cli/src/project.ts"
+import {digest} from "../packages/node/src/project.ts"
 import {openPinnedReader,createSemanticLoader} from "@docs-sdk-dev/reader"
 
 const target={id:"snippet:hello",context:{format:"upper"}}

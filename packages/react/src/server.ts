@@ -1,0 +1,54 @@
+import { createElement, type ReactNode } from "react"
+import type { Document } from "@docs-sdk-dev/core"
+import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
+import { ScrollSpy } from "./reading.js"
+import { mergeRenderers } from "@docs-sdk-dev/web/renderers"
+import { DocumentContent, defaultRenderers } from "./content.js"
+import { AdjacentPages, EditionNavigation, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
+import { themeRenderers, uiSdkTheme, type ReactDocsTheme } from "./theme.js"
+
+export * from "./content.js"
+export * from "./navigation.js"
+export * from "./theme.js"
+export { createDocsRuntime, createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+
+export interface PresentedPage {
+  document: Document
+  navigation: Navigation
+  outline: readonly OutlineItem[]
+}
+
+const empty = () => null
+
+export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Documentation", link, search, footer, surface = "page" }: {
+  page: PresentedPage; theme?: ReactDocsTheme; profile?: string; siteTitle?: string; link?: DocsLink; search?: ReactNode; footer?: ReactNode
+  surface?: "page" | "embedded"
+}): ReactNode {
+  const { document, navigation, outline } = page
+  const locale = document.identity.dimensions.locale ?? "en"
+  const region = { document, navigation, locale, siteTitle }
+  const slot = (component: keyof Omit<ReactDocsTheme, "Layout" | "EmbeddedLayout" | "renderers" | "profiles">, children: ReactNode) => {
+    const Region = theme[component]
+    return Region ? createElement(Region, { ...region, children }) : children
+  }
+  const content = () => createElement(DocumentContent, { document, locale, profile, surface,
+    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, profile)) })
+  const articleHeader = () => slot("ArticleHeader",
+    createElement("header", { className: "article-head", "data-slot": "docs-title" },
+      createElement("h1", null, document.title),
+      document.description && createElement("p", { className: "article-lead" }, document.description)))
+  const pagination = () => slot("Pagination", createElement(AdjacentPages, { navigation, link }))
+  const Layout = (surface === "embedded" && theme.EmbeddedLayout) || theme.Layout || uiSdkTheme.Layout!
+  return createElement("div", { className: "docs-ui-panel", "data-docs-page": "" }, createElement(Layout, {
+    ...region, regions: {
+      header: surface === "embedded" ? empty : () => slot("Header", createElement("header",
+        { className: "bar", "data-slot": "docs-header" }, createElement("a", { href: "/", className: "brand" }, siteTitle), search)),
+      search: surface === "embedded" ? () => search : empty,
+      footer: () => slot("Footer", footer), pagination, content, articleHeader,
+      article: () => createElement("main", null, createElement("article", null, articleHeader(),
+        createElement(EditionNavigation, { editions: navigation.editions, link }), content(), pagination())),
+      navigation: () => slot("Sidebar", createElement(NavigationTree, { sections: navigation.sections, link })),
+      outline: () => slot("Outline", createElement(TableOfContents, { items: outline })),
+    },
+  }), outline.length > 0 && createElement(ScrollSpy))
+}

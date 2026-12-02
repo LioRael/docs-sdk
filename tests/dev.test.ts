@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from "node:module"
 import { resolve } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { serveDev, type DevMessage } from "../packages/cli/src/dev.ts"
-import { rollbackPublication } from "../packages/cli/src/publications.ts"
+import { rollbackPublication } from "../packages/node/src/publications.ts"
 
 /** Collect the dev server's events from its event stream. */
 async function listen(url: string) {

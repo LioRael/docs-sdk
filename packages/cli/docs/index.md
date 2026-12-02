@@ -35,6 +35,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Bring existing content into a publication](./framework/sources.md)
 - [Generate reference documentation](./framework/generation.md)
 - [Embed documentation in a Solid application](./framework/rendering.md)
+- [Choose a Web host](./framework/hosts.md)
 - [Share an extension across projects](./framework/extensions.md)
 
 ## Docs SDK

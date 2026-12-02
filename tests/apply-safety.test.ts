@@ -66,7 +66,7 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
 })
 
 test("apply writes only to a regular project JSON file: no escaping the project by path or symlink", async () => {
-  const { projectPath } = await import("../packages/cli/src/project.ts")
+  const { projectPath } = await import("../packages/node/src/project.ts")
   const { mkdtemp: temp, symlink: link } = await import("node:fs/promises")
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await temp(resolve(".docs-sdk/guard-"))

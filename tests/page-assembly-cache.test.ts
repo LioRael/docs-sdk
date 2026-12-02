@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { capture, createPageAssemblyCache, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, createPageAssemblyCache, loadProject, project } from "../packages/node/src/project.ts"
 
 test("warm page assemblies match clean output through body, metadata, route changes and removal", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-pages-"))

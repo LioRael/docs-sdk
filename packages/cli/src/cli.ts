@@ -40,10 +40,10 @@ try {
     process.stdout.write(guide)
   }
   else if (command === "init") {
-    if (args.length > 1 || args[0]?.startsWith("--")) throw new Error("Expected docs init [new-or-empty-directory].")
-    const directory = resolve(root, args[0] ?? ".")
-    const { createProject } = await import("create-docs-sdk")
-    const files = await createProject(directory)
+    const { createProject, starterArgs } = await import("create-docs-sdk")
+    const { target, framework } = starterArgs(args)
+    const directory = resolve(root, target ?? ".")
+    const files = await createProject(directory, { framework })
     if (format === "text") console.log(`Created ${directory}. Install its dependencies, then run npm run dev.`)
     else console.log(JSON.stringify({ directory, files }, null, 2))
   }

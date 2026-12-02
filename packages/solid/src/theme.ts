@@ -1,39 +1,14 @@
 import { defineTheme } from "./theme-definition.js"
-import { mergeRenderers, type ContentRenderers, type RendererProfile } from "./renderers.js"
+import { mergeRenderers } from "./renderers.js"
 export { defineRenderers, defineThemeProfile, type ContentRenderContext, type ContentRendererProps, type ContentRenderers } from "./renderers.js"
 import { dynamic, type JSX } from "@solidjs/web"
-import type { Document } from "@docs-sdk-dev/core"
-import type { Navigation } from "@docs-sdk-dev/core/reader"
+import type { DocsLayoutProps as LayoutProps, DocsRegions as Regions, NativeDocsTheme, ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
 
-export interface ThemeRegionProps {
-  dimensionControls?(region: string): JSX.Element
-  document: Document
-  navigation: Navigation
-  locale: string
-  siteTitle: string
-  children: JSX.Element
-}
-
-export type DocsRegions = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search" | "articleHeader" | "content" | "pagination", () => JSX.Element>
-
-/** Both a compiled site and a manifest-only host can supply these values. */
-export interface DocsLayoutProps {
-  document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
-  navigation: Navigation
-  locale: string
-  siteTitle: string
-  regions: DocsRegions
-}
-
-type Layout = (props: DocsLayoutProps) => JSX.Element
-type Region = (props: ThemeRegionProps) => JSX.Element
-
-export type SolidDocsTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", Region>> & {
-  renderers?: ContentRenderers
-  profiles?: Record<string, RendererProfile>
-  Layout?: Layout
-  EmbeddedLayout?: Layout
-}
+export type ThemeRegionProps = RegionProps<JSX.Element>
+export type DocsRegions = Regions<JSX.Element>
+export type DocsLayoutProps = LayoutProps<JSX.Element>
+export type SolidDocsTheme = NativeDocsTheme<JSX.Element>
+type Layout = NonNullable<SolidDocsTheme["Layout"]>
 
 /** The first-party Site shell. Each host supplies its own region contents. */
 export const uiSdkTheme = defineTheme({

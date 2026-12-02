@@ -5,8 +5,8 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { documentationDiagnostics, buildSemanticIndex, createProjectionCache, duplicateAnchors, inspectMdx, isDocsError, markdownLinks, pageBodyOffset,
   semanticComponents, type ComponentDefinition, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { discoverConfig, type ProjectDefinition } from "./load-config.js"
-import { capture, digest, loadProject, pagesDirectory, project, type Snapshot } from "./project.js"
+import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
+import { capture, digest, loadProject, pagesDirectory, project, type Snapshot } from "@docs-sdk-dev/node/internal/project"
 import { brokenLinkMessage } from "./web.js"
 
 /**

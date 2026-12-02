@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import test from "node:test"
 import { openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 test("a portable publication omits the web bundle, verifies custom delivery and preserves the last successful revision", async t => {
   const directory = resolve(".docs-sdk")

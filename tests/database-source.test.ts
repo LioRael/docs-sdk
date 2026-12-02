@@ -4,7 +4,7 @@ import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 
 test("SQLite publishing reads an explicit public snapshot and tracks row changes and removals", async t => {
   const { DatabaseSync } = await import("node:sqlite")

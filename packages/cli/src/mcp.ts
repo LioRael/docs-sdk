@@ -4,7 +4,7 @@ import { canonicalJson, DocsError, documentEntityId, editionLabel, executeOperat
   type OperationResponse } from "@docs-sdk-dev/core"
 import { createSemanticLoader } from "@docs-sdk-dev/core/reader"
 import { audit, execute, operations, projectOperations, published, type Host } from "./operations.js"
-import { digest } from "./project.js"
+import { digest } from "@docs-sdk-dev/node/internal/project"
 import { openRemoteSite, type RemoteSiteOptions } from "./remote-site.js"
 
 /**

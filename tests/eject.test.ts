@@ -123,7 +123,7 @@ test("one checked-out catalog lists, pins and upgrades templates and Site source
   }
   const file = "content/templates/recipe.template.json"
   const record = await readFile(join(root, file), "utf8")
-  const { loadRegistryTemplate } = await import("../packages/cli/src/template-registry.ts")
+  const { loadRegistryTemplate } = await import("../packages/node/src/template-registry.ts")
   assert.equal((await loadRegistryTemplate(root, record, file)).id, "recipe")
   await publish("2")
   await assert.rejects(() => loadRegistryTemplate(root, record, file), { code: "DOCS_TEMPLATE_INVALID_CONFIG" })

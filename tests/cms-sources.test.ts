@@ -9,7 +9,7 @@ import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
 import { contentfulEntries, notionBlocks, sanityDocuments } from "@docs-sdk-dev/core/sources"
 import { execute } from "@docs-sdk-dev/cli"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { updateGitSource } from "../packages/cli/src/source-operations.ts"
+import { updateGitSource } from "../packages/node/src/source-operations.ts"
 
 const fixture = (name: string) => readFile(resolve("tests/fixtures/cms/" + name + ".json"), "utf8")
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -132,7 +132,7 @@ export default {
     defineCollection({id:"inventory",from:sanityDocuments({file:"sanity.json",output:"facts"})}), explicit],
   views:[defineView({id:"support",from:support}),defineView({id:"templated",from:explicit})],
 }`)
-  const {createPageAssemblyCache} = await import("../packages/cli/src/project.ts")
+  const {createPageAssemblyCache} = await import("../packages/node/src/project.ts")
   const cache = createPageAssemblyCache()
   async function publish(reuse = true) {
     const result = await buildSite(root,undefined,undefined,reuse ? cache : undefined)
@@ -172,8 +172,8 @@ export default {
 })
 
 test("with a pinned producer revision only the changed CMS recording is extracted again",async()=>{
-  const {sourceSession}=await import("../packages/cli/src/source-session.ts")
-  const {createSourceCache}=await import("../packages/cli/src/source-cache.ts")
+  const {sourceSession}=await import("../packages/node/src/source-session.ts")
+  const {createSourceCache}=await import("../packages/node/src/source-cache.ts")
   const cache=createSourceCache()
   const snapshots=new Map([["notion.json",await fixture("notion-2")],["sanity.json",await fixture("sanity")]])
   async function select() {

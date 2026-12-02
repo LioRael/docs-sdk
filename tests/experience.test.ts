@@ -8,8 +8,8 @@ import { defineCollection, doc, extendTemplate, legacyPages, packageDoc, include
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
-import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
-import { loadConfig } from "../packages/cli/src/load-config.ts"
+import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
+import { loadConfig } from "../packages/node/src/load-config.ts"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 
 test("discovered component collection follows barrel edits and exact-edition authored replacements", async t => {
@@ -472,7 +472,7 @@ test("a data-only template compiles snapshot bytes and locates required entry fi
 })
 
 test("installed registry templates preview, pin, upgrade and protect editable copies", async t => {
-  const { previewRegistry, applyRegistry } = await import("../packages/cli/src/template-registry.ts")
+  const { previewRegistry, applyRegistry } = await import("../packages/node/src/template-registry.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-registry-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const pkg = join(root, "node_modules", "example-templates")
@@ -584,7 +584,7 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
   async function operation(action: string, input: object) {
     const report = await execute(root, parseCommand("scaffold", [action, JSON.stringify(input)])!)
     if (report.status !== "ok") throw Object.assign(new Error(report.diagnostics[0]?.message), {code:report.diagnostics[0]?.code})
-    return report.result as Awaited<ReturnType<typeof import("../packages/cli/src/scaffold.ts").previewScaffold>>
+    return report.result as Awaited<ReturnType<typeof import("../packages/node/src/scaffold.ts").previewScaffold>>
   }
   const root = await mkdtemp(join(tmpdir(), "docs-scaffold-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -812,7 +812,7 @@ test("qualified template replacement checks authored and generated instances aga
 
 test("the CLI and development inspector locate the same published projection loss", async t => {
   const { execute } = await import("../packages/cli/src/operations.ts")
-  const { inspectPage } = await import("../packages/cli/src/dev-inspector.ts")
+  const { inspectPage } = await import("../packages/site/src/dev-inspector.ts")
   const { realpath } = await import("node:fs/promises")
   const cache = resolve(".docs-sdk")
   await mkdir(cache, { recursive: true })
@@ -897,7 +897,7 @@ export default {sources:[rows], collections:[
 
 test("source enrichment joins by stable key and exact edition with field provenance", async () => {
   const { enrichSource } = await import("@docs-sdk-dev/core/authoring")
-  const { sourceSession } = await import("../packages/cli/src/source-session.ts")
+  const { sourceSession } = await import("../packages/node/src/source-session.ts")
   const read = async (path: string) => ({ text: path, revision: digest(path) })
   const session = sourceSession(read, ["component.ts", "example.fr.tsx", "example.tsx"])
   let baseReads = 0
@@ -944,7 +944,7 @@ export default { sources: [defineSource({ id:"planets", async discover({read}) {
 })
 
 test("concurrent source dependency cycles reject without waiting on each other's pending result", async () => {
-  const { sourceSession } = await import("../packages/cli/src/source-session.ts")
+  const { sourceSession } = await import("../packages/node/src/source-session.ts")
   type Source = import("@docs-sdk-dev/core/authoring").SourceInstance<string>
   const a: Source = Object.assign(async (ctx: Parameters<Source>[0]) => ctx.resolveSource!(b), { sourceId: "a" })
   const b: Source = Object.assign(async (ctx: Parameters<Source>[0]) => ctx.resolveSource!(a), { sourceId: "b" })

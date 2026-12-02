@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test"
 import { execute, parseCommand } from "@docs-sdk-dev/cli"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
 import { servePreview } from "../packages/cli/src/dev.ts"
-import { createDevBuilder } from "../packages/cli/src/dev-builder.ts"
+import { createDevBuilder } from "../packages/site/src/dev-builder.ts"
 
 test("one component handbook discovers, publishes, traces and maintains its edition-specific Button contract", async ({page}) => {
   test.setTimeout(180_000)

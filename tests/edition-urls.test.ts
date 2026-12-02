@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { existsSync } from "node:fs"
 import { checkEditionRoutes, createManifest, defaultEditionRedirects, discoverPages, editionPrefix, editionRoute, removedRoutes,
   routeStyle, scopeRootRedirects, urlPolicy } from "@docs-sdk-dev/core"
-import { capture, loadProject, project, projectRedirects } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project, projectRedirects } from "../packages/node/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { migrateFumadocs } from "../packages/cli/src/migrate.ts"
 import { renderPage } from "../examples/react/src/page.ts"
@@ -147,7 +147,7 @@ test("a full build in the values style publishes, links, redirects and indexes t
     const manifest = createManifest(documents, "values")
     const frenchKey = manifest.documents.find(document => document.route === "/fr/tool/install/")!.key
     const { buildSemanticIndex } = await import("@docs-sdk-dev/core")
-    const { digest } = await import("../packages/cli/src/project.ts")
+    const { digest } = await import("../packages/node/src/project.ts")
     assert.match(renderPage({ manifest, semantic: buildSemanticIndex(documents, { digest }).index, documentKey: frenchKey }), /href="\/tool\/install\/"/)
 
     // A value equal to a section, or two pages at one URL, fail at the page.

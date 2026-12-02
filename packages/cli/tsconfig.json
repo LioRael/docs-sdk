@@ -13,7 +13,10 @@
       "path": "../core"
     },
     {
-      "path": "../site-solid"
+      "path": "../node"
+    },
+    {
+      "path": "../site"
     },
     {
       "path": "../reader"

@@ -6,7 +6,7 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFi
 import { dirname, isAbsolute, posix, relative, resolve } from "node:path"
 import { canonicalJson, DocsError, editionRoute, pageFields, parsePageFrontmatter, inspectMdx, markdownLinks, semanticComponents, type MdxConstruct } from "@docs-sdk-dev/core"
 
-import { ignoredInput } from "./snapshot-inputs.js"
+import { ignoredInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 export interface MigrationDiagnostic {

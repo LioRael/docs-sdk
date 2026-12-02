@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { applyFragment, previewFragment } from "../packages/cli/src/fragment-edit.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 

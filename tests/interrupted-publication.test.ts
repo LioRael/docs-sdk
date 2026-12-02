@@ -7,8 +7,8 @@ import { cp, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/prom
 import { hostname } from "node:os"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { verifySite } from "../packages/cli/src/artifacts.ts"
-import { publicationHistory } from "../packages/cli/src/publications.ts"
+import { verifySite } from "../packages/node/src/artifacts.ts"
+import { publicationHistory } from "../packages/node/src/publications.ts"
 
 const execFileAsync = promisify(execFile)
 

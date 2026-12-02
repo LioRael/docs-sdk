@@ -59,7 +59,7 @@ test("a static component keeps its projection and omits the mount and module dep
 })
 
 test("a custom renderer preserves the registered activation boundary and supplied slot", async () => {
-  const { checkRenderedContent } = await import("../packages/site-solid/assets/content-anchors.ts")
+  const { checkRenderedContent } = await import("../packages/site/assets/content-anchors.ts")
   const html = '<div data-docs-island data-docs-component="Counter" data-docs-props="{}"><span hidden data-docs-children>Help</span>Fallback</div>'
   const artifact = { html, islands: [{ name: "Counter", module: "counter.ts" }], provenance: [] } as unknown as import("@docs-sdk-dev/core").Artifact
   checkRenderedContent(artifact, "<aside>" + html + "</aside>")

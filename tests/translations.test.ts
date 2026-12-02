@@ -3,7 +3,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 import { check, translations } from "../packages/cli/src/check.ts"
 
 test("translations: missing, untracked, current after recording translatedFrom, stale when the original changes", async () => {

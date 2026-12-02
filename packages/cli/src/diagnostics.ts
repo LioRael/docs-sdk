@@ -1,6 +1,6 @@
 import { buildSemanticIndex, checkContracts, createSemanticReader, documentationDiagnostics, isDocsError, type DocsError } from "@docs-sdk-dev/core"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
-import { captureExpected, digest, loadProject, project } from "./project.js"
+import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {

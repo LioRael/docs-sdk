@@ -3,7 +3,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 import { publish } from "../packages/cli/src/web.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 

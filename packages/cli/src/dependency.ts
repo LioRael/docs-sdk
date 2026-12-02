@@ -2,11 +2,11 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { canonicalJson, createManifest, documentEntityId, sectionEntityId, encodeSemanticShards, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core"
 import { decodeDocumentModule, validateDocumentExports, type DocumentExport, type DocumentModule, type ModuleImport } from "@docs-sdk-dev/reader/node"
-import { writeSectionMarkdown } from "./section-markdown.js"
-import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
-import { publishDimensions } from "./published-dimensions.js"
+import { writeSectionMarkdown } from "@docs-sdk-dev/node/internal/section-markdown"
+import { sealArtifacts, verifyArtifacts } from "@docs-sdk-dev/node/internal/artifacts"
+import { publishDimensions } from "@docs-sdk-dev/node/internal/published-dimensions"
 import { validateSemantics } from "./web.js"
-import { captureExpected, digest, loadProject, project } from "./project.js"
+import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
 /** Produce a pure-data, immutable release for an installed software package, without invoking a Web adapter. */
 export async function publishDocumentation(options: {

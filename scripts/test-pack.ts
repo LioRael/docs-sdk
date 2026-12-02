@@ -18,7 +18,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "solid", "site-solid", "site"]
+const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "node", "web", "solid", "site-solid", "site"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -58,7 +58,7 @@ try {
     Record<string, { filename: string; files: { path: string }[] }>)
   assert.ok(creator!.files.some(file => file.path === "template/gitignore") && creator!.files.some(file => file.path === "dist/cli.js"))
   const install = (root: string, names: string[]) => run(
-    "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
+    "npm", ["install", "--no-audit", "--no-fund", ...new Set([...names, ...(names.includes("cli") ? ["node"] : [])].map(name => tarballs.get(name)!)), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
   )
 
   if (process.env.DOCS_SDK_LENSO_BIN) {
@@ -71,7 +71,7 @@ try {
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)
-  install(embedded, ["reader", "core", "solid"])
+  install(embedded, ["reader", "core", "web", "solid"])
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { createDocsRuntime } from "@docs-sdk-dev/solid"
@@ -575,12 +575,13 @@ try {
   const created = join(scratch, "created-docs")
   assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs dev/)
   const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as { dependencies: Record<string, string> }
-  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/site"])
+  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/cli", "@docs-sdk-dev/site"])
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.
   await writeFile(join(created, "package.json"), JSON.stringify({ ...createdPackage, dependencies: {
     "@docs-sdk-dev/site": "file:" + tarballs.get("site"),
+    "@docs-sdk-dev/cli": "file:" + tarballs.get("cli"),
   }, overrides: { "create-docs-sdk": "file:" + join(scratch, creator!.filename),
-    ...Object.fromEntries([...tarballs].filter(([name]) => name !== "site").map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) } }))
+    ...Object.fromEntries([...tarballs].filter(([name]) => name !== "site" && name !== "cli").map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) } }))
   run("npm", ["install", "--no-audit", "--no-fund"], created)
   const installedMs = Math.round(performance.now() - started)
   const dev = spawn(join(created, "node_modules/.bin/docs"), ["dev", "--port", "0"], { cwd: created, stdio: ["ignore", "ignore", "pipe"] })
@@ -619,7 +620,7 @@ try {
     }))
     assert.match(fact.data.declaration, /defineConfig.*DocsConfigFactory/)
     assert.deepEqual([...new Set(fact.provenance.map(item => item.source))].sort(),
-      ["node_modules/@docs-sdk-dev/cli/dist/config.d.ts", "node_modules/@docs-sdk-dev/site/dist/config.d.ts"])
+      ["node_modules/@docs-sdk-dev/node/dist/config.d.ts", "node_modules/@docs-sdk-dev/site/dist/config.d.ts"])
   `], created)
   const { valid, documents, snapshotRevision } = docs(created, "validate")
   assert.equal(valid, true)

@@ -27,7 +27,8 @@ bun run dev                    # docs dev: build, serve on :4173, rebuild on sav
 bunx playwright install chromium
 bun run build:playground       # build the demo and visual test site in apps/playground
 bun run test:browser           # build both apps and run Playwright (tests/*.spec.ts)
-bun run test:pack              # pack and install the npm tarballs in scratch projects
+bun run test:pack              # pack and install SDK, CLI and Site tarballs
+bun run test:framework-pack    # independently install and type-check React and Next tarballs
 bun run bench 1000
 bun run bench:site 100 1000      # phased real-build timings with generated pages
 ```
@@ -46,9 +47,11 @@ Use `bun run dev` and `bun run build` for the official site. For project command
 - `packages/typescript` (`@docs-sdk-dev/typescript`): framework-independent code provider. Extracts exported components and props interfaces into symbol, component and prop entities with line ranges. Depends on Core and `typescript` only.
 - `packages/cli/src/migrate.ts`: Fumadocs migration compiler (read-only plan: pages, redirects, located diagnostics). MDX support is decided only by Core `inspectMdx`, which follows the compile-time projection rule; keep them in step.
 - `packages/openapi` (`@docs-sdk-dev/openapi`): framework-independent OpenAPI 3 JSON provider and `apiReference` preset. Produces `api`, `schema` and `field` entities with line ranges from TypeScript's JSON parser. Depends on Core and `typescript` only.
-- `packages/cli` (`@docs-sdk-dev/cli`): Node host. `project.ts` captures project snapshots and loads `docs.config.ts` through tsx; `templates.ts` and `move.ts` implement `section.move`; `mcp.ts` serves the operations as MCP tools over stdio (read-only unless `--allow read,write`); `web.ts` writes HTML, Markdown, manifest and semantic shards (`encodeSemanticShards`), writes `dependencies.json`, `contracts.json` and the snapshot record, fails on unwaived contract errors, passes declared examples to the Solid build, then publishes a revision atomically.
-- `packages/solid` (`@docs-sdk-dev/solid`): Solid 2 site adapter (Vite SSR and client builds; `assets/client.tsx` is a small bootstrap that connects the Agent Bridge (`agent.ts`) with `?agent=1` on localhost, mounts UI SDK search, and loads examples and the sharded search engine on demand) and the component reference preset, which uses the TypeScript provider and adds the Solid example entity and page template. The renderer draws navigation from Core and does not know sample scope names.
-- `examples/react`: private workspace that renders pages with React from the manifest and semantic index only (`tests/react-example.test.ts`); it must never depend on a Solid package. It uses `createElement`, since the repo's JSX settings target Solid.
+- `packages/node` implements Node project capture, config loading, compilation, artifact verification, and atomic publication. The shared host accepts the Site rendering adapter only on paths that need it. Native React and Next hosts use the same compiler for their server-side Web publication.
+- `packages/site` owns the standalone Solid 2 Site, Vite adapter, static asset generation, preview, dev server and request-time SSR. Its static frontend uses the Solid SDK and Web Foundation. `packages/site-solid` forwards previously published adapter entries.
+- `packages/cli` owns the `docs` executable, command and operation contracts, agent tools, and authoring workflows. Build-only dependencies load through Site when the requested delivery uses it.
+- `packages/web` shares rendering and theme contracts, styles, document presentation, search and navigation state, clipboard primitives, context and browser island lifecycles. It has no framework runtime dependency.
+- `packages/solid` and `packages/react` provide each framework's native components and bindings. Keep React server renderers and client adapters in separate entries. `packages/next` integrates the React SDK and App Router without loading Site. Test rendering in `apps/playground`, `examples/react`, and `examples/next`.
 - Official content lives in `apps/web/content/pages`. `apps/web/docs.config.ts` uses public SDK packages. Sample components, visual tests, sample releases and their retrieval fixtures belong to `apps/playground`. Both apps have their own build and publication history. For each app, pages are the Markdown/MDX files under `content/pages` (folder = scope, file name = ID, first `#` heading = title, frontmatter `description`/`order`/`title`/`id`, `_meta.json` for folder order and name); add a page by adding a file, not by editing `docs.config.ts`. `docs.config.ts` declares collections (generated references), `site`, `redirects` and `contracts`; `apps/playground/content/` and `apps/playground/site/` hold sample content and components. `starter/` is copied by `bun run starter`; `packages/create` (`create-docs-sdk`) makes a new project from `packages/create/template` against published packages, checked end to end by `bun run test:pack`.
 
 ### Semantic model rules
@@ -62,7 +65,7 @@ Use `bun run dev` and `bun run build` for the official site. For project command
 - Projections never drop content silently: when a target cannot express something, record a `ProjectionLoss` on the artifact (`warning` if readers lose content, `info` for a deliberate reduction). `projection-complete` turns warnings into findings.
 - Contracts check facts in the semantic model, never style. Compare contexts by shared dimensions: a locale-independent entity is satisfied by any locale's sections. Exceptions require a reason; stale exceptions are reported.
 - Operations: an operation that changes project sources or published output has effect `write`. List every state it changes in `changes`, so the audit log and read-only callers stay correct.
-- The web build cache (`packages/solid/src/index.ts`) reuses Vite output only when every bundled source module is unchanged. If a build input is not a bundled module (a new config or virtual input), add it to the cache key, or the cache will serve stale output. `DOCS_SDK_WEB_CACHE=off` disables it.
+- The Web build cache (`packages/site/src/adapter.ts`) reuses Vite output only when every bundled source module is unchanged. If a build input is not a bundled module (a new config or virtual input), add it to the cache key, or the cache will serve stale output. `DOCS_SDK_WEB_CACHE=off` disables it.
 - MCP is an adapter over `execute`, never a separate implementation. Read-only servers expose only operations with no `changes`. Keep stdout for protocol messages; log to stderr.
 
 ### Plan/apply write model

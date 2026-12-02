@@ -5,3 +5,6 @@ Decide which side owns the publication. A producer builds and exports it. A host
 Read the installed package's exports before choosing an import. In particular, an older consumer may expose Reader through `@docs-sdk-dev/core/reader`. Use the Reader constructor and artifact-access contract provided by that release. Keep credentials and filesystem transport in the host.
 
 For documentation shipped by a software dependency, identify the consuming workspace and its installed dependency version. Where supported, `docs context --package <name> --export <name> --from <consumer-dir>` selects a public documentation export. A successful lookup should identify the selected revision, route or section. Preserve missing, unsupported and ambiguous outcomes when an exact edition cannot be resolved.
+
+
+For a native React or Next.js host, run `docs prepare-web` if the installed CLI offers it. Read the server publication from the host and use the server export of the selected adapter. Use `docs init <directory> --framework react` or `--framework next` to inspect the version-matched integration. In Next.js, put authorized documents behind the private loader on a dynamic route. Test a production build and check that a request without authorization receives no private text.

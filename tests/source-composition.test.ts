@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 
 test("Lenso AlertDialog TypeScript, Storybook and editorial Markdown share source records and independent evidence", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-lenso-enrichment-"))
@@ -119,7 +119,7 @@ export default {collections:[
 })
 
 test("source field pushdown skips unrelated file partitions and matches local Reader filtering", async () => {
-  const { sourceSession } = await import("../packages/cli/src/source-session.ts")
+  const { sourceSession } = await import("../packages/node/src/source-session.ts")
   const { matchesFields } = await import("@docs-sdk-dev/reader/collection")
   type Row = { category: string; id: string }
   const files: Record<string, Row[]> = { "api.json": [{ category: "api", id: "publish" }], "ui.json": [{ category: "ui", id: "button" }] }

@@ -11,7 +11,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 import { impact } from "../packages/cli/src/impact.ts"
 
 const audio = '<Audio src="/media/field.wav?day=1&amp;take=2" title="Field sounds" transcript="/media/field.txt" transcriptTitle="Read the transcript" />'

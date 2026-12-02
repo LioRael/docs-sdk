@@ -21,9 +21,7 @@
     "llms.txt",
     "docs",
     "skills",
-    "lenso",
-    "config-format.mjs",
-    "config-inputs.mjs"
+    "lenso"
   ],
   "bin": {
     "docs": "./dist/cli.js"
@@ -74,17 +72,18 @@
     "@docs-sdk-dev/reader": "0.3.0",
     "acorn": "8.19.0",
     "esbuild": "0.28.2",
-    "create-docs-sdk": "0.3.0"
+    "create-docs-sdk": "0.3.0",
+    "@docs-sdk-dev/node": "0.3.0"
   },
   "peerDependencies": {
     "@docs-sdk-dev/linker": "0.3.0",
-    "@docs-sdk-dev/site-solid": "0.3.0"
+    "@docs-sdk-dev/site": "0.3.0"
   },
   "peerDependenciesMeta": {
     "@docs-sdk-dev/linker": {
       "optional": true
     },
-    "@docs-sdk-dev/site-solid": {
+    "@docs-sdk-dev/site": {
       "optional": true
     }
   },

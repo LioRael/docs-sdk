@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import { createResourceRuntime, type ResourceProject, type ResourceStep } from "@docs-sdk-dev/core/resources"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite, operations } from "../packages/cli/src/operations.ts"
-import { createPageAssemblyCache, digest } from "../packages/cli/src/project.ts"
+import { createPageAssemblyCache, digest } from "../packages/node/src/project.ts"
 
 const source = { id: "snippet:greeting", context: { format: "plain" }, source: "source.txt" }
 const request = { id: source.id, context: { format: "sentence" } }

@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from "node:fs/promises"
 import { createHash } from "node:crypto"
 import { buildSearchIndex, buildSemanticIndex, canonicalJson, createCompiler, createSearch, encodeSemanticShards, createManifest, defineCollection, defineTemplate, documentMarkdown, markdown } from "@docs-sdk-dev/core"
 import { analyzeImpact, buildSourceIndex, createReader, createSemanticReader } from "@docs-sdk-dev/core/reader"
-import { capture, loadProject, project } from "../packages/cli/src/project.ts"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
 
 const count = Number(process.argv[2] ?? 1000)
 if (!Number.isSafeInteger(count) || count < 1 || count > 20000) throw new Error("Use a page count from 1 to 20000.")

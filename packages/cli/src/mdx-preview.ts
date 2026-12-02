@@ -1,7 +1,7 @@
 import { DocsError, createCompiler, readPage } from "@docs-sdk-dev/core"
 import { editableMdxElements, editMdxAttribute, type MdxAttributeEdit } from "@docs-sdk-dev/core/edit"
-import { capture, digest, projectPath } from "./project.js"
-import { replaceSource, withSourceLock } from "./source-write.js"
+import { capture, digest, projectPath } from "@docs-sdk-dev/node/internal/project"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 
 const prefix = "content/pages/"
 type MdxPreview = { file: string; expectedRevision?: string; edit?: MdxAttributeEdit }

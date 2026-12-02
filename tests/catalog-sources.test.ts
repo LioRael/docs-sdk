@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import test from "node:test"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
-import { capture, digest, loadProject } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject } from "../packages/node/src/project.ts"
 
 test("query an installed registry and a real configuration schema as independent scoped facts", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-catalog-facts-"))
@@ -13,7 +13,7 @@ test("query an installed registry and a real configuration schema as independent
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await mkdir(join(root, "content"))
   const registry = "content/registry.json", schema = "content/changesets.schema.json"
-  await cp("node_modules/@docs-sdk-dev/site-solid/package.json", join(root, registry))
+  await cp("node_modules/@docs-sdk-dev/site/package.json", join(root, registry))
   await cp("node_modules/@changesets/config/schema.json", join(root, schema))
   await writeFile(join(root, "docs.config.ts"), `
     import { registry, configuration } from "@docs-sdk-dev/core/sources"

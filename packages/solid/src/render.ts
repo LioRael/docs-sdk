@@ -1,5 +1,6 @@
+import { referenceFragment } from "@docs-sdk-dev/web/renderers"
 import { renderToString, ssr, type JSX } from "@solidjs/web"
-import type { Artifact, RenderElement, RenderSegment } from "@docs-sdk-dev/core"
+import type { Artifact, RenderSegment } from "@docs-sdk-dev/core"
 import { rendererFor, type ContentRenderContext, type ContentRenderers } from "./renderers.js"
 
 const raw = (html: string) => ssr(html) as unknown as JSX.Element
@@ -41,9 +42,7 @@ export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | 
     if (result) result.push(raw(original.slice(cursor, end)))
     return result
   }
-  const template = context.document.template?.id
-  const kind = template === "api-reference" ? "apiReference" : template === "component-reference" ? "componentReference" : undefined
-  const fragment: RenderElement | undefined = kind && { kind, tag: "#fragment", variant: context.section.id, derivedFrom: artifact.derivedFrom }
+  const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
   if (!reference && artifact.renderKinds && !artifact.renderKinds.some(kind => {
     const entry = renderers[kind]

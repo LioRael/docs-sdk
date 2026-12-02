@@ -1,6 +1,6 @@
 import { type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 
-import { type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import { type Document } from "@docs-sdk-dev/core"
 export type { SolidDocsTheme as SiteTheme, ThemeRegionProps, DocsLayoutProps } from "./theme.js"
 export interface CodePresentation {
   light: import("@docs-sdk-dev/core/theme").SyntaxPalette
@@ -75,11 +75,10 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   capturedInputs: Record<string, string | null>
   search: typeof searchFiles
 }> {
-  const adapter = "@docs-sdk-dev/site-solid"
-  return (await import(adapter)).buildSite(root, stage, css, examples, cache, options)
+  return (await legacySiteModule("adapter")).buildSite(root, stage, css, examples, cache, options)
 }
-/** The fields the site's search reads, and the weight each counts for, shared by the index and the search box. */
-export const searchFields = ["title", "heading", "segmentedLabels", "subheadingText", "description", "text"] as const
+export { searchFields, type SiteSearchRecord, type SearchFilterOptions } from "@docs-sdk-dev/web/search-contract"
+import type { SiteSearchRecord } from "@docs-sdk-dev/web/search-contract"
 /**
  * The site's search index for a set of search records, as Lenso Docs builds it: ZBSearch's static shards, so the search
  * box fetches only the dictionary and the shards a query needs instead of the whole index. Records keep only what a
@@ -88,20 +87,21 @@ export const searchFields = ["title", "heading", "segmentedLabels", "subheadingT
 export async function searchFiles(records: readonly SiteSearchRecord[], options?: {
   labels?: Readonly<Record<string, string>>
 }): Promise<Map<string, Uint8Array>> {
-  const adapter = "@docs-sdk-dev/site-solid"
-  return (await import(adapter)).searchFiles(records, options)
+  return (await legacySiteModule("adapter")).searchFiles(records, options)
 }
-/** A search record as the site indexes it: the page's `tags` frontmatter, when it declares any, narrows results. */
-export type SiteSearchRecord = SearchRecord & {
-  tags?: readonly string[]
+
+async function legacySiteModule(entry: "adapter" | "workbench-bundle") {
+  const site = "@docs-sdk-dev/site"
+  try { return await import(site + "/" + entry) }
+  catch (error) {
+    if (!(error instanceof Error && "code" in error &&
+      (error.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/site'") ||
+       error.code === "ERR_PACKAGE_PATH_NOT_EXPORTED" && error.message.includes("@docs-sdk-dev/site")))) throw error
+    const old = "@docs-sdk-dev/site-solid"
+    return import(entry === "adapter" ? old : old + "/workbench")
+  }
 }
-/**
- * What the search box can narrow results by, stored in the static index's manifest: the site's top-level sections in
- * navigation order (when there are two or more), labels for those whose navigation label is not the default one for
- * their scope, and every tag pages declare. Absent when there is nothing to narrow by.
- */
-export interface SearchFilterOptions {
-  sections?: string[]
-  labels?: Record<string, string>
-  tags?: string[]
+
+export async function legacyWorkbench(): Promise<string> {
+  return (await legacySiteModule("workbench-bundle")).buildWorkbench()
 }

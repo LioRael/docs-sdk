@@ -1,4 +1,4 @@
-import { boundedBytes, readHttpResponse } from "./source-http-response.js"
+import { boundedBytes, readHttpResponse } from "@docs-sdk-dev/node/internal/source-http-response"
 import { createHash } from "node:crypto"
 import { canonicalJson, DocsError, type ProjectionLoss } from "@docs-sdk-dev/core"
 import type { SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"

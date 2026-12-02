@@ -8,7 +8,7 @@ import { join, resolve } from "node:path"
 import test from "node:test"
 import { promisify } from "node:util"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { createPageAssemblyCache } from "../packages/cli/src/project.ts"
+import { createPageAssemblyCache } from "../packages/node/src/project.ts"
 
 test("an authorized pinned HTTP source shares extraction across generations, invalidates both consumers and cancels an unpublished candidate", async t => {
   const root = await mkdtemp(join(tmpdir(), "docs-source-access-"))

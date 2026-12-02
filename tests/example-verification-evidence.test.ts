@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { createRequire } from "node:module"
 import { canonicalJson } from "@docs-sdk-dev/core"
-import { capture, digest, loadProject, snapshotSourceMap } from "../packages/cli/src/project.ts"
+import { capture, digest, loadProject, snapshotSourceMap } from "../packages/node/src/project.ts"
 
 test("saved example verification requires the captured environment, inputs, declaration and exact variant", async t => {
   await mkdir(resolve(".docs-sdk"), {recursive:true})
@@ -66,7 +66,7 @@ test("saved example verification requires the captured environment, inputs, decl
 test("an authored claim and development inspector consume checks from the saved local CLI report", async t => {
   const { readFile, realpath } = await import("node:fs/promises")
   const { execute } = await import("../packages/cli/src/operations.ts")
-  const { inspectPage } = await import("../packages/cli/src/dev-inspector.ts")
+  const { inspectPage } = await import("../packages/site/src/dev-inspector.ts")
   const { verifyExamples } = await import("../packages/cli/src/verify-examples.ts")
   await mkdir(resolve(".docs-sdk"), {recursive:true})
   const root = await mkdtemp(resolve(".docs-sdk/verify-evidence-inspector-"))

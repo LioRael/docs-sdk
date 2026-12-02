@@ -16,7 +16,7 @@ test("create-docs-sdk makes a project that validates, checks clean and builds", 
       "content/pages/guide/writing.md", "docs.config.ts", "package.json"])
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as { name: string; dependencies: Record<string, string> }
     const version = (JSON.parse(await readFile("packages/create/package.json", "utf8")) as { version: string }).version
-    assert.deepEqual([pkg.name, pkg.dependencies], ["my-docs", { "@docs-sdk-dev/site": version }],
+    assert.deepEqual([pkg.name, pkg.dependencies], ["my-docs", { "@docs-sdk-dev/site": version, "@docs-sdk-dev/cli": version }],
       "the folder names the package; dependencies are this release")
     assert.match(await readFile(join(root, "docs.config.ts"), "utf8"), /title: "my-docs"/)
     assert.match(await readFile(join(root, ".gitignore"), "utf8"), /^node_modules\/$/m)

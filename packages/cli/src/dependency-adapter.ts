@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { findInstalledPackage, type DocumentModule } from "@docs-sdk-dev/reader/node"
 import { publishDocumentation } from "./dependency.js"
-import { digest } from "./project.js"
+import { digest } from "@docs-sdk-dev/node/internal/project"
 
 export type DependencySource = { name: string; path: string; kind: "markdown" | "declaration";
   facts?(text: string, revision: string, software: string): { facts: { name: string; entity: EntityInput }[]; missing: string[] } }

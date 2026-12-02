@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { impact } from "../packages/cli/src/impact.ts"
-import { capture, digest, toolchainState } from "../packages/cli/src/project.ts"
+import { capture, digest, toolchainState } from "../packages/node/src/project.ts"
 
 test("publish and diff all supported root lockfiles with a compatible single-file digest", async t => {
   const dir = resolve(".docs-sdk")

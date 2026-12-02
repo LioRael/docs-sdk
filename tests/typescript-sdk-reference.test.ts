@@ -6,7 +6,7 @@ import ts from "typescript"
 import { extractSdkExports } from "@docs-sdk-dev/typescript"
 import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/core/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/cli/src/project.ts"
+import { digest } from "../packages/node/src/project.ts"
 
 test("the SDK reference extracts emitted overloads, inferred declarations and public aliases from a host Program", async t => {
   const workspace = resolve(".docs-sdk")

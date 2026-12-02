@@ -1,3 +1,3 @@
-# Docs Site Solid adapter
+# Docs Site Solid compatibility
 
-This package supplies the static renderer, asset bundler, and local Workbench for Docs Site. Install `@docs-sdk-dev/site` in a site project. Solid application developers can install `@docs-sdk-dev/solid` directly.
+Use `@docs-sdk-dev/site` for the complete site, `@docs-sdk-dev/site/build-profile` for Vite resource profiles, and `@docs-sdk-dev/solid` for a native Solid application. This package forwards old adapter imports during the migration.
