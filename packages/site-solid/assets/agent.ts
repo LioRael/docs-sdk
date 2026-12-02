@@ -1,5 +1,5 @@
 import { createDocsAgent, createDocumentNavigationActions, createPlaygroundActions, readingAction, type DocumentTarget } from "@docs-sdk-dev/solid/agent"
-import { pageContext } from "./package-manager.ts"
+import { pageContext, scoped } from "./package-manager.ts"
 import { readClientLabels } from "./labels.ts"
 
 function targets() {
@@ -23,7 +23,7 @@ export function connect(navigate: (href: string) => void) {
   })
   const agent = createDocsAgent({ context, allow: action => readingAction(action, readClientLabels()) })
   const playgrounds = createPlaygroundActions(() => true)
-  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { navigation: createDocumentNavigationActions(targets, navigate), playgrounds: playgrounds.actions }) })
+  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { dimensionContext: () => scoped?.current()?.state, navigation: createDocumentNavigationActions(targets, navigate), playgrounds: playgrounds.actions }) })
   Object.defineProperty(window, "docsExamples", { value: agent })
   return playgrounds.register
 }

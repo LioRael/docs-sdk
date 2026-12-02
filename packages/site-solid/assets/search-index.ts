@@ -6,7 +6,7 @@ type Hit = { document?: string; title: string; heading?: string; route: string; 
   subheadings?: { anchor: string; text: string }[]; tags?: string[] }
 export type SearchResult = { title: string; heading?: string; subheading?: string; route: string; snippet: string }
 /** What a reader narrows results to: a page scope (current context), a top-level section, and tags (any of them). */
-export type SearchFilter = { scope?: string; section?: string; tags?: readonly string[] }
+export type SearchFilter = { acceptRoute?(route: string): boolean; scope?: string; section?: string; tags?: readonly string[] }
 /** The filters an index offers, with section labels resolved. */
 export type SearchFilters = { sections: { value: string; label: string }[]; tags: string[] }
 
@@ -60,7 +60,8 @@ export async function search(text: string, context: Record<string, string>, base
   // Filters this index does not offer, such as a section kept from another language's index, do not apply.
   const section = filter.section && filters.sections.some(item => item.value === filter.section) ? filter.section : undefined
   const tags = (filter.tags ?? []).filter(tag => filters.tags.includes(tag))
-  const matching = (record: Hit) => compatible(record.context, context) && (!filter.scope || within(record, filter.scope))
+  const matches = filter.acceptRoute
+  const matching = (record: Hit) => (matches ? matches(record.route) : compatible(record.context, context)) && (!filter.scope || within(record, filter.scope))
     && (!section || within(record, section)) && (!tags.length || !!record.tags?.some(tag => tags.includes(tag)))
   const narrowed = !!(filter.scope || section || tags.length)
   // The published locale index normally makes the first eight candidates sufficient. Edition, scope, section and tag

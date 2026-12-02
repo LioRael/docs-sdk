@@ -6,6 +6,7 @@ import type { Document } from "@docs-sdk-dev/core"
 import type { Navigation } from "@docs-sdk-dev/core/reader"
 
 export interface ThemeRegionProps {
+  dimensionControls?(region: string): JSX.Element
   document: Document
   navigation: Navigation
   locale: string

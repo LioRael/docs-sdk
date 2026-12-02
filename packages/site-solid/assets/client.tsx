@@ -1,3 +1,4 @@
+import {loadDimensions, scoped} from "./package-manager.ts"
 import { loadThemeClient } from "virtual:docs-theme-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
@@ -14,6 +15,11 @@ async function mountPage() {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
+  if (scoped) {
+    const {mount} = await import("./dimension-controls.tsx")
+    if (signal.aborted) return
+    mount(scoped, signal)
+  }
   const bridge = document.querySelector("[data-docs-context-bridge]") && (await import("./context-bridge.ts")).createPageBridge
   if (signal.aborted) return
   const context = bridge ? bridge(signal) : undefined
@@ -82,6 +88,7 @@ function report(error: unknown) {
 }
 
 async function start() {
+  await loadDimensions().catch(report)
   if (document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")) {
     navigation = await import("./navigation.tsx")
     navigation.mount()
