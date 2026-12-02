@@ -11,6 +11,8 @@ import type { ContentProvider } from "./providers.js"
 export interface ResourceVariant { id: string; context: Context }
 export interface ResourceSource extends ResourceVariant { source: string; priority?: number }
 export interface ResourceStep {
+  /** Tie breaker between equally short, maximally specific paths; priorities accumulate along the path. */
+  priority?: number
   id: string
   version: string
   /** The entity type to which this transformation applies. */
@@ -61,6 +63,7 @@ export function createResourceResolver(project: ResourceProject) {
     names.add(name)
   }
   for (const step of project.steps) {
+    if (step.priority !== undefined && !Number.isSafeInteger(step.priority)) throw problem(step.id, "Transformer priority must be a safe integer.")
     if (!step.id || steps.has(step.id) || !step.version || !step.kind || !Object.keys(step.to).length)
       throw problem(step.id, "Expected a unique transformer ID, version, resource kind and target selector.")
     steps.set(step.id, step)
@@ -98,9 +101,11 @@ export function createResourceResolver(project: ResourceProject) {
         if ((visited.get(key) ?? Infinity) < path.steps.length + 1) continue
         if (--budget < 0) throw problem(request.id, "Derivation planning exceeded its path budget. Narrow the applicable transformations.")
         visited.set(key, path.steps.length + 1)
-        next.push({ source: path.source, priority: path.priority, context, steps: [...path.steps, step.id], seen: new Set([...path.seen, key]) })
+        const priority = (path.priority ?? 0) + (step.priority ?? 0)
+        if (!Number.isSafeInteger(priority)) throw problem(step.id, "Derivation priorities exceed the safe integer range.")
+        next.push({ source: path.source, priority, context, steps: [...path.steps, step.id], seen: new Set([...path.seen, key]) })
       }
-      // A shorter derivation wins. At equal depth use the existing edition resolver's specificity.
+      // At the first matching depth, the shared resolver compares specificity and then explicit priority.
       const found = resolveContext(next, request.context)
       if (found.status === "exact") {
         const { source, context, steps } = found.value
@@ -209,6 +214,7 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
   const profiles = project.buildProfiles ?? []
   const profileIDs = new Set<string>()
   for (const profile of profiles) {
+    if (profile.priority !== undefined && !Number.isSafeInteger(profile.priority)) throw problem(profile.id, "Build profile priority must be a safe integer.")
     if (!/^[a-z0-9][a-z0-9._-]*$/i.test(project.id) || !/^[a-z0-9][a-z0-9._-]*$/i.test(profile.id) || !profile.version || profileIDs.has(profile.id))
       throw problem(profile.id, "Build profiles need a unique path-safe ID, a version and a path-safe provider ID.")
     profileIDs.add(profile.id)

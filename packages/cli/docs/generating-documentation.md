@@ -143,6 +143,8 @@ Declare supporting files in a step's `inputs` and access their captured text thr
 
 ### Inspect resource coverage
 
+Authored matches take precedence. Among shortest derivations, the resolver first selects maximally specific contexts. Explicit integer priorities on the source and steps break ties by their sum. Equal priorities remain ambiguous. Build profiles use the same specificity then priority rules.
+
 Use the provider ID and semantic resource ID from your configuration. Supply only the contexts your consumer uses. The report plans each request without running transformations. Pass the inventory digest from a build to also check which variants the published Reader can open.
 
 ```sh

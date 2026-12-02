@@ -18,6 +18,7 @@ export interface BuildEntry {
   assets?: readonly string[]
 }
 export interface BuildProfile {
+  priority?: number
   id: string
   version: string
   kind: string
@@ -43,7 +44,7 @@ export interface ResourceBundle extends BuildEntry {
 }
 
 export function selectBuildProfile(profiles: readonly BuildProfile[], kind: string, context: Context) {
-  const matches = resolveContext(profiles.filter(profile => profile.kind === kind).map(profile => ({ context: profile.match, profile })), context)
+  const matches = resolveContext(profiles.filter(profile => profile.kind === kind).map(profile => ({ context: profile.match, priority: profile.priority, profile })), context)
   if (matches.status === "ambiguous") throw new DocsError("DOCS_BUILD_PROFILE_AMBIGUOUS", "Multiple build profiles match this resource variant.", { field: kind })
   if (matches.status === "exact") return matches.value.profile
 }

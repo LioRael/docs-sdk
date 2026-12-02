@@ -22,6 +22,9 @@ test("plan identifies alternatives and cycles without executing a transformer", 
   const forward = createResourceRuntime({ ...project, steps }).plan(request)
   assert.equal(forward.status, "ambiguous")
   assert.deepEqual(createResourceRuntime({ ...project, steps: steps.reverse() }).plan(request), forward)
+  const preferred = { ...first, id: "preferred", priority: 1 }
+  const path = createResourceRuntime({ ...project, steps: [first, second, preferred] }).plan(request)
+  assert.deepEqual("steps" in path && path.steps, ["preferred", "punctuate"])
   const back = { ...second, to: source.context }
   assert.equal(createResourceRuntime({ ...project, steps: [first, back] }).plan(request).status, "cycle")
   assert.equal(createResourceRuntime(project).plan({ ...request, context: { framework: "vue" } }).status, "unavailable")
