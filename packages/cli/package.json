@@ -21,6 +21,7 @@
     "llms.txt",
     "docs",
     "skills",
+    "lenso",
     "config-format.mjs",
     "config-inputs.mjs"
   ],
@@ -35,6 +36,10 @@
     "./git-source": {
       "types": "./dist/git-source.d.ts",
       "default": "./dist/git-source.js"
+    },
+    "./example-verification": {
+      "types": "./dist/example-verification-evidence.d.ts",
+      "default": "./dist/example-verification-evidence.js"
     },
     "./example-runtime": {
       "types": "./dist/example-runtime.d.ts",

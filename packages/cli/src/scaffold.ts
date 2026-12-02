@@ -33,9 +33,11 @@ export async function previewScaffold(root: string, { identity, format }: Scaffo
     throw new DocsError("DOCS_SCAFFOLD_SOURCE", "The proposed source does not preserve the generated edition and route.", { source: file })
   const removedSections = upstream.sections.filter(section => !candidate.sections.some(item => item.id === section.id)).map(section => section.id)
   const review = digest(canonicalJson([snapshot.revision, key, file, source]))
-  return { key, file, source, snapshot: snapshot.revision, review, removedSections,
+  const losses = format === "overlay" ? [] : upstream.sections.flatMap(section => section.artifacts.flatMap((artifact, i) =>
+    (artifact.losses ?? []).filter(loss => loss.target === "markdown").map(loss => ({ ...loss, artifact: section.id + "/" + i }))))
+  return { key, file, source, snapshot: snapshot.revision, review, removedSections, losses,
     flattenedArtifacts: format === "overlay" ? [] : upstream.sections.flatMap(section => section.artifacts.flatMap((artifact, i) =>
-      artifact.example || artifact.losses?.length || artifact.islands?.length || artifact.externalReferences?.length || artifact.derivedFrom?.length ? [section.id + "/" + i] : [])) }
+      artifact.example || artifact.embeddedExamples?.length || artifact.losses?.length || artifact.islands?.length || artifact.externalReferences?.length || artifact.derivedFrom?.length || artifact.valueReads?.length || artifact.outline?.length ? [section.id + "/" + i] : [])) }
 }
 
 export function applyScaffold(root: string, input: ScaffoldInput & { review: string }) {

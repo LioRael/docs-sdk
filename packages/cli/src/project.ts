@@ -2,7 +2,7 @@ import { createDimensionRegistry, dimensionDeclarationsFor, type DimensionDeclar
 import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
 import {folderInput} from "./folder-metadata.js"
-import {groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
+import {markdownDependencies, groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
@@ -27,6 +27,10 @@ import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs
 
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
+
+function snapshotDigest(inputs: readonly (readonly string[])[], environmentRevision?: string) {
+  return digest(JSON.stringify(environmentRevision ? [inputs, environmentRevision] : inputs))
+}
 
 export async function capture(root: string, authorized?: SourceAccess) {
   const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
@@ -55,7 +59,7 @@ export async function capture(root: string, authorized?: SourceAccess) {
   await walk("")
   await mountGitSources(root, files, publicAssets, authorized)
   const inputs = [...files].map(([path, file]) => [path, file.revision])
-  const revision = digest(JSON.stringify(environment ? [inputs, environment.revision] : inputs))
+  const revision = snapshotDigest(inputs, environment?.revision)
   return { files, publicAssets, revision, ...(environment && { environment }) }
 }
 
@@ -365,6 +369,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const providers = definition.providers
     definition = { ...definition, providers: await verifyResult(() => prepareProviders(providers, {
       files: allowedFiles, read: extraction.read,
+      snapshotRevisionWith(path, previousRevision) {
+        const inputs = [...snapshot.files].flatMap(([file, input]) => file !== path
+          ? [[file, input.revision]] : previousRevision ? [[file, previousRevision]] : [])
+        return snapshotDigest(inputs, snapshot.environment?.revision)
+      },
     }, extraction)) }
   }
   collectionHost.set(definition, host)
@@ -678,10 +687,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       return group.assemble(visible ? digest(canonicalJson(visible)) : "")
     }))
     const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
-    const bindings = validated.some(page => {
-      const text = page.text ?? snapshot.files.get(page.file)?.text ?? ""
-      return text.includes("{{entity:") || page.file.endsWith(".mdx") && /ref\(["']entity:|<(?:Value|Reference)\b/.test(text)
-    })
+    const pageReads = validated.map(page => markdownDependencies(page.text ?? snapshot.files.get(page.file)?.text ?? "", page.file))
+    const bindings = pageReads.some(reads => reads.facts)
     const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...definition.privateFacts ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
@@ -714,8 +721,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       if (!result || result.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", entity + ": " + (result?.status ?? "not-found"), { source })
       const value = result.value
       if (pin !== undefined && value.factRevision !== pin) throw new DocsError("DOCS_CONTENT_PIN", "Stale fact pin for " + entity + ".", { source })
-      const data = value.data as { name?: unknown } | null
-      const text = selector !== undefined ? selectFactValue(value.data, entity, selector, source) : typeof data?.name === "string" ? data.name : entity
+      const data = value.data as { name?: unknown; method?:unknown; path?:unknown } | null
+      const text = selector !== undefined ? selectFactValue(value.data, entity, selector, source) : typeof data?.name === "string" ? data.name : entity.startsWith("api:") && typeof data?.method === "string" && typeof data.path === "string" ? data.method + " " + data.path : entity
       const candidates = owners.filter(doc => doc.entities?.some(item => item.id === entity))
       const owner = resolveContext(candidates.map(doc => ({ doc, context: doc.identity.dimensions })), context)
       const authored = owner.status === "exact" && validated.find(page => documentKey(page) === owner.value.doc.key)
@@ -832,7 +839,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
     for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
       "No generated entry matches " + identity + ".", { source: overlay.file })
-    const standalone = assemblies && !validated.some(page => "parts" in page) && !definition.values && !definition.site?.context && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+    const standalone = assemblies && !validated.some(page => "parts" in page) && !definition.values && !definition.site?.context && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !pageReads.some(reads => reads.includes) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
       ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision, scoped?.definitions(page)])
@@ -914,7 +921,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       throw new DocsError("DOCS_PAGE_INVALID", `Expected a Markdown or MDX page under ${pagesDirectory}/.`, { source: file })
     const { order: _order, ...discovered } = readPage(file.slice(pagesDirectory.length + 1), text, file)
     const page = await validatePage(pageInput(discovered), text)
-    const composed = page.translatedFrom || page.dimensionDefinitions || definition.dimensionDeclarations?.length || /\{\{context[.:]|bind:/.test(text) || page.meta?.template || /\{\{entity:|ref\(["']entity:/.test(text) || /<(?:Include|Reference|Value)\b/.test(text)
+    const reads = markdownDependencies(page.text ?? text, file)
+    const composed = page.translatedFrom || page.dimensionDefinitions || definition.dimensionDeclarations?.length
+      || /\{\{context[.:]|bind:/.test(text) || page.meta?.template || reads.facts || reads.includes
     const document = await drafts.run({ file, text }, async () => composed
       ? (await compile({ draftPage: page }))[0]!
       : compiler.page(page))

@@ -10,6 +10,7 @@ export { doc, entity, packageDoc, include, reference, type DocumentExport } from
 export { defineView } from "@docs-sdk-dev/reader/collection"
 export { markdown } from "./template.js"
 export type { Collection, Entry, Template }
+export type { ExampleVerification } from "./model.js"
 
 export { enrichSource } from "./enrich-source.js"
 
@@ -40,6 +41,8 @@ export interface SourceCollection<Data> {
   scope?: string
   source?: string
   templateConfig?: string
+  /** Structured changes allowed on the registered configuration. An empty list makes it inspect-only. */
+  templateOperations?: readonly "section.move"[]
   template?: Template<Data>
   from: SourceInstance<Data> | readonly SourceInstance<Data>[]
   where?: (Data extends object ? Partial<Data> : never) | ((data: Data) => boolean)

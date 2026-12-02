@@ -2,12 +2,15 @@ import assert from "node:assert/strict"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import { createServer } from "node:http"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
+
+import { checkLensoDocs } from "./check-lenso-docs.ts"
 
 type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
 
@@ -40,6 +43,7 @@ try {
   assert.deepEqual(packed.map(pkg => pkg.name).sort(), packages.map(name => "@docs-sdk-dev/" + name).sort())
   const tarballs = new Map(packed.map(pkg => {
     const paths = pkg.files.map(file => file.path)
+    if (pkg.name === "@docs-sdk-dev/cli") assert.ok(paths.includes("lenso/extension.toml"))
     for (const path of ["LICENSE", "README.md", "package.json", "dist/index.js", "dist/index.d.ts"]) assert.ok(paths.includes(path))
     assert.ok(paths.every(path => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
     return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
@@ -50,6 +54,14 @@ try {
   const install = (root: string, names: string[]) => run(
     "npm", ["install", "--no-audit", "--no-fund", ...names.map(name => tarballs.get(name)!), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
   )
+
+  if (process.env.DOCS_SDK_LENSO_BIN) {
+    const project = join(scratch, "lenso")
+    await cp(join(checkout, "examples/lenso-cli/project"), project, { recursive: true })
+    install(project, packages)
+    await checkLensoDocs(process.env.DOCS_SDK_LENSO_BIN, project)
+    console.log("Verified Lenso init, guarded re-initialization, locked build, standalone artifact parity and a live development request.")
+  }
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)
@@ -94,7 +106,7 @@ try {
     import {defineExample, source} from "@docs-sdk-dev/core"
     import {defineConfig} from "@docs-sdk-dev/site/config"
     import {content} from "@docs-sdk-dev/core/content"
-    const preview = defineExample({id:"counter", markdown:"A counter.", variants:[{when:{framework:"solid"},
+    const preview = defineExample({id:"counter", markdown:"A counter.", verify:{build:true}, variants:[{when:{framework:"solid"},
       source:source.module("site/counter.tsx",{export:"default"}), markdown:"Native Solid counter."}]})
     export default defineConfig({examples:[preview],values:{data:{project:{version:"installed-7"}}},
       site:{context:{keys:[{id:"framework",default:"solid"}],grants:{counter:{read:["framework"]}}}},
@@ -104,6 +116,10 @@ try {
   await writeFile(join(previewHost,"content/pages/guide/preview.md"), "# Installed preview\n\nVersion {{data.project.version}}.\n\n:::example counter\n:::\n")
   const previewCLI = join(app,"node_modules/.bin/docs")
   assert.equal(JSON.parse(run(previewCLI,["build"],previewHost)).documents,2)
+  const verification = JSON.parse(run(previewCLI, ["verify-examples", "--example", "counter", "--allow-execute", "--json"], previewHost))
+  assert.equal(verification.status, "pass")
+  assert.deepEqual(verification.examples.map((example: { id: string; checks: {kind:string; status:string}[] }) =>
+    [example.id, ...example.checks.map(check => [check.kind, check.status])]), [["counter", ["build", "passed"]]])
   for (const route of ["guide/preview","reference/preview"]) {
     const html = await readFile(join(previewHost,"dist/site",route,"index.html"),"utf8")
     assert.match(html,/Native Solid counter/)
@@ -618,6 +634,49 @@ try {
   assert.deepEqual(cached.semanticShardCache, { hits: coldCache.semanticShardCache.misses, misses: 0 })
   assert.equal(cached.inventoryRevision, built.inventoryRevision)
   assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
+  // A static origin receives only the publication, in a sibling with no project, install or SDK server.
+  const deployment = join(scratch, "static-deployment")
+  await cp(await realpath(join(created, "dist/site")), deployment, { recursive: true })
+  const staticServer = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url!, "http://localhost")
+    const path = join(deployment, pathname, pathname.endsWith("/") ? "index.html" : "")
+    const bytes = await readFile(path).catch(() => undefined)
+    if (!bytes) { response.writeHead(404).end(); return }
+    const types: Record<string, string> = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+      ".json": "application/json", ".md": "text/markdown" }
+    response.writeHead(200, { "Content-Type": types[extname(path)] ?? "application/octet-stream" }).end(bytes)
+  })
+  staticServer.listen(0, "127.0.0.1")
+  await once(staticServer, "listening")
+  try {
+    const address = staticServer.address()
+    assert.ok(address && typeof address === "object")
+    const origin = "http://127.0.0.1:" + address.port
+    async function get(path: string) {
+      const response = await fetch(new URL(path, origin))
+      assert.equal(response.status, 200, path)
+      return response
+    }
+    const html = await (await get("/guide/writing/")).text()
+    assert.match(html, /<h1>Writing pages<\/h1>/)
+    const assets = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map(match => match[1]!)
+    assert.ok(assets.some(path => path.endsWith(".css")) && assets.some(path => path.endsWith(".js")))
+    for (const path of new Set(assets)) {
+      const asset = await get(path)
+      assert.equal(asset.headers.get("Content-Type"), path.endsWith(".css") ? "text/css" : "text/javascript")
+      assert.ok((await asset.arrayBuffer()).byteLength > 0)
+    }
+    const { openPinnedReader } = await import("@docs-sdk-dev/reader")
+    const deployed = await openPinnedReader(built.inventoryRevision, {
+      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+      readBytes: async path => new Uint8Array(await (await get(path)).arrayBuffer()),
+    })
+    const writing = await deployed.reader.read({ scope: "guide", id: "writing" })
+    assert.match(writing!.markdown, /Writing pages/)
+    assert.equal((await fetch(origin + "/docs.config.ts")).status, 404)
+    console.log(JSON.stringify({ recipe: "standalone-static-deployment", documents: deployed.manifest.documents.length,
+      assets: new Set(assets).size, revision: built.inventoryRevision }))
+  } finally { staticServer.closeAllConnections(); await new Promise<void>(done => staticServer.close(() => done())) }
   const markdownOnly = join(scratch, "markdown-only")
   await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
   const canonicalCommand = join(created, "node_modules/.bin/docs")

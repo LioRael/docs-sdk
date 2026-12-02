@@ -146,6 +146,50 @@ test("lazy collection imports are checked before publishing or caching assembled
   assert.match(await readFile(join(root, "dist/site/notices/welcome/index.html"), "utf8"), /Changed title/)
 })
 
+test("literal MDX reference examples reuse assemblies while an unsaved real include resolves its target", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-sdk-literal-references-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const dir = join(root, "content/pages/help")
+  await mkdir(dir, { recursive: true })
+  const file = "content/pages/help/examples.mdx"
+  const literal = [
+    "# Examples", "", 'Write `<APIReference entity="api:missing" />` inline.', "",
+    "~~~~mdx", '<Include ref="help/missing" />', '<Value ref="missing" />', "~~~~", "",
+    'Plain ``{{entity:api:missing}} and ref("entity:api:missing")`` labels.',
+  ].join("\n")
+  await writeFile(join(root, file), literal)
+  await writeFile(join(dir, "target.md"), "# Target\n\nActual upstream body.")
+  const snapshot = await capture(root)
+  const cache = createPageAssemblyCache()
+  const host = project(snapshot, { collections: () => ({}) }, undefined, undefined, cache)
+  await host.compile()
+  await host.compile()
+  assert.deepEqual(cache.stats(), { compiled: 2, reused: 2 })
+  const projected = (await host.draft(file, '# Draft\n\n<Include ref="help/target" />')).document
+  assert.match(projected.sections[0]!.artifacts[0]!.markdown, /Actual upstream body/)
+  const quoted = (await host.draft(file, literal)).document
+  assert.match(quoted.sections[0]!.artifacts[0]!.markdown, /api:missing/)
+})
+
+test("graph dependency discovery respects Markdown literals, live values and actual MDX attributes", async () => {
+  const { markdownDependencies } = await import("@docs-sdk-dev/core")
+  const fact = { facts: true, includes: false }
+  const local = { facts: false, includes: false }
+  for (const component of ["APIReference", "Reference", "Value"]) {
+    const element = "<" + component + ' ref="api:docs/list" />'
+    assert.deepEqual(markdownDependencies("Before " + element + " after.", "test.mdx"), fact)
+    assert.deepEqual(markdownDependencies("`" + element + "`", "test.mdx"), local)
+  }
+  assert.deepEqual(markdownDependencies('<Callout title={ref( "entity:api:docs/list#name")} />', "test.mdx"), fact)
+  assert.deepEqual(markdownDependencies('<Callout title=\'ref("entity:api:docs/list#name")\' />', "test.mdx"), local)
+  assert.deepEqual(markdownDependencies('<Include ref="a/b" />', "test.mdx"), { facts: false, includes: true })
+  assert.deepEqual(markdownDependencies('<Include ref="a/b" />', "test.md"), local)
+  const value = "{{entity:api:docs/list#name}}"
+  assert.deepEqual(markdownDependencies(value, "test.md"), fact)
+  assert.deepEqual(markdownDependencies("```txt docs-values\n" + value + "\n```", "test.md"), fact)
+  assert.deepEqual(markdownDependencies("`" + value + "`\n\n```txt\n" + value + "\n```", "test.md"), local)
+})
+
 test("cached collections discover sibling edition declarations once per unchanged build", async t => {
   await mkdir(".docs-sdk", {recursive: true})
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/cached-editions-"))

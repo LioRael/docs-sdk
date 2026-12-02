@@ -264,3 +264,25 @@ export default {collections:[{id:"handbook",from:source}]}
   const revoked = await buildSite(root)
   assert.equal((await open(revoked.inventoryRevision)).manifest.documents.length, 0)
 })
+
+test("Notion cancellation rejects even with a transport that ignores the signal and stops late pagination", async () => {
+  const controller = new AbortController()
+  let resume!: (response:Response)=>void, entered!:()=>void, calls = 0
+  const ready=new Promise<void>(resolve=>{entered=resolve})
+  const connection=notion.connect({token:"fixture",fetch:async()=>{
+    calls++
+    entered()
+    return new Promise<Response>(resolve=>{resume=resolve})
+  }})
+  const options={root:{dataSource:uuid(9)},connection,signal:controller.signal}
+  const scan=notion.scan(options)
+  await ready
+  controller.abort(new Error("superseded scan"))
+  await assert.rejects(scan,/superseded scan/)
+  resume(listing([page(1,"Late response")],"next"))
+  await new Promise(resolve=>setImmediate(resolve))
+  await assert.rejects(notion.scan(options),/superseded scan/)
+  const source = notion({root:options.root,connection})
+  await assert.rejects(async()=>source({scope:"guide",files:[],read:async()=>{throw Error("unused")},glob:()=>[],stat:async()=>undefined,signal:controller.signal}),/superseded scan/)
+  assert.equal(calls,1)
+})

@@ -67,7 +67,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
 export function mount(signal: AbortSignal, bridge?: IslandContext) {
   for (const panel of document.querySelectorAll<HTMLElement>("[data-docs-bound-case]")) {
     const when = Object.entries(JSON.parse(panel.dataset.docsBoundCase!) as Record<string,string>)
-    const context = bridge?.("Tabs",panel.dataset.docsBoundScope ? JSON.parse(panel.dataset.docsBoundScope) : undefined,signal)
+    const context = bridge?.(panel.dataset.docsBoundGrant ?? "Tabs",panel.dataset.docsBoundScope ? JSON.parse(panel.dataset.docsBoundScope) : undefined,signal)
     if (context) signal.addEventListener("abort",context.observe(read => when.every(([key,value])=>read.get(key) === value), active=>{panel.hidden = !active}),{once:true})
   }
   for (const list of document.querySelectorAll<HTMLUListElement>("ul[data-docs-tabs]")) enhance(list, signal, bridge)

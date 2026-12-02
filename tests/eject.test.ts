@@ -139,3 +139,61 @@ test("one checked-out catalog lists, pins and upgrades templates and Site source
   await writeFile(manifest, JSON.stringify(invalid))
   assert.equal((await execute(root, command("list"), ["read"], false)).diagnostics[0]?.code, "DOCS_SOURCE_INVALID")
 })
+
+test("checked-out registry source installations retain kinds, executable modules and skill frontmatter",async t=>{
+  const root=await mkdtemp(resolve(".docs-sdk/registry-kinds-"))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  await mkdir(join(root,"registry"))
+  const entries=Object.fromEntries(Object.entries({
+    component:"site/widgets/badge.tsx", theme:"site/theme.tsx", layout:"site/layout.tsx", source:"content/sources/articles.source.ts",
+    extension:"content/extensions/articles.ts", example:"examples/badge.svelte", contract:"content/contracts/has-title.ts", skill:"skills/document-check/SKILL.md",
+  }).map(([kind,target])=>[kind,{kind,source:kind,target,dependencies:["product-sdk"]}]))
+  const skill="---\nname: document-check\ndescription: Check documents\n---\n# Verify\n"
+  for(const [kind,item] of Object.entries(entries)) {
+    await writeFile(join(root,"registry",item.source),kind==="skill"?skill:kind==="example"?"<p>Badge</p>\n":'export default "installed"\n')
+  }
+  await writeFile(join(root,"registry/index.json"),JSON.stringify({name:"company-docs",version:"1",docsSdkRegistry:entries}))
+  const command=(...args:string[])=>parseCommand("registry",[...args,"--registry","registry/index.json"])!
+  for(const [kind,item] of Object.entries(entries)){
+    const preview=await execute(root,command("preview",kind),["read"],false)
+    assert.equal(preview.status,"ok",JSON.stringify(preview.diagnostics))
+    const plan=preview.result as {review:string;file:string;dependencies:string[]}
+    assert.equal(plan.file,item.target)
+    assert.deepEqual(plan.dependencies,["product-sdk"])
+    assert.equal((await execute(root,command("apply",kind,"--review",plan.review),["write"],false)).status,"ok")
+    const body=await readFile(join(root,item.target),"utf8")
+    if(kind==="skill")assert.ok(body.startsWith(skill))
+    if(kind==="example")assert.ok(body.startsWith("<p>Badge</p>"))
+    const current=await execute(root,command("preview",kind),["read"],false)
+    assert.equal((current.result as {status:string}).status,"current")
+    await writeFile(join(root,item.target),body+"edited\n")
+    assert.equal((await execute(root,command("preview",kind),["read"],false)).diagnostics[0]?.code,"DOCS_WRITE_CONFLICT")
+  }
+  const list=await execute(root,command("list"),["read"],false)
+  assert.deepEqual((list.result as {entries:{kind:string}[]}).entries.map(x=>x.kind).sort(),Object.keys(entries).sort())
+})
+
+test("installed source and extension modules participate in an ordinary Site build",async t=>{
+  const root=await mkdtemp(resolve(".docs-sdk/registry-module-host-"))
+  t.after(()=>rm(root,{force:true,recursive:true}))
+  await mkdir(join(root,"upstream"))
+  await mkdir(join(root,"articles"))
+  await writeFile(join(root,"articles/start.md"),"# Installed source\n\nPortable body.")
+  await writeFile(join(root,"upstream/records.ts"),'import {files} from "@docs-sdk-dev/core/authoring"\nexport default Object.assign(files("articles/*.md"),{sourceId:"owned"})\n')
+  await writeFile(join(root,"upstream/nav.ts"),'import {nav} from "@docs-sdk-dev/core"\nexport default {id:"owned-nav",version:"1",navigation:{transform:()=>[nav.document("owned/start",{title:"From installed extension"})]}}\n')
+  await writeFile(join(root,"upstream/catalog.json"),JSON.stringify({name:"owned",version:"1",docsSdkRegistry:{
+    records:{kind:"source",source:"records.ts",target:"content/sources/owned.source.ts"},
+    navigation:{kind:"extension",source:"nav.ts",target:"content/extensions/nav.ts"},
+  }}))
+  for (const name of ["records","navigation"]) {
+    const command=(...args:string[])=>parseCommand("registry",[...args,"--registry","upstream/catalog.json"])!
+    const preview=await execute(root, command("preview",name))
+    const review=(preview.result as {review:string}).review
+    assert.equal((await execute(root,command("apply",name,"--review",review),["write"],false)).status,"ok")
+  }
+  await writeFile(join(root,"docs.config.ts"),'import navigation from "./content/extensions/nav.ts"\nexport default {extensions:[navigation]}')
+  const build=await execute(root,{operation:"docs.build"})
+  assert.equal(build.status,"ok",JSON.stringify(build.diagnostics))
+  const html=await readFile(join(root,"dist/site/owned/start/index.html"),"utf8")
+  assert.ok(html.includes("From installed extension") && html.includes("Portable body."))
+})

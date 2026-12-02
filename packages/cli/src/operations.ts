@@ -485,7 +485,10 @@ const templateConsumers: JsonSchema = { type: "array", items: {
   type: "object", required: ["key", "identity", "route", "mode", "omitted", "sections"], properties: {
     key: text, identity: documentIdentity, route: text, mode: { enum: ["template", "replacement", "markdown"] },
     customOrder: { type: "boolean" },
-    omitted: { type: "array", items: { type: "object", required: ["id", "provenance"], properties: { id: text, provenance } } },
+    omitted: { type: "array", items: { type: "object", required: ["id", "reason", "provenance", "restore"], properties: {
+      id: text, reason: { enum: ["omit"] }, provenance,
+      restore: { type: "object", required: ["field", "value"], properties: { field: text, value: { enum: [false] } } },
+    } } },
     sections: { type: "array", items: { type: "object", required: ["id", "provenance"],
       properties: { id: text, title: { type: "string" }, provenance } } },
   },
@@ -610,8 +613,10 @@ const registryOutput: JsonSchema = { type: "object", required: ["file", "review"
 
 const scaffoldInput: JsonSchema = { type: "object", additionalProperties: false, required: ["identity", "format"],
   properties: { identity: documentIdentity, format: { enum: ["markdown", "mdx", "json", "overlay"] } } }
-const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts"],
+const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts", "losses"],
   properties: { key: text, file: text, source: text, snapshot: sha256, review: sha256,
+    losses: { type: "array", items: { type: "object", required: ["artifact", "source", "target", "severity", "kind", "message"],
+      properties: { artifact: text, source: text, target: text, severity: text, kind: text, message: text, line: { type: "integer" } } } },
     removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
 
 export const operations = [
@@ -1576,13 +1581,13 @@ export const operations = [
   defineOperation({
     id: "docs.migrate.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none",
     summary: "Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.",
-    effect: "write", changes: ["sources"], idempotent: true,
+    effect: "write", changes: ["sources", "host-state"], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
-      ...migrationSource,
+      ...migrationSource, revert:{type:"boolean",description:"Move unmodified output of the reviewed plan out of the project content tree."},
       expectedPlan: { type: "string", pattern: "^[0-9a-f]{64}$", description: "Revision returned by the reviewed migration plan." },
       target: { ...text, description: "The folder to create, content/pages/<scope> (the default). It must not exist." } } },
     output: { type: "object", required: ["status", "target", "planRevision", "written", "skipped", "redirects", "next"], properties: {
-      ...migrationOutputFields, status: { enum: ["applied", "already-current"] }, written: paths, next: text,
+      ...migrationOutputFields, status: { enum: ["applied", "already-current", "reverted"] }, written: paths, next: text,
     } },
     run: (input: Parameters<typeof applyMigration>[1], { root }: Host) => applyMigration(root, input),
   }),

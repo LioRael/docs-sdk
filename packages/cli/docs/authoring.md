@@ -249,3 +249,9 @@ flowchart LR
 ```
 
 For generated pages and partial overrides, see [Generating documentation](./generating-documentation.md).
+
+## Built-in MDX projections
+
+Use `<CodeBlock language="ts" code="const count = 1" />` for a literal snippet. `Diff`, `Math` and `Mermaid` accept a literal `code` prop or a single fenced code block as their body. Markdown readers receive the diff, TeX or diagram source. Site renders TeX as MathML and can load the optional Mermaid renderer on diagram pages.
+
+`<Playground ref="counter" />` uses the registered example's controls, framework, module and Markdown fallback. `<APIReference entity="api:api/listNotes" />` resolves an API fact in the current edition, links the operation's document when available, and accepts a `factRevision` pin.

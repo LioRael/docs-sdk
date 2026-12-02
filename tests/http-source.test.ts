@@ -108,3 +108,24 @@ test("cursor sync fixes an entire batch to one revision and preserves the old lo
   assert.equal(await readFile(lockPath, "utf8"), lock)
   assert.equal((await updateGitSource(root, "cms", "restore")).revision, first.revision)
 })
+
+test("read-only HTTP retries transient status within its deadline and leaves longer waits to the caller",async()=>{
+  const {readHttpResponse}=await import("../packages/cli/src/source-http-response.ts")
+  let requests=0
+  const result=await readHttpResponse(async()=> ++requests===1
+    ? new Response(null,{status:429,headers:{"retry-after":"0"}}) : Response.json({complete:true}))
+  assert.equal(requests,2)
+  assert.deepEqual(await result.json(),{complete:true})
+  for (const [status,after] of [[403,"0"],[503,"60"]] as const) {
+    requests=0
+    assert.equal((await readHttpResponse(async()=>{requests++;return new Response(null,{status,headers:{"retry-after":after}})})).status,status)
+    assert.equal(requests,1)
+  }
+  const controller=new AbortController()
+  let called!:()=>void
+  const entered=new Promise<void>(r=>{called=r})
+  const pending=readHttpResponse(async()=>{called();return new Response(null,{status:503,headers:{"retry-after":"1"}})},controller.signal)
+  await entered
+  controller.abort()
+  await assert.rejects(pending,{name:"AbortError"})
+})

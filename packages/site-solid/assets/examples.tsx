@@ -191,6 +191,8 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
     const host = document.createElement("div")
     host.dataset.docsExample = next.source
     host.dataset.docsExampleName = next.id
+    host.dataset.docsExampleVariantContext = JSON.stringify(next.context)
+    controller.signal.addEventListener("abort", () => { delete host.dataset.docsExampleVariantContext }, {once:true})
     if (next.export) host.dataset.docsExampleExport = next.export
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
