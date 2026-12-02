@@ -37,7 +37,11 @@ const page = defineTemplate<CliData>({
       derivedFrom: [entity] }) },
     { id: "input", title: "Input", required: true, build: ({ data: { operation, entity } }) => {
       const rows = fields(operation.input)
-      return { ...markdown(rows.length ? ["| Field | Type | Required | Description |", "| --- | --- | --- | --- |", ...rows].join("\n") : "No input.", registry),
+      const required = operation.input.required ?? []
+      const summary = required.length
+        ? `\`${operation.id}\` takes a JSON object as input. It requires ${required.map(name => "`" + name + "`").join(", ")}.`
+        : `The JSON input for \`${operation.id}\` accepts the following fields.`
+      return { ...markdown(rows.length ? [summary, "", "| Field | Type | Required | Description |", "| --- | --- | --- | --- |", ...rows].join("\n") : "No input.", registry),
         derivedFrom: [entity] }
     } },
   ],
