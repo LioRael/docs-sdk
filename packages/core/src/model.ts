@@ -153,6 +153,7 @@ export interface Document {
   meta?: Record<string, unknown>
   /** Entities the page describes, pinned to the entity revision it was written against. */
   references?: readonly { object: string; revision?: string }[]
+  origin?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["origin"]
   mode: "template" | "replacement" | "markdown"
   binding?: string
   template?: { id: string; revision: string }

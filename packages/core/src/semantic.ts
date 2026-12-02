@@ -128,7 +128,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     const documentId = documentEntityId(document.identity)
     const context = document.identity.dimensions
     add({ id: documentId, type: "document", context, provenance: document.provenance,
-      data: { title: document.title, route: document.route, mode: document.mode, template: document.template?.id,
+      data: { title: document.title, route: document.route, mode: document.mode, template: document.template?.id, ...(document.origin && { origin: document.origin }),
         ...(document.description ? { description: document.description } : {}), authored: authored(document),
         ...(document.translation ? { translation: document.translation } : {}),
         ...(document.meta ? { meta: document.meta } : {}), ...(document.references ? { references: document.references } : {}) },

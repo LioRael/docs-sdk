@@ -308,7 +308,7 @@ export function createCompiler(read: ReadSource,
         ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
-      options: { config?: unknown; definitionRevision: string }): Promise<Document[]> {
+      options: { config?: unknown; definitionRevision: string; authoredSections?: { source: string; sections?: TemplateConfig["sections"] } }): Promise<Document[]> {
       const { template } = collection
       validateTemplateContract(template.contract, template.source)
       const contract = template.contract
@@ -356,7 +356,7 @@ export function createCompiler(read: ReadSource,
           const shared = config.sections && Object.hasOwn(config.sections, id) ? config.sections[id] : undefined
           const local = own.sections && Object.hasOwn(own.sections, id) ? own.sections[id] : undefined
           function select<Key extends keyof SectionOverride>(key: Key) {
-            if (local?.[key] !== undefined) return { value: local[key], source, layer: "entry" as const }
+            if (local?.[key] !== undefined) return { value: local[key], source: options.authoredSections?.sections?.[id]?.[key] !== undefined ? options.authoredSections.source : source, layer: "entry" as const }
             if (shared?.[key] !== undefined) return { value: shared[key], source: configSource, layer: "collection" as const }
             return { value: undefined, source: template.source, layer: "template" as const }
           }

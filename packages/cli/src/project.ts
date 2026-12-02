@@ -2,6 +2,7 @@ import * as nodeModule from "node:module"
 import { discoverConfig, loadConfig, type ProjectDefinition } from "./load-config.js"
 export { registerCollection, type ProjectFactory } from "./load-config.js"
 import { lockfiles, ignoredInput, inputConfig, reservedInputs, snapshotSelection } from "./snapshot-inputs.js"
+import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
 import { packageIncludes } from "./package-includes.js"
 import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
@@ -451,7 +452,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   async function compile() {
     // The project's frontmatter schema checks each discovered page and supplies its meta, defaults applied.
     const schema = definition.frontmatter
-    const validated: PageInput[] = schema ? await Promise.all(pages.map(async page => {
+    const inputs: PageInput[] = schema ? await Promise.all(pages.map(async page => {
       if (!page.file.startsWith(pagesDirectory + "/")) return page
       const text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text
       if (text === undefined) return page
@@ -460,11 +461,13 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const { meta: _previous, ...rest } = page as typeof page & { meta?: unknown }
       return Object.keys(meta).length ? { ...rest, meta } : rest
     })) : pages
+    const { pages: validated, overlays } = entryOverlays(inputs)
+    const generated = generatedCompiler(compiler, overlays, digest)
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
       const options = { config: current.config, definitionRevision: await templateRevision(collection.template) }
       const host = collectionHost.get(definition)
-      const build = () => collection.compile(compiler, options)
+      const build = () => collection.compile(collection.generated ? generated : compiler, options)
       const compile = host ? () => host.verifyResult(build) : build
       if (!collection.cache) return compile()
       const { revision, inputs } = collection.cache
@@ -476,7 +479,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         return [source, file.revision, file.git]
       }))
       const checked = () => restrictions.run(allowed, compile)
-      if (!assemblies || !host?.revision || resolvePackageInclude) return checked()
+      if (!assemblies || !host?.revision || resolvePackageInclude || overlays.size) return checked()
       const key = digest(JSON.stringify([host.revision, revision, captured, style, linkRevision, options, definition.entities]))
       return assemblies.collection(collection.id, key, checked)
     }
@@ -484,6 +487,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
 
     const collections = Object.values(registry)
     const outputs = await Promise.all(collections.map(compileCollection))
+    const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
+    for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
+      "No generated entry matches " + identity + ".", { source: overlay.file })
     const nativePages = validated.filter(page => "content" in page && page.content)
     const nativeEntities = new Map(nativePages.map(page => [page.file, {
       id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
@@ -588,13 +594,14 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     for (const [index, output] of outputs.entries()) for (const page of output) {
       const owner = collections[index]!.generated ? authored.get(page.key) : undefined
       if (owner === undefined || claimed.has(page.key)) documents.push(page)
-      else if (page.entities?.length) {
+      else {
         const authoredPage = standalone[owner]!
         const references = [...authoredPage.references ?? []]
         const subjectType = collections[index]!.template.contract?.entityType
-        for (const entity of page.entities) if (entity.type === subjectType && !references.some(ref => ref.object === entity.id))
+        for (const entity of page.entities ?? []) if (entity.type === subjectType && !references.some(ref => ref.object === entity.id))
           references.push({ object: entity.id })
-        documents[owner] = { ...authoredPage, entities: [...authoredPage.entities ?? [], ...page.entities],
+        documents[owner] = { ...authoredPage, ...(page.origin && { origin: { ...page.origin, kind: "authored", authored: authoredPage.provenance[0]?.source } }),
+          ...(page.entities?.length && { entities: [...authoredPage.entities ?? [], ...page.entities] }),
           ...(references.length && { references }) }
       }
       claimed.add(page.key)

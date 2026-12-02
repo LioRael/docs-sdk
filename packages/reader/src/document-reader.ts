@@ -37,6 +37,7 @@ export interface Manifest {
     description?: string
     /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
     meta?: Record<string, unknown>
+    origin?: { kind: "generated" | "overlay" | "authored"; collection: string; source: string; upstreamRevision: string; authored?: string }
     mode: "template" | "replacement" | "markdown"
     template?: { id: string; revision: string }
     provenance: Provenance[]

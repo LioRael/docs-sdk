@@ -93,6 +93,11 @@ const text = (value: unknown) => typeof value === "string" && !!value.trim()
 
 export function contentPageFields(text: string, source: string): Record<string, unknown> {
   const { kind, schemaVersion, blocks, parameters, ...fields } = decodePageEnvelope(text, source)
+  if (kind === "overlay") {
+    if ((schemaVersion !== undefined && schemaVersion !== 2) || blocks !== undefined || parameters !== undefined || fields.template !== undefined)
+      fail("A generated entry overlay accepts data and section overrides.", source)
+    return { ...fields, overlay: true }
+  }
   if (kind === "template") {
     if (schemaVersion !== undefined && schemaVersion !== 2) fail("Expected schemaVersion 2 for a template page.", source, { field: "schemaVersion" })
     if (typeof fields.template !== "string" || !fields.template || blocks !== undefined || parameters !== undefined) fail("A template instance needs a template ID and data.", source)
@@ -120,7 +125,7 @@ export function readPage(path: string, content: string, source: string): Discove
   for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
   const fields = path.endsWith(".doc.json") ? contentPageFields(content, source) : undefined
-  const native = fields && fields.template === undefined ? parseContentJson(content, source).content : undefined
+  const native = fields && fields.template === undefined && fields.overlay !== true ? parseContentJson(content, source).content : undefined
   const lines = fields ? [] : content.split("\n")
   const { values, end, line } = fields ? { values: fields, end: 0, line: () => 1 } : parsePageFrontmatter(lines, source)
   const invalid = (field: string, message: string): never => fail(message, source, { field, line: line(field) })
@@ -166,6 +171,7 @@ export function readPage(path: string, content: string, source: string): Discove
     title ??= heading[1]!.replace(/`/g, "")
     blank.add(first)
   }
+  if (!title && values.overlay === true) title = id
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   return { scope: scopeParts.join("/"), id, ...slug && slug !== id ? { slug } : {}, ...Object.keys(dimensions).length ? { dimensions } : {},
     title: title!.trim(), ...translatedFrom ? { translatedFrom } : {},
