@@ -1,0 +1,75 @@
+tests/fixtures/playground-guides/migrate-from-fumadocs.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-3
+tests/fixtures/playground-guides/agents.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-7
+apps/playground/content/pages/guide/authoring.mdx
+  s_7ce949f11c7d93::t_6c39331d82ae9c 17
+  s_7ce949f11c7d93::t_19d697f98cd5d3 15
+tests/fixtures/playground-guides/primitives.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-3
+apps/playground/content/pages/guide/overview.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 13,17
+tests/openapi.test.ts
+  s_7ce949f11c7d93::t_1a562bafd418ae 15
+tests/fixtures/playground-guides/component-reference.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-3
+apps/playground/content/pages/guide/reading-preferences.mdx
+  s_7ce949f11c7d93::t_6c39331d82ae9c 3
+tests/fixtures/playground-guides/impact.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-3
+apps/playground/content/pages/guide/getting-started.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 9-10,15,21,26,29,34
+examples/fumadocs/src/server.ts
+  s_7ce949f11c7d93::t_6c39331d82ae9c 79
+tests/fixtures/playground-guides/contracts.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-3
+tests/content.test.ts
+  s_7ce949f11c7d93::t_1a562bafd418ae 21
+tests/fixtures/playground-guides/search.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-7
+tests/fixtures/playground-guides/deploy.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-3
+tests/fixtures/playground-guides/configuration.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-9
+tests/fixtures/playground-guides/api-reference.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-2
+  s_7ce949f11c7d93::t_1a562bafd418ae 3
+tests/fixtures/playground-guides/editions.md
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-9
+.github/workflows/ci.yml
+  s_7ce949f11c7d93::t_6d3394a9f68f9f 28-31,34-35
+apps/playground/content/cli-reference.ts
+  s_7ce949f11c7d93::t_e30b701850728c 67
+apps/playground/content/pages/guide/_meta.json
+  s_7ce949f11c7d93::t_8fdf387860c453 1
+docs/official-documentation-audit.md
+  s_7ce949f11c7d93::t_b3b43893e604a4 3
+package.json
+  s_7ce949f11c7d93::t_5726b207d026d1 24,33-34
+scripts/build-playground-fixture.ts
+  s_7ce949f11c7d93::t_cb41d0e7be5eb9 1-13
+scripts/starter.ts
+  s_7ce949f11c7d93::t_17d97122bc6a10 6,20,23
+tests/fixtures/playground-guides/_meta.json
+  s_7ce949f11c7d93::t_5703dfff4a6264 1-18
+tests/fixtures/playground.ts
+  s_7ce949f11c7d93::t_6b2fae5d4382d1 12-13
+tests/site.spec.ts
+  s_7ce949f11c7d93::t_491b789f87e308 9,114-115,797
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95b45fde1cfe2d42d05a66f8052fddde2b627072",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
