@@ -27,7 +27,10 @@ type ReadFact = (id: string) => EntityVariant
 export type BlockOrigin = { kind: "placement"; placement: string } |
   { kind: "entity"; entity: string; variant: string; provenance: readonly Provenance[] }
 
+export interface ContentRenderGroup { type: string; props: JsonValue; start: number; end: number }
 export interface BlockProjection {
+  /** Trusted content type dispatched by an optional renderer after semantic projection. */
+  renderer?: string
   /** Host policy, checked before attribute validation, migration and projection. */
   allowsSource?(origin: BlockOrigin): boolean
   schema?: CustomBlockSchema
@@ -89,6 +92,8 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
   const { blocks: blockProjections, annotations } = "get" in extensions ? { blocks: extensions } : extensions
   const dependencies = new Map<string, ViewDependency>()
   const blocks: LiteralBlock[] = []
+  type Group = Pick<ContentRenderGroup, "type" | "props">
+  let owners: WeakMap<LiteralBlock, Group[]> | undefined
   const path = new Set<string>()
   function read(entity: string) {
     const result = reader.resolve(entity, view.context)
@@ -155,11 +160,17 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       const start = blocks.length
       for (const child of block.children ?? []) emit(child, parameters, origin)
       const children = block.children?.length ? blocks.splice(start) : undefined
-      for (const projected of extension.project(attrs, read, parameters, children)) append(projected, origin)
+      const group = extension.renderer && { type: extension.renderer, props: attrs }
+      for (const projected of extension.project(attrs, read, parameters, children)) {
+        const output = append(projected, origin)
+        if (group) (owners ??= new WeakMap()).set(output, [group, ...owners.get(projected) ?? []])
+      }
     } else append(block, origin)
   }
   function append(block: LiteralBlock, origin: BlockOrigin) {
-    blocks.push(annotations ? materializeAnnotations(block, annotations, origin) : block)
+    const output = annotations ? materializeAnnotations(block, annotations, origin) : block
+    blocks.push(output)
+    return output
   }
   if ("content" in root) {
     if (!isContentTree(root.content)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid structured content.", { source: view.id })
@@ -169,8 +180,20 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
       else emit(block, parameters, root.origin)
     }
   } else include(root)
+  const renderGroups: ContentRenderGroup[] = []
+  let active: { owner: Group; span: ContentRenderGroup }[] = []
+  if (owners) for (const [index, block] of blocks.entries()) {
+    const path = owners.get(block) ?? []
+    active = path.map((owner, depth) => {
+      const existing = active[depth]
+      if (existing?.owner === owner) { existing.span.end = index + 1; return existing }
+      const span = { ...owner, start: index, end: index + 1 }
+      renderGroups.push(span)
+      return { owner, span }
+    })
+  }
   const losses = blocks.flatMap(blockLosses)
-  return { content: { schemaVersion: 1 as const, blocks, ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
+  return { content: { schemaVersion: 1 as const, blocks, ...(renderGroups.length && { renderGroups }), ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
 }
 
 /** Re-resolve recorded reads to catch removed, changed, ambiguous and newly more-specific variants. */
@@ -190,6 +213,7 @@ export function blockLosses(block: LiteralBlock): ProjectionLoss[] {
 }
 
 export interface AnnotationProjection {
+  renderer?: string
   schema: AttributeSchema
   /** Host policy. A restricted projection requires an origin and is checked before running the schema. */
   allowsSource?(origin: BlockOrigin): boolean

@@ -2,7 +2,7 @@ import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
 import { isContentTree, isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
-import { checkInlineLink, projectAnnotation } from "./annotation-projection.js"
+import { annotationRenderer, type RenderedMark, checkInlineLink, projectAnnotation } from "./annotation-projection.js"
 import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
 import { markdownParser, projectedHeadings, treeHeadingPositions, visibleMarkdownText } from "./markdown-parser.js"
@@ -19,12 +19,12 @@ import { componentProps, type ComponentFramework, type IslandActivation, type Co
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
  * `fallback` keeps the compiled children for an island to mount with.
  */
-interface ComponentNode { example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
+interface ComponentNode { example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
 const parser = markdownParser().use(remarkStringify, { handlers: componentPrinter as never })
-const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
+const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-", handlers: componentPrinter as never })
 /** Serialize the portable Markdown projection as literal MDX without turning prose into expressions. */
 export function markdownAsMdx(markdown: string, source: string) {
   const tree = parser.parse(markdown)
@@ -60,7 +60,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   // An island receives the compiled children; the projection is what readers see until it mounts.
   const content = component.island && component.content.length
     ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
-  return { type: "element", tagName, properties: { dataDocsComponent: component.name, dataDocsProps: component.props,
+  return { type: "element", tagName, properties: { dataDocsComponent: component.name, ...(component.contentType && { dataDocsType: component.contentType }), dataDocsProps: component.props,
     ...(component.island && { dataDocsIsland: "", ...(component.activation && { dataDocsActivation: component.activation }) }) }, children: [...children, ...content] }
 } } as {}
 
@@ -87,8 +87,8 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
-      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
@@ -524,7 +524,7 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
-  return { type: "docsComponent", name: definition.name, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static", activation: definition.activation,
+  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static", activation: definition.activation,
     children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
@@ -1245,6 +1245,7 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 
 function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
   source: string, losses: ProjectionLoss[], origin?: BlockOrigin) {
+  let renderMarks = 0
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
@@ -1254,8 +1255,13 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
       if (!wrapper) return inlines(node.children, insideLink)
       checkInlineLink(wrapper.type, insideLink, source)
       const children = inlines(node.children, insideLink || wrapper.type === "link")
-      if (wrapper.type === "link") return [{ ...wrapper, children }]
-      return [{ type: wrapper.type === "strikethrough" ? "delete" : wrapper.type, children }]
+      const hint = (wrapper as RenderedMark)[annotationRenderer]
+      const mark: MarkdownInline = wrapper.type === "link" ? { ...wrapper, children }
+        : { type: wrapper.type === "strikethrough" ? "delete" : wrapper.type, children }
+      if (!hint) return [mark]
+      renderMarks++
+      return [{ type: "docsComponent", name: hint.type, contentType: hint.type, props: JSON.stringify(hint.props),
+        island: false, inline: true, content: [], children: [mark] } as unknown as MarkdownInline]
     })
   }
   const toList = (list: ListBlock): Extract<Node, { type: "list" }> => ({
@@ -1273,15 +1279,22 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
     if (block.type === "heading" && block.outline) return { type: "heading", depth: block.depth, children: inlines(block.children), data: { docsOutline: block.outline } } as Node & { type: "heading" }
     return { ...block, children: inlines(block.children) }
   }
-  return { toNode }
+  return { toNode, renderMarkCount: () => renderMarks }
 }
 
 export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
   source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink,
-  options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean }) {
-  const { toNode } = contentNodes(annotations, source, losses, origin)
+  options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] }) {
+  const { toNode, renderMarkCount } = contentNodes(annotations, source, losses, origin)
+  const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
   const outlineParts = new Map<number, NonNullable<Extract<LiteralBlock, { type: "heading" }>["outline"]>>()
+  const groups = options?.renderGroups ?? []
+  const boundaries = new Map<number, number>()
+  for (const group of groups) {
+    boundaries.set(group.start, 0)
+    boundaries.set(group.end, 0)
+  }
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
   function flush() {
@@ -1289,29 +1302,48 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
     parts.push(blockPrinter.stringify({ type: "root", children }).trimEnd())
     children = []
   }
-  for (const block of blocks) {
+  for (const [index, block] of blocks.entries()) {
+    if (boundaries.has(index)) { flush(); boundaries.set(index, parts.length) }
+    const before = renderMarkCount()
     if (block.type === "markdown") {
       flush()
       parts.push(block.value)
     } else if (block.type === "heading" && block.outline) {
       flush()
       outlineParts.set(parts.length, block.outline)
-      parts.push(blockPrinter.stringify({ type: "root", children: [toNode(block)] }).trimEnd())
+      const node = toNode(block)
+      if (renderMarkCount() > before) markedParts.set(parts.length, node)
+      parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
     } else if (block.type === "media") {
       if (!isMediaBlock(block)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
       mediaParts.set(parts.length, block)
       parts.push(blockPrinter.stringify({ type: "root", children: [mediaParagraph(block)] }).trimEnd())
       losses.push(mediaLoss(block.kind, source))
-    } else children.push(toNode(block))
+    } else {
+      const node = toNode(block)
+      if (renderMarkCount() > before) {
+        flush()
+        markedParts.set(parts.length, node)
+        parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
+      } else children.push(node)
+    }
   }
   flush()
+  boundaries.set(blocks.length, parts.length)
   const markdown = parts.join("\n\n")
   const tree = parser.parse(markdown)
-  if (mediaParts.size || outlineParts.size) {
+  if (mediaParts.size || outlineParts.size || markedParts.size) {
     const roots = new Map(tree.children.map(node => [node.position?.start.offset, node]))
     let offset = 0
     for (const [index, part] of parts.entries()) {
+      const marked = markedParts.get(index)
+      if (marked) {
+        const node = roots.get(offset)
+        if (node?.type !== marked.type || node.position?.end.offset !== offset + part.length)
+          throw new DocsError("DOCS_COMPONENT_PROJECTION", "Surrounding Markdown obscures an inline renderer.", { source })
+        Object.assign(node, marked)
+      }
       const contribution = outlineParts.get(index)
       if (contribution) {
         const node = roots.get(offset)
@@ -1328,6 +1360,35 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
       }
       offset += part.length + 2
     }
+  }
+  if (groups.length) {
+    let offset = 0
+    const starts = parts.map(part => { const start = offset; offset += part.length + 2; return start })
+    starts.push(offset)
+    const ranges = groups.map(group => ({ group, start: starts[boundaries.get(group.start)!]!, end: starts[boundaries.get(group.end)!]! - 2 }))
+    const roots: Node[] = []
+    const stack: { end: number; node: ComponentNode }[] = []
+    let next = 0
+    const invalid = () => new DocsError("DOCS_COMPONENT_PROJECTION", "Surrounding Markdown obscures the registered content fallback.", { source })
+    for (const node of tree.children) {
+      const { start, end } = node.position!
+      while (stack.length && stack.at(-1)!.end <= start.offset!) stack.pop()
+      let target = stack.at(-1)?.node.children ?? roots
+      while (next < ranges.length && ranges[next]!.start <= start.offset!) {
+        const entry = ranges[next++]!
+        if (entry.end < end.offset! || stack.length && entry.end > stack.at(-1)!.end) throw invalid()
+        const wrapper: ComponentNode = { type: "docsComponent", name: entry.group.type, contentType: entry.group.type, props: JSON.stringify(entry.group.props),
+          inline: false, island: false, children: [], content: [], position: { start, end } }
+        target.push(wrapper as unknown as Node)
+        target = wrapper.children
+        stack.push({ end: entry.end, node: wrapper })
+      }
+      if (stack.length && end.offset! > stack.at(-1)!.end || next < ranges.length && ranges[next]!.start < end.offset!) throw invalid()
+      target.push(node)
+      for (const entry of stack) entry.node.position!.end = end
+    }
+    if (next < ranges.length) throw invalid()
+    tree.children = roots
   }
   return prepareProjection(markdown, source, tree, { resolveLink, losses: [], ...options, origins: options?.renderPlan ? new Map() : undefined })
 }

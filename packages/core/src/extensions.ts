@@ -146,7 +146,7 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   const components = ordered.flatMap(e => e.components ?? [])
   for (const type of types) {
     if (!type.mdx) continue
-    components.push({ name: type.mdx, schema: type.schema, projection: { semantic({ props, children }) {
+    components.push({ name: type.mdx, contentType: type.id, schema: type.schema, projection: { semantic({ props, children }) {
       if (type.kind === "inline") {
         const body = children[0]
         if (children.length !== 1 || body?.type !== "paragraph") throw new DocsError("DOCS_COMPONENT_PROJECTION", `${type.id} requires inline children.`)

@@ -232,7 +232,7 @@ export function createCompiler(read: ReadSource,
     if ("blocks" in content) {
       const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections)
       const losses = result.content.blocks.flatMap(blockLosses)
-      const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan })
+      const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, renderGroups: result.content.renderGroups })
       return { ...rendered, losses: [...rendered.losses, ...losses], derivedFrom: content.derivedFrom,
         example: undefined, provenance: [{ source }, assembly] }
     }
@@ -292,10 +292,12 @@ export function createCompiler(read: ReadSource,
 
   async function nativeBody(page: PageInput, content: ContentTree, facts?: ReturnType<typeof createSemanticReader>) {
     const blocks: LiteralBlock[] = []
+    let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
     const dependencies: string[] = []
     if (facts) {
       const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, options.projections)
       blocks.push(...result.content.blocks)
+      renderGroups = result.content.renderGroups
       dependencies.push(...result.dependencies.map(item => item.entity))
     } else for (const block of content.blocks) {
       if (block.type === "reference" || block.type === "include" || block.type === "custom" || block.type === "slot")
@@ -303,7 +305,7 @@ export function createCompiler(read: ReadSource,
       blocks.push(block)
     }
     const losses = blocks.flatMap(blockLosses)
-    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan })
+    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
     return { ...rendered, derivedFrom: dependencies, losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
       revision: (await read(page.file)).revision, layer: "entry" as const }] }
   }

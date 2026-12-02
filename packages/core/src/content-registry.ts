@@ -121,8 +121,8 @@ export function contentProjections(types: readonly ContentType[]) {
   const annotations = new Map<string, AnnotationProjection>()
   for (const type of types) {
     const schema: AttributeSchema = { version: type.version, migrations: type.migrations, validate: isJsonValue, normalize: attrs => validateData(type.schema, attrs, type.id) }
-    if (type.kind === "inline") annotations.set(type.id, { schema, project: attrs => type.project(attrs) })
-    else blocks.set(type.id, { schema, project: (attrs, _read, _parameters, children = []) => projectRegisteredBlock(type, attrs, children) })
+    if (type.kind === "inline") annotations.set(type.id, { schema, renderer: type.id, project: attrs => type.project(attrs) })
+    else blocks.set(type.id, { schema, renderer: type.id, project: (attrs, _read, _parameters, children = []) => projectRegisteredBlock(type, attrs, children) })
   }
   return { blocks, annotations }
 }

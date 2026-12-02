@@ -12,10 +12,10 @@ export { upgradeContentBlocks } from "./content-schema.js"
 export type { ContentExtensionSchemas, AttributeSchema, InlineAnnotation, Inline, TableAlignment, ParagraphBlock, ListBlock, LiteralBlock, JsonValue, ParameterValue,
   FragmentParameter, FragmentInclude, ContentReference, CustomBlock, InstanceBlock, ContentBlock, ContentTree, CustomBlockSchema } from "./content-schema.js"
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
-export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; losses?: readonly ProjectionLoss[] },
+export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[]; losses?: readonly ProjectionLoss[] },
   options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string; origin?: BlockOrigin } = {}) {
   const losses: ProjectionLoss[] = []
-  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses, options.origin)
+  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses, options.origin, undefined, { renderGroups: content.renderGroups })
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }
 

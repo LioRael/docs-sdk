@@ -28,6 +28,8 @@ export type ComponentProps<D extends Record<string, ComponentProp>> =
 export interface ComponentDefinition<D extends Record<string, ComponentProp> = Record<string, ComponentProp>, Props = ComponentProps<D>> {
   name: string
   exampleAssets?: ReadonlyMap<string, ReturnType<typeof import("./source-reference.js").defineExample>>
+  /** Stable registered type shared with native content sources. */
+  contentType?: string
   description?: string
   props?: D
   /** Markdown (not MDX) for the element. `children` is the element's content, already compiled, as Markdown. */

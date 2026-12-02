@@ -148,6 +148,9 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
     assert.match(page!.markdown, /Amber/)
     assert.match(page!.markdown, /\*\*Confirmed\*\*/)
     const html = await readBytes("guide/" + id + "/index.html")
+    assert.match(html.toString(), /data-docs-type="field\/note"/)
+    assert.match(html.toString(), /data-docs-type="field\/measurement"/)
+    assert.match(html.toString(), /data-docs-type="field\/observed"/)
     assert.match(html.toString(), /<strong>Confirmed<\/strong>/)
   }
   const reader = await openDocs({ revision: inventoryRevision, host: { readBytes, sha256: digest } })
