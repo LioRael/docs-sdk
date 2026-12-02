@@ -7,6 +7,7 @@ packages/cli/src/load-config.ts
   s_82470075271117::t_0f3a82d6366128 1,31-32,51,74-75,81-86,94,129,140-144,148-162,164-165,168,173-175,178
 packages/cli/src/project.ts
   s_82470075271117::t_c2f668dd3d9b18 320-321,330,332-335,517,565
+  s_82470075271117::t_fd5c176861cd6c 331
 packages/cli/src/source-session.ts
   s_82470075271117::t_a15d27b6abba03 1-78
 packages/core/src/extensions.ts
