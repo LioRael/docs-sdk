@@ -77,6 +77,37 @@ Compared with native Fumadocs, Docs Site with Context/Check used 9.1% less wall 
 
 Pass `scripts/competitive/maintenance-experience-results.json` to the report and renderer scripts below to reproduce the scoring and validate the rendered content.
 
+## Batch installed-context experiment
+
+The SDK at `fcfa0b28` adds a single CLI call that resolves the same exports and integration guides across several consumer directories. In the two SDK-enabled arms, the prompt advertised `node context.mjs batch` alongside the earlier single-query and Check commands. The batch adapter submits the three consumer directories and the two package exports and recipe selector to the public `docs context --batch` operation. The response contains verified source material, installation receipts and resolution diagnostics. Each agent still interprets the evidence, compares the historical snapshot and writes its own edits.
+
+The repeat used a fresh trial directory with copies of the four earlier installed package versions, source sections and Context7 responses. All five arms ran together in each of four blocks, with two repetitions per task. The model, timeout, tasks, starting targets, grading rules and render checks were identical to the Experience Architecture run.
+
+### End-to-end model results
+
+All four Docs Site + Context/Check and all four native Fumadocs trials passed. Comparing those two arms across the same four blocks, Docs Site used **21.2% less wall time and 21.9% fewer input plus output tokens**. The 50% target remains open on both measures. Fumadocs with the SDK also passed all four trials and used 21.7% less wall time and 10.5% fewer tokens than native Fumadocs. Seven of the eight SDK-enabled sessions used the batch command. Individual agent choices, the changed tool prompt and concurrent model-service latency limit attribution to batching. Each arm contributed two observations per task. [Run receipt](../scripts/competitive/maintenance-batch-results.json)
+
+| Arm | Passed | Total seconds | Input tokens | Cached input | Output tokens | Batch calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fumadocs | 4/4 | 329.2 | 1,395,295 | 1,228,032 | 9,805 | 0 |
+| Fumadocs + Docs SDK | 4/4 | 257.6 | 1,251,411 | 1,097,088 | 5,960 | 4 |
+| Docs Site, files only | 3/4 | 402.5 | 995,473 | 876,032 | 6,354 | 0 |
+| Docs Site + Context/Check | 4/4 | 259.3 | 1,090,881 | 939,776 | 5,940 | 3 |
+| Fumadocs + Context7 | 4/4 | 341.6 | 1,573,537 | 1,384,064 | 9,490 | 0 |
+
+The files-only Site arm timed out on the second upgrade trial after 180 seconds with all 19 required changes still outstanding. Its token figures cover three completed trials and its wall time covers all four. The other arms reported usage for every session. Overall, 19 of 20 trials passed with 621 of 640 required field changes correct. None introduced an unintended field change. The independent renderer reproduced all 19 passing submissions across four distinct engine/content builds.
+
+### Evidence acquisition
+
+Four paired measurements per task alternated the order of the two commands. The script expanded every result index and checked deep equality with all nine individual responses. The table gives the median time to launch the CLI processes, resolve the evidence and parse stdout, plus the raw stdout bytes for one complete read. A run on the previous session's copies reached the same equality and byte counts, with lower absolute latencies. Machine load and filesystem caches affect these command timings.
+
+| Fixture | Nine individual reads | One batch | Individual bytes | Batch bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Matrix | 4.20 s | 0.25 s | 33,232 | 27,120 |
+| Upgrade | 3.49 s | 0.39 s | 33,323 | 16,679 |
+
+Run `node scripts/competitive/maintenance-context.mjs <session-directory>` from a built checkout to reproduce this tool-level measurement. Model sessions include additional work to understand the request, edit files and check the result.
+
 ## Reproduction
 
 To verify archived edits and counts, run the following from a checkout containing the result receipt. This uses Node's standard library and makes no network or model request.

@@ -17,6 +17,6 @@ This record maps the December 2 [Experience Architecture RFC](https://chatgpt.co
 
 ## Measurements and limits
 
-- The five-arm maintenance comparison completed 20 of 20 tasks. Relative to native Fumadocs, Site with Context/Check used 9.1% less wall time and 18.8% fewer total input and output tokens on this fixture. Both figures fall short of the 50% experimental target. [Methods and results](./competitive-maintenance.md)
+- On the batch installed-context rerun, Docs Site with Context/Check and native Fumadocs passed all four trials each. Site with Context/Check used 21.2% less total wall time and 21.9% fewer input plus output tokens. Nineteen of 20 trials passed across all five arms. The earlier run passed 20/20 with savings of 9.1% and 18.8%. The 50% experimental target remains open. [Methods and results](./competitive-maintenance.md)
 - The 1,084-document fixture rebuilt one edited page in 2.65 seconds. The standalone Reader had zero transitive runtime dependencies and the measured browser entry was 2,287 gzip bytes. The runners are `scripts/bench-site.ts` and `scripts/bench-reader-install.mjs`.
 - Of 465 page entries in the broader upstream Fumadocs migration, 48 built automatically. The other 417 required adaptation. The single article used for end-to-end adoption verifies the three paths for that article only.
