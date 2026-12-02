@@ -113,7 +113,7 @@
       "name": "@docs-sdk-dev/example-reading-theme-host",
       "dependencies": {
         "@docs-sdk-dev/example-reading-themes": "workspace:*",
-        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@docs-sdk-dev/solid": "workspace:*",
         "@solidjs/web": "2.0.3",
       },
       "devDependencies": {
@@ -126,7 +126,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@docs-sdk-dev/core": "workspace:*",
-        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@docs-sdk-dev/solid": "workspace:*",
         "@solidjs/web": "2.0.3",
         "@ui-sdk/solid": "0.1.0-beta.16",
         "solid-js": "2.0.3",
@@ -182,22 +182,6 @@
       "bin": {
         "create-docs-sdk": "./dist/cli.js",
       },
-    },
-    "packages/framework-solid": {
-      "name": "@docs-sdk-dev/framework-solid",
-      "version": "0.3.0",
-      "dependencies": {
-        "@docs-sdk-dev/solid": "0.3.0",
-      },
-      "peerDependencies": {
-        "@solidjs/web": "2.0.3",
-        "@ui-sdk/solid": "0.1.0-beta.16",
-        "solid-js": "2.0.3",
-      },
-      "optionalPeers": [
-        "@solidjs/web",
-        "@ui-sdk/solid",
-      ],
     },
     "packages/linker": {
       "name": "@docs-sdk-dev/linker",
@@ -377,8 +361,6 @@
     "@docs-sdk-dev/example-reading-theme-host": ["@docs-sdk-dev/example-reading-theme-host@workspace:examples/reading-themes"],
 
     "@docs-sdk-dev/example-reading-themes": ["@docs-sdk-dev/example-reading-themes@workspace:examples/solid-reading-themes"],
-
-    "@docs-sdk-dev/framework-solid": ["@docs-sdk-dev/framework-solid@workspace:packages/framework-solid"],
 
     "@docs-sdk-dev/linker": ["@docs-sdk-dev/linker@workspace:packages/linker"],
 

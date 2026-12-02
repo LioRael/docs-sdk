@@ -36,8 +36,7 @@ The workspace packages build ESM JavaScript and TypeScript declarations. They us
 | `@docs-sdk-dev/typescript` | Framework-independent code provider. `extractComponent` and `componentEntities` turn an exported component and its props interface into symbol, component and prop entities. |
 | `@docs-sdk-dev/openapi` | Framework-independent OpenAPI 3 (JSON or YAML) provider and API reference preset. `apiReference` makes one page per operation with `api`, `schema` and `field` entities. |
 | `@docs-sdk-dev/cli` | The `docs` executable and headless project operations. Reads and validation of a plain project work without Solid. |
-| `@docs-sdk-dev/solid` | The Solid 2 site adapter and the `@docs-sdk-dev/solid/component-reference` preset. The CLI loads it for builds and candidate Web validation. |
-| `@docs-sdk-dev/framework-solid` | Compatibility entries for existing Solid hosts. |
+| `@docs-sdk-dev/solid` | Embed published documentation in a Solid 2 application, compose themes, and generate component reference pages. |
 | `@docs-sdk-dev/site` | The complete Site, its configuration and the `docs-site` executable. |
 | `create-docs-sdk` | The project creator: `bunx create-docs-sdk my-docs` or `npm create docs-sdk my-docs`. |
 
@@ -49,7 +48,6 @@ Build and test the installable packages with `bun run test:pack`. To retain the 
 npm pack --pack-destination /path/to/output \
   --workspace @docs-sdk-dev/reader \
   --workspace @docs-sdk-dev/linker \
-  --workspace @docs-sdk-dev/framework-solid \
   --workspace @docs-sdk-dev/site \
   --workspace @docs-sdk-dev/core \
   --workspace @docs-sdk-dev/typescript \

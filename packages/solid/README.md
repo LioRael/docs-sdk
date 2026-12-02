@@ -12,7 +12,7 @@ Install `@docs-sdk-dev/solid` for the document runtime, `/composition`, `/theme`
 
 Site projects install `@docs-sdk-dev/site`, which supplies the build adapter and the component reference provider. Existing low-level `buildSite` and `searchFiles` imports from the Solid root are supported when Site is installed. New integrations should use the Site CLI for project builds. The same low-level functions are available explicitly at `@docs-sdk-dev/solid/legacy-site`. Projects using only the component reference preset can install `@docs-sdk-dev/typescript` alongside Solid.
 
-The `@docs-sdk-dev/framework-solid` runtime, theme, composition, search and stylesheet entries forward to the corresponding Solid SDK entries. Keep these compatibility paths for the 0.3 release line and review their removal in a breaking release after consumer migration.
+To migrate from `@docs-sdk-dev/framework-solid`, replace the package name in dependencies and imports with `@docs-sdk-dev/solid`. Keep the same subpath for themes, composition, navigation, search and CSS.
 
 
 ## Server content renderers

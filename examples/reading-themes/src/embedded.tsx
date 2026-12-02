@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web"
-import "@docs-sdk-dev/framework-solid/ui-sdk-layout.css"
-import { DocsLayout, uiSdkTheme } from "@docs-sdk-dev/framework-solid/theme"
+import "@docs-sdk-dev/solid/ui-sdk-layout.css"
+import { DocsLayout, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
 import Archive from "@docs-sdk-dev/example-reading-themes/archive"
 import Scrub from "@docs-sdk-dev/example-reading-themes/scrub"
 import { mountTheme } from "@docs-sdk-dev/example-reading-themes/client"

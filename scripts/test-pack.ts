@@ -15,7 +15,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "solid", "site-solid", "site", "framework-solid"]
+const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "solid", "site-solid", "site"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
@@ -53,11 +53,11 @@ try {
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)
-  install(embedded, ["reader", "core", "solid", "framework-solid"])
+  install(embedded, ["reader", "core", "solid"])
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { createDocsRuntime } from "@docs-sdk-dev/solid"
-    import { useComposedView } from "@docs-sdk-dev/framework-solid/composition"
+    import { useComposedView } from "@docs-sdk-dev/solid/composition"
     import { createReferenceBehavior } from "@docs-sdk-dev/solid/content/reference"
     assert.equal(typeof useComposedView, "function")
     const runtime = createDocsRuntime({ documents: [] }, () => Promise.resolve(""))
@@ -631,7 +631,7 @@ try {
   assert.match(await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"), /Introduction · Documentation/)
   assert.match(await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/, "AGENTS.md's paths exist")
 
-  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Framework, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
+  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }
