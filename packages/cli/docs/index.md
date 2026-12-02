@@ -5,6 +5,7 @@ The guides for this installed version. Read the guide for your task. `../llms.tx
 - [Overview](./overview.md): Documentation as structure: one build makes a website, Markdown and a manifest that readers, applications and agents all read alike.
 - [Getting started](./getting-started.md): Build the sample site, read sections without a browser, and maintain a shared template.
 - [Authoring](./authoring.md): Write guides in Markdown or MDX with built-in Callout, Steps and Tabs components.
+- [Custom components](./mdx-components.md): Declare MDX components with literal props and a required Markdown projection, and render them on the web with Solid, React, Vue or Svelte.
 - [Versions and languages](./editions.md): Publish a page in several versions or languages as editions of one document, each at its own URL.
 - [Primitives](./primitives.md): Use documentation behaviors from an app or script without a browser, such as picking a page's version and language with the Editions primitive, and render their parts in any framework.
 - [Add Docs SDK to an existing content host](./existing-host.md): Read host-owned MDX, check provider facts against local pages, and migrate a structured draft.
