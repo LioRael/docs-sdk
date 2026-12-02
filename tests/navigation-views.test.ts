@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
-import { compileNavigationViews, createManifest, buildSearchIndex, createSearch, defineNavigation, nav, type Document, type NavigationDefinition } from "@docs-sdk-dev/core"
+import { compileNavigationViews, pageOutline, createManifest, buildSearchIndex, createSearch, defineNavigation, nav, type Document, type NavigationDefinition } from "@docs-sdk-dev/core"
 import { createReader, doc, documentKey, navigationPath, semanticOutline, type SemanticIndex } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
 
@@ -67,10 +67,16 @@ test("custom outline contributions decorate real anchors, preserve levels, and r
     { id: "prepare", text: "Prepare", depth: 3 }, { id: "prepare-1", text: "Prepare", depth: 6 },
   ], outline: [{ anchor: "usage", kind: "recipe", reference: "recipe:prepare" }, { anchor: "prepare-1", kind: "step", text: "Fermentation" }] })
   const items = semanticOutline(entry)
+  const compact = [{ anchor: "usage", text: "Usage", level: 1 }, { anchor: "prepare", text: "Prepare", level: 2 }]
+  assert.deepEqual(pageOutline(entry), compact)
+  entry.sections[0]!.artifacts[0]!.outline = [...entry.sections[0]!.artifacts[0]!.outline!, { anchor: "prepare", kind: "step", text: "Field: Prepare" }]
+  for (const document of [entry, createManifest([entry], "rev").documents[0]!]) {
+    assert.deepEqual(pageOutline(document), [compact[0], { ...compact[1], text: "Field: Prepare" }])
+  }
   assert.deepEqual(items.map(item => [item.anchor, item.kind, item.level, item.parent]), [
     ["usage", "recipe", 2, undefined], ["prepare", "heading", 3, "usage"], ["prepare-1", "step", 6, "prepare"],
   ])
-  assert.deepEqual(semanticOutline(entry, { include: ["step"], depth: [3, 6] }).map(item => [item.anchor, item.parent]), [["prepare-1", undefined]])
+  assert.deepEqual(semanticOutline(entry, { include: ["step"], depth: [3, 6] }).map(item => [item.anchor, item.parent]), [["prepare", undefined], ["prepare-1", "prepare"]])
   entry.sections[0]!.artifacts[0]!.outline = [{ anchor: "prepare-1", kind: "step", text: "Fermentation", parent: "usage" }]
   assert.equal(semanticOutline(entry).at(-1)?.parent, "usage")
   const hit = createSearch(buildSearchIndex([entry])).query("fermentation").results[0]!

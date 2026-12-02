@@ -96,16 +96,16 @@ export function scopeBreadcrumbs(sections: readonly NavigationNode[]): ScopeBrea
  * (nested one level under a titled section). Deeper headings stay out so the list stays short.
  */
 export interface OutlineItem { anchor: string; text: string; level: number }
-type Heading = { id: string; text: string; depth: number }
 /** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
-export function pageOutline(document: { sections: readonly ({ id: string; title?: string } &
-  ({ artifacts: readonly { headings?: readonly Heading[] }[] } | { headings?: readonly Heading[] }))[] }): OutlineItem[] {
+export function pageOutline(document: OutlineDocument): OutlineItem[] {
+  const decorated = document.sections.some(section => section.outline?.length || section.artifacts?.some(source => source.outline?.length))
+  const labels = decorated ? new Map(semanticOutline(document).map(entry => [entry.anchor, entry.text])) : undefined
   return document.sections.flatMap(section => {
-    const headings = "artifacts" in section ? section.artifacts.flatMap(artifact => artifact.headings ?? []) : section.headings ?? []
+    const headings = section.artifacts?.flatMap(artifact => artifact.headings ?? []) ?? section.headings ?? []
     const top = Math.min(...headings.map(heading => heading.depth))
     const inner = headings.filter(heading => heading.depth === top)
-      .map(heading => ({ anchor: heading.id, text: heading.text, level: section.title ? 2 as const : 1 as const }))
-    return section.title ? [{ anchor: section.id, text: section.title, level: 1 as const }, ...inner] : inner
+      .map(heading => ({ anchor: heading.id, text: labels?.get(heading.id) ?? heading.text, level: section.title ? 2 as const : 1 as const }))
+    return section.title ? [{ anchor: section.id, text: labels?.get(section.id) ?? section.title, level: 1 as const }, ...inner] : inner
   })
 }
 
