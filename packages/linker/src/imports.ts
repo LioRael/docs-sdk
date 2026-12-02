@@ -1,9 +1,9 @@
 import semver from "semver"
 import { documentEntityId, sectionEntityId, type ExternalReference, type OpenDocumentModule, type ReadDocumentExport } from "@docs-sdk-dev/reader"
-import { createDocumentationResolver } from "@docs-sdk-dev/reader/node"
+import { createDocumentationResolver, type DiscoveryOptions } from "@docs-sdk-dev/reader/node"
 
 type InstalledModule = OpenDocumentModule & { directory: string }
-type ImportOptions = { projectRoot?: string; remoteBases?: readonly string[]; context?: Record<string, string> }
+type ImportOptions = DiscoveryOptions & { context?: Record<string, string> }
 export interface ImportReceipt {
   /** Index zero is the requested module. Separate positions can represent different physical installs of one release. */
   modules: { name: string; version: string; inventoryRevision: string }[]

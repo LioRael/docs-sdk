@@ -72,6 +72,19 @@ test("a third-party guide links two installed packages, public exports and a rep
   }
   assert.deepEqual(fleet.consumers, [{ from: ".", results: [0, 1] }, { from: "apps/web/src", results: [0, 2] }])
   assert.deepEqual(fleet.evidence, [(await execute(root, { operation: "docs.context", input: batch.queries[0] }, ["read"], false)).result, shared, miss])
+  const sources = (await execute(root, { operation: "docs.context", input: { batch: { ...batch, view: "sources" } } }, ["read"], false)).result as {
+    consumers: { installations: { name: string; manifest: string; version: string }[] }[]
+    evidence: [{ markdown: string; provenance: unknown }, { lock: unknown }, unknown]
+  }
+  assert.deepEqual(sources.consumers.map(consumer =>
+    consumer.installations.find(read => read.name === "db")), [
+    { from: ".", name: "db", manifest: "node_modules/db/package.json", version: "1.4.0" },
+    { from: "apps/web/src", name: "db", manifest: "apps/web/node_modules/db/package.json", version: "2.0.0" },
+  ])
+  assert.equal(sources.evidence[0].markdown, (fleet.evidence[0] as typeof result.guide).value.markdown)
+  assert.deepEqual(sources.evidence[0].provenance, (fleet.evidence[0] as typeof result.guide).value.provenance)
+  assert.deepEqual(sources.evidence[1].lock, shared.status === "exact" && shared.lock)
+  assert.deepEqual(sources.evidence[2], miss)
   for (const invalid of [{ from: [], queries: batch.queries }, { from: [".."], queries: batch.queries },
     { from: ["."], queries: [{ package: "router" }] }]) {
     const response = await execute(root, { operation: "docs.context", input: { batch: invalid } }, ["read"], false)

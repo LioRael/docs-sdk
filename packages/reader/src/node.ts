@@ -84,7 +84,13 @@ function remoteBase(value: string) {
   return url.href
 }
 
-type DiscoveryOptions = { remoteBases?: readonly string[]; projectRoot?: string }
+export interface InstallationRead { from: string; name: string; version?: string; manifest?: string }
+export interface DiscoveryOptions {
+  remoteBases?: readonly string[]
+  projectRoot?: string
+  /** Observe actual package lookups, including missing packages and nested import origins. */
+  onInstallation?: (read: InstallationRead) => void
+}
 class MissingPublication extends Error {}
 
 /** A single operation sees each installed package declaration and opened publication exactly once. */
@@ -94,7 +100,12 @@ export function createDocumentationResolver(fromDirectory: string, options: Disc
   function find(name: string) {
     let location = locations.get(name)
     if (!location) {
-      location = findInstalledPackage(fromDirectory, name, options)
+      location = findInstalledPackage(fromDirectory, name, options).then(installed => {
+        options.onInstallation?.({ from: fromDirectory, name, ...(installed && {
+          version: installed.manifest.version, manifest: join(installed.directory, "package.json"),
+        }) })
+        return installed
+      })
       locations.set(name, location)
     }
     return location

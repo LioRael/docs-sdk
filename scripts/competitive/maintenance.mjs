@@ -34,7 +34,7 @@ throw new Error("No local Context response")
 function query(root, operation, app) {
   if (operation === "check" && app === undefined) return command("node", [cli, "check", "--root", root], root)
   if (operation === "batch" && app === undefined) {
-    const batch = { from: apps.map(app => "apps/" + app), queries: [
+    const batch = { view: "sources", from: apps.map(app => "apps/" + app), queries: [
       ...libraries.map(name => ({ package: name, export: names[name] })), { intent: "relay-handoff", providers: [provider] },
     ] }
     return command("node", [cli, "context", "--batch", JSON.stringify(batch), "--root", root], root)
@@ -85,7 +85,7 @@ async function trial({ scenario, arm, round, label, root, enhanced, baseline }) 
   const control = { stop: false, calls: [] }
   const serving = enhanced ? broker(root, control) : Promise.resolve()
   const prompt = task[scenario] + (enhanced ?
-    " Optional local Docs SDK tools: node context.mjs batch reads installed exports and recipe evidence for all three apps in one call, or node context.mjs <vite|vitest|recipe> <app-name> or node context.mjs check. All ordinary source files remain available." :
+    " Optional local Docs SDK tools: node context.mjs batch reads physical installation paths, verified Markdown and recipe evidence for all three apps in one call, or node context.mjs <vite|vitest|recipe> <app-name> or node context.mjs check. All ordinary source files remain available." :
     arm === "fumadocs-context7" ? " Context7's public versioned responses for these installations are available in context7.json. You may use all local sources." : " Use your native file tools.")
   const start = performance.now()
   const child = spawn("codex", ["exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check", "-s", "workspace-write",

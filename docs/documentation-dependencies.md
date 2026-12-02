@@ -100,6 +100,9 @@ docs context --batch '{"from":["apps/editor","apps/web"],"queries":[{"package":"
 
 Each entry in `consumers` lists result indices in query order. Look up those indices in `evidence` for the complete individual responses, including any missing packages or inapplicable integrations. Identical responses occupy one entry. A batch accepts up to 64 consumer/query pairs and reads each installation independently.
 
+Set `"view":"sources"` on the batch to read the full Markdown alongside its provenance, release and content digest. Each consumer also reports which installed manifests were actually consulted, with the project-relative lookup directory, physical manifest path and installed version. Missing lookups retain the directory and package name. This works for hoisted packages and package lookups made by integration recipes or nested imports. Entity exports, conflicting versions, ambiguous recipes, projection losses and integration locks retain their evidence.
+
+
 
 To retain a local gap report, run the same Context command with `--gap-report > docs-gaps.json`. Reports contain resolution reasons and the relevant package, export or document identifiers when available. They omit free-text queries, source paths, page content, user context values and network endpoints. Hosts decide whether to share the file.
 

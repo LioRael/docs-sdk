@@ -1,6 +1,7 @@
 import { createResourceRuntime, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
 import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
+import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import { readingContext } from "@docs-sdk-dev/reader"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
@@ -40,9 +41,9 @@ export interface Host { root: string; publication?: PublicationSource }
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
 interface InstalledQuery { package?: string; export?: string; intent?: string; providers?: string[]; context?: Context }
-interface ContextBatch { from: string[]; queries: InstalledQuery[] }
+interface ContextBatch { from: string[]; queries: InstalledQuery[]; view?: "sources" | "full" }
 
-async function installedDirectory(host: Host, from = ".") {
+async function installedDirectory(host: Host, from = ".", onInstallation?: (read: InstallationRead) => void) {
   if (host.publication) throw new DocsError("DOCS_CONTEXT_REMOTE", "Installed packages and integration guides are read from a local project, not a published site.",
     { field: "input" })
   const base = await realpath(host.root)
@@ -50,7 +51,7 @@ async function installedDirectory(host: Host, from = ".") {
   const path = relative(base, directory)
   if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
     throw new DocsError("DOCS_CONTEXT_DIRECTORY", "The consumer directory must be inside the project.", { field: "input.from" })
-  const options = { projectRoot: base, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
+  const options = { projectRoot: base, onInstallation, remoteBases: process.env.DOCS_SDK_REMOTE_BASE ? [process.env.DOCS_SDK_REMOTE_BASE] : [] }
 
   return { directory, options }
 }
@@ -76,18 +77,41 @@ async function installedContext(location: Awaited<ReturnType<typeof installedDir
   return imports.status === "exact" ? { ...content, imports } : { status: "unresolved-imports", imports }
 }
 
+type InstalledResult = Awaited<ReturnType<typeof installedContext>>
+type MarkdownEvidence = Extract<InstalledResult, { status: "exact"; kind: "markdown" }>
+
+function sourceText(content: MarkdownEvidence) {
+  const { value, ...receipt } = content
+  return { ...receipt, markdown: value.markdown, provenance: value.provenance }
+}
+
+function sourceView(result: InstalledResult) {
+  if (result.status === "exact") {
+    if ("guide" in result) return { ...result, guide: sourceText(result.guide) }
+    if ("kind" in result && result.kind === "markdown") return sourceText(result)
+  }
+  return result
+}
+
 async function batchContext(host: Host, batch: ContextBatch) {
   const count = batch.from.length * batch.queries.length
   if (!count || count > 64)
     throw new DocsError("DOCS_CONTEXT_BATCH_SIZE", "Supply between 1 and 64 consumer/query pairs.", { field: "input.batch" })
-  const evidence: Awaited<ReturnType<typeof installedContext>>[] = []
+  const evidence: (InstalledResult | ReturnType<typeof sourceView>)[] = []
   const indices = new Map<string, number>()
   const consumers = []
   for (const from of batch.from) {
-    const location = await installedDirectory(host, from)
+    const reads = new Map<string, InstallationRead>()
+    const record = (read: InstallationRead) => {
+      const relativePath = (path: string) => relative(location.options.projectRoot, path).split(sep).join("/") || "."
+      const entry = { ...read, from: relativePath(read.from), ...(read.manifest && { manifest: relativePath(read.manifest) }) }
+      reads.set(canonicalJson(entry), entry)
+    }
+    const location = await installedDirectory(host, from, batch.view === "sources" ? record : undefined)
     const results = []
     for (const query of batch.queries) {
-      const result = await installedContext(location, query)
+      const resolved = await installedContext(location, query)
+      const result = batch.view === "sources" ? sourceView(resolved) : resolved
       const key = canonicalJson(result)
       let index = indices.get(key)
       if (index === undefined) {
@@ -97,7 +121,7 @@ async function batchContext(host: Host, batch: ContextBatch) {
       }
       results.push(index)
     }
-    consumers.push({ from, results })
+    consumers.push({ from, results, ...(batch.view === "sources" && { installations: [...reads.values()] }) })
   }
   return { status: "resolved", queries: batch.queries, consumers, evidence }
 }
@@ -135,7 +159,7 @@ const installedSelectors: JsonSchema[] = [
 ]
 const contextBatch: JsonSchema = { type: "object", required: ["from", "queries"], additionalProperties: false,
   description: "One to 64 consumer/query pairs. Each consumer's result indices refer to complete deduplicated evidence, in query order.",
-  properties: { from: paths, queries: { type: "array", items: { type: "object", oneOf: installedSelectors } } } }
+  properties: { view: { enum: ["full", "sources"] }, from: paths, queries: { type: "array", items: { type: "object", oneOf: installedSelectors } } } }
 
 const sha256: JsonSchema = { type: "string", pattern: "^[0-9a-f]{64}$" }
 const buildCacheStats: JsonSchema = { type: "object", required: ["hits", "misses"], properties: { hits: offset, misses: offset } }

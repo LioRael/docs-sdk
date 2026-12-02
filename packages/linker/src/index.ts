@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import semver from "semver"
 import { canonicalJson } from "@docs-sdk-dev/reader"
 import { resolveModuleImports, type ImportReceipt } from "./imports.js"
-import { createDocumentationResolver, type discoverDocumentation } from "@docs-sdk-dev/reader/node"
+import { createDocumentationResolver, type discoverDocumentation, type DiscoveryOptions } from "@docs-sdk-dev/reader/node"
 
 export interface IntegrationRecipe {
   intent: string
@@ -11,12 +11,10 @@ export interface IntegrationRecipe {
   requires: Record<string, { version: string; exports?: string[] }>
 }
 
-export interface LinkOptions {
+export interface LinkOptions extends DiscoveryOptions {
   /** Installed third-party packages explicitly selected by the host. */
   providers: readonly string[]
-  projectRoot?: string
   context?: Record<string, string>
-  remoteBases?: string[]
 }
 
 type Pin = { name: string; version: string; inventoryRevision?: string; imports?: ImportReceipt }
