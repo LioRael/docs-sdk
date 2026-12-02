@@ -1,0 +1,64 @@
+import { DocsError, isSoftwarePackageName } from "@docs-sdk-dev/reader"
+import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
+import type { SourceInstance } from "./authoring.js"
+
+const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
+const localPath = (value: unknown): value is string => typeof value === "string" && /^[\w.-]+(?:\/[\w.-]+)*$/.test(value)
+  && value.split("/").every(part => part !== "." && part !== "..")
+
+export interface RegistryEntry { source: string; target: string; dependencies?: string[] }
+
+/** The portable resource descriptor shared by source inspection and the CLI source installer. */
+export function isRegistryEntry(value: unknown): value is RegistryEntry {
+  return object(value) && localPath(value.source) && localPath(value.target) && value.target.startsWith("site/")
+    && /\.(?:tsx?|jsx?|css)$/.test(value.target) && (value.dependencies === undefined || Array.isArray(value.dependencies)
+      && value.dependencies.every(name => typeof name === "string" && isSoftwarePackageName(name)))
+}
+
+const invalid = (source: string, message: string, field?: string): never => {
+  throw new DocsError("DOCS_SOURCE_INVALID", message, { source, ...(field && { field }) })
+}
+type Options = { source: string }
+type Named = { name: string }
+function records<Data extends Named>(kind: string, options: Options, extract: (value: unknown, source: string) => Data[]): SourceInstance<Data> {
+  return Object.assign(async ({ scope, read }: Parameters<SourceInstance<Data>>[0]) => {
+    const { text, revision, git } = await read(options.source)
+    let value: unknown
+    try { value = JSON.parse(text) } catch { return invalid(options.source, "Expected valid JSON.") }
+    return extract(value, options.source).map(data => {
+      // Preserve arbitrary property names, including case and punctuation, without slug collisions.
+      const id = /^[a-z][a-z0-9-]*$/.test(data.name) && !data.name.startsWith("encoded-") ? data.name
+        : "encoded-" + [...new TextEncoder().encode(data.name)].map(byte => byte.toString(16).padStart(2, "0")).join("")
+      const provenance = [{ source: options.source, revision, symbol: data.name, ...(git && { git }) }]
+      return { id, title: data.name || "(empty key)", source: options.source, data, provenance,
+        entities: [{ id: kind + ":" + scope + "/" + id, type: kind, data, provenance }] }
+    })
+  }, { sourceId: kind, cache: { version: "1", inputs: "context" as const, options } })
+}
+
+export interface RegistryFact extends RegistryEntry { name: string; package: string; version: string }
+export function registry(options: Options): SourceInstance<RegistryFact> {
+  return records("registry", options, (value, source) => {
+    if (!object(value) || typeof value.name !== "string" || !isSoftwarePackageName(value.name) || typeof value.version !== "string"
+      || !value.version || !object(value.docsSdkRegistry)) return invalid(source, "Expected a named, versioned Docs SDK registry.")
+    const owner = value.name, version = value.version
+    return Object.entries(value.docsSdkRegistry).map(([name, entry]) => {
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || !isRegistryEntry(entry)) return invalid(source, "Invalid registry entry.", "docsSdkRegistry." + name)
+      return { name, package: owner, version, source: entry.source, target: entry.target, ...(entry.dependencies && { dependencies: entry.dependencies }) }
+    })
+  })
+}
+
+export interface ConfigurationFact { name: string; required: boolean; schema: JsonValue }
+/** Read declared options from a captured JSON Schema. Retain each complete property schema, including local references. */
+export function configuration(options: Options): SourceInstance<ConfigurationFact> {
+  return records("configuration", options, (value, source) => {
+    if (!object(value) || !object(value.properties)) return invalid(source, "Expected a JSON Schema properties object.", "properties")
+    const required = value.required === undefined ? [] : value.required
+    if (!Array.isArray(required) || required.some(key => typeof key !== "string")) return invalid(source, "Expected required property names.", "required")
+    return Object.entries(value.properties).map(([name, schema]) => {
+      if (!object(schema) && typeof schema !== "boolean") return invalid(source, "Expected a property schema object or boolean.", "properties." + name)
+      return { name, required: required.includes(name), schema: schema as JsonValue }
+    })
+  })
+}

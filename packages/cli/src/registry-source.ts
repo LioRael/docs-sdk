@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { findInstalledPackage, isSoftwarePackageName } from "@docs-sdk-dev/reader/node"
+import { isRegistryEntry } from "@docs-sdk-dev/core/sources"
 import { digest } from "./project.js"
 import { applyRegistryCandidate } from "./template-registry.js"
 
@@ -35,9 +36,7 @@ async function sourceCandidate(root: string, input: SourceResource) {
   const pkg = await resolveRegistry(root, input)
   const catalog = (pkg?.manifest as { docsSdkRegistry?: Record<string, { source: string; target: string; dependencies?: string[] }> })?.docsSdkRegistry
   const item = catalog && Object.hasOwn(catalog, input.name) && catalog[input.name]
-  if (!pkg || !item || !localPath(item.source) || !localPath(item.target) || !item.target.startsWith("site/") ||
-      !/\.(?:tsx?|jsx?|css)$/.test(item.target) || item.dependencies !== undefined &&
-        (!Array.isArray(item.dependencies) || !item.dependencies.every(name => typeof name === "string" && isSoftwarePackageName(name))))
+  if (!pkg || !isRegistryEntry(item))
     throw new DocsError("DOCS_REGISTRY_RESOURCE", "Expected a declared source resource with a local site target.", { source: input.package ?? input.registry })
   const source = await realpath(join(pkg.directory, item.source))
   if (!source.startsWith(pkg.directory + sep))
