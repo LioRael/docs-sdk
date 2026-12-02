@@ -17,3 +17,7 @@ One run on December 2, 2026 used Node 26.10.0 and baseline commit `c4883a2c`. Co
 | Island | 19.17 | 7.99 | 8.03 | 13,626 | 16,926 | 217,620 | 48 |
 
 “All JS” sums every emitted JavaScript asset, including lazy chunks. The browser sample used a local gzip server. The static and server override modes produced identical JavaScript byte counts. Their post-navigation heaps ranged from 4.20 to 4.21 MB, compared with 4.20 MB for baseline static. Across eight navigations the island mounted nine times and disposed eight instances. Its listener count was 236 before and after, with one live island on the final page. All five modes retained the ten headings with JavaScript disabled.
+
+## Portable publication output
+
+Run `node scripts/bench-publication-targets.mjs 100` after compiling the workspace. The fixture creates separate projects containing 100 short Markdown pages. The default Site emitted 472 inventory entries (2,510,721 bytes). The Markdown and semantic publication emitted 305 (291,597 bytes). First and repeat builds took 5,211 and 2,096 ms for Site, and 1,306 and 817 ms for the portable publication. Each cell reflects one local build with concurrent work on the machine.

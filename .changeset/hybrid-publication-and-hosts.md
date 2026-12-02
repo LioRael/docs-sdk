@@ -1,0 +1,12 @@
+---
+"@docs-sdk-dev/core": minor
+"@docs-sdk-dev/cli": minor
+"@docs-sdk-dev/reader": minor
+"@docs-sdk-dev/solid": minor
+"@docs-sdk-dev/site-solid": minor
+"@docs-sdk-dev/site": minor
+"@docs-sdk-dev/framework-solid": minor
+"@docs-sdk-dev/typescript": minor
+---
+
+Publish selected documentation targets, consume named navigation and semantic outlines through Reader, and build host-specific Solid experiences with typed server renderers and explicit island activation. Register portable content, facts, examples and validated operations through project configuration.

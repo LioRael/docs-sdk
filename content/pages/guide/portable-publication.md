@@ -47,6 +47,15 @@ const { outputs, losses } = projectTargets(content, ["markdown", "search"])
 
 The selected outputs share one prepared Markdown tree. HTML conversion runs when requested. The losses describe the selected representations. Use `projectContent` for the complete Markdown and HTML projection.
 
+A custom target can return a typed result. Its callback receives the resolved blocks and shared, lazy Markdown, HTML and search representations.
+
+```ts
+import { defineProjectionTarget, projectTargets } from "@docs-sdk-dev/core/content"
+
+const excerpt = defineProjectionTarget("excerpt", input => ({ text: input.search.slice(0, 160) }))
+const { outputs } = projectTargets(content, [excerpt, "markdown"])
+```
+
 ## Define a typed operation
 
 ```ts
@@ -62,3 +71,5 @@ const count = defineTypedOperation({
 ```
 
 A host creates `createOperationClient([count], { host, allow, digest })` with its own permissions and digest function. Calling `client.run(count, { names: ["one"] })` uses the same validation, version pin, diagnostics envelope and audit path as an operation request. Plain JSON Schema operations remain supported. Use `portableSchema(validator, jsonSchema)` for an existing Standard Schema validator.
+
+Register the operation with the project registry. Use `docs operations --extensions` to inspect its descriptor, `docs op <id> --extensions` to execute it, or `docs mcp --advanced --extensions` to expose permitted operations to an MCP client. Loading extensions executes trusted project configuration.
