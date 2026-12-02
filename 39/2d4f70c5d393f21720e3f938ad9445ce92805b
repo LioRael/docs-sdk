@@ -1,0 +1,33 @@
+scripts/test-framework-pack.ts
+  s_ace4695c8d373d::t_f57fcfeca40e0e 3,58-60
+docs/multiframework-implementation.md
+  s_ace4695c8d373d::t_f57fcfeca40e0e 55
+packages/web/src/renderers.ts
+  s_ace4695c8d373d::t_b592ca0f686b16 68-72
+packages/react/src/theme.ts
+  s_ace4695c8d373d::t_b592ca0f686b16 3-4
+packages/create/hosts/next/app/[[...slug]]/page.js
+  s_ace4695c8d373d::t_fdb7c2a3bf1420 7-11,14,18
+packages/create/template/content/pages/guide/introduction.md
+  s_ace4695c8d373d::t_fdb7c2a3bf1420 7
+packages/create/template/content/pages/guide/writing.md
+  s_ace4695c8d373d::t_fdb7c2a3bf1420 16,21
+packages/solid/src/theme.ts
+  s_ace4695c8d373d::t_b592ca0f686b16 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "392d4f70c5d393f21720e3f938ad9445ce92805b",
+  "prompts": {},
+  "sessions": {
+    "s_ace4695c8d373d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23883-7d74-7f13-9ccc-206a3e9a78b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
