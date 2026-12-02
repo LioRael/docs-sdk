@@ -1,0 +1,21 @@
+apps/web/content/templates/quick-start.template.ts
+  s_7ce949f11c7d93::t_8d8022a00e743f 1,30-32,44
+apps/web/content/pages/get-started/quick-start.md
+  s_7ce949f11c7d93::t_8d8022a00e743f 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "df50f6ca15f6cfa2dac25c25ff0233be84aeba71",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": null
+    }
+  }
+}
