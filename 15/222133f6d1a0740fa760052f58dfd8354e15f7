@@ -1,0 +1,176 @@
+packages/cli/docs/site/appearance.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-17
+scripts/test-pack.ts
+  s_7ce949f11c7d93::t_215f33fe8e97ac 506
+  s_7ce949f11c7d93::t_504680905e7f9b 40,46-52
+  s_7ce949f11c7d93::t_f206996ebcc060 504-505
+  s_7ce949f11c7d93::t_6b85364aaf5482 180-181,456-457
+  s_7ce949f11c7d93::t_98cdf5d905a605 500-503
+packages/cli/docs/agent/documentation.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-25
+packages/cli/docs/reference/api/reader.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-62
+packages/cli/docs/reference/cli.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-41
+packages/cli/docs/agent/validation.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-14
+packages/cli/docs/get-started/installation.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-37
+packages/cli/docs/get-started/project-structure.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-15
+packages/cli/docs/site/deploy.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-23
+packages/cli/docs/reference/api.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-18
+packages/cli/docs/get-started/concepts.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-7
+packages/cli/docs/reference/configuration.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-70
+packages/cli/docs/reference/api/core-context.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-41
+scripts/package-docs.ts
+  s_7ce949f11c7d93::t_9176e1e7040827 1-3,6,10,12-15,17-18,21-27,33-35,39-45,47-54,58-62,72-82,84-87
+  s_7ce949f11c7d93::t_24613f84594bbb 7,19-20,28-32
+  s_7ce949f11c7d93::t_504680905e7f9b 63-71
+  s_7ce949f11c7d93::t_36a283c8aaf35d 55-57
+packages/cli/docs/get-started/introduction.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-13
+packages/create/template/README.md
+  s_7ce949f11c7d93::t_215f33fe8e97ac 14,37
+packages/cli/docs/e95300cc240f336eed5c221b582935ebb7dadb867c1bb8e22134691cd3ea0014/content/get-started/installation/index.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-37
+packages/cli/docs/e95300cc240f336eed5c221b582935ebb7dadb867c1bb8e22134691cd3ea0014/content/get-started/installation/sections/body.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-35
+packages/cli/docs/framework/rendering.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-106
+packages/cli/docs/site/navigation.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-28
+packages/cli/docs/sdk/reader.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-62
+packages/cli/docs/e95300cc240f336eed5c221b582935ebb7dadb867c1bb8e22134691cd3ea0014/module.json
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1
+packages/cli/docs/reference/migration.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-17
+packages/cli/docs/agent/working-with-agents.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-14
+packages/cli/docs/framework/extensions.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-29
+packages/cli/docs/framework/generation.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-43
+packages/cli/docs/reference/diagnostics.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-14
+packages/cli/src/guide-summary.ts
+  s_7ce949f11c7d93::t_215f33fe8e97ac 8
+packages/cli/docs/sdk/contracts.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-19
+packages/cli/docs/reference/cli/commands.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-89
+packages/cli/docs/reference/syntax.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-30
+tests/packaged-docs.test.ts
+  s_7ce949f11c7d93::t_f206996ebcc060 4-5,11-26
+  s_7ce949f11c7d93::t_98cdf5d905a605 36-43
+  s_7ce949f11c7d93::t_d4365083c24b22 27
+packages/cli/docs/site/authoring.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-31
+.changeset/official-manual-and-skill.md
+  s_7ce949f11c7d93::t_913c12166ea87e 1-6
+packages/cli/docs/site/editions.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-31
+docs/design-audit/lenso.md
+  s_7ce949f11c7d93::t_d6e20d387be181 3
+apps/web/content/pages/get-started/introduction.md
+  s_7ce949f11c7d93::t_07b82bda1dcd5a 15-16
+packages/cli/docs/agent/workflows.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-9
+packages/cli/docs/get-started/quick-start.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-25
+tests/official-examples.test.ts
+  s_7ce949f11c7d93::t_b25070349114eb 1-43
+packages/cli/docs/reference/api/site-config.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-149
+packages/cli/docs/reference/api/core-extensions.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-70
+packages/cli/docs/e95300cc240f336eed5c221b582935ebb7dadb867c1bb8e22134691cd3ea0014/manifest.json
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1
+packages/cli/docs/reference/api/typescript.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-85
+packages/cli/docs/reference/api/core-authoring.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-120
+packages/cli/docs/index.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 3-66
+packages/cli/docs/reference/compatibility.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-19
+packages/cli/docs/get-started/choosing-an-approach.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-9
+starter/README.md
+  s_7ce949f11c7d93::t_215f33fe8e97ac 72,95
+packages/cli/docs/reference/api/reader-node.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-36
+packages/cli/llms.txt
+  s_7ce949f11c7d93::t_f206996ebcc060 3
+packages/cli/docs/sdk/identity.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-15
+packages/cli/docs/site/search.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-17
+packages/cli/docs/framework/sources.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-23
+packages/cli/docs/agent/skills.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-14
+packages/cli/docs/reference/api/linker.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-40
+packages/cli/docs/reference/api/openapi.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-78
+packages/cli/docs/e95300cc240f336eed5c221b582935ebb7dadb867c1bb8e22134691cd3ea0014/artifacts.json
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1
+packages/cli/docs/agent/overview.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-7
+packages/cli/docs/reference/api/solid.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-46
+packages/cli/docs/sdk/publication.md
+  s_7ce949f11c7d93::t_0ce255bb905ab6 1-35
+apps/web/content/pages/agent/validation.md
+  s_7ce949f11c7d93::t_d7b4ea2f10e3a8 5,7
+docs/confirmed-design-implementation.md
+  s_7ce949f11c7d93::t_6f5871cb2d2dbd 20
+packages/cli/package.json
+  s_c608557e5e1444::t_898c18931b5356 90-94
+packages/cli/skills/docs-sdk/SKILL.md
+  s_c608557e5e1444::t_7de3edc51c34b1 3,6,8,10,12,14,16,18-32
+packages/cli/skills/docs-sdk/references/extension.md
+  s_c608557e5e1444::t_bd7a3d6b4a0942 1-7
+packages/cli/skills/docs-sdk/references/integration.md
+  s_c608557e5e1444::t_beedd3a1650681 1-7
+packages/cli/skills/docs-sdk/references/migrate.md
+  s_c608557e5e1444::t_3a6575a0b9bca9 1-7
+packages/cli/skills/docs-sdk/references/setup.md
+  s_c608557e5e1444::t_55a4bda90186e6 1-11
+packages/cli/skills/docs-sdk/references/site.md
+  s_c608557e5e1444::t_7ae8495782a842 1-9
+packages/cli/skills/docs-sdk/references/verification.md
+  s_c608557e5e1444::t_ad7442a7dcf3ff 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15222133f6d1a0740fa760052f58dfd8354e15f7",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_c608557e5e1444": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-e061-7221-9781-7f6d77982be8",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
