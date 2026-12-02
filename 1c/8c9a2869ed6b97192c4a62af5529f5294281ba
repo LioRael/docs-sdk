@@ -1,0 +1,21 @@
+docs/competitive-maintenance.md
+  s_c86777ada0407e::t_5b113a05a0e66f 64-79
+scripts/competitive/maintenance-experience-results.json
+  s_c86777ada0407e::t_37988ddd9a8043 1-804
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c8c9a2869ed6b97192c4a62af5529f5294281ba",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
