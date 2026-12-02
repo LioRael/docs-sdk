@@ -36,5 +36,5 @@ const registry: Record<string, IslandLoader> = Object.fromEntries(Object.entries
   }] as [string, IslandLoader]))
 
 export function mount(signal: AbortSignal, root: ParentNode = document, context?: import("./context-bridge.ts").IslandContext) {
-  mountContentIslands(root, registry, { signal, context, agentConfirmation: name => name, activateLabel: name => fill(readClientLabels().activateComponent, { name }), onError: (error, name) => console.error(`Could not load the ${name} component; showing its text.`, error) })
+  mountContentIslands(root, registry, { signal, context: context && (name => context(name,undefined,signal)), agentConfirmation: name => name, activateLabel: name => fill(readClientLabels().activateComponent, { name }), onError: (error, name) => console.error(`Could not load the ${name} component; showing its text.`, error) })
 }

@@ -1,7 +1,7 @@
 import { createContextStore, type ContextController, type PublishedContext } from "@docs-sdk-dev/core/context"
 import { pageContext, selectChoice, supportedChoice, watchPackageManager } from "./package-manager.ts"
 
-export type IslandContext = (name: string) => ContextController | undefined
+export type IslandContext = (name: string, placement?: import("@docs-sdk-dev/core").ContentScope, lifetime?: AbortSignal) => ContextController | undefined
 
 export function createPageBridge(signal: AbortSignal): IslandContext {
   const raw = document.querySelector<HTMLElement>("[data-docs-context-bridge]")?.dataset.docsContextBridge
@@ -26,9 +26,13 @@ export function createPageBridge(signal: AbortSignal): IslandContext {
   for (const id of keys) root.subscribe(id, value => {
     if (typeof value === "string" && supportedChoice(id, value)) selectChoice(id, value)
   })
-  return name => {
+  return (name, placement, lifetime) => {
     if (!Object.hasOwn(contract.grants, name)) return
     const grant = contract.grants[name]!
-    return (grant.scope ? root.scope(grant.scope) : root).bridge(grant)
+    const scope = grant.scope ? root.scope(grant.scope) : root
+    const effective = placement ? scope.scope(placement) : scope
+    const owner = scope === root ? effective : scope
+    if (owner !== root && lifetime) lifetime.addEventListener("abort", () => owner.dispose(), {once:true})
+    return effective.bridge(grant)
   }
 }

@@ -1,5 +1,5 @@
 import { hasValueToken, interpolateValues, parseValueReference, type ValueReference } from "./values.js"
-import { exampleModuleKey, webExampleVariants } from "./source-reference.js"
+import { exampleModuleKey, webExampleVariants, contentScope, projectExample } from "./source-reference.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
@@ -101,7 +101,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
     const example = component.example
     return { type: "element", tagName, properties: {}, children: [...(example.variants ? [{type:"element", tagName, properties:{dataDocsExampleFallback:""}, children}] : children), { type: "element", tagName,
       properties: { dataDocsExampleIsland: example.framework && exampleModuleKey(example),
-        dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
+        dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope), dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
         dataDocsExampleContext: example.context && JSON.stringify(example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
       }, children: [] }] }
   }
@@ -135,7 +135,7 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
@@ -535,8 +535,9 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
   const props = componentProps(definition, element.attributes, location)
   if (definition.exampleAssets) {
     if (inline || element.children?.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Use a standalone Example reference with no children.", location)
-    const asset = definition.exampleAssets.get(String(props.ref))
+    let asset = definition.exampleAssets.get(String(props.ref))
     if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + props.ref, location)
+    if (props.context !== undefined || props.locked !== undefined) asset = projectExample({...asset,example: {...asset.example,contextScope:contentScope(props.context ?? {}, props.locked)}}, asset.example.projectionContext ?? {})
     return { type: "docsComponent", name: definition.name, example: asset.example, props: "{}", inline: false, island: false,
       children: parser.parse(asset.markdown).children, content: [], position: element.position }
   }

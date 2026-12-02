@@ -38,7 +38,8 @@ export interface Widget {
 export interface ResourcePreview { id: string; entry: string; css: readonly string[]; source: string; export: string }
 export interface ExampleModule { resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
 export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackHtml?: string }
-export interface ExampleAsset extends ExampleModule { variants?: readonly ExampleVariant[] }
+export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
+export interface ExampleAsset extends ExampleModule { contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
 export interface Fragment {
   /** A registered example placement authored in a template. */
   exampleRef?: string
@@ -56,7 +57,7 @@ export interface Fragment {
 }
 
 export type SemanticContent = (ReturnType<typeof import("@docs-sdk-dev/reader").include> | ReturnType<typeof import("@docs-sdk-dev/reader").reference>) & { source?: string }
-export type Content = Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })
+export type Content = (Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   before?: Contents | null

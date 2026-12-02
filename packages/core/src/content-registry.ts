@@ -1,3 +1,4 @@
+import {contentScope, mergeContentScope} from "./source-reference.js"
 import { dynamicContent } from "./context.js"
 import { DocsError } from "./model.js"
 import { validateData, type DataSchema, type InputOf, type OutputOf } from "./extension-schema.js"
@@ -12,7 +13,12 @@ function valueBlock(ref: string | import("./values.js").ValueReference, select?:
   return typeof ref === "string" ? {type: "reference", target: ref, select: select!, ...(factRevision && {factRevision})} : {type: "value", ref}
 }
 const builtins = {
-  example: (id: string): import("./model.js").Fragment => ({markdown: id, exampleRef: id}),
+  example: (id: string, scope?: {context: Record<string,string>; locked?: readonly string[]}): import("./model.js").Content =>
+    ({markdown: id, exampleRef: id, ...(scope && {contextScope:contentScope(scope.context, scope.locked)})}),
+  scope: (scope: {context: Record<string,string>; locked?: readonly string[]; children: readonly import("./model.js").Content[]}): import("./model.js").Content[] => {
+    const parent = contentScope(scope.context,scope.locked)
+    return scope.children.map(child => ({...child,contextScope:child.contextScope ? mergeContentScope(parent, child.contextScope) : parent}))
+  },
   dynamic: dynamicContent,
   group: (blocks: readonly ContentBlock[]) => ({ schemaVersion: 1 as const, blocks: [...blocks] }),
   text: (value: string): Inline => ({ type: "text", value }),

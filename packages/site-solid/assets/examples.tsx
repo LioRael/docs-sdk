@@ -152,18 +152,20 @@ async function mountResource(host: HTMLElement, variant: WebVariant, signal: Abo
   }}, {signal, context:bridge, agentConfirmation:name => name, onError: error => console.error("Could not mount the resource preview.", error)})
 }
 function mountVariants(element: HTMLElement, variants: WebVariant[], signal: AbortSignal, register?: RegisterPlayground, bridge?: ContextBridge) {
+  const placement: import("@docs-sdk-dev/core").ContentScope | undefined = element.dataset.docsExampleScope && JSON.parse(element.dataset.docsExampleScope)
   const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]") ? element.previousElementSibling as HTMLElement : undefined
   const initialFallback = fallback?.innerHTML
   let current: WebVariant | undefined
   let lifetime: AbortController | undefined
   function select() {
-    const result = resolveContext(variants, pageContext())
+    const result = resolveContext(variants, {...pageContext(), ...placement?.values})
     const next = result.status === "exact" ? result.value : undefined
     if (lifetime && next === current) return
     lifetime?.abort()
     const controller = new AbortController()
     lifetime = controller
     current = next
+    const localBridge: ContextBridge | undefined = bridge && (name => bridge(name, placement, controller.signal))
     element.replaceChildren()
     if (fallback) {
       fallback.hidden = !next
@@ -202,8 +204,8 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
       } catch { if (!controller.signal.aborted) code.textContent = "Source unavailable." }
     }, {signal: controller.signal})
     element.append(host, source)
-    if (next.resource) void mountResource(host, next, controller.signal, bridge)
-    else mount(controller.signal, register, bridge, element)
+    if (next.resource) void mountResource(host, next, controller.signal, localBridge)
+    else mount(controller.signal, register, localBridge, element)
   }
   signal.addEventListener("abort", () => {
     lifetime?.abort()
@@ -235,7 +237,7 @@ export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge
     if (load || foreign) {
       element.replaceChildren()
       element.hidden = false
-      const context = bridge?.(name)
+      const context = bridge?.(name, undefined, signal)
       const required: Record<string, string> | undefined = element.dataset.docsExampleContext ? JSON.parse(element.dataset.docsExampleContext) : undefined
       const matches = () => !required || resolveContext([{ context: required }], pageContext()).status === "exact"
       const [available, setAvailable] = createSignal(matches())

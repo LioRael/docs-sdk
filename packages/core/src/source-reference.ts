@@ -86,11 +86,25 @@ export function groupExamples(id: string, markdown: string, assets: readonly Def
 
 export function projectExample(asset: DefinedExample, context: Record<string,string>): DefinedExample {
   if (!asset.example.variants) return asset
-  const selected = resolveContext(asset.example.variants, context)
+  const effective = {...context, ...asset.example.contextScope?.values}
+  const selected = resolveContext(asset.example.variants, effective)
+  const projected = {...asset, example:{...asset.example,projectionContext:effective}}
   if (selected.status === "ambiguous") throw new DocsError("DOCS_EXAMPLE_AMBIGUOUS", "Ambiguous example " + asset.example.id + ": " + selected.candidates.map(contextKey).join(", "))
-  return selected.status === "exact" ? {...asset, markdown: selected.value.markdown} : asset
+  return selected.status === "exact" ? {...projected, markdown: selected.value.markdown} : projected
 }
 
 export function webExampleVariants(variants?: readonly ExampleVariant[]) {
   return variants?.map(variant => ({...variant, ...(variant.framework && {island: exampleModuleKey(variant)})}))
+}
+
+export function contentScope(values: unknown, locked?: unknown): import("./model.js").ContentScope {
+  if (!values || typeof values !== "object" || Array.isArray(values) || Object.entries(values).some(([k,v]) => !k || typeof v !== "string")
+    || locked !== undefined && (!Array.isArray(locked) || locked.some(key => typeof key !== "string")))
+    throw new DocsError("DOCS_CONTEXT_SCOPE", "A placement scope needs string-valued context and optional locked key names.")
+  return {values: {...values} as Record<string,string>, ...(locked !== undefined && {locked: [...locked as string[]]})}
+}
+export function mergeContentScope(parent: import("./model.js").ContentScope | undefined, local: import("./model.js").ContentScope) {
+  for (const id of parent?.locked ?? []) if (Object.hasOwn(local.values, id) && local.values[id] !== parent?.values[id])
+    throw new DocsError("DOCS_CONTEXT_READ_ONLY", "Cannot override locked context key " + id, {field:id})
+  return {values: {...parent?.values, ...local.values}, locked: [...new Set([...parent?.locked ?? [], ...local.locked ?? []])]}
 }

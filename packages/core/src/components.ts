@@ -127,7 +127,7 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
     }
     const assets = new Map<string, DefinedExample>()
     for (const [id, group] of byId) assets.set(id, group.length === 1 ? group[0]! : groupExamples(id, id, group))
-    registry.set("Example", { name: "Example", props: { ref: { type: "string", required: true } }, exampleAssets: assets })
+    registry.set("Example", { name: "Example", props: { ref: { type: "string", required: true }, context:{type:"json"}, locked:{type:"json"} }, exampleAssets: assets })
   }
   return registry
 }

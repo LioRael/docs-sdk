@@ -285,6 +285,8 @@ export function createCompiler(read: ReadSource,
   }
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
+    const placement = content.contextScope
+    if (placement) context = {...context, ...placement.values}
     const effective = {...Object.fromEntries(Object.entries(options.values?.context ?? {}).filter((entry): entry is [string,string] => typeof entry[1] === "string")), ...context}
     let localComponents = components
     if (grouped && components) {
@@ -299,8 +301,8 @@ export function createCompiler(read: ReadSource,
     if ("exampleRef" in content && content.exampleRef) {
       const asset = localComponents?.get("Example")?.exampleAssets?.get(content.exampleRef)
       if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + content.exampleRef, {source: assembly.source})
-      content = asset
-    } else if ("example" in content && content.example?.variants) content = selectExample(content as DefinedExample, effective)
+      content = placement ? selectExample({...asset,example:{...asset.example,contextScope:placement}}, effective) : asset
+    } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
     if ("blocks" in content) {
       const values = valueProjection(context, source)

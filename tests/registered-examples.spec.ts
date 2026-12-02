@@ -150,6 +150,14 @@ test("one registered example selects its native module and matching source acros
     await page.getByText("site/vue.vue", {exact:true}).click()
     await expect(page.locator("details[open] code")).toContainText("export const Counter")
     expect(new URL(page.url()).pathname).toBe("/guide/variants/")
+    for (const route of ["/guide/compare/", "/reference/compare/"]) {
+      await staticPage.goto(address(route))
+      await expect(staticPage.getByText("Portable variant for vue.", {exact:true})).toBeVisible()
+      await expect(staticPage.getByText("Portable variant for react.", {exact:true})).toBeVisible()
+      await page.goto(address(route+"?ctx.framework=svelte"))
+      await expect(page.getByRole("button", {name:"svelte 0",exact:true})).toBeVisible()
+      await expect(page.getByRole("button", {name:"vue 0",exact:true})).toBeVisible()
+    }
     await page.goto(address("/guide/published/?pm=npm"))
     await expect(page.getByText("Portable npm example.", {exact:true})).toBeVisible()
     await expect(page.getByRole("button", {name:"npm install widgets",exact:true})).toHaveCSS("color", "rgb(17, 68, 119)")

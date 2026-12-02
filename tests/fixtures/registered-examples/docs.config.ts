@@ -48,7 +48,8 @@ export default defineConfig({
     ...Object.fromEntries(examples.map(({example}) =>
     [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])),
     ...Object.fromEntries(readers.map(reader => [reader.name, {read: ["radius"]}])), Dial: {read: ["radius"], write: ["radius"]} } }},
-  collections: [{id: "variants", scope:"reference", load: () => [{id:"variants",title:"Template variants",data:{}}],
+  collections: [{id:"compare",scope:"reference",load:()=>[{id:"compare",title:"Compare",data:{}}],template:{id:"compare",source:"docs.config.ts",
+    sections:[{id:"previews",build:()=>[content.example("counter/basic"), ...content.scope({context:{framework:"vue"},locked:["framework"],children:[content.example("counter/basic")]})]}]}}, {id: "variants", scope:"reference", load: () => [{id:"variants",title:"Template variants",data:{}}],
     template: {id:"variants",source:"docs.config.ts",sections:[{id:"preview",build: () => content.example("counter/basic")}]}}, {
     id: "examples", scope: "reference",
     load: () => [{ id: "counters", title: "Generated counters", data: {} }],
