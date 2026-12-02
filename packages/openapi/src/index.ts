@@ -928,3 +928,13 @@ export function apiReference(options: { id: string; scope: string; spec: string;
     },
   })
 }
+
+/** Discover API entries from a captured specification for any compatible template. */
+export function openapi(spec: string, options: Omit<Parameters<typeof apiReference>[0], "id" | "scope" | "spec" | "source" | "templateConfig"> = {}) {
+  return ({ scope, read }: { scope: string; read: ReadSource }) => apiReference({ ...options, id: scope, scope, spec }, read).load()
+}
+
+/** Default OpenAPI sections, usable with a custom source or extendTemplate. */
+export function apiTemplate() {
+  return template
+}

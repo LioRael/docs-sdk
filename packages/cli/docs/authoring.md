@@ -239,3 +239,39 @@ flowchart LR
   accTitle: From source to publication
   Source --> Draft --> Publication
 ```
+
+## Collect posts or custom data
+
+Put the following export in `content/collections/blog.collection.ts`. Each matched Markdown file supplies the title, edition, frontmatter metadata and body for a post.
+
+```ts
+import { defineCollection, files, postTemplate } from "@docs-sdk-dev/core/authoring"
+
+export default defineCollection({
+  id: "blog",
+  from: files("posts/**/*.md", { exclude: ["posts/drafts/**"] }),
+  template: postTemplate(),
+})
+```
+
+A custom source can discover entries and extract template data separately. The host provides project-relative file names, glob matching, captured file contents and their revisions. A new snapshot includes added and removed members.
+
+```ts
+import { defineCollection, defineSource, postTemplate } from "@docs-sdk-dev/core/authoring"
+
+const flags = defineSource({
+  id: "flags",
+  discover: ctx => ctx.glob("flags/*.txt").map(source => ({
+    id: source.slice("flags/".length, -".txt".length), source,
+  })),
+  async extract(flag, ctx) {
+    return { body: (await ctx.read(flag.source)).text }
+  },
+})
+
+export default defineCollection({ id: "flags", from: flags, template: postTemplate() })
+```
+
+### Validate template data
+
+A template's `schema` accepts a Standard Schema validator. Each section receives its validated output, including defaults and transforms. Invalid data reports the authored source and the failing field, such as `data.summary`. Supply `jsonSchema` when tools need a JSON Schema for the fields. Collection inspection exposes it as `template.dataSchema`.

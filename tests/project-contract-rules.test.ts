@@ -23,6 +23,10 @@ test("contract checks pin their source snapshot and compare a verified older pub
     } } }] }
   `)
   await configure("The item name.")
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim()
+  git("init", "-q", "-b", "main")
+  git("add", "docs.config.ts")
+  git("-c", "user.name=Docs", "-c", "user.email=docs@example.invalid", "commit", "-qm", "base")
   const before = await buildSite(root)
   await configure("")
   const current = await buildSite(root)
@@ -36,6 +40,13 @@ test("contract checks pin their source snapshot and compare a verified older pub
   assert.deepEqual(report.baseline, { snapshot: before.snapshotRevision, buildRevision: before.buildRevision,
     inventoryRevision: before.inventoryRevision, directory: against })
   assert.equal(report.scope.mode, "changed")
+  const gitReport = JSON.parse(execFileSync(process.execPath, [cli, "context", "--changed", "--base", "main", "--root", root], { encoding: "utf8" }))
+  assert.equal(gitReport.baseCommit, git("rev-parse", "HEAD"))
+  assert.deepEqual(gitReport.baseline, report.baseline)
+  assert.deepEqual(gitReport.findings, report.findings)
+  const unknown = await check(root, { changed: true, base: "unknown-ref" })
+  assert.equal(unknown.scope.mode, "all")
+  assert.match(unknown.scope.reason!, /could not resolve/)
   assert.deepEqual(report.findings.map((finding: { contract: string }) => finding.contract), ["field-has-description"])
 
   const client = new Client({ name: "contract-check-review", version: "1" })

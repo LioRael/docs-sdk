@@ -95,3 +95,20 @@ The repository's SQLite help example runs both the OpenAPI provider and an indep
 ```sh
 node --experimental-sqlite --import tsx examples/content/src/cached-help.ts examples/content /tmp/docs-sdk-help.sqlite local-release-1
 ```
+
+## Complete document references in your editor
+
+After building, generate declarations for your host application. Pass a module publication directory instead of `dist/site` to include its public export names. An optional `--pin` after the directory verifies the inventory against a retained SHA-256.
+
+```sh
+docs typegen dist/site > docs-publication.d.ts
+```
+
+```ts
+import type { DocumentId, SectionId } from "./docs-publication"
+
+const page = "guide/getting-started" satisfies DocumentId
+type GettingStartedSection = SectionId<typeof page>
+```
+
+The declarations also export `PublicExport` and `InventoryRevision`. A section can be available in only some editions. Use the Reader result to check availability in the selected context. Regenerate the declarations when the host adopts another publication.

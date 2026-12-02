@@ -434,8 +434,12 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     return { collection, file, ids, config: validateConfig(ids, config, file ?? collection.template.source) }
   }
 
-  async function templateRevision(template: { source: string; revision?: string }) {
-    return template.revision ?? (await read(template.source)).revision
+  async function templateRevision(template: { source: string; revision?: string; ancestors?: readonly { id: string; source: string; revision?: string }[] }) {
+    const own = template.revision ?? (await read(template.source)).revision
+    if (!template.ancestors?.length) return own
+    const parents = await Promise.all(template.ancestors.map(async item =>
+      [item.id, item.source, item.revision ?? (await read(item.source)).revision]))
+    return digest(canonicalJson([parents, template.source, own]))
   }
 
   async function compile() {

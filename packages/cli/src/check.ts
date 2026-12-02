@@ -1,11 +1,13 @@
 import { buildSemanticIndex, canonicalJson, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { assetFiles, checkSite } from "./web.js"
+import { gitBaseline } from "./git-baseline.js"
 import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
 import { captureExpected, digest, loadProject, project } from "./project.js"
 
 export interface CheckOptions {
+  base?: string
   changed?: boolean
   expectedSnapshot?: string
   against?: string
@@ -19,11 +21,15 @@ export interface CheckOptions {
  * checked rather than guessed at.
  */
 export async function check(root: string, options: CheckOptions = {}) {
-  const { against, baselinePin } = options
+  let { against, baselinePin } = options
+  if (options.base !== undefined && (!options.base || !options.changed || against !== undefined || baselinePin !== undefined))
+    throw new DocsError("DOCS_OPERATION_INPUT", "Supply a Git base with changed checks only, without a publication baseline.", { field: "input.base" })
   if ((against === undefined) !== (baselinePin === undefined))
     throw new DocsError("DOCS_OPERATION_INPUT", "Supply both the publication directory and its inventory digest.",
       { field: against === undefined ? "input.against" : "input.baselinePin" })
   const snapshot = await captureExpected(root, options.expectedSnapshot)
+  const git = options.base && await gitBaseline(root, options.base, snapshot)
+  if (git && git.against) ({ against, baselinePin } = git)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
   checkSite(documents, definition.redirects, assetFiles(snapshot, definition.providerAssets), definition)
@@ -39,7 +45,8 @@ export async function check(root: string, options: CheckOptions = {}) {
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = { mode: "all" }
   const customRules = !!definition.contractRules?.length
   if ((options.changed || against !== undefined) && customRules) scope.reason = "Project contract rules can inspect the full graph."
-  if (against !== undefined || (options.changed && !customRules)) {
+  if (git && git.reason) scope.reason = git.reason
+  else if (against !== undefined || (options.changed && !customRules)) {
     // Compare the graph that will be checked, including results from live providers.
     const previous = await impact(root, { against, baselinePin }, { snapshot, definition, documents, index, contracts }).catch(error => {
       if (against !== undefined || !isDocsError(error) || (error.code !== "DOCS_BUILD_MISSING" && error.code !== "DOCS_SNAPSHOT_MISSING")) throw error
@@ -81,7 +88,7 @@ export async function check(root: string, options: CheckOptions = {}) {
     scope.entities = only.size
     affected = [...new Set([...affected ?? [], ...[...only].filter(id => id.startsWith("document:"))])].sort()
   }
-  return { snapshotRevision: snapshot.revision, ...(baseline && { baseline }), ...(affected && { affected }), scope,
+  return { snapshotRevision: snapshot.revision, ...(git && git.commit && { baseCommit: git.commit }), ...(baseline && { baseline }), ...(affected && { affected }), scope,
     ...(only ? checkContracts(index, reader, { ...contractOptions, only }) : contracts) }
 }
 

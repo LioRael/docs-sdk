@@ -2,6 +2,7 @@ export { DocsError, isDocsError, type Identity, type Provenance, type Projection
 import type { Context, Identity, Provenance, ProjectionLoss, MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
 export type { ViewPlacement } from "@docs-sdk-dev/reader/composition"
 
+import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { EntityInput, EntityType } from "./semantic.js"
 
 /** One prop a reader can change in an example's playground, and the value it starts with. */
@@ -71,6 +72,7 @@ export interface Template<Data> {
   source: string
   /** Definition revision supplied by a packaged template. The host hashes local template sources by default. */
   revision?: string
+  ancestors?: readonly { id: string; source: string; revision?: string }[]
   contract?: TemplateContract
   sections: readonly {
     id: string
@@ -79,6 +81,10 @@ export interface Template<Data> {
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
     build: (context: { data: Data; source: string }) => Contents | null
   }[]
+  /** Validates entry input and supplies the normalized data to every section. */
+  schema?: StandardSchemaV1<unknown, Data>
+  /** JSON Schema for field completion and form consumers. */
+  jsonSchema?: Readonly<Record<string, unknown>>
   validateData?: (data: unknown) => data is Data
 }
 interface EntryMetadata {

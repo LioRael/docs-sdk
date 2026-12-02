@@ -315,7 +315,7 @@ export function createCompiler(read: ReadSource,
         const source = entry.source ?? collection.source ?? template.source
         const base = baseDocument(collection.scope, entry, source)
         const common = { ...base, binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
-          provenance: [...base.provenance, { source: template.source, revision: options.definitionRevision, layer: "template" as const },
+          provenance: [...base.provenance, ...template.ancestors?.map(parent => ({ source: parent.source, revision: parent.revision, layer: "template" as const })) ?? [], { source: template.source, revision: options.definitionRevision, layer: "template" as const },
             ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
         if (entry.replace !== undefined) {
           if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
@@ -327,7 +327,17 @@ export function createCompiler(read: ReadSource,
           throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", `Template ${template.id} requires an entity of type ${entityType}.`,
             { source, field: "entities", document: base.key })
         }
-        if (template.validateData && !template.validateData(entry.data)) invalid("Entry data does not match the template contract.", source, "data")
+        let data = entry.data
+        if (template.schema) {
+          const result = await template.schema["~standard"].validate(data)
+          if (result.issues) {
+            const issue = result.issues[0]
+            const path = issue?.path?.map(segment => String(typeof segment === "object" ? segment.key : segment)) ?? []
+            invalid(issue?.message ?? "Invalid template data.", source, ["data", ...path].join("."))
+          }
+          data = result.value
+        }
+        if (template.validateData && !template.validateData(data)) invalid("Entry data does not match the template contract.", source, "data")
         const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
         const order = own.order === undefined ? sharedOrder : resolveOrder(ids, own.order, source)
         const omitted: Document["omitted"] = []
@@ -349,7 +359,7 @@ export function createCompiler(read: ReadSource,
             const replace = select("replace")
             const after = select("after")
             const defaultBody = replace.value == null
-            const body = defaultBody ? definition.build({ data: entry.data, source }) : replace.value === false ? null : replace.value
+            const body = defaultBody ? definition.build({ data, source }) : replace.value === false ? null : replace.value
             for (const [contents, origin, position] of [
               [before.value, before, "before"],
               [body, defaultBody ? { source: template.source, layer: "template" as const } : replace, "body"],

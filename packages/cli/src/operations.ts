@@ -130,13 +130,14 @@ const baselineReceiptSchema: JsonSchema = { type: "object", required: ["snapshot
 } }
 const contractCheckInput: JsonSchema = { ...snapshotPinInput, dependentRequired: { against: ["baselinePin"], baselinePin: ["against"] }, properties: {
   ...snapshotPinInput.properties, changed: { type: "boolean" },
+  base: { ...text, description: "Git revision for a changed check. Match retained publication inputs or check all entities." },
   against: { ...text, description: "Compare against this published directory instead of the active local build. Requires baselinePin." },
   baselinePin: { ...sha256, description: "Verified artifact inventory revision of the explicit baseline." },
 } }
 const contractCheckOutput = {
   type: "object", required: ["schemaVersion", "status", "checked", "summary", "findings", "scope", "snapshotRevision"], properties: {
     schemaVersion: { enum: [1] }, status: { enum: ["pass", "fail"] }, checked: offset, snapshotRevision: sha256,
-    affected: paths, scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
+    baseCommit: text, affected: paths, scope: { type: "object", required: ["mode"], properties: { mode: { enum: ["all", "changed"] }, reason: text, changes: offset, entities: offset } },
     baseline: baselineReceiptSchema,
     summary: { type: "object", required: ["errors", "warnings", "waived"], properties: { errors: offset, warnings: offset, waived: offset } },
     findings: { type: "array", items: { type: "object", required: ["contract", "severity", "entity", "message", "evidence"],

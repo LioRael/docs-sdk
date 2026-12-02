@@ -51,8 +51,8 @@ export const commands: readonly Command[] = [
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
-  { name: "context", arguments: "--changed [--against <dist-dir> --baseline-pin <sha256>]", operation: "contracts.check" },
-  { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
+  { name: "context", arguments: "--changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]", operation: "contracts.check" },
+  { name: "check", arguments: "[--changed] [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
   { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
@@ -64,6 +64,7 @@ export const commands: readonly Command[] = [
 
 /** Commands that are not operations: they describe or serve the operations. */
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
+  { name: "typegen", arguments: "[publication-dir [--pin <inventory-sha256>]]", summary: "Print TypeScript declarations for the published document IDs, sections and module exports." },
   { name: "dev", arguments: "[--port <port>]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
   { name: "op", arguments: "<id> [input-json|-] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
   { name: "operations", arguments: "", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
@@ -191,14 +192,15 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "check": {
+      const base = args.indexOf("--base")
       const against = args.indexOf("--against"), baselinePin = args.indexOf("--baseline-pin"), snapshot = args.indexOf("--expected-snapshot")
-      return { operation: "contracts.check", input: { ...(args.includes("--changed") && { changed: true }),
+      return { operation: "contracts.check", input: { ...(base >= 0 && { base: args[base + 1] ?? "" }), ...(args.includes("--changed") && { changed: true }),
         ...(against >= 0 && { against: args[against + 1] ?? "" }), ...(baselinePin >= 0 && { baselinePin: args[baselinePin + 1] ?? "" }),
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
       if (args[0] === "--changed") {
-        const flags = new Set(["--against", "--baseline-pin", "--expected-snapshot"])
+        const flags = new Set(["--base", "--against", "--baseline-pin", "--expected-snapshot"])
         for (let i = 1; i < args.length; i += 2) {
           if (!flags.delete(args[i]!) || !args[i + 1] || args[i + 1]!.startsWith("--")) throw new Error("Expected a changed-context baseline or snapshot option.")
         }

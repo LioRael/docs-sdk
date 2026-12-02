@@ -29,6 +29,13 @@ try {
     const guide = args.includes("--advanced") ? (await import("./guide.js")).agentGuide(true) : (await import("./guide-summary.js")).shortAgentGuide()
     process.stdout.write(guide)
   }
+  else if (command === "typegen") {
+    const [directory, flag, pin] = args
+    if (args.length > 3 || directory?.startsWith("--") || (args.length > 1 && (flag !== "--pin" || !pin)))
+      throw new Error("Expected docs typegen [publication-dir [--pin <inventory-sha256>]].")
+    const { referenceTypes } = await import("./reference-types.js")
+    process.stdout.write(await referenceTypes(resolve(root, directory ?? "dist/site"), pin))
+  }
   else if (command === "dev") {
     if (args.includes("--no-project-code")) throw new Error("docs dev requires permission to execute project code.")
     const portFlag = args.indexOf("--port")

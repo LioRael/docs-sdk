@@ -1,4 +1,5 @@
-import type { SourceCollection } from "@docs-sdk-dev/core/authoring"
+import { posix } from "node:path"
+import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
 import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 
@@ -18,7 +19,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   collections: (read: ReadSource, entities: readonly EntityInput[], files?: readonly string[]) => Record<string, {
-    id: string; generated?: boolean; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract"> & {
+    id: string; generated?: boolean; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract" | "jsonSchema"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
@@ -84,7 +85,12 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       for (const [id, collection] of effective) {
         if ("from" in collection) {
           const scope = collection.scope ?? id
-          registry[id] = { ...registerCollection({ ...collection, scope, load: () => collection.from({ scope, read, files }) }), generated: true }
+          const context: SourceContext = { scope, read, files,
+            glob: (pattern, options) => files.filter(path => posix.matchesGlob(path, pattern)
+              && !options?.exclude?.some(exclude => posix.matchesGlob(path, exclude))).sort(),
+            async stat(path) { return files.includes(path) ? { revision: (await read(path)).revision } : undefined },
+          }
+          registry[id] = { ...registerCollection({ ...collection, scope, load: () => collection.from(context) }), generated: true }
         } else registry[id] = registerCollection(collection)
       }
       return registry
