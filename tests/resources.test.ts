@@ -226,3 +226,40 @@ test("only an explicit fallback can use a different variant and the consumer can
     fallbacks: [{ id: source.id, requested, use: request.context }] })
   assert.equal(override.plan(resource).status, "authored")
 })
+
+test("incremental discovery observes authored override addition and removal and restores the derived publication", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/override-discovery-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/resources"), { recursive: true })
+  await writeFile(join(root, "content/resources/plain.md"), "hello")
+  await writeFile(join(root, "docs.config.ts"), `import { discover, resourceProvider } from "@docs-sdk-dev/core/resources"
+import { publish } from "@docs-sdk-dev/cli/config"
+export default { publication:{ targets:[publish.semantic()] }, providers:[resourceProvider({
+ id:"messages", sources:[], discover:[discover.files({root:".",pattern:"content/resources/{format}.md",
+ map:({file,captures}) => ({ id:"snippet:greeting",source:file,context:{format:captures.format} })})],
+ targets:[{id:"snippet:greeting",context:{format:"upper"}}], steps:[{id:"upper",version:"1",kind:"snippet",
+ from:{format:"plain"},to:{format:"upper"}, transform:text => text.toUpperCase()}]
+})] }`)
+  const cache = new Map()
+  const assemblies = createPageAssemblyCache()
+  async function read() {
+    const warm = await buildSite(root, undefined, cache, assemblies)
+    const cold = await buildSite(root)
+    assert.equal(warm.inventoryRevision, cold.inventoryRevision)
+    const reader = await openPinnedReader(warm.inventoryRevision, { sha256: digest, readBytes: path => readFile(join(root, cold.directory, path)) })
+    const value = await createSemanticLoader(reader.manifest.semantic!, reader.readText).resolve("snippet:greeting", {format:"upper"})
+    assert.equal(value.status, "exact")
+    if (value.status !== "exact") throw Error("Missing greeting")
+    return { fact: value.value, inventory: warm.inventoryRevision }
+  }
+  const initial = await read()
+  assert.deepEqual(initial.fact.data, {text:"HELLO",steps:[{id:"upper",version:"1"}]})
+  const override = join(root, "content/resources/upper.md")
+  await writeFile(override, "Hello, editor.")
+  const authored = await read()
+  assert.deepEqual(authored.fact.data, {text:"Hello, editor.",steps:[]})
+  assert.equal(authored.fact.provenance[0]?.source, "content/resources/upper.md")
+  await rm(override)
+  assert.deepEqual(await read(), initial)
+})

@@ -30,12 +30,13 @@ export interface ResourceFilePattern {
 }
 function files(options: ResourceFilePattern): ResourceDiscovery {
   const root = options.root.replace(/^\.\//, "").replace(/\/$/, "")
-  if (!isProviderAssetPath(root)) throw new DocsError("DOCS_DISCOVERY_ROOT", "Expected a relative project directory.", { source: options.root })
+  if (root !== "." && !isProviderAssetPath(root)) throw new DocsError("DOCS_DISCOVERY_ROOT", "Expected a relative project directory.", { source: options.root })
+  const prefix = root === "." ? "" : root + "/"
   const include = filePattern(options.pattern)
   const excluded = (options.exclude ?? []).map(filePattern)
   return snapshot => snapshot.files.flatMap(file => {
-    if (!file.startsWith(root + "/")) return []
-    const path = file.slice(root.length + 1)
+    if (!file.startsWith(prefix)) return []
+    const path = file.slice(prefix.length)
     const match = include.exec(path)
     if (!match || excluded.some(re => re.test(path))) return []
     const value = options.map({ file, captures: { ...match.groups } })
