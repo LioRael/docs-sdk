@@ -284,3 +284,19 @@ For a direct JSON page, use `kind: "document"`, a title and native content block
 ```
 
 A reference block with a scalar selector can read an extracted fact, for example `{"blockId":"size","type":"reference","target":"prop:components/button#size","select":"default"}`. A missing property produces a diagnostic. Source revisions and dependencies are retained in the semantic publication.
+
+## Take ownership of a theme or layout
+
+Run `docs eject theme` or `docs eject layout` to preview the source, target file, supplying package version, dependencies and review digest. Apply that preview with `docs eject layout --apply <review>`. The first-party resources live in the installed Site adapter. The build picks up `site/theme.tsx` and `site/layout.tsx` from the project. An explicit installed theme module keeps precedence over the local theme file. The layout receives the active theme layout and the page's navigation, article, outline, header and footer.
+
+Installed packages can offer editable TypeScript, JavaScript or CSS under `site/` through a `docsSdkRegistry` entry in their package manifest.
+
+```json
+{
+  "docsSdkRegistry": {
+    "accent": { "source": "styles/accent.css", "target": "site/style.css" }
+  }
+}
+```
+
+Run `docs eject accent --package my-docs-assets` to review it. Package source is read as text during preview and apply. Review executable source before building your project. After changing the installed package version, preview again to see the old and new bytes and pins. Local edits are preserved by refusing an overwrite. To roll back an untouched resource, restore the previous package version, preview and apply it. For an edited file, use your project's version history to reconcile changes.

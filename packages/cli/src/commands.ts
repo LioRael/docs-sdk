@@ -14,6 +14,8 @@ export const commands: readonly Command[] = [
   { name: "context", arguments: "--available-values <request-json>", operation: "docs.context.available-values" },
   { name: "scaffold", arguments: "preview <request-json>", operation: "content.scaffold.preview" },
   { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
+  { name: "eject", arguments: "<resource> [--package <name>]", operation: "registry.source.preview" },
+  { name: "eject", arguments: "<resource> [--package <name>] --apply <review>", operation: "registry.source.apply" },
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
   { name: "add", arguments: "template <name|package/name> [copy|package]", operation: "template.registry.preview" },
   { name: "add", arguments: "template <name|package/name> [copy|package] --apply <review>", operation: "template.registry.apply" },
@@ -129,6 +131,18 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "scaffold":
       if (args.length !== 2 || !["preview", "apply"].includes(args[0]!)) throw new Error("Expected scaffold preview|apply <request-json>.")
       return { operation: "content.scaffold." + args[0], input: json(args[1], null) }
+    case "eject": {
+      const [name, ...flags] = args
+      if (!name || name.startsWith("--") || flags.length % 2) throw new Error("Expected eject <resource> [--package <name>] [--apply <review>].")
+      const options = new Map<string, string>()
+      for (let i = 0; i < flags.length; i += 2) {
+        const flag = flags[i]!, value = flags[i + 1]!
+        if (!["--package", "--apply"].includes(flag) || options.has(flag) || value.startsWith("--")) throw new Error("Invalid eject option.")
+        options.set(flag, value)
+      }
+      const review = options.get("--apply")
+      return { operation: "registry.source." + (review ? "apply" : "preview"), input: { package: options.get("--package") ?? "@docs-sdk-dev/site-solid", name, ...(review && { review }) } }
+    }
     case "templates":
       if (args.length > 1) throw new Error("Expected templates [package].")
       return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }

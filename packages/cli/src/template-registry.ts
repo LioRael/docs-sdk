@@ -64,7 +64,7 @@ async function candidate(root: string, request: RegistryInput) {
     const stat = await lstat(part).catch(error => { if (error.code !== "ENOENT") throw error })
     if (stat && (part === path ? !stat.isFile() : !stat.isDirectory())) throw conflict(file)
   }
-  const before = await readFile(path, "utf8").catch(error => { if (error.code !== "ENOENT") throw error })
+  const before = await readFile(path, "utf8").catch(error => { if (error.code !== "ENOENT") throw error; return undefined })
   let previous
   if (before !== undefined) {
     try { previous = JSON.parse(before) } catch { throw conflict(file) }
@@ -82,10 +82,15 @@ export async function previewRegistry(root: string, input: RegistryInput) {
   return (await candidate(root, input)).report
 }
 export function applyRegistry(root: string, input: RegistryInput & { review: string }) {
+  return applyRegistryCandidate(root, input.review, () => candidate(root, input))
+}
+
+export function applyRegistryCandidate<R extends { file: string; review: string; status: string }>(root: string, review: string,
+  candidate: () => Promise<{ before?: string; after: string; path: string; report: R }>) {
   return withSourceLock(root, async () => {
-    const { before, after, path, report } = await candidate(root, input)
+    const { before, after, path, report } = await candidate()
     if (report.status === "current") return report
-    if (input.review !== report.review) throw new DocsError("DOCS_PLAN_STALE", "Template preview changed. Review the current candidate.", { source: report.file })
+    if (review !== report.review) throw new DocsError("DOCS_PLAN_STALE", "Registry preview changed. Review the current candidate.", { source: report.file })
     if (before !== undefined) await replaceSource(path, report.file, digest(before), after)
     else {
       await mkdir(dirname(path), { recursive: true })

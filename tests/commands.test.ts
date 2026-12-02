@@ -10,6 +10,7 @@ const samples: Record<string, string[]> = {
   "content.scaffold.preview": ["preview", "{}"], "content.scaffold.apply": ["apply", "{}"],
   "resources.plan": ["plan", "{}"], "resources.materialize": ["materialize", "{}"], "resources.variants": ["variants", "{}"],
   "docs.context.validate": ["--validate", "{}"], "docs.context.available-values": ["--available-values", "{}"],
+  "registry.source.preview": ["theme"], "registry.source.apply": ["theme", "--apply", "0".repeat(64)],
   "docs.build.isolated": ["--isolated"],
   "template.registry.list": [],
   "template.registry.preview": ["template", "@docs-sdk-dev/core", "tutorial", "copy"],

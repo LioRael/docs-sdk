@@ -6,6 +6,7 @@ declare module "virtual:docs-examples" {
 }
 
 declare module "virtual:docs-theme" {
+  export const localLayout: typeof import("./registry/layout.tsx").default | undefined
   const theme: import("@docs-sdk-dev/solid").SiteTheme
   export default theme
 }

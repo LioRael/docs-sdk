@@ -1,4 +1,5 @@
 import { createResourceRuntime, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
+import { applySourceResource, previewSourceResource, type SourceResource } from "./registry-source.js"
 import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
@@ -644,6 +645,16 @@ export const operations = [
     summary: "Create a reviewed source file without overwriting an existing page.", idempotent: false,
     input: { ...scaffoldInput, required: [...scaffoldInput.required!, "review"], properties: { ...scaffoldInput.properties, review: sha256 } },
     output: scaffoldOutput, run: (input: ScaffoldInput & { review: string }, { root }: Host) => applyScaffold(root, input) }),
+  ...(["preview", "apply"] as const).map(action => defineOperation({
+    id: "registry.source." + action, version: 1, projectCode: "none", reads: ["sources"],
+    effect: action === "preview" ? "read" : "write", changes: action === "preview" ? [] : ["sources", "host-state"], idempotent: true,
+    summary: action === "preview" ? "Review source, dependencies and version of a local Site resource." : "Install the reviewed source without overwriting local edits.",
+    input: { type: "object", additionalProperties: false, required: ["package", "name", ...(action === "apply" ? ["review"] : [])],
+      properties: { package: text, name: text, ...(action === "apply" && { review: sha256 }) } },
+    output: { type: "object", required: ["status", "file", "pin", "source", "dependencies", "review"], properties:
+      { status: text, file: text, pin: { type: "object" }, source: { type: "string" }, dependencies: paths, review: sha256 } },
+    run: async (input: SourceResource & { review: string }, { root }: Host) => action === "preview" ? previewSourceResource(root, input) : applySourceResource(root, input),
+  })),
   defineOperation({ id: "template.registry.list", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [],
     summary: "List data templates declared by an installed npm package.", idempotent: true,
     input: { type: "object", required: ["package"], additionalProperties: false, properties: { package: text } },

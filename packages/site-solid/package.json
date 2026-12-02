@@ -56,5 +56,21 @@
     "mermaid": {
       "optional": true
     }
+  },
+  "docsSdkRegistry": {
+    "theme": {
+      "source": "assets/registry/theme.tsx",
+      "target": "site/theme.tsx",
+      "dependencies": [
+        "@docs-sdk-dev/solid"
+      ]
+    },
+    "layout": {
+      "source": "assets/registry/layout.tsx",
+      "target": "site/layout.tsx",
+      "dependencies": [
+        "@solidjs/web"
+      ]
+    }
   }
 }

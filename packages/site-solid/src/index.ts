@@ -211,7 +211,7 @@ function mathPlugin(enabled: boolean): Plugin {
     load: key => key === "\0" + id ? "export default undefined" : undefined }
 }
 
-function themePlugin(file?: string, installed?: string, client = false): Plugin {
+function themePlugin(file?: string, installed?: string, client = false, hasLocalLayout = false): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
   const id = client ? "virtual:docs-theme-client" : virtualTheme
@@ -227,7 +227,8 @@ function themePlugin(file?: string, installed?: string, client = false): Plugin 
     if (key !== virtual) return
     if (client) return installed ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})` : "export const loadThemeClient = undefined"
     const source = installed ?? (file && "/" + file)
-    return source ? `export { default } from ${JSON.stringify(source)}` : "export default {}"
+    const theme = source ? `export { default } from ${JSON.stringify(source)}` : "export default {}"
+    return theme + (hasLocalLayout ? '\nexport { default as localLayout } from "/site/layout.tsx"' : "\nexport const localLayout = undefined")
   } }
 }
 
@@ -422,7 +423,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { resolvedTheme?: ResolvedTheme; hasLocalLayout?: boolean; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -443,7 +444,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const environment = cache && vite.loadEnv(mode, envDir)
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
-  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
+  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, hasLocalLayout: !!options.hasLocalLayout, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(),
     components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1),
@@ -483,7 +484,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       experimental: { renderBuiltUrl(file, { hostType }) {
         if (hostType === "css") return "./" + posix.relative("assets", file)
       } },
-      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", "@docs-sdk-dev/framework-solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", "@docs-sdk-dev/framework-solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage, false, options.hasLocalLayout), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))

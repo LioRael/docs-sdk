@@ -1,0 +1,69 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import test from "node:test"
+import { execute, parseCommand } from "@docs-sdk-dev/cli"
+
+test("eject previews, pins and applies local Site source, preserves edits and renders the owned layout", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/eject-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/pages/guide/start.md"), "# Start\n\nThe published handbook.\n")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const html = async () => {
+    const response = await execute(root, { operation: "docs.build" })
+    assert.equal(response.status, "ok", JSON.stringify(response.diagnostics))
+    return readFile(join(root, "dist/site/guide/start/index.html"), "utf8")
+  }
+  const before = await html()
+  const cmd = (...args: string[]) => parseCommand("eject", args)!
+  for (const name of ["theme", "layout"]) {
+    const preview = await execute(root, cmd(name), ["read"], false)
+    assert.equal(preview.status, "ok", JSON.stringify(preview.diagnostics))
+    const { file, review, pin } = preview.result as { file: string; review: string; pin: { revision: string } }
+    assert.equal(file, "site/" + name + ".tsx")
+    assert.match(pin.revision, /^[a-f0-9]{64}$/)
+    assert.equal((await execute(root, cmd(name, "--apply", review), ["read"], false)).status, "denied")
+    assert.equal((await execute(root, cmd(name, "--apply", "a".repeat(64)), ["write"], false)).diagnostics[0]?.code, "DOCS_PLAN_STALE")
+    assert.equal((await execute(root, cmd(name, "--apply", review), ["write"], false)).status, "ok")
+    assert.equal(((await execute(root, cmd(name))).result as { status: string }).status, "current")
+  }
+  const owned = await html()
+  const article = (s: string) => /<main[\s\S]+?<\/main>/.exec(s)?.[0]
+  assert.ok(article(before)?.includes("published handbook"))
+  assert.equal(article(owned), article(before))
+  const layout = join(root, "site/layout.tsx")
+  await writeFile(layout, (await readFile(layout, "utf8")).replace("if (props.themeLayout) return props.themeLayout()", 'if (props.themeLayout) return <div data-owned="yes">{props.themeLayout()}</div>').replace("data-docs-layout data-layout", 'data-docs-layout data-owned="yes" data-layout'))
+  assert.match(await html(), /data-owned="yes"/)
+  assert.equal((await execute(root, cmd("layout"))).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
+})
+
+test("an installed source registry supports reviewed upgrades and rollback to a prior package version", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/registry-source-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pkg = join(root, "node_modules/presentation")
+  await mkdir(pkg, { recursive: true })
+  const install = async (version: string, color: string) => {
+    await writeFile(join(pkg, "package.json"), JSON.stringify({ name: "presentation", version, docsSdkRegistry: {
+      accent: { source: "style.css", target: "site/style.css" },
+    } }))
+    await writeFile(join(pkg, "style.css"), ":root { --accent: " + color + "; }\n")
+  }
+  const args = ["accent", "--package", "presentation"]
+  const preview = async () => (await execute(root, parseCommand("eject", args)!)).result as { status: string; previous?: { version: string }; review: string }
+  const apply = (review: string) => execute(root, parseCommand("eject", [...args, "--apply", review])!)
+  await install("1.0.0", "blue")
+  const first = await preview()
+  assert.equal((await apply(first.review)).status, "ok")
+  const original = await readFile(join(root, "site/style.css"), "utf8")
+  await install("1.1.0", "green")
+  const update = await preview()
+  assert.equal(update.previous?.version, "1.0.0")
+  assert.equal((await apply(first.review)).diagnostics[0]?.code, "DOCS_PLAN_STALE")
+  assert.equal((await apply(update.review)).status, "ok")
+  await install("1.0.0", "blue")
+  assert.equal((await apply((await preview()).review)).status, "ok")
+  assert.equal(await readFile(join(root, "site/style.css"), "utf8"), original)
+})

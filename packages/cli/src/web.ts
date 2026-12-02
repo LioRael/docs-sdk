@@ -63,7 +63,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))
     const packageFiles = new Map(packages.flatMap(pkg => [...pkg.files].map(([path, file]) => ["node_modules/" + pkg.name + "/" + path, file] as const)))
     const web = await adapter.buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
-      { resolvedTheme, components, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { resolvedTheme, components, hasLocalLayout: snapshot.files.has("site/layout.tsx"), themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))
@@ -100,7 +100,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       if (!webEnvironmentInput(path) && path && path !== ".." && !path.startsWith("../") && !isAbsolute(path) && !path.split("/").some(ignoredInput))
         projectionInputs[path] = revision
     }
-    for (const path of ["site/style.css", "site/theme.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
+    for (const path of ["site/style.css", "site/theme.tsx", "site/layout.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
     await callback({ ...build, projectionInputs, output })
   } finally {
     await rm(stage, { recursive: true, force: true })

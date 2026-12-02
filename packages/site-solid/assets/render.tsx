@@ -8,7 +8,8 @@ import { semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
 import { exampleModuleKey, type Document, type EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
-import theme from "virtual:docs-theme"
+import theme, { localLayout } from "virtual:docs-theme"
+import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
@@ -432,13 +433,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   </footer></Footer>
   const Layout = customLayout ?? (uiSdk ? uiSdkTheme.Layout : undefined)
   const softNavigation = builtIn && !customLayout && ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.ArticleHeader, theme.Pagination].some(Boolean)
-  const defaultLayout = () => <>
-    {!fumadocs && header()}
-    <div class={fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={home ? "home" : undefined}>
-      {navigationRegion()}{mobileOutline()}{article()}{desktopOutline()}
-    </div>
-    {footer()}
-  </>
+  const PageLayout = localLayout ?? DefaultPageLayout
   const page = renderToString(() => <html lang={lang} data-docs-root="/" data-lenso-docs={fumadocs ? "" : undefined} data-docs-appearance-default={appearance}
     data-docs-theme={appearance === "system" ? undefined : appearance} data-docs-preset={assets.theme?.preset}
     data-docs-density={assets.theme?.density} data-docs-contrast={assets.theme?.contrast} data-docs-soft-navigation={softNavigation ? "" : undefined}>
@@ -469,12 +464,13 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     </head>
     <body data-docs-labels={clientLabels} {...(customLayout && articleMetadata)}>
       <a class={fumadocs ? "skip-link" : "skip"} href="#main">{labels.skipToContent}</a>
-      {Layout ? <Layout document={{ identity: document.identity, title: document.title, description: document.description, route: document.route, meta: document.meta, template: document.template }}
+      <PageLayout fumadocs={fumadocs} home={home} header={header} navigation={navigationRegion} mobileOutline={mobileOutline}
+        article={article} desktopOutline={desktopOutline} footer={footer} themeLayout={Layout ? () => <Layout document={{ identity: document.identity, title: document.title, description: document.description, route: document.route, meta: document.meta, template: document.template }}
         siteTitle={site.title} locale={lang} navigation={navigation} regions={{
           header, article, articleHeader, content, pagination, footer, search: customLayout ? searchControl : () => null,
           navigation: customLayout ? () => <Sidebar {...region}><nav data-slot="docs-sidebar" aria-label={labels.documentationNavigation}>{navigationTree(false)}</nav></Sidebar> : navigationRegion,
           outline: customLayout ? () => <Outline {...region}>{outline.length > 0 && <nav data-slot="docs-outline" aria-label={labels.onThisPage} data-docs-toc><ul>{outline.map(item => <li>{outlineLink(item)}</li>)}</ul></nav>}</Outline> : desktopOutline,
-        }} /> : defaultLayout()}
+        }} /> : undefined} />
     </body>
   </html>)
   return "<!doctype html>\n" + page
