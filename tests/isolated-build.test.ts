@@ -11,7 +11,10 @@ import { serveDev } from "../packages/cli/src/dev.ts"
 test("independent builds and retrieval evaluation keep the active dev publication and baseline stable", async t => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/parallel-check-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  let dev: Awaited<ReturnType<typeof serveDev>> | undefined
+  t.after(async () => {
+    try { await dev?.close() } finally { await rm(root, { recursive: true, force: true }) }
+  })
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await mkdir(join(root, "content/evals"), { recursive: true })
   const file = join(root, "content/pages/guide/start.md")
@@ -29,8 +32,7 @@ export default async () => {
   }
   return {}
 }`)
-  const dev = await serveDev(root, { port: 0, log() {} })
-  t.after(() => dev.close())
+  dev = await serveDev(root, { port: 0, log() {} })
   const active = await realpath(join(root, "dist/site"))
   const baseline = await readFile(join(root, ".docs-sdk/snapshot.json"), "utf8")
   const build = () => execute(root, parseCommand("build", ["--isolated"])!)
