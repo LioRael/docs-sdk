@@ -85,6 +85,46 @@ try {
     const installed = join(app, "node_modules", "@docs-sdk-dev", name)
     assert.equal(await realpath(installed), join(await realpath(app), "node_modules", "@docs-sdk-dev", name))
   }
+  const previewHost = join(app, "context-preview")
+  await createProject(previewHost)
+  await mkdir(join(previewHost,"content/pages/guide"),{recursive:true})
+  await mkdir(join(previewHost,"site"))
+  await writeFile(join(previewHost,"site/counter.tsx"), 'export default function Counter() { return <button>Installed preview</button> }')
+  await writeFile(join(previewHost,"docs.config.ts"), `
+    import {defineExample, source} from "@docs-sdk-dev/core"
+    import {defineConfig} from "@docs-sdk-dev/site/config"
+    import {content} from "@docs-sdk-dev/core/content"
+    const preview = defineExample({id:"counter", markdown:"A counter.", variants:[{when:{framework:"solid"},
+      source:source.module("site/counter.tsx",{export:"default"}), markdown:"Native Solid counter."}]})
+    export default defineConfig({examples:[preview],values:{data:{project:{version:"installed-7"}}},
+      site:{context:{keys:[{id:"framework",default:"solid"}],grants:{counter:{read:["framework"]}}}},
+      collections:[{id:"demo",scope:"reference",load:()=>[{id:"preview",title:"Preview",data:{}}],
+        template:{id:"demo",source:"docs.config.ts",sections:[{id:"example",build:()=>content.example("counter")}]}}]})
+  `)
+  await writeFile(join(previewHost,"content/pages/guide/preview.md"), "# Installed preview\n\nVersion {{data.project.version}}.\n\n:::example counter\n:::\n")
+  const previewCLI = join(app,"node_modules/.bin/docs")
+  assert.equal(JSON.parse(run(previewCLI,["build"],previewHost)).documents,2)
+  for (const route of ["guide/preview","reference/preview"]) {
+    const html = await readFile(join(previewHost,"dist/site",route,"index.html"),"utf8")
+    assert.match(html,/Native Solid counter/)
+    assert.match(html,/data-docs-example-variants/)
+  }
+  assert.match(await readFile(join(previewHost,"dist/site/content/guide/preview/index.md"),"utf8"),/Version installed-7/)
+  run(process.execPath, ["--input-type=module","-e",`
+    import assert from "node:assert/strict"
+    import {createContextStore,dynamicContent} from "@docs-sdk-dev/core/context"
+    import {defineIslandAdapter,createIslandLoader} from "@docs-sdk-dev/solid/island-adapter"
+    const store=createContextStore([{id:"framework",default:"solid"},{id:"radius",default:8}])
+    const scope=store.scope({values:{framework:"vue"},locked:["framework"]})
+    const bridge=scope.bridge({read:["framework","radius"],write:["radius"]})
+    const seen=[]
+    const projection=dynamicContent(c=>({schemaVersion:1,blocks:[{type:"codeBlock",value:c.get("framework")+" "+c.get("radius")}]}))
+    const stop=projection.subscribe(bridge,tree=>seen.push(tree.blocks[0].value))
+    bridge.set("radius",12);stop();assert.deepEqual(seen,["vue 8","vue 12"])
+    assert.equal(store.get("radius"),8)
+    assert.throws(()=>bridge.set("framework","react"),/unauthorized/i)
+    assert.equal(typeof createIslandLoader(defineIslandAdapter({id:"host",mount:()=>({dispose(){}})}),async()=>({})), "function")
+  `], previewHost)
   const sourceHost = join(app, "source-contract")
   await createProject(sourceHost)
   await mkdir(join(sourceHost, "guides"))
