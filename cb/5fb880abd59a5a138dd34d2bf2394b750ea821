@@ -55,6 +55,22 @@ packages/framework-solid/src/outline.ts
   s_82470075271117::t_96ce4386a7b35c 1
 packages/framework-solid/src/scroll-spy.ts
   s_82470075271117::t_96ce4386a7b35c 1
+packages/solid/src/navigation.ts
+  s_82470075271117::t_15ac98a25c7214 1-36
+packages/solid/README.md
+  s_82470075271117::t_15ac98a25c7214 18
+packages/solid/src/runtime.ts
+  s_82470075271117::t_15ac98a25c7214 5,7
+packages/solid/src/navigation-tree.ts
+  s_82470075271117::t_15ac98a25c7214 1-30
+packages/solid/src/outline.ts
+  s_82470075271117::t_15ac98a25c7214 1-11
+packages/solid/src/scroll-spy.ts
+  s_82470075271117::t_15ac98a25c7214 1-60
+packages/site-solid/src/index.ts
+  s_82470075271117::t_15ac98a25c7214 23
+packages/solid/package.json
+  s_82470075271117::t_15ac98a25c7214 52-67
 ---
 {
   "schema_version": "authorship/3.0.0",
