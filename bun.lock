@@ -141,6 +141,7 @@
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
         "@docs-sdk-dev/reader": "0.3.0",
+        "acorn": "8.19.0",
         "create-docs-sdk": "0.3.0",
         "parse5": "8.1.1",
         "tsx": "4.23.15",

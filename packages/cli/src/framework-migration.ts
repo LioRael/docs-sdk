@@ -1,0 +1,223 @@
+import { posix } from "node:path"
+import type { MigrationDiagnostic } from "./migrate.js"
+
+export const migrationFrameworks = ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra"] as const
+export type MigrationFramework = typeof migrationFrameworks[number]
+export const defaultContentDirectory: Record<MigrationFramework, string> = {
+  fumadocs: "content/docs", mintlify: "docs", docusaurus: "docs", starlight: "src/content/docs", vitepress: "docs", nextra: "content",
+}
+
+export function sourceUrl(framework: MigrationFramework, base: string, folder: string, filename: string, meta: Record<string, unknown>) {
+  const name = framework === "docusaurus" ? filename.replace(/^\d+[-_.]/, "") : filename
+  const parts = folder.split("/").filter(Boolean)
+  if (framework === "nextra" && filename === "page") return posix.join("/", base, ...parts.filter(part => !/^\(.*\)$/.test(part)))
+  if ((framework === "docusaurus" || framework === "starlight") && typeof meta.slug === "string") {
+    return posix.join("/", base, meta.slug.startsWith("/") || framework === "starlight" ? "" : folder, meta.slug)
+  }
+  return posix.join("/", base, ...parts, name === "index" ? "" : name)
+}
+
+/** Apply literal source syntax only to authored lines, leaving example fences untouched. */
+export function frameworkFixes(framework: MigrationFramework, file: string, lines: string[], start: number, meta: Record<string, unknown>, report: MigrationDiagnostic[]) {
+  function issue(code: string, severity: MigrationDiagnostic["severity"], line: number, message: string, to?: string) {
+    const from = lines[line - 1]!
+    report.push({ code, severity, source: file, line, message, ...(to !== undefined && { fix: { line, from, to } }) })
+  }
+  const fieldLine = (name: string) => Math.max(1, 1 + lines.slice(0, start).findIndex(line => line.startsWith(name + ":")))
+  for (const key of ["draft", "unlisted", "hidden"]) if (meta[key] === true)
+    issue("MIGRATE_VISIBILITY", "error", fieldLine(key), "Review source visibility before publishing " + key + " content.")
+  if (meta.layout || meta.hero || meta.template === "splash")
+    issue("MIGRATE_LAYOUT", "error", fieldLine(meta.hero ? "hero" : meta.layout ? "layout" : "template"), "The source layout contributes content or behavior that needs a host projection.")
+  let fence = "", container: { kind: string; start: number } | undefined
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i]!
+    const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+    const outside = !fence
+    if (marker) {
+      if (!fence) fence = marker
+      else if (marker[0] === fence[0] && marker.length >= fence.length) fence = ""
+    }
+    if (container) {
+      if (outside && /^\s*:::\s*$/.test(line)) { issue("MIGRATE_CONTAINER", "info", i + 1, "End the labeled Markdown quotation.", ""); container = undefined }
+      else if (outside && /^\s*:::\s*\w/.test(line)) issue("MIGRATE_DIRECTIVE", "error", i + 1, "Review nested source containers.")
+      else issue("MIGRATE_CONTAINER", "info", i + 1, "Preserve container body content.", "> " + line)
+      continue
+    }
+    if (marker || !outside) continue
+    const opening = /^\s*:::\s*(info|tip|note|warning|caution|danger|details)(?:\s+(.+))?\s*$/.exec(line)
+    if (opening && (framework === "vitepress" || framework === "docusaurus")) {
+      container = { kind: opening[1]!, start: i + 1 }
+      const title = opening[2] ?? opening[1]!
+      issue("MIGRATE_CONTAINER", "warning", i + 1, "Preserve the labeled content as a quotation. Framework styling and collapse behavior require a host.", "> **" + title + "**")
+      continue
+    }
+    const heading = /^(#{1,6}\s+.+?)\s*\{#([\w.-]+)\}\s*$/.exec(line)
+    if (heading && heading[2]!.includes(".")) issue("MIGRATE_ANCHOR", "error", i + 1, "The original heading ID requires an explicit host anchor.")
+    else if (heading && (framework === "docusaurus" || framework === "vitepress"))
+      issue("MIGRATE_ANCHOR", "info", i + 1, "Preserve the authored heading ID.", heading[1] + " [#" + heading[2] + "]")
+    if ((framework === "docusaurus" || framework === "vitepress") && /^\s*:::\s*\w/.test(line))
+      issue("MIGRATE_DIRECTIVE", "error", i + 1, "Convert the framework container to a documented Docs SDK block.")
+    if (framework === "vitepress" && /<%[=-]?/.test(line)) issue("MIGRATE_RUNTIME", "error", i + 1, "Render this scaffold template before migrating it.")
+    if (framework === "vitepress" && /(?:^\s*<(?:script|template|style)\b|\{\{.+?\}\}|^\s*<!--\s*@include:|^\s*<<<)/.test(line))
+      issue("MIGRATE_RUNTIME", "error", i + 1, "This Vue expression or source include needs a captured static projection.")
+  }
+  if (container) issue("MIGRATE_DIRECTIVE", "error", container.start, "The source container has no closing delimiter.")
+}
+
+type Page = import("./migrate.js").MigratedPage
+type Nav = import("@docs-sdk-dev/core").NavigationDefinition
+type Ast = import("acorn").Node
+type Obj = Record<string, unknown>
+const object = (value: unknown): value is Obj => value !== null && typeof value === "object" && !Array.isArray(value)
+
+/** Extract a literal array/object subtree, without loading any upstream configuration module. */
+async function configValue(text: string, property?: string): Promise<unknown> {
+  const { parse } = await import("acorn")
+  function value(node: Ast): unknown {
+    if (node.type === "Literal" && "value" in node) return node.value
+    if (node.type === "ArrayExpression" && "elements" in node) return (node.elements as Ast[]).map(value)
+    if (node.type === "ObjectExpression" && "properties" in node) return Object.fromEntries((node.properties as Ast[]).map(entry => {
+      if (entry.type !== "Property" || !("key" in entry) || !("value" in entry) || "computed" in entry && entry.computed) throw Error()
+      const key = entry.key as Ast
+      const name = "name" in key ? key.name : value(key)
+      if (typeof name !== "string") throw Error()
+      return [name, value(entry.value as Ast)]
+    }))
+    throw Error()
+  }
+  const program = parse(text, { ecmaVersion: "latest", sourceType: "module" })
+  if (!property) {
+    const decl = program.body.find(statement => statement.type === "ExportDefaultDeclaration")
+    if (decl?.type === "ExportDefaultDeclaration") return value(decl.declaration)
+    throw Error()
+  }
+  const matches: Ast[] = []
+  function visit(node: unknown) {
+    if (Array.isArray(node)) { node.forEach(visit); return }
+    if (!object(node) || typeof node.type !== "string") return
+    if (node.type === "Property" && object(node.key) && (node.key.name === property || node.key.value === property) && !node.computed)
+      matches.push(node.value as Ast)
+    else Object.values(node).forEach(visit)
+  }
+  visit(program)
+  if (matches.length !== 1) throw Error()
+  return value(matches[0]!)
+}
+
+export async function frameworkNavigation(framework: MigrationFramework, pages: readonly Page[], source: string,
+  read: (path: string) => Promise<string | undefined>, meta: (page: Page) => Record<string, unknown>, report: MigrationDiagnostic[]) {
+  const groups = new Map<string, Nav[]>()
+  const placed = new Set<string>()
+  function add(page: Page, group: string, label?: string) {
+    if (placed.has(page.file)) return
+    placed.add(page.file)
+    const children = groups.get(group) ?? []
+    const title = label || meta(page).sidebar_label
+    children.push({ kind: "document", ref: { scope: page.scope, id: page.id }, ...(typeof title === "string" && { title }) })
+    groups.set(group, children)
+  }
+  let paths: string[] = []
+  for (let dir = source; ; dir = posix.dirname(dir)) {
+    const names = framework === "mintlify" ? ["docs.json", "mint.json"] : framework === "starlight" ? ["astro.config.mjs", "astro.config.js", "astro.config.ts"]
+      : framework === "vitepress" ? [".vitepress/config.mts", ".vitepress/config.ts", ".vitepress/config.js", ".vitepress/config.mjs"]
+      : framework === "nextra" ? ["_meta.global.ts", "_meta.global.js", "_meta.json", "_meta.js", "_meta.ts"] : ["sidebars.ts","sidebars.js"]
+    paths.push(...names.map(name => posix.join(dir, name)))
+    if (dir === ".") break
+  }
+  const warn = (file: string, message: string) => report.push({ severity: "warning", code: "MIGRATE_NAVIGATION_REVIEW", source: file, line: 1, message })
+  let found = false
+  for (const path of paths) {
+    const text = await read(path)
+    if (text === undefined) continue
+    found = true
+    try {
+      if (framework === "docusaurus") { warn(path, "Review explicit sidebar configuration. File order and category metadata are available in the generated view."); break }
+      if (framework === "mintlify") {
+        const config = JSON.parse(text)
+        const root = posix.dirname(path)
+        function walk(item: unknown, group: string) {
+          if (typeof item === "string") {
+            const page = pages.find(page => posix.relative(root, page.file).replace(/\.mdx?$/, "") === item)
+            if (page) add(page, group)
+          } else if (Array.isArray(item)) item.forEach(entry => walk(entry, group))
+          else if (object(item)) {
+            const label = [item.tab, item.group].find(label => typeof label === "string") as string | undefined
+            for (const key of ["tabs", "groups", "pages", "anchors", "dropdowns", "versions", "languages"]) if (item[key]) walk(item[key], label ?? group)
+          }
+        }
+        walk(config.navigation, "Docs")
+      } else if (framework === "nextra") {
+        const config = path.endsWith(".json") ? JSON.parse(text) : await configValue(text)
+        if (!object(config)) throw Error()
+        function walk(item: Obj, prefix: string, group: string) {
+          for (const [key, data] of Object.entries(item)) {
+            if (object(data) && typeof data.href === "string") {
+              if (/^https?:\/\//.test(data.href)) {
+                const children = groups.get(group) ?? []
+                children.push({ kind: "link", label: typeof data.title === "string" ? data.title : key, href: data.href })
+                groups.set(group, children)
+              } else warn(path, "Review the navigation link " + data.href + ".")
+              continue
+            }
+            if (key.startsWith("_")) continue
+            const part = posix.join(prefix, key === "index" ? "" : key)
+            const label = typeof data === "string" ? data : object(data) && typeof data.title === "string" ? data.title : undefined
+            const page = pages.find(p => p.oldUrl.replace(/\/$/, "") === part.replace(/\/$/, ""))
+            if (page) add(page, group, label)
+            if (object(data) && object(data.items)) walk(data.items, part, label ?? group)
+          }
+        }
+        walk(config, "/", "Docs")
+      } else {
+        const sidebar = await configValue(text, "sidebar")
+        function walk(item: unknown, group: string) {
+          if (Array.isArray(item)) { item.forEach(entry => walk(entry, group)); return }
+          if (!object(item)) return
+          const label = typeof item.label === "string" ? item.label : typeof item.text === "string" ? item.text : group
+          const link = typeof item.slug === "string" ? item.slug : typeof item.link === "string" ? item.link : undefined
+          if (link) {
+            const clean = (path: string) => path.replace(/^\/|\/$|\.html$/g, "")
+            const page = pages.find(p => clean(p.oldUrl) === clean(link) || posix.relative(source, p.file).replace(/\.mdx?$/, "") === clean(link))
+            if (page) add(page, group, label)
+          }
+          if (object(item.autogenerate) && typeof item.autogenerate.directory === "string")
+            for (const page of pages) if (posix.relative(source, page.file).startsWith(item.autogenerate.directory + "/")) add(page, label)
+          if (item.items) walk(item.items, label)
+        }
+        walk(sidebar, "Docs")
+      }
+    } catch { warn(path, "Navigation is computed or uses unsupported syntax. Review the generated file-based placements.") }
+    break
+  }
+  if (!found && framework !== "docusaurus") warn(source, "No supported static navigation declaration was found. Review the file-based placements.")
+  const rank = (page: Page) => Number(meta(page).sidebar_position ?? 0)
+  for (const page of [...pages].sort((a,b) => rank(a) - rank(b))) {
+    const folder = posix.dirname(page.file)
+    let label = page.group
+    if (framework === "docusaurus") {
+      const category = posix.join(folder, "_category_.json")
+      const text = await read(category)
+      if (text) try { label = JSON.parse(text).label ?? label } catch { warn(category, "Invalid Docusaurus category metadata.") }
+    }
+    add(page, label)
+  }
+  return [...groups].map(([label, children]): Nav => ({ kind: "group", label, children }))
+}
+
+export async function viteCleanUrls(source: string, read: (path: string) => Promise<string | undefined>, report: MigrationDiagnostic[]) {
+  for (let dir = source; ; dir = posix.dirname(dir)) {
+    for (const extension of ["mts", "ts", "js", "mjs"]) {
+      const path = posix.join(dir, ".vitepress/config." + extension)
+      const text = await read(path)
+      if (text === undefined) continue
+      if (!/\bcleanUrls\s*:/.test(text)) return false
+      try {
+        const value = await configValue(text, "cleanUrls")
+        if (typeof value === "boolean") return value
+      } catch { /* Report the host-owned configuration. */ }
+      report.push({ code: "MIGRATE_ROUTE_POLICY", severity: "warning", source: path, line: 1, message: "Review computed cleanUrls. The proposed legacy URLs use the default .html extension." })
+      return false
+    }
+    if (dir === ".") return false
+  }
+}

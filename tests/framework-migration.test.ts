@@ -1,0 +1,59 @@
+import assert from "node:assert/strict"
+import { cp, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+import test from "node:test"
+import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
+import { buildSite } from "../packages/cli/src/operations.ts"
+import { digest } from "../packages/cli/src/project.ts"
+
+const fixtures = resolve("tests/fixtures/framework-migrations")
+const cases = {
+  mintlify: { source: "docs", base: "/", counts: [2, 1], url: "/community/antitrust", title: "Antitrust Policy", anchor: "participation", group: "Governance", loss: "MIGRATE_LINK_UNKNOWN" },
+  docusaurus: { source: "docs", base: "/docs", counts: [3, 2], url: "/docs/tutorial-basics/create-a-page", title: "Create a Page", anchor: "create-your-first-react-page", group: "Tutorial - Basics", loss: "MIGRATE_MDX" },
+  starlight: { source: "src/content/docs", base: "/", counts: [3, 2], url: "/guides/example", title: "Example Guide", anchor: "further-reading", group: "Guides", loss: "MIGRATE_LAYOUT" },
+  vitepress: { source: "docs", base: "/", counts: [3, 1], url: "/markdown-examples.html", title: "Markdown Extension Examples", anchor: "syntax-highlighting", group: "Examples", loss: "MIGRATE_RUNTIME" },
+  nextra: { source: "app", base: "/", counts: [4, 3], url: "/docs/one-level", title: "One level page", anchor: "", group: "Documentation", loss: "MIGRATE_ROOT_PLACEMENT" },
+}
+
+for (const [from, example] of Object.entries(cases)) test("tagged " + from + " inputs preserve reviewed routes, navigation, metadata and source diagnostics", async t => {
+  const directory = join(fixtures, from)
+  const pins = JSON.parse(await readFile(join(fixtures, "pins.json"), "utf8"))[from]
+  for (const [path, value] of Object.entries(pins.files as Record<string, {sha256: string}>)) {
+    assert.equal(digest(await readFile(join(directory, path))), value.sha256, path)
+  }
+  for (const [path, hash] of Object.entries(pins.generated ?? {})) assert.equal(digest(await readFile(join(directory, path))), hash, path)
+  const root = await mkdtemp(join(tmpdir(), "docs-real-" + from + "-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await cp(join(directory, "project"), from === "mintlify" || from === "vitepress" ? join(root, "docs") : root, { recursive: true })
+  for (const file of await readdir(root, { recursive: true })) if (file.endsWith(".fixture")) await rename(join(root, file), join(root, file.slice(0, -8)))
+  const scope = from === "docusaurus" ? "docs" : "kb"
+  const input = { from, source: example.source, sourceBasePath: example.base, scope }
+  const plan = await migrateFumadocs(root, input)
+  assert.deepEqual([plan.summary.pages, plan.summary.ready], example.counts)
+  assert.ok(plan.diagnostics.some(f => f.code === example.loss && f.line && f.source))
+  await applyFumadocs(root, { ...input, expectedPlan: plan.planRevision })
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await writeFile(join(root, "docs.config.ts"), 'import {migratedRedirects,migratedNavigation} from "./content/pages/' + scope +
+    '/redirects.ts";export default {redirects:migratedRedirects,site:{navigation:{views:{sidebar:migratedNavigation}}}}')
+  const built = await buildSite(root)
+  const site = join(root, built.directory)
+  const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
+  assert.equal(manifest.documents.length, plan.summary.ready)
+  const ready = plan.pages.filter(page => !plan.skipped.some(entry => entry.file === page.file))
+  for (const page of ready) {
+    const output = manifest.documents.find((entry: {route: string}) => entry.route === page.route)
+    assert.equal(output?.title, page.title)
+    assert.equal(output?.description, page.description)
+    if (page.oldUrl + "/" !== page.route) {
+      const legacy = await readFile(join(site, page.oldUrl, "index.html"), "utf8")
+      assert.ok(legacy.includes('rel="canonical" href="' + page.route + '"'))
+    }
+  }
+  const sample = ready.find(page => page.oldUrl === example.url)!
+  assert.equal(sample.title, example.title)
+  const html = await readFile(join(site, sample.route, "index.html"), "utf8")
+  if (example.anchor) assert.ok(html.includes('id="' + example.anchor + '"'))
+  assert.ok(manifest.navigationViews.find((v: {name: string}) => v.name === "sidebar").nodes.some((n: {title: string}) => n.title === example.group))
+  if (from === "nextra") assert.ok(html.includes("https://nextra.site"))
+})

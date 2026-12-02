@@ -74,10 +74,10 @@ export const commands: readonly Command[] = [
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
   { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
+  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
   { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
   { name: "migrate-file", arguments: "<request-json>", operation: "docs.migrate.file" },
-  { name: "migrate", arguments: "fumadocs [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
+  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
 ]
 
 /** Commands that are not operations: they describe or serve the operations. */
@@ -111,7 +111,7 @@ const everyday: readonly [string, string][] = [
   ["doctor | audit", "Inspect installed capabilities or check project diagnostics."],
   ["add | eject | upgrade", "Preview and apply a versioned Site resource or template."],
   ["sync <source>", "Fetch a registered source and pin its content."],
-  ["migrate fumadocs [source]", "Plan a migration from a Fumadocs content folder; add --write to apply it."],
+  ["migrate <framework> [source]", "Plan a migration from a supported documentation project. Add --write to apply reviewed pages."],
   ["mcp", "Serve Context and Check to an agent over MCP on stdio."],
   ["lsp", "Serve diagnostics, completion, hover and definitions to an editor on stdio."],
   ["guide [--advanced]", "Print the agent guide; --advanced lists every operation."],

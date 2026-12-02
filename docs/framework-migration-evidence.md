@@ -1,0 +1,17 @@
+# Framework migration acceptance
+
+The public `docs migrate <framework> [source] --preview` command plans from captured source text. Apply with `--write --expected-plan <revision>`. The generated `redirects.ts` exports `migratedRedirects` and, for the five adapters below, `migratedNavigation`. Configure `redirects: migratedRedirects` and `site.navigation.views.sidebar: migratedNavigation` to activate those placements.
+
+These trials cover 15 tagged upstream pages. Nine pages compiled through the Site. The other six remain in the migration report with source diagnostics. The counts apply to the selected fixtures only.
+
+| Tagged project sample | Ready / supplied pages | Published checks and remaining work |
+| --- | --- | --- |
+| [Mintlify, MCP 2025-11-25](https://github.com/modelcontextprotocol/modelcontextprotocol/tree/38c84e9f93ad191d9eb26d92b945d17bd0efcaf3/docs/community) | 1 / 2 | The Antitrust Policy retains its title, description, Participation anchor, original URL redirect and Governance group from docs.json. The communication page references three destinations outside this source sample. |
+| [Docusaurus v3.9.2](https://github.com/facebook/docusaurus/tree/abfbe5621b08407bc3dcbe6111ff118d4c22f7a1/packages/create-docusaurus/templates/shared/docs/tutorial-basics) | 2 / 3 | Page creation and deployment retain their original docs URLs and category label. The Markdown features sample contains executable MDX. |
+| [Astro Starlight 0.36.2](https://github.com/withastro/starlight/tree/27e8b6caa1756e23da10bc88867976c73e09bf50/examples/basics) | 2 / 3 | The guide and reference retain descriptions, Further reading anchors, sidebar groups and original URL redirects. The splash home needs its hero and component projection. |
+| [VitePress v1.6.4](https://github.com/vuejs/vitepress/tree/1fc537b78cda287fa23c1129a815ad9455fd8106/template) | 1 / 3 | The default starter was materialized using the published 1.6.4 scaffold and built with VitePress. Its original output has `markdown-examples.html#syntax-highlighting`. The migrated page retains this heading and the legacy URL redirects to it. Labeled quotations preserve container prose and report styling and collapse loss. Home layout and the runtime API demonstration need host projections. |
+| [Nextra 4.6.1](https://github.com/shuding/nextra/tree/9c33703b305bf9a8ed5daa40d0ad826dbb921684/examples/custom-theme) | 3 / 4 | Three App Router MDX pages retain their clean URLs through redirects, with Documentation placement and the external Nextra link from the literal global metadata. The root homepage requires a host placement. The three migrated pages contain titles without subsection anchors. |
+
+`tests/framework-migration.test.ts` verifies SHA-256 for every captured upstream file, applies pinned plans, runs full Site builds, opens generated HTML and checks all ready routes, titles and descriptions. The fixture manifest records original repo paths, tags, commit hashes and the VitePress scaffold settings. Each sample includes its upstream license. Run `node --import tsx --test tests/framework-migration.test.ts` after building the workspace packages.
+
+The migration reads literal navigation from Mintlify JSON, Starlight and VitePress sidebar declarations, Nextra metadata, and Docusaurus category metadata and page positions. Computed navigation, executable components, custom layouts, missing linked pages and unsupported containers require review. Explicit upstream base paths can be supplied with `--source-base`. Locale mapping currently uses the Fumadocs-specific parser.

@@ -17,6 +17,7 @@ import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import { applyBlock, applyContentUpgrade, inspectBlocks, previewBlock, previewContentUpgrade, readBlock, replaceContentJson } from "./block-edit.js"
 import { applyFragment, previewFragment } from "./fragment-edit.js"
 import { applyMdx, inspectMdx, previewMdx } from "./mdx-preview.js"
+import { migrationFrameworks } from "./framework-migration.js"
 import { updateGitSource } from "./source-operations.js"
 import { check, checkPage, translations, translationsPage } from "./check.js"
 import { diffPublicationPage, diffPublications, type PublicationDiffSection } from "./publication-diff.js"
@@ -169,9 +170,9 @@ const snapshotPinInput: JsonSchema = { type: "object", additionalProperties: fal
   expectedSnapshot: { ...sha256, description: "Require the source snapshot revision returned by docs.validate." },
 } }
 const migrationSource = {
-  from: { enum: ["fumadocs"], description: "The system to migrate from." },
-  source: { ...text, description: "Project-relative content folder. Default content/docs." },
-  sourceBasePath: { ...text, description: "Original Fumadocs URL prefix such as /docs or /support/docs. Defaults to the path of the selected scope." },
+  from: { enum: [...migrationFrameworks], description: "The system to migrate from." },
+  source: { ...text, description: "Project-relative content folder. Defaults to the selected framework’s content directory." },
+  sourceBasePath: { ...text, description: "Original URL prefix. Docusaurus and Fumadocs default to the selected scope. Other frameworks default to the site root." },
   scope: { ...text, description: "Docs SDK scope for the migrated pages. Default docs." },
   i18n: { type: "object", required: ["languages", "defaultLanguage"], additionalProperties: false,
     description: "Fumadocs i18n as defineI18n declares it. Pages become locale editions, and the plan proposes values-style URLs (/fr/docs/page/) in config.",
@@ -1469,7 +1470,7 @@ export const operations = [
       ...migrationSource,
       includeContent: { type: "boolean", description: "Include the exact candidate text of each output file." } } },
     output: { type: "object", required: ["from", "source", "target", "summary", "pages", "redirects", "diagnostics", "planRevision", "skipped", "files"], properties: {
-      ...migrationOutputFields, from: { enum: ["fumadocs"] }, source: text, summary: migrationSummary,
+      ...migrationOutputFields, from: { enum: [...migrationFrameworks] }, source: text, summary: migrationSummary,
       config: { type: "object", description: "With i18n: the dimensions, editions and urls settings that keep the Fumadocs language URLs." },
       pages: { type: "array", items: migrationRows.pages }, diagnostics: { type: "array", items: migrationRows.diagnostics },
       files: { type: "array", items: { ...migrationRows.files, properties: { ...migrationRows.files.properties, text: { type: "string" } } } },
