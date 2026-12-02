@@ -2,6 +2,12 @@ packages/core/src/outputs.ts
   s_82470075271117::t_392c008968efb7 126
 tests/migration-redirect.spec.ts
   s_82470075271117::t_175c2f79031401 1-13
+docs/confirmed-design-implementation.md
+  s_82470075271117::t_efd237cf703b6d 11
+docs/experience-architecture-acceptance.md
+  s_82470075271117::t_efd237cf703b6d 16
+docs/experience-theme-review/README.md
+  s_82470075271117::t_efd237cf703b6d 1-12
 ---
 {
   "schema_version": "authorship/3.0.0",
