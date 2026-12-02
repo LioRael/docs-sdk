@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
-import { defineCollection, doc, extendTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, doc, extendTemplate, legacyPages } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
@@ -563,4 +563,27 @@ test("default component discovery resolves real installed React declarations wit
   const props = page.entities!.filter(entity => entity.type === "prop")
   assert.deepEqual(props.map(p => p.id).sort(), ["prop:ui/button#disabled", "prop:ui/button#type"])
   assert.ok(props.every(p => p.provenance?.some(item => item.source.endsWith("node_modules/@types/react/index.d.ts") && item.range && item.revision)))
+})
+
+test("legacy page provenance tracks the original source and missing Markdown stays visible", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-legacy-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = "terms.mdx"
+  await writeFile(join(root, source), '{(() => { throw Error("host only") })()}')
+  const compile = async (url: string) => {
+    const collection = legacyPages({ id: "legacy", pages: [{ id: "terms", title: "Terms", source, url }] })
+    const config = await loadConfig({ collections: [collection] }, undefined, [], async () => { throw Error() }, {})
+    return project(await capture(root), config).compile()
+  }
+  const [page] = await compile("https://support.example/terms")
+  const artifact = page.sections[0].artifacts[0]
+  assert.match(artifact.markdown, /Open the legacy page/)
+  assert.ok(artifact.losses?.some(loss => loss.severity === "warning" && loss.source === source))
+  const before = page.entities?.find(entity => entity.type === "legacy")?.provenance
+  assert.ok(before?.length)
+  await writeFile(join(root, source), "{7 * 2}")
+  const [changed] = await compile("https://support.example/terms")
+  assert.notDeepEqual(changed.entities?.find(entity => entity.type === "legacy")?.provenance, before)
+  for (const url of ["javascript:void(0)", "//outside.example/page", "https://[", "https://user@example.org/"])
+    await assert.rejects(compile(url), { code: "DOCS_LEGACY_URL" })
 })

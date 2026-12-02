@@ -18,6 +18,29 @@ For a site that uses Fumadocs i18n, pass the languages from its `defineI18n` wit
 
 Each language becomes a `locale` edition under an `@locale=fr` folder. Fumadocs puts the language first, so the plan proposes the [values URL style](/guide/editions/#put-the-language-or-version-first) in `config`, and `redirects.ts` exports it as `migratedDimensions`, `migratedEditions` and `migratedUrls`. With these settings, `/fr/docs/guide` keeps its URL as `/fr/docs/guide/`. A page with no translation is reported as `MIGRATE_UNTRANSLATED`, and its default-language edition stands in, as it did in Fumadocs.
 
+## Keep a page on its original host
+
+If a page uses executable MDX, keep its Fumadocs route and give Docs SDK a separate Markdown file for search and agent reads. Register the page in your project's collections:
+
+```ts
+import { legacyPages } from "@docs-sdk-dev/core/authoring"
+
+export default {
+  collections: [legacyPages({
+    id: "handbook",
+    pages: [{
+      id: "terms",
+      title: "Terms",
+      source: "legacy/terms.mdx",
+      url: "https://support.example.org/terms",
+      projection: "portable/terms.md",
+    }],
+  })],
+}
+```
+
+The original MDX contributes its source revision. The Site shows the Markdown and a link to the original page. Opening the interactive view loads the host page in a sandboxed frame. Set `scripts: true` only for a page that requires scripts in that frame. Without a Markdown projection the build records a projection warning, which the `projection-complete` contract can report.
+
 ## The plan
 
 The plan lists:

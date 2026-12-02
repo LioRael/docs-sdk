@@ -110,3 +110,5 @@ export interface ModuleMount {
 export function workspace(pattern: string, mounts: Readonly<Record<string, ModuleMount>> = {}) {
   return { workspace: pattern, mounts }
 }
+
+export { legacyPages, type LegacyPage } from "./legacy-page.js"
