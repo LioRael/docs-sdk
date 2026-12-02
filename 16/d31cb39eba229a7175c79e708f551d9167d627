@@ -1,0 +1,70 @@
+packages/core/src/providers.ts
+  s_82470075271117::t_4d83bbf35fc837 29-34,45
+packages/cli/src/cli.ts
+  s_82470075271117::t_1881112d55dff3 9,50-54
+  s_82470075271117::t_927f04c78eb4b1 55
+packages/cli/src/verify-example.ts
+  s_82470075271117::t_5640ef52f99217 211-212
+  s_82470075271117::t_e2738fb4d405c8 1-210,213-249
+tests/verify-examples-cli.spec.ts
+  s_82470075271117::t_62544ab6533095 1-109,114-119,124-174,177,179-182,187-188,194-197,204
+  s_82470075271117::t_bac56d70e528b2 110-113
+  s_82470075271117::t_f5299d6de6c3ea 120-123,175-176,178,183-186,189-193,198-203
+packages/cli/src/commands.ts
+  s_82470075271117::t_1881112d55dff3 96
+  s_82470075271117::t_2751ca5a48b891 115
+packages/core/src/authoring.ts
+  s_82470075271117::t_fd754d5cfcd19b 13
+.changeset/native-example-verification.md
+  s_82470075271117::t_1461b0317d6324 1-8
+packages/cli/src/verify-examples.ts
+  s_82470075271117::t_1881112d55dff3 1-28,31-75,79-80
+  s_82470075271117::t_7b7ee01f544194 29-30,76-78
+packages/cli/src/example-verification-evidence.ts
+  s_82470075271117::t_409fcd70936c3c 2,6-7,39-47,72-73,78-111,118
+  s_82470075271117::t_4d83bbf35fc837 4,36,51,74
+  s_82470075271117::t_2a8d9a8c84cd97 1,3,5,8-35,37-38,48-50,52-71,75-77,112-117,119-134
+packages/cli/src/project.ts
+  s_82470075271117::t_4d83bbf35fc837 30-33,61,371-375
+content/pages/guide/component-reference.md
+  s_82470075271117::t_1461b0317d6324 116-144,155-156
+  s_82470075271117::t_b28be471ecd80b 145-154,157-158
+docs/design-audit/experience.md
+  s_82470075271117::t_ba7397f1d7db83 30,312
+packages/cli/package.json
+  s_82470075271117::t_8ef71a1720f2ab 40-43
+packages/core/src/example-discovery.ts
+  s_82470075271117::t_b99709f5c1aff3 2,17,110
+packages/core/src/model.ts
+  s_82470075271117::t_ebe64a9bb45892 39-41
+packages/core/src/source-reference.ts
+  s_82470075271117::t_afaef0a0bc63ec 2,36-51,53-54,60-62,64,68,90,93,95-103,110,123
+packages/reader/src/evidence.ts
+  s_82470075271117::t_4b6d34ef5bdffc 54-58
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_f760745d4ac7f7 194-195
+tests/example-verification-evidence.test.ts
+  s_82470075271117::t_735f03424ac2fc 1-102
+tests/source-references.test.ts
+  s_82470075271117::t_c9ceb7c6383165 64-105
+tests/verify-example.test.ts
+  s_82470075271117::t_0416b0fa275966 1-26
+packages/cli/docs/component-reference.md
+  s_82470075271117::t_d8365f520e2eee 112-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16d31cb39eba229a7175c79e708f551d9167d627",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
