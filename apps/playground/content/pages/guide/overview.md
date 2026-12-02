@@ -10,7 +10,12 @@ actions:
 
 # Overview
 
-This sample exercises the Site renderer. Expand a Disclosure, inspect the OpenAPI request, or switch the Reader host between Node and the browser.
+Try the Site renderer with one of these examples:
+
+- [Change the Disclosure props](/components/version/v1/locale/en/disclosure/).
+- [Inspect a sample API request](/reference/update-component/).
+- [Open the MDX widgets](/guide/authoring/).
+- [Switch between Reader hosts](/guide/reading-preferences/).
 
 ## Three layers
 
