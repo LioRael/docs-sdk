@@ -1,4 +1,3 @@
-import { createAnchorNavigationBehavior } from "@docs-sdk-dev/solid/anchor-navigation"
 import { canonicalContextUrl, managerChange, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
@@ -31,7 +30,6 @@ export function mountRoutes(options: {
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
     return href => location.assign(withPageContext(href))
 
-  const anchors = createAnchorNavigationBehavior({ surface: document, target: anchor => document.getElementById(anchor) })
   const build = identity(document)
   const scrollPositions = new Map<number, [number, number]>()
   const stateKey = "docsSdkEntry"
@@ -60,7 +58,9 @@ export function mountRoutes(options: {
   function restore(url: URL, position?: [number, number]) {
     if (position) scrollTo({ left: position[0], top: position[1], behavior: "instant" })
     else {
-      if (!anchors.open(fragment(url.hash))) scrollTo({ top: 0, behavior: "instant" })
+      const target = document.getElementById(fragment(url.hash))
+      if (target) target.scrollIntoView({ behavior: "instant" })
+      else scrollTo({ top: 0, behavior: "instant" })
     }
   }
 

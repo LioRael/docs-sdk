@@ -96,6 +96,7 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
     const contentEnd = offset
     const end = append(close)
     if (!kind) { for (const child of children) segments.push(child); return }
+    kinds.add(kind)
     segments.push({ kind, tag, ...(variant && { variant }), ...(typeof attrs.id === "string" && { anchor: attrs.id }), ...(href && { href }),
       ...(origin?.props && { props: origin.props }),
       ...(typeof attrs.dataDocsProps === "string" && { props: JSON.parse(attrs.dataDocsProps) }),
@@ -106,6 +107,7 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
       ...(island && { island: true as const }), ...(slot && { slot }), start: startOffset, contentStart, contentEnd, end, children })
   }
   const renderPlan: RenderSegment[] = []
+  const kinds = new Set<RenderKind>()
   for (const child of root.children ?? []) visit(child, renderPlan)
-  return { html: parts.join(""), renderPlan }
+  return { html: parts.join(""), renderPlan, renderKinds: [...kinds] }
 }

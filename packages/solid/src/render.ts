@@ -5,7 +5,7 @@ import { rendererFor, type ContentRenderContext, type ContentRenderers } from ".
 const raw = (html: string) => ssr(html) as unknown as JSX.Element
 
 /** Build-time Solid rendering over the compiler's sanitized HTML and resolved element ranges. */
-export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | "derivedFrom">, context: ContentRenderContext, renderers?: ContentRenderers) {
+export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom">, context: ContentRenderContext, renderers?: ContentRenderers) {
   if (!artifact.renderPlan || !renderers || !Object.keys(renderers).length) return artifact.html
   const original = artifact.html
   function wrap(node: RenderSegment, children: JSX.Element) {
@@ -45,6 +45,10 @@ export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | 
   const kind = template === "api-reference" ? "apiReference" : template === "component-reference" ? "componentReference" : undefined
   const fragment: RenderElement | undefined = kind && { kind, tag: "#fragment", variant: context.section.id, derivedFrom: artifact.derivedFrom }
   const reference = fragment && rendererFor(renderers, fragment)
+  if (!reference && artifact.renderKinds && !artifact.renderKinds.some(kind => {
+    const entry = renderers[kind]
+    return typeof entry === "function" || !!entry && (!!entry.default || Object.values(entry.variants ?? {}).some(Boolean))
+  })) return original
   return renderToString(() => {
     const children = renderRange(artifact.renderPlan!, 0, original.length) ?? raw(original)
     return fragment && reference ? reference({ node: fragment, context, children, renderDefault: () => children }) : children

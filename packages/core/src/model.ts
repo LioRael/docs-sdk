@@ -123,6 +123,7 @@ export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
 
 export interface Artifact {
   renderPlan?: readonly import("./render-plan.js").RenderSegment[]
+  renderKinds?: readonly import("./render-plan.js").RenderKind[]
 
   outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
   externalReferences?: readonly import("./semantic.js").ExternalReference[]

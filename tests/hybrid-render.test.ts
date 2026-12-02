@@ -106,3 +106,10 @@ test("renderers receive complete titled code, media transcripts and aligned tabl
   assert.match(html, /<figcaption>demo.ts<\/figcaption>/)
   assert.match(html, /<a href="\/transcript.txt">Read it<\/a>/)
 })
+
+test("a ruled-out renderer returns untouched HTML without walking static ranges", async () => {
+  const artifact = await compile("An ordinary **paragraph**.")
+  assert.ok(artifact.renderKinds?.includes("paragraph"))
+  const unvisited = new Proxy(artifact.renderPlan!, { get() { throw new Error("Visited an unmatched plan") } })
+  assert.equal(renderArtifact({ ...artifact, renderPlan: unvisited }, context, { media: wrap("aside"), paragraph: null }), artifact.html)
+})
