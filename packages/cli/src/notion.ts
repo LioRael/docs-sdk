@@ -316,13 +316,16 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
       else if (["number", "checkbox"].includes(type)) data[key] = value
       else if (value !== undefined) data.diagnostics.push({ block: pageId, message: "Unsupported property " + name })
     }
-    const listItems = new Map<string, Extract<LiteralBlock, { type: "list" }>["items"][number]>()
+    // The scan visits each parent before its children in source order.
+    const containers: LiteralBlock[][] = [content]
     for (const block of blocks) {
       signal.throwIfAborted()
       const { type, fields } = block
       // Native lists can contain nested structured blocks. Media retains a top-level projection.
-      const parentItem = listItems.get(block.position.slice(0, -1).join("/"))
-      const output = parentItem && !["audio", "video"].includes(type) ? (parentItem.blocks as LiteralBlock[]) : content
+      const depth = block.position.length
+      const container = containers[depth - 1]!
+      const output = type === "audio" || type === "video" ? content : container
+      containers[depth] = container
       if (type === "child_page" && !captured.has(block.id)) continue
       data.positions.push({ block: block.id, position: block.position })
       const children = rich(fields.rich_text)
@@ -335,12 +338,15 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
             ...(type === "to_do" && { checked: fields.checked === true }),
             blocks: [{ type: "paragraph" as const, children }],
           }
-        listItems.set(block.position.join("/"), item)
+        containers[depth] = item.blocks
         const previous = output.at(-1)
         if (previous?.type === "list" && previous.ordered === ordered) previous.items.push(item)
         else output.push({ type: "list", ordered, items: [item] })
-      } else if (type === "quote") output.push({ type: "blockquote", blocks: [{ type: "paragraph", children }] })
-      else if (type === "code")
+      } else if (type === "quote") {
+        const quote: Extract<LiteralBlock, { type: "blockquote" }> = { type: "blockquote", blocks: [{ type: "paragraph", children }] }
+        output.push(quote)
+        containers[depth] = quote.blocks
+      } else if (type === "code")
         output.push({
           type: "codeBlock",
           value: display(fields.rich_text),

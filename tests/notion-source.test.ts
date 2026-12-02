@@ -95,7 +95,10 @@ function fixture() {
           }),
         ])
       case "/v1/blocks/" + uuid(5) + "/children":
-        return listing([block(6, "bulleted_list_item", { rich_text: [span("Nested step")] })])
+        return listing([block(6, "bulleted_list_item", { rich_text: [span("Nested step")] }),
+          block(12, "quote", {rich_text:[span("Before running")]}, true)])
+      case "/v1/blocks/" + uuid(12) + "/children":
+        return listing([block(13, "paragraph", {rich_text:[span("Check the output")]})])
       case "/v1/blocks/" + uuid(2) + "/children":
         return listing([block(11, "paragraph", { rich_text: [span("Styling on disk")] })])
       default:
@@ -135,6 +138,13 @@ test("Notion scans only authorized pages and blocks; pagination, signed files, d
   assert.ok(!JSON.stringify(initial).match(/Secret|temporary-key|producer-only|files.example/))
   assert.equal(initial.pages[0]?.data.diagnostics[0]?.block, uuid(8))
   assert.deepEqual(initial.pages[0]?.data.positions.find((item) => item.block === uuid(6))?.position, [1, 0])
+  const list = initial.pages[0]!.blocks.find(block => block.type === "list")!
+  assert.deepEqual(list.items[0]!.blocks.map(block => block.type), ["paragraph", "list", "blockquote"])
+  const quote = list.items[0]!.blocks[2]!
+  assert.ok(quote.type === "blockquote")
+  assert.deepEqual(quote.blocks.map(block => block.type === "paragraph" && block.children), [
+    [{type:"text",value:"Before running"}], [{type:"text",value:"Check the output"}],
+  ])
   assert.ok(!f.calls.includes("/v1/blocks/" + uuid(3) + "/children"))
   f.second(503)
   await assert.rejects(notion.scan(opts), /503/)
@@ -197,6 +207,7 @@ export default { collections: [defineCollection({id:"handbook",from:source})] }
   const doc = await reader.reader.read({ scope: "handbook", id: uuid(1) })
   assert.ok(doc)
   assert.ok(doc.markdown.includes("Nested step"))
+  assert.match(doc.markdown, /^\s*> Check the output$/m)
   assert.ok(doc.markdown.includes("Readable unknown"))
   const asset = snapshot.pages[0]!.assets[0]!
   assert.deepEqual([...(await readFile(join(root, result.directory, asset.path)))], [137, 80, 78, 71])
