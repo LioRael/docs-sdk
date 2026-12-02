@@ -1294,7 +1294,7 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
   if (only && only.type === "table" && !options?.renderGroups?.length) {
     const tree = { type: "root" as const, children: [toNode(only)] }
     const table = (options?.templateTable ? templateTablePrinter : blockPrinter).stringify(tree).trimEnd()
-    return compileTree(table, source, tree, { resolveLink, ...options })
+    return prepareProjection(table, source, tree, { resolveLink, ...options, origins: options?.renderPlan ? new Map() : undefined })
   }
   const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
