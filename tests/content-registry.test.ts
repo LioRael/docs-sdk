@@ -6,7 +6,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSemanticIndex, componentRegistry, defineComponent, schema } from "@docs-sdk-dev/core"
 import { content, createRegistry, defineContentType, defineEntityType, defineExtension, defineRelationType, type Extension } from "@docs-sdk-dev/core/extensions"
-import { createSemanticLoader, createSemanticReader, openPinnedReader } from "@docs-sdk-dev/reader"
+import { createSemanticLoader, createSemanticReader, openDocs, openPinnedReader } from "@docs-sdk-dev/reader"
+import { createDocsRuntime } from "@docs-sdk-dev/solid"
 import { composeContent } from "@docs-sdk-dev/reader/composition"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
@@ -39,6 +40,10 @@ test("registered content builders are scoped, portable and validate data", () =>
 test("registered entity data, references and relation endpoints are checked throughout the graph", async () => {
   const options = { digest, registry, entities: [registry.entity["design-token"].fact("color", { value: "green" }, { provenance: [] }),
     { id: "component:button", type: "component", data: {}, provenance: [], relations: [{ type: usesToken.name, target: "design-token:color" }] }] }
+  const edge = registry.relation("design/uses-token", { entity: "component:button" }, registry.entity["design-token"].ref("color"), { provenance: [] })
+  assert.equal(edge.target, "design-token:color")
+  // @ts-expect-error relations retain their declared endpoint type
+  assert.throws(() => registry.relation("design/uses-token", { entity: "api:wrong" }, { entity: "design-token:color" }, { provenance: [] }))
   const compiled = buildSemanticIndex([], options)
   assert.deepEqual(compiled.diagnostics, [])
   const reader = createSemanticReader(compiled.index)
@@ -86,6 +91,8 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
   await writeFile(resolve(root, "content/pages/guide/native.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 1, title: "Native", blocks }))
   await writeFile(resolve(root, "content/pages/guide/mdx.mdx"), '# MDX\n\n<FieldNote label="Results">\n<Measurement label="Amber" />\n\n<Observed>Confirmed</Observed>\n</FieldNote>')
   const { inventoryRevision } = await buildSite(root)
+  assert.equal((await buildSite(root)).inventoryRevision, inventoryRevision)
+  await rm(resolve(root, "node_modules/field-notes-extension"), { recursive: true })
   const readBytes = (path: string) => readFile(resolve(root, "dist/site", path))
   const release = await openPinnedReader(inventoryRevision, { readBytes, sha256: digest })
   assert.deepEqual(release.manifest.extensions?.map(e => e.id), ["field-notes", "lab"])
@@ -97,6 +104,16 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
     const html = await readBytes("guide/" + id + "/index.html")
     assert.match(html.toString(), /<strong>Confirmed<\/strong>/)
   }
+  const reader = await openDocs({ revision: inventoryRevision, host: { readBytes, sha256: digest } })
+  const runtime = createDocsRuntime({ reader, registry, search: async query => {
+    assert.equal(query, "Amber")
+    return []
+  } })
+  assert.equal(runtime.reader.lookup({ scope: "guide", id: "mdx" })?.title, "MDX")
+  assert.deepEqual(await runtime.search("Amber"), [])
+  assert.equal((await runtime.registry.read(runtime.facts, runtime.registry.entity["design-token"].ref("absent"))).status, "not-found")
+  assert.equal((await runtime.facts.resolve("document:guide/native")).status, "exact")
+  assert.ok((await createDocsRuntime({ reader: release }).search("Amber")).length)
   const graph = createSemanticLoader(release.manifest.semantic!, release.readText)
   const original = await graph.resolve("fragment:guide/native", {})
   assert.ok(original.status === "exact")

@@ -1,6 +1,6 @@
 import { createContext, createMemo, useContext, type Accessor } from "solid-js"
-import type { Identity } from "@docs-sdk-dev/core"
-import { doc, createNavigation, createReader, createSearch, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
+import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
+import { doc, createNavigation, createReader, createSearch, createSemanticLoader, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
 
 export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions, outline?: Manifest["outlineView"]) {
   const navigation = createNavigation(documents, options)
@@ -13,16 +13,52 @@ export interface DocsRuntime {
   present: ReturnType<typeof createDocumentPresenter>
 }
 
-export function createDocsRuntime(manifest: Manifest, readText: (path: string) => Promise<string>, options?: NavigationOptions): DocsRuntime {
+/** A pinned Reader or an explicit adapter owned by the host. */
+export interface RuntimeReader {
+  manifest: Manifest
+  reader: DocsRuntime["reader"]
+  readText(path: string): Promise<string>
+  resolve?(id: string, context?: Context): Promise<Resolution<EntityVariant>>
+}
+
+export interface ReaderRuntimeOptions<R = undefined> {
+  reader: RuntimeReader
+  registry?: R
+  navigation?: NavigationOptions
+  search?: DocsRuntime["search"]
+}
+
+export function createDocsRuntime<R>(options: ReaderRuntimeOptions<R> & { registry: R }): DocsRuntime & {
+  registry: R; facts: Required<Pick<RuntimeReader, "resolve">>
+}
+export function createDocsRuntime<R = undefined>(options: ReaderRuntimeOptions<R>): DocsRuntime & {
+  registry: R | undefined; facts: Required<Pick<RuntimeReader, "resolve">>
+}
+export function createDocsRuntime(manifest: Manifest, readText: (path: string) => Promise<string>, navigation?: NavigationOptions): DocsRuntime
+export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>, readText?: (path: string) => Promise<string>, navigation?: NavigationOptions) {
+  const options = "reader" in source ? source : undefined
+  const publication: RuntimeReader = "reader" in source ? source.reader : {
+    manifest: source, reader: createReader(source, readText!), readText: readText!,
+  }
+  const { manifest } = publication
   let index: Promise<ReturnType<typeof createSearch>> | undefined
+  let facts: ReturnType<typeof createSemanticLoader> | undefined
   return {
-    reader: createReader(manifest, readText),
-    present: createDocumentPresenter(manifest.documents, options, manifest.outlineView),
-    async search(text, options) {
+    registry: options?.registry,
+    reader: publication.reader,
+    facts: { async resolve(id: string, context: Context = {}) {
+      if (publication.resolve) return publication.resolve(id, context)
+      if (!manifest.semantic) return { status: "not-found" as const }
+      facts ??= createSemanticLoader(manifest.semantic, path => publication.readText(path))
+      return facts.resolve(id, context)
+    } },
+    present: createDocumentPresenter(manifest.documents, options?.navigation ?? navigation, manifest.outlineView),
+    async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
+      if (options?.search) return options.search(text, queryOptions)
       if (!manifest.search || !text.trim()) return []
-      index ??= readText(manifest.search.path).then(raw => createSearch(JSON.parse(raw) as SearchIndex))
+      index ??= publication.readText(manifest.search.path).then(raw => createSearch(JSON.parse(raw) as SearchIndex))
         .catch(error => { index = undefined; throw error })
-      return (await index).query(text, options).results
+      return (await index).query(text, queryOptions).results
     },
   }
 }

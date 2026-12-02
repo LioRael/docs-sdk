@@ -10,6 +10,13 @@ export async function openDocs({ revision, host }: { revision: string; host: Pub
   const pinned = await openPinnedReader(revision, host)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
   let facts: Promise<ReturnType<typeof createSemanticLoader>> | undefined
+  async function semantic() {
+    const pointer = pinned.manifest.semantic
+    if (!pointer) return undefined
+    facts ??= import("./reader.js").then(({ createSemanticLoader }) => createSemanticLoader(pointer, pinned.readText))
+      .catch(error => { facts = undefined; throw error })
+    return facts
+  }
   function scoped(requested: Context) {
     const context = readingContext(pinned.manifest.preferences, requested)
     async function read(ref: string | ReturnType<typeof doc>, options?: { section?: string; fallback?: Context }) {
@@ -26,17 +33,20 @@ export async function openDocs({ revision, host }: { revision: string; host: Pub
       return { status: fallback ? "fallback" as const : "exact" as const, value, identity: result.value.identity, revision }
     }
     return {
-      revision, read,
+      revision, read, manifest: pinned.manifest, readText: pinned.readText, reader: pinned.reader,
+      async resolve(id: string, dimensions: Context = {}) {
+        const loader = await semantic()
+        return loader ? loader.resolve(id, { ...context, ...dimensions }) : { status: "not-found" as const }
+      },
       withContext(dimensions: Context) { return scoped({ ...context, ...dimensions }) },
       async compose(refs: readonly (string | ReturnType<typeof doc>)[]) {
         return Promise.all(refs.map(ref => read(ref)))
       },
       async entities<Value>(type: EntityType, project: (data: unknown, id: string) => Value, subjectPrefix = "") {
         const records: CollectionRecord<Value>[] = []
-        const pointer = pinned.manifest.semantic
-        if (!pointer) return records
-        facts ??= import("./reader.js").then(({ createSemanticLoader }) => createSemanticLoader(pointer, pinned.readText))
-        for await (const entity of (await facts).entities({ type, subjectPrefix })) {
+        const loader = await semantic()
+        if (!loader) return records
+        for await (const entity of loader.entities({ type, subjectPrefix })) {
           const selected = resolveContext(entity.variants, context)
           if (selected.status === "ambiguous") throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + entity.id + ".")
           if (selected.status !== "exact") continue
