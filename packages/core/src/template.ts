@@ -28,6 +28,8 @@ export interface PageInput {
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
   text?: string
   content?: ContentTree
+  /** Ordered producer-side fragments used by an authored document view. */
+  parts?: readonly Content[]
 }
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
@@ -419,10 +421,14 @@ export function createCompiler(read: ReadSource,
   return {
     async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
-      const body = page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text, undefined, page.dimensions)
-      if (page.git) for (const item of body.provenance) if (item.source === page.file) Object.assign(item, { git: page.git })
+      const origin = { source: page.file, layer: "entry" as const }
+      const artifacts = page.parts
+        ? await Promise.all(page.parts.map(part => fragment(part, origin, "body", 1, undefined, undefined, page.dimensions)))
+        : [page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, origin, "body", 1, page.text, undefined, page.dimensions)]
+      if (page.git) for (const artifact of artifacts) for (const item of artifact.provenance)
+        if (item.source === page.file) Object.assign(item, { git: page.git })
       return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
-        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts }], omitted: [] }
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
       options: { config?: unknown; definitionRevision: string; authoredSections?: { source: string; sections?: TemplateConfig["sections"] } }): Promise<Document[]> {

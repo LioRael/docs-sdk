@@ -1,4 +1,3 @@
-import type { ContentView } from "./references.js"
 import type { ListBlock } from "./content-schema.js"
 import { DocsError, type Provenance } from "./model.js"
 import type { ViewPlacement } from "./composition.js"
@@ -129,10 +128,10 @@ type SourceData<From> = From extends (...args: any[]) => infer Records
   : From extends { from: infer Source } ? SourceData<Source>
   : From extends readonly (infer Source)[] ? SourceData<Source> : never
 
-export function defineView(definition: ContentView): ContentView
+export function defineView<const Definition extends { id: string; route?: string; content: readonly unknown[] }>(definition: Definition): Definition
 export function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value>>
 export function defineView<From extends object>(definition: QueryDefinition<SourceData<From>, From>): ReturnType<typeof queryView<SourceData<From>, From>>
-export function defineView(definition: ContentView | { id: string; from: unknown }): unknown {
+export function defineView(definition: { id: string; content: readonly unknown[] } | { id: string; from: unknown }): unknown {
   return "content" in definition ? definition : queryView(definition)
 }
 

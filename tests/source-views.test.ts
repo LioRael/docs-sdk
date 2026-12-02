@@ -47,3 +47,27 @@ test("source-backed view types follow the source and named collection record fie
   // @ts-expect-error The input records have no releaseDate.
   defineView({ id: "wrong", from: source, sortBy: "releaseDate" })
 })
+
+test("an authored view combines an independent source document with local content and follows source edits", async t => {
+  const base = resolve(".docs-sdk")
+  await mkdir(base, { recursive: true })
+  const root = await mkdtemp(join(base, "composed-view-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await mkdir(join(root, "content/views"), { recursive: true })
+  const source = join(root, "content/pages/guide/button.md")
+  await writeFile(source, "# Button\n\nOld documentation.")
+  await writeFile(join(root, "content/views/reference.view.ts"), `
+    import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
+    export default defineView({ id:"manual", title:"Button manual", route:"/guides/reference/",
+      content:[include(doc("guide/button")), { markdown:"Local follow-up." }] })`)
+  for (const text of ["Old documentation.", "Revised documentation."]) {
+    await writeFile(source, "# Button\n\n" + text)
+    const result = await buildSite(root)
+    const site = join(root, result.directory)
+    const md = await readFile(join(site, "content/guides/reference/index.md"), "utf8")
+    assert.ok(md.includes(text) && md.indexOf(text) < md.indexOf("Local follow-up."))
+    const html = await readFile(join(site, "guides/reference/index.html"), "utf8")
+    assert.ok(html.includes(text) && html.includes("Local follow-up."))
+  }
+})

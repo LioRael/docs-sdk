@@ -17,8 +17,14 @@ export interface SourceView {
   where?: Readonly<Record<string, string | number | boolean | null>>
   sortBy?: string
 }
+export interface ComposedView {
+  id: string
+  title?: string
+  route?: string
+  content: readonly import("@docs-sdk-dev/core").Content[]
+}
 export interface DocsConfig {
-  views?: readonly SourceView[]
+  views?: readonly (SourceView | ComposedView)[]
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig

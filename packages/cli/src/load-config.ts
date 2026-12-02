@@ -1,4 +1,4 @@
-import { isSourceView, placeSourceViews, viewCollections } from "./source-views.js"
+import { isComposedView, isSourceView, placeSourceViews, viewCollections, viewPage } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
@@ -66,7 +66,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
   readDeclaration?: SourceContext["readDeclaration"]): Promise<ProjectDefinition> {
   const declaration = typeof exported === "function" ? await exported({ environment }) : exported
-  const config: DocsConfig = isSourceView(declaration) ? { views: [declaration] } : declaration
+  const config: DocsConfig = isSourceView(declaration) || isComposedView(declaration) ? { views: [declaration] } : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
   if (config.preferences !== undefined) defineContext(config.preferences)
@@ -93,10 +93,12 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const providers: NonNullable<DocsConfig["providers"]>[number][] = []
   const collections: (Collection<any> | SourceCollection<any>)[] = []
   const templates = byId(extensionList.flatMap(e => e.templates ?? []), "template")
-  const views = [...config.views ?? []]
+  const views = (config.views ?? []).filter((view): view is import("./config.js").SourceView => "from" in view)
+  const composed = (config.views ?? []).filter(isComposedView).map(view => viewPage(view, entry ?? "docs.config.ts"))
   for (const path of extensions) {
     const value = (await importFile(path)).default
     if (path.startsWith("content/views/")) {
+      if (isComposedView(value)) { composed.push(viewPage(value, path)); continue }
       if (!isSourceView(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Expected a source-backed view.", { source: path })
       views.push(value)
       continue
@@ -128,7 +130,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return result
   }
   // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
-  byId(views, "view")
+  byId([...views, ...composed], "view")
   for (const view of views) if (config.site?.navigation?.views && Object.hasOwn(config.site.navigation.views, view.id))
     throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate navigation view " + view.id, { source: entry })
   const presets = new Set(config.presets ?? [])
@@ -176,7 +178,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return groups
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
-  return { ...config, dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
+  return { ...config, pages: [...config.pages ?? [], ...composed], dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
     ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],
@@ -192,10 +194,11 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       })
       const placements = viewCollections(views, inputs)
       const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse, extraction)
-      const privateFacts = independent.length ? (await session.collect(independent, false)).entities : []
+      const privateFacts = independent.length ? (await session.collect(independent, false, record => !record.document)).entities : []
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)
-      const navigationViews = views.length ? await placeSourceViews(session, views, placements, collected) : undefined
+      const standalone = await session.collect(independent, false, record => !!record.document)
+      const navigationViews = await placeSourceViews(session, views, placements, collected, standalone)
       return { ...collected, privateFacts, navigationViews }
     },
     collections(read, entities, files = []) {

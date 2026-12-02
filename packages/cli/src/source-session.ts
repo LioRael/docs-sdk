@@ -227,12 +227,13 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     })
     return records
   }
-  async function collect(collections: readonly SourceCollection<any>[], publishMembership = true) {
+  async function collect(collections: readonly SourceCollection<any>[], publishMembership = true, selectRecord?: (record: SourceRecord<any>) => boolean) {
     const pages: PageInput[] = [], entities: EntityInput[] = []
     const assets = new Map<string, Uint8Array>()
     for (const collection of collections) {
       const members = new Map<string, { type: "contains"; target: string; context?: Record<string, string>; order: number }>()
-      const selected = await select(collection)
+      const all = await select(collection)
+      const selected = selectRecord ? all.filter(selectRecord) : all
       for (const record of selected) {
         if (record.document) pages.push(record.document)
         for (const asset of record.assets ?? []) {
