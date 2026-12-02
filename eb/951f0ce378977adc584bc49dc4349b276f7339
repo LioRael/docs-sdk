@@ -1,0 +1,27 @@
+tests/agent-evals/tasks.py
+  s_7ce949f11c7d93::t_1f2aaffeb90103 1-119
+skills/docs-sdk/references/setup.md
+  s_7ce949f11c7d93::t_dfd45163e621af 9-10
+tests/agent-evals/README.md
+  s_7ce949f11c7d93::t_bf12b51fc724b4 1-28
+tests/agent-evals/prepare.sh
+  s_7ce949f11c7d93::t_3ef7d2cb408b84 1-9
+tests/agent-evals/run.py
+  s_7ce949f11c7d93::t_6c3304e8b56ee0 1-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb951f0ce378977adc584bc49dc4349b276f7339",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
