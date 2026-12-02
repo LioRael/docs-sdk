@@ -15,6 +15,8 @@ const templateExamples = examples.map(asset => asset.example.framework === "reac
 
 export default defineConfig({
   examples,
+  site: {context: { keys: [{id: "radius", default: 8}], grants: Object.fromEntries(examples.map(({example}) =>
+    [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])) }},
   collections: [{
     id: "examples", scope: "reference",
     load: () => [{ id: "counters", title: "Generated counters", data: {} }],

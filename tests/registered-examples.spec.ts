@@ -62,6 +62,8 @@ test("MDX and template examples load the named exports and dispose each framewor
       }
       await expect(page.getByText(/Wrong (Solid|React|Vue|Svelte) export/)).toHaveCount(0)
     }
+    await page.getByRole("button", {name: "react radius 8"}).click()
+    for (const framework of frameworks) await expect(page.getByText(framework + " radius 9", {exact: true})).toBeVisible()
     const scriptBodies = await Promise.all(scripts.map(async response => ({ url: response.url(), body: await response.text() })))
     const reactChunk = scriptBodies.find(script => script.body.includes("disposed-react"))!
     expect(reactChunk).toBeDefined()

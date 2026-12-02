@@ -14,7 +14,7 @@ import type { ExampleControls } from "@docs-sdk-dev/core"
 import { fill, readClientLabels } from "./labels.ts"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
-type Example = () => JSX.Element
+type Example = (props?: { docsContext?: import("@docs-sdk-dev/core/context").ContextController }) => JSX.Element
 type Loader = () => Promise<{ default: Example }>
 
 type Value = string | number | boolean | undefined
@@ -49,7 +49,7 @@ function Controls(props: { inline?: boolean; controls: ExampleControls; values: 
   </fieldset>
 }
 
-function Playground(props: { register?: RegisterPlayground; name: string; load: Loader; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
+function Playground(props: { context?: import("@docs-sdk-dev/core/context").ContextController; register?: RegisterPlayground; name: string; load: Loader; inline?: boolean; controls?: ExampleControls; component?: () => Promise<Record<string, unknown>> }) {
   const labels = readClientLabels()
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
@@ -73,7 +73,7 @@ function Playground(props: { register?: RegisterPlayground; name: string; load: 
         return { default: () => {
           // Reading the values here mounts the component again on each change, so props such as defaultOpen apply.
           const { children, ...rest } = { ...props.controls!.fixed, ...values() }
-          return untrack(() => <Component {...rest}>{children as JSX.Element}</Component>)
+          return untrack(() => <Component {...rest} {...props.context && { docsContext: props.context }}>{children as JSX.Element}</Component>)
         } }
       })
       : props.load()
@@ -87,7 +87,7 @@ function Playground(props: { register?: RegisterPlayground; name: string; load: 
   const preview = () => <div class="example-body" data-agent-confirm={props.name} aria-live="polite" aria-busy={!example() && !error() ? "true" : "false"}>
     {(() => {
       const Component = example()
-      if (Component) return Component()
+      if (Component) return Component(props.context ? { docsContext: props.context } : undefined)
       if (!error()) return labels.exampleLoading
       return props.inline ? <Button onClick={() => location.reload()}>{labels.retryExample}</Button> : labels.exampleFailed
     })()}
@@ -105,21 +105,21 @@ function Playground(props: { register?: RegisterPlayground; name: string; load: 
 }
 
 /** Keep a context-bound framework island inside the same availability boundary as Solid playgrounds. */
-function FrameworkExample(props: { moduleKey: string }) {
+function FrameworkExample(props: { moduleKey: string; context?: import("@docs-sdk-dev/core/context").ContextController; inputs?: Record<string, unknown> }) {
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   let surface!: HTMLDivElement
   onSettled(() => {
     void import("./components.tsx").then(module => {
-      if (!controller.signal.aborted) module.mount(controller.signal, surface)
+      if (!controller.signal.aborted) module.mount(controller.signal, surface, () => props.context)
     }).catch(error => {
       if (!controller.signal.aborted) console.error("Could not load the example adapter.", error)
     })
   })
-  return <div ref={surface}><div data-docs-island="" data-docs-component={props.moduleKey} data-docs-props="{}" /></div>
+  return <div ref={surface}><div data-docs-island="" data-docs-component={props.moduleKey} data-docs-props={JSON.stringify(props.inputs ?? {})} /></div>
 }
 
-export function mount(signal: AbortSignal, register?: RegisterPlayground) {
+export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge?: import("./context-bridge.ts").IslandContext) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of document.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     const file = element.dataset.docsExample
@@ -138,6 +138,7 @@ export function mount(signal: AbortSignal, register?: RegisterPlayground) {
     if (load || foreign) {
       element.replaceChildren()
       element.hidden = false
+      const context = bridge?.(name)
       const required: Record<string, string> | undefined = element.dataset.docsExampleContext ? JSON.parse(element.dataset.docsExampleContext) : undefined
       const matches = () => !required || resolveContext([{ context: required }], pageContext()).status === "exact"
       const [available, setAvailable] = createSignal(matches())
@@ -145,7 +146,7 @@ export function mount(signal: AbortSignal, register?: RegisterPlayground) {
       const requirements = Object.entries(required ?? {}).map(([key, value]) => key + "=" + value).join(", ")
       const dispose = render(() => <Show when={available()} fallback={
         <p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>
-      }>{foreign ? <FrameworkExample moduleKey={foreign} /> : <Playground register={register} name={name} load={load!} inline={inline} controls={component ? controls : undefined} component={component} />}</Show>, element)
+      }>{foreign ? <FrameworkExample moduleKey={foreign} context={context} /> : <Playground context={context} register={register} name={name} load={load!} inline={inline} controls={component ? controls : undefined} component={component} />}</Show>, element)
       signal.addEventListener("abort", dispose, { once: true })
     }
   }

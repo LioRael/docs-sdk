@@ -367,7 +367,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (web: WebBuild, document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, context: site?.context, navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))

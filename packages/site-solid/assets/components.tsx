@@ -7,10 +7,13 @@ const registry: Record<string, IslandLoader> = Object.fromEntries(Object.entries
   [name, async () => {
     const [{ default: Component }, runtime] = await Promise.all([island.load(), island.framework ? island.runtime() : undefined])
     if (!Component) throw new Error("The declared component export is missing: " + name)
-    return ({ host, props, children, inline }) => runtime ? runtime.mount(Component, props, [...children], host, inline)
-      : render(() => <Component {...props}>{children.length ? [...children] : undefined}</Component>, host)
+    return ({ host, props, children, inline, context }) => {
+      const inputs = context ? { ...props, docsContext: context } : props
+      return runtime ? runtime.mount(Component, inputs, [...children], host, inline)
+      : render(() => <Component {...inputs}>{children.length ? [...children] : undefined}</Component>, host)
+    }
   }] as [string, IslandLoader]))
 
-export function mount(signal: AbortSignal, root: ParentNode = document) {
-  mountContentIslands(root, registry, { signal, agentConfirmation: name => name, activateLabel: name => fill(readClientLabels().activateComponent, { name }), onError: (error, name) => console.error(`Could not load the ${name} component; showing its text.`, error) })
+export function mount(signal: AbortSignal, root: ParentNode = document, context?: import("./context-bridge.ts").IslandContext) {
+  mountContentIslands(root, registry, { signal, context, agentConfirmation: name => name, activateLabel: name => fill(readClientLabels().activateComponent, { name }), onError: (error, name) => console.error(`Could not load the ${name} component; showing its text.`, error) })
 }

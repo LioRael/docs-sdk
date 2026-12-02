@@ -14,6 +14,9 @@ async function mountPage() {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
+  const bridge = document.querySelector("[data-docs-context-bridge]") && (await import("./context-bridge.ts")).createPageBridge
+  if (signal.aborted) return
+  const context = bridge ? bridge(signal) : undefined
   if (loadThemeClient) void loadThemeClient().then(({ mountTheme }) => {
     if (!signal.aborted) mountTheme(document, signal)
   }).catch(report)
@@ -45,7 +48,7 @@ async function mountPage() {
   if (document.querySelector("[data-docs-island]")) {
     const module = await import("./components.tsx")
     if (signal.aborted) return
-    module.mount(signal)
+    module.mount(signal, document, context)
   }
   if (document.querySelector('[data-docs-widget="legacy-page"]')) {
     const legacy = await import("./legacy-page.tsx")
@@ -60,7 +63,7 @@ async function mountPage() {
   if (document.querySelector("[data-docs-example]")) {
     const module = await import("./examples.tsx")
     if (signal.aborted) return
-    module.mount(signal, registerPlayground)
+    module.mount(signal, registerPlayground, context)
   }
   if (document.querySelector(".prose pre")) {
     const module = await import("./copy.tsx")

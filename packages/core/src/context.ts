@@ -200,3 +200,26 @@ export function createContextStore(definitions: readonly ContextDefinition[], op
   }
   return root
 }
+
+/** Serializable contract explicitly published by a Site host for trusted, direct-DOM content. */
+export interface PublishedContext {
+  keys: readonly Omit<ContextKey, "validate">[]
+  grants: Readonly<Record<string, {
+    read: readonly string[]; write?: readonly string[]
+    scope?: { values?: Record<string, Json>; locked?: readonly string[] }
+  }>>
+}
+
+/** Shared Svelte-readable and React external-store binding. The originating controller enforces all writes. */
+export function contextBinding<T extends Json>(controller: ContextController, key: Key<T>) {
+  const getSnapshot = () => controller.get(key)
+  return {
+    getSnapshot,
+    subscribe(listener: (value: T) => void) {
+      listener(getSnapshot())
+      return controller.subscribe(key, listener)
+    },
+    set(value: T) { controller.set(key, value) },
+    reset() { controller.reset(key) },
+  }
+}

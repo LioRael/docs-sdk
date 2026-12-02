@@ -20,7 +20,7 @@ type Assets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagr
  * slash; with it, pages name absolute canonical and hreflang links.
  */
 type Render = (document: Document, documents: Document[], revision: string, assets: Assets,
-  site: { navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, string>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
+  site: { context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, string>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
 
 const virtualExamples = "virtual:docs-examples"
 const virtualTheme = "virtual:docs-theme"

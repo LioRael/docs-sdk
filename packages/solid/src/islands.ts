@@ -4,6 +4,8 @@ import { Button } from "@ui-sdk/solid/button"
 import type { ComponentValue, IslandActivation } from "@docs-sdk-dev/core"
 
 export interface IslandMount {
+  context?: import("@docs-sdk-dev/core/context").ContextController
+  signal: AbortSignal
   host: HTMLElement
   props: Record<string, ComponentValue>
   children: readonly Node[]
@@ -16,6 +18,7 @@ const claimed = new WeakSet<HTMLElement>()
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
 export function mountContentIslands(root: ParentNode, registry: Readonly<Record<string, IslandLoader>>, options: {
   signal: AbortSignal
+  context?(name: string): import("@docs-sdk-dev/core/context").ContextController | undefined
   activateLabel?(name: string): string
   agentConfirmation?(name: string): string
   onError?(error: unknown, name: string): void
@@ -52,7 +55,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         if (options.agentConfirmation) host.dataset.agentConfirm = options.agentConfirmation(name)
         const slot = wrapper.querySelector(":scope > [data-docs-children]")
         const children = Array.from(slot?.childNodes ?? [])
-        const dispose = mount({ host, props, children, inline })
+        const dispose = mount({ host, props, children, inline, signal, context: options.context?.(name) })
         if (signal.aborted) { dispose(); return }
         const returnFocus = trigger !== undefined && doc.activeElement === trigger
         signal.addEventListener("abort", () => {
