@@ -103,3 +103,15 @@ test("snapshot discovery supports sparse layouts, metadata receipts and determin
   inputs["items.json"] = JSON.stringify([{ id: "example:buttons/basic", context: { framework: "solid", styling: "css" }, source: "other.ts" }])
   await assert.rejects(run, { code: "DOCS_RESOURCE_INVALID" })
 })
+
+test("sparse named profiles and compatibility rules distinguish an illegal combination from a missing resource", async () => {
+  const { validateContext, availableContextValues } = await import("@docs-sdk-dev/reader")
+  const policy = { dimensions: { framework: { values: ["react", "solid", "vue"] }, style: { values: ["css", "tokens"] } },
+    profiles: { reactCSS: { framework: "react", style: "css" }, solidCSS: { framework: "solid", style: "css" }, vueTokens: { framework: "vue", style: "tokens" } },
+    compatibility: [{ when: { framework: "vue" }, allow: { style: ["tokens"] } }] }
+  assert.deepEqual(availableContextValues(policy, "framework", { style: "css" }), ["react", "solid"])
+  assert.equal(validateContext(policy, { framework: "vue", style: "css" }).valid, false)
+  const resources = createResourceRuntime({ ...project, policy })
+  assert.equal(resources.plan({ ...request, context: { framework: "vue", style: "tokens" } }).status, "unavailable")
+  assert.equal(resources.plan({ ...request, context: { framework: "vue", style: "css" } }).status, "incompatible")
+})

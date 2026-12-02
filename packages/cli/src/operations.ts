@@ -2,7 +2,7 @@ import { createResourceRuntime, type ResourceProvider, type ResourceVariant } fr
 import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
-import { readingContext } from "@docs-sdk-dev/reader"
+import { readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
@@ -594,20 +594,29 @@ const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "
     removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
 
 export const operations = [
-  ...(["plan", "variants", "materialize"] as const).map(action => defineOperation({
-    id: "resources." + action, version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
-    summary: action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
+  ...(["plan", "variants", "materialize", "validate", "availableValues"] as const).map(action => defineOperation({
+    id: ["validate", "availableValues"].includes(action) ? "docs.context." + action : "resources." + action, version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
+    summary: action === "validate" ? "Validate a choice against the project’s declared profiles and compatibility rules."
+      : action === "availableValues" ? "List compatible values for one axis while preserving the other selections."
+      : action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
       : action === "variants" ? "Read authored variants and explicitly requested publication targets."
       : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
-    input: { type: "object", additionalProperties: false, required: ["provider", "id"], properties: { provider: text, id: text, context } },
+    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "availableValues" ? "key" : "id"], properties: { provider: text, key: text, id: text, context } },
     output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
-    async run(input: { provider: string; id: string; context?: Context }, { root }: Host) {
+    async run(input: { provider: string; id: string; key: string; context?: Context }, { root }: Host) {
       const snapshot = await capture(root)
       const definition = await loadProject(root, snapshot, undefined, undefined, false, true)
       const provider = definition.providers?.find(p => p.id === input.provider) as ResourceProvider | undefined
       if (!provider?.resources) throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", { source: input.provider })
       const { resources } = provider
       const pin = { snapshotRevision: snapshot.revision }
+      if (action === "validate" || action === "availableValues") {
+        const policy = resources.policy ?? { dimensions: {} }
+        const requested = input.context ?? {}
+        if (action === "availableValues") return { ...pin, status: "available", values: availableContextValues(policy, input.key, requested) }
+        const validation = validateContext(policy, requested)
+        return { ...pin, status: validation.valid ? "valid" : "incompatible", ...validation }
+      }
       if (action === "variants") return { ...pin, status: "available",
         sources: resources.sources.filter(item => item.id === input.id), targets: resources.targets.filter(item => item.id === input.id) }
       const runtime = createResourceRuntime(resources)

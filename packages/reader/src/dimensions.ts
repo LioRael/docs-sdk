@@ -24,3 +24,39 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
   }
   return definitions
 }
+
+type Choices = Readonly<Record<string, string>>
+export interface ContextPolicy {
+  dimensions: DimensionDefinitions
+  /** Declaring profiles limits the combinations of their axes to the listed alternatives. */
+  profiles?: Readonly<Record<string, Choices>>
+  compatibility?: readonly { when: Choices; allow: Readonly<Record<string, readonly string[]>> }[]
+}
+
+export function validateContext(policy: ContextPolicy, selection: Choices) {
+  const reasons: { key: string; value: string; reason: "value" | "compatibility" | "profile" }[] = []
+  for (const [key, value] of Object.entries(selection)) {
+    const axis = Object.hasOwn(policy.dimensions, key) && policy.dimensions[key]
+    if (axis && axis.values && !axis.values.includes(value)) reasons.push({ key, value, reason: "value" })
+  }
+  for (const rule of policy.compatibility ?? []) {
+    if (!Object.entries(rule.when).every(([key, value]) => Object.hasOwn(selection, key) && selection[key] === value)) continue
+    for (const [key, values] of Object.entries(rule.allow)) {
+      if (Object.hasOwn(selection, key) && !values.includes(selection[key]!)) reasons.push({ key, value: selection[key]!, reason: "compatibility" })
+    }
+  }
+  const profiles = Object.values(policy.profiles ?? {})
+  if (profiles.length && !profiles.some(profile => Object.entries(profile).every(([key, value]) => !Object.hasOwn(selection, key) || selection[key] === value))) {
+    for (const [key, value] of Object.entries(selection))
+      if (profiles.some(profile => Object.hasOwn(profile, key))) reasons.push({ key, value, reason: "profile" })
+  }
+  return { valid: !reasons.length, reasons }
+}
+
+/** Choices consistent with selections on the other axes. Never enumerate a product of dimensions. */
+export function availableContextValues(policy: ContextPolicy, key: string, selection: Choices) {
+  if (!Object.hasOwn(policy.dimensions, key)) return []
+  const candidates = policy.dimensions[key]!.values ?? [...new Set(Object.values(policy.profiles ?? {}).flatMap(profile =>
+    Object.hasOwn(profile, key) ? [profile[key]!] : []))].sort()
+  return candidates.filter(value => validateContext(policy, { ...selection, [key]: value }).valid)
+}

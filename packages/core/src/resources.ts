@@ -1,3 +1,4 @@
+import { validateContext, type ContextPolicy } from "@docs-sdk-dev/reader"
 import { canonicalJson, contextKey, isEntityId, resolveContext, variantId, type Context, type EntityInput } from "./semantic.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
 export { discover, type ResourceDiscovery } from "./resource-discovery.js"
@@ -25,6 +26,7 @@ export interface ResourceExecution {
 }
 export interface ResourceProject {
   id: string
+  policy?: ContextPolicy
   discover?: readonly ResourceDiscovery[]
   sources: readonly ResourceSource[]
   steps: readonly ResourceStep[]
@@ -33,7 +35,7 @@ export interface ResourceProject {
 }
 export type ResourcePlan =
   | { status: "authored" | "generatable"; source: ResourceSource; steps: string[]; context: Context }
-  | { status: "unavailable" | "cycle" | "ambiguous"; candidates: string[] }
+  | { status: "unavailable" | "cycle" | "ambiguous" | "incompatible"; candidates: string[] }
 
 function problem(source: string, message: string) {
   return new DocsError("DOCS_RESOURCE_INVALID", message, { source })
@@ -57,6 +59,10 @@ export function createResourceResolver(project: ResourceProject) {
     steps.set(step.id, step)
   }
   function plan(request: ResourceVariant): ResourcePlan {
+    if (project.policy) {
+      const validation = validateContext(project.policy, request.context)
+      if (!validation.valid) return { status: "incompatible", candidates: validation.reasons.map(item => item.key + "=" + item.value + " (" + item.reason + ")").sort() }
+    }
     const sources = project.sources.filter(s => s.id === request.id)
     const authored = resolveContext(sources, request.context)
     if (authored.status === "exact") return { status: "authored", source: authored.value, steps: [], context: authored.value.context }
@@ -71,6 +77,7 @@ export function createResourceResolver(project: ResourceProject) {
       for (const path of frontier) for (const step of steps.values()) {
         if (!request.id.startsWith(step.kind + ":") || !matches(step.from, path.context)) continue
         const context = { ...path.context, ...step.to }
+        if (project.policy && !validateContext(project.policy, context).valid) continue
         const key = contextKey(context)
         if (key === contextKey(path.context)) continue
         if (path.seen.has(key)) { cycles.add(step.id); continue }
@@ -171,7 +178,7 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
     inputs.add(plan.source.source)
     for (const name of plan.steps) for (const path of project.steps.find(step => step.id === name)!.inputs ?? []) inputs.add(path)
   }
-  return { resources: project, id: project.id, revision: canonicalJson([project.sources, project.targets, project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
+  return { resources: project, id: project.id, revision: canonicalJson([project.policy ?? null, project.sources, project.targets, project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
     inputs: [...inputs].sort(), declaration: { outputs: ["entities"] },
     async collect(read) {
       const entities: EntityInput[] = []
