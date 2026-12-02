@@ -22,3 +22,4 @@ The guides for this installed version. Read the guide for your task. `../llms.tx
 - [Generating documentation](./generating-documentation.md): Discover source entries, validate template data and overlay generated pages.
 - [Publish without a website](./portable-publication.md): Publish Markdown and semantic shards for a Reader or Agent, select search and add a custom delivery file.
 - [Reading preferences](./reading-preferences.md)
+- [Choose a Reader host](./reader-host.md)

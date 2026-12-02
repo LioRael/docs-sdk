@@ -18,7 +18,7 @@ test("Editions resolves a reader's context without a browser: exact, defaults, f
   const editions = createEditions(documents, { editions: policy })
   const resolve = (context: Record<string, string>, id = "install") => {
     const result = editions.resolve({ scope: "cli", id }, context)
-    return result.status === "unavailable" ? [result.status, result.available.length] : [result.status, result.document.route]
+    return "available" in result ? [result.status, result.available.length] : [result.status, result.document.route]
   }
   assert.deepEqual(resolve({ version: "v1", locale: "en" }), ["exact", installV1En.route])
   assert.deepEqual(resolve({ locale: "fr" }), ["exact", installV2Fr.route], "an unset version takes the default")
@@ -46,7 +46,7 @@ test("Editions state and switch: one dimension changes, the others stay", () => 
   // The switcher and resolve agree: for every choice, resolving the same context reaches the same page.
   for (const switcher of state.dimensions) for (const choice of switcher.choices.filter(item => item.route)) {
     const resolved = editions.resolve(installV2Fr.identity, { ...state.current, [switcher.dimension]: choice.value })
-    assert.equal(resolved.status !== "unavailable" && resolved.document.route, choice.route, `${switcher.dimension}=${choice.value}`)
+    assert.equal("document" in resolved && resolved.document.route, choice.route, `${switcher.dimension}=${choice.value}`)
   }
 })
 
@@ -81,8 +81,8 @@ test("strict resolution and navigation explain specificity, ambiguous preference
   assert.equal(strict.status, "ambiguous")
   const explained = editions.explain(key, dimensions)
   assert.deepEqual(explained.strict, strict)
-  assert.equal(explained.attempts[0]?.selectedByOrder, true)
-  assert.ok(explained.resolution.status === "exact" && explained.resolution.document.key === french.key)
+  assert.equal(explained.attempts[0]?.selectedByOrder, false)
+  assert.equal(explained.resolution.status, "ambiguous")
   const onlyLocale = reader.resolveCompatible({ ...key, dimensions: { locale: "fr", audience: "visitor" } })
   assert.ok(onlyLocale.status === "exact" && onlyLocale.value.key === french.key)
   const missing = createEditions(documents, { editions: policy }).explain(key, { version: "v2", locale: "de" })

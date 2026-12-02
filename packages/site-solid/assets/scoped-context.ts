@@ -1,6 +1,6 @@
 import { createDimensionRuntime } from "@docs-sdk-dev/reader"
 
-type Input = Parameters<typeof createDimensionRuntime>[0]
+type Input = Parameters<typeof createDimensionRuntime>[0] & { redirects?: { from: string; to: string }[] }
 type Values = Record<string, string>
 const queryKey = (name: string) => name === "packageManager" ? "pm" : "ctx." + name
 export async function loadScopedContext() {
@@ -9,6 +9,11 @@ export async function loadScopedContext() {
   if (!response.ok) throw new Error("Cannot read published dimensions.")
   const manifest: Input = await response.json()
   const pages = new Map(manifest.documents.map(page => [new URL(page.route.replace(/^\//, ""), location.origin + root).pathname, page.identity]))
+  if (manifest.documents[0]) pages.set(root, manifest.documents[0].identity)
+  for (const redirect of manifest.redirects ?? []) {
+    const target = pages.get(root + redirect.to.slice(1))
+    if (redirect.to.startsWith("/") && target) pages.set(root + redirect.from.slice(1), target)
+  }
   const storage = (type: "localStorage" | "sessionStorage") => ({
     read(id: string) { try { return window[type].getItem("docs:" + root + ":" + id) ?? undefined } catch { return undefined } },
     write(id: string, value: string | undefined) {
@@ -78,7 +83,7 @@ export async function loadScopedContext() {
       if (value) requested[axis.name] = value
       else if (overrides?.[axis.name] && !here.state.definitions.some(item => item.name === axis.name)) requested[axis.name] = overrides[axis.name]!
     }
-    const result = runtime.inspect(next, { requested })
+    const result = runtime.inspect(next, { requested: { ...next.dimensions, ...target.requested, ...requested } })
     if (result.document) url.pathname = root + result.document.route.replace(/^\//, "")
     for (const [name, value] of Object.entries(requested)) {
       if (result.document?.identity.dimensions[name] !== value) url.searchParams.set(queryKey(name), value)

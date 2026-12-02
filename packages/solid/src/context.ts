@@ -3,7 +3,7 @@ import { createEditions, editionParts, type EditionPart, type EditionText, type 
 
 export function createDimensionBehavior(manifest: Manifest) {
   const policy = manifest.dimensionPolicy
-  const editions = createEditions(manifest.documents, { dimensions: policy?.order, editions: policy, declarations: manifest.dimensionDeclarations })
+  const editions = createEditions(manifest.documents, { dimensions: policy?.order, editions: policy, declarations: manifest.dimensionDeclarations, preferences: manifest.preferences })
   return {
     runtime: editions.runtime,
     inspect: editions.runtime.inspect,

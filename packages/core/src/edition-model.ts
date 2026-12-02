@@ -44,12 +44,14 @@ export interface EditionsState<Document extends NavigableDocument = NavigableDoc
  */
 export type EditionResolution<Document extends NavigableDocument = NavigableDocument> =
   | { status: "exact" | "fallback" | "entry"; document: Document }
-  | { status: "unavailable"; available: Document[] }
+  | { status: "unavailable" | "ambiguous"; available: Document[] }
 
 export interface EditionsOptions {
   /** Dimension order; defaults to version, then locale, others alphabetically. */
   dimensions?: readonly string[]
   /** The project's edition policy. */
+  declarations?: readonly DimensionDeclaration[]
+  preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   editions?: EditionPolicy
 }
 
@@ -57,93 +59,73 @@ const order = (left: string, right: string) => left < right ? -1 : left > right 
 /** Values sort as people read them: v2 before v10. */
 const natural = (left: string, right: string) => left.localeCompare(right, "en", { numeric: true })
 export { resolveDocumentContext } from "@docs-sdk-dev/reader"
-import { resolveDocumentContext } from "@docs-sdk-dev/reader"
+import { createDimensionRuntime, type DimensionDeclaration, resolveDocumentContext } from "@docs-sdk-dev/reader"
 
 export function createEditions<Document extends NavigableDocument>(documents: readonly Document[], options: EditionsOptions = {}) {
   const policy = options.editions ?? {}
   const dimensionOrder = options.dimensions ?? ["version", "locale"]
   const rank = (key: string) => { const index = dimensionOrder.indexOf(key); return index === -1 ? dimensionOrder.length : index }
-  const byDocument = new Map<string, Document[]>()
+  const runtime = createDimensionRuntime({ documents, dimensionDeclarations: options.declarations, preferences: options.preferences, dimensionPolicy: { ...policy, axes: policy.axes ?? {}, order: dimensionOrder } })
   const versionsOf = new Map<string, Set<string>>()
   for (const document of documents) {
-    const key = `${document.identity.scope}/${document.identity.id}`
-    const editions = byDocument.get(key)
-    if (editions) editions.push(document)
-    else byDocument.set(key, [document])
     if (document.identity.dimensions.version !== undefined) {
       const versions = versionsOf.get(document.identity.scope) ?? new Set<string>()
       versions.add(document.identity.dimensions.version)
       versionsOf.set(document.identity.scope, versions)
     }
   }
-  const editionsOf = (page: { identity: { scope: string; id: string } }) => byDocument.get(`${page.identity.scope}/${page.identity.id}`) ?? []
-
+  const editionsOf = (page: { identity: { scope: string; id: string } }) => runtime.registry.editions(page.identity)
   const axes = policy.axes ?? {}
-  const configured = (key: string) => Object.hasOwn(axes, key) ? axes[key] : undefined
-  const defaults: Context = { ...Object.fromEntries(Object.entries(axes).flatMap(([name, axis]) => axis.default ? [[name, axis.default]] : [])), ...(policy.defaultVersion && { version: policy.defaultVersion }), ...(policy.defaultLocale && { locale: policy.defaultLocale }) }
+  const configured = (page: NavigableDocument, key: string) => {
+    if (!options.declarations?.length) return Object.hasOwn(axes, key) ? axes[key] : undefined
+    return runtime.registry.definitions(page.identity).find(axis => axis.name === key && axis.kind === "edition" && axis.sources.some(source => source !== "editions" && source !== "edition identity"))
+  }
+
   function explain(document: { scope: string; id: string }, requested: Context = {}, allowEntry = true) {
     const editions = editionsOf({ identity: document })
     const strict = resolveDocumentContext(editions, requested)
-    const attempts: { policy: "requested" | "default-locale" | "dimension-fallback" | "entry"; context: Context; match: Resolution<Document>["status"]; selectedByOrder: boolean }[] = []
-    function select(candidates: Document[], context: Context, policy: "requested" | "default-locale" | "dimension-fallback" | "entry") {
-      const wanted = { ...defaults, ...context }
-      const match = resolveDocumentContext(candidates, wanted)
-      const compatible = (item: Document, target: Context) => Object.entries(target).every(([key, value]) =>
-        !Object.hasOwn(item.identity.dimensions, key) || item.identity.dimensions[key] === value)
-      // A navigation request with unspecified axes can use the host's publication order as its final preference.
-      const choice = match.status === "exact" ? match.value : match.status === "ambiguous"
-        ? candidates.find(item => match.candidates.includes(item.identity.dimensions)) : candidates.find(item => compatible(item, wanted)) ?? candidates.find(item => compatible(item, context))
-      attempts.push({ policy, context: wanted, match: match.status, selectedByOrder: match.status !== "exact" && !!choice })
-      return choice
-    }
+    const state = runtime.inspect(document, { requested })
+    const attempts: { policy: "requested" | "default-locale" | "dimension-fallback" | "entry"; context: Context; match: Resolution<Document>["status"]; selectedByOrder: boolean }[] = [
+      { policy: "requested", context: state.effective, match: resolveDocumentContext(editions, state.effective).status, selectedByOrder: false },
+    ]
     function navigate(): EditionResolution<Document> {
-      const direct = select(editions, requested, "requested")
-      if (direct) return { status: "exact", document: direct }
-      for (const [name, axis] of Object.entries(axes)) {
-        if (!axis.fallback || !requested[name] || requested[name] === axis.fallback) continue
-        const fallback = select(editions.filter(page => page.identity.dimensions[name] === axis.fallback),
-          { ...requested, [name]: axis.fallback }, "dimension-fallback")
-        if (fallback) return { status: "fallback", document: fallback }
+      if (state.document) {
+        if (state.status !== "fallback") return { status: "exact", document: state.document }
+        attempts.push({ policy: state.reasons.every(r => r.key === "locale") && policy.fallbackToDefaultLocale ? "default-locale" : "dimension-fallback",
+          context: state.resolved, match: "exact", selectedByOrder: false })
+        return { status: "fallback", document: state.document }
       }
-      if (editions.length && requested.locale && policy.fallbackToDefaultLocale && policy.defaultLocale !== requested.locale && policy.defaultLocale) {
-        const original = select(editions, { ...requested, locale: policy.defaultLocale }, "default-locale")
-        if (original) return { status: "fallback", document: original }
-      }
+      if (state.status === "ambiguous") return { status: "ambiguous", available: editions.filter(page => state.candidates?.includes(page.identity.dimensions)) }
       if (editions.length && allowEntry && requested.version && document.id !== (policy.entry ?? "index")) {
-        const home = select(editionsOf({ identity: { scope: document.scope, id: policy.entry ?? "index" } }), requested, "entry")
-        if (home) return { status: "entry", document: home }
+        const entry = runtime.inspect({ scope: document.scope, id: policy.entry ?? "index" }, { requested })
+        attempts.push({ policy: "entry", context: entry.effective, match: entry.document ? "exact" : entry.status === "ambiguous" ? "ambiguous" : "unsupported-context", selectedByOrder: false })
+        if (entry.document) return { status: "entry", document: entry.document }
       }
-      return { status: "unavailable", available: editions }
+      return { status: "unavailable", available: [...editions] }
     }
-    const resolution = navigate()
-    return { requested, strict, attempts, resolution }
+    return { requested, strict, attempts, resolution: navigate() }
   }
 
   function choice(page: NavigableDocument, dimension: string, value: string): EditionChoice {
     const mine = page.identity.dimensions
     const result = { value, current: mine[dimension] === value }
-    const axis = configured(dimension)
+    const axis = configured(page, dimension)
     if (!axis && !Object.hasOwn(mine, dimension) && !editionsOf(page).some(candidate => Object.hasOwn(candidate.identity.dimensions, dimension))) return result
     if (axis) {
       if (axis.values && !axis.values.includes(value)) return result
-      const candidates = editionsOf(page)
-      const select = (wanted: string) => resolveDocumentContext(candidates.filter(candidate =>
-        candidate.identity.dimensions[dimension] === wanted), { ...mine, [dimension]: wanted })
-      const exact = select(value)
-      if (exact.status === "exact") return { ...result, route: exact.value.route }
-      if (axis.fallback && axis.fallback !== value) {
-        const fallback = select(axis.fallback)
-        if (fallback.status === "exact") return { ...result, route: fallback.value.route, via: "fallback", fallback: axis.fallback }
-      }
-      return result
+      const selection = runtime.inspect(page.identity, { requested: { ...mine, [dimension]: value } })
+      const route = selection.document?.route
+      if (!route || !Object.hasOwn(selection.resolved, dimension) || selection.reasons.some(reason => reason.key !== dimension)) return result
+      return selection.status === "fallback" ? { ...result, route, via: "fallback", fallback: selection.resolved[dimension] } : { ...result, route }
     }
     const { resolution } = explain(page.identity, { ...mine, [dimension]: value }, dimension === "version")
-    if (resolution.status === "unavailable") return result
+    if (!("document" in resolution)) return result
     return { ...result, route: resolution.document.route,
       ...(resolution.status === "fallback" ? { via: "fallback" as const, fallback: policy.defaultLocale } :
         resolution.status === "entry" ? { via: "entry" as const } : {}) }
   }
   return {
+    runtime,
     /** Every edition of the page's document, in document order. */
     of: (page: { identity: { scope: string; id: string } }) => editionsOf(page),
 
@@ -154,13 +136,13 @@ export function createEditions<Document extends NavigableDocument>(documents: re
       const scopeVersions = [...versionsOf.get(page.identity.scope) ?? []]
       // Offered locales, or other versions of the section, make a switcher even for a page with one edition.
       const versioned = mine.version !== undefined && scopeVersions.length > 1
-      const offered = !!policy.locales && mine.locale !== undefined || Object.keys(mine).some(key => configured(key)?.values?.length)
+      const offered = !!policy.locales && mine.locale !== undefined || Object.keys(mine).some(key => configured(page, key)?.values?.length)
       const names = editions.length < 2 && !offered && !versioned ? []
         : [...new Set([...editions.flatMap(document => Object.keys(document.identity.dimensions)), ...versioned ? ["version"] : []])]
           .sort((left, right) => rank(left) - rank(right) || order(left, right))
       const dimensions = names.flatMap(dimension => {
         // Versions are those the section publishes; languages are the page's own, plus the ones the project offers.
-        const axis = configured(dimension)
+        const axis = configured(page, dimension)
         const values = axis?.values ?? [...new Set([...editions.flatMap(document => document.identity.dimensions[dimension] ?? []),
           ...dimension === "locale" && policy.locales ? policy.locales : [], ...dimension === "version" ? scopeVersions : []])].sort(natural)
         return values.length < 2 ? [] : [{ dimension, ...(axis?.label && { label: axis.label }), choices: values.map(value => choice(page, dimension, value)) }]
@@ -174,7 +156,7 @@ export function createEditions<Document extends NavigableDocument>(documents: re
 
     /**
      * The edition of a document for a reader's context, such as `{ version: "v1", locale: "de" }`. Dimensions the
-     * context leaves out take the project's defaults, then the first edition's values. A context never silently gets
+     * context leaves out take the project's defaults. Incomparable published matches report ambiguity. A context never silently gets
      * another edition: a missing translation falls back only under `fallbackToDefaultLocale`, a missing version leads
      * only to that version's entry page, and otherwise the result is `unavailable` with what exists.
      */

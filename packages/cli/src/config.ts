@@ -12,6 +12,7 @@ export { definePublication, publish, type DeliveryAdapter, type PublicationConfi
 
 /** Producer-side placement of captured records or a named source collection. */
 export interface SourceView {
+  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   id: string
   from: import("@docs-sdk-dev/core/authoring").SourceInstance<any> | SourceCollection<any>
   where?: Readonly<Record<string, string | number | boolean | null>>
@@ -21,6 +22,8 @@ export interface SourceView {
   link?: (record: {id:string; value:any; variant:string}) => {href:string; title:string}
 }
 export interface ComposedView {
+  scope?: string
+  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   id: string
   title?: string
   route?: string
@@ -86,9 +89,10 @@ export interface DocsConfig {
     navigation?: { views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText> } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
+  /** Exact logical scope names (identity.scope), independent of navigation placement. */
+  scopes?: Readonly<Record<string, { dimensions: import("@docs-sdk-dev/reader").DimensionDefinitions }>>
   /**
-   * The order edition URLs name dimensions in, such as `["version", "locale"]` (the default) for
-   * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.
+   * Shared definitions, or the order edition URLs name dimensions in. Unlisted edition axes follow alphabetically.
    */
   dimensions?: readonly string[] | import("@docs-sdk-dev/reader").DimensionDefinitions;
   /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */

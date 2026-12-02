@@ -12,6 +12,7 @@ export interface TranslationRow {
   document: string
   /** The original edition's variant ID. */
   original: string
+  originalLocale?: string
   locale: string
   /** The other dimensions both editions share, such as the version. */
   context: Record<string, string>
@@ -21,7 +22,7 @@ export interface TranslationRow {
   translation?: string
 }
 export interface TranslationReport {
-  defaultLocale: string
+  defaultLocale?: string
   locales: string[]
   rows: TranslationRow[]
   summary: Record<TranslationRow["status"], number>
@@ -32,10 +33,11 @@ export interface TranslationReport {
  * scope publishes. Filter with `scope` (and its nested scopes), `locale` and `version`.
  */
 export function translationReport(index: SemanticIndex, policy: EditionPolicy,
-  filter: { scope?: string; locale?: string; version?: string } = {}): TranslationReport {
-  const defaultLocale = policy.defaultLocale
-  if (!defaultLocale) throw new DocsError("DOCS_PROJECT_INVALID", "A translation report needs editions.defaultLocale: the language originals are written in.",
+  filter: { scope?: string; locale?: string; version?: string } = {},
+  localeFor?: (scope: string, id: string) => { default?: string; values?: readonly string[] } | undefined): TranslationReport {
+  if (!policy.defaultLocale && !localeFor) throw new DocsError("DOCS_PROJECT_INVALID", "A translation report needs editions.defaultLocale or an inherited locale default.",
     { field: "editions.defaultLocale" })
+  const defaults = new Set<string>()
   const documents = index.entities.filter(entity => entity.type === "document")
   const scopeOf = (id: string) => id.slice("document:".length, id.lastIndexOf("/"))
   const published = new Map<string, Set<string>>()
@@ -48,7 +50,11 @@ export function translationReport(index: SemanticIndex, policy: EditionPolicy,
   for (const entity of documents) {
     const scope = scopeOf(entity.id)
     if (filter.scope && scope !== filter.scope && !scope.startsWith(`${filter.scope}/`)) continue
-    const targets = (policy.locales ?? [...published.get(scope) ?? []]).filter(locale => locale !== defaultLocale)
+    const local = localeFor?.(scope, entity.id.slice(entity.id.lastIndexOf("/") + 1))
+    const defaultLocale = local?.default ?? policy.defaultLocale
+    if (!defaultLocale) continue
+    defaults.add(defaultLocale)
+    const targets = (local?.values ?? policy.locales ?? [...published.get(scope) ?? []]).filter(locale => locale !== defaultLocale)
     for (const original of entity.variants.filter(variant => variant.context.locale === defaultLocale)) {
       const { locale: _locale, ...context } = original.context
       if (filter.version && context.version !== filter.version) continue
@@ -60,7 +66,7 @@ export function translationReport(index: SemanticIndex, policy: EditionPolicy,
           && Object.entries(context).every(([key, value]) => variant.context[key] === value))
         const recorded = (translated?.data as { translation?: { revision?: string } } | undefined)?.translation?.revision
         const status = !translated ? "missing" : recorded === undefined ? "untracked" : recorded === revision ? "current" : "stale"
-        rows.push({ document: entity.id, original: original.variantId, locale, context, status, revision,
+        rows.push({ document: entity.id, ...(local && { originalLocale: defaultLocale }), original: original.variantId, locale, context, status, revision,
           ...translated ? { translation: translated.variantId } : {} })
       }
     }
@@ -70,5 +76,6 @@ export function translationReport(index: SemanticIndex, policy: EditionPolicy,
   const summary = { missing: 0, untracked: 0, stale: 0, current: 0 }
   for (const row of rows) summary[row.status]++
   const locales = [...new Set(rows.map(row => row.locale))].sort()
-  return { defaultLocale, locales, rows, summary }
+  const defaultLocale = defaults.size === 1 ? [...defaults][0] : policy.defaultLocale
+  return { ...(defaultLocale && { defaultLocale }), locales, rows, summary }
 }

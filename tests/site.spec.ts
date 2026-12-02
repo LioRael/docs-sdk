@@ -664,6 +664,10 @@ test("a neutral guide keeps scoped requests dormant and exposes only project pre
 
 test("scoped preferences synchronize bound tabs with a named picker and survive fallback and history", async ({page}) => {
   await openSite(page, "", "/components/locale/fr/accessibility/")
+  await expect(page.locator('[data-docs-switcher="locale"] [role="status"]')).toBeAttached()
+  await page.getByRole("link", {name:"composant Disclosure", exact:true}).click()
+  await expect(page).toHaveURL(/locale\/fr\/disclosure\//)
+  await page.goBack()
   const tab = page.getByRole("tab", {name:"pointer", exact:true})
   await tab.click()
   const picker = page.getByRole("combobox", {name:"Input method"})

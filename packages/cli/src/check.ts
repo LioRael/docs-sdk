@@ -1,3 +1,4 @@
+import { createDimensionRegistry } from "@docs-sdk-dev/reader"
 import { buildSemanticIndex, canonicalJson, DocsError, documentEntityId, editionPolicy, isDocsError, translationReport, variantId } from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { assetFiles, checkSite } from "./web.js"
@@ -119,7 +120,12 @@ export async function translations(root: string, { expectedSnapshot, ...filter }
   const documents = await project(snapshot, definition).compile()
   const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
-  return { snapshotRevision: snapshot.revision, ...translationReport(index, editionPolicy(definition.editions), filter) }
+  const policy = editionPolicy(definition.editions)
+  const declarations = [...definition.dimensionDeclarations ?? [], ...documents.flatMap(page => page.dimensionDeclarations ?? [])]
+  const scoped = declarations.some(item => item.owner.kind !== "project" && item.definitions.locale?.default)
+    ? createDimensionRegistry(documents, declarations) : undefined
+  return { snapshotRevision: snapshot.revision, ...translationReport(index, policy, filter, scoped && ((scope, id) =>
+    scoped.definitions({ scope, id }).find(axis => axis.name === "locale" && axis.kind === "edition" && axis.default))) }
 }
 
 /** Read a page of translations while keeping the filters and checked report attached to its continuation. */

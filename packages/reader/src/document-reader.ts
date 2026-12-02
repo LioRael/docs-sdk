@@ -2,7 +2,7 @@ import { DocsError, type Identity, type MarkdownHeadingIndexes, type ProjectionL
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
-import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
+import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
 import { createDirectoryNavigation, localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
 import { navigationPath, selectNavigationView, type PublishedNavigation, type NavigationPlacement } from "./navigation-view.js"
@@ -35,15 +35,11 @@ export function sharedPageContext(dimensions: Context, manager: string | null, p
   return readingContext(policy, context, dimensions)
 }
 
-/** Select the most specific applicable document without applying a navigation preference. */
-export function resolveDocumentContext<Document extends { identity: { dimensions: Context } }>(documents: readonly Document[], context: Context): Resolution<Document> {
-  const result = resolveContext(documents.map(document => ({ context: document.identity.dimensions, document })), context)
-  return result.status === "exact" ? { status: "exact", value: result.value.document } : result
-}
-
+import { createDimensionInspector, resolveDocumentContext, type DimensionDeclaration, type PublishedDimensionPolicy, type DimensionRequest, type DimensionInspection } from "./dimension-runtime.js"
+export { resolveDocumentContext } from "./dimension-runtime.js"
 export interface Manifest {
-  dimensionPolicy?: { order: readonly string[]; axes: import("./dimensions.js").DimensionDefinitions; defaultLocale?: string;
-    defaultVersion?: string; locales?: readonly string[]; fallbackToDefaultLocale?: boolean; entry?: string }
+  dimensionDeclarations?: readonly DimensionDeclaration[]
+  dimensionPolicy?: PublishedDimensionPolicy
   navigationTitles?: Record<string, LocalizedText>
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
@@ -119,13 +115,8 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
   const documents = new Map(manifest.documents.map(document => [document.key, document]))
   const routes = new Map(manifest.documents.map(document => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map(redirect => [redirect.from, redirect.to]))
-  const editions = new Map<string, Manifest["documents"]>()
-  for (const document of manifest.documents) {
-    const key = JSON.stringify([document.identity.scope, document.identity.id])
-    const group = editions.get(key)
-    if (group) group.push(document)
-    else editions.set(key, [document])
-  }
+  let dimensions: ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
+  const runtime = () => dimensions ??= createDimensionInspector(manifest)
   let directory: ReturnType<typeof createDirectoryNavigation> | undefined
   function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
     directory ??= createDirectoryNavigation(manifest.documents)
@@ -141,8 +132,23 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
+  const resolveCompatible = (identity: Identity) => resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
+  type Page = Manifest["documents"][number]
+  type Explanation = Pick<DimensionInspection<Page>, "status" | "requested" | "effective" | "resolved" | "reasons">
   return {
-    lookup,
+    lookup, resolveCompatible,
+    /** Read a published document using its declared policy. Older manifests keep strict compatible reads. */
+    resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
+      if (!manifest.dimensionDeclarations?.length) return resolveCompatible(identity)
+      const state = runtime().inspect(identity, { requested: identity.dimensions })
+      const { status, requested, effective, resolved, reasons } = state
+      const resolution = { status, requested, effective, resolved, reasons }
+      if (state.document) return { status: "exact", value: state.document, resolution }
+      if (status === "ambiguous") return { status, candidates: [...state.candidates!], resolution }
+      if (status === "not-found") return { status, resolution }
+      return { status: "unsupported-context", available: state.availability.map(page => page.dimensions), resolution }
+    },
+    context(identity: Identity, request: DimensionRequest = {}) { return runtime().inspect(identity, request) },
     navigation(identity: Identity, view = "sidebar", placement?: string) {
       const page = lookup(identity)
       if (!page) return null
@@ -167,15 +173,12 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       if (to === undefined) return { status: "not-found" as const }
       return { status: "redirect" as const, to: to.startsWith("/") ? prefix + to : to }
     },
-    resolveCompatible(identity: Identity) {
-      return resolveDocumentContext(editions.get(JSON.stringify([identity.scope, identity.id])) ?? [], identity.dimensions ?? {})
-    },
     /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
     resolve(identity: Identity): Resolution<Manifest["documents"][number]> {
       const exact = lookup(identity)
       if (exact) return { status: "exact", value: exact }
-      const available = editions.get(JSON.stringify([identity.scope, identity.id]))
-      return available ? { status: "unsupported-context", available: available.map(item => item.identity.dimensions) }
+      const available = runtime().registry.editions(identity)
+      return available.length ? { status: "unsupported-context", available: available.map(item => item.identity.dimensions) }
         : { status: "not-found" }
     },
     /**

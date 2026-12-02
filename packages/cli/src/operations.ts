@@ -3,7 +3,7 @@ import { applySourceResource, previewSourceResource, type SourceResource } from 
 import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
-import { readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
+import { contextualSearch, readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
 import { listCatalog, type RegistryLocation } from "./registry-catalog.js"
 import { installRegistryItem, type RegistryInstall } from "./registry-install.js"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
@@ -256,10 +256,10 @@ const translationsInput: JsonSchema = { ...snapshotPinInput, properties: {
   version: { ...text, description: "Only translations for this version, such as v2." },
 } }
 const translationsOutput = {
-  type: "object", required: ["snapshotRevision", "defaultLocale", "locales", "rows", "summary"], properties: {
+  type: "object", required: ["snapshotRevision", "locales", "rows", "summary"], properties: {
     snapshotRevision: sha256, defaultLocale: text, locales: paths,
     rows: { type: "array", items: { type: "object", required: ["document", "original", "locale", "context", "status", "revision"],
-      properties: { document: text, original: text, locale: text, context, status: { enum: ["missing", "untracked", "stale", "current"] },
+      properties: { document: text, original: text, originalLocale: text, locale: text, context, status: { enum: ["missing", "untracked", "stale", "current"] },
         revision: { type: "string" }, translation: text } } },
     summary: { type: "object", required: ["missing", "untracked", "stale", "current"],
       properties: { missing: offset, untracked: offset, stale: offset, current: offset } },
@@ -579,7 +579,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
   if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
   const result = await publish(root, snapshot, documents, { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
+    registry: definition.registry, publication: definition.publication, dimensionDeclarations: definition.dimensionDeclarations, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
   if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
   sourceCache?.commit()
@@ -1350,17 +1350,24 @@ export const operations = [
   }),
   defineOperation({
     id: "docs.context", version: 1, reads: ["output", "upstream"], projectCode: "none",
-    summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Includes source evidence and edition diagnostics.",
+    summary: "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Inspect a logical document to explain its scoped dimensions, editions, provenance and fallbacks.",
     effect: "read", changes: [], idempotent: true,
-    input: { type: "object", additionalProperties: false, properties: { batch: contextBatch, query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
+    input: { type: "object", additionalProperties: false, properties: { batch: contextBatch, document: documentIdentity, query: text, context, page: { ...text, description: "Shared Site URL or route in the local publication." },
       package: text, export: text, intent: text, providers: paths, from: { ...text, description: "Consumer directory inside the project. Defaults to the project root." } },
-      oneOf: [{ required: ["batch"], additionalProperties: false, properties: { batch: contextBatch } },
+      oneOf: [{ required: ["document"], additionalProperties: false, properties: { document: documentIdentity, context } },
+        { required: ["batch"], additionalProperties: false, properties: { batch: contextBatch } },
         { required: ["query"], additionalProperties: false, properties: { query: text, context } },
         { required: ["query", "page"], additionalProperties: false, properties: { query: text, page: text } },
         { required: ["package", "export"], additionalProperties: false, properties: { package: text, export: text, from: text, context } },
         { required: ["intent", "providers"], additionalProperties: false, properties: { intent: text, providers: paths, from: text, context } }] },
     output: { type: "object", required: ["status"], properties: { status: text } },
-    async run(input: { batch?: ContextBatch; query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
+    async run(input: { document?: Identity; batch?: ContextBatch; query?: string; page?: string; context?: Context; package?: string; export?: string; intent?: string; providers?: string[]; from?: string }, host: Host) {
+      if (input.document) {
+        const publication = await publicationFor(host)
+        const reader = createReader(publication.manifest, publication.readText)
+        return { buildRevision: publication.manifest.buildRevision, inventoryRevision: verifiedInventory(publication),
+          ...reader.context(input.document, { requested: input.context, edition: input.document.dimensions }) }
+      }
       if (input.batch) return batchContext(host, input.batch)
       let requested = input.context ?? {}
       if (input.intent !== undefined || input.package !== undefined) {
@@ -1368,17 +1375,25 @@ export const operations = [
       }
       const { search, receipt, manifest, readText } = await searchIndex(host)
       const reader = createReader(manifest, readText)
+      let from: Manifest["documents"][number] | undefined
+      let remembered: Context | undefined
       if (input.page !== undefined) {
         if (!/^(?:https?:\/\/|\/(?!\/))/.test(input.page)) throw new DocsError("DOCS_CONTEXT_PAGE", "Expected a Site URL or absolute route.", { field: "input.page" })
         const url = new URL(input.page, "https://docs.invalid")
         const target = reader.route(url.pathname)
         if (target.status !== "document") return { ...receipt, ...target }
-        requested = sharedPageContext(target.document.identity.dimensions, url.searchParams.get("pm"), url.searchParams, manifest.preferences)
+        from = target.document
+        if (manifest.dimensionDeclarations?.length) {
+          const shared = sharedPageContext({}, url.searchParams.get("pm"), url.searchParams, manifest.preferences)
+          requested = { ...from.identity.dimensions, ...shared }
+          remembered = Object.fromEntries([...url.searchParams].filter(([key]) => key.startsWith("want."))
+            .map(([key, value]) => [key.slice(5), value]))
+        } else requested = sharedPageContext(from.identity.dimensions, url.searchParams.get("pm"), url.searchParams, manifest.preferences)
       } else requested = readingContext(manifest.preferences, requested)
-      const documents = new Map(manifest.documents.map(document =>
-        [variantId(documentEntityId(document.identity), document.identity.dimensions), document]))
+      const scoped = contextualSearch(manifest, reader, requested, from, remembered)
+      const documents = scoped.documents
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()
-      const matches = search.query(input.query!, { context: requested, limit: 3, acceptDocument(variant) {
+      const matches = search.query(input.query!, manifest.dimensionDeclarations?.length ? { ...scoped.options, limit: 3 } : { context: requested, limit: 3, acceptDocument(variant) {
         const document = documents.get(variant)
         if (!document) return false
         const identity = document.identity
@@ -1389,6 +1404,9 @@ export const operations = [
           : resolved.status === "unsupported-context" ? resolved.available : [] })
         return false
       } })
+      for (const [id, result] of scoped.choices) if (!result.document) {
+        gaps.set(id, { document: id, status: result.status, editions: result.candidates ? [...result.candidates] : result.availability.map(page => page.dimensions) })
+      }
       const results = await Promise.all(matches.results.map(async match => {
         const document = documents.get(match.document)!
         const section = document.sections.find(section =>
@@ -1396,9 +1414,11 @@ export const operations = [
         const heading = match.subheading ? match.route.split("#")[1] : undefined
         const excerpt = section && await reader.read(document.identity, section.id, heading)
         if (!excerpt) throw new DocsError("DOCS_SEARCH_INVALID", "Search result does not match a published section or heading.", { source: match.route })
+        const resolution = scoped.choices.get(documentEntityId(document.identity))
         const limit = 1600
         return { title: match.title, route: (manifest.basePath ?? "") + match.route, document: match.document, section: match.section,
           context: match.context, markdown: excerpt.markdown.slice(0, limit), truncated: excerpt.markdown.length > limit,
+          ...(resolution?.status === "fallback" && { fallback: resolution.reasons }),
           provenance: section.provenance }
       }))
       return { status: results.length ? "found" : "no-applicable-results", ...receipt, context: requested, results,
@@ -1421,7 +1441,7 @@ export const operations = [
       query: string; context?: Context; limit?: number; cursor?: string; expectedBuildRevision?: string; expectedInventoryRevision?: string
     }, host: Host) {
       if (limit < 1 || limit > 20) throw new DocsError("DOCS_OPERATION_INPUT", "limit must be from 1 to 20.", { field: "input.limit" })
-      const { search, receipt, manifest } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
+      const { search, receipt, manifest, readText } = await searchIndex(host, expectedBuildRevision, expectedInventoryRevision)
       context = readingContext(manifest.preferences, context)
       const scope = digest(canonicalJson([receipt.buildRevision, receipt.indexRevision, query, context ?? {},
         ...(receipt.inventoryRevision === undefined ? [] : [receipt.inventoryRevision])]))
@@ -1432,7 +1452,10 @@ export const operations = [
         if (!match || match[1] !== scope) throw invalid()
         offset = Number(match[2])
       }
-      const found = search.query(query, { context, offset, limit: limit + 1 })
+      const filters = manifest.dimensionDeclarations?.length && Object.keys(context).length
+        ? contextualSearch(manifest, createReader(manifest, readText), context).options
+        : { context }
+      const found = search.query(query, { ...filters, offset, limit: limit + 1 })
       if (offset && !found.results.length) throw invalid()
       return { ...found, results: found.results.slice(0, limit), ...receipt,
         ...(found.results.length > limit && { nextCursor: scope + ":" + (offset + limit) }) }
