@@ -24,7 +24,7 @@ import { diffPublicationPage, diffPublications, type PublicationDiffSection } fr
 import { publicationHistory, rollbackPublication } from "./publications.js"
 import { readArtifactRange, verifySite } from "./artifacts.js"
 import { impact, impactPage, impactSections, type ImpactSection } from "./impact.js"
-import { applyFumadocs, migrateFumadocs, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
+import { applyMigration, migrateDocumentation, migrationFile, migrationPage, type MigrationSection } from "./migrate.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, inspectPage, plan, planInputs, preview, readPlanContent } from "./templates.js"
@@ -1475,7 +1475,7 @@ export const operations = [
       pages: { type: "array", items: migrationRows.pages }, diagnostics: { type: "array", items: migrationRows.diagnostics },
       files: { type: "array", items: { ...migrationRows.files, properties: { ...migrationRows.files.properties, text: { type: "string" } } } },
     } },
-    run: (input: Parameters<typeof migrateFumadocs>[1], { root }: Host) => migrateFumadocs(root, input),
+    run: (input: Parameters<typeof migrateDocumentation>[1], { root }: Host) => migrateDocumentation(root, input),
   }),
   defineOperation({
     id: "docs.migrate.page", version: 1, reads: ["sources"], projectCode: "none", effect: "read", changes: [], idempotent: true,
@@ -1519,7 +1519,7 @@ export const operations = [
     output: { type: "object", required: ["status", "target", "planRevision", "written", "skipped", "redirects", "next"], properties: {
       ...migrationOutputFields, status: { enum: ["applied", "already-current"] }, written: paths, next: text,
     } },
-    run: (input: Parameters<typeof applyFumadocs>[1], { root }: Host) => applyFumadocs(root, input),
+    run: (input: Parameters<typeof applyMigration>[1], { root }: Host) => applyMigration(root, input),
   }),
   defineOperation({
     id: "docs.impact", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required",

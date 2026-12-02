@@ -106,17 +106,32 @@ async function configValue(text: string, property?: string): Promise<unknown> {
 
 export async function frameworkNavigation(framework: MigrationFramework, pages: readonly Page[], source: string,
   read: (path: string) => Promise<string | undefined>, meta: (page: Page) => Record<string, unknown>, report: MigrationDiagnostic[]) {
-  const groups = new Map<string, Nav[]>()
+  const navigation: Nav[] = []
+  const groupChildren = new Map<string, Nav[]>()
+  function childrenAt(group: string | readonly string[]) {
+    const path = typeof group === "string" ? [group] : group
+    let children = navigation
+    for (let depth = 0; depth < path.length; depth++) {
+      const key = JSON.stringify(path.slice(0, depth + 1))
+      let nested = groupChildren.get(key)
+      if (!nested) {
+        nested = []
+        children.push({ kind: "group", label: path[depth]!, children: nested })
+        groupChildren.set(key, nested)
+      }
+      children = nested
+    }
+    return children
+  }
   const placed = new Set<string>()
-  function add(page: Page, group: string, label?: string) {
+  function add(page: Page, group: string | readonly string[], label?: string) {
     if (placed.has(page.file)) return
     placed.add(page.file)
-    const children = groups.get(group) ?? []
+    const children = childrenAt(group)
     const title = label || meta(page).sidebar_label
     children.push({ kind: "document", ref: { scope: page.scope, id: page.id }, ...(typeof title === "string" && { title }) })
-    groups.set(group, children)
   }
-  let paths: string[] = []
+  const paths: string[] = []
   for (let dir = source; ; dir = posix.dirname(dir)) {
     const names = framework === "mintlify" ? ["docs.json", "mint.json"] : framework === "starlight" ? ["astro.config.mjs", "astro.config.js", "astro.config.ts"]
       : framework === "vitepress" ? [".vitepress/config.mts", ".vitepress/config.ts", ".vitepress/config.js", ".vitepress/config.mjs"]
@@ -135,17 +150,17 @@ export async function frameworkNavigation(framework: MigrationFramework, pages: 
       if (framework === "mintlify") {
         const config = JSON.parse(text)
         const root = posix.dirname(path)
-        function walk(item: unknown, group: string) {
+        function walk(item: unknown, group: readonly string[]) {
           if (typeof item === "string") {
             const page = pages.find(page => posix.relative(root, page.file).replace(/\.mdx?$/, "") === item)
             if (page) add(page, group)
           } else if (Array.isArray(item)) item.forEach(entry => walk(entry, group))
           else if (object(item)) {
             const label = [item.tab, item.group].find(label => typeof label === "string") as string | undefined
-            for (const key of ["tabs", "groups", "pages", "anchors", "dropdowns", "versions", "languages"]) if (item[key]) walk(item[key], label ?? group)
+            for (const key of ["tabs", "groups", "pages", "anchors", "dropdowns", "versions", "languages"]) if (item[key]) walk(item[key], label ? [...group, label] : group)
           }
         }
-        walk(config.navigation, "Docs")
+        walk(config.navigation, [])
       } else if (framework === "nextra") {
         const config = path.endsWith(".json") ? JSON.parse(text) : await configValue(text)
         if (!object(config)) throw Error()
@@ -153,9 +168,8 @@ export async function frameworkNavigation(framework: MigrationFramework, pages: 
           for (const [key, data] of Object.entries(item)) {
             if (object(data) && typeof data.href === "string") {
               if (/^https?:\/\//.test(data.href)) {
-                const children = groups.get(group) ?? []
+                const children = childrenAt(group)
                 children.push({ kind: "link", label: typeof data.title === "string" ? data.title : key, href: data.href })
-                groups.set(group, children)
               } else warn(path, "Review the navigation link " + data.href + ".")
               continue
             }
@@ -201,7 +215,7 @@ export async function frameworkNavigation(framework: MigrationFramework, pages: 
     }
     add(page, label)
   }
-  return [...groups].map(([label, children]): Nav => ({ kind: "group", label, children }))
+  return navigation
 }
 
 export async function viteCleanUrls(source: string, read: (path: string) => Promise<string | undefined>, report: MigrationDiagnostic[]) {

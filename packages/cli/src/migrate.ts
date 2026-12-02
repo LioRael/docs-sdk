@@ -574,7 +574,7 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
   return { plan, outputs, files, result }
 }
 
-export async function migrateFumadocs(root: string, options: MigrationOptions & { includeContent?: boolean } = {}) {
+export async function migrateDocumentation(root: string, options: MigrationOptions & { includeContent?: boolean } = {}) {
   const { plan, outputs, files, result } = await prepareMigration(root, options)
   return { ...plan, target: result.target, planRevision: result.planRevision, skipped: result.skipped,
     files: files.map(file => ({ ...file, ...(options.includeContent && { text: outputs.get(file.path)! }) })) }
@@ -629,7 +629,7 @@ async function matchesOutput(directory: string, outputs: Map<string, string>, pr
   return true
 }
 
-export async function applyFumadocs(root: string, options: MigrationOptions & { expectedPlan?: string }) {
+export async function applyMigration(root: string, options: MigrationOptions & { expectedPlan?: string }) {
   const { outputs, result } = await prepareMigration(root, options)
   const base = await realpath(root)
   const absolute = resolve(base, result.target)
@@ -666,3 +666,5 @@ export async function applyFumadocs(root: string, options: MigrationOptions & { 
   } finally { await rm(lock, { recursive: true, force: true }) }
   return { status: "applied" as const, ...result }
 }
+
+export { migrateDocumentation as migrateFumadocs, applyMigration as applyFumadocs }

@@ -3,13 +3,13 @@ import { cp, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { applyFumadocs, migrateFumadocs } from "../packages/cli/src/migrate.ts"
+import { applyMigration, migrateDocumentation } from "../packages/cli/src/migrate.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { digest } from "../packages/cli/src/project.ts"
 
 const fixtures = resolve("tests/fixtures/framework-migrations")
 const cases = {
-  mintlify: { source: "docs", base: "/", counts: [2, 1], url: "/community/antitrust", title: "Antitrust Policy", anchor: "participation", group: "Governance", loss: "MIGRATE_LINK_UNKNOWN" },
+  mintlify: { source: "docs", base: "/", counts: [5, 5], url: "/community/antitrust", title: "Antitrust Policy", anchor: "participation", group: "Community", loss: "MIGRATE_LINK" },
   docusaurus: { source: "docs", base: "/docs", counts: [3, 2], url: "/docs/tutorial-basics/create-a-page", title: "Create a Page", anchor: "create-your-first-react-page", group: "Tutorial - Basics", loss: "MIGRATE_MDX" },
   starlight: { source: "src/content/docs", base: "/", counts: [3, 2], url: "/guides/example", title: "Example Guide", anchor: "further-reading", group: "Guides", loss: "MIGRATE_LAYOUT" },
   vitepress: { source: "docs", base: "/", counts: [3, 1], url: "/markdown-examples.html", title: "Markdown Extension Examples", anchor: "syntax-highlighting", group: "Examples", loss: "MIGRATE_RUNTIME" },
@@ -29,10 +29,10 @@ for (const [from, example] of Object.entries(cases)) test("tagged " + from + " i
   for (const file of await readdir(root, { recursive: true })) if (file.endsWith(".fixture")) await rename(join(root, file), join(root, file.slice(0, -8)))
   const scope = from === "docusaurus" ? "docs" : "kb"
   const input = { from, source: example.source, sourceBasePath: example.base, scope }
-  const plan = await migrateFumadocs(root, input)
+  const plan = await migrateDocumentation(root, input)
   assert.deepEqual([plan.summary.pages, plan.summary.ready], example.counts)
   assert.ok(plan.diagnostics.some(f => f.code === example.loss && f.line && f.source))
-  await applyFumadocs(root, { ...input, expectedPlan: plan.planRevision })
+  await applyMigration(root, { ...input, expectedPlan: plan.planRevision })
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await writeFile(join(root, "docs.config.ts"), 'import {migratedRedirects,migratedNavigation} from "./content/pages/' + scope +
     '/redirects.ts";export default {redirects:migratedRedirects,site:{navigation:{views:{sidebar:migratedNavigation}}}}')
@@ -55,5 +55,13 @@ for (const [from, example] of Object.entries(cases)) test("tagged " + from + " i
   const html = await readFile(join(site, sample.route, "index.html"), "utf8")
   if (example.anchor) assert.ok(html.includes('id="' + example.anchor + '"'))
   assert.ok(manifest.navigationViews.find((v: {name: string}) => v.name === "sidebar").nodes.some((n: {title: string}) => n.title === example.group))
+  if (from === "mintlify") {
+    const view = manifest.navigationViews.find((v: {name: string}) => v.name === "sidebar")
+    const community = view.nodes.find((n: {title: string}) => n.title === "Community")
+    const governance = community.children.find((n: {title: string}) => n.title === "Governance")
+    assert.deepEqual(governance.children.map((child: {route: string}) => child.route), ["governance", "sep-guidelines", "working-interest-groups", "antitrust"].map(id => "/kb/community/" + id + "/"))
+    const communication = await readFile(join(site, "kb/community/communication/index.html"), "utf8")
+    assert.ok(communication.includes('href="/kb/community/governance/#current-core-maintainers"'))
+  }
   if (from === "nextra") assert.ok(html.includes("https://nextra.site"))
 })

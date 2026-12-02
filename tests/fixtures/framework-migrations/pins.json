@@ -19,6 +19,18 @@
       "LICENSE": {
         "path": "LICENSE",
         "sha256": "346e57dc40801e3d58165e97f64d45b42c4571a68a76ecb10c3c12858acecb3f"
+      },
+      "project/community/working-interest-groups.mdx": {
+        "path": "docs/community/working-interest-groups.mdx",
+        "sha256": "1e1323fadeec28f39bf19056e83aa0c003c30315e7338ebceda1751205256f90"
+      },
+      "project/community/sep-guidelines.mdx": {
+        "path": "docs/community/sep-guidelines.mdx",
+        "sha256": "b841728e53ec3b2a708ff2f218b73f339259367d8e6237a392f571f76f2b8eb4"
+      },
+      "project/community/governance.mdx": {
+        "path": "docs/community/governance.mdx",
+        "sha256": "2bdaaea67e558f72a069449e2681edeea1b86b2ccf655b950080c0498277057c"
       }
     }
   },
