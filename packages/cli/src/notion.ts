@@ -1,6 +1,6 @@
 import { boundedBytes, readHttpResponse } from "./source-http-response.js"
 import { createHash } from "node:crypto"
-import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, type ProjectionLoss } from "@docs-sdk-dev/core"
 import type { SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
 import type { Inline, LiteralBlock } from "@docs-sdk-dev/core/content"
 
@@ -321,11 +321,9 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
     for (const block of blocks) {
       signal.throwIfAborted()
       const { type, fields } = block
-      // Native lists can contain nested structured blocks. Media retains a top-level projection.
       const depth = block.position.length
-      const container = containers[depth - 1]!
-      const output = type === "audio" || type === "video" ? content : container
-      containers[depth] = container
+      const output = containers[depth - 1]!
+      containers[depth] = output
       if (type === "child_page" && !captured.has(block.id)) continue
       data.positions.push({ block: block.id, position: block.position })
       const children = rich(fields.rich_text)
@@ -380,9 +378,20 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
             url = "/" + asset.path
           }
         }
+        const player = type === "video" || type === "audio"
+        const fallbackLosses = (message: string): ProjectionLoss[] => (["web", "markdown"] as const).map(target => ({
+          target, kind: player ? "media-player" : "custom-block", severity: url && target === "markdown" ? "info" : "warning",
+          source: "notion/" + pageId + "/" + block.id, message,
+        }))
         if (!url) {
-          data.diagnostics.push({ block: block.id, message: "Attachment excluded by publication policy." })
-          output.push({ type: "paragraph", children: [{ type: "text", value: caption }] })
+          const message = "Attachment excluded by publication policy."
+          data.diagnostics.push({ block: block.id, message })
+          output.push({ type: "paragraph", children: [{ type: "text", value: caption }], losses: fallbackLosses(message) })
+        } else if (player && output !== content) {
+          // Nested lists and quotes admit structured blocks. Preserve the asset and its
+          // reading position with a link, including the reason the player was reduced.
+          output.push({ type: "paragraph", children: [{ type: "link", url, children: [{type:"text", value:caption}] }],
+            losses: fallbackLosses("Nested Notion " + type + " retained as a link in its source position.") })
         } else if (type === "video" || type === "audio") output.push({ type: "media", kind: type, url, title: caption })
         else
           output.push({
