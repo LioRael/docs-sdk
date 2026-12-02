@@ -15,3 +15,28 @@ These trials cover 18 tagged upstream pages. Thirteen pages compiled through the
 `tests/framework-migration.test.ts` verifies SHA-256 for every captured upstream file, applies pinned plans, runs full Site builds, opens generated HTML and checks all ready routes, titles and descriptions. The fixture manifest records original repo paths, tags, commit hashes and the VitePress scaffold settings. Each sample includes its upstream license. Run `node --import tsx --test tests/framework-migration.test.ts` after building the workspace packages.
 
 The migration reads literal navigation from Mintlify JSON, Starlight and VitePress sidebar declarations, Nextra metadata, and Docusaurus category metadata and page positions. Computed navigation, executable components, custom layouts, missing linked pages and unsupported containers require review. Explicit upstream base paths can be supplied with `--source-base`. Locale mapping currently uses the Fumadocs-specific parser.
+
+## Complete selected documentation directories
+
+The separate corpus run inspected 713 routes from the same five pinned repositories. It applied the pinned native plans and built 48 pages in five output directories. All 48 have matching manifest routes, titles, descriptions and generated old-URL redirects. **None of the five complete sites migrated.** The starter and Community results above use different input selections and should be reported separately.
+
+| Corpus | Ready / supplied | Direct errors | Blocked by another page |
+| --- | ---: | ---: | ---: |
+| MCP Mintlify docs | 16 / 143 | 124 | 3 |
+| Docusaurus website/docs | 9 / 90 | 56 | 25 |
+| Starlight multilingual docs | 14 / 391 | 250 | 127 |
+| VitePress English docs | 4 / 36 | 10 | 22 |
+| Nextra docs/app | 5 / 53 | 48 | 0 |
+
+The corpus exposed Docusaurus explicit heading IDs and private partials, VitePress shared clean-URL configuration, and literal Mintlify and Starlight components that can retain authored content. The adapters now normalize those cases. The remaining 488 directly blocked pages contain unsupported components, runtime integrations, layout or asset dependencies, unresolved links, or other source-specific findings. Another 177 pages depend on blocked pages. Each of the 713 inputs has a source-level result in the [migration receipts](framework-migration-receipts.md).
+
+To reproduce each corpus, check out the repository and tag recorded in the fixture manifest and use a clean checkout with the selected directory and its configuration present. Run the following from this repository after installing its frozen dependencies. Repeat the middle command for the five framework names using their respective checkouts.
+
+```sh
+bun run check
+mkdir -p /tmp/docs-sdk-framework-receipts
+node scripts/competitive/framework-migration.mjs mintlify /path/to/modelcontextprotocol /tmp/docs-sdk-framework-receipts/mintlify-receipt.json
+node scripts/competitive/framework-migration-report.mjs /tmp/docs-sdk-framework-receipts
+```
+
+The broad run checks generated publication artifacts. Cross-framework source-host URL equivalence, every source anchor, locale fallback, interactive behavior and custom layout fidelity still require project-specific comparison. The tagged fixtures above separately exercise representative navigation and browser fragment behavior.
