@@ -396,3 +396,26 @@ test("installed registry templates preview, pin, upgrade and protect editable co
   const local = await resolveTemplate()
   assert.deepEqual(local.sections[0].build({ data: {}, source: "entry" }), { markdown: "Local edition.", source: initial.file })
 })
+
+test("React memo and forwardRef use their imported bindings and retain local props evidence", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-react-components-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, "props.ts"), "export interface InputProps { value: string; disabled?: boolean }")
+  await writeFile(join(root, "input.tsx"), `
+    import React, { forwardRef as withRef } from "react"
+    import { InputProps } from "./props"
+    throw Error("must not execute")
+    export const Input = React.memo(withRef<HTMLInputElement, InputProps>((props, ref) => <input ref={ref} />))
+    export const Label = React.memo((props: { text: string }) => <span>{props.text}</span>)
+    const forwardRef = (f: unknown) => f
+    export const Unrelated = forwardRef((props: InputProps) => <input />)
+  `)
+  const definition = await loadConfig({ collections: [defineCollection({
+    id: "ui", from: components({ entry: "input.tsx" }), template: componentTemplate(),
+  })] }, undefined, [], async () => { throw Error() }, {})
+  const docs = await project(await capture(root), definition).compile()
+  assert.deepEqual(docs.map(doc => doc.title).sort(), ["Input", "Label"])
+  const props = docs.find(doc => doc.title === "Input")!.sections.find(section => section.id === "props")!
+  assert.ok(props.artifacts.every(artifact => artifact.provenance.some(origin => origin.source === "props.ts")))
+  assert.match(props.artifacts[0].markdown, /value.*string.*required/)
+})

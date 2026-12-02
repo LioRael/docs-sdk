@@ -1,3 +1,4 @@
+import { reactRender } from "./react-render.js"
 import ts from "typescript"
 import { DocsError, inlineCode, type ReadSource, type Template } from "@docs-sdk-dev/core"
 import type { SourceContext } from "@docs-sdk-dev/core/authoring"
@@ -20,8 +21,8 @@ export function componentTemplate(): Template<ComponentData> {
     ] }
 }
 
-function returnsJsx(declaration: ts.Declaration) {
-  const fn = ts.isVariableDeclaration(declaration) ? declaration.initializer : declaration
+function returnsJsx(declaration: ts.Declaration, checker: ts.TypeChecker) {
+  const fn = reactRender(declaration, checker)?.render ?? (ts.isVariableDeclaration(declaration) ? declaration.initializer : declaration)
   if (!fn || !(ts.isFunctionDeclaration(fn) || ts.isFunctionExpression(fn) || ts.isArrowFunction(fn)) || !fn.body) return false
   function contains(node: ts.Node): boolean {
     if (ts.isFunctionLike(node)) return false
@@ -77,6 +78,7 @@ export function components(options: { entry: string | readonly string[]; tsconfi
     const program = ts.createProgram(paths, configured, host)
     const checker = program.getTypeChecker()
     const selected = new Set(options.select)
+    const missing = new Set(selected)
     const entries = []
     const seen = new Map<string, ts.Declaration>()
     for (const path of paths) {
@@ -90,9 +92,9 @@ export function components(options: { entry: string | readonly string[]; tsconfi
         const declaration = (alias ? checker.getAliasedSymbol(item) : item).valueDeclaration
         if (!declaration || item.declarations?.some(ts.isTypeOnlyImportOrExportDeclaration)) continue
         const candidate = { name: item.name, entry: path.slice(1), source: declaration.getSourceFile().fileName.slice(1) }
-        selected.delete(item.name)
+        missing.delete(item.name)
         if (options.filter && !options.filter(candidate)) continue
-        const inferred = /^[A-Z]/.test(item.name) && returnsJsx(declaration)
+        const inferred = /^[A-Z]/.test(item.name) && returnsJsx(declaration, checker)
         if (!(options.classify?.(candidate, inferred) ?? (options.select ? true : inferred))) continue
         if (seen.get(item.name) === declaration) continue
         seen.set(item.name, declaration)
@@ -106,7 +108,7 @@ export function components(options: { entry: string | readonly string[]; tsconfi
         entries.push({ id, title: metadata?.title ?? item.name, description: metadata?.description, source: component.source, data: { component, ids }, entities })
       }
     }
-    if (selected.size) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing selected value exports: " + [...selected].join(", "), { source: paths.join(", ") })
+    if (missing.size) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing selected value exports: " + [...missing].join(", "), { source: paths.join(", ") })
     return entries
   }
 }

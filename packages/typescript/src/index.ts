@@ -1,3 +1,4 @@
+import { reactRender } from "./react-render.js"
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { DocsError, type Context, type EntityInput, type Provenance, type ReadSource } from "@docs-sdk-dev/core"
@@ -125,10 +126,15 @@ export function extractProgramComponent(program: ts.Program, input: { source: st
   const exported = checker.getExportsOfModule(module).find(item => item.name === input.export) ?? fail(`Missing export ${input.export}.`)
   const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
   const declaration = symbol.valueDeclaration ?? fail("Expected a component value declaration.")
-  const signatures = checker.getTypeOfSymbolAtLocation(symbol, declaration).getCallSignatures()
-  if (signatures.length !== 1) fail("Expected one callable component signature.")
-  const params = signatures[0]!.getParameters()
-  if (params.length > 1) fail("Expected one props parameter.")
+  const wrapped = reactRender(declaration, checker)
+  function propsType() {
+    if (wrapped?.props) return checker.getTypeFromTypeNode(wrapped.props)
+    const signatures = checker.getTypeOfSymbolAtLocation(symbol, declaration).getCallSignatures()
+    if (signatures.length !== 1) return fail("Expected one callable component signature.")
+    const params = signatures[0]!.getParameters()
+    if (params.length > 1) return fail("Expected one props parameter.")
+    if (params.length) return checker.getTypeOfSymbolAtLocation(params[0]!, params[0]!.valueDeclaration ?? declaration)
+  }
   const range = (node: ts.Node) => {
     const file = node.getSourceFile()
     return { start: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
@@ -136,9 +142,8 @@ export function extractProgramComponent(program: ts.Program, input: { source: st
   }
   const result: ExtractedComponent = { name: input.export, ...(symbol.name !== input.export && { declarationName: symbol.name }), ...locate(declaration.getSourceFile()),
     propsType: "{}", range: range(declaration), props: [] }
-  if (!params.length) return result
-  const parameter = params[0]!
-  const type = checker.getTypeOfSymbolAtLocation(parameter, parameter.valueDeclaration ?? declaration)
+  const type = propsType()
+  if (!type) return result
   if (type.isUnion() || !(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) fail("Expected concrete object props.")
   if (checker.getIndexInfosOfType(type).length) fail("Props with index signatures require a handwritten reference.")
   const flags = ts.TypeFormatFlags.NoTruncation
