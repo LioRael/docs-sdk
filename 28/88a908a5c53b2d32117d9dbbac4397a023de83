@@ -1,0 +1,87 @@
+docs/mdx-components.md
+  s_82470075271117::t_7a10b62257d7ec 66,100
+packages/core/src/components.ts
+  s_82470075271117::t_4315cdd232bd28 46-47,56,98-99
+packages/core/src/markdown.ts
+  s_82470075271117::t_976a25e448f40b 16,64,91,527
+packages/core/src/render-plan.ts
+  s_82470075271117::t_2b0bb115dab10f 52-53
+packages/site-solid/assets/accordions.tsx
+  s_82470075271117::t_92e86f41a9fbbe 3-4
+packages/site-solid/assets/agent.ts
+  s_82470075271117::t_d2bbd41e643524 1,5-15,17,24-25
+packages/site-solid/assets/api-request-panel.tsx
+  s_82470075271117::t_bcc57c17ee2f4c 1,9,29-32,34
+packages/site-solid/assets/client.tsx
+  s_82470075271117::t_29aaa467906357 98
+packages/site-solid/assets/components.tsx
+  s_82470075271117::t_e436e24b411772 1,3,6-12,14
+packages/site-solid/assets/content-anchors.ts
+  s_82470075271117::t_529ec714112b68 4,6,8,11-16,18-26
+packages/site-solid/assets/copy.tsx
+  s_82470075271117::t_64791d7f146a4c 1,39,45
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_edbb3e6ea93128 1,56,90
+packages/site-solid/assets/labels.ts
+  s_82470075271117::t_c5752e9abda729 48,114,149
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_743859d864cda9 1,363
+packages/site-solid/assets/tabs.tsx
+  s_82470075271117::t_445dc479f057d4 5-6,22-26,37-38,48,51
+packages/site-solid/src/index.ts
+  s_82470075271117::t_6b1d8b2ed2a66c 478
+packages/solid/README.md
+  s_82470075271117::t_d8c4da8e2dc17b 39,48-62
+packages/solid/package.json
+  s_82470075271117::t_412d00216952e5 56,89-119
+packages/solid/src/agent.ts
+  s_82470075271117::t_643c96dfc7be4e 1-42
+packages/solid/src/api-request.ts
+  s_82470075271117::t_7804be968e802b 1,90-142
+packages/solid/src/choices.ts
+  s_82470075271117::t_5559db3c6d8f29 1-27
+packages/solid/src/code-block.ts
+  s_82470075271117::t_100d99aaca04bc 1-55
+packages/solid/src/content-interactive.ts
+  s_82470075271117::t_5ef9b5c06231c6 1-10
+packages/solid/src/content.ts
+  s_82470075271117::t_a231157d69a732 1-54
+packages/solid/src/islands.ts
+  s_82470075271117::t_94e7957051c8b2 1-102
+packages/solid/src/playground.ts
+  s_82470075271117::t_17d940a83231c5 1-28
+scripts/test-pack.ts
+  s_82470075271117::t_a010327bb5bf03 67-76
+tests/components.spec.ts
+  s_82470075271117::t_fdf87a42a37c9c 38-41,43,72-105
+tests/fixtures/components-site/content/pages/guide/next.md
+  s_82470075271117::t_f5ff27aa472b92 1-3
+tests/fixtures/components-site/content/pages/guide/start.mdx
+  s_82470075271117::t_81833b64e7d273 20-21
+tests/fixtures/components-site/docs.config.ts
+  s_82470075271117::t_c57f263f7efac2 16,23,31
+tests/fixtures/components-site/site/counter.tsx
+  s_82470075271117::t_87a5b40c02a40f 1-2,7,11
+tests/hybrid-render.test.ts
+  s_82470075271117::t_07a4f08595467d 7,35-36
+tests/openapi-try-it.test.ts
+  s_82470075271117::t_a652fdad23ebd0 6
+tests/solid-content.test.ts
+  s_82470075271117::t_c09fa34cdbf5d2 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2888a908a5c53b2d32117d9dbbac4397a023de83",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
