@@ -90,10 +90,12 @@ export type Snapshot = Awaited<ReturnType<typeof capture>>
 export const pagesDirectory = "content/pages"
 export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => ({ path, text: file.text }))
 /** Folder titles from `_meta.json` files, by scope. */
-function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; text: string }) {
+const plainDirectoryProjects = new WeakSet<ProjectDefinition>()
+const plainDirectorySnapshots = new WeakSet<Snapshot>()
+function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; text: string }, allowDirectory = false) {
   const standard = snapshotFiles(snapshot)
   let files: { path: string; text: string; source?: string }[] = standard
-  if (!standard.length && !snapshot.files.has("docs.config.ts") && !snapshot.files.has("content/project.ts") && !snapshot.files.has("package.json")) {
+  if (allowDirectory && !standard.length && !snapshot.files.has("docs.config.ts") && !snapshot.files.has("content/project.ts") && !snapshot.files.has("package.json")) {
     // A plain documentation directory has no project manifest. Its original paths remain the link/provenance identities.
     files = [...snapshot.files].flatMap(([source, file]) => {
       if (source.split("/").some(part => part.startsWith(".")) || /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i.test(source)) return []
@@ -108,7 +110,7 @@ function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; 
   }
   return discoverPages(files.map(file => candidate && candidate.file === (file.source ?? file.path) ? { ...file, text: candidate.text } : file), pagesDirectory)
 }
-export const pageTitles = (snapshot: Snapshot) => discoveredProjectPages(snapshot).titles
+export const pageTitles = (snapshot: Snapshot) => discoveredProjectPages(snapshot, undefined, plainDirectorySnapshots.has(snapshot)).titles
 /** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
 export function presentationRevision(site: ProjectDefinition["site"], redirects: readonly Redirect[], dimensions: ProjectDefinition["dimensions"],
   editions: ProjectDefinition["editions"], folderTitles: ReturnType<typeof pageTitles>, urls?: ProjectDefinition["urls"]) {
@@ -262,7 +264,12 @@ const collectionHost = new WeakMap<ProjectDefinition, {
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, declarationsOnly = false): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
-  if (!entry && !extensions.length && !moduleFile) return { collections: () => ({}) }
+  if (!entry && !extensions.length && !moduleFile) {
+    const definition: ProjectDefinition = { collections: () => ({}) }
+    plainDirectoryProjects.add(definition)
+    plainDirectorySnapshots.add(snapshot)
+    return definition
+  }
   if (!legacy && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
   const moduleRoot = await realpath(root)
   const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
@@ -435,7 +442,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         : "translatedFrom needs editions.defaultLocale in the project configuration to identify the language of the originals.", { source: page.file, field: "translatedFrom" })
     return { ...input, translation: { from: { locale: policy.defaultLocale }, revision: translatedFrom } }
   }
-  const pages = [...discoveredProjectPages(snapshot, candidate).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
+  const pages = [...discoveredProjectPages(snapshot, candidate, plainDirectoryProjects.has(definition)).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
   const authorRoutes = new Map(pages.map(page => [page.file,
