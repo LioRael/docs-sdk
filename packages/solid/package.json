@@ -141,6 +141,10 @@
     "./island-adapter": {
       "types": "./dist/island-adapter.d.ts",
       "default": "./dist/island-adapter.js"
+    },
+    "./sandbox-preview": {
+      "types": "./dist/sandbox-preview.d.ts",
+      "default": "./dist/sandbox-preview.js"
     }
   },
   "dependencies": {
