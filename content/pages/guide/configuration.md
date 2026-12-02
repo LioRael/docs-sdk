@@ -115,9 +115,9 @@ export default defineConfig({ site: { theme: { tokens: { colors: { accent: "#736
 For a shared preset, export a definition from a module. Import that definition, register it in the site's preset list, then select its ID. Custom presets inherit the original Docs SDK layout and base tokens. Registration is local to the config, so two sites can register different presets in the same process. The built-in IDs `default` and `fumadocs` are reserved.
 
 ```ts title="manual.ts"
-import { defineTheme } from "@docs-sdk-dev/site/config"
+import { defineTokens } from "@docs-sdk-dev/site/config"
 
-export const manual = defineTheme({
+export const manual = defineTokens({
   id: "manual", title: "Field manual",
   tokens: { colors: { accent: { light: "#394c90", dark: "#b7c4ff" } } },
 })
@@ -199,10 +199,10 @@ export default defineConfig({ site: { theme: { module: "@acme/manual/layout" } }
 An explicit module takes precedence over the local theme file. A theme package can export a small data-only config such as `{ module: "@acme/manual/layout", tokens: { /* brand values */ } }` for consumers to use as `site.theme`. Import its styles in the layout entry so the web build handles CSS and fonts alongside the layout. Plain Markdown sites need no theme configuration.
 
 ```tsx title="layout.tsx"
-import { defineSolidTheme } from "@docs-sdk-dev/framework-solid/theme"
+import { defineTheme } from "@docs-sdk-dev/framework-solid/theme"
 import "./manual.css"
 
-export default defineSolidTheme({
+export default defineTheme({
   Layout: ({ regions }) => <div class="manual">
     <header>{regions.header()}{regions.search()}</header>
     <div class="manual-spread">
@@ -218,9 +218,9 @@ export default defineSolidTheme({
 
 Each region is a function; call the regions you want once at their placement. `article()` supplies a complete main landmark. To move the title or pagination independently, render `articleHeader()`, `content()` and `pagination()` instead, and supply a `<main id="main" tabindex="-1">` for the skip link. Use CSS grid areas or media queries to reposition an existing region on mobile. Rendering a second search or article creates duplicate interaction hosts or IDs.
 
-The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/framework-solid/theme`. In a Site theme module, `defineSolidTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
+The page layout used by the default preset is exported as `uiSdkTheme` from `@docs-sdk-dev/framework-solid/theme`. In a Site theme module, `defineTheme({ extends: uiSdkTheme, Header })` keeps the built-in page structure and replaces its header. Embedded applications pass `uiSdkTheme` to `DocsLayout` with their own regions.
 
-Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineSolidTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
+Both layouts receive the current document identity, title, route, author metadata, navigation, locale and site title. A layout can select a different component by `document.meta?.layout` or the page's scope. Custom page shells use ordinary full-page navigation. Built-in layouts retain their existing navigation behavior. `defineTheme({ extends: base, EmbeddedLayout })` replaces only the supplied components.
 
 A theme that needs browser enhancement may expose a separate optional entry, e.g. `site.theme.clientModule: "@acme/manual/client"`. Export `mountTheme(root, signal)` from that module. Bind events to the signal and dispose observers when it aborts. The initial layout and links should work before enhancement or with JavaScript disabled. Only install and configure theme code you trust; portable document publications carry data.
 
@@ -333,3 +333,5 @@ export default defineConfig({
 Use `documentation({ pattern: "handbook/**/*.md" })` from `@docs-sdk-dev/core/presets` for a guide outside the normal pages directory. The three Markdown presets publish the author's prose under the requested scope. Component and SDK presets derive pages from the public TypeScript exports. The OpenAPI preset derives operation pages from the supplied specification. For projects with an explicit `docs.inputs.json`, include the external files those adapters read.
 
 An explicit project collection or provider with the same ID takes precedence over a preset recommendation. Conflicting recommendations without an explicit choice produce a diagnostic. Use `selectExtension(preset, ["collections"])` to retain named capabilities, or remove the preset from the configuration. Pin the installed adapter version in your package manager when updating the underlying implementation.
+
+Use `defineTokens` for named visual presets and `defineTheme` for layouts, renderers and profiles. Older token presets passed to `defineTheme` in Site config and older Solid modules importing `defineSolidTheme` continue to work.

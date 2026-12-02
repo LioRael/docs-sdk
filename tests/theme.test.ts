@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { siteSettings } from "../packages/cli/src/web.ts"
-import { defineConfig, defineTheme } from "@docs-sdk-dev/site/config"
+import { defineConfig, defineTheme, defineTokens, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/site/config"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
@@ -59,4 +59,14 @@ test("invalid themes identify the configuration field, including unused registra
 test("validating replacement mode requires a captured stylesheet", () => {
   assert.throws(() => siteSettings({ theme: { cssMode: "replace" } }, [], false),
     { code: "DOCS_SITE_INVALID", message: /site.theme.cssMode replace requires site\/style.css/ })
+})
+
+test("Site config composes a complete theme and also accepts legacy token presets", () => {
+  const base = defineTheme({ Layout: props => props.regions.article(), renderers: defineRenderers({ heading: null }) })
+  const theme = defineTheme({ extends: base, profiles: { print: defineThemeProfile({ renderers: { link: null } }) } })
+  assert.equal(theme.Layout, base.Layout)
+  assert.equal(theme.renderers?.heading, null)
+  assert.equal(theme.profiles?.print?.renderers.link, null)
+  const preset = { id: "manual", title: "Manual" }
+  assert.deepEqual(defineTokens(preset), defineTheme(preset))
 })

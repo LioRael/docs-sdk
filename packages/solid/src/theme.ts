@@ -1,3 +1,4 @@
+import { defineTheme } from "./theme-definition.js"
 import { mergeRenderers, type ContentRenderers, type RendererProfile } from "./renderers.js"
 export { defineRenderers, defineThemeProfile, type ContentRenderContext, type ContentRendererProps, type ContentRenderers } from "./renderers.js"
 import { dynamic, type JSX } from "@solidjs/web"
@@ -33,18 +34,8 @@ export type SolidDocsTheme = Partial<Record<"Header" | "Sidebar" | "Outline" | "
   EmbeddedLayout?: Layout
 }
 
-/** Extend only the layouts or region components that change. */
-export function defineSolidTheme({ extends: parent, ...overrides }: SolidDocsTheme & { extends?: SolidDocsTheme }): SolidDocsTheme {
-  const profiles = { ...parent?.profiles }
-  for (const [name, profile] of Object.entries(overrides.profiles ?? {}))
-    profiles[name] = { renderers: mergeRenderers(parent?.profiles?.[name]?.renderers, profile.renderers) }
-  return { ...parent, ...overrides,
-    ...(parent?.renderers || overrides.renderers ? { renderers: mergeRenderers(parent?.renderers, overrides.renderers) } : {}),
-    ...(Object.keys(profiles).length ? { profiles } : {}) }
-}
-
 /** The first-party Site shell. Each host supplies its own region contents. */
-export const uiSdkTheme = defineSolidTheme({
+export const uiSdkTheme = defineTheme({
   Layout(props) {
     const Grid = dynamic(() => "div" as const)
     return [
@@ -82,7 +73,7 @@ export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
 
 export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
 
-export { defineSolidTheme as defineTheme }
+export { defineTheme, defineTheme as defineSolidTheme } from "./theme-definition.js"
 
 export function themeRenderers(theme: SolidDocsTheme, profile?: string) {
   return profile && theme.profiles && Object.hasOwn(theme.profiles, profile)

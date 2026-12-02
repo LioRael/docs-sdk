@@ -145,6 +145,10 @@
     "./sandbox-preview": {
       "types": "./dist/sandbox-preview.d.ts",
       "default": "./dist/sandbox-preview.js"
+    },
+    "./theme-definition": {
+      "types": "./dist/theme-definition.d.ts",
+      "default": "./dist/theme-definition.js"
     }
   },
   "dependencies": {

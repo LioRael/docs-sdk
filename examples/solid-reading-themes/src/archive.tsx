@@ -1,4 +1,4 @@
-import { defineSolidTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
+import { defineTheme, type DocsLayoutProps } from "@docs-sdk-dev/framework-solid/theme"
 import "./archive.css"
 
 function Archive(props: DocsLayoutProps) {
@@ -25,4 +25,4 @@ function Archive(props: DocsLayoutProps) {
   </div>
 }
 
-export default defineSolidTheme({ Layout: Archive, EmbeddedLayout: Archive })
+export default defineTheme({ Layout: Archive, EmbeddedLayout: Archive })
