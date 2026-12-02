@@ -20,11 +20,16 @@ const readers = [
   {name: "SvelteReading", framework: "svelte", web: "site/svelte-reading.svelte"},
 ] as const
 export default defineConfig({
-  components: [defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),
+  preferences: {framework: {default: "react", values: ["react","solid","vue","svelte"]}, packageManager: {default:"npm", values:["npm","pnpm","yarn","bun"]}},
+  components: [defineComponent({name: "Choice", web: source.module("site/choices.tsx", {export:"Choice"}), props: {field:{type:"string", required:true}}, markdown: ({props}) => String(props.field)}),
+    ...["Command","LockedCommand"].map(name => defineComponent({name, web: source.module("site/choices.tsx", {export:"Command"}), markdown: () => "Install dependencies."})), defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),
     ...readers.map(reader => defineComponent({...reader, props: {radius: {type: "number"}}, markdown: ({props}) => reader.name + " fallback " + props.radius}))],
   examples: [...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
     markdown: "Portable controlled counter.", propsSchema: schema.object({label: schema.string()}), initialProps: {label: "First"} })],
-  site: {context: { keys: [{id: "radius", default: 8}], grants: { ...Object.fromEntries(examples.map(({example}) =>
+  site: {context: { keys: [{id: "radius", default: 8}, {id:"framework",default:"react", values:["react","solid","vue","svelte"]}, {id:"packageManager",default:"npm",values:["npm","pnpm","yarn","bun"]}], grants: {
+    Choice: {read: ["framework","packageManager"], write:["framework","packageManager"]},
+    Command: {read:["framework","packageManager"]}, LockedCommand: {read:["framework","packageManager"], scope: {values: {framework:"vue"}, locked:["framework"]}},
+    ...Object.fromEntries(examples.map(({example}) =>
     [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])),
     ...Object.fromEntries(readers.map(reader => [reader.name, {read: ["radius"]}])), Dial: {read: ["radius"], write: ["radius"]} } }},
   collections: [{

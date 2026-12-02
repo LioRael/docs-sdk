@@ -1,5 +1,5 @@
 import { DocsError } from "@docs-sdk-dev/reader"
-import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
+import { isContentTree, type ContentTree, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
 
 type Json = JsonValue
 export interface ContextKey<T extends Json = Json> {
@@ -29,6 +29,8 @@ export interface ContextRead {
 }
 export interface ContextController extends ContextRead {
   options(id: string): readonly Json[] | undefined
+  /** Track the keys actually read during pure computation, including conditional dependencies. */
+  observe<T>(derive: (context: ContextRead & Pick<ContextController, "options">) => T, publish: (value: T) => void): () => void
   set<T extends Json>(key: Key<T>, value: NoInfer<T>): void
   set(id: string, value: Json): void
   update<T extends Json>(key: Key<T>, update: (previous: T) => T): void
@@ -163,6 +165,36 @@ export function createContextStore(definitions: readonly ContextDefinition[], op
         update(key, update) { const id = allowed(key, "write"); batch(() => write(id, update(get(id)))) },
         reset(key) { const id = allowed(key, "write"); batch(() => write(id, undefined)) },
         batch,
+        observe(derive, publish) {
+          active()
+          let dependencies = new Map<string, Json>()
+          function evaluate() {
+            const reads = new Map<string, Json>()
+            const read = (key: ContextDefinition | string) => {
+              const id = allowed(key, "read")
+              const value = get(id)
+              reads.set(id, value)
+              return value
+            }
+            computing++
+            let output
+            try { output = derive({get: read, options: thisControllerOptions}) }
+            finally { computing-- }
+            dependencies = reads
+            publish(output)
+          }
+          function thisControllerOptions(id: string) {
+            const spec = definition(allowed(id, "read"))
+            return "values" in spec ? spec.values : undefined
+          }
+          function notify() {
+            if (observers.has(notify) && [...dependencies].some(([id, previous]) => !Object.is(get(id), previous))) evaluate()
+          }
+          evaluate()
+          const stop = () => { observers.delete(notify); cleanup.delete(stop) }
+          cleanup.add(stop); observers.add(notify)
+          return stop
+        },
         subscribe(key: any, listener: (value: any) => void) {
           const id = allowed(key, "read")
           let previous = get(id)
@@ -221,5 +253,20 @@ export function contextBinding<T extends Json>(controller: ContextController, ke
     },
     set(value: T) { controller.set(key, value) },
     reset() { controller.reset(key) },
+  }
+}
+
+type ReadContext = ContextRead & Pick<ContextController, "options">
+export function dynamicContent(build: (context: ReadContext) => ContentTree) {
+  const read = (context: ReadContext) => {
+    const tree = build(context)
+    if (!isContentTree(tree)) throw new DocsError("DOCS_CONTENT_INVALID", "Dynamic content must return a semantic content tree.")
+    return tree
+  }
+  return {
+    read,
+    subscribe(context: ContextController, publish: (tree: ContentTree) => void) {
+      return context.observe(read, publish)
+    },
   }
 }

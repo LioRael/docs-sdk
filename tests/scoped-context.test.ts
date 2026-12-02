@@ -35,3 +35,24 @@ test("cycles, undeclared reads, unsupported enum values and invalid writes are d
   assert.throws(() => store.set("x", 2), /read only/i)
   assert.throws(() => store.get("z"), /unknown key/i)
 })
+test("conditional content recomputes once per effective transaction and cannot implicitly write", async () => {
+  const { content } = await import("@docs-sdk-dev/core/content")
+  const root = createContextStore([{id:"framework",default:"react"}, {id:"manager",default:"npm"}, {id:"unrelated",default:0}])
+  let builds = 0
+  const projection = content.dynamic(c => {
+    builds++
+    const framework = c.get("framework")
+    return content.group([content.paragraph(framework === "raw" ? "Download" : c.get("manager") + " install @acme/" + framework)])
+  })
+  const results: unknown[] = []
+  const stop = projection.subscribe(root.bridge({read:["framework","manager"]}), tree => results.push(tree.blocks))
+  root.set("unrelated", 1)
+  root.batch(() => {root.set("framework", "vue"); root.set("manager", "bun")})
+  root.set("framework", "raw")
+  root.set("manager", "pnpm")
+  stop()
+  root.set("framework", "react")
+  assert.deepEqual(results, ["npm install @acme/react", "bun install @acme/vue", "Download"].map(text => [content.paragraph(text)]))
+  assert.equal(builds, 3)
+  assert.throws(() => root.observe(() => root.set("unrelated", 3), () => {}), /write during read/i)
+})

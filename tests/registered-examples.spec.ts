@@ -40,7 +40,7 @@ test("MDX and template examples load the named exports and dispose each framewor
     for (const route of routes) {
       if (route === routes[1]) {
         await page.locator('#body a[href="/reference/counters/"]').click()
-        await expect(page).toHaveURL(new URL(route + "?pm=bun", server.url).href)
+        await expect(page).toHaveURL(new URL(route + "?pm=bun&ctx.framework=react", server.url).href)
         for (const framework of frameworks) await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
       }
       for (const framework of frameworks) {
@@ -92,6 +92,22 @@ test("MDX and template examples load the named exports and dispose each framewor
     await expect(dial).toHaveValue("8")
     await dial.press("ArrowRight")
     for (const name of ["React", "Solid", "Vue", "Svelte"]) await expect(page.getByText(name + " bound 9", {exact: true})).toBeVisible()
+    await page.goto(new URL("/guide/choices/", server.url).href)
+    let loads = 0
+    page.on("load", () => loads++)
+    const choice = (field: string) => page.getByRole("combobox", {name: field})
+    await expect(page.getByText("npm install @acme/react", {exact:true})).toBeVisible()
+    await expect(page.getByText("npm install @acme/vue", {exact:true})).toBeVisible()
+    await page.getByRole("tab", {name:"Bun", exact:true}).first().click()
+    await expect(choice("packageManager")).toHaveValue("bun")
+    await expect(page.getByRole("tab", {name:"Bun", selected:true})).toHaveCount(2)
+    await choice("packageManager").selectOption("pnpm")
+    await choice("framework").selectOption("solid")
+    await expect(page.getByRole("tab", {name:"pnpm", selected:true})).toHaveCount(2)
+    await expect(page.getByText("pnpm add @acme/solid", {exact:true})).toBeVisible()
+    await expect(page.getByText("pnpm add @acme/vue", {exact:true})).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe("/guide/choices/")
+    expect(loads).toBe(0)
     expect(errors).toEqual([])
   } finally {
     await noScript.close()

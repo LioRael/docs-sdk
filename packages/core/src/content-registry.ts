@@ -1,3 +1,4 @@
+import { dynamicContent } from "./context.js"
 import { DocsError } from "./model.js"
 import { validateData, type DataSchema, type InputOf, type OutputOf } from "./extension-schema.js"
 import { isContentTree, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type JsonValue, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
@@ -11,6 +12,7 @@ function valueBlock(ref: string | import("./values.js").ValueReference, select?:
   return typeof ref === "string" ? {type: "reference", target: ref, select: select!, ...(factRevision && {factRevision})} : {type: "value", ref}
 }
 const builtins = {
+  dynamic: dynamicContent,
   group: (blocks: readonly ContentBlock[]) => ({ schemaVersion: 1 as const, blocks: [...blocks] }),
   text: (value: string): Inline => ({ type: "text", value }),
   inlineCode: (value: string): Inline => ({ type: "code", value }),
