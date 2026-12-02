@@ -1,0 +1,27 @@
+packages/cli/docs/generating-documentation.md
+  s_c86777ada0407e::t_2bdf23a8361d54 1-55
+content/pages/guide/authoring.mdx
+  s_c86777ada0407e::t_2bdf23a8361d54 237
+content/pages/guide/generating-documentation.md
+  s_c86777ada0407e::t_2bdf23a8361d54 1-59
+packages/cli/docs/authoring.md
+  s_c86777ada0407e::t_2bdf23a8361d54 243
+packages/cli/docs/index.md
+  s_c86777ada0407e::t_2bdf23a8361d54 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "302091606e4bdb55ea7300809f7fbe3bf0b1fa3f",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
