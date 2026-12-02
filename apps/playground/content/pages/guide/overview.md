@@ -12,7 +12,7 @@ actions:
 
 Try the Site renderer with one of these examples:
 
-- [Change the Disclosure props](/components/version/v1/locale/en/disclosure/).
+- [Try the Callout props](/components/callout/).
 - [Inspect a sample API request](/reference/update-component/).
 - [Open the MDX widgets](/guide/authoring/).
 - [Switch between Reader hosts](/guide/reading-preferences/).
