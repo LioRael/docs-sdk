@@ -1048,7 +1048,7 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
 }
 
 export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
-  source: string, losses: ProjectionLoss[], origin?: BlockOrigin) {
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink) {
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
@@ -1114,7 +1114,7 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       offset += part.length + 2
     }
   }
-  return compileTree(markdown, "content.md", tree)
+  return compileTree(markdown, source, tree, { resolveLink, losses: [] })
 }
 
 export interface MdxAttributeEdit {

@@ -112,3 +112,43 @@ await publishDocumentation({
 `docs context --package recipes --export guide` uses the optional Linker when the published module declares imports. It returns the guide with the verified imported values, or an unresolved report with the failing aliases. An application can call `resolveModuleImports(openedModule, { projectRoot, remoteBases, context })` from `@docs-sdk-dev/linker` directly. Pure Reader clients can inspect declarations and read individual exports without installing the Linker.
 
 The Linker resolves each dependency from the importing software's physical package directory. A receipt records each selected release, each local alias, and the exact pinned semantic reference. Numeric positions distinguish two installations of the same package. Sorted aliases make traversal deterministic. Missing packages or exports, nonmatching ranges, incompatible editions and cycles produce explicit diagnostics. The optional lock records this receipt and reports drift when a transitive pin changes. The executable nested-version example is in `tests/module-imports.test.ts`.
+
+### Read from the importing module
+
+```ts
+import { openPackageDocs } from "@docs-sdk-dev/reader/node"
+
+const result = await openPackageDocs("@acme/ui", { from: import.meta.url })
+if (result.status === "opened") {
+  const usage = await result.docs.readExport("usage", { locale: "en" })
+  if (usage.status === "exact" && usage.kind === "markdown") console.log(usage.value.markdown)
+}
+```
+
+Pass a file URL for the importing module or a directory URL ending in a slash. Use the existing `discoverDocumentation(directory, name)` API when the caller already holds a directory path.
+
+For a site publication, open its inventory once and reuse the host across independent contexts.
+
+```ts
+import { doc, openDocs } from "@docs-sdk-dev/reader"
+
+const publication = await openDocs({ revision: inventorySha256, host })
+const docs = publication.withContext({ locale: "en" })
+const usage = await docs.read("components/button", { section: "props" })
+const results = await docs.search("button props")
+const sections = await docs.compose([doc("guide/installation"), doc("components/button", { section: "props" })])
+```
+
+Each composed item carries its own resolution outcome in input order. An exact read includes its resolved identity, inventory revision, Markdown and provenance. Missing names or sections, unavailable editions and ambiguous matches have distinct statuses. Host read failures and digest mismatches reject the read. Search loads the published index on its first query.
+
+### Publish named exports
+
+Create `content/documentation.module.ts` in the software package.
+
+```ts
+import { defineModule, doc } from "@docs-sdk-dev/core/authoring"
+
+export default defineModule({ exports: { usage: doc("guide/installation") } })
+```
+
+Run `docs module publish`. The release is written to `dist/docs/<inventoryRevision>`. Its receipt identifies the software name and version from package.json. An embedding package can copy that directory under `docs/` and use the inventory digest in its `docsSdk` declaration. The command publishes only to the local filesystem.

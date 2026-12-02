@@ -5,14 +5,15 @@ import { decodeDocumentModule, validateDocumentExports, type DocumentExport, typ
 import { writeSectionMarkdown } from "./section-markdown.js"
 import { sealArtifacts, verifyArtifacts } from "./artifacts.js"
 import { validateSemantics } from "./web.js"
-import { capture, digest, loadProject, project } from "./project.js"
+import { captureExpected, digest, loadProject, project } from "./project.js"
 
 /** Produce a pure-data, immutable release for an installed software package, without invoking a Web adapter. */
 export async function publishDocumentation(options: {
   root: string
   /** Parent of content-addressed releases, e.g. the sidecar's docs/ directory. */
   output: string
-  exports: Record<string, DocumentExport>
+  expectedSnapshot?: string
+  exports?: Record<string, DocumentExport>
   imports?: Record<string, ModuleImport>
 }) {
   const root = resolve(options.root)
@@ -20,10 +21,11 @@ export async function publishDocumentation(options: {
   const inside = relative(root, output)
   if (inside === "" || (!inside.startsWith(".." + sep) && inside !== ".." && !["dist", ".docs-sdk"].includes(inside.split(sep)[0]!)))
     throw new Error("Place releases in dist/, .docs-sdk/, or outside the source project.")
-  const snapshot = await capture(root)
+  const snapshot = await captureExpected(root, options.expectedSnapshot)
   const { name, version } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
-  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: options.exports, ...(options.imports && { imports: options.imports }) })
-  const projectDefinition = await loadProject(root, snapshot)
+  const projectDefinition = await loadProject(root, snapshot, undefined, undefined, options.exports === undefined)
+  const declaration = options.exports === undefined ? projectDefinition.module : options
+  const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, exports: declaration?.exports, imports: options.imports ?? declaration?.imports })
   const compiled = await project(snapshot, projectDefinition).compile()
   const { index } = validateSemantics(compiled, projectDefinition)
   const pages = new Map<string, Set<string | undefined>>()

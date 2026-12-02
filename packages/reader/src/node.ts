@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { createHash } from "node:crypto"
 import { lstat, readFile, realpath } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
@@ -110,6 +111,16 @@ export function createDocumentationResolver(fromDirectory: string, options: Disc
 
 export function discoverDocumentation(fromDirectory: string, name: string, options: DiscoveryOptions = {}) {
   return createDocumentationResolver(fromDirectory, options).open(name)
+}
+
+/** Resolve documentation relative to an importing module, including nested installs. */
+export async function openPackageDocs(name: string, { from, ...options }: DiscoveryOptions & { from: URL | string }) {
+  const file = new URL(from)
+  const path = fileURLToPath(file)
+  const directory = file.pathname.endsWith("/") ? path : dirname(path)
+  const result = await discoverDocumentation(directory, name, options)
+  if (result.status !== "opened") return result
+  return { status: result.status, docs: result }
 }
 
 async function openInstalled(name: string, find: (name: string) => Promise<Location | undefined>, options: DiscoveryOptions) {

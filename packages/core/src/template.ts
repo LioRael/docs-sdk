@@ -1,8 +1,10 @@
+import type { ContentTree, LiteralBlock } from "./content-schema.js"
+import { blockLosses, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
-import { compileMarkdown, type ResolveLink } from "./markdown.js"
+import { compileMarkdown, projectContentBlocks, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
-import { documentKey } from "./reader.js"
+import { createSemanticReader, documentKey } from "./reader.js"
 
 export interface PageInput {
   id: string
@@ -18,6 +20,7 @@ export interface PageInput {
   git?: Provenance["git"]
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
   text?: string
+  content?: ContentTree
 }
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
@@ -269,10 +272,28 @@ export function createCompiler(read: ReadSource,
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
+  async function nativeBody(page: PageInput, content: ContentTree, facts?: ReturnType<typeof createSemanticReader>) {
+    const blocks: LiteralBlock[] = []
+    const dependencies: string[] = []
+    if (facts) {
+      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts)
+      blocks.push(...result.content.blocks)
+      dependencies.push(...result.dependencies.map(item => item.entity))
+    } else for (const block of content.blocks) {
+      if (block.type === "reference" || block.type === "include" || block.type === "custom" || block.type === "slot")
+        throw new DocsError("DOCS_CONTENT_REFERENCE", `Compose the ${block.type} block with a semantic reader before publishing this page.`, { source: page.file })
+      blocks.push(block)
+    }
+    const losses = blocks.flatMap(blockLosses)
+    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink)
+    return { ...rendered, derivedFrom: dependencies, losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
+      revision: (await read(page.file)).revision, layer: "entry" as const }] }
+  }
+
   return {
-    async page(page: PageInput): Promise<Document> {
+    async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
       const base = baseDocument(page.scope, page, page.file)
-      const body = await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
+      const body = page.content ? await nativeBody(page, page.content, facts) : await fragment({ file: page.file }, { source: page.file, layer: "entry" }, "body", 1, page.text)
       if (page.git) for (const item of body.provenance) Object.assign(item, { git: page.git })
       return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
         ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts: [body] }], omitted: [] }

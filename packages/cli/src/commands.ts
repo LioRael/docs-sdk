@@ -9,6 +9,7 @@ export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
+  { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
   { name: "build", arguments: "[--expected-snapshot <sha256>]", operation: "docs.build" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
@@ -50,6 +51,7 @@ export const commands: readonly Command[] = [
   { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
+  { name: "context", arguments: "--changed [--against <dist-dir> --baseline-pin <sha256>]", operation: "contracts.check" },
   { name: "check", arguments: "[--changed] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]", operation: "contracts.check" },
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
@@ -110,6 +112,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")
       return { operation: "sources." + args[0], input: { name: args[1] ?? "" } }
     }
+    case "module":
+      if (args[0] !== "publish" || !(args.length === 1 || args.length === 3 && args[1] === "--expected-snapshot"))
+        throw new Error("Expected module publish [--expected-snapshot <sha256>].")
+      return { operation: "module.publish", input: args.length === 1 ? {} : { expectedSnapshot: args[2] } }
     case "build":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")
@@ -191,6 +197,13 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
+      if (args[0] === "--changed") {
+        const flags = new Set(["--against", "--baseline-pin", "--expected-snapshot"])
+        for (let i = 1; i < args.length; i += 2) {
+          if (!flags.delete(args[i]!) || !args[i + 1] || args[i + 1]!.startsWith("--")) throw new Error("Expected a changed-context baseline or snapshot option.")
+        }
+        return parseCommand("check", args)
+      }
       if (!args[0]?.startsWith("--")) {
         if (args.length === 3 && args[1] === "--page") return { operation: "docs.context", input: { query: args[0], page: args[2] } }
         if (args.length > 2 || args[1]?.startsWith("--")) throw new Error("Expected a query and optional context JSON.")

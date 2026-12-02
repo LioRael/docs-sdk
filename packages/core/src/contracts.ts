@@ -71,9 +71,10 @@ const has = (view: ContractView, id: string, type: RelationType, from: EntityTyp
 export const builtInContracts: readonly Contract[] = [
   {
     id: "component-documented", appliesTo: "component", severity: "error",
-    description: "Every component is the source of at least one published section.",
-    check: ({ entity, variant }, view) => has(view, entity.id, "derivedFrom", "section", variant.context) ? null
-      : `${entity.id} has no section derived from it, so no page documents it.`,
+    description: "Every component has a derived section or a document that declares it as a subject.",
+    check: ({ entity, variant }, view) => has(view, entity.id, "derivedFrom", "section", variant.context)
+      || has(view, entity.id, "references", "document", variant.context) ? null
+      : `${entity.id} has no derived section or document declaring it as a subject.`,
   },
   {
     id: "component-has-example", appliesTo: "component", severity: "warning",
@@ -83,9 +84,10 @@ export const builtInContracts: readonly Contract[] = [
   },
   {
     id: "api-documented", appliesTo: "api", severity: "error",
-    description: "Every API operation is the source of at least one published section.",
-    check: ({ entity, variant }, view) => has(view, entity.id, "derivedFrom", "section", variant.context) ? null
-      : `${entity.id} has no section derived from it, so no page documents it.`,
+    description: "Every API operation has a derived section or a document that declares it as a subject.",
+    check: ({ entity, variant }, view) => has(view, entity.id, "derivedFrom", "section", variant.context)
+      || has(view, entity.id, "references", "document", variant.context) ? null
+      : `${entity.id} has no derived section or document declaring it as a subject.`,
   },
   {
     id: "field-has-description", appliesTo: "field", severity: "warning",

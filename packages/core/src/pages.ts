@@ -1,4 +1,6 @@
 import { LineCounter, parseDocument } from "yaml"
+import { decodePageEnvelope, parseContentJson } from "./content-json.js"
+import type { ContentTree } from "./content-schema.js"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
 
@@ -35,6 +37,7 @@ export interface DiscoveredPage {
   file: string
   /** The file's text with frontmatter and the title heading blanked out, line for line. */
   text: string
+  content?: ContentTree
 }
 /** A page's pin on an entity, such as `api:reference/getComponent`, and the entity revision it was written against. */
 export interface PageReference { object: string; revision?: string }
@@ -88,9 +91,21 @@ export function pageBodyOffset(content: string, source: string) {
 
 const text = (value: unknown) => typeof value === "string" && !!value.trim()
 
+export function contentPageFields(text: string, source: string): Record<string, unknown> {
+  const { kind, schemaVersion, blocks, parameters, ...fields } = decodePageEnvelope(text, source)
+  if (kind === "template") {
+    if (schemaVersion !== undefined && schemaVersion !== 2) fail("Expected schemaVersion 2 for a template page.", source, { field: "schemaVersion" })
+    if (typeof fields.template !== "string" || !fields.template || blocks !== undefined || parameters !== undefined) fail("A template instance needs a template ID and data.", source)
+    return fields
+  }
+  if (kind !== "document") fail("A direct JSON page needs kind document.", source, { field: "kind" })
+  if ("template" in fields) fail("Use kind template to bind a JSON page to a template.", source)
+  return fields
+}
+
 /** Read one page file. `path` is relative to the pages directory; `source` is its project path. */
 export function readPage(path: string, content: string, source: string): DiscoveredPage & { order: number } {
-  const parts = path.replace(/\.mdx?$/, "").split("/")
+  const parts = path.replace(/(?:\.mdx?|\.doc\.json)$/, "").split("/")
   const name = parts.pop()!
   // `@name=value` folders give the page an edition; the other folders are its scope.
   const dimensions: Record<string, string> = {}
@@ -104,8 +119,10 @@ export function readPage(path: string, content: string, source: string): Discove
   if (!scopeParts.length) fail("Put the page in a folder: the folder is its scope, such as guide/.", source)
   for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
-  const lines = content.split("\n")
-  const { values, end, line } = parsePageFrontmatter(lines, source)
+  const fields = path.endsWith(".doc.json") ? contentPageFields(content, source) : undefined
+  const native = fields && fields.template === undefined ? parseContentJson(content, source).content : undefined
+  const lines = fields ? [] : content.split("\n")
+  const { values, end, line } = fields ? { values: fields, end: 0, line: () => 1 } : parsePageFrontmatter(lines, source)
   const invalid = (field: string, message: string): never => fail(message, source, { field, line: line(field) })
   for (const field of ["title", "description", "id", "slug", "translatedFrom"] as const)
     if (values[field] !== undefined && !text(values[field])) invalid(field, `${field} must be non-empty text.`)
@@ -154,7 +171,7 @@ export function readPage(path: string, content: string, source: string): Discove
     title: title!.trim(), ...translatedFrom ? { translatedFrom } : {},
     ...values.description ? { description: (values.description as string).trim() } : {}, ...references ? { references } : {},
     ...Object.keys(meta).length ? { meta } : {},
-    file: source, text: lines.map((item, index) => blank.has(index) ? "" : item).join("\n"), order: order as number }
+    file: source, ...(native && { content: native }), text: lines.map((item, index) => blank.has(index) ? "" : item).join("\n"), order: order as number }
 }
 
 /** Whether a value is text, or text per locale with locale tags as keys. */
@@ -198,7 +215,7 @@ export function discoverPages(files: Iterable<{ path: string; text: string }>, d
     const local = path.slice(prefix.length)
     const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
     if (local.endsWith("/_meta.json") || local === "_meta.json") metas.set(folder, { ...readMeta(text, path), source: path })
-    else if (/\.mdx?$/.test(local)) pages.push({ ...readPage(local, text, path), folder })
+    else if (/(?:\.mdx?|\.doc\.json)$/.test(local)) pages.push({ ...readPage(local, text, path), folder })
   }
   const seen = new Map<string, string>()
   const edition = (page: DiscoveredPage) => Object.entries(page.dimensions ?? {}).sort().map(([key, value]) => `@${key}=${value}`).join("/")
@@ -214,7 +231,7 @@ export function discoverPages(files: Iterable<{ path: string; text: string }>, d
   function visit(folder: string) {
     type Item = { kind: "page"; name: string; order: number; title: string; page: DiscoveredPage } | { kind: "folder"; name: string; order: number; title: string }
     const items: Item[] = [
-      ...pages.filter(page => page.folder === folder).map(page => ({ kind: "page" as const, name: page.file.slice(page.file.lastIndexOf("/") + 1).replace(/\.mdx?$/, ""),
+      ...pages.filter(page => page.folder === folder).map(page => ({ kind: "page" as const, name: page.file.slice(page.file.lastIndexOf("/") + 1).replace(/(?:\.mdx?|\.doc\.json)$/, ""),
         order: page.order, title: page.title, page })),
       ...[...folders].filter(path => path && (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") === folder)
         .map(path => ({ kind: "folder" as const, name: path.slice(path.lastIndexOf("/") + 1), order: 0, title: path.slice(path.lastIndexOf("/") + 1) })),

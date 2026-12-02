@@ -1,3 +1,4 @@
+import type { SourceCollection } from "@docs-sdk-dev/core/authoring"
 import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 
@@ -13,10 +14,11 @@ export function registerCollection<Data>(collection: Collection<Data>, cache?: {
   }
 }
 export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
+  templates?: ReadonlyMap<string, Template<any>>
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
-  collections: (read: ReadSource, entities: readonly EntityInput[]) => Record<string, {
-    id: string; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract"> & {
+  collections: (read: ReadSource, entities: readonly EntityInput[], files?: readonly string[]) => Record<string, {
+    id: string; generated?: boolean; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
@@ -31,7 +33,7 @@ export function discoverConfig(files: ReadonlyMap<string, unknown>) {
   const entry = files.has("docs.config.ts") ? "docs.config.ts"
     : files.has("content/project.ts") ? "content/project.ts" : undefined
   const extensions = entry === "content/project.ts" ? [] : [...files.keys()].filter(path =>
-    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider)\.ts$/.test(path))
+    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider|templates\/[^/]+\.template)\.ts$/.test(path))
   return { entry, extensions, legacy: entry === "content/project.ts" }
 }
 
@@ -47,14 +49,21 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
   const providers: NonNullable<DocsConfig["providers"]>[number][] = []
-  const collections: Collection<any>[] = []
+  const collections: (Collection<any> | SourceCollection<any>)[] = []
+  const templates = new Map<string, Template<any>>()
   for (const path of extensions) {
     const value = (await importFile(path)).default
+    if (path.startsWith("content/templates/")) {
+      if (!value?.id || !Array.isArray(value.sections) || templates.has(value.id))
+        throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a template with a distinct ID and sections.", { source: path })
+      templates.set(value.id, { source: path, ...value })
+      continue
+    }
     const provider = path.startsWith("content/providers/")
-    if (!value?.id || typeof value[provider ? "collect" : "load"] !== "function")
+    if (!value?.id || (provider ? typeof value.collect !== "function" : typeof value.load !== "function" && typeof value.from !== "function"))
       throw new DocsError("DOCS_PROJECT_INVALID", "Expected a default export defining this extension.", { source: path })
     if (provider) providers.push(value)
-    else collections.push(value)
+    else collections.push("from" in value ? { source: path, ...value } : value)
   }
   function byId<T extends { id: string }>(values: readonly T[], kind: string) {
     const result = new Map<string, T>()
@@ -67,12 +76,17 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const discoveredProviders = byId(providers, "provider")
   const explicitProviders = byId(config.providers ?? [], "provider")
   const discoveredCollections = byId(collections, "collection")
-  return { ...config, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
-    collections(read, entities) {
+  return { ...config, templates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
+    collections(read, entities, files = []) {
       const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
       const effective = new Map([...discoveredCollections, ...byId(configured ?? [], "collection")])
       const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
-      for (const [id, collection] of effective) registry[id] = registerCollection(collection)
+      for (const [id, collection] of effective) {
+        if ("from" in collection) {
+          const scope = collection.scope ?? id
+          registry[id] = { ...registerCollection({ ...collection, scope, load: () => collection.from({ scope, read, files }) }), generated: true }
+        } else registry[id] = registerCollection(collection)
+      }
       return registry
     },
   }

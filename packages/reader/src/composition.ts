@@ -104,6 +104,18 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
     if (block.type === "include") include(block, origin)
     else if (block.type === "reference") {
       const fact = target(block.target, block.factRevision)
+      if (block.select !== undefined) {
+        let value: unknown = fact.data
+        for (const key of block.select.split(".")) {
+          if (!record(value) || !Object.hasOwn(value, key))
+            throw new DocsError("DOCS_CONTENT_SELECTOR", `Missing ${block.select} on ${block.target} in ${view.id}.`)
+          value = value[key]
+        }
+        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
+          throw new DocsError("DOCS_CONTENT_SELECTOR", `Expected a scalar at ${block.target}.${block.select} in ${view.id}.`)
+        blocks.push({ type: "paragraph", children: [{ type: "text", value: String(value) }] })
+        return
+      }
       const url = view.links && Object.hasOwn(view.links, block.target) ? view.links[block.target]
         : block.target.startsWith("document:") && record(fact.data) ? fact.data.route : undefined
       if (typeof url !== "string" || !url.trim()) throw new DocsError("DOCS_CONTENT_PLACEMENT", `Missing link for ${block.target} in ${view.id}.`)

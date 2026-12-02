@@ -1,5 +1,5 @@
 import { DocsError } from "./model.js"
-import { pageFields, parsePageFrontmatter } from "./pages.js"
+import { contentPageFields, pageFields, parsePageFrontmatter } from "./pages.js"
 
 /**
  * The Standard Schema interface (standardschema.dev) that Zod, Valibot, ArkType and others implement. Docs SDK depends
@@ -35,7 +35,7 @@ export async function validateFrontmatter(schema: FrontmatterSchema, page: Front
   if (selected === undefined) return undefined
   if (typeof selected?.["~standard"]?.validate !== "function")
     throw new DocsError("DOCS_PROJECT_INVALID", "frontmatter is a Standard Schema, such as a Zod or Valibot object, or a function returning one.", { field: "frontmatter" })
-  const { values, line } = parsePageFrontmatter(text.split("\n"), page.file)
+  const { values, line } = page.file.endsWith(".doc.json") ? { values: contentPageFields(text, page.file), line: () => 1 } : parsePageFrontmatter(text.split("\n"), page.file)
   const result = await selected["~standard"].validate(values)
   if (result.issues) {
     const [first] = result.issues

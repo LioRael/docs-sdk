@@ -752,3 +752,13 @@ test("only native media receives a player and surrounding Markdown keeps documen
     assert.throws(() => projectContent({ schemaVersion: 1, blocks: [bad] }), { code: "DOCS_CONTENT_INVALID" })
   }
 })
+
+test("value references project exact scalar facts and retain dependency evidence", () => {
+  const binding = fragment(view.document, [{ type: "reference", target: "prop:button#size", select: "default" }])
+  const prop = (data: unknown): EntityInput => ({ id: "prop:button#size", type: "prop", data, provenance: [{ source: "button.tsx" }] })
+  const initial = composeView(view, reader(binding, prop({ default: false })))
+  assert.equal(projectContent(initial.content).markdown.trim(), "false")
+  assert.equal(initial.dependencies.at(-1)?.provenance[0]?.source, "button.tsx")
+  assert.deepEqual(affectedViews([initial], reader(binding, prop({ default: true }))), [view.id])
+  for (const data of [{}, { default: {} }]) assert.throws(() => composeView(view, reader(binding, prop(data))), { code: "DOCS_CONTENT_SELECTOR" })
+})

@@ -180,7 +180,7 @@ try {
     import { readFile } from "node:fs/promises"
     import { join } from "node:path"
     const start = performance.now()
-    const { openPinnedReader, createSemanticReader } = await import("@docs-sdk-dev/reader")
+    const { openDocs, openPinnedReader, createSemanticReader } = await import("@docs-sdk-dev/reader")
     const importMs = performance.now() - start
     const reads = []
     const host = {
@@ -196,6 +196,12 @@ try {
     assert.deepEqual(reads, ["artifacts.json", "manifest.json", section.markdown])
     console.log(JSON.stringify({ recipe: "standalone-heading", importMs, headingQueryMs: performance.now() - queryStart,
       rssBytes: process.memoryUsage().rss, filesRead: reads.length }))
+    const scoped = (await openDocs({ revision: process.argv[2], host })).withContext(page.identity.dimensions)
+    const id = page.identity.scope + "/" + page.identity.id
+    const scopedRead = await scoped.read(id, { section: section.id })
+    assert.equal(scopedRead.status, "exact")
+    assert.match(scopedRead.value.markdown, /Serve the generated static files/)
+    assert.ok((await scoped.search("deploy")).length)
     const { composeView } = await import("@docs-sdk-dev/reader/composition")
     const fact = (id, blocks) => ({ id, type: "fragment", variants: [{ variantId: id, context: {}, revision: "v1",
       provenance: [], data: { schemaVersion: 1, blocks } }] })

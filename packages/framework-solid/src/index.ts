@@ -1,6 +1,6 @@
 import { createContext, createMemo, useContext, type Accessor } from "solid-js"
 import type { Identity } from "@docs-sdk-dev/core"
-import { createNavigation, createReader, createSearch, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
+import { doc, createNavigation, createReader, createSearch, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
 
 export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions) {
   const navigation = createNavigation(documents, options)
@@ -36,13 +36,19 @@ export type DocumentState = Exclude<Resolution<Page>, { status: "exact" }> | (Re
   read(section?: string): ReturnType<DocsRuntime["reader"]["read"]>
 })
 
-export function useDocument(identity: Accessor<Identity>): Accessor<DocumentState> {
+export function useDocument(identity: Accessor<Identity | string>): Accessor<DocumentState> {
   const runtime = useContext(DocsProvider)
   return createMemo(() => {
-    const result = runtime.reader.resolve(identity())
+    const target = identity()
+    const result = runtime.reader.resolve(typeof target === "string" ? doc(target) : target)
     if (result.status !== "exact") return result
     const document = result.value
     return { status: "exact", document, ...runtime.present(document),
       read: (section?: string) => runtime.reader.read(document.identity, section) }
   })
+}
+
+
+export function useDocsSearch() {
+  return useContext(DocsProvider).search
 }

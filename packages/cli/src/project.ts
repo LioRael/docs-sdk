@@ -10,7 +10,7 @@ import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
-import { canonicalJson, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -235,9 +235,10 @@ const collectionHost = new WeakMap<ProjectDefinition, {
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
-  if (!entry && !extensions.length) return { collections: () => ({}) }
+  const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
+  if (!entry && !extensions.length && !moduleFile) return { collections: () => ({}) }
   if (!legacy && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
   const moduleRoot = await realpath(root)
   const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
@@ -271,7 +272,9 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const importFile = (path: string) => loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
-      return loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
+      const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {})
+      if (moduleFile && !definition.module) definition.module = (await importFile(moduleFile)).default
+      return definition
     }
     if (snapshot.environment && module.configureProject !== undefined) {
       if (typeof module.configureProject !== "function")
@@ -369,10 +372,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Source was absent in the project snapshot.", { source })
     return file
   }
-  const registry = definition.collections(read, definition.entities ?? [])
+  const registry = definition.collections(read, definition.entities ?? [], Object.freeze([...snapshot.files.keys()]))
   const policy = editionPolicy(definition.editions)
   // A discovered translation names the revision of its original, the same page in the default locale.
-  const pages = [...discoverPages(snapshotFiles(snapshot), pagesDirectory).pages.map(({ translatedFrom, ...page }) => {
+  const pages = [...discoverPages(snapshotFiles(snapshot).map(file => candidate?.file === file.path ? { ...file, text: candidate.text } : file), pagesDirectory).pages.map(({ translatedFrom, ...page }) => {
     const git = snapshot.files.get(page.file)?.git
     const input = git ? { ...page, git } : page
     if (translatedFrom === undefined) return input
@@ -438,7 +441,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   async function compile() {
     // The project's frontmatter schema checks each discovered page and supplies its meta, defaults applied.
     const schema = definition.frontmatter
-    const validated = schema ? await Promise.all(pages.map(async page => {
+    const validated: PageInput[] = schema ? await Promise.all(pages.map(async page => {
       if (!page.file.startsWith(pagesDirectory + "/")) return page
       const text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text
       if (text === undefined) return page
@@ -469,16 +472,63 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     }
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
 
-    const standalone = assemblies && componentsRevision !== undefined
-      ? await assemblies.assemble(validated, compiler.page, page => {
+    const collections = Object.values(registry)
+    const outputs = await Promise.all(collections.map(compileCollection))
+    const nativePages = validated.filter(page => "content" in page && page.content)
+    const nativeEntities = new Map(nativePages.map(page => [page.file, {
+      id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
+      context: page.dimensions ?? {}, data: page.content,
+      provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision }],
+    }]))
+    const facts = nativeEntities.size ? createSemanticReader(buildSemanticIndex([], { digest, entities: [
+      ...definition.entities ?? [], ...outputs.flat().flatMap(page => page.entities ?? []), ...nativeEntities.values(),
+    ] }).index) : undefined
+    async function compilePage(page: typeof validated[number]) {
+      const native = nativeEntities.get(page.file)
+      if (page.meta && Object.hasOwn(page.meta, "template")) {
+        const { template: id, data, sections, ...meta } = page.meta
+        const template = typeof id === "string" && definition.templates?.get(id)
+        if (!template) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown page template ${String(id)}.`, { source: page.file })
+        const config = validateConfig(template.sections.map(section => section.id), sections === undefined ? {} : { sections }, page.file)
+        const body = page.text?.trim()
+        if (body) {
+          if (!template.sections.some(section => section.id === "body") || config.sections?.body)
+            throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Page prose needs a body section without a conflicting override.", { source: page.file })
+          config.sections = { ...config.sections, body: { replace: { markdown: page.text!, source: page.file } } }
+        }
+        const definitionRevision = await templateRevision(template)
+        const build = () => compiler.collection({ id: template.id, scope: page.scope, template, load: () => [] },
+          [{ ...page, source: page.file, data }], { config, definitionRevision })
+        const host = collectionHost.get(definition)
+        const [document] = await (host ? host.verifyResult(build) : build())
+        return { ...document!, meta, references: page.references }
+      }
+      const compiled = await compiler.page(page, native ? facts : undefined)
+      return native ? { ...compiled, entities: [native] } : compiled
+    }
+    const standalone = assemblies && componentsRevision !== undefined && !facts && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+      ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
       })
-      : await Promise.all(validated.map(page => compiler.page(page)))
-    const documents: Document[] = [
-      ...standalone,
-      ...(await Promise.all(Object.values(registry).map(compileCollection))).flat(),
-    ]
+      : await Promise.all(validated.map(compilePage))
+    const documents = [...standalone]
+    const authored = new Map(standalone.map((page, index) => [page.key, index]))
+    const claimed = new Set<string>()
+    for (const [index, output] of outputs.entries()) for (const page of output) {
+      const owner = collections[index]!.generated ? authored.get(page.key) : undefined
+      if (owner === undefined || claimed.has(page.key)) documents.push(page)
+      else if (page.entities?.length) {
+        const authoredPage = standalone[owner]!
+        const references = [...authoredPage.references ?? []]
+        const subjectType = collections[index]!.template.contract?.entityType
+        for (const entity of page.entities) if (entity.type === subjectType && !references.some(ref => ref.object === entity.id))
+          references.push({ object: entity.id })
+        documents[owner] = { ...authoredPage, entities: [...authoredPage.entities ?? [], ...page.entities],
+          ...(references.length && { references }) }
+      }
+      claimed.add(page.key)
+    }
     const identities = new Set<string>()
     const routes = new Map<string, Document>()
     for (const document of documents) {

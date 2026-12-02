@@ -64,7 +64,10 @@ export interface FragmentInclude {
   arguments?: Arguments
   overrides?: Record<string, InstanceBlock[]>
 }
-export interface ContentReference { type: "reference"; target: string; label: string; factRevision?: string }
+export type ContentReference = { type: "reference"; target: string; factRevision?: string } & (
+  | { label: string; select?: never }
+  | { select: string; label?: never }
+)
 export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string }
 export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference | CustomBlock
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
@@ -250,7 +253,9 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
     if (block.losses !== undefined && (["slot", "reference", "include", "custom"].some(type => type === block.type)
       || !Array.isArray(block.losses) || !block.losses.every(projectionLoss))) return false
     switch (block.type) {
-      case "reference": return typeof block.target === "string" && isEntityId(block.target) && typeof block.label === "string" && !!block.label.trim()
+      case "reference": return typeof block.target === "string" && isEntityId(block.target) && (block.select === undefined
+        ? typeof block.label === "string" && !!block.label.trim()
+        : block.label === undefined && typeof block.select === "string" && /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(block.select))
         && (block.factRevision === undefined || typeof block.factRevision === "string")
       case "include": return typeof block.target === "string" && block.target.startsWith("fragment:")
         && (block.factRevision === undefined || typeof block.factRevision === "string")

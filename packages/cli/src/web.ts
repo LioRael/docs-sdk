@@ -162,13 +162,21 @@ const generated = new Set([inventoryPath, "index.html", "404.html", "manifest.js
 
 /** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
 function checkPublic(files: readonly string[], documents: readonly Document[], redirects: readonly Redirect[]) {
-  const pages = [...documents.map(document => document.route), ...redirects.map(redirect => redirect.from)].map(route => route.slice(1))
+  const routes = documents.map(document => document.route)
+  // A directory shared with child pages owns its redirect index, not every sibling asset.
+  const ancestors = new Set<string>()
+  for (const route of routes) for (let slash = route.indexOf("/", 1); slash < route.length - 1 && slash !== -1; slash = route.indexOf("/", slash + 1))
+    ancestors.add(route.slice(0, slash + 1))
+  const shared = redirects.filter(({ from }) => ancestors.has(from))
+  const sharedRoutes = new Set(shared.map(({ from }) => from))
+  const reservedFiles = [...generated, ...shared.map(({ from }) => from.slice(1) + "index.html")]
+  const pages = [...routes, ...redirects.filter(({ from }) => !sharedRoutes.has(from)).map(({ from }) => from)].map(route => route.slice(1))
+  const directories = [...generatedDirectories, ...pages.filter(Boolean)]
   for (const file of files) {
     const path = file.slice("public/".length)
     // A file inside a generated directory, or named like one (public/guide while /guide/... pages exist), cannot coexist.
-    const directories = [...generatedDirectories, ...pages.filter(Boolean)]
     const inside = directories.find(directory => path.startsWith(directory) || directory.startsWith(`${path}/`))
-    const conflict = [...generated].some(name => path === name || path.startsWith(name + "/")) ? "a file the build writes"
+    const conflict = reservedFiles.some(name => path === name || path.startsWith(name + "/")) ? "a file the build writes"
       : inside ? generatedDirectories.includes(inside) ? "a directory the build writes" : `the page or redirect at /${inside}` : undefined
     if (conflict) throw new DocsError("DOCS_PUBLIC_CONFLICT", `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`, { source: file })
   }

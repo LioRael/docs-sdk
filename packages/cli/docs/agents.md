@@ -152,3 +152,5 @@ Use the same pin with `docs read-chunk` or `docs_read_chunk`. Repeat it with eac
 The same `expectedInventoryRevision` pins `semantic.entities`, `semantic.entity`, `semantic.relations` and `semantic.trace`. The query verifies each shard it reads and returns the inventory digest alongside the semantic index revision. Repeat the pin when continuing an entity or relation listing with `nextCursor`.
 
 Pass the same pin to `docs.search` or `docs.eval` to verify the published search index. Both return the inventory digest alongside the search index revision. Repeat the pin with a search cursor. For a repeatable retrieval evaluation, also pass `expectedDatasetRevision` to verify the dataset bytes.
+
+Run `docs context --changed` to get the affected document editions and current contract findings after editing source. The result names the checked snapshot and includes source evidence for each finding. It uses the changed-only contract operation. A missing local baseline expands the check to all entities and records the reason in `scope`.

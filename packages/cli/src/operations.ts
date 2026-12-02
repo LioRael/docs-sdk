@@ -610,6 +610,19 @@ export const operations = [
     run: (input: Parameters<typeof applyMdx>[1], { root }: Host) => applyMdx(root, input),
   }),
   defineOperation({
+    id: "module.publish", version: 1, reads: ["sources", "output"], projectCode: "required",
+    summary: "Publish declared public document exports to a local content-addressed release in dist/docs.",
+    effect: "write", changes: ["output", "host-state"], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["directory", "inventoryRevision", "buildRevision", "software"], properties: {
+      directory: text, inventoryRevision: sha256, buildRevision: sha256,
+      software: { type: "object", required: ["name", "version"], properties: { name: text, version: text } },
+    } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const { publishDocumentation } = await import("./dependency.js")
+      return publishDocumentation({ root, expectedSnapshot, output: resolve(root, "dist/docs") })
+    },
+  }),
+  defineOperation({
     id: "docs.build", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", summary: "Compile the project and publish HTML, Markdown, manifest and indexes atomically.",
     effect: "write", changes: ["output", "host-state"], idempotent: false, input: snapshotPinInput,
     output: { type: "object", required: ["snapshotRevision", "buildRevision", "inventoryRevision", "documents", "directory"], properties: {

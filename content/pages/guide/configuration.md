@@ -263,3 +263,28 @@ export default defineConfig(({ environment }) => {
 ```
 
 Changing a declared value changes the snapshot, invalidates Provider and collection reuse, and requires a fresh review for snapshot-pinned plans. The manifest records a digest for the declared environment. Values explicitly returned in page content, site configuration or Provider facts are published as usual. Direct reads of `process.env` by trusted project code still observe the live process. Restart a development server to give it updated shell variables.
+
+## Bind a page to a template
+
+Export a template from `content/templates/topic.template.ts` to make its ID available to pages. A Markdown or MDX page can set `template: topic` and a `data` object in frontmatter. Put a section named `body` in the template to receive the authored prose. A named section can also be configured through the page's `sections` object.
+
+For the same template in a JSON page, save the following as `content/pages/guide/setup.doc.json`.
+
+```json
+{ "kind": "template", "template": "topic", "title": "Setup", "data": { "summary": "Install the package." } }
+```
+
+For a direct JSON page, use `kind: "document"`, a title and native content blocks. Version 2 requires an explicit ID for each top-level block.
+
+```json
+{
+  "kind": "document",
+  "schemaVersion": 2,
+  "title": "Setup",
+  "blocks": [
+    { "blockId": "install", "type": "codeBlock", "language": "sh", "value": "npm install @acme/ui" }
+  ]
+}
+```
+
+A reference block with a scalar selector can read an extracted fact, for example `{"blockId":"size","type":"reference","target":"prop:components/button#size","select":"default"}`. A missing property produces a diagnostic. Source revisions and dependencies are retained in the semantic publication.

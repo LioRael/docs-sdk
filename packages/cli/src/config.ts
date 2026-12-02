@@ -1,12 +1,14 @@
+import type { ModuleDefinition, SourceCollection } from "@docs-sdk-dev/core/authoring"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineComponent, type ComponentDefinition, type ComponentProp, type FrontmatterSchema, type StandardSchemaV1 } from "@docs-sdk-dev/core"
 import type { ComponentDefinition, FrontmatterSchema, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, UrlPolicy, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
-type Collections = readonly Collection<any>[]
+type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 
 export interface DocsConfig {
+  module?: ModuleDefinition
   collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections)
   entities?: readonly EntityInput[]
   relations?: readonly RelationContribution[]
