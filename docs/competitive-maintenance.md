@@ -108,6 +108,18 @@ Four paired measurements per task alternated the order of the two commands. The 
 
 Run `node scripts/competitive/maintenance-context.mjs <session-directory>` from a built checkout to reproduce this tool-level measurement. Model sessions include additional work to understand the request, edit files and check the result.
 
+### Where the remaining cost appeared
+
+The 20 trace hashes match the run receipt. The traces contain 192 completed shell commands and 3,768,531 UTF-8 bytes of recorded command output. A command's output here includes all shell operations in that command. The 27 commands returning at least 50,000 bytes account for 78.6% of the recorded bytes. The 13 commands invoking the SDK adapter, including compound shell commands, account for 4.2%. In the 19 trials that reported usage, the provider recorded 6,306,597 input tokens, of which 5,524,992 (87.6%) were cached, and 37,549 output tokens. Cached input remains in the experimental token metric.
+
+For the Site + Context/Check arm, four of 34 shell commands produced 485,775 of 656,537 bytes (74.0%). One read host-side agent guidance. The others listed dependency files, searched bundled code or read installed documentation directly. One large dependency search happened after the agent had received the verified batch evidence. The six commands containing an SDK invocation produced 62,069 bytes (9.5%), including unrelated output in a compound shell command. The model chose which commands to run. Trace stdout can exceed what the model actually saw after tool truncation, and the provider reported tokens only at the trial level.
+
+In a separate post-trial replay, four measurements per command gave median CLI times of 197 ms for matrix evidence and 184 ms for its check, and 205 ms and 195 ms for upgrade. Each measurement launched a fresh CLI process against a completed fixture. During model trials the Site arm used one batch and one check in three sessions, and neither tool in the fourth. Applying the replay medians to that call mix gives roughly 1.2 seconds of SDK execution against 259.3 seconds of recorded end-to-end wall time. This estimate excludes the model's interpretation of the evidence. The traces contain no per-command timestamps or separate provider-queue timings.
+
+Meeting the experimental target on this run would require another 94.7 seconds and 394,271 input-plus-output tokens saved across the four Site trials. The measured CLI work leaves little time to recover from another resolver optimization. The largest visible shell outputs came from the agent's own exploration. This pass therefore stops at trace analysis. A new product trial would need an independently useful change that replaces those reads in practice. The current traces do not establish the effect of shorter evidence on either agent behavior or total tokens.
+
+Use `node scripts/competitive/maintenance-traces.mjs <session-directory> scripts/competitive/maintenance-batch-results.json` to reproduce per-trial aggregates from the private traces without printing prompts or command contents.
+
 ## Reproduction
 
 To verify archived edits and counts, run the following from a checkout containing the result receipt. This uses Node's standard library and makes no network or model request.
