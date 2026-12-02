@@ -42,6 +42,48 @@ const templateTablePrinter = blockPrinter().use(remarkGfm, { stringLength: () =>
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined
 const parseMdx = (text: string) => (mdx ??= createMdxParser()).parse(text)
+/** Materialize Fumadocs show blocks for a host-declared static route. Unknown expressions remain for migration diagnostics. */
+export function materializeFumadocsConditions(text: string, props: Readonly<Record<string, string>>) {
+  type ConditionalNode = Jsx & { position?: { start: { offset?: number }; end: { offset?: number } } }
+  const edits: { start: number; end: number }[] = []
+  function condition(source: string) {
+    const groups: boolean[] = []
+    for (const group of source.split("||")) {
+      const terms: boolean[] = []
+      for (const term of group.split("&&")) {
+        const match = /^\s*props\.([A-Za-z_$][\w$]*)\s*(===|!==)\s*(['"])([A-Za-z0-9_.-]+)\3\s*$/.exec(term)
+        if (!match || !Object.hasOwn(props, match[1]!)) return undefined
+        terms.push((props[match[1]!] === match[4]) === (match[2] === "==="))
+      }
+      groups.push(terms.every(Boolean))
+    }
+    return groups.some(Boolean)
+  }
+  function visit(node: ConditionalNode) {
+    if ((node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === "show") {
+      const [attribute] = node.attributes ?? []
+      const value = attribute?.value as { type?: string; value?: string } | undefined
+      const start = node.position?.start.offset, end = node.position?.end.offset
+      if (node.attributes?.length === 1 && attribute?.name === "when" && value?.type === "mdxJsxAttributeValueExpression"
+        && typeof value.value === "string" && start !== undefined && end !== undefined) {
+        const keep = condition(value.value)
+        if (keep === false) { edits.push({ start, end }); return }
+        const range = text.slice(start, end)
+        const opening = /^<show\s+when\s*=\s*\{[^{}]*\}\s*>/.exec(range)
+        const closing = /<\/show\s*>$/.exec(range)
+        if (keep && opening && closing) {
+          edits.push({ start, end: start + opening[0].length }, { start: end - closing[0].length, end })
+        }
+      }
+    }
+    for (const child of node.children ?? []) visit(child as ConditionalNode)
+  }
+  if (!text.includes("<show")) return text
+  visit(parseMdx(text) as ConditionalNode)
+  for (const edit of edits.sort((a, b) => b.start - a.start)) text = text.slice(0, edit.start) + text.slice(edit.end)
+  return text
+}
+
 /** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
 export function codeTitle(meta: string | null | undefined) {
   const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
@@ -203,22 +245,22 @@ function itemsOf(node: Jsx, name: string): Jsx[] | null {
 }
 const stepsOf = (node: Jsx) => itemsOf(node, "Step")
 
-/** A Tabs `items` attribute, accepted only as a literal JSON array of strings; undefined when absent. */
+/** A Tabs `items` attribute, accepted only as a literal array of strings; undefined when absent. */
 function tabItems(node: Jsx): string[] | null | undefined {
   const attribute = node.attributes?.find(item => item.name === "items")
   if (!attribute) return undefined
-  const value = attribute.value as { type?: string; value?: string } | undefined
+  const value = attribute.value as { type?: string; data?: { estree?: Estree } } | undefined
   if (attribute.type !== "mdxJsxAttribute" || value?.type !== "mdxJsxAttributeValueExpression") return null
-  try {
-    const parsed: unknown = JSON.parse(value.value ?? "")
-    return Array.isArray(parsed) && parsed.every(item => typeof item === "string") ? parsed : null
-  } catch { return null }
+  const expression = value.data?.estree?.body?.[0]?.expression
+  if (expression?.type !== "ArrayExpression") return null
+  const labels = (expression.elements ?? []).map(element => element?.type === "Literal" ? element.value : undefined)
+  return labels.every((label): label is string => typeof label === "string") ? labels : null
 }
 /** A Tab's label: its value or title. */
-function tabLabel(node: Jsx) {
+function tabLabel(node: Jsx, fallback?: string) {
   const values = attributes(node)
   if (!values || Object.keys(values).some(key => key !== "value" && key !== "title")) return null
-  return values.title ?? values.value ?? null
+  return values.title ?? values.value ?? fallback ?? null
 }
 
 /** Built-in semantic components. Content may use them without imports. */
@@ -308,7 +350,7 @@ function treeList(entries: Jsx[]): Node {
   }) } as unknown as Node
 }
 
-type Estree = { type: string; value?: unknown; computed?: boolean; key?: Estree; name?: string; properties?: Estree[];
+type Estree = { type: string; value?: unknown; computed?: boolean; key?: Estree; name?: string; properties?: Estree[]; elements?: (Estree | null)[];
   quasis?: { value: { cooked?: string | null } }[]; expressions?: unknown[]; body?: { expression?: Estree }[] }
 /** A string, number, boolean or null literal, or a template literal without substitutions; undefined for anything else. */
 function literal(node: Estree | undefined): string | number | boolean | null | undefined {
@@ -373,11 +415,23 @@ function typeTable(rows: TypeRow[]): Node {
 }
 
 /** Tabs is checked apart, since its items attribute is an expression the general attribute rule refuses. */
-function supportedTabs(node: Jsx) {
-  if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return false
-  if ((node.attributes ?? []).some(attribute => attribute.name !== "items" && !(attribute.name === "context" && typeof attribute.value === "string" && /^[A-Za-z][A-Za-z0-9._-]*$/.test(attribute.value))) || tabItems(node) === null) return false
-  return (node.children as Jsx[] ?? []).every(child => blank(child)
-    || (itemsOf(child, "Tab")?.every(tab => tabLabel(tab) !== null) ?? false))
+function tabPanels(node: Jsx) {
+  if (node.type !== "mdxJsxFlowElement" || node.name !== "Tabs") return
+  if ((node.attributes ?? []).some(attribute => attribute.name !== "items" && !(attribute.name === "context" && typeof attribute.value === "string" && /^[A-Za-z][A-Za-z0-9._-]*$/.test(attribute.value)))) return
+  const labels = tabItems(node)
+  if (labels === null) return
+  const panels: { tab: Jsx; title: string }[] = []
+  for (const child of node.children as Jsx[] ?? []) {
+    if (blank(child)) continue
+    const tabs = itemsOf(child, "Tab")
+    if (!tabs) return
+    for (const tab of tabs) {
+      const title = tabLabel(tab, labels?.[panels.length])
+      if (title === null) return
+      panels.push({ tab, title })
+    }
+  }
+  if (!labels || labels.length === panels.length || panels.every(({ tab }) => tabLabel(tab) !== null)) return panels
 }
 
 /** Every code panel has an authored display name. Keep arbitrary MDX out of this literal projection. */
@@ -620,10 +674,11 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
     assertProjectedTree(projected, source, section)
     return projected
   }
-  if (supportedTabs(element)) {
+  const panels = tabPanels(element)
+  if (panels) {
     // The static projection retains every panel. Site adapters can enhance this list in place.
-    const items = (element.children as Jsx[]).filter(child => !blank(child)).flatMap(child => itemsOf(child, "Tab")!).map(tab => {
-      const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: tabLabel(tab)! }] }] } as unknown as Node
+    const items = panels.map(({ tab, title }) => {
+      const label = { type: "paragraph", children: [{ type: "strong", children: [{ type: "text", value: title }] }] } as unknown as Node
       const content = tab.type === "mdxJsxTextElement"
         ? [{ type: "paragraph", children: tab.children } as unknown as Node]
         : (tab.children as Node[]).map(project)
@@ -676,6 +731,10 @@ export interface MdxConstruct {
   line?: number
   /** The last line it spans, such as the last of several adjacent import lines that parse as one block. */
   endLine?: number
+  /** Original UTF-16 source span, when requested by a source editor. */
+  range?: { start: number; end: number }
+  /** Literal JSX attributes when every attribute is static and sourceRanges was requested. */
+  literalAttributes?: Record<string, string | true>
   /** Whether compilation can project it to every target today. */
   supported: boolean
 }
@@ -684,15 +743,20 @@ export interface MdxConstruct {
  * List the MDX constructs in a document without compiling it, using the same rule as compilation (see `supported`). `lineOffset` accounts for lines a caller removed, such as
  * frontmatter, so lines point into the original file.
  */
-export function inspectMdx(text: string, options: { lineOffset?: number; components?: ComponentRegistry } = {}): MdxConstruct[] {
+export function inspectMdx(text: string, options: { lineOffset?: number; components?: ComponentRegistry; sourceRanges?: boolean } = {}): MdxConstruct[] {
   const constructs: MdxConstruct[] = []
   const offset = options.lineOffset ?? 0
-  function visit(node: Jsx & { position?: { start: { line: number }; end: { line: number } } }, insideSteps = false, item?: (node: Jsx) => boolean, topLevel = false) {
+  function visit(node: Jsx & { position?: { start: { line: number; offset?: number }; end: { line: number; offset?: number } } }, insideSteps = false, item?: (node: Jsx) => boolean, topLevel = false) {
     const line = node.position ? node.position.start.line + offset : undefined
     const endLine = node.position ? node.position.end.line + offset : undefined
+    const span = options.sourceRanges && node.position?.start.offset !== undefined && node.position.end.offset !== undefined
+      ? { range: { start: node.position.start.offset, end: node.position.end.offset } } : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
-      constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: !!bindingAttributes(node, topLevel) || supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
+      const literal = options.sourceRanges && node.attributes?.every(attr => attr.type === "mdxJsxAttribute"
+        && typeof attr.name === "string" && (attr.value === null || typeof attr.value === "string"))
+      constructs.push({ kind: "jsx", name: node.name ?? "<>", line, ...span,
+        ...(literal && { literalAttributes: Object.fromEntries(node.attributes!.map(attr => [attr.name!, typeof attr.value === "string" ? attr.value : true as const])) }),
+        supported: !!bindingAttributes(node, topLevel) || supported(node) || !!codeGroup(node) || !!packageInstall(node) || !!tabPanels(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false)
           || (!!node.name && !!options.components?.has(node.name)) })
@@ -725,13 +789,14 @@ export function inspectMdx(text: string, options: { lineOffset?: number; compone
         for (const child of node.children as Jsx[] ?? []) for (const step of stepsOf(child) ?? []) visit(step as never, true)
         return
       }
-      if (supportedTabs(node)) {
-        for (const child of node.children as Jsx[] ?? []) for (const tab of itemsOf(child, "Tab") ?? []) visit(tab as never, true)
+      const panels = tabPanels(node)
+      if (panels) {
+        for (const { tab } of panels) visit(tab as never, false, () => true)
         return
       }
     } else if (node.type === "mdxjsEsm" || node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
       constructs.push({ kind: node.type === "mdxjsEsm" ? "esm" : "expression", name: (node.value ?? "").trim().split("\n")[0]!.slice(0, 80),
-        line, endLine, supported: false })
+        line, endLine, ...span, supported: false })
     }
     if (Array.isArray(node.children)) node.children.forEach(child => visit(child as never))
   }

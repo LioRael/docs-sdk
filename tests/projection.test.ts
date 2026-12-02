@@ -132,6 +132,10 @@ test("Tabs keep every panel as a labelled list item; only literal item lists are
   const document = await page("<Tabs items={[\"npm\", \"bun\"]}>\n  <Tab value=\"npm\">npm install toolkit</Tab>\n  <Tab value=\"bun\">bun add toolkit</Tab>\n</Tabs>\n")
   assert.equal(documentMarkdown(document), "# T\n\n* **npm**\n\n  npm install toolkit\n\n* **bun**\n\n  bun add toolkit\n")
   assert.match(document.sections[0]!.artifacts[0]!.html, /<li>\n<p><strong>npm<\/strong><\/p>\n<p>npm install toolkit<\/p>\n<\/li>/)
+  const positional = "<Tabs items={['npm', 'bun',]}>\n<Tab>npm install toolkit</Tab>\n<Tab>bun add toolkit</Tab>\n</Tabs>"
+  assert.equal(documentMarkdown(await page(positional)), documentMarkdown(document))
+  for (const items of ["['npm']", "['npm', ...other]", "['npm', makeLabel()]", "['npm', ,]"])
+    await assert.rejects(page(positional.replace("['npm', 'bun',]", items)), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING")
   for (const text of ["<Tabs items={names}>\n<Tab value=\"a\">x</Tab>\n</Tabs>\n", "<Tabs>\n<Tab>Unlabelled</Tab>\n</Tabs>\n"])
     await assert.rejects(page(text), (error: unknown) => error instanceof DocsError && error.code === "DOCS_PROJECTION_MISSING", text)
 })
