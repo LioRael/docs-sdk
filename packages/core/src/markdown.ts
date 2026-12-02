@@ -4,6 +4,7 @@ import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
 import { isContentTree, isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
+import { blockLosses } from "@docs-sdk-dev/reader/composition"
 import { annotationRenderer, type RenderedMark, checkInlineLink, projectAnnotation } from "./annotation-projection.js"
 import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
@@ -23,7 +24,7 @@ import { componentProps, type ComponentFramework, type IslandActivation, type Co
  * `fallback` keeps the compiled children for an island to mount with.
  */
 type PropBindings = Record<string, { key: string; writable: boolean }>
-interface ComponentNode { bindings?: PropBindings; example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
+interface ComponentNode { fallbackLosses?: ProjectionLoss[]; fallbackSource?: string; bindings?: PropBindings; example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
@@ -101,8 +102,8 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
     const example = component.example
     return { type: "element", tagName, properties: {}, children: [...(example.variants ? [{type:"element", tagName, properties:{dataDocsExampleFallback:""}, children}] : children), { type: "element", tagName,
       properties: { dataDocsExampleIsland: example.framework && exampleModuleKey(example),
-        dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope), dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
-        dataDocsExampleContext: example.context && JSON.stringify(example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
+        dataDocsExampleGroupFallback:example.groupFallbackHtml, dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope), dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
+        dataDocsExampleContext: JSON.stringify(example.projectionContext ?? example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
       }, children: [] }] }
   }
   // An island receives the compiled children; the projection is what readers see until it mounts.
@@ -135,7 +136,7 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleGroupFallback", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
@@ -555,8 +556,15 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
     let asset = definition.exampleAssets.get(String(props.ref))
     if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + props.ref, location)
     if (props.context !== undefined || props.locked !== undefined) asset = projectExample({...asset,example: {...asset.example,contextScope:contentScope(props.context ?? {}, props.locked)}}, asset.example.projectionContext ?? {})
+    const fallbackSource = asset.source ?? asset.example.source
+    const fallbackLosses = asset.fallbackBlocks?.flatMap(blockLosses) ?? []
+    if (!source.endsWith(".mdx")) fallbackLosses.push({target:"markdown",kind:"interactive-example",severity:"info",source,
+      line:element.position?.start.line,message:"Markdown shows the portable projection of " + asset.example.id + "."})
+    const tree = asset.fallbackBlocks
+      ? contentBlockTree(asset.fallbackBlocks, undefined, fallbackSource, fallbackLosses).tree
+      : parser.parse(asset.markdown)
     return { type: "docsComponent", name: definition.name, example: asset.example, props: "{}", inline: false, island: false,
-      children: parser.parse(asset.markdown).children, content: [], position: element.position }
+      fallbackLosses, ...(asset.fallbackBlocks && {fallbackSource}), children: tree.children, content: [], position: element.position }
   }
   const raw = element.children as Node[] ?? []
   const named = new Map<string, Node[]>()
@@ -1221,7 +1229,12 @@ function prepareProjection(text: string, source: string, tree: ReturnType<typeof
     if (localImage || url.startsWith("/") && !url.startsWith("//") || !image && /^[?#]/.test(url))
       links.push({ url, ...(line !== undefined && { line }), ...(image && { image: true }), ...(media && { media: true }) })
   }
-  function visit(node: { type: string; identifier?: string; label?: string | null; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }, mediaSource = false) {
+  function visit(node: { type: string; identifier?: string; label?: string | null; url?: string; value?: string; children?: unknown; position?: { start: { line: number } } }, mediaSource = false, linkSource = source) {
+    if (node.type === "docsComponent") {
+      const component = node as unknown as ComponentNode
+      losses.push(...component.fallbackLosses ?? [])
+      linkSource = component.fallbackSource ?? linkSource
+    }
     if (node.identifier !== undefined && (node.type === "footnoteReference" || node.type === "footnoteDefinition")) {
       const identifier = node.identifier
       const nodes = footnotes.get(identifier) ?? []
@@ -1238,7 +1251,7 @@ function prepareProjection(text: string, source: string, tree: ReturnType<typeof
       message: `Raw HTML ${JSON.stringify(node.value.trim().slice(0, 40))} is removed from web output. Use Markdown or a registered component.` })
     if (resolveLink && node.url !== undefined) {
       let next: string
-      try { next = resolveLink(source, node.url) } catch (error) {
+      try { next = resolveLink(linkSource, node.url) } catch (error) {
         // The resolver knows the file but not where the link is; add the line it was found on.
         if (error instanceof DocsError && error.location.line === undefined && node.position)
           throw new DocsError(error.code, error.message, { ...error.location, line: node.position.start.line })
@@ -1256,7 +1269,7 @@ function prepareProjection(text: string, source: string, tree: ReturnType<typeof
       references.push({ id: node.identifier, image: node.type === "imageReference", line })
     } else if (node.url) recordLink(node.url, node.type === "image", line, mediaSource)
     const player = node.type === "paragraph" && (node as MediaParagraph).data?.docsMedia
-    if (Array.isArray(node.children)) node.children.forEach((child, index) => visit(child, !!player && index === 0))
+    if (Array.isArray(node.children)) node.children.forEach((child, index) => visit(child, !!player && index === 0, linkSource))
     if (player) prepareMediaHtml(node as MediaParagraph)
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
@@ -1568,8 +1581,8 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
   return { toNode, renderMarkCount: () => renderMarks }
 }
 
-export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
-  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink,
+function contentBlockTree(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin,
   options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean; templateTable?: boolean; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] }) {
   const { toNode, renderMarkCount } = contentNodes(annotations, source, losses, origin)
   // A single native table already has a complete syntax tree. No cross-block Markdown can affect it.
@@ -1577,7 +1590,7 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
   if (only && only.type === "table" && !options?.renderGroups?.length) {
     const tree = { type: "root" as const, children: [toNode(only)] }
     const table = (options?.templateTable ? templateTablePrinter : blockPrinter).stringify(tree).trimEnd()
-    return prepareProjection(table, source, tree, { resolveLink, ...options, origins: options?.renderPlan ? new Map() : undefined })
+    return {markdown:table, tree:tree as ReturnType<typeof parser.parse>}
   }
   const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
@@ -1683,7 +1696,13 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
     if (next < ranges.length) throw invalid()
     tree.children = roots
   }
-  return prepareProjection(markdown, source, tree, { resolveLink, losses: [], ...options, origins: options?.renderPlan ? new Map() : undefined })
+  return {markdown,tree}
+}
+
+export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink, options?: Parameters<typeof contentBlockTree>[5]) {
+  const {markdown,tree} = contentBlockTree(blocks, annotations, source, losses, origin, options)
+  return prepareProjection(markdown, source, tree, { resolveLink, ...options, origins: options?.renderPlan ? new Map() : undefined })
 }
 
 export function projectContentBlocks(...args: Parameters<typeof prepareContentBlocks>) {

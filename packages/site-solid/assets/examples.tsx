@@ -165,6 +165,9 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
   const placement: import("@docs-sdk-dev/core").ContentScope | undefined = element.dataset.docsExampleScope && JSON.parse(element.dataset.docsExampleScope)
   const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]") ? element.previousElementSibling as HTMLElement : undefined
   const initialFallback = fallback?.innerHTML
+  // When returning to the server-selected variant keep the published anchors and renderer markup.
+  const initial = element.dataset.docsExampleContext && resolveContext(variants,JSON.parse(element.dataset.docsExampleContext))
+  const original = initial && initial.status === "exact" ? initial.value : undefined
   let current: WebVariant | undefined
   let lifetime: AbortController | undefined
   function select(context: Record<string,string>) {
@@ -178,8 +181,9 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
     const localBridge: ContextBridge | undefined = bridge && (name => bridge(name, placement, controller.signal))
     element.replaceChildren()
     if (fallback) {
-      fallback.hidden = !next
-      if (next?.fallbackHtml !== undefined) fallback.innerHTML = next.fallbackHtml
+      const html = initial && next === original ? initialFallback : next?.fallbackHtml ?? element.dataset.docsExampleGroupFallback
+      fallback.hidden = !next && html === undefined
+      if (html !== undefined && html !== fallback.innerHTML) fallback.innerHTML = html
     }
     if (!next) {
       const message = document.createElement("p")

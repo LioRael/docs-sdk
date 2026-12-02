@@ -116,21 +116,26 @@ In a discovered collection, use `components({ entry: ["src/index.ts", "src/forms
 
 ## Verify a registered example
 
-Use `defineExample` when a guide or template needs a named example. A registration can declare which checks must pass for its module export. The Markdown fallback is also what readers see when JavaScript is unavailable.
+Use `defineExample` when a guide or template needs a named example. A registration can declare which checks must pass for its module export. Its semantic projection supplies the content for static HTML, Markdown, search and headless readers.
 
 ```ts title="docs.config.ts"
 import { defineExample, source } from "@docs-sdk-dev/core"
+import { content } from "@docs-sdk-dev/core/content"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const tabs = defineExample({
   id: "tabs/basic",
   source: source.module("src/tabs-example.tsx", { export: "TabsExample" }),
-  markdown: "Use the arrow keys to move between tabs.",
+  projection: {
+    semantic: () => [content.paragraph("Use the arrow keys to move between tabs.")],
+  },
   verify: { types: true, build: true, render: true },
 })
 
 export default defineConfig({ examples: [tabs] })
 ```
+
+Use `projection.markdown` for an authored Markdown fallback. Existing examples using the top-level `markdown` shorthand continue to work. Each example or variant declares one projection. Variants inherit the group projection unless they provide their own.
 
 Place `<Example ref="tabs/basic" />` in an MDX page. For trusted project code, run:
 

@@ -277,12 +277,20 @@ export function createCompiler(read: ReadSource,
   const grouped = registeredAssets && [...registeredAssets.values()].some(asset => asset.example.variants)
   const scopedRegistries = new Map<string, ComponentRegistry>()
   const preparedAssets = new Map<DefinedExample, DefinedExample>()
+  const compiledVariants = new WeakSet<NonNullable<DefinedExample["example"]["variants"]>>()
   function selectExample(asset: DefinedExample, effective: Record<string,string>) {
     if (!asset.example.variants) return asset
+    if (compiledVariants.has(asset.example.variants)) return projectExample(asset, effective)
     let prepared = preparedAssets.get(asset)
     if (!prepared) {
-      const variants = asset.example.variants.map(variant => ({...variant, fallbackHtml: compileMarkdown(variant.markdown, variant.source + ".md").html}))
-      prepared = {...asset, example: {...asset.example, variants}}
+      function fallbackHtml(markdown: string, blocks: readonly LiteralBlock[] | undefined, source: string) {
+        return blocks ? projectContentBlocks(blocks, undefined, source, [], undefined, resolveLink).html
+          : compileMarkdown(markdown, source + ".md").html
+      }
+      const variants = asset.example.variants.map(variant => ({...variant, fallbackHtml: fallbackHtml(variant.markdown, variant.fallbackBlocks, variant.source)}))
+      const groupFallbackHtml = fallbackHtml(asset.markdown, asset.fallbackBlocks, asset.source ?? asset.example.source)
+      compiledVariants.add(variants)
+      prepared = {...asset, example: {...asset.example, groupFallbackHtml, variants}}
       preparedAssets.set(asset, prepared)
     }
     return projectExample(prepared, effective)
@@ -338,7 +346,9 @@ export function createCompiler(read: ReadSource,
       if (!asset) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown example: " + content.exampleRef, {source: assembly.source})
       content = placement ? selectExample({...asset,example:{...asset.example,contextScope:placement}}, effective) : asset
     } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
-    const source = "file" in content ? content.file : content.source ?? assembly.source
+    const declaredExample = "example" in content && content.example ? content as DefinedExample : undefined
+    const fallback = declaredExample?.fallbackBlocks
+    const source = "file" in content ? content.file : content.source ?? (fallback && declaredExample?.example.source) ?? assembly.source
     if ("boundTabs" in content || "dynamicBody" in content) {
       return projectCallbackContent(content, source, placement, effective, bridge, variant => valueProjection(variant, source), async (tree, variant) =>
         fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant, bridge))
@@ -358,7 +368,7 @@ export function createCompiler(read: ReadSource,
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
     const values = valueProjection(context, source)
     const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
-    const included = includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text)
+    const included = !fallback && (includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text))
       ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, (ref,line,local) => values.readValue(ref,line,undefined,local), !includes && !source.endsWith(".mdx"), (component, key, line) => {
         const grant = bridge?.grants[component]
         const spec = bridge?.keys.find(item => item.id === key)
@@ -367,12 +377,16 @@ export function createCompiler(read: ReadSource,
       }) : undefined
     // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
     const usesRegistry = source.endsWith(".mdx") && !!components
-    const reusable = !included && (!resolveLink || options.linkRevision !== undefined) && (!usesRegistry || options.componentsRevision !== undefined)
+    const reusable = !fallback && !included && (!resolveLink || options.linkRevision !== undefined) && (!usesRegistry || options.componentsRevision !== undefined)
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
       usesRegistry ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
     let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
-      rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, localComponents, included?.tree, options.renderPlan)
+      if (fallback) {
+        const losses = fallback.flatMap(blockLosses)
+        const projected = projectContentBlocks(fallback, undefined, source, losses, undefined, resolveLink, {section, headingLevel, footnoteScope, renderPlan:options.renderPlan})
+        rendered = {...projected, losses:[...projected.losses, ...losses]}
+      } else rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, localComponents, included?.tree, options.renderPlan)
       if (reusable) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
@@ -384,7 +398,7 @@ export function createCompiler(read: ReadSource,
     const losses = [
       ...("losses" in content ? content.losses ?? [] : []),
       ...receipts.flatMap(item => item.losses ?? []),
-      ...rendered.losses.map(loss => ({ ...loss, source })),
+      ...rendered.losses,
       ...("example" in content && content.example ? [{ target: "markdown" as const, kind: "interactive-example" as const,
         severity: "info" as const, source: content.example.source,
         message: `The interactive ${content.example.id} example appears in Markdown as its description and source only.` }] : []),

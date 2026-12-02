@@ -39,9 +39,9 @@ export interface ResourcePreview { id: string; entry: string; css: readonly stri
 /** Requested producer checks. A declaration carries no verifier result. */
 export type ExampleVerification = Readonly<Partial<Record<"types" | "build" | "render", boolean>>>
 export interface ExampleModule { verify?: ExampleVerification; files?: readonly string[]; resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
-export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackHtml?: string }
+export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackBlocks?: readonly import("./content-schema.js").LiteralBlock[]; fallbackHtml?: string }
 export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
-export interface ExampleAsset extends ExampleModule { contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
+export interface ExampleAsset extends ExampleModule { groupFallbackHtml?: string; contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
 export interface Fragment {
   /** A registered example placement authored in a template. */
   exampleRef?: string

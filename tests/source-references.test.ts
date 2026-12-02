@@ -103,3 +103,26 @@ test("malformed verification is rejected on an example, a group and a discovered
   assert.deepEqual((await scan({types:true}))[0]?.example?.example.verify,{types:true})
   await assert.rejects(async()=>scan({render:1}),invalid)
 })
+
+test("example projections inherit contextual props and diagnose ambiguous or unreadable fallbacks", () => {
+  const group = defineExample({
+    id: "choice",
+    projection: { markdown: ({context, props}) => String(props.label ?? context.framework ?? "Choose a framework.") },
+    variants: [
+      {when:{framework:"react"}, source:"demo.tsx", initialProps:{label:"React label"}},
+      {when:{framework:"solid"}, source:"demo.tsx"},
+      {when:{framework:"vue"}, source:"demo.tsx", markdown:"Existing Vue fallback"},
+    ],
+  })
+  assert.equal(group.markdown, "Choose a framework.")
+  assert.deepEqual(group.example.variants?.map(v => v.markdown), ["React label", "solid", "Existing Vue fallback"])
+  for (const fields of [
+    {markdown:"legacy", projection:{markdown:"new"}},
+    {projection:{markdown:"new", semantic:[]}},
+    {projection:{semantic:[{type:"include", id:"another-page"}]}},
+    {projection:{semantic:[]}}, {projection:{markdown:" "}}, {projection:{}},
+  ]) {
+    assert.throws(() => defineExample({id:"invalid",source:"demo.tsx",...fields} as Parameters<typeof defineExample>[0]),
+      {code:"DOCS_EXAMPLE_INVALID", location:{source:"invalid", field:"projection"}})
+  }
+})

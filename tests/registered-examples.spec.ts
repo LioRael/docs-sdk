@@ -181,6 +181,7 @@ test("one registered example selects its native module and matching source acros
     expect(await page.locator('link[href*="resource-assets/interactive/"]').count()).toBe(1)
     await page.goto(address("/guide/sparse/?ctx.framework=vue"))
     await expect(page.getByText("Example unavailable for this context.")).toBeVisible()
+    await expect(page.getByText("Sparse example.", {exact:true})).toBeVisible()
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
   } finally {await noJS.close();await server?.close();await rm(root,{recursive:true,force:true})}
 })

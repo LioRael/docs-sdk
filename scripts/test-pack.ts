@@ -106,7 +106,7 @@ try {
     import {defineExample, source} from "@docs-sdk-dev/core"
     import {defineConfig} from "@docs-sdk-dev/site/config"
     import {content} from "@docs-sdk-dev/core/content"
-    const preview = defineExample({id:"counter", markdown:"A counter.", verify:{build:true}, variants:[{when:{framework:"solid"},
+    const preview = defineExample({id:"counter", projection:{semantic:()=>[{type:"paragraph",children:[{type:"text",value:"A counter."}]}]}, verify:{build:true}, variants:[{when:{framework:"solid"},
       source:source.module("site/counter.tsx",{export:"default"}), markdown:"Native Solid counter."}]})
     export default defineConfig({examples:[preview],values:{data:{project:{version:"installed-7"}}},
       site:{context:{keys:[{id:"framework",default:"solid"}],grants:{counter:{read:["framework"]}}}},
