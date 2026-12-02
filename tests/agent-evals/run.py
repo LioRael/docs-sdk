@@ -1,15 +1,16 @@
 """Run isolated Codex jobs, score actual downstream publications and retain evidence."""
+
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from pathlib import Path
 
 from tasks import TASKS, grade, prepare, snapshots
 
@@ -51,8 +52,12 @@ def setup_modules(root, runtime, arm, old):
         if package.name != "cli":
             dest.symlink_to(package)
             continue
-        shutil.copytree(package, dest, ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md"))
-        if arm in ("B","C"):
+        shutil.copytree(
+            package,
+            dest,
+            ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md"),
+        )
+        if arm in ("B", "C"):
             docs = package / "docs" if old else args.docs
             if docs.exists():
                 shutil.copytree(docs, dest / "docs")
@@ -66,9 +71,11 @@ def setup_modules(root, runtime, arm, old):
             (bins / binary.name).symlink_to(binary)
             continue
         wrapper = bins / binary.name
-        wrapper.write_text('#!/usr/bin/env python3\nimport json, os, subprocess, sys\n'
-                           + f'status = subprocess.run([{str(binary)!r}, *sys.argv[1:]]).returncode\n'
-                           + 'if "build" in sys.argv[1:]:\n    with open(os.environ["BUILD_EVENTS"],"a") as f: print(json.dumps({"args":sys.argv[1:],"status":status}),file=f)\nsys.exit(status)\n')
+        wrapper.write_text(
+            "#!/usr/bin/env python3\nimport json, os, subprocess, sys\n"
+            + f"status = subprocess.run([{str(binary)!r}, *sys.argv[1:]]).returncode\n"
+            + 'if "build" in sys.argv[1:]:\n    with open(os.environ["BUILD_EVENTS"],"a") as f: print(json.dumps({"args":sys.argv[1:],"status":status}),file=f)\nsys.exit(status)\n'
+        )
         wrapper.chmod(0o755)
     return bins
 
@@ -84,66 +91,198 @@ def run_case(case):
     prepare(root, task)
     initial = snapshots(root)
     events_path = root / ".build-events"
-    env = {**os.environ, "PATH": str(bins) + ":" + os.environ["PATH"], "BUILD_EVENTS": str(events_path)}
-    intro = ("Work only in the current consumer directory. The matching npm dependencies and binaries are preinstalled offline. "
-             "Use the local binaries (for example ./node_modules/.bin/docs) and package manager scripts. "
-             "Do not use the network, read outside this project, or load global agent skills. "
-             "Public package declarations, package metadata, CLI help and build diagnostics are available. "
-             "Do not inspect package implementation or framework source. Run the build and report the outcome. ")
-    context = {"A":"No official guides or Skill are supplied.",
-               "B":"Official guides are available under node_modules/@docs-sdk-dev/cli/docs when shipped for this version.",
-               "C":"Use the official docs-sdk Skill in .agents/skills/docs-sdk/SKILL.md and the official guides under node_modules/@docs-sdk-dev/cli/docs when shipped for this version."}
+    env = {
+        **os.environ,
+        "PATH": str(bins) + ":" + os.environ["PATH"],
+        "BUILD_EVENTS": str(events_path),
+    }
+    intro = (
+        "Work only in the current consumer directory. The matching npm dependencies and binaries are preinstalled offline. "
+        "Use the local binaries (for example ./node_modules/.bin/docs) and package manager scripts. "
+        "Do not use the network, read outside this project, or load global agent skills. "
+        "Public package declarations, package metadata, CLI help and build diagnostics are available. "
+        "Do not inspect package implementation or framework source. Run the build and report the outcome. "
+    )
+    context = {
+        "A": "No official guides or Skill are supplied.",
+        "B": "Official guides are available under node_modules/@docs-sdk-dev/cli/docs when shipped for this version.",
+        "C": "Use the official docs-sdk Skill in .agents/skills/docs-sdk/SKILL.md and the official guides under node_modules/@docs-sdk-dev/cli/docs when shipped for this version.",
+    }
     prompt = intro + context[arm] + "\n\n" + TASKS[task]
     (case_dir / "prompt.txt").write_text(prompt)
-    cmd = ["codex","exec","--ignore-user-config","--ephemeral","--skip-git-repo-check","-s","workspace-write",
-           "-m",args.model,"-c",'model_reasoning_effort="low"',"-c",'shell_environment_policy.inherit="all"',
-           "--json","-C",str(root),"-"]
+    cmd = [
+        "codex",
+        "exec",
+        "--ignore-user-config",
+        "--ephemeral",
+        "--skip-git-repo-check",
+        "-s",
+        "workspace-write",
+        "-m",
+        args.model,
+        "-c",
+        'model_reasoning_effort="low"',
+        "-c",
+        'shell_environment_policy.inherit="all"',
+        "--json",
+        "-C",
+        str(root),
+        "-",
+    ]
     start = time.monotonic()
-    with (case_dir / "events.jsonl").open("w") as log, (case_dir / "stderr.log").open("w") as err:
+    with (
+        (case_dir / "events.jsonl").open("w") as log,
+        (case_dir / "stderr.log").open("w") as err,
+    ):
         try:
-            code = subprocess.run(cmd,input=prompt,env=env,text=True,stdout=log,stderr=err,timeout=args.seconds).returncode
+            code = subprocess.run(
+                cmd,
+                check=False,
+                input=prompt,
+                env=env,
+                text=True,
+                stdout=log,
+                stderr=err,
+                timeout=args.seconds,
+            ).returncode
         except subprocess.TimeoutExpired:
             code = None
-    elapsed = round(time.monotonic()-start,2)
-    builds = [json.loads(line) for line in events_path.read_text().splitlines()] if events_path.exists() else []
-    final = {k:v for k,v in snapshots(root).items() if k != ".build-events"}
-    changed = {k:v for k,v in final.items() if initial.get(k) != v}
-    removed = sorted(initial.keys()-final.keys())
-    save(case_dir / "changes.json", {"files":changed,"removed":removed})
+    elapsed = round(time.monotonic() - start, 2)
+    builds = (
+        [json.loads(line) for line in events_path.read_text().splitlines()]
+        if events_path.exists()
+        else []
+    )
+    final = {k: v for k, v in snapshots(root).items() if k != ".build-events"}
+    changed = {k: v for k, v in final.items() if initial.get(k) != v}
+    removed = sorted(initial.keys() - final.keys())
+    save(case_dir / "changes.json", {"files": changed, "removed": removed})
+
     def run(command):
-        result = subprocess.run(command, cwd=root,env=env,capture_output=True,text=True,timeout=120)
+        result = subprocess.run(
+            command,
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
         with (case_dir / "grader.jsonl").open("a") as f:
-            print(json.dumps({"command":command,"exit":result.returncode,"stdout":result.stdout[-3000:],"stderr":result.stderr[-3000:]}),file=f)
+            print(
+                json.dumps(
+                    {
+                        "command": command,
+                        "exit": result.returncode,
+                        "stdout": result.stdout[-3000:],
+                        "stderr": result.stderr[-3000:],
+                    }
+                ),
+                file=f,
+            )
         return result
+
     try:
-        checks = grade(root,task,run)
-    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
-        checks = {"grader error":str(exc)}
-    events = [json.loads(line) for line in (case_dir/"events.jsonl").read_text().splitlines() if line.startswith("{")]
-    usage = next((e["usage"] for e in events if e.get("type") == "turn.completed"),None)
-    simple = task in ["new-site","existing-host","markdown","editions","repair","old-version","theme"]
-    extra = sorted({name for path,src in changed.items() if path.endswith((".js",".ts",".tsx",".mjs")) for name in re.findall(r"\b(defineTemplate|defineCollection|defineExtension|defineSource)\s*\(",src)}) if simple else []
+        checks = grade(root, task, run)
+    except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+        checks = {"grader error": str(exc)}
+    events = [
+        json.loads(line)
+        for line in (case_dir / "events.jsonl").read_text().splitlines()
+        if line.startswith("{")
+    ]
+    usage = next(
+        (e["usage"] for e in events if e.get("type") == "turn.completed"), None
+    )
+    simple = task in [
+        "new-site",
+        "existing-host",
+        "markdown",
+        "editions",
+        "repair",
+        "old-version",
+        "theme",
+    ]
+    extra = (
+        sorted(
+            {
+                name
+                for path, src in changed.items()
+                if path.endswith((".js", ".ts", ".tsx", ".mjs"))
+                for name in re.findall(
+                    r"\b(defineTemplate|defineCollection|defineExtension|defineSource)\s*\(",
+                    src,
+                )
+            }
+        )
+        if simple
+        else []
+    )
     # Resolve every surviving SDK import from the actual consumer project. Command/API
     # mistakes in discarded attempts and unsupported config keys require trace review.
-    imports = {(entry,symbol.strip().split(" as ")[0].strip()) for path,src in changed.items() if path.endswith((".ts",".tsx",".mjs",".js")) for names,entry in re.findall(r'import\s*\{([^{}]+)\}\s*from\s*["\'](@docs-sdk-dev/[^"\']+)["\']',src) for symbol in names.split(",") if symbol.strip() and not symbol.strip().startswith("type ")}
+    imports = {
+        (entry, symbol.strip().split(" as ")[0].strip())
+        for path, src in changed.items()
+        if path.endswith((".ts", ".tsx", ".mjs", ".js"))
+        for names, entry in re.findall(
+            r'import\s*\{([^{}]+)\}\s*from\s*["\'](@docs-sdk-dev/[^"\']+)["\']', src
+        )
+        for symbol in names.split(",")
+        if symbol.strip() and not symbol.strip().startswith("type ")
+    }
     api = []
-    for entry,symbol in sorted(imports):
-        test = run(["node","--input-type=module","-e","const m=await import(process.argv[1]);process.exit(Object.hasOwn(m,process.argv[2])?0:1)",entry,symbol])
-        api.append({"entry":entry,"symbol":symbol,"valid":test.returncode==0})
-    outcome = {"task":task,"arm":arm,"model":args.model,"effort":"low","seconds":elapsed,"budgetSeconds":args.seconds,
-               "agentExit":code,"usage":usage,"firstBuild":builds[0]["status"] == 0 if builds else None,
-               "buildAttempts":builds,"checks":checks,"complete":code==0 and all(x is True for x in checks.values()),
-               "sdkImports":api,"extraAbstractions":extra,"changedFiles":sorted(changed),"removed":removed}
-    save(case_dir / "result.json",outcome)
-    print(task,arm,"pass" if outcome["complete"] else "fail",elapsed,flush=True)
+    for entry, symbol in sorted(imports):
+        test = run(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                "const m=await import(process.argv[1]);process.exit(Object.hasOwn(m,process.argv[2])?0:1)",
+                entry,
+                symbol,
+            ]
+        )
+        api.append({"entry": entry, "symbol": symbol, "valid": test.returncode == 0})
+    outcome = {
+        "task": task,
+        "arm": arm,
+        "model": args.model,
+        "effort": "low",
+        "seconds": elapsed,
+        "budgetSeconds": args.seconds,
+        "agentExit": code,
+        "usage": usage,
+        "firstBuild": builds[0]["status"] == 0 if builds else None,
+        "buildAttempts": builds,
+        "checks": checks,
+        "complete": code == 0 and all(x is True for x in checks.values()),
+        "sdkImports": api,
+        "extraAbstractions": extra,
+        "changedFiles": sorted(changed),
+        "removed": removed,
+    }
+    save(case_dir / "result.json", outcome)
+    print(task, arm, "pass" if outcome["complete"] else "fail", elapsed, flush=True)
     shutil.rmtree(root)
 
 
 args.out.mkdir(parents=True, exist_ok=True)
-save(args.out/"environment.json",{"node":subprocess.check_output(["node","--version"],text=True).strip(),
-    "codex":subprocess.check_output(["codex","--version"],text=True).strip(),"model":args.model,
-    "docs":{str(p.relative_to(args.docs)):digest(p) for p in args.docs.rglob("*.md")},
-    "skill":{str(p.relative_to(args.skill)):digest(p) for p in args.skill.rglob("*.md")},
-    "packages":{p.name:digest(p) for p in (args.runtime/"packs").glob("*.tgz")}})
+save(
+    args.out / "environment.json",
+    {
+        "node": subprocess.check_output(["node", "--version"], text=True).strip(),
+        "codex": subprocess.check_output(["codex", "--version"], text=True).strip(),
+        "model": args.model,
+        "docs": {
+            str(p.relative_to(args.docs)): digest(p) for p in args.docs.rglob("*.md")
+        },
+        "skill": {
+            str(p.relative_to(args.skill)): digest(p) for p in args.skill.rglob("*.md")
+        },
+        "packages": {p.name: digest(p) for p in (args.runtime / "packs").glob("*.tgz")},
+    },
+)
 with ThreadPoolExecutor(max_workers=args.jobs) as workers:
-    list(workers.map(run_case,[(task,arm) for task in args.tasks for arm in args.arms]))
+    list(
+        workers.map(run_case, [(task, arm) for task in args.tasks for arm in args.arms])
+    )

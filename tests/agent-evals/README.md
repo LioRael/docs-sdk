@@ -26,3 +26,17 @@ Select a smaller experiment with `--tasks new-site existing-host --arms A B C`. 
 Each case retains its exact prompt, JSONL tool trace, stderr, source changes, independent grader transcript and measured result. The environment record hashes the tarballs, local guides and Skill files. Traces contain local paths; review them before sharing outside the repository.
 
 This suite measures downstream authoring and integration. It complements the repository's deterministic publication, clean-install and package-discovery tests. The runtime is preinstalled in each trial, so a green build cannot by itself prove a fresh dependency installation or a registry release.
+
+## Independent checks
+
+Reinstall the two successful onboarding deliverables in empty directories using their own manifests and the public npm registry. This intentionally checks the published Site version declared by the agent.
+
+```sh
+python3 tests/agent-evals/clean-install.py "$run_dir/results/new-site-C" "$run_dir/results/existing-host-C" --out "$run_dir/clean-install.json"
+python3 tests/agent-evals/typecheck.py --runtime "$run_dir/runtime" --out "$run_dir/types.json" "$run_dir/results"
+python3 tests/agent-evals/evidence.py "$run_dir/results" --output "$run_dir/evidence.json.gz"
+```
+
+The independent typecheck uses strict NodeNext against the installed public declarations and reports diagnostics per retained TypeScript implementation. Jobs without changed TypeScript have no typecheck denominator. The evidence exporter preserves completed tool actions, messages, exact usage, grading output and source edits while normalizing workstation paths and removing host/session identifiers.
+
+The [December 3 comparison](results/REPORT.md) includes the primary results, repeats, a Skill tuning comparison and the measured token costs.
