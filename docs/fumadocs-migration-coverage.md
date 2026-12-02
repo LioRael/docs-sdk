@@ -24,3 +24,15 @@ DOCS_KEEP_MIGRATION=1 node scripts/competitive/fumadocs-broad-migration.mjs /pat
 ```
 
 The last stderr line gives the trial directory. `coverage.json` maps each concrete route to its original source file, locale, applicable framework, disposition and direct diagnostics. `plan.json` contains the normal CLI migration plan. The applied project and Site build are in `host` and `host/dist/site`. The runner checks every accepted document's route, title, HTML heading and Markdown artifact. It also checks the complete upstream GitHub integration code sample and distinct Next.js and Astro instructions in the two published feedback guides.
+
+## Publish every applicable route
+
+A second build combined all 696 native articles with 456 complete Markdown exports from the same upstream Git revision. The exports came from the upstream deployment's 30 published Markdown bundles. The runner verifies each bundle by SHA-256, checks its source annotation, and retains both the original Git bytes and the captured projection. Each hosted article includes a link to its original interactive page. [Capture checksums](../scripts/competitive/fumadocs-hosted-captures.json)
+
+All 1,152 routes returned nonempty Markdown through the pinned Reader and shipped an HTML page. All 189 moved URLs redirected to their expected destinations. The semantic loader confirmed both source revisions for each of the 456 hosted articles. In the published manifest, 291 hosted articles reported Web projection warnings from markup in the upstream export. The remaining 165 hosted articles and all 696 native articles had no projection warnings. The trial measures route availability, source integrity and declared losses. Visual and interactive parity with the original host were outside the trial. [Combined build receipt](../scripts/competitive/fumadocs-hosted-results.json)
+
+Run the following after the native trial, supplying its retained directory and a new project directory. The optional fourth argument names a local cache of the original capture bytes. The generated project includes its migration receipt and a route-by-route file, `migration-routes.json`, with the source, original URL, published URL, migration mode and warning count.
+
+```sh
+node scripts/competitive/fumadocs-hosted-migration.mjs /path/to/fumadocs /path/to/native-trial /path/to/new-project
+```

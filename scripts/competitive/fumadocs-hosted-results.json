@@ -1,0 +1,11 @@
+{
+  "sourceRevision": "794a87cef5cef0c130a207d64fcd0c79a1fd5516",
+  "deployment": "https://fumadocs-3wpi97e9n-fumadocs.vercel.app",
+  "inventoryRevision": "3a0672b4cf421d582d7dddad38b8f14ee2e764ed0d6c88ef0cb4f4a57872a72f",
+  "sourceLocales": 465,
+  "applicableRoutes": 1152,
+  "nativeRoutes": 696,
+  "upstreamProjectionRoutes": 456,
+  "verifiedOriginalRedirects": 189,
+  "routesWithProjectionWarnings": 291
+}
