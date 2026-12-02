@@ -87,9 +87,9 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(agent.ok()).toBe(true)
   expect((await agent.json()).markdown).toContain("## Install")
   expect((await request.get(origin + "/api/agent/guide/confidential")).status()).toBe(404)
-  const oldRoute = await request.get(origin + "/old-start", { maxRedirects: 0 })
-  expect(oldRoute.status()).toBe(308)
-  expect(oldRoute.headers().location).toMatch(/^\/guide\/start\/?$/)
+  const oldRoute = await fetch(origin + "/old-start", { redirect: "manual" })
+  expect(oldRoute.status).toBe(308)
+  expect(oldRoute.headers.get("location")).toBe("/guide/start/")
   const privateUrl = origin + "/private/guide/confidential"
   const caller = { headers: { cookie: "docs-session=" + privateToken } }
   const [denied, permitted] = await Promise.all([request.get(privateUrl), request.get(privateUrl, caller)])

@@ -48,6 +48,11 @@ try {
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, "starter-" + framework)
     await createProject(project, { framework })
+    if (framework === "next") {
+      const config = join(project, "docs.config.ts")
+      const source = await readFile(config, "utf8")
+      await writeFile(config, source.replace("defineConfig({", 'defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }],'))
+    }
     const dependencies = [...sdk.filter(name => framework === "next" || name !== "next"), "create-docs-sdk"]
     run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...dependencies.map(name => tarballs.get(name)!)], project)
     const build = run("npm", ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])], project)
@@ -58,6 +63,10 @@ try {
       const home = await readFile(join(project, ".next/server/app/index.html"), "utf8")
       assert.match(home, /<title>Introduction<\/title>/)
       assert.match(home, /<h1>Introduction<\/h1>/)
+      const { redirects } = JSON.parse(await readFile(join(project, ".next/routes-manifest.json"), "utf8"))
+      const redirect = redirects.find((entry: { source: string }) => entry.source === "/old-guide")
+      assert.equal(redirect?.statusCode, 308)
+      assert.equal(redirect?.destination, "/guide/introduction/")
     }
     console.log("Built the independently installed " + framework + " starter.")
   }

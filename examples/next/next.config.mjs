@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
+import { publicationRedirects } from "@docs-sdk-dev/next/build"
 
 const publication = "./.docs-sdk/next-publication.json"
 const require = createRequire(import.meta.url)
@@ -15,12 +15,7 @@ const config = {
     config.module.rules.push({ test: /\.svelte$/, use: [svelteLoader] }, { test: /\.vue$/, use: [vueLoader] })
     return config
   },
-  async redirects() {
-    const { manifest } = JSON.parse(await readFile(publication, "utf8"))
-    return (manifest.redirects ?? []).map(({ from, to }) => ({
-      source: from.replace(/\/$/, "") || "/", destination: to, permanent: true,
-    }))
-  },
+  redirects: () => publicationRedirects(publication),
 }
 
 export default config

@@ -39,6 +39,8 @@ Commit `821484c4` passed 710 local unit tests and 123 Chromium tests. Ten focuse
 
 The same commit was deployed to an isolated Vercel staging project. Authenticated Chromium verified runtime switching, reference and playground interactions, and the three framework previews on the deployed origin. On Vercel, the public guide returned `200` with `x-vercel-cache: PRERENDER`. The Markdown, Search, and Agent endpoints returned the expected public content. An unauthorized private request returned `404` with `Cache-Control: private, no-cache, no-store`. The temporary authorized private fixture is exercised by the standalone acceptance test. [Vercel staging deployment](https://docs-sdk-next-preview-crtf5gpzp-leosoutheys-projects.vercel.app/guide/start).
 
+The Fumadocs fixture also passed the migration workflow in a generated Next starter. The reviewed plan wrote five pages, reported three link warnings, and kept all five redirects. The Next production build prerendered the migrated pages. All five old URLs returned a 308 with a single `Location` header. The migrated installation tabs activated in Chromium and its Markdown endpoint retained the warning text.
+
 ## Performance
 
 The one-thousand-page corpus uses windowed navigation and identical inputs. Both checkouts were compiled before the run. The harness created sibling scratch projects in the same temporary directory and alternated execution order. Cold is one run. Warm and one-page-edit numbers are medians of three runs. The first worktree-local measurements showed slower warm builds. The same-directory rerun did not reproduce that difference.

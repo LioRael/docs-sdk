@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { notFound, permanentRedirect } from "next/navigation"
+import { notFound } from "next/navigation"
 import { DocsPage } from "@docs-sdk-dev/react/server"
 import { SearchDialog } from "@docs-sdk-dev/react/client"
 import { docs } from "../../lib/docs.js"
@@ -16,8 +16,6 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const { slug = home } = await params
-  const redirect = await docs.getRedirect(slug)
-  if (redirect) permanentRedirect(redirect)
   const page = await docs.getPage(slug)
   if (!page) notFound()
   return <DocsPage page={page} siteTitle="{{name}}" link={Link}
