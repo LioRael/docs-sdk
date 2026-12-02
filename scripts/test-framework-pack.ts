@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createProject } from "create-docs-sdk"
@@ -55,6 +55,9 @@ try {
     if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
       assert.match(build, /ƒ \/api\/search/)
+      const home = await readFile(join(project, ".next/server/app/index.html"), "utf8")
+      assert.match(home, /<title>Introduction<\/title>/)
+      assert.match(home, /<h1>Introduction<\/h1>/)
     }
     console.log("Built the independently installed " + framework + " starter.")
   }

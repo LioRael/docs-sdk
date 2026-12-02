@@ -52,7 +52,7 @@ node scripts/bench-web-hosts.mjs <compiled-baseline-checkout> <compiled-candidat
 
 ### Production browser comparison
 
-The three generated starters used the same two pages and one code block. Each trial started in a fresh Chromium context with caches disabled, 4× CPU throttling, 25 ms latency and 1 MB/s downstream. The table shows medians of five rotated trials per host. Copy measures from opening the page to confirmed copy feedback, including Playwright input. Page switch measures from clicking the sidebar link to the destination heading. JavaScript includes same-origin scripts observed through first copy, recompressed with the same gzip settings. These are loopback, small-site results. The Next build used webpack.
+The three generated starters at `fa6f52fd` used the same two pages and one code block. Each trial started in a fresh Chromium context with caches disabled, 4× CPU throttling, 25 ms latency and 1 MB/s downstream. The table shows medians of five rotated trials per host. Copy measures from opening the page to confirmed copy feedback, including Playwright input. Page switch measures from clicking the sidebar link to the destination heading. JavaScript includes same-origin scripts observed through first copy, recompressed with the same gzip settings. These are loopback, small-site results. The Next build used webpack.
 
 | Measurement | Solid Site | React starter | Next starter |
 | --- | ---: | ---: | ---: |

@@ -4,14 +4,18 @@ import { DocsPage } from "@docs-sdk-dev/react/server"
 import { SearchDialog } from "@docs-sdk-dev/react/client"
 import { docs } from "../../lib/docs.js"
 
-export const generateStaticParams = docs.generateStaticParams
+const home = ["guide", "introduction"]
+
+export async function generateStaticParams() {
+  return [{ slug: [] }, ...await docs.generateStaticParams()]
+}
 
 export async function generateMetadata({ params }) {
-  return docs.getMetadata((await params).slug ?? [])
+  return docs.getMetadata((await params).slug ?? home)
 }
 
 export default async function Page({ params }) {
-  const { slug = [ "guide", "introduction" ] } = await params
+  const { slug = home } = await params
   const redirect = await docs.getRedirect(slug)
   if (redirect) permanentRedirect(redirect)
   const page = await docs.getPage(slug)

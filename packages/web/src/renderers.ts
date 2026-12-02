@@ -65,6 +65,11 @@ export function documentRendererProfile(document: Pick<Document, "meta" | "templ
   return document.template ? "reference" : "page"
 }
 
+export function themeRenderers<Node>(theme: ThemeContent<Node>, profile?: string) {
+  return profile && theme.profiles && Object.hasOwn(theme.profiles, profile)
+    ? mergeRenderers(theme.renderers, theme.profiles[profile]!.renderers) : theme.renderers
+}
+
 export function composeTheme<Node, Theme extends ThemeContent<Node>>(parent: Theme | undefined, overrides: Theme): Theme {
   const profiles = { ...parent?.profiles }
   for (const [name, profile] of Object.entries(overrides.profiles ?? {}))

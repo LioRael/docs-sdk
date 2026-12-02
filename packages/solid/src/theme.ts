@@ -1,5 +1,5 @@
 import { defineTheme } from "./theme-definition.js"
-import { mergeRenderers } from "./renderers.js"
+export { themeRenderers } from "@docs-sdk-dev/web/renderers"
 export { defineRenderers, defineThemeProfile, type ContentRenderContext, type ContentRendererProps, type ContentRenderers } from "./renderers.js"
 import { dynamic, type JSX } from "@solidjs/web"
 import type { DocsLayoutProps as LayoutProps, DocsRegions as Regions, NativeDocsTheme, ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
@@ -50,8 +50,3 @@ export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
 export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
 
 export { defineTheme, defineTheme as defineSolidTheme } from "./theme-definition.js"
-
-export function themeRenderers(theme: SolidDocsTheme, profile?: string) {
-  return profile && theme.profiles && Object.hasOwn(theme.profiles, profile)
-    ? mergeRenderers(theme.renderers, theme.profiles[profile]!.renderers) : theme.renderers
-}

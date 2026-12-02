@@ -1,6 +1,7 @@
 import type { DocsLayoutProps as LayoutProps, DocsRegions as Regions, NativeDocsTheme, ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
 import { createElement, Fragment, type ReactNode } from "react"
-import { composeTheme, mergeRenderers, type ContentRenderers, type RendererProfile } from "@docs-sdk-dev/web/renderers"
+import { composeTheme, type ContentRenderers, type RendererProfile } from "@docs-sdk-dev/web/renderers"
+export { themeRenderers } from "@docs-sdk-dev/web/renderers"
 
 export type { ContentRenderContext } from "@docs-sdk-dev/web/renderers"
 export type DocsLayoutProps = LayoutProps<ReactNode>
@@ -13,11 +14,6 @@ export const defineThemeProfile = (profile: RendererProfile<ReactNode>): Rendere
 
 export function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & { extends?: ReactDocsTheme }): ReactDocsTheme {
   return composeTheme<ReactNode, ReactDocsTheme>(parent, overrides)
-}
-
-export function themeRenderers(theme: ReactDocsTheme, profile?: string): ContentRenderers<ReactNode> | undefined {
-  return profile && theme.profiles && Object.hasOwn(theme.profiles, profile)
-    ? mergeRenderers(theme.renderers, theme.profiles[profile]!.renderers) : theme.renderers
 }
 
 export const uiSdkTheme = defineTheme({
