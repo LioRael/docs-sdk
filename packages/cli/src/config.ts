@@ -92,3 +92,5 @@ export function defineConfig(config: DocsConfigFactory): DocsConfigFactory
 export function defineConfig(config: DocsConfig | DocsConfigFactory) {
   return config
 }
+
+export { gitChangelog } from "./git-changelog.js"

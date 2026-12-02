@@ -101,3 +101,31 @@ publish.skills([{
   references: [{ name: "authoring", document: { scope: "guide", id: "authoring" }, section: "body" }],
 }])
 ```
+
+## Experimental browser tools
+
+Include `publish.webMcp()` in `publication.targets` to publish the tool page at `delivery/webmcp/index.html`. Ordinary documentation pages load zero WebMCP scripts. A browser with the experimental `document.modelContext.registerTool` API registers one read-only tool on the tool page. Call `read_documentation` with `{}` to list keys or with `{ "key": "…" }` to read one published Markdown document. The same page links to the documentation index and full Markdown in browsers without the API or JavaScript.
+
+The native integration test enables the WebMCP Blink feature on loopback. For public origins, check the browser's current trial and deployment requirements. [Chrome WebMCP API updates](https://developer.chrome.com/docs/ai/webmcp/updates)
+
+## Git changelog and RSS
+
+Use a complete local clone and pin the full commit ID. The collection walks the first-parent history from that exact commit. Each document uses the full commit ID as its identity and records the date, subject and body. The optional RSS target links to the same published Markdown files. Set `baseUrl` to the site's public directory, including any deployment prefix.
+
+```ts
+import { defineConfig, gitChangelog, publish } from "@docs-sdk-dev/cli/config"
+
+export default defineConfig(async () => {
+  const changes = await gitChangelog("/path/to/local/clone", {
+    commit: "7ca4aef87e48b5a5f82fcf1af14f5462ed3309cc", // replace with your commit
+    baseUrl: "https://docs.example.org/handbook/",
+    limit: 25,
+  })
+  return {
+    collections: [changes.collection],
+    publication: { targets: [publish.markdown(), changes.feed] },
+  }
+})
+```
+
+Readers can open the inventory by revision, read a commit edition in the `changelog` scope, and read `delivery/changelog-rss/feed.xml` from the same inventory. Moving the upstream branch leaves that pinned publication reproducible.

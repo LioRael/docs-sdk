@@ -1,5 +1,6 @@
 import { skillPublication } from "./skill-publication.js"
 import { DocsError, type Identity, type Manifest } from "@docs-sdk-dev/core"
+import { webMcp } from "./webmcp-publication.js"
 
 type StandardTarget = "web" | "markdown" | "semantic" | "search"
 
@@ -15,6 +16,7 @@ export const publish = {
   web: () => "web" as const, markdown: () => "markdown" as const,
   semantic: () => "semantic" as const, search: () => "search" as const,
   skills: skillPublication,
+  webMcp,
   custom: (adapter: DeliveryAdapter) => adapter,
 }
 export function definePublication(config: PublicationConfig): PublicationConfig {

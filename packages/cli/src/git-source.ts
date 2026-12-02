@@ -124,3 +124,24 @@ export function openGitSource(cache: string, lock: GitSourceLock) {
         git: { source: pinned.source, commit: pinned.commit, path: [pinned.directory, path].filter(Boolean).join("/"), ownership: "upstream" as const } }
     } }
 }
+
+/** Read immutable first-parent history. Shallow clones cannot establish that the requested history is complete. */
+export async function readGitHistory(repository: string, commit: string, limit = 20) {
+  if (!oid.test(commit) || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000)
+    throw invalid("Expected a full commit object ID and a history limit from 1 to 1000.", "changelog")
+  if (decode((await git(repository, ["rev-parse", "--is-shallow-repository"])).stdout).trim() === "true")
+    throw invalid("A pinned changelog requires a complete local clone.", "changelog")
+  const output = decode((await git(repository, ["log", "--no-notes", "--no-show-signature", "--encoding=UTF-8", "--first-parent",
+    "--max-count=" + limit, "-z", "--format=%H%x00%cI%x00%s%x00%b", commit, "--"])).stdout)
+  const fields = output.split("\0")
+  fields.pop()
+  const records: { commit: string; date: string; title: string; body: string }[] = []
+  for (let i = 0; i < fields.length; i += 4) {
+    const hash = fields[i]!, date = fields[i + 1]!, title = fields[i + 2]!, body = fields[i + 3]
+    if (!oid.test(hash) || !Number.isFinite(Date.parse(date)) || body === undefined)
+      throw invalid("Invalid Git history record.", commit)
+    records.push({ commit: hash, date, title: title || hash, body: body.trimEnd() })
+  }
+  if (records[0]?.commit !== commit) throw invalid("The changelog pin must identify the commit object itself.", commit)
+  return records
+}

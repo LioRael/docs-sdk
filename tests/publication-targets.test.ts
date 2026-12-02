@@ -94,3 +94,43 @@ references:[{name:"watering",document:{scope:"guide",id:"water"},section:"body"}
   assert.ok(edited.hasLocalChanges)
   assert.equal(edited.changes.find(row => row.file === "references/watering.md")?.action, "local-change")
 })
+
+test("fixed Git history publishes readable commit editions and an RSS feed from the same records", async t => {
+  const { execFileSync } = await import("node:child_process")
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/git-feed-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const repository = resolve(root, ".docs-sdk/upstream")
+  await mkdir(repository, { recursive: true })
+  const git = (...args: string[]) => execFileSync("git", ["-C", repository, ...args], { encoding: "utf8" }).trim()
+  git("init", "--quiet")
+  const commit = (title: string, body: string) => {
+    git("-c", "user.name=Docs", "-c", "user.email=docs@example.org", "commit", "--no-gpg-sign", "--allow-empty", "-qm", title, "-m", body)
+    return git("rev-parse", "HEAD")
+  }
+  const first = commit("First release", "Initial build")
+  const pin = commit("Add A & B", "Changes <here> & there.")
+  const config = (revision: string) => `import { defineConfig, gitChangelog, publish } from "@docs-sdk-dev/cli/config"
+export default defineConfig(async () => {
+  const changes = await gitChangelog(${JSON.stringify(repository)}, { commit: ${JSON.stringify(revision)}, baseUrl: "https://docs.example/handbook/" })
+  return { collections: [changes.collection], publication: { targets: [changes.feed, publish.webMcp()] } }
+})`
+  await writeFile(resolve(root, "docs.config.ts"), config(pin))
+  const build = await buildSite(root)
+  commit("Unpublished note", "The branch has advanced.")
+  assert.equal((await buildSite(root)).inventoryRevision, build.inventoryRevision)
+  const reader = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes: file => readFile(resolve(root, build.directory, file)) })
+  assert.deepEqual(reader.manifest.documents.map(item => item.identity.id).sort(), [first, pin].sort())
+  const doc = reader.manifest.documents.find(item => item.identity.id === pin)!
+  assert.match((await reader.reader.read(doc.identity))!.markdown, /Changes <here> & there/)
+  const feed = await reader.readText("delivery/changelog-rss/feed.xml")
+  assert.match(feed, /Add A &amp; B/)
+  assert.match(feed, /Changes &lt;here&gt; &amp; there/)
+  assert.ok(feed.includes("https://docs.example/handbook/" + doc.markdown))
+  assert.ok(feed.indexOf(pin) < feed.indexOf(first))
+  assert.doesNotMatch(feed, /Unpublished note/)
+  assert.match(await reader.readText("delivery/webmcp/index.html"), /llms-full.txt/)
+  assert.equal(reader.projectionCatalog().catalog?.targets.some(item => item.target === "web"), false)
+  await writeFile(resolve(root, "docs.config.ts"), config("HEAD"))
+  await assert.rejects(buildSite(root), /full commit object ID/)
+})
