@@ -31,3 +31,21 @@ export const support = defineExtension({
 ```
 
 These are trusted project transformations. The hook receives data and has no injected file, network or write capability. Config modules have the same trust boundary as other producer extensions. The no-JavaScript Site and the independent Reader consume the same navigation revision. [Publication and ordering tests](../tests/navigation-views.test.ts)
+
+## GitHub release notes from a capture
+
+Save the GitHub REST repository releases array in a project file. A regular build tracks that file and publishes a document for each published or prerelease record. Drafts contribute no document or semantic fact. The numeric GitHub release ID remains stable through title, tag and body edits. A pinned Reader can follow a release section's `derivedFrom` relation to the recorded release fact, its source file and captured digest.
+
+```ts
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { githubReleases } from "@docs-sdk-dev/core/sources"
+
+export default {
+  collections: [defineCollection({
+    id: "releases",
+    from: githubReleases({ file: "github-releases.json" }),
+  })],
+}
+```
+
+Supply the captured pages as one complete array. Network access, credentials and pagination belong to the caller that prepares the snapshot. A malformed record or repeated published ID reports the source field. The ordinary build and independent Reader consumer run in `tests/github-releases.test.ts`.
