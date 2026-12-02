@@ -12,6 +12,7 @@ const samples: Record<string, string[]> = {
   "resources.coverage": ["coverage", "{}"], "resources.plan": ["plan", "{}"], "resources.materialize": ["materialize", "{}"], "resources.variants": ["variants", "{}"],
   "docs.context.validate": ["--validate", "{}"], "docs.context.available-values": ["--available-values", "{}"],
   "registry.source.preview": ["theme"], "registry.source.apply": ["theme", "--apply", "0".repeat(64)],
+  "docs.doctor": [],
   "docs.build.isolated": ["--isolated"],
   "template.registry.list": [],
   "template.registry.preview": ["template", "@docs-sdk-dev/core", "tutorial", "copy"],

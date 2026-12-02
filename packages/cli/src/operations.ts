@@ -7,6 +7,7 @@ import { readingContext, validateContext, availableContextValues } from "@docs-s
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 import { basename, isAbsolute, relative, resolve, sep } from "node:path"
 import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
@@ -942,6 +943,28 @@ export const operations = [
       return { ...source, diagnostics: [...source.diagnostics, ...report.findings], site: { status: report.status, checked: report.checked,
         buildRevision: receipt.buildRevision, inventoryRevision: receipt.inventoryRevision, snapshotRevision: publication.manifest.snapshot?.revision,
         matchesWorkingSnapshot: publication.manifest.snapshot?.revision === source.snapshotRevision } }
+    },
+  }),
+  defineOperation({
+    id: "docs.doctor", version: 1, projectCode: "none", reads: ["sources", "output"], effect: "read", changes: [], idempotent: true,
+    summary: "Report project configuration, installed CLI capabilities and publication availability without loading project code.",
+    input: none, output: { type: "object", required: ["node", "configuration", "capabilities", "published"],
+      properties: { node: text, configuration: text, capabilities: { type: "object" }, published: { type: "boolean" } } },
+    async run(_input: unknown, { root }: Host) {
+      const exists = (path: string) => realpath(path).then(() => true, error => {
+        if (error.code === "ENOENT") return false
+        throw error
+      })
+      const available = async (name: string) => {
+        try { return await exists(fileURLToPath(import.meta.resolve(name))) }
+        catch (error) { if ((error as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND") return false; throw error }
+      }
+      const [site, linker, configured, legacy, published] = await Promise.all([
+        available("@docs-sdk-dev/site-solid"), available("@docs-sdk-dev/linker"), exists(resolve(root, "docs.config.ts")),
+        exists(resolve(root, "content/project.ts")), exists(resolve(root, "dist/site/manifest.json")),
+      ])
+      return { node: process.versions.node, configuration: configured ? "docs.config.ts" : legacy ? "content/project.ts" : "automatic",
+        capabilities: { site, linker }, published }
     },
   }),
   defineOperation({

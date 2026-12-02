@@ -18,6 +18,7 @@ export const commands: readonly Command[] = [
   { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
   { name: "eject", arguments: "<resource> [--package <name>]", operation: "registry.source.preview" },
   { name: "eject", arguments: "<resource> [--package <name>] --apply <review>", operation: "registry.source.apply" },
+  { name: "doctor", arguments: "", operation: "docs.doctor" },
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
   { name: "add", arguments: "template <name|package/name> [copy|package]", operation: "template.registry.preview" },
   { name: "add", arguments: "template <name|package/name> [copy|package] --apply <review>", operation: "template.registry.apply" },
@@ -52,7 +53,7 @@ export const commands: readonly Command[] = [
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
   { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
   { name: "plan-inputs", arguments: "<planId> [offset] [limit]", operation: "template.inputs" },
-  { name: "preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
+  { name: "template-preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
   { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
   { name: "projection-catalog", arguments: "<inventory-sha256>", operation: "docs.projection.catalog" },
@@ -80,6 +81,7 @@ export const commands: readonly Command[] = [
 
 /** Commands that are not operations: they describe or serve the operations. */
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
+  { name: "preview", arguments: "[--port <port>]", summary: "Serve an existing publication without loading project code or rebuilding." },
   { name: "init", arguments: "[new-or-empty-directory]", summary: "Create a Docs Site project with the create-docs-sdk starter." },
   { name: "typegen", arguments: "[publication-dir [--pin <inventory-sha256>]]", summary: "Print TypeScript declarations for the published document IDs, sections and module exports." },
   { name: "dev", arguments: "[--port <port>] [--workbench]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
@@ -97,6 +99,7 @@ export const usage = "Usage: docs dev | build | check [--changed] | context <que
 const everyday: readonly [string, string][] = [
   ["init [folder]", "Create a new Docs Site project in a new or empty folder."],
   ["dev [--port <port>]", "Build, serve on http://localhost:4173, rebuild on every save and reload open pages."],
+  ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],
   ["validate", "Compile the project and check links without writing anything."],
   ["check [--changed]", "Check references, links and documentation contracts."],
@@ -104,6 +107,9 @@ const everyday: readonly [string, string][] = [
   ["search <query> [context-json]", "Rank published sections for a query."],
   ["impact [--against <dist-dir>]", "List the pages and facts a change makes stale."],
   ["translations", "Report missing and stale translations."],
+  ["doctor | audit", "Inspect installed capabilities or check project diagnostics."],
+  ["add | eject | upgrade", "Preview and apply a versioned Site resource or template."],
+  ["sync <source>", "Fetch a registered source and pin its content."],
   ["migrate fumadocs [source]", "Plan a migration from a Fumadocs content folder; add --write to apply it."],
   ["mcp", "Serve Context and Check to an agent over MCP on stdio."],
   ["lsp", "Serve diagnostics, completion, hover and definitions to an editor on stdio."],
@@ -138,6 +144,17 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "scaffold":
       if (args.length !== 2 || !["preview", "apply"].includes(args[0]!)) throw new Error("Expected scaffold preview|apply <request-json>.")
       return { operation: "content.scaffold." + args[0], input: json(args[1], null) }
+    case "doctor":
+      if (args.length) throw new Error("Expected docs doctor.")
+      return { operation: "docs.doctor" }
+    case "sync":
+      if (args.length !== 1) throw new Error("Expected docs sync <registered-source>.")
+      return parseCommand("sources", ["sync", ...args])
+    case "upgrade":
+      if (args[0] === "source") return parseCommand("eject", args.slice(1))
+      if (args[0] === "template") return parseCommand("add", args)
+      if (args[0] === "content") return parseCommand("content-upgrade", args.slice(1))
+      throw new Error("Expected upgrade source, template or content.")
     case "eject": {
       const [name, ...flags] = args
       if (!name || name.startsWith("--") || flags.length % 2) throw new Error("Expected eject <resource> [--package <name>] [--apply <review>].")
@@ -154,6 +171,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args.length > 1) throw new Error("Expected templates [package].")
       return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }
     case "add": {
+      if (args[0] === "source") return parseCommand("eject", args.slice(1))
       const flag = args.indexOf("--apply")
       const [kind, ...parts] = flag < 0 ? args : args.slice(0, flag)
       const review = flag < 0 ? undefined : args[flag + 1]
@@ -224,7 +242,8 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "inspect-page": return { operation: "template.inspect.page", input: json(args[0], null) }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
     case "plan-inputs":
-    case "preview": return { operation: name === "preview" ? "template.preview" : "template.inputs", input: { planId: args[0] ?? "",
+    case "template-preview":
+    case "preview": return { operation: name === "plan-inputs" ? "template.inputs" : "template.preview", input: { planId: args[0] ?? "",
       ...(args[1] !== undefined && { offset: Number(args[1]) }), ...(args[2] !== undefined && { limit: Number(args[2]) }) } }
     case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
     case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),

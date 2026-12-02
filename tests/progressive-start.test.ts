@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import test from "node:test"
-import { execute } from "@docs-sdk-dev/cli"
+import { execute, parseCommand } from "@docs-sdk-dev/cli"
+import { servePreview } from "../packages/cli/src/dev.ts"
 
 test("a plain Markdown directory builds without initialization and keeps relative file links and sources", async t => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -19,6 +20,18 @@ test("a plain Markdown directory builds without initialization and keeps relativ
   assert.deepEqual(manifest.documents.map((p: { route: string }) => p.route).sort(), ["/guide/index/", "/guide/tutorials/first-steps/"])
   assert.match(await readFile(join(root, "dist/site/guide/index/index.html"), "utf8"), /href="\/guide\/tutorials\/first-steps\/"/)
   assert.ok(JSON.stringify(manifest.documents).includes("Tutorials/First steps.md"))
+  const preview = await servePreview(root, { port: 0 })
+  try {
+    const page = await (await fetch(preview.url + "guide/index/")).text()
+    assert.match(page, /My handbook/)
+    assert.doesNotMatch(page, /data-docs-dev-inspect|__docs\/events/)
+    assert.equal((await fetch(preview.url + "missing/")).status, 404)
+  } finally { await preview.close() }
+  const doctor = await execute(root, parseCommand("doctor", [])!, ["read"], false)
+  assert.ok((doctor.result as { published: boolean }).published)
+  assert.equal(parseCommand("sync", ["upstream"])?.operation, "sources.sync")
+  assert.equal(parseCommand("audit", [])?.operation, "docs.diagnostics")
+  assert.equal(parseCommand("upgrade", ["source", "layout"])?.operation, "registry.source.preview")
   const initialized = join(root, "new-project")
   const cli = resolve("packages/cli/dist/cli.js")
   const receipt = JSON.parse(execFileSync(process.execPath, [cli, "init", initialized], { encoding: "utf8" }))

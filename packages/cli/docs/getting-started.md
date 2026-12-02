@@ -20,7 +20,9 @@ A project made from the starter has an `AGENTS.md` that tells agents the same, s
 
 From an installed Docs SDK project, run `docs dev --root /path/to/handbook`. A plain documentation directory needs no package manifest or configuration. Its Markdown and MDX pages appear under `/guide/`. A root `README.md` maps to `/guide/index/`. Folder and file names become lowercase URL segments, and relative links to other source files retain their destinations. Hidden files and agent instruction files stay outside the page list. Put static assets in `public/` and link to them by site path.
 
-To start a new project using an installed CLI, run `docs init my-docs`, install the generated project's dependencies, then run `npm run dev`. The initializer shares the `create-docs-sdk` starter and accepts a new or empty directory. The Site package exposes `docs` and retains `docs-site` for existing scripts.
+To start a new project using an installed CLI, run `docs init my-docs`, install the generated project's dependencies, then run `npm run dev`. The initializer shares the `create-docs-sdk` starter and accepts a new or empty directory. The Site package exposes `docs` and retains `docs-site` for existing scripts. Run `docs doctor` to see available capabilities and `docs preview` after building to serve the exported files without reloading project code.
+
+Use `docs audit` for project diagnostics, `docs sync <name>` to fetch a registered source, and `docs upgrade source <name>` to review changes to an installed resource. `docs template-preview <planId>` displays a saved template plan. The existing `docs preview <planId>` spelling still works.
 
 ## Start locally
 

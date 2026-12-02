@@ -44,6 +44,13 @@ try {
     const { referenceTypes } = await import("./reference-types.js")
     process.stdout.write(await referenceTypes(resolve(root, directory ?? "dist/site"), pin))
   }
+  else if (command === "preview" && (!args.length || args[0] === "--port")) {
+    const port = args.length ? Number(args[1]) : undefined
+    if (args.length && (args.length !== 2 || !Number.isInteger(port) || port! < 0 || port! > 65535)) throw new Error("Expected docs preview [--port <port>].")
+    const { servePreview } = await import("./dev.js")
+    const preview = await servePreview(root, { port })
+    process.stderr.write("Serving the existing publication at " + preview.url + "\n")
+  }
   else if (command === "dev") {
     if (args.includes("--no-project-code")) throw new Error("docs dev requires permission to execute project code.")
     const portFlag = args.indexOf("--port")
