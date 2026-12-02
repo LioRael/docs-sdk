@@ -6,8 +6,10 @@ packages/cli/src/publication-targets.ts
   s_82470075271117::t_2b8ec04d26a528 11-12
 content/pages/guide/portable-publication.md
   s_82470075271117::t_f7c0f5ad335dd3 91,105-131
+  s_82470075271117::t_6bce23066e362e 104
 packages/cli/docs/portable-publication.md
   s_82470075271117::t_cc2d33c18ddc9c 88,102-128
+  s_82470075271117::t_6bce23066e362e 101
 packages/cli/src/config.ts
   s_82470075271117::t_e3b4b0787e0d51 95-96
 packages/cli/src/git-changelog.ts
