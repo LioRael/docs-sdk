@@ -1,0 +1,39 @@
+packages/cli/src/operations.ts
+  s_82470075271117::t_54ab5477ef1fc3 1,573-592,594-596,598-600
+  s_82470075271117::t_903e8c76c9abe2 25,593,597
+packages/core/package.json
+  s_82470075271117::t_78947cdcd0e5fd 43-46
+tests/resources.test.ts
+  s_82470075271117::t_903e8c76c9abe2 7-68
+  s_82470075271117::t_54ab5477ef1fc3 71
+  s_82470075271117::t_c4d975f448df55 1-6,69-70,72-80
+content/pages/guide/generating-documentation.md
+  s_82470075271117::t_6b270fdbfe54db 117-146
+packages/cli/src/project.ts
+  s_82470075271117::t_54ab5477ef1fc3 244
+  s_82470075271117::t_903e8c76c9abe2 305-306,328-331
+  s_82470075271117::t_d6dd27c1e29adb 332-333
+packages/cli/docs/generating-documentation.md
+  s_82470075271117::t_6b270fdbfe54db 113-142
+packages/core/src/resources.ts
+  s_82470075271117::t_78947cdcd0e5fd 1-14,16-112,114-127,129-148,151-156,158-160,162-175
+  s_82470075271117::t_54ab5477ef1fc3 149-150,157
+  s_82470075271117::t_903e8c76c9abe2 15,128,161
+  s_82470075271117::t_d351641ab2edd6 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1644108ce12f564c4e43e63391fdea382b5d88d5",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
