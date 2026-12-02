@@ -80,7 +80,7 @@ test("the host registry is a complete, discoverable contract", () => {
   }
   assert.deepEqual(described.filter(operation => operation.effect === "write").map(operation => operation.id),
     ["content.scaffold.apply", "template.registry.apply", "sources.sync", "sources.restore", "block.apply", "content.replace", "content.upgrade.apply", "fragment.apply", "navigation.apply",
-      "content.mdx.apply", "module.publish", "docs.build", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
+      "content.mdx.apply", "module.publish", "docs.build", "docs.build.isolated", "docs.rollback", "template.plan", "template.apply", "docs.migrate.apply"])
 })
 
 test("read operations on an unbuilt project say to build it, and an out-of-range search limit is refused first", async () => {

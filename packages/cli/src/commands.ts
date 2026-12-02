@@ -7,6 +7,11 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
  */
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
+  { name: "resources", arguments: "plan <request-json>", operation: "resources.plan" },
+  { name: "resources", arguments: "variants <request-json>", operation: "resources.variants" },
+  { name: "resources", arguments: "materialize <request-json>", operation: "resources.materialize" },
+  { name: "context", arguments: "--validate <request-json>", operation: "docs.context.validate" },
+  { name: "context", arguments: "--available-values <request-json>", operation: "docs.context.available-values" },
   { name: "scaffold", arguments: "preview <request-json>", operation: "content.scaffold.preview" },
   { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
@@ -118,6 +123,9 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
+    case "resources":
+      if (args.length !== 2 || !["plan", "variants", "materialize"].includes(args[0]!)) throw new Error("Expected resources plan|variants|materialize <request-json>.")
+      return { operation: "resources." + args[0], input: json(args[1], null) }
     case "scaffold":
       if (args.length !== 2 || !["preview", "apply"].includes(args[0]!)) throw new Error("Expected scaffold preview|apply <request-json>.")
       return { operation: "content.scaffold." + args[0], input: json(args[1], null) }
@@ -222,6 +230,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
+      if (args[0] === "--validate" || args[0] === "--available-values") {
+        if (args.length !== 2) throw new Error("Expected one context request as JSON.")
+        return { operation: "docs.context." + args[0].slice(2), input: json(args[1], null) }
+      }
       if (args[0] === "--batch") {
         if (args.length !== 2) throw new Error("Expected a batch JSON object.")
         return { operation: "docs.context", input: { batch: json(args[1], null) } }

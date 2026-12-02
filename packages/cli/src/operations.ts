@@ -594,14 +594,20 @@ const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "
     removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }
 
 export const operations = [
-  ...(["plan", "variants", "materialize", "validate", "availableValues"] as const).map(action => defineOperation({
-    id: ["validate", "availableValues"].includes(action) ? "docs.context." + action : "resources." + action, version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
+  ...([
+    { id: "resources.plan", action: "plan" },
+    { id: "resources.variants", action: "variants" },
+    { id: "resources.materialize", action: "materialize" },
+    { id: "docs.context.validate", action: "validate" },
+    { id: "docs.context.available-values", action: "available-values" },
+  ] as const).map(({ id, action }) => defineOperation({
+    id, version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
     summary: action === "validate" ? "Validate a choice against the project’s declared profiles and compatibility rules."
-      : action === "availableValues" ? "List compatible values for one axis while preserving the other selections."
+      : action === "available-values" ? "List compatible values for one axis while preserving the other selections."
       : action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
       : action === "variants" ? "Read authored variants and explicitly requested publication targets."
       : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
-    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "availableValues" ? "key" : "id"], properties: { provider: text, key: text, id: text, context } },
+    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context } },
     output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
     async run(input: { provider: string; id: string; key: string; context?: Context }, { root }: Host) {
       const snapshot = await capture(root)
@@ -610,10 +616,10 @@ export const operations = [
       if (!provider?.resources) throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", { source: input.provider })
       const { resources } = provider
       const pin = { snapshotRevision: snapshot.revision }
-      if (action === "validate" || action === "availableValues") {
+      if (action === "validate" || action === "available-values") {
         const policy = resources.policy ?? { dimensions: {} }
         const requested = input.context ?? {}
-        if (action === "availableValues") return { ...pin, status: "available", values: availableContextValues(policy, input.key, requested) }
+        if (action === "available-values") return { ...pin, status: "available", values: availableContextValues(policy, input.key, requested) }
         const validation = validateContext(policy, requested)
         return { ...pin, status: validation.valid ? "valid" : "incompatible", ...validation }
       }
