@@ -1,0 +1,21 @@
+packages/cli/docs/index.md
+  s_c86777ada0407e::t_3ce07fe1b09553 22
+packages/cli/docs/reading-preferences.md
+  s_c86777ada0407e::t_25fccb5ecee069 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "226cfed38a31a17b1fadf9079faeea12eb900814",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
