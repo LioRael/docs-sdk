@@ -34,6 +34,7 @@ export interface Extension {
   entityTypes?: readonly EntityDefinition[]
   relations?: readonly RelationDefinition[]
   components?: readonly ComponentDefinition<any>[]
+  navigation?: { transform: import("./navigation-builder.js").NavigationTransform }
   sources?: readonly (SourceInstance<any> | ContentProvider)[]
   providers?: readonly ContentProvider[]
   collections?: readonly (Collection<any> | SourceCollection<any>)[]
@@ -73,6 +74,7 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   const fail = (message: string): never => { throw new DocsError("DOCS_EXTENSION_CONFLICT", message) }
   function collect(extension: Extension) {
     if (!/^[a-z][a-z0-9./-]*$/.test(extension.id) || !extension.version?.trim()) fail("Expected a stable extension ID and version.")
+    if (extension.navigation && typeof extension.navigation.transform !== "function") fail("Invalid navigation transform on " + extension.id + ".")
     const existing = definitions.get(extension.id)
     if (existing) {
       if (existing !== extension) fail(`Conflicting definitions of extension ${extension.id}.`)
@@ -161,6 +163,7 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   }
   const descriptor = ordered.map(e => ({
     id: e.id, version: e.version, dependencies: [...new Set([...(e.extends ?? []).map(d => d.id), ...Object.keys(e.requires ?? {}).sort()])], ...(e.requires && { requires: e.requires }),
+    ...(e.navigation && { hooks: ["navigation.transform"] }),
     components: (e.components ?? []).map(c => c.name),
     contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({ id, name, version, kind, ...(mdx && { mdx }), ...schemaDescriptor(schema, id) })),
     entityTypes: (e.entityTypes ?? []).map(({ name, version, schema }) => ({ name, version, ...schemaDescriptor(schema, name) })),

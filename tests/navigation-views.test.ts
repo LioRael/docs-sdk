@@ -94,7 +94,7 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\n## Install\n\n### Verify\n\n###### Deep\n\nExpected text.")
   await writeFile(resolve(root, "docs.config.ts"), `
     import { defineNavigation, nav, defineOutline } from "@docs-sdk-dev/core"
-    export default { site: { outline: defineOutline(), navigation: {
+    export default { extensions: [{ id: "site-nav", version: "1", navigation: { transform(tree) { return [...tree, nav.link("Support", "https://example.test/support")] } } }], site: { outline: defineOutline(), navigation: {
       views: { sidebar: defineNavigation([nav.group("Handbook", [nav.document("guide/start")])]) }
     } } }
   `)
@@ -115,9 +115,30 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
   const deep = outline.at(-1)!
   assert.match((await reader.read(identity, deep.section, deep.anchor))!.markdown, /Expected text/)
   const html = await readFile(resolve(files, "guide/start/index.html"), "utf8")
+  assert.match(html, /https:\/\/example\.test\/support/)
   assert.match(html.match(/<aside[^>]*data-active-view[^>]*>/)?.[0] ?? "", /data-active-view="sidebar"/)
   assert.match(html.match(/<h6[^>]*>/)?.[0] ?? "", /data-custom-heading(?:[ =>])/)
   assert.match(html, /<summary[^>]*>Handbook<\/summary>/)
   assert.ok(html.includes('href="#' + deep.anchor + '"'))
   assert.ok(html.includes('id="' + deep.anchor + '"'))
+})
+
+test("extensions transform navigation in dependency order for each edition with attributed validation errors", async () => {
+  const { createRegistry, defineExtension } = await import("@docs-sdk-dev/core/extensions")
+  const base = defineExtension({ id: "base", version: "1", navigation: { transform(tree, context) {
+    assert.equal(context.view, "sidebar")
+    return [...tree, nav.link(context.dimensions.locale!, "https://example.com")]
+  } } })
+  const nested = defineExtension({ id: "nested", version: "2", extends: [base], navigation: { transform(tree) {
+    return [nav.group("Contributed", tree)]
+  } } })
+  const registry = createRegistry({ extensions: [nested, base] })
+  const definitions = { sidebar: [nav.document("guide/intro")] }
+  const docs = [page("intro", "en"), page("intro", "fr")]
+  const index: SemanticIndex = { schemaVersion: 1, relations: [], entities: [] }
+  const views = compileNavigationViews(definitions, docs, index, registry.ordered)
+  assert.deepEqual(views.map(view => view.nodes[0]?.children?.map(node => node.title)), [["intro", "en"], ["intro", "fr"]])
+  assert.equal(definitions.sidebar.length, 1)
+  assert.throws(() => compileNavigationViews(definitions, docs, index, [{ id: "broken", navigation: { transform: () => [nav.document("bad/missing")] } }]),
+    (error: any) => error.code === "DOCS_NAVIGATION_TRANSFORM" && error.location.source === "broken")
 })

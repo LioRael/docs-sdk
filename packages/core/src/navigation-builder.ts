@@ -1,4 +1,4 @@
-import { doc, DocsError, resolveContext, type Context, type PublishedNavigation, type NavigationPlacement, type SemanticIndex } from "@docs-sdk-dev/reader"
+import { createDirectoryNavigation, localizedTitles, type NavigationNode, doc, DocsError, resolveContext, type Context, type PublishedNavigation, type NavigationPlacement, type SemanticIndex } from "@docs-sdk-dev/reader"
 import { queryCollection } from "@docs-sdk-dev/reader/collection"
 import type { Document } from "./model.js"
 import { localizedText, type LocalizedText } from "./navigation.js"
@@ -11,6 +11,9 @@ export type NavigationDefinition = NodeOptions & (
   | { kind: "link"; href: string; label: LocalizedText }
   | { kind: "collection"; collection: string }
   | { kind: "query"; type: string; where?: Readonly<Record<string, string | number | boolean | null>> })
+
+export type NavigationTransform = (tree: readonly NavigationDefinition[], context: { readonly view: string; readonly dimensions: Readonly<Context> }) => readonly NavigationDefinition[]
+type NavigationHook = { id: string; navigation?: { transform: NavigationTransform } }
 
 export const nav = {
   group(label: LocalizedText, children: readonly NavigationDefinition[], options: NodeOptions & { role?: string } = {}): NavigationDefinition {
@@ -31,7 +34,7 @@ export const nav = {
 export const defineNavigation = (nodes: readonly NavigationDefinition[]) => nodes
 
 /** Expand trusted project definitions once per published edition context. Only data crosses the publication boundary. */
-export function compileNavigationViews(definitions: Readonly<Record<string, readonly NavigationDefinition[]>>, documents: readonly Document[], index: SemanticIndex): PublishedNavigation[] {
+export function compileNavigationViews(definitions: Readonly<Record<string, readonly NavigationDefinition[]>> | undefined, documents: readonly Document[], index: SemanticIndex, extensions: readonly NavigationHook[] = [], titles?: Readonly<Record<string, LocalizedText>>): PublishedNavigation[] {
   const subjects = new Map<string, Document[]>()
   const contexts = new Map<string, Context>()
   for (const page of documents) {
@@ -44,7 +47,15 @@ export function compileNavigationViews(definitions: Readonly<Record<string, read
   }
   const views: PublishedNavigation[] = []
   const fail = (message: string): never => { throw new DocsError("DOCS_NAVIGATION_INVALID", message) }
-  for (const [name, entries] of Object.entries(definitions)) for (const context of contexts.values()) {
+  const directory = !definitions && createDirectoryNavigation(documents)
+  const byRoute = new Map(documents.map(page => [page.route, page]))
+  function directoryGroup(node: NavigationNode): NavigationDefinition {
+    return nav.group(node.label, [...node.items.map(item => {
+      const { scope, id } = byRoute.get(item.route)!.identity
+      return nav.document(scope + "/" + id)
+    }), ...node.children.map(directoryGroup)], { id: node.scope })
+  }
+  for (const [name, entries] of Object.entries(definitions ?? { sidebar: [] })) for (const context of contexts.values()) {
     const reads = new Map<string, string>()
     const active = new Set<NavigationDefinition>()
     const placements = new Set<string>()
@@ -55,6 +66,7 @@ export function compileNavigationViews(definitions: Readonly<Record<string, read
       if (result.status === "exact") selected.set(subject, result.value.page)
     }
     function place(node: NavigationDefinition, parent: string): NavigationPlacement[] {
+      if (!["document", "link", "group", "query", "collection"].includes(node.kind)) return fail("Unknown navigation node.")
       if (node.context && !Object.entries(node.context).every(([key, value]) => context[key] === value)) return []
       const title = (label: LocalizedText) => localizedText(label, context.locale)
       const ref = node.kind === "document" ? node.ref.scope + "/" + node.ref.id : undefined
@@ -104,7 +116,28 @@ export function compileNavigationViews(definitions: Readonly<Record<string, read
       }
       return pages.map(page => link(page, id + "/" + encodeURIComponent(page.identity.scope + "/" + page.identity.id)))
     }
-    const nodes = entries.flatMap(entry => place(entry, encodeURIComponent(name)))
+    let tree: readonly NavigationDefinition[] = entries
+    if (directory) {
+      const page = documents.find(item => item.identity.dimensions === context)!
+      tree = directory.for(page, localizedTitles(titles, context.locale)).sections.map(directoryGroup)
+    }
+    for (const extension of extensions) {
+      if (!extension.navigation) continue
+      try {
+        tree = extension.navigation.transform(structuredClone(tree), { view: name, dimensions: { ...context } })
+        if (!Array.isArray(tree)) throw Error("Expected an array of navigation nodes.")
+        // Validate each stage before exposing it to another extension. Query reads are recomputed for the final tree.
+        tree.forEach(entry => {
+          if (!entry || !["document", "link", "group", "query", "collection"].includes(entry.kind)) throw Error("Unknown navigation node.")
+          place(entry, encodeURIComponent(name))
+        })
+        placements.clear()
+        reads.clear()
+      } catch (error) {
+        throw new DocsError("DOCS_NAVIGATION_TRANSFORM", "Navigation transform failed for " + name + ": " + (error instanceof Error ? error.message : String(error)), { source: extension.id })
+      }
+    }
+    const nodes = tree.flatMap(entry => place(entry, encodeURIComponent(name)))
     views.push({ name, context, nodes, reads: [...reads].map(([variant, revision]) => ({ variant, revision })) })
   }
   return views

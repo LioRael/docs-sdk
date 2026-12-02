@@ -352,7 +352,6 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
   if (Object.keys(policy).length || dimensions) manifest.dimensionPolicy = { ...policy, order: dimensions ?? ["version", "locale"], axes: policy.axes ?? {} }
-  if (site?.navigation?.views) manifest.navigationViews = compileNavigationViews(site.navigation.views, documents, semantics.index)
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (registry) manifest.extensions = registry.descriptor
   if (preferences) manifest.preferences = preferences
@@ -364,6 +363,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const folderTitles = snapshot ? pageTitles(snapshot) : {}
   const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
   if (titles) manifest.navigationTitles = titles
+  if (site?.navigation?.views || registry?.ordered.some(extension => extension.navigation))
+    manifest.navigationViews = compileNavigationViews(site?.navigation?.views, documents, semantics.index, registry?.ordered, titles)
   if (prefix) manifest.basePath = prefix
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.

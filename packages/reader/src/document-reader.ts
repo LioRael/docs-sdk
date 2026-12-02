@@ -49,6 +49,7 @@ export interface Manifest {
   outlineView?: OutlineView
   extensions?: readonly {
     id: string; version: string; dependencies: readonly string[]; requires?: Readonly<Record<string, string>>; components?: readonly string[]
+    hooks?: readonly string[]
     contentTypes: readonly { id: string; name: string; version: number; kind: string; mdx?: string; schema?: unknown; outputSchema?: unknown }[]
     entityTypes: readonly { name: string; version: number; schema?: unknown; outputSchema?: unknown }[]
     relations: readonly { name: string; from: string; to: string; context: string; impact: string; cardinality?: string; ordered?: boolean }[]
