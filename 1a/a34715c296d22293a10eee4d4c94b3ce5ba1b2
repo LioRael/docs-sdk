@@ -1,0 +1,30 @@
+scripts/competitive/fumadocs-adoption.mjs
+  s_c86777ada0407e::t_2671ffa00a1733 32-33
+  s_c86777ada0407e::t_00b95255fda5af 1-31,34-100
+docs/thousand-page-build.md
+  s_c86777ada0407e::t_0bd23e185378d1 85-88
+examples/fumadocs/README.md
+  s_c86777ada0407e::t_2d4e7305ea89e3 35-36
+packages/cli/skills/docs-sdk/SKILL.md
+  s_c86777ada0407e::t_04340861d14eab 17-20
+scripts/competitive/component-lifecycle.mjs
+  s_c86777ada0407e::t_86bfb562ee6aea 1-109
+skills/docs-sdk/SKILL.md
+  s_c86777ada0407e::t_465f647040421b 17-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1aa34715c296d22293a10eee4d4c94b3ce5ba1b2",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
