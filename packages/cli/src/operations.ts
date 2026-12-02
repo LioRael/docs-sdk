@@ -500,6 +500,9 @@ const planImpactRows: JsonSchema = { type: "array", items: {
       "whole-page-replacement", "entry-order-override", "same-output"] } },
 } }
 
+const validatedTargets: JsonSchema = { type: "array",
+  items: { type: "string", pattern: "^(web|markdown|manifest|semantic|search|delivery/[a-z][a-z0-9-]*)$" } }
+
 const templatePlanOutput: JsonSchema = {
   type: "object", required: ["status"],
   properties: {
@@ -510,7 +513,7 @@ const templatePlanOutput: JsonSchema = {
     preconditions: { type: "object", required: ["readSetDigest", "toolchainRevision"], properties: {
       readSetDigest: sha256, toolchainRevision: sha256 } },
     validation: { type: "object", required: ["mode", "requiredTargets", "errors"], properties: {
-      mode: { enum: ["full"] }, requiredTargets: { type: "array", items: { enum: ["web", "markdown", "manifest"] } }, errors: { enum: [0] } } },
+      mode: { enum: ["full"] }, requiredTargets: validatedTargets, errors: { enum: [0] } } },
     impact: { type: "object", required: ["coverage", "considered", "changed", "unchanged", "unchangedByReason", "preview", "omittedFromPreview"],
       properties: { coverage: { enum: ["complete"] }, considered: offset, changed: offset, unchanged: offset,
         unchangedByReason: { type: "object", additionalProperties: offset }, preview: planImpactRows, omittedFromPreview: offset } },
@@ -1074,6 +1077,7 @@ export const operations = [
     output: { type: "object", required: ["schemaVersion", "binding", "snapshot", "template", "consumers"], properties: {
       schemaVersion: { enum: [1] }, binding: text, snapshot: sha256,
       template: { type: "object", properties: {
+        targets: validatedTargets,
         contract: { type: "object", properties: {
           entityType: text,
           requiredProjections: { type: "array", items: { enum: ["web", "markdown"] } },

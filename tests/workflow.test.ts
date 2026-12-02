@@ -486,3 +486,41 @@ test("inspect locates the patch that omitted a section and describes how to rest
   await writeFile(config, JSON.stringify({ sections: { notes: { omit: omitted.restore.value } } }))
   assert.deepEqual((await inspect(root, "guide")).consumers[0]!.sections.map(section => section.id), ["notes"])
 })
+
+test("template inspection and candidate validation report the project's actual delivery targets", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/portable-plan-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await cp("bun.lock", resolve(root, "bun.lock"))
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(resolve(root, "order.json"), "{}")
+  await writeFile(resolve(root, "docs.config.ts"), `
+    export default {
+      publication: {targets:[{ id:"outline", version:"1", requires:["search"],
+        async deliver(manifest) {
+          const ids = manifest.documents[0].sections.map(section => section.id)
+          if (ids.join(",") !== "b,a") throw Error("Expected the candidate section order")
+          return {"order.txt":ids.join("\\n")}
+        }}]},
+      collections:[{id:"guide",scope:"guide",templateConfig:"order.json",
+        load:() => [{id:"page",title:"Page",data:{}}],
+        template:{id:"guide",source:"docs.config.ts",
+          sections:["a","b"].map(id => ({id,build:() => ({markdown:id})}))}}]
+    }
+  `)
+  const { execFileSync } = await import("node:child_process")
+  const cli = (...args:string[]) => JSON.parse(execFileSync(process.execPath,
+    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"], {encoding:"utf8"}))
+  const descriptor = cli("inspect", "guide")
+  const expected = ["markdown", "manifest", "semantic", "search", "delivery/outline"]
+  assert.deepEqual(descriptor.template.targets, expected)
+  const candidate = cli("plan", JSON.stringify({schemaVersion:1,binding:"guide",expectedSnapshot:descriptor.snapshot,
+    operation:{type:"section.move",section:"b",before:"a"}}))
+  assert.equal(candidate.status, "ready")
+  assert.deepEqual(candidate.validation.requiredTargets, expected)
+  assert.equal(await readFile(resolve(root,"order.json"),"utf8"), "{}")
+  cli("apply",candidate.planId)
+  cli("build")
+  assert.equal(await readFile(resolve(root,"dist/site/delivery/outline/order.txt"),"utf8"), "b\na")
+  await assert.rejects(readFile(resolve(root,"dist/site/guide/page/index.html")), {code:"ENOENT"})
+})

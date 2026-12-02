@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
 import { capture, captureExpected, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
+import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
 import { siteBasePath, siteRoot, withDelivery, writeOutputs } from "./web.js"
@@ -19,9 +20,16 @@ function templateOperations(binding: { templateOperations?: readonly "section.mo
   return binding.templateOperations ?? ["section.move"] as const
 }
 
+function templateTargets(config?: PublicationConfig) {
+  const { targets, custom } = publicationTargets(config)
+  const standard = (["web", "markdown", "manifest", "semantic", "search"] as const).filter(id => id === "manifest" || targets.has(id))
+  return [...standard, ...Array.from(custom.keys(), id => "delivery/" + id)]
+}
+
 export async function inspect(root: string, id: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)
-  const input = project(snapshot, await loadProject(root, snapshot))
+  const definition = await loadProject(root, snapshot)
+  const input = project(snapshot, definition)
   const { collection, file, ids, config } = await input.binding(id)
   const docs = (await input.compile()).filter(document => document.binding === id)
   const identifier = { type: "string", pattern: "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" }
@@ -54,7 +62,7 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
       definitionRevision: await input.templateRevision(collection.template), edit: "source-only",
       sections: collection.template.sections.map(({ id, title, required }) => ({ id, title, required: required ?? false })),
       ...(collection.template.jsonSchema && { dataSchema: collection.template.jsonSchema }),
-      defaultOrder: ids, targets: ["web", "markdown", "manifest"],
+      defaultOrder: ids, targets: templateTargets(definition.publication),
       ...(collection.template.contract !== undefined && { contract: collection.template.contract }),
     }, editable: file ? { file, operations: templateOperations(collection), schema: {
       type: "object", additionalProperties: false, properties: {
@@ -176,7 +184,7 @@ export async function plan(root: string, request: Request) {
       planId: id, status: "ready" as const,
       write: { file, beforeRevision: payload.beforeRevision, afterRevision: payload.afterRevision },
       preconditions: { readSetDigest: snapshot.revision, toolchainRevision: toolchain },
-      validation: { mode: "full", requiredTargets: ["web", "markdown", "manifest"], errors: 0 },
+      validation: { mode: "full", requiredTargets: templateTargets(updatedDefinition.publication), errors: 0 },
       impact: { coverage: "complete", considered: impact.length, changed: impact.filter(document => document.changed).length,
         unchanged: impact.filter(document => !document.changed).length, unchangedByReason: counts,
         preview: impact.slice(0, 25), omittedFromPreview: Math.max(0, impact.length - 25) },
