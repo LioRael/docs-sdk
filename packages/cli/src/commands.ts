@@ -15,8 +15,8 @@ export const commands: readonly Command[] = [
   { name: "scaffold", arguments: "preview <request-json>", operation: "content.scaffold.preview" },
   { name: "scaffold", arguments: "apply <request-json>", operation: "content.scaffold.apply" },
   { name: "templates", arguments: "[package]", operation: "template.registry.list" },
-  { name: "add", arguments: "template <package> <name> <copy|package>", operation: "template.registry.preview" },
-  { name: "add", arguments: "template <package> <name> <copy|package> --apply <review>", operation: "template.registry.apply" },
+  { name: "add", arguments: "template <name|package/name> [copy|package]", operation: "template.registry.preview" },
+  { name: "add", arguments: "template <name|package/name> [copy|package] --apply <review>", operation: "template.registry.apply" },
   { name: "sources", arguments: "sync <name>", operation: "sources.sync" },
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
@@ -133,11 +133,19 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args.length > 1) throw new Error("Expected templates [package].")
       return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }
     case "add": {
-      const [kind, pkg, template, mode, flag, review] = args
-      if (kind !== "template" || !pkg || !template || !["copy", "package"].includes(mode!) ||
-        !(args.length === 4 || args.length === 6 && flag === "--apply" && review))
-        throw new Error("Expected add template <package> <name> <copy|package> [--apply <review>].")
-      return { operation: "template.registry." + (flag ? "apply" : "preview"), input: { package: pkg, name: template, mode, ...(flag && { review }) } }
+      const flag = args.indexOf("--apply")
+      const [kind, ...parts] = flag < 0 ? args : args.slice(0, flag)
+      const review = flag < 0 ? undefined : args[flag + 1]
+      if (kind !== "template" || !parts.length || (flag >= 0 && (!review || flag + 2 !== args.length)))
+        throw new Error("Expected add template <name|package/name> [copy|package] [--apply <review>].")
+      const mode = parts.at(-1) === "copy" || parts.at(-1) === "package" ? parts.pop()! : "copy"
+      const spec = parts[0]!
+      const split = spec.lastIndexOf("/")
+      const pkg = parts.length === 2 ? spec : split < 0 ? "@docs-sdk-dev/core" : spec.slice(0, split)
+      const template = parts.length === 2 ? parts[1]! : spec.slice(split + 1)
+      if (parts.length < 1 || parts.length > 2 || !pkg || !template || template.startsWith("-"))
+        throw new Error("Expected a template name and an installed package.")
+      return { operation: "template.registry." + (review ? "apply" : "preview"), input: { package: pkg, name: template, mode, ...(review && { review }) } }
     }
     case "sources": {
       if (args[0] !== "sync" && args[0] !== "restore") throw new Error("Expected sources sync or sources restore followed by the source name.")

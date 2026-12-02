@@ -77,3 +77,12 @@ test("trace accepts a step limit with or without an edition", () => {
     operation: "semantic.trace", input: { id, context: { locale: "en" }, maxSteps: 2 },
   })
 })
+
+test("official and qualified template shorthands use the existing review and pin operations", () => {
+  assert.deepEqual(parseCommand("add", ["template", "component"]), {
+    operation: "template.registry.preview", input: { package: "@docs-sdk-dev/core", name: "component", mode: "copy" },
+  })
+  assert.deepEqual(parseCommand("add", ["template", "@acme/docs/faq", "package", "--apply", "review"]),
+    parseCommand("add", ["template", "@acme/docs", "faq", "package", "--apply", "review"]))
+  assert.throws(() => parseCommand("add", ["template", "faq", "--apply"]))
+})

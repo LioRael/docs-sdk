@@ -213,6 +213,58 @@
           "required": true
         }
       ]
+    },
+    "component": {
+      "id": "component",
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Overview",
+          "field": "overview",
+          "required": true
+        },
+        {
+          "id": "usage",
+          "title": "Usage",
+          "field": "usage"
+        },
+        {
+          "id": "props",
+          "title": "Props",
+          "field": "props"
+        },
+        {
+          "id": "accessibility",
+          "title": "Accessibility",
+          "field": "accessibility"
+        }
+      ]
+    },
+    "openapi": {
+      "id": "openapi",
+      "sections": [
+        {
+          "id": "operation",
+          "title": "Operation",
+          "field": "operation",
+          "required": true
+        },
+        {
+          "id": "request",
+          "title": "Request",
+          "field": "request"
+        },
+        {
+          "id": "responses",
+          "title": "Responses",
+          "field": "responses"
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "field": "examples"
+        }
+      ]
     }
   }
 }

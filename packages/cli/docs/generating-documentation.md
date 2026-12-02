@@ -56,7 +56,7 @@ For a reviewed overlay, copy `origin.upstreamRevision` from the generated docume
 
 ## Install and upgrade a template
 
-Run `docs templates` to list the built-in tutorial, CLI, configuration, changelog, SDK and FAQ templates in `@docs-sdk-dev/core`. Use `docs templates <package>` to discover templates in another installed package.
+Run `docs templates` to list the built-in component, OpenAPI, tutorial, CLI, configuration, changelog, SDK and FAQ templates in `@docs-sdk-dev/core`. Use `docs add template component` to preview an editable copy of the official component template. The generated review digest also works with `docs add template component --apply <review>`. Use `docs templates <package>` to discover templates in another installed package.
 
 An installed npm package can publish data-only templates in its `package.json`. Each section binds a string field from the page or supplies literal Markdown. Set `required` on a field section to report missing data at the page source.
 
