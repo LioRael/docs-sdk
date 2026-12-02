@@ -1,9 +1,11 @@
 docs/mdx-components.md
   s_82470075271117::t_7a10b62257d7ec 66,100
+  s_82470075271117::t_2b2db8b59c5536 99
 packages/core/src/components.ts
   s_82470075271117::t_4315cdd232bd28 46-47,56,98-99
 packages/core/src/markdown.ts
   s_82470075271117::t_976a25e448f40b 16,64,91,527
+  s_82470075271117::t_2b2db8b59c5536 22,90
 packages/core/src/render-plan.ts
   s_82470075271117::t_2b0bb115dab10f 52-53
 packages/site-solid/assets/accordions.tsx
@@ -32,8 +34,10 @@ packages/site-solid/src/index.ts
   s_82470075271117::t_6b1d8b2ed2a66c 478
 packages/solid/README.md
   s_82470075271117::t_d8c4da8e2dc17b 39,48-62
+  s_82470075271117::t_2b2db8b59c5536 47
 packages/solid/package.json
   s_82470075271117::t_412d00216952e5 56,89-119
+  s_82470075271117::t_2b2db8b59c5536 88
 packages/solid/src/agent.ts
   s_82470075271117::t_643c96dfc7be4e 1-42
 packages/solid/src/api-request.ts
