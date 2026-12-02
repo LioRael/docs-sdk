@@ -5,7 +5,7 @@ import type { ReadDocumentExport } from "./module.js"
 import { resolveContext, variantId, type Context, type SemanticEntity, type EntityVariant } from "./semantic.js"
 
 import { bindArguments, isContentTree, record, upgradeCustomBlock, type Arguments, type AttributeSchema, type FragmentInclude, type CustomBlockSchema,
-  type JsonValue, type LiteralBlock, type InstanceBlock } from "./content-schema.js"
+  type JsonValue, type LiteralBlock, type ContentTree, type InstanceBlock } from "./content-schema.js"
 
 /** A location chosen by a consuming application. Embedded placements can omit a route. */
 export interface ViewPlacement {
@@ -32,7 +32,7 @@ export interface BlockProjection {
   allowsSource?(origin: BlockOrigin): boolean
   schema?: CustomBlockSchema
   /** Trusted host code validates attributes, then projects them to portable blocks. Reads are tracked. */
-  project(attrs: JsonValue, read: ReadFact, parameters?: Arguments): readonly LiteralBlock[]
+  project(attrs: JsonValue, read: ReadFact, parameters?: Arguments, children?: readonly LiteralBlock[]): readonly LiteralBlock[]
 }
 
 export interface ContentProjections {
@@ -78,7 +78,13 @@ export function detachFragment(instance: FragmentInclude, context: Context, read
   return { content: structuredClone(resolved.content), sources: structuredClone(resolved.dependencies) }
 }
 
-function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root: FragmentInclude, reader: Reader,
+/** Resolve a directly authored tree with the same reference and projection rules as an included fragment. */
+export function composeContent(content: ContentTree, origin: BlockOrigin, context: Context, extensions: Projections = {}, reader?: Reader) {
+  return materialize({ id: origin.kind === "entity" ? origin.entity : origin.placement, context }, { content, origin },
+    reader ?? { resolve: () => ({ status: "not-found" as const }) }, extensions)
+}
+
+function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root: FragmentInclude | { content: ContentTree; origin: BlockOrigin }, reader: Reader,
   extensions: Projections) {
   const { blocks: blockProjections, annotations } = "get" in extensions ? { blocks: extensions } : extensions
   const dependencies = new Map<string, ViewDependency>()
@@ -140,18 +146,29 @@ function materialize(view: Pick<DocumentView, "id" | "context" | "links">, root:
         const losses = (["web", "markdown"] as const).map((target): ProjectionLoss => ({
           target, kind: "custom-block", severity: "warning", source, message: `Used the author's text alternative for ${block.name} in ${view.id}.` }))
         blocks.push({ type: "paragraph", children: [{ type: "text", value: block.fallbackText }], losses })
+        for (const child of block.children ?? []) emit(child, parameters, origin)
         return
       }
       if (!extension.schema && (block.version ?? 1) !== 1)
         throw new DocsError("DOCS_BLOCK_SCHEMA", `No versioned schema registered for ${block.name}.`)
       const attrs = extension.schema ? upgradeCustomBlock(block, extension.schema).attrs : block.attrs
-      for (const projected of extension.project(attrs, read, parameters)) append(projected, origin)
+      const start = blocks.length
+      for (const child of block.children ?? []) emit(child, parameters, origin)
+      const children = block.children?.length ? blocks.splice(start) : undefined
+      for (const projected of extension.project(attrs, read, parameters, children)) append(projected, origin)
     } else append(block, origin)
   }
   function append(block: LiteralBlock, origin: BlockOrigin) {
     blocks.push(annotations ? materializeAnnotations(block, annotations, origin) : block)
   }
-  include(root)
+  if ("content" in root) {
+    if (!isContentTree(root.content)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid structured content.", { source: view.id })
+    const parameters = bindArguments(view.id, root.content.parameters)
+    for (const block of root.content.blocks) {
+      if (block.type === "slot") for (const child of block.fallback) emit(child, parameters, root.origin)
+      else emit(block, parameters, root.origin)
+    }
+  } else include(root)
   const losses = blocks.flatMap(blockLosses)
   return { content: { schemaVersion: 1 as const, blocks, ...(losses.length && { losses }) }, dependencies: [...dependencies.values()] }
 }

@@ -11,6 +11,7 @@ export { definePublication, publish, type DeliveryAdapter, type PublicationConfi
 
 export interface DocsConfig {
   publication?: import("./publication-targets.js").PublicationConfig
+  extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[]
   preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
   packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string; facts?: readonly string[] }>>

@@ -1,7 +1,7 @@
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
-import { isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
+import { isContentTree, isMediaBlock, mediaUrl, type MediaBlock } from "./content-schema.js"
 import { checkInlineLink, projectAnnotation } from "./annotation-projection.js"
 import type { AnnotationProjection, BlockOrigin, Inline, ListBlock, LiteralBlock } from "./content.js"
 import { unified } from "unified"
@@ -453,14 +453,37 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
   const props = componentProps(definition, element.attributes, location)
   const content = inline ? projectInline(element.children as Node[] ?? []) : (element.children as Node[] ?? []).map(project)
   for (const child of content) assertProjectedTree(child, source, section)
-  const children = parser.stringify({ type: "root", children: inline ? [{ type: "paragraph", children: content } as Node] : content } as never).trim()
-  let text: unknown
-  try { text = definition.markdown({ props: props as never, children }) } catch (error) {
-    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> markdown projection failed: ${(error as Error)?.message ?? String(error)}`, location)
+  const children = inline ? [{ type: "paragraph", children: content } as Node] : content
+  const asMarkdown = () => parser.stringify({ type: "root", children } as never).trim()
+  let projected: Node[]
+  try {
+    if (definition.decorative) projected = children
+    else if (definition.projection?.semantic) {
+      const originals = new Map<LiteralBlock, Node>()
+      const semanticChildren = children.map(node => {
+        const block = portableBlock(node, () => parser.stringify({ type: "root", children: [node] } as never).trim())
+        originals.set(block, node)
+        return block
+      })
+      const result = definition.projection.semantic({ props: props as never, children: semanticChildren })
+      if (!isContentTree({ schemaVersion: 1, blocks: result })) throw new Error("Expected portable content blocks.")
+      const { toNode } = contentNodes(undefined, source, [])
+      projected = result.flatMap((block): Node[] => {
+        const original = originals.get(block)
+        if (original) return [original]
+        if (block.type === "markdown") return parser.parse(block.value).children
+        if (block.type === "media") return [mediaParagraph(block)]
+        return [toNode(block)]
+      })
+    } else {
+      const callback = definition.projection?.markdown ?? definition.markdown!
+      const text = callback({ props: props as never, children: asMarkdown() })
+      if (typeof text !== "string") throw new Error("markdown projection must return Markdown text.")
+      projected = parser.parse(text).children
+    }
+  } catch (error) {
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> ${definition.projection?.semantic ? "semantic" : "markdown"} projection failed: ${(error as Error)?.message ?? String(error)}`, location)
   }
-  if (typeof text !== "string")
-    throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> markdown projection must return Markdown text.`, location)
-  let projected = parser.parse(text).children as Node[]
   if (inline) {
     if (projected.length > 1 || projected.some(node => node.type !== "paragraph"))
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
@@ -1156,8 +1179,8 @@ function portableList(node: Extract<Node, { type: "list" }>): ListBlock | undefi
     ...(node.spread && { spread: true }), items }
 }
 
-export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
-  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink, renderPlan = false) {
+function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin) {
   function inlines(nodes: Inline[], insideLink = false): MarkdownInline[] {
     return nodes.flatMap((node): MarkdownInline[] => {
       if (node.type === "hardBreak") return [{ type: "html", value: "<br>" }]
@@ -1185,6 +1208,13 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
     })) }
     return { ...block, children: inlines(block.children) }
   }
+  return { toNode }
+}
+
+export function projectContentBlocks(blocks: readonly LiteralBlock[], annotations: ReadonlyMap<string, AnnotationProjection> | undefined,
+  source: string, losses: ProjectionLoss[], origin?: BlockOrigin, resolveLink?: ResolveLink,
+  options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean }) {
+  const { toNode } = contentNodes(annotations, source, losses, origin)
   const mediaParts = new Map<number, MediaBlock>()
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
@@ -1223,7 +1253,7 @@ export function projectContentBlocks(blocks: readonly LiteralBlock[], annotation
       offset += part.length + 2
     }
   }
-  return compileTree(markdown, source, tree, { resolveLink, losses: [], origins: renderPlan ? new Map() : undefined })
+  return compileTree(markdown, source, tree, { resolveLink, losses: [], ...options, origins: options?.renderPlan ? new Map() : undefined })
 }
 
 export interface MdxAttributeEdit {

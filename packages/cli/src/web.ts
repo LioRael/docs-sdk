@@ -202,7 +202,7 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   return files
 }
 
-export interface OutputOptions { publication?: PublicationConfig; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
+export interface OutputOptions { publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: import("./config.js").DocsConfig["site"];
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
@@ -302,8 +302,8 @@ export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly
 }
 
 export function validateSemantics(documents: readonly Document[],
-  { entities, relations, contracts, contractRules }: Pick<OutputOptions, "entities" | "relations" | "contracts" | "contractRules">) {
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities, relations })
+  { entities, relations, contracts, contractRules, registry }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">) {
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, entities, relations, registry })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
@@ -325,8 +325,8 @@ export interface OutputBuilders {
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild | undefined,
-  { snapshot, publication, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
-  semantics = validateSemantics(documents, { entities, relations, contracts, contractRules })) {
+  { snapshot, publication, registry, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
+  semantics = validateSemantics(documents, { entities, relations, contracts, contractRules, registry })) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
   const selected = publicationTargets(publication)
@@ -342,6 +342,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
   if (site?.navigation?.views) manifest.navigationViews = compileNavigationViews(site.navigation.views, documents, semantics.index)
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
+  if (registry) manifest.extensions = registry.descriptor
   if (preferences) manifest.preferences = preferences
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)

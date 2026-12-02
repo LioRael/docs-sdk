@@ -18,3 +18,5 @@ export function projectContent(content: { schemaVersion: 1; blocks: readonly Lit
   const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses, options.origin)
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }
+
+export { content, createContent, defineContentType, type ContentType } from "./content-registry.js"

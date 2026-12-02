@@ -55,6 +55,14 @@ export function resolveDocumentContext<Document extends { identity: { dimensions
 export interface Manifest {
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
+  extensions?: readonly {
+    id: string; version: string; dependencies: readonly string[]
+    contentTypes: readonly { id: string; name: string; version: number; kind: string; schema?: unknown }[]
+    entityTypes: readonly { name: string; version: number; schema?: unknown }[]
+    relations: readonly { name: string; from: string; to: string; context: string; impact: string }[]
+    dimensions?: ReadingPreferences; operations?: readonly { id: string; version: number; effect: string }[]
+    providers: readonly string[]; collections: readonly string[]; templates: readonly string[]; contracts: readonly string[]
+  }[]
   preferences?: ReadingPreferences
   /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
   basePath?: string

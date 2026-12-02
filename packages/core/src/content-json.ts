@@ -105,6 +105,7 @@ export function inspectContentJsonBlocks(source: string, file?: string) {
         const container = findNodeAtLocation(node, keys)!
         items.forEach((child, index) => visit(child, container.children![index]!, [...path, ...keys, index]))
       }
+      if (block.type === "custom" && block.children) children(block.children, ["children"])
       if (block.type === "blockquote") children(block.blocks, ["blocks"])
       if (block.type === "list") block.items.forEach((item, index) => children(item.blocks, ["items", index, "blocks"]))
       if (block.type === "slot") children(block.fallback, ["fallback"])

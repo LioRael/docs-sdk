@@ -33,7 +33,7 @@ export async function check(root: string, options: CheckOptions = {}) {
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
   checkSite(documents, definition.redirects, assetFiles(snapshot, definition.providerAssets), definition)
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   const reader = createSemanticReader(index)
   const contractOptions = { config: definition.contracts, additionalContracts: definition.contractRules }
@@ -117,7 +117,7 @@ export async function translations(root: string, { expectedSnapshot, ...filter }
   const snapshot = await captureExpected(root, expectedSnapshot)
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, relations: definition.relations, entities: definition.entities })
   if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
   return { snapshotRevision: snapshot.revision, ...translationReport(index, editionPolicy(definition.editions), filter) }
 }

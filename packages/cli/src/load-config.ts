@@ -1,3 +1,4 @@
+import { createRegistry } from "@docs-sdk-dev/core/extensions"
 import { defineContext } from "@docs-sdk-dev/reader"
 import { posix } from "node:path"
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
@@ -16,6 +17,7 @@ export function registerCollection<Data>(collection: Collection<Data>, cache?: {
   }
 }
 export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
+  registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
   providerReceipts?: readonly ProviderReceipt[]
@@ -54,9 +56,14 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
   if (config.preferences !== undefined) defineContext(config.preferences)
+  const registry = config.extensions?.length ? createRegistry({ extensions: config.extensions }) : undefined
+  const extensionList = registry?.ordered ?? []
+  const preferences = registry && Object.keys(registry.dimensions).length ? defineContext({ ...registry.dimensions, ...config.preferences }) : config.preferences
+  if (registry && config.preferences) for (const name of Object.keys(config.preferences))
+    if (Object.hasOwn(registry.dimensions, name)) throw new DocsError("DOCS_EXTENSION_CONFLICT", `Conflicting project dimension ${name}.`, { source: entry })
   const providers: NonNullable<DocsConfig["providers"]>[number][] = []
   const collections: (Collection<any> | SourceCollection<any>)[] = []
-  const templates = new Map<string, Template<any>>()
+  const templates = byId(extensionList.flatMap(e => e.templates ?? []), "template")
   for (const path of extensions) {
     const value = (await importFile(path)).default
     if (path.startsWith("content/templates/")) {
@@ -80,12 +87,14 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return result
   }
   const discoveredProviders = byId(providers, "provider")
-  const explicitProviders = byId(config.providers ?? [], "provider")
+  const explicitProviders = byId([...extensionList.flatMap(e => e.providers ?? []), ...config.providers ?? []], "provider")
   const discoveredCollections = byId(collections, "collection")
-  return { ...config, templates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
+  const contractRules = [...extensionList.flatMap(e => e.contracts ?? []), ...config.contractRules ?? []]
+  byId(contractRules, "contract")
+  return { ...config, ...(registry && { registry, preferences, components: [...registry.components, ...config.components ?? []], contractRules }), templates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     collections(read, entities, files = []) {
       const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
-      const effective = new Map([...discoveredCollections, ...byId(configured ?? [], "collection")])
+      const effective = new Map([...discoveredCollections, ...byId([...extensionList.flatMap(e => e.collections ?? []), ...configured ?? []], "collection")])
       const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
       for (const [id, collection] of effective) {
         if ("from" in collection) {

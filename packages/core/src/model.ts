@@ -49,7 +49,7 @@ export interface Fragment {
   derivedFrom?: readonly string[]
 }
 
-export type Content = Fragment | { file: string }
+export type Content = Fragment | { file: string } | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   before?: Contents | null

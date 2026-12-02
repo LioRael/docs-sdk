@@ -1,0 +1,108 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { execFileSync } from "node:child_process"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { buildSemanticIndex, componentRegistry, defineComponent, schema } from "@docs-sdk-dev/core"
+import { content, createRegistry, defineContentType, defineEntityType, defineExtension, defineRelationType, type Extension } from "@docs-sdk-dev/core/extensions"
+import { createSemanticLoader, createSemanticReader, openPinnedReader } from "@docs-sdk-dev/reader"
+import { composeContent } from "@docs-sdk-dev/reader/composition"
+import { compileMarkdown } from "../packages/core/src/markdown.ts"
+import { buildSite } from "../packages/cli/src/operations.ts"
+
+const digest = (input: string | Uint8Array) => createHash("sha256").update(input).digest("hex")
+const colorSchema = schema.object({ value: schema.string() })
+const token = defineEntityType({ name: "design-token", version: 1, schema: colorSchema })
+const usesToken = defineRelationType({ name: "design/uses-token", from: "component", to: "design-token", impact: "dependants", context: "compatible", cardinality: "one" })
+const swatch = defineContentType({ id: "design/swatch", name: "swatch", kind: "block", version: 1, schema: colorSchema,
+  fallback: data => data.value, project: data => [content.paragraph(data.value)] })
+const design = defineExtension({ id: "design", version: "1", contentTypes: [swatch], entityTypes: [token], relations: [usesToken] })
+const registry = createRegistry({ extensions: [defineExtension({ id: "catalog", version: "1", extends: [design], requires: { design: "1" } })] })
+
+test("registered content builders are scoped, portable and validate data", () => {
+  assert.deepEqual(registry.descriptor.map(d => d.id), ["design", "catalog"])
+  assert.equal(registry.content.swatch({ value: "green" }).fallbackText, "green")
+  // @ts-expect-error the registered data type is inferred from its schema
+  assert.throws(() => registry.content.swatch({ value: 5 }), /design\/swatch/)
+  const empty = createRegistry({ extensions: [] })
+  // @ts-expect-error registries do not add global content builders
+  assert.equal(empty.content.swatch, undefined)
+  assert.throws(() => registry.content.extend([swatch]), /Conflicting content builder/)
+  assert.throws(() => createRegistry({ extensions: [design, { ...design }] }), /Conflicting definitions/)
+  const cyclic: Extension = { id: "cycle", version: "1" }
+  cyclic.extends = [cyclic]
+  assert.throws(() => createRegistry({ extensions: [cyclic] }), /cycle/)
+  assert.throws(() => createRegistry({ extensions: [{ id: "bad", version: "1", requires: { design: "2" } }, design] }), /requires design at 2/)
+})
+
+test("registered entity data, references and relation endpoints are checked throughout the graph", async () => {
+  const options = { digest, registry, entities: [registry.entity["design-token"].fact("color", { value: "green" }, { provenance: [] }),
+    { id: "component:button", type: "component", data: {}, provenance: [], relations: [{ type: usesToken.name, target: "design-token:color" }] }] }
+  const compiled = buildSemanticIndex([], options)
+  assert.deepEqual(compiled.diagnostics, [])
+  const reader = createSemanticReader(compiled.index)
+  const result = await registry.read(reader, registry.entity["design-token"].ref("color"))
+  assert.equal(result.status, "exact")
+  if (result.status === "exact") assert.equal(result.value.data.value.toUpperCase(), "GREEN")
+  assert.equal(reader.relations("design-token:color", { direction: "in" })[0]?.propagatesImpact, true)
+  const traced = reader.trace("component:button")
+  assert.ok(traced.status === "exact" && traced.value.some(step => step.entity === "design-token:color"))
+  assert.equal(buildSemanticIndex([], { ...options, entities: [{ ...options.entities[0], data: { value: 4 } }] }).diagnostics[0]?.code, "DOCS_ENTITY_SCHEMA")
+  assert.equal(buildSemanticIndex([], { ...options, entities: [...options.entities, { id: "api:wrong", type: "api", data: {}, provenance: [],
+    relations: [{ type: usesToken.name, target: "design-token:color" }] }] }).diagnostics[0]?.code, "DOCS_RELATION_UNKNOWN")
+})
+
+test("decorative wrappers and semantic component projections preserve nested islands and headings", () => {
+  const definitions = componentRegistry([defineComponent({ name: "Frame", decorative: true }),
+    defineComponent({ name: "Panel", projection: { semantic: ({ children }) => [content.heading("Observed"), ...children] } }),
+    defineComponent({ name: "Gauge", web: "site/gauge.tsx", projection: { markdown: () => "Measured." } })])
+  const result = compileMarkdown("<Frame>\n<Panel>\n<Gauge />\n</Panel>\n</Frame>", "notes.mdx", undefined, 1, undefined, undefined, definitions)
+  assert.ok(result.markdown.includes("## Observed") && result.markdown.includes("Measured."))
+  assert.deepEqual(result.islands?.map(i => i.name), ["Gauge"])
+  assert.match(result.html, /data-docs-island/)
+})
+
+test("an installed extension supplies native, MDX and template content to an independent pinned Reader", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/extension-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(resolve(root, "package.json"), JSON.stringify({ private: true, type: "module" }))
+  const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", root, resolve("tests/fixtures/content-extension")], { encoding: "utf8" }).trim()
+  execFileSync("npm", ["install", "--offline", "--legacy-peer-deps", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], { cwd: root, stdio: "pipe" })
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "docs.config.ts"), `import notes from "field-notes-extension"
+import { createRegistry, defineExtension } from "@docs-sdk-dev/core/extensions"
+const {content} = createRegistry({extensions: [notes]})
+export default { extensions: [defineExtension({id: "lab", version: "1", extends: [notes],
+  templates: [{ id:"field", source:"docs.config.ts", sections:[{id:"body", build: () => content.group([
+    content.note({label:"Results"}, [content.measurement({label:"Amber"}), content.paragraph(content.observed({}, "Confirmed"))])
+  ])}] }] })] }`)
+  await writeFile(resolve(root, "content/pages/guide/from-template.doc.json"), JSON.stringify({ kind: "template", template: "field", title: "Template", data: {} }))
+  const blocks = [{ type: "custom", name: "field/note", attrs: { label: "Results" }, fallbackText: "Results", children: [
+    { type: "custom", name: "field/measurement", attrs: { title: "Amber" }, version: 1, fallbackText: "Amber" },
+    { type: "paragraph", children: [{ type: "annotation", name: "field/observed", attrs: {}, children: [content.text("Confirmed")] }] },
+  ] }]
+  await writeFile(resolve(root, "content/pages/guide/native.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 1, title: "Native", blocks }))
+  await writeFile(resolve(root, "content/pages/guide/mdx.mdx"), '# MDX\n\n<FieldNote label="Results">\n<Measurement label="Amber" />\n\n<Observed>Confirmed</Observed>\n</FieldNote>')
+  const { inventoryRevision } = await buildSite(root)
+  const readBytes = (path: string) => readFile(resolve(root, "dist/site", path))
+  const release = await openPinnedReader(inventoryRevision, { readBytes, sha256: digest })
+  assert.deepEqual(release.manifest.extensions?.map(e => e.id), ["field-notes", "lab"])
+  for (const id of ["native", "mdx", "from-template"]) {
+    const page = await release.reader.read({ scope: "guide", id }, "body")
+    assert.match(page!.markdown, /## Results/)
+    assert.match(page!.markdown, /Amber/)
+    assert.match(page!.markdown, /\*\*Confirmed\*\*/)
+    const html = await readBytes("guide/" + id + "/index.html")
+    assert.match(html.toString(), /<strong>Confirmed<\/strong>/)
+  }
+  const graph = createSemanticLoader(release.manifest.semantic!, release.readText)
+  const original = await graph.resolve("fragment:guide/native", {})
+  assert.ok(original.status === "exact")
+  assert.deepEqual((original.value.data as { blocks: unknown }).blocks, blocks)
+  const fallback = composeContent(original.value.data as ReturnType<typeof content.group>, { kind: "placement", placement: "standalone" }, {})
+  assert.ok(JSON.stringify(fallback.content.blocks).includes("Amber"))
+  assert.match(await release.readText("llms-full.txt"), /\*\*Confirmed\*\*/)
+  assert.match(await release.readText(release.manifest.search!.path), /amber/i)
+})

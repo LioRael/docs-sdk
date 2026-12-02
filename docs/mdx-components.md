@@ -63,3 +63,32 @@ Component definitions are project code. Projection reuse in `docs dev` and page 
 - Server-rendering the island. The first paint is the projection, which is also the no-JS and agent view.
 - Components for frameworks other than Solid, React, Vue and Svelte, and component props from TypeScript types. The descriptor can be generated later.
 - Components in the Fumadocs migrator. `inspectMdx` accepts a registry, so `docs migrate` can report declared components as supported once the CLI passes it.
+
+## Portable content extensions
+
+Import a trusted extension once in `docs.config.ts` and add it to `extensions`. The compiler uses its registered MDX names, native block schemas, source providers, templates and contracts. A pinned Reader sees the extension descriptors in the manifest and reads published content without installing the producer package.
+
+```ts
+import { schema } from "@docs-sdk-dev/core"
+import { content, createRegistry, defineContentType, defineExtension } from "@docs-sdk-dev/core/extensions"
+
+const measurement = defineContentType({
+  id: "lab/measurement",
+  name: "measurement",
+  kind: "block",
+  version: 1,
+  schema: schema.object({ label: schema.string() }),
+  fallback: data => data.label,
+  project: data => [content.paragraph(data.label)],
+  mdx: "Measurement",
+})
+const lab = defineExtension({ id: "lab", version: "1.0.0", contentTypes: [measurement] })
+const registry = createRegistry({ extensions: [lab] })
+const body = registry.content.group([registry.content.measurement({ label: "Amber" })])
+```
+
+A template section can return `body` directly. Use `<Measurement label="Amber" />` in MDX or serialize the builder's portable nodes into the `blocks` of a native document. A `container` content type receives its resolved children. An `inline` type wraps annotated children in a link, emphasis, strong or strikethrough. Versioned native attributes can migrate through explicit steps in the definition's `migrations` map. Schemas use Standard Schema with synchronous validation for build-time projections. Keep their input and output portable JSON. A custom block includes a text alternative for readers composing its source tree without a registered projector.
+
+Use `projection.semantic({ props, children })` to define an MDX component directly from portable blocks. Returning child blocks preserves their projected markup and nested islands. Use `projection.markdown` for an explicit string projection, or `decorative: true` to forward all children. The original `markdown` callback remains supported. Choose one authoritative projection per component.
+
+Extensions can compose imported definitions with `extends` and declare exact dependency versions in `requires`. Content IDs are namespaced and their builder names are unique in a registry. Semantic entity IDs retain the existing lowercase type and path form. Custom relations use a namespaced ID, declared endpoint types, edition policy and an explicit impact policy. A compatible-edition relation may propagate impact to its dependants. Explicit cross-edition relations remain informational. Source and target must exist and have compatible editions.

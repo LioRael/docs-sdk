@@ -4,7 +4,7 @@ import type { Provenance } from "./model.js"
 export type EntityType = "document" | "section" | "component" | "prop" | "api" | "example" | "symbol" | (string & {})
 export const relationTypes = ["contains", "references", "implements", "demonstrates", "requires",
   "supersedes", "derivedFrom", "localizedFrom", "variantOf"] as const
-export type RelationType = typeof relationTypes[number]
+export type RelationType = typeof relationTypes[number] | `${string}/${string}`
 export type Context = Record<string, string>
 /** A reference to one independently verified publication, with an explicit target edition request. */
 export interface ExternalReference { project: string; inventoryRevision: string; entity: string; context?: Context }
@@ -59,6 +59,7 @@ export interface SemanticEntity<Data = unknown> {
 }
 
 export interface Relation {
+  propagatesImpact?: true
   factRevision?: string
   provenanceRevision?: string
   id: string
@@ -96,11 +97,11 @@ export interface SemanticShard {
   subject: string
   sources: Provenance[]
   entities: { id: string; type: EntityType; variants: { context: Context; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
-  relations: { factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
+  relations: { propagatesImpact?: true; factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
 }
 
 export interface SemanticDiagnostic {
-  code: "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
+  code: "DOCS_ENTITY_SCHEMA" | "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
   severity: "error"
   message: string
   entity?: string

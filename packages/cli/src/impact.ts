@@ -196,7 +196,7 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
     ]
     if (compiled) after = compiled.index
     else {
-      const { index, diagnostics } = buildSemanticIndex(documents, { digest, relations: definition.relations, entities: definition.entities })
+      const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, relations: definition.relations, entities: definition.entities })
       if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
       after = index
     }

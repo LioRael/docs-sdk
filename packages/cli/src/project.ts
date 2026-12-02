@@ -428,7 +428,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  }, { renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
   const compiler = makeCompiler()
 
   async function binding(id: string) {
@@ -504,7 +504,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision }],
     }]))
     const bindings = validated.some(page => page.file.endsWith(".mdx") && /<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
-    const factIndex = nativeEntities.size || bindings ? buildSemanticIndex([], { digest, entities: [
+    const factIndex = nativeEntities.size || bindings ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...outputs.flat().flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
     if (factIndex?.diagnostics.length) {

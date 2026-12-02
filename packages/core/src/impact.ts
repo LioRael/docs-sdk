@@ -114,7 +114,7 @@ export async function analyzeImpact(options: {
   while (queue.length) {
     const current = affected.get(queue.shift()!)!
     for (const relation of await options.semantic.relations(current.entity.id, { direction: "in" })) {
-      if ((relation.type !== "derivedFrom" && relation.type !== "contains") || !compatible(relation.context, current.context)) continue
+      if ((!relation.propagatesImpact && relation.type !== "derivedFrom" && relation.type !== "contains") || !compatible(relation.targetContext ?? relation.context, current.context)) continue
       const source = await load(relation.source)
       for (const variant of source?.variants ?? []) {
         if (compatible(variant.context, relation.context ?? current.context)) await mark(source!, variant.context, current.causes)

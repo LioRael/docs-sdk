@@ -1,5 +1,5 @@
-import type { ContentTree, LiteralBlock } from "./content-schema.js"
-import { blockLosses, composeView } from "@docs-sdk-dev/reader/composition"
+import { isContentTree, type ContentTree, type LiteralBlock } from "./content-schema.js"
+import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
 import { compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
 import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
@@ -59,7 +59,7 @@ function validateTemplateContract(contract: unknown, source: string) {
 
 function checkContent(value: unknown) {
   return object(value) && (
-    (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
+    isContentTree(value) || (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
     || (typeof value.markdown === "string" && (value.source === undefined || typeof value.source === "string")
       && Object.keys(value).every(key => key === "markdown" || key === "source"))
   )
@@ -215,6 +215,7 @@ export function createCompiler(read: ReadSource,
     /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
     linkRevision?: string
     /** Components MDX pages may use, with their Markdown projections. */
+    projections?: import("@docs-sdk-dev/reader/composition").ContentProjections
     components?: ComponentRegistry
     /** Revision of the code that defines `components`. Omit when it is unknown, and projections are not reused. */
     resolveFact?: ResolveMdxFact
@@ -228,6 +229,13 @@ export function createCompiler(read: ReadSource,
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
+    if ("blocks" in content) {
+      const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections)
+      const losses = result.content.blocks.flatMap(blockLosses)
+      const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan })
+      return { ...rendered, losses: [...rendered.losses, ...losses], derivedFrom: content.derivedFrom,
+        example: undefined, provenance: [{ source }, assembly] }
+    }
     const file = "file" in content ? await read(source) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }
     const included = source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b/.test(loaded.text)
@@ -286,7 +294,7 @@ export function createCompiler(read: ReadSource,
     const blocks: LiteralBlock[] = []
     const dependencies: string[] = []
     if (facts) {
-      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts)
+      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context: page.dimensions ?? {} }, facts, options.projections)
       blocks.push(...result.content.blocks)
       dependencies.push(...result.dependencies.map(item => item.entity))
     } else for (const block of content.blocks) {
@@ -295,7 +303,7 @@ export function createCompiler(read: ReadSource,
       blocks.push(block)
     }
     const losses = blocks.flatMap(blockLosses)
-    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink, options.renderPlan)
+    const rendered = projectContentBlocks(blocks, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan })
     return { ...rendered, derivedFrom: dependencies, losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
       revision: (await read(page.file)).revision, layer: "entry" as const }] }
   }

@@ -183,18 +183,20 @@ const resolutionSchema = (value: JsonSchema): JsonSchema => ({
   ],
 })
 const entityResolution = resolutionSchema(variant)
+const relationName = { type: "string" as const, pattern: `^(?:${relationTypes.join("|")}|[a-z][a-z0-9.-]*/[a-z][a-z0-9-]*)$` }
+
 const traceResolution = resolutionSchema({ type: "array", items: { type: "object",
   required: ["entity", "type", "variant", "provenance"], properties: {
     entity: text, type: text, variant: text, provenance,
     data: { description: "The resolved variant's facts." },
     via: { type: "object", required: ["relation", "type", "from"], properties: {
-      relation: text, type: { enum: relationTypes }, from: text, fromVariant: text,
+      relation: text, type: relationName, from: text, fromVariant: text,
     } },
   },
 } })
 const relationList: JsonSchema = { type: "array", items: { type: "object",
   required: ["id", "type", "source", "target", "evidence", "provenance"], properties: {
-    id: text, type: { enum: relationTypes }, source: text, target: text, evidence,
+    id: text, type: relationName, source: text, target: text, evidence,
     context, targetContext: context, order: { type: "number" }, factRevision: text, provenanceRevision: text, provenance,
   },
 } }
@@ -464,7 +466,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   }
   const definition = await loadProject(root, snapshot, undefined, providers)
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
+    registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
   await Promise.all([disk?.save(), search?.save(), semantic?.save()])
   const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
@@ -996,7 +998,7 @@ export const operations = [
   defineOperation({
     id: "semantic.relations", version: 1, reads: ["output"], projectCode: "none", summary: "Page through incoming or outgoing relations in one published semantic index. Reuse nextCursor with the same entity, direction, type and context.",
     effect: "read", changes: [], idempotent: true, input: { ...entityInput, properties: { ...entityInput.properties,
-      direction: { enum: ["out", "in"] }, type: { enum: relationTypes },
+      direction: { enum: ["out", "in"] }, type: relationName,
       limit: { type: "integer", minimum: 1, maximum: 100, description: "Relations per page. Default 25." }, cursor: text } },
     output: { type: "object", required: ["revision", "id", "status", "relations", "total"], properties: {
       revision: text, inventoryRevision: sha256, id: text, status: { enum: ["found", "not-found"] }, relations: relationList,

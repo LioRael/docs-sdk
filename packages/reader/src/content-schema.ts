@@ -68,13 +68,14 @@ export type ContentReference = { type: "reference"; target: string; factRevision
   | { label: string; select?: never }
   | { select: string; label?: never }
 )
-export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string }
+export interface CustomBlock { type: "custom"; name: string; attrs: JsonValue; version?: number; fallbackText?: string; children?: InstanceBlock[] }
 export type InstanceBlock = LiteralBlock | FragmentInclude | ContentReference | CustomBlock
 export type ContentBlock = (InstanceBlock | { type: "slot"; name: string; fallback: InstanceBlock[] }) & { blockId?: string }
 export interface ContentTree { schemaVersion: 1; blocks: ContentBlock[]; parameters?: Record<string, FragmentParameter> }
 export interface CustomBlockSchema {
   version: number
   validate(attrs: JsonValue): boolean
+  normalize?(attrs: JsonValue): JsonValue
   /** The migration at version n produces the attributes for version n + 1. */
   migrations?: ReadonlyMap<number, (attrs: JsonValue) => JsonValue>
 }
@@ -88,7 +89,7 @@ function validInline(value: unknown, insideLink: boolean): boolean {
   if (!record(value)) return false
   if (value.type === "hardBreak") return true
   if (value.type === "text" || value.type === "code") return typeof value.value === "string"
-  if (value.type === "annotation") return typeof value.name === "string" && value.name.trim().length > 0 && json(value.attrs)
+  if (value.type === "annotation") return typeof value.name === "string" && value.name.trim().length > 0 && isJsonValue(value.attrs)
     && (value.version === undefined || validVersion(value.version)) && Array.isArray(value.children)
     && value.children.every(child => validInline(child, insideLink))
   if (value.type === "image" || value.type === "link") {
@@ -102,12 +103,12 @@ function validInline(value: unknown, insideLink: boolean): boolean {
 function inline(value: unknown): boolean {
   return validInline(value, false)
 }
-function json(value: unknown): boolean {
+export function isJsonValue(value: unknown): value is JsonValue {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true
   if (typeof value === "number") return Number.isFinite(value)
-  if (Array.isArray(value)) return value.every(json)
+  if (Array.isArray(value)) return value.every(isJsonValue)
   return record(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-    && Object.values(value).every(json)
+    && Object.values(value).every(isJsonValue)
 }
 
 const validVersion = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0
@@ -127,10 +128,13 @@ export function extensionAttributes(block: Pick<CustomBlock, "name" | "attrs" | 
     const migrate = schema.migrations?.get(version)
     if (!migrate) throw new DocsError("DOCS_BLOCK_SCHEMA", `Missing ${block.name} migration from version ${version}.`, location)
     attrs = migrate(attrs)
-    if (!json(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`, location)
+    if (!isJsonValue(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON from ${block.name} migration at version ${version}.`, location)
   }
   if (!schema.validate(attrs)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid ${block.name} attributes for version ${schema.version}.`, location)
-  return attrs
+  if (!schema.normalize) return attrs
+  const normalized = schema.normalize(attrs)
+  if (!isJsonValue(normalized)) throw new DocsError("DOCS_BLOCK_SCHEMA", `Invalid JSON after normalizing ${block.name}.`, location)
+  return normalized
 }
 
 export type ContentExtensionSchemas = ReadonlyMap<string, CustomBlockSchema> | {
@@ -156,6 +160,7 @@ export function visitContentExtensions(content: ContentTree, schemas: ContentExt
       case "custom": {
         const schema = registry.blocks?.get(node.name)
         if (schema) visit(node, schema, path)
+        node.children?.forEach((child, i) => block(child, [...path, "children", i]))
         break
       }
       case "paragraph": case "heading":
@@ -263,7 +268,7 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
           || typeof value === "string" || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value)))
         && (block.overrides === undefined || record(block.overrides) && Object.values(block.overrides).every(children => validBlocks(children, false)))
       case "slot": return allowSlots && typeof block.name === "string" && !!block.name && validBlocks(block.fallback, false)
-      case "custom": return typeof block.name === "string" && json(block.attrs)
+      case "custom": return typeof block.name === "string" && isJsonValue(block.attrs) && (block.children === undefined || validBlocks(block.children, false))
         && (block.fallbackText === undefined || typeof block.fallbackText === "string" && !!block.fallbackText.trim()) && (block.version === undefined || validVersion(block.version))
       case "blockquote": return validStructuredBlocks(block.blocks)
       case "list": return validList(block)

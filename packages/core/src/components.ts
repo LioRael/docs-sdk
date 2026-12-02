@@ -1,3 +1,6 @@
+import type { LiteralBlock } from "./content-schema.js"
+import type { DataSchema } from "./content-registry.js"
+import { validateData } from "./content-registry.js"
 import { DocsError } from "./model.js"
 
 /** A JSON value, the only kind of prop a page can pass: pages never run code. */
@@ -19,15 +22,22 @@ export type ComponentProps<D extends Record<string, ComponentProp>> =
   { [K in keyof D as D[K]["required"] extends true ? never : K]?: PropValue<D[K]> }
 
 /**
- * A component MDX pages can use. `markdown` is required: it is what published Markdown, search, agents and the Site's
- * first paint read. `web` optionally names a Solid module whose default export the Site mounts in its place.
+ * A component MDX pages can use. Its portable projection supplies published Markdown, search, agents and the Site's
+ * first paint. `web` optionally names a Solid module whose default export the Site mounts in its place.
  */
 export interface ComponentDefinition<D extends Record<string, ComponentProp> = Record<string, ComponentProp>> {
   name: string
   description?: string
   props?: D
   /** Markdown (not MDX) for the element. `children` is the element's content, already compiled, as Markdown. */
-  markdown(input: { props: ComponentProps<D>; children: string }): string
+  schema?: DataSchema
+  /** A component with no independent semantics forwards all its children. */
+  decorative?: boolean
+  projection?: {
+    semantic?(input: { props: ComponentProps<D>; children: readonly LiteralBlock[] }): readonly LiteralBlock[]
+    markdown?(input: { props: ComponentProps<D>; children: string }): string
+  }
+  markdown?(input: { props: ComponentProps<D>; children: string }): string
   /** A project-relative module whose default export renders the component on the web. */
   web?: string
   /**
@@ -69,7 +79,9 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
     if (typeof name !== "string" || !/^[A-Z][A-Za-z0-9]*$/.test(name)) invalid(index, "A component name is capitalized letters and digits, such as Since.")
     if (reserved.includes(name)) invalid(index, `${name} is a built-in component.`)
     if (registry.has(name)) invalid(index, `Two components are named ${name}.`)
-    if (typeof definition.markdown !== "function") invalid(index, `${name} needs a markdown projection, the text agents and Markdown read.`)
+    if (definition.markdown && definition.projection || definition.projection?.semantic && definition.projection.markdown
+      || definition.decorative && (definition.projection || definition.markdown)) invalid(index, `${name} must select a single authoritative projection.`)
+    if (!definition.decorative && !definition.projection?.semantic && !definition.projection?.markdown && typeof definition.markdown !== "function") invalid(index, `${name} needs a markdown projection, the text agents and Markdown read.`)
     if (definition.web !== undefined && (typeof definition.web !== "string" || !definition.web || definition.web.startsWith("/") || definition.web.split("/").includes("..")))
       invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
     if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))
@@ -99,11 +111,11 @@ export function componentProps(definition: ComponentDefinition, attributes: read
   location: { source: string; section?: string; line?: number }): Record<string, ComponentValue> {
   const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, location) }
   const declared = definition.props ?? {}
-  const props: Record<string, ComponentValue> = {}
+  const props: Record<string, ComponentValue> = Object.create(null)
   for (const attribute of attributes) {
     if (attribute.type !== "mdxJsxAttribute" || !attribute.name) fail(`<${definition.name}> takes named literal props, not a spread.`)
     const name = attribute.name!
-    if (!Object.hasOwn(declared, name)) fail(`<${definition.name}> has no prop ${name}.${Object.keys(declared).length ? ` It takes ${Object.keys(declared).join(", ")}.` : ""}`)
+    if (!definition.schema && !Object.hasOwn(declared, name)) fail(`<${definition.name}> has no prop ${name}.${Object.keys(declared).length ? ` It takes ${Object.keys(declared).join(", ")}.` : ""}`)
     let value: ComponentValue
     if (attribute.value === null || attribute.value === undefined) value = true
     else if (typeof attribute.value === "string") value = attribute.value
@@ -113,6 +125,7 @@ export function componentProps(definition: ComponentDefinition, attributes: read
         value = fail(`<${definition.name}> ${name}={${expression.trim()}} is not a literal. Use a string, number, boolean, null or JSON.`)
       }
     }
+    if (definition.schema) { props[name] = value; continue }
     const spec = declared[name]!
     const kind = value === null ? "null" : Array.isArray(value) ? "array" : typeof value
     const accepted = spec.type === "json" || kind === spec.type
@@ -122,5 +135,11 @@ export function componentProps(definition: ComponentDefinition, attributes: read
   }
   for (const [name, spec] of Object.entries(declared))
     if (spec.required && !Object.hasOwn(props, name)) fail(`<${definition.name}> needs ${name}.`)
+  if (definition.schema) {
+    let validated
+    try { validated = validateData(definition.schema, props, definition.name) } catch (error) { return fail((error as Error).message) }
+    if (!validated || typeof validated !== "object" || Array.isArray(validated)) fail("A component props schema returns a JSON object.")
+    return validated
+  }
   return props
 }

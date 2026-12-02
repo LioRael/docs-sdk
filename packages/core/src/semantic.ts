@@ -1,3 +1,5 @@
+import type { Extension, createRegistry } from "./extensions.js"
+import { validateData } from "./content-registry.js"
 import type { Document, Provenance } from "./model.js"
 import { type Context, type ExternalReference, type RelationType, type RelationInput, type RelationContribution,
   type EntityInput, type EntityVariant, type SemanticEntity, type Relation, type SemanticIndex, type SemanticPointer,
@@ -28,7 +30,7 @@ function dedupe(provenance: readonly Provenance[]) {
  * edition. Entities that documents contribute (components, symbols, examples) merge by variant ID. The host supplies
  * the digest so Core stays free of platform crypto.
  */
-export function buildSemanticIndex(documents: readonly Document[], options: { digest: (text: string) => string; entities?: readonly EntityInput[]; relations?: readonly RelationContribution[] }) {
+export function buildSemanticIndex(documents: readonly Document[], options: { registry?: Pick<ReturnType<typeof createRegistry<readonly Extension[]>>, "entities" | "relations">; digest: (text: string) => string; entities?: readonly EntityInput[]; relations?: readonly RelationContribution[] }) {
   const diagnostics: SemanticDiagnostic[] = []
   const entities = new Map<string, SemanticEntity>()
   const relations = new Map<string, Relation>()
@@ -43,6 +45,13 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
       diagnostics.push({ code: "DOCS_ENTITY_INVALID_ID", severity: "error", entity: input.id, source: origin,
         message: `Entity ID ${input.id} must have the form ${input.type}:<path> without whitespace or @.` })
       return
+    }
+    const definition = options.registry?.entities.get(input.type)
+    if (definition) {
+      try { input = { ...input, data: validateData(definition.schema, input.data, input.type) } } catch (error) {
+        diagnostics.push({ code: "DOCS_ENTITY_SCHEMA", severity: "error", entity: input.id, source: origin, message: (error as Error).message })
+        return
+      }
     }
     const context = input.context ?? {}
     const id = variantId(input.id, context)
@@ -87,7 +96,15 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
   function compatible(left: Context, right: Context) {
     return Object.entries(left).every(([dimension, value]) => !Object.hasOwn(right, dimension) || right[dimension] === value)
   }
+  const singleTargets = new Map<string, string>()
   function relate(source: string, input: RelationInput, provenance: readonly Provenance[], sourceContext?: Context) {
+    const custom = options.registry?.relations.get(input.type)
+    if (input.type.includes("/") && (!custom || !source.startsWith(custom.from + ":") || !input.target.startsWith(custom.to + ":")
+      || (custom.ordered === true && (!Number.isSafeInteger(input.order) || input.order! < 0)))) {
+      diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error", entity: source, source: provenance[0]?.source,
+        message: `Invalid or unregistered relation ${source} ${input.type} ${input.target}.` })
+      return
+    }
     if (input.context && sourceContext && !compatible(sourceContext, input.context)) {
       diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", entity: source, source: provenance[0]?.source,
         message: `The ${input.type} relation to ${input.target} contradicts the source edition ${variantId(source, sourceContext)}.` })
@@ -95,12 +112,20 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
     }
     const dimensions = { ...sourceContext, ...input.context }
     const context = Object.keys(dimensions).length ? dimensions : undefined
-    if (input.targetContext !== undefined && !crossEdition.has(input.type)) {
+    if (input.targetContext !== undefined && !crossEdition.has(input.type) && custom?.context !== "explicit") {
       diagnostics.push({ code: "DOCS_RELATION_CONTEXT", severity: "error", entity: source, source: provenance[0]?.source,
         message: `The ${input.type} relation to ${input.target} must use the source edition.` })
       return
     }
     const id = relationId(input.type, source, input.target, context, input.targetContext)
+    if (custom?.cardinality === "one") {
+      const key = canonicalJson([source, input.type, context ?? {}])
+      if (singleTargets.has(key) && singleTargets.get(key) !== id) {
+        diagnostics.push({ code: "DOCS_RELATION_CONFLICT", severity: "error", entity: source, relation: id, message: `Multiple targets for ${input.type} on ${source}.` })
+        return
+      }
+      singleTargets.set(key, id)
+    }
     const existing = relations.get(id)
     if (existing) {
       if (existing.order !== input.order || existing.evidence !== (input.evidence ?? "declared")) {
@@ -108,7 +133,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { di
           message: `Contributions disagree about the order or evidence of ${id}.` })
       } else existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
     }
-    else relations.set(id, { id, type: input.type, source, target: input.target, evidence: input.evidence ?? "declared",
+    else relations.set(id, { id, ...(custom?.impact === "dependants" && { propagatesImpact: true as const }), type: input.type, source, target: input.target, evidence: input.evidence ?? "declared",
       ...(input.targetContext !== undefined && { targetContext: input.targetContext }), ...(context ? { context } : {}), ...(input.order === undefined ? {} : { order: input.order }), provenance: dedupe(provenance) })
   }
 
