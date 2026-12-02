@@ -167,3 +167,35 @@ test("same file bytes under a different Git pin refresh source provenance", asyn
   }
   assert.deepEqual(cache.stats(), { hits: 0, loads: 2 })
 })
+
+test("a legacy provider and two native placements share one capture, provider extraction and warm cache", async () => {
+  const { createExtractionSession, runProviders } = await import("@docs-sdk-dev/core")
+  const providerCache = new Map()
+  let reads = 0, extractions = 0, projections = 0
+  const provider = { id: "legacy", revision: "1", inputs: ["data.txt"], async collect(read: import("@docs-sdk-dev/core").ReadSource) {
+    extractions++
+    const file = await read("data.txt")
+    return { entities: [{ id: "symbol:sdk/test", type: "symbol", data: file.text, provenance: [{ source: "data.txt", revision: file.revision }] }] }
+  } }
+  const consumer = defineSource({ id: "placement", async discover(ctx) {
+    projections++
+    const own = await ctx.read("data.txt")
+    const facts = ctx.readProvider!("legacy")
+    assert.equal(facts[0]?.data, own.text)
+    return [{ id: "article", source: "data.txt", text: own.text }]
+  }, extract: item => item.text })
+  const groups = ["one", "two"].map(id => ({ id, from: consumer }))
+  for (const version of ["a", "a", "b"]) {
+    const read = async () => { reads++; return { text: version, revision: version } }
+    const extraction = createExtractionSession(read)
+    const { receipts } = await runProviders([provider], read, undefined, { cache: providerCache, hostRevision: "host" }, extraction)
+    const session = sourceSession(read, ["data.txt"], undefined, groups, true, undefined, extraction)
+    const [one, two] = await Promise.all(groups.map(group => session.select(group)))
+    assert.equal(one![0]!.data, version)
+    assert.equal(two![0]!.data, version)
+    assert.deepEqual(receipts[0]!.inputs, [{ source: "data.txt", revision: version }])
+    assert.deepEqual(session.receipts[0]!.providers, ["legacy"])
+    assert.deepEqual(session.receipts[0]!.consumers, ["one", "two"])
+  }
+  assert.deepEqual({ reads, extractions, projections }, { reads: 3, extractions: 2, projections: 3 })
+})

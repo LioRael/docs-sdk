@@ -30,7 +30,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
-  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
+  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse, extraction?: import("@docs-sdk-dev/core").ExtractionSession): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
   sourceReceipts?(): readonly import("./source-session.js").SourceLoadReceipt[]
   privateFacts?: readonly EntityInput[]
   providerReceipts?: readonly ProviderReceipt[]
@@ -160,7 +160,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   }
   const authoredTemplates = replacements.size ? new Map(Array.from(templates, ([id, template]) => [id, effectiveTemplate(template)])) : templates
   const discoveredProviders = byId(providers, "provider")
-  const explicitProviders = configuredItems(e => [...e.providers ?? [], ...(e.sources ?? []).filter(source => typeof source !== "function")], [...config.providers ?? [], ...(config.sources ?? []).filter(source => typeof source !== "function")], "provider")
+  const explicitProviders = configuredItems(e => [...e.providers ?? [], ...(e.sources ?? []).filter(source => typeof source !== "function")], [...new Set([...config.providers ?? [], ...(config.sources ?? []).filter(source => typeof source !== "function")])], "provider")
   const discoveredCollections = byId(collections, "collection")
   const contractRules = [...extensionList.flatMap(e => e.contracts ?? []), ...config.contractRules ?? []]
   byId(contractRules, "contract")
@@ -180,7 +180,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],
-    async prepareSources(read, entities, files, inspect, reuse) {
+    async prepareSources(read, entities, files, inspect, reuse, extraction) {
       const effective = groups(read, entities)
       const inputs = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item)
       const direct = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item && !item.template)
@@ -191,7 +191,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         return { id: from.sourceId, from }
       })
       const placements = viewCollections(views, inputs)
-      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse)
+      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse, extraction)
       const privateFacts = independent.length ? (await session.collect(independent, false)).entities : []
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)

@@ -18,7 +18,7 @@ import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
-import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, createGenerationCache, prepareProviders, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, createGenerationCache, prepareProviders, createExtractionSession, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -351,10 +351,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
     return input
   }
+  const extraction = createExtractionSession(readProviderInput)
   if (definition.providers?.some(provider => provider.prepare)) {
     const providers = definition.providers
     definition = { ...definition, providers: await verifyResult(() => prepareProviders(providers, {
-      files: Object.freeze([...snapshot.files.keys()].sort()), read: readProviderInput,
+      files: Object.freeze([...snapshot.files.keys()].sort()), read: extraction.read,
     })) }
   }
   collectionHost.set(definition, host)
@@ -366,7 +367,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     id: provider.id, revision: provider.revision, inputs: provider.inputs, declaration: provider.declaration,
     collect: (read: ReadSource) => verifyResult(() => provider.collect(read)),
   }))
-  const { entities, relations, receipts, assets } = await runProviders(providers, readProviderInput, digest, reuse)
+  const { entities, relations, receipts, assets } = await runProviders(providers, extraction.read, digest, reuse, extraction)
   for (const receipt of receipts) {
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
@@ -387,10 +388,17 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     resourceExamples.push(groupExamples(id, markdown, [asset]))
   }
   const baseEntities = [...definition.entities ?? [], ...entities]
-  const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined))
+  const prepared = await verifyResult(() => definition.prepareSources?.(extraction.read, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined, extraction))
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
   const resolved = { ...definition, ...(resourceExamples.length && {examples:[...definition.examples ?? [], ...resourceExamples]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
-    ...(providers.length && { providerReceipts: receipts, providerAssets: assets }),
+    ...(providers.length && { providerReceipts: receipts, providerAssets: assets,
+      sourceReceipts: () => [...definition.sourceReceipts?.() ?? [], ...receipts.map(receipt => ({
+        adapter: receipt.id, scope: receipt.id, consumers: [receipt.id],
+        reads: receipt.inputs.map(input => ({ path: input.source, revision: input.revision })), missing: [], globs: [],
+        records: (extraction.providers.get(receipt.id)?.facts ?? []).map(fact => ({ id: fact.id, context: fact.context ?? {}, revision: digest(canonicalJson(fact)) })),
+        provider: receipt,
+      }))],
+    }),
     ...(prepared?.navigationViews && { site: { ...definition.site, navigation: { ...definition.site?.navigation,
       views: { ...definition.site?.navigation?.views, ...prepared.navigationViews } } } }),
     ...(prepared && { pages: [...definition.pages ?? [], ...prepared.pages], privateFacts: prepared.privateFacts }) }

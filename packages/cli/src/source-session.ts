@@ -2,7 +2,7 @@ import type { CachedSource, SourceReuse } from "./source-cache.js"
 import { createHash } from "node:crypto"
 import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
-import { canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
+import { createExtractionSession, canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
 
 /** Producer-side evidence, excluding raw record values and credential values. */
@@ -14,6 +14,8 @@ export interface SourceLoadReceipt {
   missing: string[]
   globs: { pattern: string; exclude: readonly string[]; members: readonly string[] }[]
   selectionRevision?: string
+  provider?: import("@docs-sdk-dev/core").ProviderReceipt
+  providers?: string[]
   fileInventoryRevision?: string
   records: { id: string; context: Record<string, string>; revision: string }[]
 }
@@ -38,7 +40,8 @@ function portableData(value: unknown, allowUndefined = false, ancestors = new Se
 }
 
 /** One capture and one project authority. Distinct configured instances have independent results. */
-export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false, reuse?: SourceReuse) {
+export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false, reuse?: SourceReuse, extraction = createExtractionSession(read)) {
+  read = extraction.read
   const declarations = new Map<string, ReturnType<NonNullable<SourceContext["readDeclaration"]>>>()
   const declaration = readDeclaration && ((path: string) => {
     if (!declarations.has(path)) declarations.set(path, readDeclaration(path))
@@ -107,6 +110,16 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
           return value
         } catch (error) { reliable = false; throw error }
       }),
+      readProvider(id) {
+        const resolved = extraction.providers.get(id)
+        if (!resolved) throw new DocsError("DOCS_SOURCE_MISSING", "Unknown registered provider: " + id, { source: id })
+        reliable = false // Per-run providers may change with no captured file change.
+        if (observe) {
+          receipt.providers = [...new Set([...(receipt.providers ?? []), id])].sort()
+          for (const input of resolved.receipt.inputs) observed.set(input.source, input.revision)
+        }
+        return structuredClone(resolved.facts)
+      },
       resolveSource(child) {
         if (dependsOn(child, source)) throw new DocsError("DOCS_SOURCE_CYCLE", "Source dependency cycle from " +
           (source.sourceId ?? scope) + " to " + (child.sourceId ?? scope) + ".", { source: source.sourceId ?? scope })
@@ -141,12 +154,15 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       return true
     }
     const result = { scope, records: Promise.resolve().then(async () => {
-      let cached = cacheKey ? reuse!.cache.get(cacheKey) : undefined
-      if (cached) {
-        try { if (!await valid(cached)) cached = undefined }
-        catch { cached = undefined }
-      }
-      const records = cached ? structuredClone(cached.records) : await source(context)
+      let cached: CachedSource | undefined
+      const records = await extraction.run(source, canonicalJson([scope, selection ?? null]), async () => {
+        cached = cacheKey ? reuse!.cache.get(cacheKey) : undefined
+        if (cached) {
+          try { if (!await valid(cached)) cached = undefined }
+          catch { cached = undefined }
+        }
+        return cached && structuredClone(cached.records)
+      }, () => source(context))
       if (!track) return records
       // Nested loads validate their own inputs. Re-run the parent join so changed child records always flow through.
       if (!cached && cacheKey && reliable && !children.size && portableData(records, true)) {

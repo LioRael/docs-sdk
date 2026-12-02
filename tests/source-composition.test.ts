@@ -140,3 +140,29 @@ test("source field pushdown skips unrelated file partitions and matches local Re
   assert.equal(runtime.receipts.length, 2)
   assert.equal(runtime.receipts[1]?.selectionRevision, undefined)
 })
+
+test("installed project sources inspect legacy provider evidence and compose the same extraction through native collections", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-native-provider-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await mkdir(join(root, "content"))
+  await writeFile(join(root, "content/data.json"), '"portable"')
+  await writeFile(join(root, "docs.config.ts"), `
+    import { defineSource, defineCollection } from "@docs-sdk-dev/core/authoring"
+    const provider = { id: "symbols", revision: "1", inputs: ["content/data.json"], async collect(read) {
+      const file = await read("content/data.json")
+      return { entities: [{ id: "symbol:api/hello", type: "symbol", data: JSON.parse(file.text), provenance: [{ source: "content/data.json", revision: file.revision }] }] }
+    } }
+    const records = defineSource({ id: "summaries", discover(ctx) {
+      return ctx.readProvider("symbols").map(fact => ({ id: "hello", source: "content/data.json", data: fact.data }))
+    }, extract: row => row.data })
+    export default { providers: [provider], sources: [provider], collections: [defineCollection({ id: "docs", from: records })] }
+  `)
+  const snapshot = await capture(root)
+  const definition = await loadProject(root, snapshot, undefined, undefined, false, { inspectSources: true })
+  assert.deepEqual(definition.providerReceipts?.map(item => item.id), ["symbols"])
+  const receipts = definition.sourceReceipts!()
+  assert.deepEqual(receipts.map(item => item.adapter).sort(), ["summaries", "symbols"])
+  assert.deepEqual(receipts.find(item => item.adapter === "summaries")!.providers, ["symbols"])
+  assert.equal(definition.entities!.find(fact => fact.id === "record:docs/hello")!.data, "portable")
+})

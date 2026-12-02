@@ -13,6 +13,8 @@ export type { Collection, Entry, Template }
 export { enrichSource } from "./enrich-source.js"
 
 export interface SourceContext {
+  /** Read verified output of a provider registered in this same project capture. */
+  readProvider?(id: string): readonly import("./semantic.js").EntityInput[]
   resolveSource?<T>(source: SourceInstance<T>): Promise<readonly SourceRecord<T>[]>
   scope: string
   /** Optional exact-match terms for adapters that explicitly support selection pushdown. */
@@ -42,6 +44,7 @@ export interface SourceCollection<Data> {
 }
 
 export interface SourceAdapterContext extends SourceContext {
+  readProvider(id: string): readonly import("./semantic.js").EntityInput[]
   read: ReadSource & { json(path: string): Promise<unknown> }
 }
 function adapterContext(context: SourceContext): SourceAdapterContext {
@@ -50,7 +53,11 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
     try { return JSON.parse(file.text) } catch { throw new DocsError("DOCS_SOURCE_INVALID", "Expected valid JSON.", { source: path }) }
   } })
   return { scope: context.scope, read, selection: context.selection, get files() { return context.files },
-    glob: context.glob, stat: context.stat, readDeclaration: context.readDeclaration, resolveSource: context.resolveSource }
+    glob: context.glob, stat: context.stat, readDeclaration: context.readDeclaration, resolveSource: context.resolveSource,
+    readProvider(id) {
+      if (!context.readProvider) throw new DocsError("DOCS_SOURCE_MISSING", "No provider registry in this source context.", { source: id })
+      return context.readProvider(id)
+    } }
 }
 
 type Seed = { id: string; source: string; title?: string }

@@ -9,6 +9,7 @@ export * from "./editions.js"
 export * from "./translations.js"
 export { markdownAsMdx, materializeFumadocsConditions, inspectMdx, markdownLinks, semanticComponents, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, type MdxConstruct } from "./markdown.js"
 export * from "./providers.js"
+export * from "./extraction.js"
 export * from "./components.js"
 export * from "./frontmatter.js"
 

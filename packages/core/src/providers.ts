@@ -1,3 +1,4 @@
+import { createExtractionSession } from "./extraction.js"
 import type { FileSource } from "./source-reference.js"
 import { DocsError, type ReadSource } from "./model.js"
 import { factPayload, variantId, type EntityInput, type RelationContribution } from "./semantic.js"
@@ -87,8 +88,7 @@ function verifyProviderOutput(id: string, declaration: ProviderDeclaration, outp
 }
 
 /** Run page-independent providers against one host source reader. Each source is captured once in this run. */
-export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string, reuse?: { cache: ProviderCacheStore; hostRevision?: string }) {
-  const sources = new Map<string, ReturnType<ReadSource>>()
+export async function runProviders(providers: readonly ContentProvider[], read: ReadSource, digestAsset?: (bytes: Uint8Array) => string, reuse?: { cache: ProviderCacheStore; hostRevision?: string }, session = createExtractionSession(read)) {
   const ids = new Set<string>()
   const entities: EntityInput[] = []
   const relations: RelationContribution[] = []
@@ -107,18 +107,19 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       throw new DocsError("DOCS_PROVIDER_INPUT", "Expected distinct nonempty input paths.", { source: provider.id })
     const readInput: ReadSource = async source => {
       if (declared && !declared.has(source)) throw new DocsError("DOCS_PROVIDER_INPUT", `Undeclared input for ${provider.id}.`, { source })
-      let captured = sources.get(source)
-      if (!captured) sources.set(source, captured = read(source))
-      const file = await captured
+      const file = await session.read(source)
       inputs.set(source, { source, revision: file.revision, ...(file.git && { git: { ...file.git } }) })
       return { get text() { return file.text }, revision: file.revision, ...(file.git && { git: { ...file.git } }), ...(file.bytes && { bytes: () => new Uint8Array(file.bytes!()) }) }
     }
     if (declared) await Promise.all([...declared].map(readInput))
     const ordered = orderedInputs()
     const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered, ...(declaration ? [declaration] : [])]) : undefined
-    const existing = key ? await reuse!.cache.get(provider.id, key) : undefined
-    const reused = existing && existing.key === key
-    const result = reused ? structuredClone(existing.output) : await provider.collect(readInput)
+    let reused = false
+    const result = await session.run(provider, "provider", async () => {
+      const existing = key ? await reuse!.cache.get(provider.id, key) : undefined
+      reused = !!existing && existing.key === key
+      return reused ? structuredClone(existing!.output) : undefined
+    }, () => provider.collect(readInput))
     if (declaration) verifyProviderOutput(provider.id, declaration, result)
     for (const relation of result.relations ?? []) relations.push(relation)
     for (const entity of result.entities) entities.push(entity)
@@ -134,9 +135,11 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       variant: variantId(entity.id, entity.context),
       revision: digestAsset(new TextEncoder().encode(factPayload(entity.type, entity.data, entity.schemaVersion, entity.priority))),
     })) : undefined
-    receipts.push({ ...(facts && { facts }), ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
+    const receipt: ProviderReceipt = { ...(facts && { facts }), ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
       diagnostics: result.diagnostics ?? [],
-      ...(declaration && { declaration: { ...declaration, refresh: declared ? "captured-inputs" : "per-run" } }) })
+      ...(declaration && { declaration: { ...declaration, refresh: declared ? "captured-inputs" : "per-run" } }) }
+    receipts.push(receipt)
+    session.providers.set(provider.id, { facts: result.entities, receipt })
   }
   return { entities, relations, receipts, assets }
 }
