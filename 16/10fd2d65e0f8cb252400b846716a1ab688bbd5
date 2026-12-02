@@ -1,0 +1,28 @@
+docs/design-audit/experience.md
+  s_82470075271117::t_584dbb6361b870 144,179,211,293-316
+  s_82470075271117::t_586749b2d20f47 317
+docs/public-experience-examples.md
+  s_82470075271117::t_9b6d177fed60d9 1-75
+tests/accordion-multiple.spec.ts
+  s_82470075271117::t_5a9a201e345872 1-44
+tests/isolated-build.test.ts
+  s_82470075271117::t_f80bdb67a08db4 52-78
+tests/public-experience-examples.test.ts
+  s_82470075271117::t_261130bd5b1217 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1610fd2d65e0f8cb252400b846716a1ab688bbd5",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
