@@ -42,3 +42,5 @@ Run the following after the native trial, supplying its retained directory and a
 ```sh
 node scripts/competitive/fumadocs-hosted-migration.mjs /path/to/fumadocs /path/to/native-trial /path/to/new-project
 ```
+
+The December 2 follow-up rebuilt the same source tree under two different parent directories. Both complete Reader receipts, route dispositions, warning counts and inventory digests matched. The Site keeps Vite's source-path manifest in its internal build/cache boundary and calculates publication identity from the emitted assets and renderer.
