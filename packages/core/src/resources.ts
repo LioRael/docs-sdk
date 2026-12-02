@@ -123,7 +123,17 @@ export function createResourceResolver(project: ResourceProject) {
     const replacement = direct({ id: request.id, context: use })
     return "source" in replacement ? { ...replacement, status: "fallback", requestedContext: request.context } : replacement
   }
-  return { plan }
+  function explain(request: ResourceVariant) {
+    const result = plan(request)
+    if (!("source" in result)) return { ...result, requestedContext: request.context, dependencies: [] }
+    const profile = selectBuildProfile(project.buildProfiles ?? [], request.id.split(":")[0]!, result.context)
+    const chain = result.steps.map(id => steps.get(id)!)
+    const dependencies = [...new Set([result.source.source, ...chain.flatMap(step => step.inputs ?? []), ...profile?.inputs ?? []])].sort()
+    return { ...result, requestedContext: request.context, effectiveContext: result.context, dependencies,
+      matchedVariant: variantId(request.id, result.source.context), transformations: chain.map(({ id, version }) => ({ id, version })),
+      ...(profile && { buildProfile: { id: profile.id, version: profile.version } }) }
+  }
+  return { plan, explain }
 }
 
 export interface MaterializedResource {
@@ -138,7 +148,7 @@ export interface MaterializedResource {
 
 /** The host owns this runtime and its cache; use a fresh runtime when changing configuration or trust scope. */
 export function createResourceRuntime(project: ResourceProject) {
-  const { plan } = createResourceResolver(project)
+  const { plan, explain } = createResourceResolver(project)
   const steps = new Map(project.steps.map(step => [step.id, step]))
   const cache = createGenerationCache<string>()
   async function materialize(request: ResourceVariant, read: ReadSource, signal?: AbortSignal): Promise<MaterializedResource> {
@@ -176,7 +186,7 @@ export function createResourceRuntime(project: ResourceProject) {
     return { text, context: { ...context }, provenance, steps: lineage, source: source.source, ...(source.priority && { priority: source.priority }),
       ...(result.status === "fallback" && { fallback: { requestedContext: request.context, effectiveContext: context } }) }
   }
-  return { plan, materialize }
+  return { plan, explain, materialize }
 }
 
 /** Publish authored and explicitly requested variants through the normal provider, provenance and Reader paths. */
@@ -204,12 +214,7 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
     profileIDs.add(profile.id)
   }
   for (const target of requests.values()) {
-    const plan = runtime.plan(target)
-    if (!("source" in plan)) continue // Inspection can explain a planned failure before a build.
-    const selected = selectBuildProfile(profiles, target.id.split(":")[0]!, plan.context)
-    for (const path of selected?.inputs ?? []) inputs.add(path)
-    inputs.add(plan.source.source)
-    for (const name of plan.steps) for (const path of project.steps.find(step => step.id === name)!.inputs ?? []) inputs.add(path)
+    for (const path of runtime.explain(target).dependencies) inputs.add(path)
   }
   return { resources: project, id: project.id, revision: canonicalJson([profiles.map(({ build, ...metadata }) => metadata), project.policy ?? null, project.sources, project.targets, project.fallbacks ?? [], project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
     inputs: [...inputs].sort(), declaration: { outputs: profiles.length ? ["entities", "assets"] : ["entities"] },

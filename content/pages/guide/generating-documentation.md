@@ -137,7 +137,7 @@ export default defineConfig({
 })
 ```
 
-Inspect the path without executing the transformation. Use `resources.materialize` with the same request to run it against a snapshot, or `docs build` to publish the declared targets. The standalone Reader resolves the published semantic entity by ID and context.
+Inspect the path, selected variant, transformation versions, build profile and input revisions before executing the transformation. Use `resources.materialize` with the same request to run it against a snapshot, or `docs build` to publish the declared targets. The standalone Reader resolves the published semantic entity by ID and context.
 
 ```sh
 docs op resources.plan '{"provider":"examples","id":"snippet:greeting","context":{"format":"uppercase"}}'
@@ -150,7 +150,7 @@ Declare supporting files in a step's `inputs` and access their captured text thr
 Use the provider ID and semantic resource ID from your configuration. Supply only the contexts your consumer uses. The report plans each request without running transformations. Pass the inventory digest from a build to also check which variants the published Reader can open.
 
 ```sh
-docs resources coverage '{"provider":"snippets","id":"snippet:greeting","contexts":[{"format":"plain"},{"format":"upper"}]}'
+docs resources coverage '{"provider":"examples","id":"snippet:greeting","contexts":[{"format":"plain"},{"format":"uppercase"}]}'
 ```
 
 Each row reports the plan and, when `expectedInventoryRevision` is supplied, the published fact revision and its provenance or an absent result. Check `matchesWorkingSnapshot` before treating a published fact as evidence for current sources. Pass `expectedSnapshot` on a later materialization to reject intervening changes.

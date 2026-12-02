@@ -650,7 +650,7 @@ export const operations = [
         const entity = publication?.manifest.semantic ? await createSemanticLoader(publication.manifest.semantic, publication.readText, { digest }).entity(input.id) : undefined
         const variants = []
         for (const [, requestedContext] of [...unique].sort(([a], [b]) => a.localeCompare(b))) {
-          const plan = runtime.plan({ id: input.id, context: requestedContext })
+          const plan = runtime.explain({ id: input.id, context: requestedContext })
           const published = entity?.variants.find(item => "context" in plan && item.variantId === variantId(input.id, plan.context))
           const verification = input.verify && "source" in plan ? await withProjectCode(definition, async () => {
             try {
@@ -668,8 +668,9 @@ export const operations = [
           matchesWorkingSnapshot: publication.manifest.snapshot?.revision === snapshot.revision }) }
       }
       const request: ResourceVariant = { id: input.id, context: input.context ?? {} }
-      const plan = runtime.plan(request)
-      if (action === "plan" || !("source" in plan)) return { ...pin, ...plan }
+      const plan = runtime.explain(request)
+      if (action === "plan" || !("source" in plan)) return { ...pin, ...plan,
+        provenance: plan.dependencies.map(source => ({ source, revision: snapshot.files.get(source)?.revision ?? null })) }
       const result = await withProjectCode(definition, () => materialize(request))
       return { ...pin, status: "materialized", ...result }
     },

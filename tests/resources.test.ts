@@ -65,7 +65,11 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
 })] }`)
   const input = { provider: "greetings", id: "snippet:hello", context: {format:"upper"} }
   const run = (id: string) => operations.find(op => op.id === id)!.run(input as never, { root })
-  assert.equal((await run("resources.plan") as {status:string}).status, "generatable")
+  const explained = await run("resources.plan") as { status: string; transformations: unknown[]; matchedVariant: string; provenance: unknown[] }
+  assert.equal(explained.status, "generatable")
+  assert.equal(explained.matchedVariant, "snippet:hello@format=plain")
+  assert.deepEqual(explained.transformations, [{ id: "upper", version: "1" }])
+  assert.deepEqual(explained.provenance, [{ source: "content/greeting.md", revision: digest("hello") }])
   assert.equal((await run("resources.materialize") as {text:string}).text, "HELLO")
   const build = await buildSite(root)
   const pinned = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes: path => readFile(join(root, build.directory, path)) })
