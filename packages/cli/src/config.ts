@@ -7,7 +7,10 @@ import type { ComponentDefinition, FrontmatterSchema, Collection, ContentProvide
 // Entry types differ between collections. defineCollection checks each one before registration.
 type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 
+export { definePublication, publish, type DeliveryAdapter, type PublicationConfig } from "./publication-targets.js"
+
 export interface DocsConfig {
+  publication?: import("./publication-targets.js").PublicationConfig
   preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
   packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string; facts?: readonly string[] }>>

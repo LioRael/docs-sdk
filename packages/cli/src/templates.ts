@@ -5,7 +5,7 @@ import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder
 import { capture, captureExpected, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
-import { siteBasePath, siteRoot, withWeb, writeOutputs } from "./web.js"
+import { siteBasePath, siteRoot, withDelivery, writeOutputs } from "./web.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string;
@@ -130,10 +130,10 @@ export async function plan(root: string, request: Request) {
         : document.mode === "replacement" ? "whole-page-replacement" : document.customOrder ? "entry-order-override" : "same-output"
       impact.push({ key, identity: document.identity, route: document.route, changed, reason, before: beforeOrder, after: afterOrder })
     }
-    await withWeb(root, snapshot, after, async web => {
-      await writeOutputs(web.output, after, digest(candidate), web,
-        { snapshot, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: updatedDefinition.site, redirects: updatedDefinition.redirects, dimensions: updatedDefinition.dimensions, editions: updatedDefinition.editions, urls: updatedDefinition.urls })
-    }, updatedDefinition.site?.theme)
+    await withDelivery(root, snapshot, after, updatedDefinition, async (output, web) => {
+      await writeOutputs(output, after, digest(candidate), web,
+        { snapshot, publication: updatedDefinition.publication, relations: updatedDefinition.relations, entities: updatedDefinition.entities, providerReceipts: updatedDefinition.providerReceipts, providerAssets: updatedDefinition.providerAssets, contracts: updatedDefinition.contracts, contractRules: updatedDefinition.contractRules, site: updatedDefinition.site, redirects: updatedDefinition.redirects, dimensions: updatedDefinition.dimensions, editions: updatedDefinition.editions, urls: updatedDefinition.urls })
+    })
     if ((await capture(root)).revision !== snapshot.revision)
       throw new DocsError("DOCS_PLAN_STALE", "Sources changed during validation.")
     const payload: Plan = { binding: request.binding, file, beforeRevision: original.revision,
