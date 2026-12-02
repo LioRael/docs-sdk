@@ -21,6 +21,16 @@ test("an inline search surface shares the SDK request lifecycle across input, fi
       ] }, label:"Platform", navigate(route) { document.body.dataset.route = route } }), document.querySelector("#dimension"))
       createRoot(() => {
         const surface = document.querySelector("output")
+        queueMicrotask(() => {
+          const dispatched = []
+          const initial = (text) => createSearchBehavior({ initialQuery:text, async search(query) { dispatched.push(query); return [] } })
+          const superseded = initial("old")
+          surface.dataset.first = superseded.text()
+          void superseded.query("new")
+          initial("unmounted").destroy()
+          initial("cold")
+          queueMicrotask(() => { surface.dataset.dispatched = dispatched.join(",") })
+        })
         const state = createSearchBehavior({ filters:"en", historyLimit:1,
           async search(text, { signal, filters }) {
             if (text === "slow") await new Promise(done => {
@@ -40,6 +50,8 @@ test("an inline search surface shares the SDK request lifecycle across input, fi
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
     const field = page.getByLabel("Query"), output = page.locator("output")
+    await expect(output).toHaveAttribute("data-first", "old")
+    await expect(output).toHaveAttribute("data-dispatched", "new,cold")
     await expect(output).toHaveText("idle")
     const picker = page.getByRole("combobox", { name: "Platform" })
     await picker.click()

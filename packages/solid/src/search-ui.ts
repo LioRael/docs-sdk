@@ -23,10 +23,9 @@ export function SectionSearch(props: {
   emptyClass?: string
   renderResult?(hit: SectionHit): JSX.Element
 }) {
-  const behavior = createSearchBehavior<SectionHit>({ search: (text, { signal }) => props.search(text, signal), select: hit => props.navigate(hit.route) })
+  const behavior = createSearchBehavior<SectionHit>({ initialQuery: props.initialQuery, search: (text, { signal }) => props.search(text, signal), select: hit => props.navigate(hit.route) })
   const { query, text, results: hits, status } = behavior
   onCleanup(behavior.destroy)
-  if (props.initialQuery) void query(props.initialQuery)
   return createComponent(Command, {
     filter: false, get query() { return text() }, onQueryChange: query, onAction: route => { const hit = hits().find(item => item.route === route); if (hit) behavior.select(hit) },
     get children() {
