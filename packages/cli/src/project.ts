@@ -1,7 +1,7 @@
 import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
 import {folderInput} from "./folder-metadata.js"
-import {groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
+import {markdownDependencies, groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
@@ -661,10 +661,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     }))
     const outputs: Document[][] = await Promise.all(collections.map((collection, index) => discovered[index] ? [] : compileCollection(collection)))
     const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
-    const bindings = validated.some(page => {
-      const text = page.text ?? snapshot.files.get(page.file)?.text ?? ""
-      return text.includes("{{entity:") || page.file.endsWith(".mdx") && /ref\(["']entity:|<(?:Value|Reference|APIReference)\b/.test(text)
-    })
+    const pageReads = validated.map(page => markdownDependencies(page.text ?? snapshot.files.get(page.file)?.text ?? "", page.file))
+    const bindings = pageReads.some(reads => reads.facts)
     const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...definition.privateFacts ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
@@ -808,7 +806,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
     for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
       "No generated entry matches " + identity + ".", { source: overlay.file })
-    const standalone = assemblies && !validated.some(page => "parts" in page) && !definition.values && !definition.site?.context && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !validated.some(page => page.file.endsWith(".mdx") && (page.text ?? snapshot.files.get(page.file)?.text)?.includes("<Include")) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+    const standalone = assemblies && !validated.some(page => "parts" in page) && !definition.values && !definition.site?.context && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !pageReads.some(reads => reads.includes) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
       ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
         return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision])
@@ -890,7 +888,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       throw new DocsError("DOCS_PAGE_INVALID", `Expected a Markdown or MDX page under ${pagesDirectory}/.`, { source: file })
     const { order: _order, ...discovered } = readPage(file.slice(pagesDirectory.length + 1), text, file)
     const page = await validatePage(pageInput(discovered), text)
-    const composed = page.meta?.template || /\{\{entity:|ref\(["']entity:/.test(text) || /<(?:Include|Reference|APIReference|Value)\b/.test(text)
+    const reads = markdownDependencies(page.text ?? text, file)
+    const composed = page.meta?.template || reads.facts || reads.includes
     const document = await drafts.run({ file, text }, async () => composed
       ? (await compile({ draftPage: page }))[0]!
       : compiler.page(page))

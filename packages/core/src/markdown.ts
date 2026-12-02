@@ -763,6 +763,39 @@ export interface MdxConstruct {
   supported: boolean
 }
 
+/** Discover graph reads using the same syntax tree as projection. Code is literal unless it opts into docs-values. */
+export function markdownDependencies(text: string, file: string) {
+  const result = { facts: false, includes: false }
+  const mdxFile = file.endsWith(".mdx")
+  const possibleFacts = /\{\{entity[.:]/.test(text) || mdxFile && /<(?:Value|Reference|APIReference)\b|ref\(\s*["']entity[.:]/.test(text)
+  const possibleIncludes = mdxFile && /<Include\b/.test(text)
+  if (!possibleFacts && !possibleIncludes) return result
+  // Native inputs have their own structured compiler; keep their earlier conservative dependency handling.
+  if (!mdxFile && !file.endsWith(".md")) return { facts: possibleFacts, includes: false }
+  const token = (value: string | undefined) => typeof value === "string" && /\{\{entity[.:]/.test(value)
+  function visit(node: Jsx & { meta?: string; url?: string }) {
+    if (node.type === "text" || node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? "")) {
+      if (token(node.value)) result.facts = true
+    }
+    if (token(node.url)) result.facts = true
+    if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
+      if (node.name === "Include") result.includes = true
+      if (node.name === "Value" || node.name === "Reference" || node.name === "APIReference") result.facts = true
+      for (const attribute of node.attributes ?? []) {
+        const expression = attribute.value as { type?: string; value?: string } | undefined
+        if (expression?.type === "mdxJsxAttributeValueExpression" && /^\s*ref\(\s*["']entity[.:]/.test(expression.value ?? "")) result.facts = true
+      }
+    }
+    for (const child of node.children ?? []) visit(child as Jsx)
+  }
+  try { visit((mdxFile ? parseMdx(text) : parser.parse(text)) as Jsx) }
+  catch {
+    // Let the normal compiler report malformed syntax at its original source location.
+    return { facts: possibleFacts, includes: possibleIncludes }
+  }
+  return result
+}
+
 /**
  * List the MDX constructs in a document without compiling it, using the same rule as compilation (see `supported`). `lineOffset` accounts for lines a caller removed, such as
  * frontmatter, so lines point into the original file.
