@@ -1,0 +1,23 @@
+scripts/competitive/fumadocs-broad-adapter.mjs
+  s_82470075271117::t_077b319f631c4c 2,12,19-35,42,69-70
+scripts/competitive/fumadocs-broad-migration.mjs
+  s_82470075271117::t_3b78037215747d 3,5,7-8,48-59,76,80-91,102-104,108-115
+scripts/competitive/fumadocs-hosted-links.mjs
+  s_82470075271117::t_bdde2fa99717db 1-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "155637d4229ff1aa7cd3e4622c6699f210436043",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
