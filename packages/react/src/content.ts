@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactNode } from "react"
+import { Children, cloneElement, createElement, Fragment, isValidElement, type ReactNode } from "react"
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { find, html as htmlSchema, svg as svgSchema } from "property-information"
 import type { Artifact, Document, RenderSegment } from "@docs-sdk-dev/core"
@@ -11,10 +11,26 @@ type Renderers = ContentRenderers<ReactNode>
 
 const builtInTabs: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 
+const builtInCodeBlock: ContentRenderer<ReactNode> = ({ node, children, renderDefault }) => {
+  const body = renderDefault()
+  if (node.value === undefined) return body
+  const button = createElement(CopyCode, { text: node.value, icon: true })
+  const floating = createElement("span", { className: "code-copy-float" }, button)
+  if (node.tag !== "figure" || !isValidElement<{ "data-docs-code-frame"?: string }>(body))
+    return createElement("div", { "data-docs-code-frame": "" }, body, floating)
+
+  let hasCaption = false
+  const framed = Children.map(children, child => {
+    if (!isValidElement<{ children?: ReactNode }>(child) || child.type !== "figcaption") return child
+    hasCaption = true
+    return cloneElement(child, undefined, child.props.children, createElement("span", { className: "code-copy-caption" }, button))
+  })
+  return cloneElement(body, { "data-docs-code-frame": "" }, framed, hasCaption ? null : floating)
+}
+
 export const defaultRenderers: Renderers = {
   tabs: builtInTabs, codeGroup: builtInTabs, packageInstall: builtInTabs,
-  codeBlock: ({ node, renderDefault }) => createElement(Fragment, null, renderDefault(),
-    node.value !== undefined && createElement(CopyCode, { text: node.value })),
+  codeBlock: builtInCodeBlock,
 }
 
 function properties(node: Html.Element) {

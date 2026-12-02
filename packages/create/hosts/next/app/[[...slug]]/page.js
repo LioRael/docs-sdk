@@ -1,9 +1,8 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
-import { createDocs, openPublication } from "@docs-sdk-dev/next/server"
+import { notFound, permanentRedirect } from "next/navigation"
 import { DocsPage } from "@docs-sdk-dev/react/server"
-
-const docs = createDocs({ publicPublication: () => openPublication(".docs-sdk/web-publication.json") })
+import { SearchDialog } from "@docs-sdk-dev/react/client"
+import { docs } from "../../lib/docs.js"
 
 export const generateStaticParams = docs.generateStaticParams
 
@@ -12,8 +11,11 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function Page({ params }) {
-  const { slug = ["guide", "introduction"] } = await params
+  const { slug = [ "guide", "introduction" ] } = await params
+  const redirect = await docs.getRedirect(slug)
+  if (redirect) permanentRedirect(redirect)
   const page = await docs.getPage(slug)
   if (!page) notFound()
-  return <DocsPage page={page} siteTitle="{{name}}" link={props => <Link {...props} />} />
+  return <DocsPage page={page} siteTitle="{{name}}" link={Link}
+    search={<SearchDialog endpoint="/api/search" />} />
 }

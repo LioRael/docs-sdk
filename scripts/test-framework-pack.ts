@@ -3,23 +3,24 @@ import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { createProject } from "create-docs-sdk"
 
 const root = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
-const sdk = ["reader", "core", "web", "react", "next", "node"]
+const sdk = ["reader", "core", "web", "react", "next", "node", "cli"]
 function run(executable: string, args: string[], cwd: string) {
-  return execFileSync(executable, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+  return execFileSync(executable, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } })
 }
 
 try {
   const packed = Object.values<{ name: string; filename: string }>(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch,
-    ...sdk.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name])], root)))
-  const tarballs = new Map(packed.map(pkg => [pkg.name.split("/")[1]!, join(scratch, pkg.filename)]))
+    ...sdk.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name]), "--workspace", "create-docs-sdk"], root)))
+  const tarballs = new Map(packed.map(pkg => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]))
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, framework)
     await mkdir(project)
     await writeFile(join(project, "package.json"), JSON.stringify({ private: true, type: "module" }))
-    const packages = framework === "react" ? ["react", "web", "core", "reader"] : sdk
+    const packages = framework === "react" ? ["react", "web", "core", "reader"] : sdk.filter(name => name !== "cli")
     await writeFile(join(project, "index.ts"), framework === "react"
       ? 'import { DocsPage, defineTheme } from "@docs-sdk-dev/react/server"; export { DocsPage, defineTheme };'
       : 'import { createDocs } from "@docs-sdk-dev/next/server"; import { buildPublication } from "@docs-sdk-dev/next/build"; export { createDocs, buildPublication };')
@@ -33,12 +34,26 @@ try {
     run(process.execPath, ["--input-type=module", "-e", `
       import assert from "node:assert/strict"
       for (const name of ${JSON.stringify(forbidden)}) assert.throws(() => import.meta.resolve(name), { code: "ERR_MODULE_NOT_FOUND" })
+      const { createElement } = await import("react")
+      const { renderToStaticMarkup } = await import("react-dom/server")
+      const { CopyCode } = await import("@docs-sdk-dev/react/copy")
+      assert.match(renderToStaticMarkup(createElement(CopyCode, { text: "npm install example" })), /Copy code/)
       const { DocsPage } = await import("@docs-sdk-dev/react/server")
       assert.equal(typeof DocsPage, "function")
       ${framework === "next" ? 'assert.equal(typeof (await import("@docs-sdk-dev/next/build")).buildPublication, "function")' : ""}
     `], project)
     assert.ok(tarballs.has(framework))
     console.log("Verified independent " + framework + " tarball installation and types.")
+  }
+  for (const framework of ["react", "next"] as const) {
+    const project = join(scratch, "starter-" + framework)
+    await createProject(project, { framework })
+    const dependencies = [...sdk.filter(name => framework === "next" || name !== "next"), "create-docs-sdk"]
+    run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...dependencies.map(name => tarballs.get(name)!)], project)
+    const build = run("npm", ["run", "build"], project)
+    assert.match(build, /"documents": 2/)
+    if (framework === "next") assert.match(build, /● \/guide\/introduction/)
+    console.log("Built the independently installed " + framework + " starter.")
   }
 } finally {
   await rm(scratch, { recursive: true, force: true })

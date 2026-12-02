@@ -48,10 +48,11 @@ export async function createProject(target: string, options: { name?: string; ve
       "@docs-sdk-dev/react": "{{version}}", react: "19.3.1", "react-dom": "19.3.1",
       ...(framework === "next" && { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" }),
     }
+    if (framework === "react") manifest.devDependencies = { esbuild: "0.28.2" }
     manifest.scripts = {
       "prepare-docs": "docs prepare-web", check: "docs check",
-      dev: "npm run prepare-docs && " + (framework === "next" ? "next dev" : "node server.mjs"),
-      build: "npm run prepare-docs" + (framework === "next" ? " && next build" : ""),
+      dev: framework === "next" ? "npm run prepare-docs && next dev" : "npm run build && npm start",
+      build: "npm run prepare-docs && " + (framework === "next" ? "next build" : "node build.mjs"),
       start: framework === "next" ? "next start" : "node server.mjs",
     }
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")

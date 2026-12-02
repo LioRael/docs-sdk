@@ -1,9 +1,9 @@
 import { mkdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { randomUUID } from "node:crypto"
-import { compileNavigationViews, createManifest, searchRecords, indexSearchRecords, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
+import { canonicalJson, compileNavigationViews, createManifest, searchRecords, indexSearchRecords, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import { captureExpected, loadProject, pageTitles, project } from "./project.js"
+import { captureExpected, digest, loadProject, pageTitles, project } from "./project.js"
 import { publishDimensions } from "./published-dimensions.js"
 import { checkSite, publicationOptions, validateSemantics } from "./web.js"
 
@@ -20,7 +20,9 @@ export async function compileWebPublication(root: string, expectedSnapshot?: str
   const documents = await project(snapshot, definition, undefined, undefined, undefined, { renderPlan: true }).compile()
   const { index } = validateSemantics(documents, publicationOptions(definition))
   const redirects = checkSite(documents, definition.redirects, undefined, definition)
-  const manifest = createManifest(documents, snapshot.revision)
+  const search = indexSearchRecords(searchRecords(documents, definition.site?.searchCode))
+  const buildRevision = digest(canonicalJson(["native-web-v1", snapshot.revision, documents, index, search]))
+  const manifest = createManifest(documents, buildRevision)
   publishDimensions(manifest, definition)
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline
@@ -29,7 +31,7 @@ export async function compileWebPublication(root: string, expectedSnapshot?: str
   if (definition.site?.navigation?.views || definition.registry?.ordered.some(extension => extension.navigation))
     manifest.navigationViews = compileNavigationViews(definition.site?.navigation?.views, documents, index, definition.registry?.ordered, titles)
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
-  return { manifest, documents, search: indexSearchRecords(searchRecords(documents, definition.site?.searchCode)), semantic: index }
+  return { manifest, documents, search, semantic: index }
 }
 
 export async function writeWebPublication(root: string, output = ".docs-sdk/web-publication.json", expectedSnapshot?: string) {
