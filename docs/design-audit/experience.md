@@ -61,7 +61,7 @@ This audit starts at `a307725e` and includes the changes in this revision. Paths
 | 7.7 (L226–227) | Isolated builds, checks and evaluation keep live preview and committed writes separate. | `tests/isolated-build.test.ts`, `tests/apply-safety.test.ts` |
 | 8.1 (L230–239) | A pinned Reader supports read/resolve/search and distinguishes authorization, missing and integrity outcomes. | `tests/documentation-dependency.test.ts`, `tests/private-knowledge.test.ts` |
 | 8.2 (L240–253) | Ordered extension hooks transform navigation per edition. Errors identify the responsible extension. | `tests/navigation-views.test.ts`, `tests/content-registry.test.ts` |
-| 8.3 (L254–261) | One catalog lists templates and the source kinds component, theme, layout, source, extension, example, contract and skill. Copy mode uses dependency disclosure, digest review and local-edit protection. Package dependency consumers use installed module exports. Templates additionally offer pinned package-mode bindings. | `packages/core/src/catalog-sources.ts`, `packages/cli/src/registry-install.ts`, `tests/eject.test.ts`, `tests/installed-theme.test.ts` |
+| 8.3 (L254–261) | One catalog lists templates and the source kinds component, theme, layout, source, extension, example, contract and skill. Copy mode uses dependency disclosure, digest review and local-edit protection. Package dependency consumers use installed module exports. Both source resources and templates support reviewed package-mode bindings. | `packages/core/src/catalog-sources.ts`, `packages/cli/src/registry-install.ts`, `tests/eject.test.ts`, `tests/installed-theme.test.ts` |
 | 8.4 (L262–282) | A host mounts the help panel, injects routing and authorizes reads. Inline search, navigation and independent scroll surfaces also run separately. | `tests/embedded-solid.spec.ts`, `tests/search-behavior.spec.ts`, `tests/navigation-host.spec.ts` |
 | 8.5 (L283–284) | Source records and registered props are type-checked. Typegen provides optional document IDs. Unknown extension inputs fail validation. | `tests/experience.test.ts`, `tests/content-registry.test.ts`, `tests/frontmatter-schema.test.ts`, `tests/source-views.test.ts` |
 | 9–10 (L285–318) | Public authoring uses define/open/read/select/compose; the CLI delegates to the operation registry. Advanced operations and compatibility entry points remain available. | `packages/cli/src/commands.ts`, `tests/commands.test.ts`, `tests/operations.test.ts` |
@@ -174,10 +174,10 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 07 L336 | Shared operations, diagnostics and default MCP | tests/mcp.test.ts and tests/operations.test.ts. Workbench excluded. |
 | 07 L337 | Fresh folder, existing content and five presets | tests/progressive-start.test.ts, tests/starter.test.ts and tests/site-presets.test.ts. |
 | 07 L338 | Filesystem navigation, metadata and contextual routes | tests/navigation-views.test.ts and tests/navigation.test.ts. |
-| 07 L339 | Registry dependency and source copy, pin/diff/revert | tests/eject.test.ts, tests/installed-theme.test.ts and packages/cli/src/registry-install.ts. Non-template package dependency uses ordinary package imports. |
+| 07 L339 | Registry dependency and source copy, pin/diff/revert | tests/eject.test.ts, tests/installed-theme.test.ts and packages/cli/src/registry-install.ts. Package-mode source resources keep normal package imports and validate the reviewed catalog and source before building. |
 | 07 L340 | Default MDX, composition, extensions and typing | tests/default-mdx.test.ts, tests/content-registry.test.ts, tests/embedded-solid.spec.ts and tests/source-views.test.ts. |
 | 07 L341 | Concurrent dev/build/eval, errors and cancellation | tests/isolated-build.test.ts terminates a real CLI process during isolated build, contract check and pinned eval, compares the active publication and baseline bytes, then performs an independent source-edit race and retries evaluation. |
-| 07 L342 | Task-oriented CLI, starter and comparative DX | tests/commands.test.ts, tests/starter.test.ts and docs/experience-architecture-acceptance.md. Historical comparison only. |
+| 07 L342 | Task-oriented CLI, starter and comparative DX | tests/commands.test.ts and tests/starter.test.ts cover the CLI. docs/competitive-blume-maintenance.md links the pinned Blume 2.2.7 lock and per-command results from four rounds. docs/experience-architecture-acceptance.md records the historical Fumadocs comparison. |
 | 07 L343 | Compatibility, pinned artifacts, static path and cross-framework islands | tests/documentation-dependency.test.ts, tests/hybrid-render.test.ts and tests/registered-examples.spec.ts. |
 
 ### 09 · Minimum acceptance, line 120
@@ -196,7 +196,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 09 L120 | Keyboard and responsive viewport | tests/navigation-host.spec.ts and tests/reading-layouts.spec.ts; physical devices excluded. |
 | 09 L120 | Reduced motion | packages/solid/src/anchor-navigation.ts; automated behavior only. |
 | 09 L120 | Static/no-script reading | tests/theme.spec.ts |
-| 09 L120 | Visual-to-implementation trace | docs/experience-theme-review/README.md records review, withdrawal and selected design. |
+| 09 L120 | Visual-to-implementation trace | docs/experience-theme-review/README.md records review, withdrawal and selected design. scripts/compare-theme.ts compares rendered pixels from two static publications in desktop light, desktop dark and narrow light viewports. |
 
 ### 10 · Content behaviors and public parts
 
@@ -243,7 +243,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 07 L179 | Reader and Compiler | scripts/test-pack.ts installs a standalone reader against produced artifacts. |
 | 07 L180 | SDK and Site | tests/embedded-solid.spec.ts exercises an application independently of the default Site. |
 | 07 L181 | Navigation and Outline | tests/navigation-views.test.ts checks placements independently of heading and semantic targets. |
-| 07 L259 | Dependency stays installed and pinned | tests/installed-theme.test.ts and tests/module-imports.test.ts. Template registry supports package mode; other source kinds import their installed module. |
+| 07 L259 | Dependency stays installed and pinned | tests/installed-theme.test.ts and tests/module-imports.test.ts. The package-mode registry case in tests/eject.test.ts builds with an installed extension, reviews upgrades, rejects same-version byte drift, rolls back, and protects local binding edits. |
 | 07 L260 | Editable project-owned copy | tests/eject.test.ts covers local changes, upgrades and rollback. |
 | 07 L288 | define · capability declaration | tests/content-registry.test.ts declares an extension. |
 | 07 L289 | create · runtime constructor | tests/private-knowledge.test.ts creates isolated readers. |
@@ -318,3 +318,11 @@ The RFC contains design sketches as well as executable calls. The guide test cre
 ## Verification on this worktree
 
 Type checking, packaged authoring guides and the repository Site build passed. The 18 targeted Node suites passed 95 tests covering source installation, public MDX, rendering and registry contracts, standalone hosts, navigation and isolated building. The four Chromium suites `embedded-solid`, `navigation-host`, `reading-layouts` and `search-behavior` passed 9 tests. The checked-out registry consumer installed an auto-discovered source and an imported navigation extension, built a real Site and read the resulting article and navigation label. This run did not repeat the historical migration, benchmarking, publishing or device experiments.
+
+### Recheck against 7436c628
+
+The four Space texts still match the original line ranges in this matrix. The independent recheck covered the public authoring guide for 05 L207, direct CMS and Source views and default MDX/registry contracts for 07 L332 and L340, installed and embedded themes for 09 L119–120, and semantic rendering, example fallbacks and embedded outlines for 10 L82–94, L113–114 and L167–173. The ten targeted Node files passed 37 tests. Type checking passed. Chromium passed the consumer SSG/theme, keyboard navigation and two embedded outline cases.
+
+The previous outline test installed its target lookup inside one pane and scrolled after changing its contents. It could not detect an out-of-pane heading returned by a global lookup or a changed active heading when the pane resized without scrolling. The new case in `tests/navigation-host.spec.ts` places two documents on one screen, resizes the nested scroll pane, retargets a TOC link and loads an image above the active heading. It checks the current link after each transition. The shared scroll spy now confines targets to the host's surface and scroll root, observes the root's size and schedules measurements after resource loads.
+
+The fresh checks used Chromium on a desktop host. Historical package, deployment, visual comparison and maintenance measurements retain their original fixture and revision boundaries.

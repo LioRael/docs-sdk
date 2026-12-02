@@ -182,6 +182,15 @@ test("invalid compute arguments and changing-argument recursion fail at the orig
   assert.throws(() => resolveValue(value.compute("limit", -1), { computed: {
     limit() { throw new Error("Expected a positive count") },
   } }, at), {code: "DOCS_VALUE_COMPUTE", location: at})
+  const accessor = [1]
+  let reads = 0
+  Object.defineProperty(accessor, "0", { get() { reads++; return 1 } })
+  const hidden = Object.defineProperty([1], "secret", { value: 2 })
+  const symbol = Object.assign([1], { [Symbol()]: 2 })
+  for (const invalid of [accessor, hidden, symbol]) {
+    assert.throws(() => resolveValue(value.compute("invalid", invalid), {}, at), { code: "DOCS_VALUE_REFERENCE", location: at })
+  }
+  assert.equal(reads, 0)
   const cyclic: Record<string, any> = {}; cyclic.self = cyclic
   assert.throws(() => resolveValue(value.compute("invalid", cyclic), {}, at), { code: "DOCS_VALUE_REFERENCE", location: at })
 })

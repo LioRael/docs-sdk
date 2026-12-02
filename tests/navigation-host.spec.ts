@@ -141,3 +141,33 @@ test("the Site sidebar keeps named placements and their keyboard disclosure acro
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("an embedded outline follows a resized pane and retargeted links without selecting a neighboring document", async ({page}) => {
+  const origin = "https://embedded-outline.test"
+  await page.route(origin + "/spy.js", route => route.fulfill({contentType:"text/javascript",
+    path:fileURLToPath(import.meta.resolve("@docs-sdk-dev/solid/scroll-spy"))}))
+  await page.route(origin + "/", route => route.fulfill({contentType:"text/html",body:`<!doctype html>
+    <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other{position:fixed;top:0}</style>
+    <main><nav><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
+    <article><h2 id="one">One</h2><img alt="" style="display:block"><h2 id="two">Two</h2><div style="height:500px"></div></article></main>
+    <h2 id="other">Other document</h2>
+    <script type="module">
+      import {createScrollSpyBehavior} from "./spy.js"
+      const surface = document.querySelector("main"), scrollRoot = document.querySelector("article")
+      createScrollSpyBehavior({surface,scrollRoot,observeChanges:true,
+        links:()=>[...surface.querySelectorAll("nav a")],target:id=>document.getElementById(id)})
+    </script>`}))
+  await page.goto(origin)
+  const current = page.locator("nav [aria-current]")
+  await expect(current).toHaveText(["One"])
+  await page.locator("article").evaluate(node=>node.style.height="160px")
+  await expect(current).toHaveText(["Two"])
+  await page.getByRole("link",{name:"One"}).evaluate(node=>node.setAttribute("href","#two"))
+  await expect(current).toHaveText(["One","Two"])
+  await page.getByRole("link",{name:"One"}).evaluate(node=>node.setAttribute("href","#one"))
+  await expect(current).toHaveText(["Two"])
+  await page.locator("img").evaluate(image => {
+    image.setAttribute("src","data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="80"/>'))
+  })
+  await expect(current).toHaveText(["One"])
+})

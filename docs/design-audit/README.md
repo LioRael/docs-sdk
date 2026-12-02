@@ -23,10 +23,21 @@ Reviewed the Docs SDK Space project index and its 22 direct children. The catalo
 | 16 | [Docs SDK Product Vision and Architecture](https://chatgpt.com/space/page_bc124294f3fc8191b1e1046274236299) | [Audit record](architecture.md) |
 | 17 | [Docs SDK — Architecture & DX Refactor RFC (2026-11-28)](https://chatgpt.com/space/page_2946e265e30c81919b696e674c16c985) | [Audit record](architecture.md) |
 | 18 | [Docs SDK — Consolidated Engineering & Ecosystem Audit (2026-11-27)](https://chatgpt.com/space/page_1e213ba332d08191b1a52b40ed7914b1) | [Audit record](architecture.md) |
-| 19 | [Example Runtime — Product Vision & Architecture](https://chatgpt.com/space/page_4629979924348191892e98047374c70c) | Independent product deferred. Docs examples use the Core `defineExample` API. |
+| 19 | [Example Runtime — Product Vision & Architecture](https://chatgpt.com/space/page_4629979924348191892e98047374c70c) | [Docs integration and the deferred independent product](index-and-receipts.md#example-runtime-decision-19) |
 | 20 | [Document Runtime & Semantic Model v0.2](https://chatgpt.com/space/page_d3086a4afbf08191888b9a6e39633584) | [Audit record](runtime-template.md) |
 | 21 | [Docs SDK Template System 设计](https://chatgpt.com/space/page_d3476ab536c48191abadc100ebd8b996) | [Audit record](runtime-template.md) |
 | 22 | [Lenso Docs Feature Audit and Docs SDK Migration Strategy](https://chatgpt.com/space/page_a6b342fb0ce88191a0a818b4764e8e2b) | [Audit record](lenso.md) |
+
+## Recheck after the example projection and Solid package changes
+
+The December 3 recheck used `7436c628` (the merge of PR #520). All 23 Space pages were retrieved again, totaling 4,578 source lines. Comparing decoded lines with the previous source export found additional delivery records in 01 and the removal of one historical line in 19. The other 21 documents have identical source lines. Their existing clause coordinates above still apply.
+
+- [Source, Context and architecture (02, 03, 06, 13–18)](source-architecture-recheck.md)
+- [Experience, authoring, themes and hybrid rendering (05, 07, 09, 10)](experience.md#recheck-against-7436c628)
+- [Runtime and Template (20, 21)](runtime-template.md), [Lenso migration (22)](lenso.md)
+- [Index, dated records and the documentation example integration (00, 01, 04, 08, 11, 12, 19)](index-and-receipts.md)
+
+The thousand-page runtime benchmark ran again on the integrated checkout at `cb9f4873`. Its cold compile took 65.60 ms, the shared template reorder 8.28 ms, and 1,000 exact section reads 0.59 ms. These are single-run timings for the synthetic corpus. The archived maintenance report was also replayed. The original trials did not establish a general 50% reduction in both time and tokens.
 
 ## Integrated verification
 

@@ -14,7 +14,7 @@ import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchReco
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
-import { capture, digest, generatedDirectories, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
+import { capture, digest, materializeSnapshot, generatedDirectories, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
 import { captureThemePackage, themePackageName, themePackagePrefix } from "./theme-packages.js"
 
@@ -69,17 +69,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))
-          const directories = new Set([directory])
-          for (const [path, file] of snapshot.files) {
-            const target = resolve(directory, path)
-            if (!target.startsWith(directory + sep)) throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected a project-relative snapshot path.", { source: path })
-            const folder = dirname(target)
-            if (!directories.has(folder)) {
-              await mkdir(folder, { recursive: true })
-              directories.add(folder)
-            }
-            await writeFile(target, file.bytes?.() ?? file.text)
-          }
+          await materializeSnapshot(directory, snapshot)
         },
         moduleSource(file, phase) {
           const local = relative(projectRoot, file).split(sep).join("/")
@@ -540,6 +530,38 @@ export async function withDelivery(root: string, snapshot: Snapshot, documents: 
   try { await run(stage) } finally { await rm(stage, { recursive: true, force: true }) }
 }
 
+export function publicationOptions(definition: import("./load-config.js").ProjectDefinition): Omit<OutputOptions, "snapshot"> {
+  const { relations, entities, providerReceipts, providerAssets, contracts, contractRules, site, registry, publication,
+    dimensionDeclarations, preferences, redirects, dimensions, editions, urls } = definition
+  return { relations, entities, providerReceipts, providerAssets, contracts, contractRules, site, registry, publication,
+    dimensionDeclarations, preferences, redirects, dimensions, editions, urls }
+}
+
+export async function preparePublication(output: string, web: WebBuild | undefined, snapshot: Snapshot, documents: Document[],
+  options: Omit<OutputOptions, "snapshot">, builders: OutputBuilders = {}) {
+  // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
+  // content: otherwise a changed web adapter with unchanged content would find its revision already published and
+  // keep serving the old pages.
+  const { providerAssets, publication, registry, ...settings } = options
+  const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
+  const semantics = validateSemantics(documents, options, builders.entities?.build)
+  const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
+  const revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
+    { ...settings, ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
+  await writeOutputs(output, documents, revision, web, { ...options, snapshot }, builders, semantics)
+  const sealed = await sealArtifacts(output, revision)
+  for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
+  for (const provider of options.providerReceipts ?? []) {
+    for (const asset of provider.assets ?? []) {
+      const file = sealed.inventory.files[asset.path]
+      if (!file || file.bytes !== asset.bytes || (asset.revision !== undefined && file.sha256 !== asset.revision))
+        throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Asset differs from provider ${provider.id}'s receipt.`, { source: asset.path })
+    }
+  }
+  return sealed
+}
+
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
   options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root) {
   let revision = ""
@@ -549,27 +571,9 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
   await withDelivery(root, snapshot, documents, options, async (output, web) => {
     webCache = web?.cache ?? "off"
     compiledExamples = web?.compiledExamples ?? 0
-    // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
-    // content: otherwise a changed web adapter with unchanged content would find its revision already published and
-    // keep serving the old pages.
-    const { providerAssets, publication, registry, ...settings } = options
-    const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
-    const semantics = validateSemantics(documents, options, builders.entities?.build)
-    const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
-    revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
-      { ...settings, ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
-    await writeOutputs(output, documents, revision, web, { ...options, snapshot }, builders, semantics)
-    const sealed = await sealArtifacts(output, revision)
+    const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
+    revision = sealed.inventory.buildRevision
     inventoryRevision = sealed.revision
-    for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
-      throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
-    for (const provider of options.providerReceipts ?? []) {
-      for (const asset of provider.assets ?? []) {
-        const file = sealed.inventory.files[asset.path]
-        if (!file || file.bytes !== asset.bytes || (asset.revision !== undefined && file.sha256 !== asset.revision))
-          throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Asset differs from provider ${provider.id}'s receipt.`, { source: asset.path })
-      }
-    }
     await withPublicationLock(stateRoot, async () => {
       if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
       for (const [key, revision] of Object.entries(web?.projectionInputs ?? {})) {

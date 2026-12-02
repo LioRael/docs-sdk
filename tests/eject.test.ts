@@ -160,6 +160,13 @@ test("checked-out registry source installations retain kinds, executable modules
     const plan=preview.result as {review:string;file:string;dependencies:string[]}
     assert.equal(plan.file,item.target)
     assert.deepEqual(plan.dependencies,["product-sdk"])
+    const bound = await execute(root,command("preview",kind,"--mode","package"),["read"],false)
+    assert.equal(bound.status,"ok",JSON.stringify(bound.diagnostics))
+    const binding = bound.result as {review:string;file:string;pin:{kind:string}}
+    assert.equal(binding.pin.kind,kind)
+    assert.notEqual(binding.file,item.target)
+    assert.equal((await execute(root,command("apply",kind,"--mode","package","--review",binding.review),["write"],false)).status,"ok")
+    await assert.rejects(readFile(join(root,item.target)),{code:"ENOENT"})
     assert.equal((await execute(root,command("apply",kind,"--review",plan.review),["write"],false)).status,"ok")
     const body=await readFile(join(root,item.target),"utf8")
     if(kind==="skill")assert.ok(body.startsWith(skill))
@@ -196,4 +203,60 @@ test("installed source and extension modules participate in an ordinary Site bui
   assert.equal(build.status,"ok",JSON.stringify(build.diagnostics))
   const html=await readFile(join(root,"dist/site/owned/start/index.html"),"utf8")
   assert.ok(html.includes("From installed extension") && html.includes("Portable body."))
+})
+
+test("package-mode registry sources stay imported from the package and require reviewed bytes for upgrades and rollback",async t=>{
+  const {spawnSync} = await import("node:child_process")
+  await mkdir(".docs-sdk",{recursive:true})
+  const root = await mkdtemp(resolve(".docs-sdk/registry-package-host-"))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  const owner = "@sample/handbook"
+  const installed = join(root,"node_modules",owner)
+  await mkdir(installed,{recursive:true})
+  await mkdir(join(root,"content/pages/guide"),{recursive:true})
+  await writeFile(join(root,"content/pages/guide/start.md"),"# Start\n\nWelcome.")
+  await writeFile(join(root,"package.json"),'{"type":"module"}')
+  await writeFile(join(root,"docs.config.ts"),'import {title} from "@sample/handbook/navigation"; export default {site:{title}}')
+  const install = async(version:string,title:string) => {
+    await writeFile(join(installed,"package.json"),JSON.stringify({name:owner,version,type:"module",exports:{"./navigation":"./nav.js"},
+      docsSdkRegistry:{navigation:{kind:"extension",source:"nav.js",target:"content/extensions/nav.ts",dependencies:["handbook-data"]}}}))
+    await writeFile(join(installed,"nav.js"),"export const title = "+JSON.stringify(title))
+  }
+  const run = (...args:string[])=> spawnSync(process.execPath,[resolve("packages/cli/dist/cli.js"),...args,"--root",root,"--json"],{encoding:"utf8"})
+  const review = async()=> {
+    const response = await execute(root,parseCommand("add",["source","navigation","--package",owner,"--mode","package"])!,["read"],false)
+    assert.equal(response.status,"ok",JSON.stringify(response.diagnostics))
+    return response.result as {file:string;review:string;source:string;previousSource?:string;dependencies:string[]}
+  }
+  const apply = (digest:string)=>execute(root,parseCommand("upgrade",["source","navigation","--package",owner,"--mode","package","--apply",digest])!,["write"],false)
+  const build = async (title:string) => {
+    const result = await execute(root,{operation:"docs.build"})
+    assert.equal(result.status,"ok",JSON.stringify(result.diagnostics))
+    assert.ok((await readFile(join(root,"dist/site/guide/start/index.html"),"utf8")).includes(title))
+  }
+  await install("1.0.0","Original handbook")
+  const initial = await review()
+  assert.deepEqual(initial.dependencies,["handbook-data"])
+  assert.equal((await apply(initial.review)).status,"ok")
+  await assert.rejects(readFile(join(root,"content/extensions/nav.ts")),{code:"ENOENT"})
+  await build("Original handbook")
+  await install("1.1.0","Second handbook")
+  assert.notEqual(run("build").status,0)
+  assert.equal((await apply(initial.review)).diagnostics[0]?.code,"DOCS_PLAN_STALE")
+  const next = await review()
+  assert.equal(next.previousSource,initial.source)
+  assert.ok(next.source.includes("Second handbook"))
+  assert.equal((await apply(next.review)).status,"ok")
+  await build("Second handbook")
+  await install("1.1.0","Modified without a version change")
+  const stale = run("build")
+  assert.notEqual(stale.status,0)
+  assert.match(stale.stdout+stale.stderr,/DOCS_REGISTRY_PIN/)
+  await install("1.0.0","Original handbook")
+  assert.equal((await apply((await review()).review)).status,"ok")
+  await build("Original handbook")
+  const file = join(root,initial.file)
+  await writeFile(file,(await readFile(file,"utf8")).replace("content/extensions/nav.ts","content/extensions/local.ts"))
+  const conflict = await execute(root,parseCommand("registry",["preview","navigation","--package",owner,"--mode","package"])!)
+  assert.equal(conflict.diagnostics[0]?.code,"DOCS_WRITE_CONFLICT")
 })

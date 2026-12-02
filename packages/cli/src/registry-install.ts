@@ -1,7 +1,7 @@
 import { DocsError } from "@docs-sdk-dev/core"
 import { openRegistry, type RegistryLocation } from "./registry-catalog.js"
 import { previewRegistry, applyRegistry } from "./template-registry.js"
-import { previewSourceResource, applySourceResource } from "./registry-source.js"
+import { previewSourceResource, applySourceResource, installPackageResource } from "./registry-source.js"
 
 export interface RegistryInstall extends RegistryLocation { name: string; mode?: "copy" | "package" }
 
@@ -13,6 +13,6 @@ export async function installRegistryItem(root: string, input: RegistryInstall, 
     const request = { ...input, mode: input.mode ?? "copy" }
     return review ? applyRegistry(root, { ...request, review }) : previewRegistry(root, request)
   }
-  if (input.mode === "package") throw new DocsError("DOCS_REGISTRY_RESOURCE", "A source file requires copy mode.", { source: input.name })
+  if (input.mode === "package") return installPackageResource(root,input,review)
   return review ? applySourceResource(root, { ...input, review }) : previewSourceResource(root, input)
 }

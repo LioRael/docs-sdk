@@ -68,8 +68,11 @@ export function isComputeArguments(value: unknown): value is JsonValue {
     if (item === null || typeof item === "string" || typeof item === "boolean") return true
     if (typeof item === "number") return Number.isFinite(item)
     if (Array.isArray(item)) {
-      if (item.length > remaining || Object.keys(item).length !== item.length) return false
-      for (let index = 0; index < item.length; index++) if (!Object.hasOwn(item, index) || !visit(item[index], depth + 1)) return false
+      if (item.length > remaining || Reflect.ownKeys(item).length !== item.length + 1) return false
+      for (let index = 0; index < item.length; index++) {
+        const property = Object.getOwnPropertyDescriptor(item, index)
+        if (!property?.enumerable || !("value" in property) || !visit(property.value, depth + 1)) return false
+      }
       return true
     }
     if (!record(item) || ![Object.prototype, null].includes(Object.getPrototypeOf(item))) return false

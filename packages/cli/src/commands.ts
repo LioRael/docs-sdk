@@ -57,6 +57,7 @@ export const commands: readonly Command[] = [
   { name: "inspect-page", arguments: "<request-json>", operation: "template.inspect.page" },
   { name: "plan", arguments: "<request-json>", operation: "template.plan" },
   { name: "plan-read", arguments: "<request-json>", operation: "template.read" },
+  { name: "plan-artifacts", arguments: "<planId> [offset] [limit]", operation: "template.artifacts" },
   { name: "plan-inputs", arguments: "<planId> [offset] [limit]", operation: "template.inputs" },
   { name: "template-preview", arguments: "<planId> [offset] [limit]", operation: "template.preview" },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
@@ -158,8 +159,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args.length !== 1) throw new Error("Expected docs sync <registered-source>.")
       return parseCommand("sources", ["sync", ...args])
     case "upgrade":
-      if (args[0] === "source") return parseCommand("eject", args.slice(1))
-      if (args[0] === "template") return parseCommand("add", args)
+      if (args[0] === "source" || args[0] === "template") return parseCommand("add", args)
       if (args[0] === "content") return parseCommand("content-upgrade", args.slice(1))
       throw new Error("Expected upgrade source, template or content.")
     case "registry": {
@@ -195,6 +195,13 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args.length > 1) throw new Error("Expected templates [package].")
       return { operation: "template.registry.list", input: { package: args[0] ?? "@docs-sdk-dev/core" } }
     case "add": {
+      if (args[0] === "source" && args.includes("--mode")) {
+        const parts = args.slice(1)
+        const i = parts.indexOf("--apply")
+        if (i >= 0) parts[i] = "--review"
+        if (!parts.includes("--package") && !parts.includes("--registry")) parts.push("--package", "@docs-sdk-dev/site-solid")
+        return parseCommand("registry", [i >= 0 ? "apply" : "preview", ...parts])
+      }
       if (args[0] === "source") return parseCommand("eject", args.slice(1))
       const flag = args.indexOf("--apply")
       const [kind, ...parts] = flag < 0 ? args : args.slice(0, flag)
@@ -266,9 +273,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     }
     case "inspect-page": return { operation: "template.inspect.page", input: json(args[0], null) }
     case "plan": return { operation: "template.plan", input: json(args[0], null) }
+    case "plan-artifacts":
     case "plan-inputs":
     case "template-preview":
-    case "preview": return { operation: name === "plan-inputs" ? "template.inputs" : "template.preview", input: { planId: args[0] ?? "",
+    case "preview": return { operation: commands.find(command => command.name === name)?.operation ?? "template.preview", input: { planId: args[0] ?? "",
       ...(args[1] !== undefined && { offset: Number(args[1]) }), ...(args[2] !== undefined && { limit: Number(args[2]) }) } }
     case "apply": return { operation: "template.apply", input: { planId: args[0] ?? "" } }
     case "read": return { operation: "docs.read", input: { identity: json(args[0], null), ...(args[1] ? { section: args[1] } : {}),
