@@ -1,0 +1,26 @@
+scripts/competitive/framework-migration.mjs
+  s_82470075271117::t_57ad9ddac7848a 1-70
+  s_82470075271117::t_068abd7ceedd07 71-76
+docs/framework-migration-evidence.md
+  s_82470075271117::t_ee15416c60b295 18-42
+docs/framework-migration-receipts.md
+  s_82470075271117::t_88488a02d5e74f 1-762
+scripts/competitive/framework-migration-report.mjs
+  s_82470075271117::t_d1175dbd019377 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d59cee7d7208d54cb04190fdd1aeeb675512c70c",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}

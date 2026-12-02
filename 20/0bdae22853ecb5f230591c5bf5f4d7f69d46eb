@@ -1,0 +1,27 @@
+packages/site-solid/assets/context-bridge.ts
+  s_82470075271117::t_7a0551b79d8670 4-7,32,41-50
+packages/site-solid/assets/examples.tsx
+  s_82470075271117::t_ac9a7822042b13 154-163,170-171,224,251-253
+tests/fixtures/registered-examples/content/pages/guide/platform.mdx
+  s_82470075271117::t_1b97d6d624093a 1-5
+tests/fixtures/registered-examples/docs.config.ts
+  s_82470075271117::t_7cde37d6818387 40-43,48-49
+tests/registered-examples.spec.ts
+  s_82470075271117::t_54c768dca3091d 134-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "200bdae22853ecb5f230591c5bf5f4d7f69d46eb",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
