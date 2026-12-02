@@ -151,14 +151,24 @@ async function mountResource(host: HTMLElement, variant: WebVariant, signal: Abo
     }
   }}, {signal, context:bridge, agentConfirmation:name => name, onError: error => console.error("Could not mount the resource preview.", error)})
 }
+function observeExampleContext(ids: readonly string[], bridge: ContextBridge | undefined, signal: AbortSignal, publish: (context: Record<string,string>) => void) {
+  let values: Record<string,string> = {}
+  const refresh = () => publish({...pageContext(), ...values})
+  if (bridge?.observeSelectors) {
+    const stop = bridge.observeSelectors(ids, next => { values = next; refresh() })
+    signal.addEventListener("abort", stop, {once:true})
+  } else refresh()
+  watchPackageManager(refresh, signal)
+}
+
 function mountVariants(element: HTMLElement, variants: WebVariant[], signal: AbortSignal, register?: RegisterPlayground, bridge?: ContextBridge) {
   const placement: import("@docs-sdk-dev/core").ContentScope | undefined = element.dataset.docsExampleScope && JSON.parse(element.dataset.docsExampleScope)
   const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]") ? element.previousElementSibling as HTMLElement : undefined
   const initialFallback = fallback?.innerHTML
   let current: WebVariant | undefined
   let lifetime: AbortController | undefined
-  function select() {
-    const result = resolveContext(variants, {...pageContext(), ...placement?.values})
+  function select(context: Record<string,string>) {
+    const result = resolveContext(variants, {...context, ...placement?.values})
     const next = result.status === "exact" ? result.value : undefined
     if (lifetime && next === current) return
     lifetime?.abort()
@@ -211,8 +221,7 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
     lifetime?.abort()
     if (fallback) {fallback.hidden = false; fallback.innerHTML = initialFallback ?? ""}
   }, {once:true})
-  watchPackageManager(select, signal)
-  select()
+  observeExampleContext([...new Set(variants.flatMap(variant => Object.keys(variant.context)))], bridge, signal, select)
 }
 export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge?: ContextBridge, root: ParentNode = document) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
@@ -239,9 +248,9 @@ export function mount(signal: AbortSignal, register?: RegisterPlayground, bridge
       element.hidden = false
       const context = bridge?.(name, undefined, signal)
       const required: Record<string, string> | undefined = element.dataset.docsExampleContext ? JSON.parse(element.dataset.docsExampleContext) : undefined
-      const matches = () => !required || resolveContext([{ context: required }], pageContext()).status === "exact"
-      const [available, setAvailable] = createSignal(matches())
-      if (required) watchPackageManager(() => setAvailable(matches()), signal)
+      const [available, setAvailable] = createSignal(!required)
+      if (required) observeExampleContext(Object.keys(required), bridge, signal, effective =>
+        setAvailable(resolveContext([{context:required}], effective).status === "exact"))
       const requirements = Object.entries(required ?? {}).map(([key, value]) => key + "=" + value).join(", ")
       const dispose = render(() => <Show when={available()} fallback={
         <p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>

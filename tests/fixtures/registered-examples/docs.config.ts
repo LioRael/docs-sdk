@@ -37,13 +37,16 @@ export default defineConfig({
   components: [defineComponent({name: "Choice", web: source.module("site/choices.tsx", {export:"Choice"}), props: {field:{type:"string", required:true}}, markdown: ({props}) => String(props.field)}),
     ...["Command","LockedCommand"].map(name => defineComponent({name, web: source.module("site/choices.tsx", {export:"Command"}), markdown: () => "Install dependencies."})), defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),
     ...readers.map(reader => defineComponent({...reader, props: {radius: {type: "number"}}, markdown: ({props}) => reader.name + " fallback " + props.radius}))],
-  examples: [variants, defineExample({id:"sparse", markdown:"Sparse example.",variants:[
+  examples: [variants, defineExample({id:"platform-demo", markdown:"Platform demo.", variants:[
+    {when:{platform:"browser"}, source:source.module("site/react.tsx",{export:"Counter"}), execution:{framework:"react"}, markdown:"Browser preview."},
+    {when:{platform:"desktop"}, source:source.module("site/vue.vue",{export:"Counter"}), execution:{framework:"vue"}, markdown:"Desktop preview."},
+  ]}), defineExample({id:"sparse", markdown:"Sparse example.",variants:[
     {when:{framework:"react",styling:"css"}, source:source.module("site/react.tsx",{export:"Counter"}), execution:{framework:"react"}},
     {when:{framework:"solid"}, source:source.module("site/solid.tsx",{export:"Counter"}), execution:{framework:"solid"}},
   ]}), ...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
     markdown: "Portable controlled counter.", propsSchema: schema.object({label: schema.string()}), initialProps: {label: "First"} })],
-  site: {context: { keys: [{id: "radius", default: 8}, {id:"framework",default:"react", values:["react","solid","vue","svelte"]}, {id:"packageManager",default:"npm",values:["npm","pnpm","yarn","bun"]}], grants: {
-    Choice: {read: ["framework","packageManager"], write:["framework","packageManager"]},
+  site: {context: { keys: [{id:"platform",default:"browser",values:["browser","desktop"]}, {id: "radius", default: 8}, {id:"framework",default:"react", values:["react","solid","vue","svelte"]}, {id:"packageManager",default:"npm",values:["npm","pnpm","yarn","bun"]}], grants: {
+    Choice: {read: ["framework","packageManager","platform"], write:["framework","packageManager","platform"]},
     Command: {read:["framework","packageManager"]}, LockedCommand: {read:["framework","packageManager"], scope: {values: {framework:"vue"}, locked:["framework"]}},
     ...Object.fromEntries(examples.map(({example}) =>
     [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])),

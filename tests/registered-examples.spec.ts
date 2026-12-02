@@ -131,6 +131,14 @@ test("one registered example selects its native module and matching source acros
       await expect(staticPage.getByText("Portable variant for react.", {exact:true})).toBeVisible()
       expect(await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8")).toContain("Portable variant for react.")
     }
+    await staticPage.goto(address("/guide/platform/"))
+    await expect(staticPage.getByText("Browser preview.", {exact:true})).toBeVisible()
+    await page.goto(address("/guide/platform/"))
+    await expect(page.getByRole("button",{name:"react 0",exact:true})).toBeVisible()
+    await page.getByRole("combobox",{name:"platform"}).selectOption("desktop")
+    await expect(page.getByRole("button",{name:"vue 0",exact:true})).toBeVisible()
+    await expect(page.getByText("Desktop preview.", {exact:true})).toBeVisible()
+    expect(page.url()).toBe(address("/guide/platform/"))
     const requested: Response[] = []
     page.on("response", response => { if (response.request().resourceType() === "script") requested.push(response) })
     await page.goto(address("/guide/variants/?ctx.framework=react"))
