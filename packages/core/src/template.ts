@@ -1,6 +1,6 @@
+import { projectCallbackContent } from "./bound-tabs.js"
 import { dimensionContext, documentDimensions } from "./dimension-context.js"
 import { createDimensionRegistry, type RegisteredDimension } from "@docs-sdk-dev/reader"
-import { projectBoundTabs } from "./bound-tabs.js"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
 import { hasValueToken, resolveValue, type ValueEnvironment, type ValueReference } from "./values.js"
@@ -287,7 +287,6 @@ export function createCompiler(read: ReadSource,
     }
     return projectExample(prepared, effective)
   }
-  const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
   function projection(identity: Identity, definitions = options.dimensionDefinitions?.(identity)) {
     const dimensions = definitions ?? []
@@ -340,9 +339,9 @@ export function createCompiler(read: ReadSource,
       content = placement ? selectExample({...asset,example:{...asset.example,contextScope:placement}}, effective) : asset
     } else if ("example" in content && content.example?.variants) content = selectExample(placement ? {...content,example:{...content.example,contextScope:placement}} : content as DefinedExample, effective)
     const source = "file" in content ? content.file : content.source ?? assembly.source
-    if ("boundTabs" in content) {
-      return projectBoundTabs(content, source, placement, effective, bridge, async (block, variant) =>
-        fragment({schemaVersion:1, blocks:[block]}, assembly, section, headingLevel, undefined, footnoteScope, variant, bridge))
+    if ("boundTabs" in content || "dynamicBody" in content) {
+      return projectCallbackContent(content, source, placement, effective, bridge, variant => valueProjection(variant, source), async (tree, variant) =>
+        fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant, bridge))
     }
     if ("blocks" in content) {
       const values = valueProjection(context, source)
@@ -358,7 +357,7 @@ export function createCompiler(read: ReadSource,
     const binding = "include" in content || "reference" in content ? bindingMarkup(content) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
     const values = valueProjection(context, source)
-    const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
+    const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
     const included = includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text)
       ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, (ref,line,local) => values.readValue(ref,line,undefined,local), !includes && !source.endsWith(".mdx"), (component, key, line) => {
         const grant = bridge?.grants[component]
@@ -366,12 +365,15 @@ export function createCompiler(read: ReadSource,
         if (!spec || spec.writable === false || !grant?.read.includes(key) || !grant.write?.includes(key) || grant.scope?.locked?.includes(key))
           throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Cannot bind " + component + " to " + key, { source, line })
       }) : undefined
+    // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
+    const usesRegistry = source.endsWith(".mdx") && !!components
+    const reusable = !included && (!resolveLink || options.linkRevision !== undefined) && (!usesRegistry || options.componentsRevision !== undefined)
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
-      components ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
-    let rendered = reusable && !included ? cache.get(key) : undefined
+      usesRegistry ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
+    let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
       rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, localComponents, included?.tree, options.renderPlan)
-      if (reusable && !included) cache.set(key, rendered)
+      if (reusable) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
     if (widget) checkWidget(widget, rendered.markdown, source, section)

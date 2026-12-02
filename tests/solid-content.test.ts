@@ -1,4 +1,5 @@
 import test from "node:test"
+import { createCitation, SectionCitation } from "./fixtures/citation-primitive.ts"
 import assert from "node:assert/strict"
 import { renderToString } from "@solidjs/web"
 import { CodeBlock, Heading, Table, createCodeBlockBehavior, createHeadingBehavior, createChoiceBehavior } from "@docs-sdk-dev/solid/content"
@@ -82,4 +83,14 @@ test("playground actions recheck host authorization and release stale references
   remove()
   assert.deepEqual(bridge.actions.list(), [])
   assert.deepEqual(bridge.actions.set(ref, "message", "third"), { ok: false })
+})
+
+test("a third-party primitive and behavior use the host citation writer without a Site registry", async () => {
+  let copied = ""
+  const citation = createCitation("Compiler reference", "api", () => new URL("https://example.org/reference/"), async text => { copied = text })
+  const html = renderToString(() => SectionCitation({title:"Compiler reference", behavior:citation}))
+  assert.match(html, /<h3[^>]*id="api"/)
+  assert.match(html, /<button[^>]*>Copy citation<\/button>/)
+  await citation.copy()
+  assert.equal(copied, "Compiler reference — https://example.org/reference/#api")
 })

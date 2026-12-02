@@ -217,4 +217,10 @@ test("trusted extension operations use the same wire schemas, transforms and dis
   assert.equal(response.status, "ok", JSON.stringify(response.diagnostics))
   assert.equal(response.result, 5)
   assert.equal(describeOperations(registry).find(op => op.id === "text.measure")?.output.type, "number")
+  const { execFileSync } = await import("node:child_process")
+  const command = [resolve("packages/cli/dist/cli.js"), "--root", root]
+  const catalog = JSON.parse(execFileSync(process.execPath, [...command, "operations", "--extensions"], {encoding:"utf8"}))
+  assert.ok(catalog.some((op: {id:string}) => op.id === "text.measure"))
+  const result = JSON.parse(execFileSync(process.execPath, [...command, "op", "text.measure", '{"text":"third party"}', "--extensions", "--allow", "read"], {encoding:"utf8"}))
+  assert.equal(result.result, 11)
 })

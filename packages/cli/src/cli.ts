@@ -6,7 +6,7 @@ import { commands, help, parseCommand, usage } from "./commands.js"
 import { formatDiagnostics, formatResult, outputFormat, styleFor, withoutOutputFlags } from "./human.js"
 
 async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) => Promise<T>) {
-  if (!["docs.build", "sources.inspect", "sources.sync", "sources.restore"].includes(operation)) return run()
+  if (!["docs.build", "sources.inspect", "sources.sync", "sources.restore", "examples.verify"].includes(operation)) return run()
   const controller = new AbortController()
   const interrupt = () => controller.abort()
   process.once("SIGINT", interrupt)
@@ -46,6 +46,12 @@ try {
     const files = await createProject(directory)
     if (format === "text") console.log(`Created ${directory}. Install its dependencies, then run npm run dev.`)
     else console.log(JSON.stringify({ directory, files }, null, 2))
+  }
+  else if (command === "verify-examples") {
+    const { verifyExamples } = await import("./verify-examples.js")
+    const result = await runCancellable("examples.verify", signal => verifyExamples(root, args, signal))
+    console.log(JSON.stringify(result, null, 2))
+    if (result.status === "fail") process.exitCode = 1
   }
   else if (command === "typegen") {
     const [directory, flag, pin] = args

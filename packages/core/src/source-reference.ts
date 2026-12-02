@@ -1,5 +1,5 @@
 import { DocsError, contextKey, resolveContext, isPublicationPath, isSoftwarePackageName } from "@docs-sdk-dev/reader"
-import type { Fragment, ExampleControl, ExampleControls, ExampleVariant } from "./model.js"
+import type { Fragment, ExampleControl, ExampleControls, ExampleVariant, ExampleVerification } from "./model.js"
 
 export interface FileSource { kind: "file"; path: string }
 export interface ModuleSource { kind: "module"; path: string; export: string }
@@ -33,20 +33,39 @@ export function exampleModuleKey(example: NonNullable<Fragment["example"]>) {
   return "example:" + JSON.stringify([example.framework ?? "solid", example.source, example.export ?? "default", ...(example.controls && example.framework ? [example.controls.source, example.controls.export] : [])])
 }
 
+function verification(value: ExampleVerification | undefined, id: string): ExampleVerification | undefined {
+  if (value === undefined) return
+  const invalid = () => new DocsError("DOCS_EXAMPLE_INVALID", "Expected a verification object with boolean types, build or render fields.", { source: id, field: "verify" })
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid()
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== null && prototype !== Object.prototype) throw invalid()
+  const result: { types?: boolean; build?: boolean; render?: boolean } = {}
+  for (const key of Reflect.ownKeys(value)) {
+    if (key !== "types" && key !== "build" && key !== "render") throw invalid()
+    const property = Object.getOwnPropertyDescriptor(value, key)!
+    if (!property.enumerable || typeof property.value !== "boolean") throw invalid()
+    result[key] = property.value
+  }
+  return result
+}
+
 /** A versioned example remains ordinary template content with a portable first paint. */
-interface ExampleDefinition {
+export interface ExampleDefinition {
+  verify?: ExampleVerification
   id: string; source: string | ModuleSource; markdown: string
   propsSchema?: import("./schema.js").PortableSchema<any, any>; initialProps?: Record<string, string | number | boolean>
   execution?: { framework: "solid" | "react" | "vue" | "svelte" }; controls?: ExampleControls; context?: Record<string, string>
 }
 export type DefinedExample = Fragment & { example: NonNullable<Fragment["example"]> }
-interface VariantDefinition extends Omit<ExampleDefinition, "id" | "context" | "markdown"> { when: Record<string,string>; markdown?: string }
-export function defineExample(definition: ExampleDefinition | {id: string; markdown: string; variants: readonly VariantDefinition[]}): DefinedExample {
+export interface ExampleVariantDefinition extends Omit<ExampleDefinition, "id" | "context" | "markdown"> { when: Record<string,string>; markdown?: string }
+export interface ExampleGroupDefinition { id: string; markdown: string; verify?: ExampleVerification; variants: readonly ExampleVariantDefinition[] }
+export function defineExample(definition: ExampleDefinition | ExampleGroupDefinition): DefinedExample {
   if ("variants" in definition) return groupExamples(definition.id, definition.markdown, definition.variants.map(variant =>
-    defineExample({...variant, id: definition.id, context: variant.when, markdown: variant.markdown ?? definition.markdown})))
+    defineExample({...variant, id: definition.id, context: variant.when, markdown: variant.markdown ?? definition.markdown})), definition.verify)
 
   if (!definition.id?.trim() || !definition.markdown?.trim()) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity and portable Markdown.")
   const { id, markdown, context } = definition
+  const verify = verification(definition.verify, id)
   const module = typeof definition.source === "string" ? source.module(definition.source, { export: "default" }) : definition.source
   const framework = definition.execution?.framework
   let controls = definition.controls
@@ -68,20 +87,27 @@ export function defineExample(definition: ExampleDefinition | {id: string; markd
     if (edits.size) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown playground control " + [...edits.keys()][0], {source: module.path})
     if (props.length) controls = { source: module.path, export: module.export, ...controls, props }
   }
-  return { markdown, source: module.path, example: { id, ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
+  return { markdown, source: module.path, example: { id, ...(verify && { verify }), ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
 }
 
-export function groupExamples(id: string, markdown: string, assets: readonly DefinedExample[]): DefinedExample {
+export function groupExamples(id: string, markdown: string, assets: readonly DefinedExample[], verify?: ExampleVerification): DefinedExample {
   if (!id.trim() || !markdown.trim() || !assets.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a named example with variants and a portable fallback.")
-  const variants = assets.flatMap(asset => asset.example.variants ?? [{...asset.example, markdown: asset.markdown, context: asset.example.context ?? {}}])
-    .sort((a,b) => contextKey(a.context).localeCompare(contextKey(b.context)))
+  const defaults = verification(verify, id)
+  const variants = assets.flatMap(asset => {
+    const inherited = verification(asset.example.verify, id)
+    const members = asset.example.variants ?? [{ ...asset.example, markdown: asset.markdown, context: asset.example.context ?? {} }]
+    return members.map(member => {
+      const own = verification(member.verify, id)
+      return defaults || inherited || own ? { ...member, verify: { ...defaults, ...inherited, ...own } } : member
+    })
+  }).sort((a,b) => contextKey(a.context).localeCompare(contextKey(b.context)))
   const contexts = new Set<string>()
   for (const variant of variants) {
     const key = contextKey(variant.context)
     if (contexts.has(key)) throw new DocsError("DOCS_EXAMPLE_INVALID", "Duplicate example variant " + id + " " + key, {source: variant.source})
     contexts.add(key)
   }
-  return {markdown, example: {id, source: variants[0]!.source, variants}}
+  return {markdown, example: {id, source: variants[0]!.source, variants, ...(defaults && { verify: defaults })}}
 }
 
 export function projectExample(asset: DefinedExample, context: Record<string,string>): DefinedExample {
@@ -94,7 +120,7 @@ export function projectExample(asset: DefinedExample, context: Record<string,str
 }
 
 export function webExampleVariants(variants?: readonly ExampleVariant[]) {
-  return variants?.map(variant => ({...variant, ...(variant.framework && {island: exampleModuleKey(variant)})}))
+  return variants?.map(({verify: _verify, ...variant}) => ({...variant, ...(variant.framework && {island: exampleModuleKey(variant)})}))
 }
 
 export function contentScope(values: unknown, locked?: unknown): import("./model.js").ContentScope {

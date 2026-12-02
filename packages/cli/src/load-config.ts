@@ -47,7 +47,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   collections: (read: ReadSource, entities: readonly EntityInput[], files?: readonly string[]) => Record<string, {
-    id: string; generated?: boolean; discover?: (compiler: Compilation, options: Options) => Promise<DiscoveredEntry[]>; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract" | "jsonSchema"> & {
+    id: string; generated?: boolean; discover?: (compiler: Compilation, options: Options) => Promise<DiscoveredEntry[]>; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; templateOperations?: readonly "section.move"[]; template: Pick<Template<never>, "id" | "source" | "revision" | "contract" | "jsonSchema"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;

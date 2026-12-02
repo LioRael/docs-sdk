@@ -1,0 +1,1 @@
+{"openapi":"3.0.3","info":{"title":"Library registry","version":"1"},"paths":{"/components":{"get":{"operationId":"listComponents","responses":{"200":{"description":"Registered components"}}}}}}

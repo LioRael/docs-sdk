@@ -1,3 +1,4 @@
+import { boundedBytes, readHttpResponse } from "./source-http-response.js"
 import { createHash, randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -62,25 +63,13 @@ async function replace(path: string, bytes: Uint8Array | string) {
 }
 
 async function readPage(name: string, url: URL, token: string | undefined, signal: AbortSignal, remaining: number, notionVersion?: string) {
-  const response = await fetch(url, { headers: { Accept: "application/json", ...(notionVersion && { "Notion-Version": notionVersion }), ...(token && { Authorization: "Bearer " + token }) },
-    redirect: "manual", signal })
+  const response = await readHttpResponse(()=>fetch(url, { headers: { Accept: "application/json", ...(notionVersion && { "Notion-Version": notionVersion }), ...(token && { Authorization: "Bearer " + token }) },
+    redirect: "manual", signal }),signal)
   if (!response.ok || !response.body) {
     await response.body?.cancel()
     throw invalid(name, "The HTTP source returned status " + response.status + ".")
   }
-  const reader = response.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.length
-      if (total > remaining) { await reader.cancel(); throw invalid(name, "The HTTP snapshot exceeds 16 MiB.") }
-      chunks.push(value)
-    }
-  } finally { reader.releaseLock() }
-  const bytes = Buffer.concat(chunks)
+  const bytes = await boundedBytes(response,remaining,()=>invalid(name,"The HTTP snapshot exceeds 16 MiB."),signal)
   try { return { bytes, data: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } }
   catch { throw invalid(name, "Expected a UTF-8 JSON response.") }
 }

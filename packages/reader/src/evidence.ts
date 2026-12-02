@@ -51,7 +51,11 @@ function exampleChecks(entity: string, variant: EntityVariant, providers: readon
   if (!digest(environmentDigest) || !digest(reportDigest) || typeof manifest !== "string" || !versions(software)
     || typeof data.adapter.id !== "string" || !data.adapter.id || typeof data.adapter.version !== "string" || !data.adapter.version) return []
   const source = variant.provenance.find(item => item.source === manifest)
-  const provider = providers.find(item => item.id === "example-runtime:" + manifest && item.revision === "v1:" + source?.revision)
+  const local = data.verification.kind === "local"
+  if (local && (data.adapter.id !== "docs-sdk/verify-examples" || source?.revision !== reportDigest)) return []
+  const provider = providers.find(item => local
+    ? item.id === "example-verification:" + manifest && item.revision === "1"
+    : item.id === "example-runtime:" + manifest && item.revision === "v1:" + source?.revision)
   if (!source || !digest(source.revision) || !provider?.facts?.some(fact => fact.variant === variant.variantId && fact.revision === variant.factRevision) || !variant.provenance.every(item =>
     provider.inputs.some(input => input.source === item.source && input.revision === item.revision))) return []
   const report = variant.provenance.find(item => item.revision === reportDigest)

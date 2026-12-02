@@ -1,0 +1,37 @@
+{
+  "node": "v26.10.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "rounds": [
+    {
+      "round": 1,
+      "helpMs": 61,
+      "devMs": 1420,
+      "beforeHeapBytes": 2247936,
+      "afterHeapBytes": 7668460,
+      "deltaBytes": 5420524,
+      "firstResult": "List components › Parameters\nName In Type Required Description framework query string No Filter the list to components with an example for this framework, such as solid. limit query integer No Maximum numbe…",
+      "browser": "159.0.8154.6"
+    },
+    {
+      "round": 2,
+      "helpMs": 40,
+      "devMs": 790,
+      "beforeHeapBytes": 2247992,
+      "afterHeapBytes": 7736436,
+      "deltaBytes": 5488444,
+      "firstResult": "List components › Parameters\nName In Type Required Description framework query string No Filter the list to components with an example for this framework, such as solid. limit query integer No Maximum numbe…",
+      "browser": "159.0.8154.6"
+    },
+    {
+      "round": 3,
+      "helpMs": 35,
+      "devMs": 622,
+      "beforeHeapBytes": 2248360,
+      "afterHeapBytes": 7594876,
+      "deltaBytes": 5346516,
+      "firstResult": "List components › Parameters\nName In Type Required Description framework query string No Filter the list to components with an example for this framework, such as solid. limit query integer No Maximum numbe…",
+      "browser": "159.0.8154.6"
+    }
+  ]
+}

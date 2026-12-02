@@ -1,0 +1,11 @@
+[cli]
+schema_version = 1
+
+[[cli.extensions]]
+id = "docs"
+source = "node_modules/@docs-sdk-dev/cli/lenso/extension.toml"
+processes = [
+  { program = "node", args = ["--run", "docs:init"] },
+  { program = "node", args = ["--run", "docs:build"] },
+  { program = "node", args = ["--run", "docs:dev"] },
+]

@@ -103,6 +103,8 @@ docs scaffold preview '{"identity":{"scope":"components","id":"button"},"format"
 
 Choose `markdown` or `json` for an independent authored page, or `overlay` for a small editable file that tracks the generated edition. The preview compiles the candidate and checks that the page keeps its identity and route. `removedSections` lists generated sections whose IDs disappear in the authored page. `flattenedArtifacts` identifies content whose interactive behavior or fact connections may be lost in a static copy.
 
+Choose `markdown`, `mdx` or `json` to materialize the generated edition, or `overlay` to keep an upstream-backed partial replacement. The preview lists removed sections, flattened artifacts and Markdown projection losses with the affected artifact, source and message.
+
 Run `docs scaffold apply` with the same request plus the returned `review` digest to create the file. A changed source requires another preview. The command refuses to replace an existing authored edition. Removing the created file restores generation on the next build.
 
 ## Edit with Workbench
@@ -228,3 +230,5 @@ Use `defineDerivation` from `@docs-sdk-dev/core/resources` to declare input vari
 `await runtime.plan(target, read)` captures a serializable plan without running transformations. Pass the reviewed plan to `runtime.execute(plan, read, signal)` to get a materialized, stale, failed or cancelled record. Steps may stage text files with `host.stage(path, text)`. Run `runtime.validate(plan, output, read)` to check target contracts against staged output independently. The CLI exposes the same operations through `docs resources plan`, `materialize` and `validate`.
 
 For generated template sections, `defineDerivedSection` accepts `inputs(entry)` to select parameters, `dependencies(entry)` and revision identifiers. The generated section records its inputs and the shared generation plan. A template override with an authored replacement keeps its own provenance.
+
+A collection with a registered JSON `templateConfig` permits `section.move` by default. Set `templateOperations: []` on a binding to allow inspection while declining structured edits through that binding. The inspector returns its permitted operations. A denied plan returns `DOCS_TEMPLATE_OPERATION_DENIED` before writing a candidate.

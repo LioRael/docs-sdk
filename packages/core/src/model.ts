@@ -36,7 +36,9 @@ export interface Widget {
   description: string
 }
 export interface ResourcePreview { id: string; entry: string; css: readonly string[]; source: string; export: string }
-export interface ExampleModule { files?: readonly string[]; resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
+/** Requested producer checks. A declaration carries no verifier result. */
+export type ExampleVerification = Readonly<Partial<Record<"types" | "build" | "render", boolean>>>
+export interface ExampleModule { verify?: ExampleVerification; files?: readonly string[]; resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
 export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackHtml?: string }
 export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
 export interface ExampleAsset extends ExampleModule { contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
@@ -57,7 +59,7 @@ export interface Fragment {
 }
 
 export type SemanticContent = (ReturnType<typeof import("@docs-sdk-dev/reader").include> | ReturnType<typeof import("@docs-sdk-dev/reader").reference>) & { source?: string }
-export type Content = (import("./bound-tabs.js").BoundTabs | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
+export type Content = (import("./bound-tabs.js").CallbackContent | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   before?: Contents | null
@@ -125,6 +127,8 @@ export interface Collection<Data> {
   scope: string
   template: Template<Data>
   templateConfig?: string
+  /** Structured changes allowed on the registered configuration. An empty list makes it inspect-only. */
+  templateOperations?: readonly "section.move"[]
   /** Where entries are declared. Entry provenance falls back to it before the template source. */
   source?: string
   load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>

@@ -15,6 +15,10 @@ type Plan = { binding: string; file: string; beforeRevision: string; afterRevisi
 type PlanSide = "before" | "after"
 type ImpactRow = { key: string; identity: Document["identity"]; route: string; changed: boolean; reason: string; before: string[]; after: string[] }
 
+function templateOperations(binding: { templateOperations?: readonly "section.move"[] }) {
+  return binding.templateOperations ?? ["section.move"] as const
+}
+
 export async function inspect(root: string, id: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)
   const input = project(snapshot, await loadProject(root, snapshot))
@@ -52,7 +56,7 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
       ...(collection.template.jsonSchema && { dataSchema: collection.template.jsonSchema }),
       defaultOrder: ids, targets: ["web", "markdown", "manifest"],
       ...(collection.template.contract !== undefined && { contract: collection.template.contract }),
-    }, editable: file ? { file, operations: ["section.move"], schema: {
+    }, editable: file ? { file, operations: templateOperations(collection), schema: {
       type: "object", additionalProperties: false, properties: {
         order: { type: "array", uniqueItems: true, items: { enum: ids } },
         sections: { type: "object", additionalProperties: false, properties: Object.fromEntries(ids.map(id => [id, patch])) },
@@ -60,7 +64,10 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
     } } : null, effectiveOrder: resolveOrder(ids, config.order ?? [], file ?? collection.template.source),
     config, consumers: docs.map(doc => ({ key: doc.key, identity: doc.identity, route: doc.route,
       mode: doc.mode, ...(doc.customOrder !== undefined && { customOrder: doc.customOrder }),
-      omitted: doc.omitted.map(section => ({ id: section.id, provenance: evidence(section.provenance) })),
+      omitted: doc.omitted.map(section => ({
+        id: section.id, reason: "omit", provenance: evidence(section.provenance),
+        restore: { field: "sections." + section.id + ".omit", value: false },
+      })),
       sections: doc.sections.map(section => ({ id: section.id, ...(section.title !== undefined && { title: section.title }),
         provenance: evidence(section.artifacts.flatMap(artifact => artifact.provenance)) })) })),
   }
@@ -95,8 +102,10 @@ export async function plan(root: string, request: Request) {
     const definition = await loadProject(root, snapshot)
     const fragments: Parameters<typeof createCompiler>[1] = new Map()
     const input = project(snapshot, definition, undefined, fragments)
-    const { file, ids, config } = await input.binding(request.binding)
+    const { collection, file, ids, config } = await input.binding(request.binding)
     if (!file) throw new DocsError("DOCS_TEMPLATE_SOURCE_ONLY", "This template has no editable JSON binding.")
+    if (!templateOperations(collection).includes(request.operation.type))
+      throw new DocsError("DOCS_TEMPLATE_OPERATION_DENIED", "This binding does not allow section.move.", { source: file, field: "templateOperations" })
     await projectPath(root, file)
     const original = await input.read(file)
     if (digest(original.text) !== original.revision)

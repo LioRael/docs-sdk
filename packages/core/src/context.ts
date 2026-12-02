@@ -75,16 +75,22 @@ export function contextBinding<T extends Json>(controller: ContextController, ke
 }
 
 type ReadContext = ContextRead & Pick<ContextController, "options">
-export function dynamicContent(build: (context: ReadContext) => ContentTree) {
-  const read = (context: ReadContext) => {
-    const tree = build(context)
+export type CallbackRead = (reference: import("./values.js").ValueReference) => JsonValue
+export type ContentCallbackHost = ReadContext & { context: ReadContext; read: CallbackRead }
+export function dynamicContent(build: (host: ContentCallbackHost) => ContentTree) {
+  const read = (context: ReadContext, resolve?: CallbackRead) => {
+    const readable = { get: context.get, options: context.options }
+    const tree = build({ ...readable, context: readable, read: resolve ?? (ref => {
+      if (ref.kind === "context" && !ref.select) return context.get(ref.key)
+      throw new DocsError("DOCS_VALUE_MISSING", "A host value resolver is required for " + ref.kind + "." + ref.key)
+    }) })
     if (!isContentTree(tree)) throw new DocsError("DOCS_CONTENT_INVALID", "Dynamic content must return a semantic content tree.")
     return tree
   }
   return {
-    read,
-    subscribe(context: ContextController, publish: (tree: ContentTree) => void) {
-      return context.observe(read, publish)
+    dynamicBody: read, read,
+    subscribe(context: ContextController, publish: (tree: ContentTree) => void, resolve?: CallbackRead) {
+      return context.observe(effective => read(effective, resolve), publish)
     },
   }
 }

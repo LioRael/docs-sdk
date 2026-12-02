@@ -26,7 +26,12 @@ export interface ContentProvider {
   prepare?(snapshot: ProviderDiscovery): ContentProvider | Promise<ContentProvider>
   collect(read: ReadSource): ProviderOutput | Promise<ProviderOutput>
 }
-export interface ProviderDiscovery { files: readonly string[]; read: ReadSource }
+export interface ProviderDiscovery {
+  files: readonly string[]
+  read: ReadSource
+  /** Reconstruct the captured revision preceding a report write. Omitting previousRevision removes that file. */
+  snapshotRevisionWith?(path: string, previousRevision?: string): string
+}
 
 export async function prepareProviders(providers: readonly ContentProvider[], snapshot: ProviderDiscovery, session = createExtractionSession(snapshot.read)) {
   return Promise.all(providers.map(async provider => {
@@ -37,7 +42,7 @@ export async function prepareProviders(providers: readonly ContentProvider[], sn
       selected.add(path)
       return input
     }
-    const prepared = await session.run(provider, "prepare", async () => undefined, () => provider.prepare!({ files: snapshot.files, read: session.reader(read) }))
+    const prepared = await session.run(provider, "prepare", async () => undefined, () => provider.prepare!({ ...snapshot, read: session.reader(read) }))
     if (prepared.id !== provider.id || prepared.prepare)
       throw new DocsError("DOCS_PROVIDER_INVALID", "Preparation must return a ready provider with the original ID.", { source: provider.id })
     if (!selected.size) return prepared

@@ -1,5 +1,5 @@
 import type {SourceContext, SourceInstance} from "./authoring.js"
-import {DocsError} from "./model.js"
+import {DocsError, type ExampleVerification} from "./model.js"
 import {isProviderAssetPath} from "./providers.js"
 import {filePattern} from "./resource-discovery.js"
 import {canonicalJson,contextKey,isEntityId} from "./semantic.js"
@@ -14,6 +14,7 @@ export interface ExampleCandidate {
   export?: string
   markdown?: string
   files?: readonly string[]
+  verify?: ExampleVerification
 }
 const declaredAt = Symbol("example metadata source")
 type LocatedCandidate = ExampleCandidate & { [declaredAt]?: string }
@@ -106,7 +107,7 @@ export function examples(options: {root:string; discover?:readonly ExampleDiscov
         return {source:path,revision:file.revision,git:file.git}
       }))
       const example = defineExample({id:item.id, source:source.module(module,{export:item.export ?? "default"}), context:when,
-        markdown:item.markdown ?? item.id, execution:{framework:framework as Framework}})
+        markdown:item.markdown ?? item.id, verify:item.verify, execution:{framework:framework as Framework}})
       example.example.files = paths
       const {[declaredAt]: _location, ...descriptor} = item
       const data = {...descriptor,module,files:paths}

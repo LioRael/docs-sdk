@@ -199,10 +199,26 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
   assert.deepEqual(await runtime.search("Amber"), [])
   assert.equal((await runtime.registry.read(runtime.facts, runtime.registry.entity["design-token"].ref("absent"))).status, "not-found")
   assert.equal((await runtime.facts.resolve("document:guide/native")).status, "exact")
-  assert.ok((await createDocsRuntime({ reader: release }).search("Amber")).length)
+  let releaseIndex!: () => void
+  const delayed = new Promise<void>(resolve => { releaseIndex = resolve })
+  let indexLoads = 0
+  const indexed = createDocsRuntime({ reader: { ...release, async readText(path) {
+    indexLoads++
+    await delayed
+    return release.readText(path)
+  } } })
+  const controller = new AbortController()
+  const abandoned = indexed.search("Amber", {signal:controller.signal})
+  const current = indexed.search("Amber")
+  controller.abort()
+  releaseIndex()
+  await assert.rejects(abandoned, {name:"AbortError"})
+  assert.ok((await current).length)
+  assert.equal(indexLoads, 1)
   const graph = createSemanticLoader(release.manifest.semantic!, release.readText)
   const trace = await graph.trace("section:guide/from-template#body")
   assert.ok(trace.status === "exact" && trace.value.some(step => step.entity === "fragment:guide/reused"))
+  execFileSync(process.execPath, [resolve("tests/fixtures/extension-search.mjs"), resolve(root,"dist/site"), inventoryRevision, resolve(root,"glossary-index.json")])
   const react = execFileSync(process.execPath, [resolve("tests/fixtures/extension-reader.mjs"), resolve(root, "dist/site"), inventoryRevision], { encoding: "utf8" })
   assert.match(react, /<h1>Native<\/h1>/)
   assert.match(react, /<p>Results<\/p>/)

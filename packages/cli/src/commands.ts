@@ -78,10 +78,10 @@ export const commands: readonly Command[] = [
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   { name: "translations", arguments: "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]", operation: "docs.translations" },
   { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
-  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
+  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra|gitbook|lenso> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot|dir] [--hide-locale never|default-locale|always]] [--preview]", operation: "docs.migrate" },
   { name: "migrate-page", arguments: "<request-json>", operation: "docs.migrate.page" },
   { name: "migrate-file", arguments: "<request-json>", operation: "docs.migrate.file" },
-  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>]", operation: "docs.migrate.apply" },
+  { name: "migrate", arguments: "<fumadocs|mintlify|docusaurus|starlight|vitepress|nextra|gitbook|lenso> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> ...] --write [--expected-plan <sha256>] | --undo --expected-plan <sha256>", operation: "docs.migrate.apply" },
 ]
 
 /** Commands that are not operations: they describe or serve the operations. */
@@ -93,6 +93,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
   { name: "op", arguments: "<id> [input-json|-] [--extensions] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
   { name: "operations", arguments: "[--extensions]", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
   { name: "guide", arguments: "[--advanced]", summary: "Print the agent guide for the installed version." },
+  { name: "verify-examples", arguments: "[--example <id>] --allow-execute", summary: "Verify the checks declared by trusted documentation examples." },
   { name: "lsp", arguments: "", summary: "Serve a language server for Markdown and MDX pages on stdio: diagnostics as you type, completion of routes, anchors, components, props and entity IDs, hover and go to definition." },
   { name: "mcp", arguments: "[--advanced [--extensions]] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory." },
 ]
@@ -111,6 +112,7 @@ const everyday: readonly [string, string][] = [
   ["context <query> [context-json]", "Find the published sections that answer a question, with their sources."],
   ["search <query> [context-json]", "Rank published sections for a query."],
   ["impact [--against <dist-dir>]", "List the pages and facts a change makes stale."],
+  ["verify-examples --allow-execute", "Run the type, build and render checks requested by trusted examples."],
   ["translations", "Report missing and stale translations."],
   ["doctor | audit", "Inspect installed capabilities or check project diagnostics."],
   ["add | eject | upgrade", "Preview and apply a versioned Site resource or template."],
@@ -359,12 +361,14 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       const parser = flag("--i18n-parser")
       const hide = flag("--hide-locale")
       const write = flag("--write")
+      const undo = flag("--undo")
       const languages = locales === -1 ? [] : (args[locales + 1] ?? "").split(",").filter(Boolean)
       // --write may name its folder; the default is content/pages/<scope>.
       const writeValue = write !== -1 && args[write + 1] !== undefined && !args[write + 1]!.startsWith("--")
-      if (pin >= 0 && write < 0 || preview >= 0 && write >= 0) throw new Error("Use --preview when reading a plan and --expected-plan with --write.")
+      if (undo >= 0 && (pin < 0 || write >= 0 || preview >= 0)) throw new Error("--undo requires --expected-plan and cannot be combined with preview or write.")
+      if (pin >= 0 && write < 0 && undo < 0 || preview >= 0 && write >= 0) throw new Error("Use --preview when reading a plan and --expected-plan with --write.")
       const valued = [pin, scope, sourceBase, locales, defaultLocale, parser, hide].filter(index => index >= 0).flatMap(index => [index, index + 1])
-      const flags = new Set([preview, ...valued, ...write === -1 ? [] : writeValue ? [write, write + 1] : [write]])
+      const flags = new Set([preview, undo, ...valued, ...write === -1 ? [] : writeValue ? [write, write + 1] : [write]])
       const positional = args.filter((_, index) => !flags.has(index))
       const input = { from: positional[0] ?? "", ...(positional[1] ? { source: positional[1] } : {}),
         ...(scope === -1 ? {} : { scope: args[scope + 1] ?? "" }),
@@ -373,8 +377,8 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
           // The first listed language is the default unless --default-locale names one.
           defaultLanguage: defaultLocale === -1 ? languages[0] ?? "" : args[defaultLocale + 1] ?? "",
           ...(parser === -1 ? {} : { parser: args[parser + 1] }), ...(hide === -1 ? {} : { hideLocale: args[hide + 1] }) } }) }
-      return write === -1 ? { operation: "docs.migrate", input: { ...input, ...(preview >= 0 && { includeContent: true }) } }
-        : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {}, ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }) } }
+      return write === -1 && undo === -1 ? { operation: "docs.migrate", input: { ...input, ...(preview >= 0 && { includeContent: true }) } }
+        : { operation: "docs.migrate.apply", input: { ...input, ...(undo >= 0 && {revert:true}), ...writeValue ? { target: args[write + 1]! } : {}, ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }) } }
     }
     case "eval": {
       const input: { dataset?: string; run?: string; threshold?: number; answers?: string; suggestions?: boolean } = {}

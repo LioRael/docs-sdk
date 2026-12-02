@@ -1,3 +1,4 @@
+import { gitbookSettings, gitbookSummary, gitbookNavigation, gitbookAsset, gitbookImages } from "./gitbook-migration.js"
 import { defaultContentDirectory, frameworkFixes, frameworkNavigation, mintlifyComponents, migrationFrameworks, sourceUrl, starlightComponents, viteCleanUrls } from "./framework-migration.js"
 import { isUtf8 } from "node:buffer"
 import { createHash } from "node:crypto"
@@ -119,12 +120,15 @@ export function migrationConfig(i18n: MigrationI18n) {
 type MigrationInput = { text?: string; revision: string }
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
-async function inspectMigration(root: string, options: MigrationOptions, inputs: Map<string, MigrationInput>, assets: Map<string, string>) {
+type GitBookAsset = { path:string; data:string; pages:Set<string> }
+async function inspectMigration(root: string, options: MigrationOptions, inputs: Map<string, MigrationInput>, assets: Map<string, string>, copies: Map<string,GitBookAsset>) {
   const format = migrationFrameworks.find(name => name === (options.from ?? "fumadocs"))
   if (!format) throw new DocsError("DOCS_OPERATION_INPUT", "Unknown migration framework.", { field: "input.from" })
   const framework = format
   const rootConfig = framework === "mintlify" && await lstat(resolve(root, "docs.json")).then(file => file.isFile(), () => false)
-  const source = options.source ?? (rootConfig ? "." : defaultContentDirectory[framework])
+  const readConfig = await captureConfig(root,inputs)
+  const gitbook = framework === "gitbook" ? await gitbookSettings(readConfig,options.source) : undefined
+  const source = gitbook?.root ?? options.source ?? (rootConfig ? "." : defaultContentDirectory[framework])
   const base = options.scope ?? "docs"
   const directory = resolve(root, source)
   const local = relative(await realpath(root), await realpath(directory).catch(() => {
@@ -160,6 +164,9 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
     throw new DocsError("DOCS_OPERATION_INPUT", "Expected an absolute, non-root Fumadocs path such as /docs.", { field: "input.sourceBasePath" })
 
   const diagnostics: MigrationDiagnostic[] = []
+  const summary = gitbook && await gitbookSummary(source,gitbook.summary,readConfig,diagnostics,gitbook.requiresSummary)
+  const gitbookFiles = new Set(summary?.entries.map(item=>item.file))
+  if(gitbook) gitbookFiles.add(posix.join(source,gitbook.readme))
   const viteUrls = framework === "vitepress" ? await viteCleanUrls(source, await captureConfig(root, inputs), diagnostics) : true
   const pages: MigratedPage[] = []
   const parsedBodies = new Map<string, string>()
@@ -184,6 +191,8 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       const pathInProject = project(posix.join(path, entry.name))
       if (framework !== "fumadocs" && (entry.name.startsWith(".") || ignoredInput(entry.name) || pathInProject === "content/pages/" + base
         || (framework === "nextra" || framework === "docusaurus") && entry.name.startsWith("_"))) continue
+      if (gitbook && !summary?.inferred && entry.isFile() && !gitbookFiles.has(pathInProject)) continue
+      if (gitbook && !summary?.inferred && entry.isDirectory() && ![...gitbookFiles].some(item => item?.startsWith(pathInProject+"/"))) continue
       if (!entry.isFile() && !entry.isDirectory())
         throw new DocsError("DOCS_MIGRATION_SOURCE", "Expected a regular migration source file or folder.", { source: project(posix.join(path, entry.name)) })
       if (entry.isDirectory()) names.set(entry.name, "folder")
@@ -276,9 +285,11 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       const bodyLine = header.end + 1
       if (framework !== "fumadocs") {
         const changes: MigrationDiagnostic[] = []
+        if(gitbook)gitbookImages(sourceLines,header.end,sourceFile,diagnostics)
         frameworkFixes(framework, sourceFile, sourceLines, header.end, header.values, changes)
         diagnostics.push(...changes)
-        for (const { code, fix } of changes) if (code === "MIGRATE_ANCHOR" && fix) sourceLines[fix.line - 1] = fix.to
+        for (const { code, fix } of changes) if (fix && (code === "MIGRATE_ANCHOR" || gitbook)) sourceLines[fix.line - 1] = fix.to
+        if (gitbook && text !== undefined) inputs.get(sourceFile)!.text=sourceLines.join("\n")
       }
       const heading = sourceLines.slice(header.end).find(line => line.trim())?.match(/^#\s+(.+?)\s*#*\s*$/)?.[1]?.replace(/`/g, "")
       const authoredTitle = typeof header.values.title === "string" ? header.values.title.trim() : undefined
@@ -292,9 +303,9 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
       const id = slug(name)
       if (id !== name) diagnostics.push({ code: "MIGRATE_RENAMED", severity: "info", source: sourceFile,
         message: `${name} becomes the ID ${id}, since Docs SDK IDs are lowercase letters, digits, dots and dashes.` })
-      const urlPath = framework !== "fumadocs" ? sourceUrl(framework, sourceBasePath, localPath, name, header.values) : [sourceBasePath, ...localPath.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
+      const urlPath = gitbook && sourceFile === project(gitbook.readme) ? sourceBasePath || "/" : framework !== "fumadocs" ? sourceUrl(framework, sourceBasePath, localPath, name, header.values) : [sourceBasePath, ...localPath.split("/").filter(Boolean), ...(name === "index" ? [] : [name])].join("/")
       const prefixed = walking.locale !== undefined && hide !== "always" && !(hide === "default-locale" && walking.locale === i18n!.defaultLanguage)
-      if (framework !== "fumadocs" && urlPath === "/") diagnostics.push({ code: "MIGRATE_ROOT_PLACEMENT", severity: "error", source: sourceFile, line: 1,
+      if (framework !== "fumadocs" && urlPath === "/") diagnostics.push({ code: "MIGRATE_ROOT_PLACEMENT", severity: gitbook ? "warning" : "error", source: sourceFile, line: 1,
         message: "Choose the Site home placement to preserve the upstream root URL." })
       const oldUrl = prefixed ? `/${walking.locale}${urlPath}` : !viteUrls && name !== "index" ? urlPath + ".html" : urlPath
       let body = sourceLines.slice(bodyLine - 1).join("\n")
@@ -396,6 +407,24 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
     for (const { url, line, image, media, pathRange: range } of markdownLinks(body, { sourceRanges: true, mdx: page.file.endsWith(".mdx"), lineOffset: page.bodyLine - 1 })) {
       const index = (line ?? page.bodyLine) - 1
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue
+      if(gitbook){
+        const asset=await gitbookAsset(root,source,page.file,url)
+        if(asset && range){
+          const revision=digest(asset.bytes)
+          const ext=posix.extname(asset.file).toLowerCase()
+          if (!/^\.(?:png|jpe?g|gif|webp|avif|svg|pdf|mp[34]|webm|wav|zip)$/.test(ext)){
+            diagnostics.push({code:"MIGRATE_ASSET",severity:"error",source:page.file,line:index+1,message:"Review the attachment type "+ext+" before publishing."});continue
+          }
+          const key="gitbook-assets/"+base+"/"+revision+ext
+          let copy=copies.get(key)
+          if(!copy){copy={path:key,data:asset.bytes.toString("base64"),pages:new Set()};copies.set(key,copy)}
+          copy.pages.add(page.file)
+          assets.set(asset.file,revision)
+          diagnostics.push({code:"MIGRATE_ASSET_LINK",severity:"info",source:page.file,line:index+1,message:"Publish the captured Git Sync attachment from "+asset.file+".",
+            fix:{line:index+1,from:url,to:"/"+key,range:{start:offset+range.start,end:offset+range.end}}})
+          continue
+        }
+      }
       const assetUrl = URL.parse(url, "https://docs.invalid" + page.oldUrl)
       if (assetUrl?.origin === "https://docs.invalid" && !url.startsWith("?") && await existingAsset(assetUrl.pathname)) {
         if (!url.startsWith("/")) {
@@ -477,9 +506,11 @@ async function captureConfig(root: string, inputs: Map<string, MigrationInput>) 
 
 /** Compute the reviewed output bytes from the same input strings that supplied diagnostics and link fixes. */
 async function prepareMigration(root: string, options: MigrationOptions & { expectedPlan?: string }) {
+  if (options.from === "lenso") return (await import("./lenso-migration.js")).prepareLensoMigration(root, options)
   const inputs = new Map<string, MigrationInput>()
   const assets = new Map<string, string>()
-  const inspection = await inspectMigration(root, options, inputs, assets)
+  const copies = new Map<string,GitBookAsset>()
+  const inspection = await inspectMigration(root, options, inputs, assets,copies)
   const base = options.scope ?? "docs"
   const expected = `content/pages/${base}`
   const target = posix.normalize(options.target ?? expected).replace(/\/$/, "")
@@ -513,12 +544,20 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
   const ready = pages.filter(page => !failing.has(page.file))
   const readConfig = await captureConfig(root, inputs)
   const metadata = (page: MigratedPage) => parsePageFrontmatter(inputs.get(page.file)!.text!.split("\n"), page.file).values
-  const navigation = inspection.from !== "fumadocs" && await frameworkNavigation(inspection.from, ready, posix.normalize(inspection.source), readConfig, metadata, diagnostics)
+  const settings = inspection.from === "gitbook" && await gitbookSettings(readConfig,options.source)
+  const navigation = settings ? gitbookNavigation(await gitbookSummary(inspection.source,settings.summary,readConfig,[],settings.requiresSummary),ready,diagnostics)
+    : inspection.from !== "fumadocs" && await frameworkNavigation(inspection.from, ready, posix.normalize(inspection.source), readConfig, metadata, diagnostics)
+  const aliases = settings ? settings.aliases.flatMap(alias=>{
+    const page=ready.find(page=>page.file===posix.join(settings.root,alias.to))
+    if(page)return [{from:posix.join("/",options.sourceBasePath ?? "",alias.from),to:page.route}]
+    diagnostics.push({code:"MIGRATE_REDIRECT_REVIEW",severity:"warning",source:posix.join(options.source ?? ".",".gitbook.yaml"),message:"Unknown redirect target "+alias.to})
+    return []
+  }) : []
   const plan = {
     ...inspection, ...(navigation && { navigation }),
     summary: { pages: pages.length, ready: ready.length, needsWork: skipped.length,
       errors: diagnostics.filter(item => item.severity === "error").length, warnings: diagnostics.filter(item => item.severity === "warning").length },
-    redirects: ready.filter(page => page.oldUrl + "/" !== page.route).map(page => ({ from: page.oldUrl, to: page.route })),
+    redirects: [...ready.filter(page => !(settings && page.oldUrl==="/") && page.oldUrl + "/" !== page.route).map(page => ({ from: page.oldUrl, to: page.route })),...aliases],
   }
   // When Fumadocs hides every language prefix, languages share a URL; it keeps redirecting to the default language.
   const redirected = new Set<string>()
@@ -552,7 +591,7 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
       source = source.slice(0, start) + retarget(page, fix.to) + source.slice(end)
     }
     const lines = source.split("\n")
-    for (const fix of edits.filter(fix => !fix.range)) lines[fix.line - 1] = fix.to
+    for (const fix of edits.filter(fix => !fix.range && !settings)) lines[fix.line - 1] = fix.to === "> " + fix.from ? "> " + lines[fix.line - 1] : fix.to
     // Keep authored YAML, including lists, quoted values, aliases and multiline descriptions.
     const head = lines.slice(0, page.bodyLine - 1)
     const header = parsePageFrontmatter(head, page.file)
@@ -575,6 +614,15 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
       `export const migratedDimensions = ${JSON.stringify(plan.config.dimensions)}`,
       `export const migratedEditions = ${JSON.stringify(plan.config.editions)}`,
       `export const migratedUrls = ${JSON.stringify(plan.config.urls)}`] : [], ""].join("\n"))
+  const attachments=[...copies.values()].filter(copy=>[...copy.pages].some(file=>byFile.has(file))).map(({path,data})=>({path,data}))
+  if(attachments.length){
+    const bundle=target+"/gitbook-assets.json"
+    outputs.set("gitbook-assets.json",JSON.stringify(attachments)+"\n")
+    outputs.set("redirects.ts",outputs.get("redirects.ts")!+"\nexport const migratedAssets = {id:"+JSON.stringify("gitbook-assets/"+base)+
+      ',revision:"1",inputs:['+JSON.stringify(bundle)+'],async collect(read: import("@docs-sdk-dev/core").ReadSource) {\n'+
+      '  const files: {path:string;data:string}[] = JSON.parse((await read('+JSON.stringify(bundle)+')).text)\n'+
+      '  return {entities:[],assets:files.map(file=>({path:file.path,bytes:Buffer.from(file.data,"base64")}))}\n}}\n')
+  }
   const files = [...outputs].map(([path, text]) => ({ path, bytes: Buffer.byteLength(text), sha256: digest(text) }))
   const inputRevisions = Object.fromEntries([...inputs].map(([path, input]) => [path, input.revision]))
   const planRevision = digest(canonicalJson({ schemaVersion: 1, target, inputs: inputRevisions, ...(assets.size && { assets: Object.fromEntries(assets) }), files, plan }))
@@ -585,6 +633,7 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
     written: files.map(file => posix.join(target, file.path)),
     skipped,
     next: `Import migratedRedirects from "./${target}/redirects.ts" in docs.config.ts and spread it into redirects. `
+      + (attachments.length ? "Register migratedAssets in providers to serve the captured GitBook attachments. " : "")
       + (navigation ? "Use migratedNavigation in site.navigation.views.sidebar. " : "")
       + (plan.config ? "Set dimensions, editions and urls to migratedDimensions, migratedEditions and migratedUrls from the same file. " : "")
       + `For legacy content/project.ts use "./pages/${base}/redirects.ts". Run docs build to publish the pages and redirects.`,
@@ -648,7 +697,8 @@ async function matchesOutput(directory: string, outputs: Map<string, string>, pr
   return true
 }
 
-export async function applyMigration(root: string, options: MigrationOptions & { expectedPlan?: string }) {
+export async function applyMigration(root: string, options: MigrationOptions & { expectedPlan?: string; revert?:boolean }) {
+  if(options.revert && !options.expectedPlan) throw new DocsError("DOCS_OPERATION_INPUT","Reverting a migration requires its reviewed plan revision.")
   const { outputs, result } = await prepareMigration(root, options)
   const base = await realpath(root)
   const absolute = resolve(base, result.target)
@@ -668,6 +718,14 @@ export async function applyMigration(root: string, options: MigrationOptions & {
   })
   try {
     const existing = await lstat(absolute).catch(error => { if (error.code !== "ENOENT") throw error })
+    if(options.revert) {
+      let backup=resolve(state,"reverted-migration-"+result.planRevision)
+      if(!existing && await lstat(backup).catch(()=>undefined)) return {...result,status:"reverted" as const,written:[],next:"Reviewed output saved in "+relative(base,backup)}
+      if(!existing?.isDirectory() || !await matchesOutput(absolute,outputs)) throw new DocsError("DOCS_WRITE_CONFLICT","Migrated output changed. Preserve local edits before reverting.",{source:result.target})
+      if(await lstat(backup).catch(()=>undefined)) backup=resolve(await mkdtemp(backup+"-"),"output")
+      await rename(absolute,backup)
+      return {...result,status:"reverted" as const,written:[],next:"Reviewed output saved in "+relative(base,backup)+". Remove its imports from your project configuration."}
+    }
     if (existing) {
       if (options.expectedPlan && existing.isDirectory() && await matchesOutput(absolute, outputs))
         return { status: "already-current" as const, ...result }

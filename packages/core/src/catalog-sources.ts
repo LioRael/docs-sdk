@@ -6,12 +6,24 @@ const object = (value: unknown): value is Record<string, unknown> => typeof valu
 const localPath = (value: unknown): value is string => typeof value === "string" && /^[\w.-]+(?:\/[\w.-]+)*$/.test(value)
   && value.split("/").every(part => part !== "." && part !== "..")
 
-export interface RegistryEntry { source: string; target: string; dependencies?: string[] }
+const sourceTargets = {
+  source: /^(?:site\/|content\/sources\/).+\.(?:[cm]?[jt]sx?|css)$/,
+  component: /^(?:site\/|content\/components\/).+\.[jt]sx?$/,
+  theme: /^site\/.+\.(?:[jt]sx?|css)$/,
+  layout: /^site\/.+\.[jt]sx?$/,
+  extension: /^content\/extensions\/.+\.[cm]?[jt]s$/,
+  example: /^(?:examples\/|content\/examples\/).+\.(?:[jt]sx?|vue|svelte|css)$/,
+  contract: /^content\/contracts\/.+\.[cm]?[jt]s$/,
+  skill: /^skills\/.+\/SKILL\.md$/,
+}
+type SourceKind = keyof typeof sourceTargets
+export interface RegistryEntry { kind?: SourceKind; source: string; target: string; dependencies?: string[] }
 
 /** The portable resource descriptor shared by source inspection and the CLI source installer. */
 export function isRegistryEntry(value: unknown): value is RegistryEntry {
-  return object(value) && localPath(value.source) && localPath(value.target) && value.target.startsWith("site/")
-    && /\.(?:tsx?|jsx?|css)$/.test(value.target) && (value.dependencies === undefined || Array.isArray(value.dependencies)
+  return object(value) && localPath(value.source) && localPath(value.target)
+    && (value.kind === undefined || typeof value.kind === "string" && Object.hasOwn(sourceTargets,value.kind))
+    && sourceTargets[(value.kind ?? "source") as SourceKind].test(value.target) && (value.dependencies === undefined || Array.isArray(value.dependencies)
       && value.dependencies.every(name => typeof name === "string" && isSoftwarePackageName(name)))
 }
 
@@ -36,7 +48,7 @@ function records<Data extends Named>(kind: string, options: Options, extract: (v
   }, { sourceId: kind, cache: { version: "1", inputs: "context" as const, options } })
 }
 
-export type RegistryItem = { kind: "template"; definition: JsonValue; dependencies?: string[] } | ({ kind: "source" } & RegistryEntry)
+export type RegistryItem = { kind: "template"; definition: JsonValue; dependencies?: string[] } | ({ kind: SourceKind } & RegistryEntry)
 export type RegistryFact = { name: string; package: string; version: string } & RegistryItem
 
 /** Normalize the original template map and source descriptors into a single, collision-checked catalog. */
@@ -59,8 +71,8 @@ export function readRegistryCatalog(value: unknown, source: string) {
           return invalid(source, "Expected template dependency package names.", field + ".dependencies")
         entries.set(name, { kind: "template", definition: definition as JsonValue, ...(dependencies && { dependencies }) })
       } else {
-        if (!isRegistryEntry(item) || ("kind" in item && item.kind !== "source")) return invalid(source, "Invalid registry entry.", field)
-        entries.set(name, { kind: "source", source: item.source, target: item.target, ...(item.dependencies && { dependencies: item.dependencies }) })
+        if (!isRegistryEntry(item)) return invalid(source, "Invalid registry entry.", field)
+        entries.set(name, { kind: item.kind ?? "source", source: item.source, target: item.target, ...(item.dependencies && { dependencies: item.dependencies }) })
       }
     }
   }

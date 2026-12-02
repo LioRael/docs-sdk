@@ -336,3 +336,9 @@ Failed network scans and invalid or repeated cursors abort the build and preserv
 For explicit server refreshes, await `notion.scan(options)`. Persist its JSON only after success in storage restricted to that audience. To build offline, use `notion.pinned(snapshot, { revision, audience, policyRevision })` with an independently selected pin and current grant version. Rotate the grant version and require a new authorized scan after a revocation. Ordinary independent Readers consume the sealed publication with no Notion adapter, network request or credential.
 
 The adapter's request and file formats follow the [Notion data source query](https://developers.notion.com/reference/query-a-data-source), [block children](https://developers.notion.com/reference/get-block-children), and [file object](https://developers.notion.com/reference/file-object) references.
+
+## Install owned source from a registry
+
+A named, versioned catalog can declare a component, theme, layout, source, extension, example, contract or skill under `docsSdkRegistry`. Each source entry declares `kind`, a local `source`, a project-relative `target`, and optional dependency package names. Templates can also use a declarative definition with copy or package mode.
+
+For example, install a source module under `content/sources/articles.source.ts` for automatic discovery, or copy an extension to `content/extensions/articles.ts` and explicitly import it in the project config. Skills can target `skills/<name>/SKILL.md`. Run `docs registry preview <name> --registry vendor/catalog.json` to inspect the target, bytes, dependencies and review digest. Apply that digest with `docs registry apply <name> --registry vendor/catalog.json --review <digest>`. The same commands accept an installed package with `--package`. A locally edited copy produces a conflict on the next upgrade.

@@ -41,3 +41,5 @@ const Help = props => <section class="docs-ui-panel">
 ```
 
 New Solid applications use `@docs-sdk-dev/solid`. These compatibility entries forward the runtime, composition, theme, search control and stylesheet to that package.
+
+A host with its own search index can pass `search(query, options)` to `createDocsRuntime({reader, search})`. Return ranked SDK search results and forward `options?.signal` to the host request. A search UI can pass its current signal with `runtime.search(query, {context, limit, signal})`. Cancelling one lookup leaves the default shared index available to other readers.

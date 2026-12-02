@@ -1,0 +1,48 @@
+schema_version = 1
+id = "docs"
+version = "0.1.0"
+
+[handlers."docs/init"]
+type = "process"
+program = "node"
+args = ["--run", "docs:init"]
+
+[[workflows]]
+id = "docs/init"
+steps = [{ id = "init", handler = "docs/init" }]
+
+[[commands]]
+path = ["docs", "init"]
+workflow = "docs/init"
+about = "Scaffold documentation in the docs directory"
+provider = "docs"
+
+[handlers."docs/build"]
+type = "process"
+program = "node"
+args = ["--run", "docs:build"]
+
+[[workflows]]
+id = "docs/build"
+steps = [{ id = "build", handler = "docs/build" }]
+
+[[commands]]
+path = ["docs", "build"]
+workflow = "docs/build"
+about = "Build the documentation publication"
+provider = "docs"
+
+[handlers."docs/dev"]
+type = "process"
+program = "node"
+args = ["--run", "docs:dev"]
+
+[[workflows]]
+id = "docs/dev"
+steps = [{ id = "dev", handler = "docs/dev" }]
+
+[[commands]]
+path = ["docs", "dev"]
+workflow = "docs/dev"
+about = "Start the documentation development server"
+provider = "docs"

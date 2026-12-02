@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info:
+  title: Book Catalog
+  version: 1.0.0
+servers:
+  - url: https://catalog.example.com/v1
+    description: Example base URL
+security:
+  - bearerAuth: []
+paths:
+  /books:
+    get:
+      operationId: listBooks
+      summary: List books
+      description: Return books in the catalog, with an optional limit.
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of books to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: A list of books.
+          headers:
+            X-Total-Count:
+              description: Total number of matching books.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: './schemas/book.yaml'
+              example:
+                - id: bk-101
+                  title: The Left Hand of Darkness
+    post:
+      operationId: createBook
+      summary: Create a book
+      description: Add a book to the catalog.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+            example:
+              title: The Left Hand of Darkness
+      responses:
+        '201':
+          description: The added book.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/book.yaml'
+  /books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Unique catalog book ID.
+        example: bk-101
+        schema:
+          type: string
+    get:
+      operationId: getBook
+      summary: Get a book
+      description: Retrieve the details of a single book.
+      responses:
+        '200':
+          description: The matching book.
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/book.yaml'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    NotFound:
+      description: No book matches the ID.

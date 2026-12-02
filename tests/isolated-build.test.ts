@@ -49,19 +49,33 @@ export default async () => {
   assert.equal((evaluation.result as { status: string }).status, "pass")
   assert.equal(await realpath(join(root, "dist/site")), active)
   assert.equal(await readFile(join(root, ".docs-sdk/snapshot.json"), "utf8"), baseline)
-  const marker = join(root, ".docs-sdk/cancel-test")
-  const paused = spawn(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--isolated", "--root", root],
-    { env: { ...process.env, DOCS_TEST_BUILD_MARKER: marker }, stdio: "ignore" })
-  const exit = once(paused, "exit")
-  try {
-    let started = false
-    for (let i = 0; i < 200 && !started; i++) {
-      started = await readFile(marker, "utf8").then(value => value === "started", () => false)
-      if (!started) await delay(50)
-    }
-    assert.ok(started)
-  } finally { paused.kill("SIGTERM"); await exit }
-  assert.equal(await readFile(join(root, ".docs-sdk/snapshot.json"), "utf8"), baseline)
+  // Eval reads a pinned dataset without running project code. Gate only its exact input read.
+  const hook = join(root, ".docs-sdk/pause-eval.mjs")
+  await writeFile(hook, `import fs from "node:fs/promises"
+import { syncBuiltinESMExports } from "node:module"
+const read = fs.readFile
+fs.readFile = async function(path, ...args) {
+  if (path === process.env.DOCS_TEST_EVAL_DATASET) {
+    await fs.writeFile(process.env.DOCS_TEST_BUILD_MARKER, "started")
+    await new Promise(() => setInterval(() => {}, 1000))
+  }
+  return read.call(this, path, ...args)
+}
+syncBuiltinESMExports()`)
+  for (const [name, ...args] of [["build", "--isolated"], ["check"], ["eval", "--run", first.run]]) {
+    const marker = join(root, ".docs-sdk/cancel-" + name)
+    const paused = spawn(process.execPath, [...(name === "eval" ? ["--import", hook] : []),
+      resolve("packages/cli/dist/cli.js"), name!, ...args, "--root", root],
+      { env: { ...process.env, DOCS_TEST_BUILD_MARKER: marker,
+        DOCS_TEST_EVAL_DATASET: join(await realpath(root), "content/evals/retrieval.json") }, stdio: "ignore" })
+    const exit = once(paused, "exit")
+    try {
+      for (let i = 0; i < 200 && !(await readFile(marker, "utf8").catch(() => "")); i++) await delay(50)
+      assert.equal(await readFile(marker, "utf8"), "started", name)
+    } finally { paused.kill("SIGTERM"); await exit }
+    assert.equal(await realpath(join(root, "dist/site")), active)
+    assert.equal(await readFile(join(root, ".docs-sdk/snapshot.json"), "utf8"), baseline)
+  }
   const bad = await execute(root, { operation: "docs.build.isolated", input: { expectedSnapshot: "f".repeat(64) } })
   assert.notEqual(bad.status, "ok")
   assert.equal(await realpath(join(root, "dist/site")), active)
