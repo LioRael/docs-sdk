@@ -49,7 +49,7 @@ export type LiteralBlock = MediaBlock | { type: "markdown"; value: string; losse
 type StructuredBlock = (
   | ParagraphBlock
   | ListBlock
-  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
+  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[]; outline?: Omit<import("./outline.js").OutlineContribution, "anchor"> }
   | { type: "codeBlock"; value: string; language?: string; meta?: string }
   | { type: "blockquote"; blocks: StructuredBlock[] }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }) & { losses?: ProjectionLoss[] }
@@ -284,6 +284,9 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
       case "media": return isMediaBlock(block)
       case "markdown": return typeof block.value === "string"
       case "heading":
+        if (block.outline !== undefined && (!record(block.outline) || typeof block.outline.kind !== "string" || !block.outline.kind.trim()
+          || block.outline.text !== undefined && typeof block.outline.text !== "string"
+          || block.outline.reference !== undefined && typeof block.outline.reference !== "string")) return false
       case "paragraph":
         return (block.type === "paragraph" || typeof block.depth === "number" && [1, 2, 3, 4, 5, 6].includes(block.depth))
           && Array.isArray(block.children) && block.children.every(inline)

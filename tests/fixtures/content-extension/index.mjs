@@ -11,6 +11,7 @@ const measurement = defineContentType({
 const note = defineContentType({
   id: "field/note", name: "note", kind: "container", version: 1, mdx: "FieldNote", schema: fields,
   fallback: data => data.label,
+  outline: data => ({ title: "Field: " + data.label }),
   project: (data, children) => [content.heading(data.label), ...children],
 })
 const observed = defineContentType({

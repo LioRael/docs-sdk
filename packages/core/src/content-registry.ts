@@ -1,6 +1,6 @@
 import { DocsError } from "./model.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
-import { isContentTree, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
+import { isContentTree, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type JsonValue, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
 import type { AnnotationProjection, BlockProjection } from "@docs-sdk-dev/reader/composition"
 
 export type DataSchema<Input = any, Output = any> = StandardSchemaV1<Input, Output> & { readonly jsonSchema?: unknown }
@@ -52,6 +52,7 @@ export interface TypeMetadata<Name extends string, S extends DataSchema> {
 }
 export type BlockType<Name extends string, S extends DataSchema> = TypeMetadata<Name, S> & {
   kind: "block" | "container"
+  outline?(data: OutputOf<S>): { title: string; reference?: string }
   fallback(data: OutputOf<S>): string
   project(data: OutputOf<S>, children: readonly LiteralBlock[]): readonly LiteralBlock[]
 }
@@ -97,19 +98,27 @@ export function createContent<const T extends readonly ContentType[] = []>({ ext
 
 export const content = createContent()
 
+/** Bind a contribution to its actual projected heading; the compiler assigns the final, deduplicated anchor. */
+export function projectRegisteredBlock(type: BlockType<string, DataSchema>, data: JsonValue, children: readonly LiteralBlock[]) {
+  if (children.length && type.kind === "block") throw new DocsError("DOCS_CONTENT_INVALID", `${type.id} does not accept children.`)
+  const blocks = type.project(data, children)
+  if (!isContentTree({ schemaVersion: 1, blocks }) || blocks.some(block => !["markdown", "media", "paragraph", "heading", "list", "blockquote", "codeBlock", "table"].includes(block.type)))
+    throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid portable projection from ${type.id}.`)
+  const entry = type.outline?.(data)
+  if (!entry) return blocks
+  if (!entry.title?.trim()) throw new DocsError("DOCS_OUTLINE_INVALID", `Expected an outline title from ${type.id}.`)
+  const first = blocks.find(block => block.type === "heading" && !children.includes(block))
+  if (!first) throw new DocsError("DOCS_OUTLINE_INVALID", `${type.id} must project its own visible heading for an outline contribution.`)
+  return blocks.map(block => block === first ? { ...block, outline: { kind: type.id, text: entry.title, ...(entry.reference && { reference: entry.reference }) } } : block)
+}
+
 export function contentProjections(types: readonly ContentType[]) {
   const blocks = new Map<string, BlockProjection>()
   const annotations = new Map<string, AnnotationProjection>()
   for (const type of types) {
     const schema: AttributeSchema = { version: type.version, migrations: type.migrations, validate: isJsonValue, normalize: attrs => validateData(type.schema, attrs, type.id) }
     if (type.kind === "inline") annotations.set(type.id, { schema, project: attrs => type.project(attrs) })
-    else blocks.set(type.id, { schema, project(attrs, _read, _parameters, children = []) {
-      if (children.length && type.kind === "block") throw new DocsError("DOCS_CONTENT_INVALID", `${type.id} does not accept children.`)
-      const projected = type.project(attrs, children)
-      if (!isContentTree({ schemaVersion: 1, blocks: projected }) || projected.some(block => !["markdown", "media", "paragraph", "heading", "list", "blockquote", "codeBlock", "table"].includes(block.type)))
-        throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid portable projection from ${type.id}.`)
-      return projected
-    } })
+    else blocks.set(type.id, { schema, project: (attrs, _read, _parameters, children = []) => projectRegisteredBlock(type, attrs, children) })
   }
   return { blocks, annotations }
 }

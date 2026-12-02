@@ -1,6 +1,6 @@
 import { defineContext, type ReadingPreferences, type Context, type EntityInput, type EntityVariant, type Resolution, isEntityId } from "@docs-sdk-dev/reader"
-import type { JsonValue } from "./content-schema.js"
-import { contentProjections, createContent, validateData, type ContentType, type DataSchema, type InputOf, type OutputOf } from "./content-registry.js"
+import { isJsonValue, type JsonValue } from "./content-schema.js"
+import { contentProjections, createContent, projectRegisteredBlock, validateData, type ContentType, type DataSchema, type InputOf, type OutputOf } from "./content-registry.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError, type Collection, type Template } from "./model.js"
 import type { SourceCollection } from "./authoring.js"
@@ -137,8 +137,8 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
         if (children.length !== 1 || body?.type !== "paragraph") throw new DocsError("DOCS_COMPONENT_PROJECTION", `${type.id} requires inline children.`)
         return [{ type: "paragraph", children: [{ ...type.project(props), children: body.children }] }]
       }
-      if (type.kind === "block" && children.length) throw new DocsError("DOCS_COMPONENT_PROJECTION", `${type.id} does not accept children.`)
-      return type.project(props, children)
+      if (!isJsonValue(props)) throw new DocsError("DOCS_EXTENSION_SCHEMA", `Expected portable attributes for ${type.id}.`)
+      return projectRegisteredBlock(type, props, children)
     } } })
   }
   type R = Extract<Registered<E[number], "relations">, RelationDefinition>

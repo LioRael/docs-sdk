@@ -927,7 +927,8 @@ function prepareProjection(text: string, source: string, tree: ReturnType<typeof
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
   const custom: (string | undefined)[] = []
-  const customId = (node: { type: string; children?: unknown; data?: { hProperties?: Record<string, unknown> } }) => {
+  const outline = new Map<number, Omit<import("@docs-sdk-dev/reader").OutlineContribution, "anchor">>()
+  const customId = (node: { type: string; children?: unknown; data?: { hProperties?: Record<string, unknown>; docsOutline?: Omit<import("@docs-sdk-dev/reader").OutlineContribution, "anchor"> } }) => {
     if (node.type === "heading") {
       const last = (node.children as { type: string; value?: string }[] | undefined)?.at(-1)
       const match = last?.type === "text" ? /\s*\[#([\p{L}\p{N}_-]+)\]\s*$/u.exec(last.value ?? "") : null
@@ -937,6 +938,7 @@ function prepareProjection(text: string, source: string, tree: ReturnType<typeof
       }
       const data = node.data ??= {}
       const properties = data.hProperties ??= {}
+      if (data.docsOutline) outline.set(custom.length, data.docsOutline)
       properties.dataDocsHeadingIndex = custom.length
       custom.push(match?.[1])
     } else if (Array.isArray(node.children)) (node.children as { type: string }[]).forEach(customId)
@@ -974,8 +976,13 @@ function prepareProjection(text: string, source: string, tree: ReturnType<typeof
           projectedHeadings.set(anchors.headings, { text: markdown + "\n", positions: treeHeadingPositions(tree, prefix.length),
             words: { include: visibleMarkdownText(tree, true), exclude: visibleMarkdownText(tree, false) } })
       }
+      const contributions = outline.size ? anchors.headings?.flatMap((heading, i) => {
+        const item = outline.get(anchors.headingIndexes?.indexes[i] ?? i)
+        return item ? [{ ...item, anchor: heading.id }] : []
+      }) : undefined
+      if (outline.size && contributions?.length !== outline.size) throw new DocsError("DOCS_OUTLINE_INVALID", "A projected outline heading has no visible anchor.", { source, section })
       return { ...(origins ? planWebContent(hast as HastNode, node => String(html.stringify(node as typeof hast)), origins)
-        : { html: String(html.stringify(hast)), renderPlan: undefined }), ...anchors }
+        : { html: String(html.stringify(hast)), renderPlan: undefined }), ...anchors, ...(contributions?.length && { outline: contributions }) }
     },
     losses,
     ...(links.length ? { links } : {}),
@@ -1215,6 +1222,7 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
     if (block.type === "table") return { type: "table", align: block.align, children: block.rows.map(row => ({
       type: "tableRow", children: row.map(cell => ({ type: "tableCell", children: inlines(cell) })),
     })) }
+    if (block.type === "heading" && block.outline) return { type: "heading", depth: block.depth, children: inlines(block.children), data: { docsOutline: block.outline } } as Node & { type: "heading" }
     return { ...block, children: inlines(block.children) }
   }
   return { toNode }
@@ -1225,6 +1233,7 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
   options?: { section?: string; headingLevel?: number; footnoteScope?: string; renderPlan?: boolean }) {
   const { toNode } = contentNodes(annotations, source, losses, origin)
   const mediaParts = new Map<number, MediaBlock>()
+  const outlineParts = new Map<number, NonNullable<Extract<LiteralBlock, { type: "heading" }>["outline"]>>()
   const parts: string[] = []
   let children: ReturnType<typeof toNode>[] = []
   function flush() {
@@ -1236,6 +1245,10 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
     if (block.type === "markdown") {
       flush()
       parts.push(block.value)
+    } else if (block.type === "heading" && block.outline) {
+      flush()
+      outlineParts.set(parts.length, block.outline)
+      parts.push(blockPrinter.stringify({ type: "root", children: [toNode(block)] }).trimEnd())
     } else if (block.type === "media") {
       if (!isMediaBlock(block)) throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
@@ -1247,10 +1260,16 @@ export function prepareContentBlocks(blocks: readonly LiteralBlock[], annotation
   flush()
   const markdown = parts.join("\n\n")
   const tree = parser.parse(markdown)
-  if (mediaParts.size) {
+  if (mediaParts.size || outlineParts.size) {
     const roots = new Map(tree.children.map(node => [node.position?.start.offset, node]))
     let offset = 0
     for (const [index, part] of parts.entries()) {
+      const contribution = outlineParts.get(index)
+      if (contribution) {
+        const node = roots.get(offset)
+        if (node?.type !== "heading") throw new DocsError("DOCS_OUTLINE_INVALID", "Surrounding Markdown hides the contributed heading.", { source })
+        Object.assign(node.data ??= {}, { docsOutline: contribution })
+      }
       const media = mediaParts.get(index)
       if (media) {
         const node = roots.get(offset)

@@ -98,6 +98,8 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
   assert.deepEqual(release.manifest.extensions?.map(e => e.id), ["field-notes", "lab"])
   for (const id of ["native", "mdx", "from-template"]) {
     const page = await release.reader.read({ scope: "guide", id }, "body")
+    const outline = release.manifest.documents.find(doc => doc.identity.id === id)!.sections.flatMap(section => section.outline ?? [])
+    assert.deepEqual(outline, [{ anchor: "results", text: "Field: Results", kind: "field/note" }])
     assert.match(page!.markdown, /## Results/)
     assert.match(page!.markdown, /Amber/)
     assert.match(page!.markdown, /\*\*Confirmed\*\*/)
