@@ -108,6 +108,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
   const presets = new Set(config.presets ?? [])
   function configuredItems<T extends { id: string }>(get: (extension: typeof extensionList[number]) => readonly T[], explicit: readonly T[], kind: string) {
+    byId(explicit, kind)
     const configured = byId([...new Set([...extensionList.filter(e => !presets.has(e)).flatMap(get), ...explicit])], kind)
     const defaults = byId(extensionList.filter(e => presets.has(e)).flatMap(get).filter(item => !configured.has(item.id)), kind)
     return new Map([...defaults, ...configured])
