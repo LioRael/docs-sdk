@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
-import { execFileSync, spawnSync } from "node:child_process"
+import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises"
+import { once } from "node:events"
+import { createInterface } from "node:readline"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
@@ -459,6 +461,7 @@ try {
   // create-docs-sdk, as a user runs it once the packages are published: its own binary makes a project, which then
   // installs the packed Docs SDK packages and builds.
   const creating = join(scratch, "creating")
+  const started = performance.now()
   await createProject(creating)
   run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
   const created = join(scratch, "created-docs")
@@ -471,6 +474,28 @@ try {
   }, overrides: { "create-docs-sdk": "file:" + join(scratch, creator!.filename),
     ...Object.fromEntries([...tarballs].filter(([name]) => name !== "site").map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) } }))
   run("npm", ["install", "--no-audit", "--no-fund"], created)
+  const installedMs = Math.round(performance.now() - started)
+  const dev = spawn(join(created, "node_modules/.bin/docs"), ["dev", "--port", "0"], { cwd: created, stdio: ["ignore", "ignore", "pipe"] })
+  const closed = once(dev, "close")
+  const timer = setTimeout(() => dev.kill(), 90_000)
+  try {
+    let served = false
+    for await (const line of createInterface({ input: dev.stderr })) {
+      const url = /Serving .* at (http:\/\/[^ ]+)\. Watching/.exec(line)?.[1]
+      if (!url) continue
+      const page = await fetch(new URL("guide/writing/", url))
+      assert.equal(page.status, 200)
+      assert.match(await page.text(), /<h1>Writing pages<\/h1>/)
+      served = true
+      break
+    }
+    assert.ok(served, "installed docs dev serves the scaffold")
+    console.log(JSON.stringify({ recipe: "scaffold-to-first-page", installedMs, firstPageMs: Math.round(performance.now() - started) }))
+  } finally {
+    clearTimeout(timer)
+    dev.kill()
+    await closed
+  }
   run(process.execPath, ["--input-type=module", "-e", `
     import assert from "node:assert/strict"
     import { createHash } from "node:crypto"
