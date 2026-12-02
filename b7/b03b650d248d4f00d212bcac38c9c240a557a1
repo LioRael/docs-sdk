@@ -14,6 +14,30 @@ packages/reader/src/content-schema.ts
   s_82470075271117::t_59b73dc72a4c5e 57,61-81
 tests/value-reference.test.ts
   s_82470075271117::t_461d5a7697a905 101-187
+packages/core/src/pages.ts
+  s_82470075271117::t_0ec69d38e91d31 193-195,197,202,204,206,226-230,254-257,269
+packages/cli/src/config.ts
+  s_82470075271117::t_0ec69d38e91d31 1
+packages/site/src/config.ts
+  s_82470075271117::t_0ec69d38e91d31 1
+packages/cli/package.json
+  s_82470075271117::t_0ec69d38e91d31 67
+tests/git-source.test.ts
+  s_82470075271117::t_0ec69d38e91d31 135-144
+content/pages/guide/authoring.mdx
+  s_82470075271117::t_0ec69d38e91d31 46,69-77
+packages/cli/src/folder-metadata.ts
+  s_82470075271117::t_0ec69d38e91d31 1-63
+packages/cli/src/project.ts
+  s_82470075271117::t_0ec69d38e91d31 2,94,105,109,111
+tests/navigation-edit.test.ts
+  s_82470075271117::t_0ec69d38e91d31 47-77
+packages/cli/src/source-operations.ts
+  s_82470075271117::t_0ec69d38e91d31 118-119,130-136
+packages/cli/src/navigation-edit.ts
+  s_82470075271117::t_0ec69d38e91d31 8-9,22,26
+tests/progressive-start.test.ts
+  s_82470075271117::t_0ec69d38e91d31 16,23
 ---
 {
   "schema_version": "authorship/3.0.0",
