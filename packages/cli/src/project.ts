@@ -636,6 +636,11 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const identities = new Set<string>()
     const routes = new Map<string, Document>()
     for (const document of documents) {
+      if (policy.axes) for (const [key, value] of Object.entries(document.identity.dimensions)) {
+        const values = Object.hasOwn(policy.axes, key) && policy.axes[key]?.values
+        if (values && !values.includes(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Undeclared " + key + " value " + value,
+          { document: document.key, source: document.provenance[0]?.source, field: "dimensions." + key })
+      }
       const other = routes.get(document.route.toLowerCase())
       if (identities.has(document.key) || other)
         throw new DocsError("DOCS_DOCUMENT_DUPLICATE", `Duplicate identity or route for ${document.route}`

@@ -1,5 +1,5 @@
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
-import { defineContext } from "@docs-sdk-dev/reader"
+import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import { posix } from "node:path"
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
 import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type ProviderReceipt } from "@docs-sdk-dev/core"
@@ -16,7 +16,8 @@ export function registerCollection<Data>(collection: Collection<Data>, cache?: {
     },
   }
 }
-export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
+export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> & {
+  dimensions?: readonly string[]
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
@@ -91,7 +92,15 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const discoveredCollections = byId(collections, "collection")
   const contractRules = [...extensionList.flatMap(e => e.contracts ?? []), ...config.contractRules ?? []]
   byId(contractRules, "contract")
-  return { ...config, ...(registry && { registry, preferences, components: [...registry.components, ...config.components ?? []], contractRules }), templates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
+  const { dimensions, editions } = config
+  const axes = dimensions !== undefined && !Array.isArray(dimensions) ? defineDimensions(dimensions as DimensionDefinitions) : undefined
+  const policy = axes ? { ...editions, axes,
+    defaultLocale: axes.locale?.default ?? editions?.defaultLocale,
+    defaultVersion: axes.version?.default ?? editions?.defaultVersion,
+    locales: axes.locale?.values ?? editions?.locales,
+  } : editions
+  return { ...config, dimensions: axes ? Object.keys(axes) : dimensions as readonly string[] | undefined, editions: policy,
+    ...(registry && { registry, preferences, components: [...registry.components, ...config.components ?? []], contractRules }), templates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     collections(read, entities, files = []) {
       const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
       const effective = new Map([...discoveredCollections, ...byId([...extensionList.flatMap(e => e.collections ?? []), ...configured ?? []], "collection")])

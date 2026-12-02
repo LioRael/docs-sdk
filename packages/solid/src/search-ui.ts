@@ -1,12 +1,14 @@
-import { createComponent, createSignal, For } from "solid-js"
+import { createComponent, onCleanup, For } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@ui-sdk/solid/command"
 import type { SearchResult } from "@docs-sdk-dev/core/reader"
 
+import { createSearchBehavior } from "./search-behavior.js"
+
 type SectionHit = Pick<SearchResult, "route" | "title" | "heading" | "subheading" | "snippet">
 
 export function SectionSearch(props: {
-  search(text: string): Promise<readonly SectionHit[]>
+  search(text: string, signal: AbortSignal): Promise<readonly SectionHit[]>
   navigate(route: string): void
   label: string
   initialQuery?: string
@@ -21,30 +23,12 @@ export function SectionSearch(props: {
   emptyClass?: string
   renderResult?(hit: SectionHit): JSX.Element
 }) {
-  const [hits, setHits] = createSignal<readonly SectionHit[]>([])
-  const [text, setText] = createSignal("")
-  const [pending, setPending] = createSignal(false)
-  const [failed, setFailed] = createSignal(false)
-  let revision = 0
-  async function query(text: string) {
-    const request = ++revision
-    setText(text)
-    setPending(!!text.trim())
-    setFailed(false)
-    setHits([])
-    if (!text.trim()) return
-    try {
-      const found = await props.search(text)
-      if (request === revision) setHits(found)
-    } catch {
-      if (request === revision) setFailed(true)
-    } finally {
-      if (request === revision) setPending(false)
-    }
-  }
+  const behavior = createSearchBehavior<SectionHit>({ search: (text, { signal }) => props.search(text, signal), select: hit => props.navigate(hit.route) })
+  const { query, text, results: hits, status } = behavior
+  onCleanup(behavior.destroy)
   if (props.initialQuery) void query(props.initialQuery)
   return createComponent(Command, {
-    filter: false, get query() { return text() }, onQueryChange: query, onAction: route => props.navigate(route),
+    filter: false, get query() { return text() }, onQueryChange: query, onAction: route => { const hit = hits().find(item => item.route === route); if (hit) behavior.select(hit) },
     get children() {
       const input = createComponent(CommandInput, {
         get "aria-label"() { return props.label }, get placeholder() { return props.placeholder }, ref: props.inputRef,
@@ -53,7 +37,7 @@ export function SectionSearch(props: {
         props.renderInput ? props.renderInput(input, text, () => void query("")) : input,
         createComponent(CommandEmpty, {
           class: props.emptyClass,
-          children: state => failed() ? props.failure : pending() && props.loading ? props.loading : props.empty(state.query),
+          children: state => status() === "error" ? props.failure : status() === "loading" && props.loading ? props.loading : props.empty(state.query),
         }),
         createComponent(CommandList, { class: props.listClass, get children() {
           return For({ get each() { return hits() }, children(hit) {

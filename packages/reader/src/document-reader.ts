@@ -53,6 +53,8 @@ export function resolveDocumentContext<Document extends { identity: { dimensions
 }
 
 export interface Manifest {
+  dimensionPolicy?: { order: readonly string[]; axes: import("./dimensions.js").DimensionDefinitions; defaultLocale?: string;
+    defaultVersion?: string; locales?: readonly string[]; fallbackToDefaultLocale?: boolean; entry?: string }
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
   extensions?: readonly {

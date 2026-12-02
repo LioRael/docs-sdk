@@ -62,7 +62,7 @@ export interface DocsConfig {
    * The order edition URLs name dimensions in, such as `["version", "locale"]` (the default) for
    * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.
    */
-  dimensions?: readonly string[];
+  dimensions?: readonly string[] | import("@docs-sdk-dev/reader").DimensionDefinitions;
   /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
   editions?: EditionPolicy;
   /**

@@ -340,6 +340,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
+  if (policy.axes) manifest.dimensionPolicy = { ...policy, order: dimensions ?? Object.keys(policy.axes), axes: policy.axes }
   if (site?.navigation?.views) manifest.navigationViews = compileNavigationViews(site.navigation.views, documents, semantics.index)
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (registry) manifest.extensions = registry.descriptor

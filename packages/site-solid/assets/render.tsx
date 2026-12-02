@@ -2,11 +2,12 @@ import { checkRenderedAnchors } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
 import { NavigationTree, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
+import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { selectNavigationView, semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
-import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme from "virtual:docs-theme"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
@@ -44,9 +45,6 @@ const editionText = (labels: Labels): EditionText => ({
   fallback: (value, original) => fill(labels.editionFallback, { value, target: original }),
   allEditions: labels.allEditions,
 })
-/** Render one edition part from Core as it is: its element, its attributes, its text. */
-const EditionPart = (props: { part: EditionPart }) => props.part.element === "a"
-  ? <a {...props.part.attrs}>{props.part.text}</a> : <span {...props.part.attrs}>{props.part.text}</span>
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
 function firstRoute(node: NavigationNode): string | undefined {

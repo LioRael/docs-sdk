@@ -1,3 +1,4 @@
+import { defineDimensions } from "@docs-sdk-dev/reader"
 import { DocsError } from "./model.js"
 import type { Redirect } from "./outputs.js"
 import { editionEntries, editionPrefix, editionRoute, type RouteStyle } from "./template.js"
@@ -15,6 +16,7 @@ import { createNavigation, type NavigableDocument, type NavigationNode } from ".
  *   version, the version switcher links there instead.
  */
 export interface EditionPolicy {
+  axes?: import("@docs-sdk-dev/reader").DimensionDefinitions
   defaultVersion?: string
   defaultLocale?: string
   locales?: readonly string[]
@@ -23,7 +25,7 @@ export interface EditionPolicy {
 }
 
 const value = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
-const fields = new Set(["defaultVersion", "defaultLocale", "locales", "fallbackToDefaultLocale", "entry"])
+const fields = new Set(["axes", "defaultVersion", "defaultLocale", "locales", "fallbackToDefaultLocale", "entry"])
 
 /** Check the `editions` export; mistakes fail with `DOCS_PROJECT_INVALID` and the field. */
 export function editionPolicy(input: unknown): EditionPolicy {
@@ -38,6 +40,7 @@ export function editionPolicy(input: unknown): EditionPolicy {
     fail(`Unknown editions field ${key}; it takes defaultVersion, defaultLocale, locales, fallbackToDefaultLocale and entry.`, key)
   for (const key of ["defaultVersion", "defaultLocale", "entry"] as const)
     if (policy[key] !== undefined && (typeof policy[key] !== "string" || !value.test(policy[key] as string))) fail(`${key} must be a dimension value such as v2 or en.`, key)
+  if (policy.axes !== undefined) defineDimensions(policy.axes as import("@docs-sdk-dev/reader").DimensionDefinitions)
   const locales = policy.locales
   if (locales !== undefined && (!Array.isArray(locales) || !locales.length || locales.some(item => typeof item !== "string" || !value.test(item))
     || new Set(locales).size !== locales.length)) fail("locales lists distinct language tags, such as [\"en\", \"fr\"].", "locales")

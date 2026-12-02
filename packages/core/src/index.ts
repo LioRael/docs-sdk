@@ -18,3 +18,4 @@ export * from "./diagnostics.js"
 export * from "./source-reference.js"
 
 export * from "./navigation-builder.js"
+export { defineDimensions, type DimensionDefinitions, type Dimension } from "@docs-sdk-dev/reader"

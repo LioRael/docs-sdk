@@ -28,7 +28,7 @@ export interface EditionChoice {
   fallback?: string
 }
 /** The choices for one dimension of the current document. */
-export interface EditionSwitcher { dimension: string; choices: EditionChoice[] }
+export interface EditionSwitcher { dimension: string; label?: string; choices: EditionChoice[] }
 export interface EditionsState<Document extends NavigableDocument = NavigableDocument> {
   /** The page's own dimension values. */
   current: Record<string, string>
@@ -78,12 +78,14 @@ export function createEditions<Document extends NavigableDocument>(documents: re
   }
   const editionsOf = (page: { identity: { scope: string; id: string } }) => byDocument.get(`${page.identity.scope}/${page.identity.id}`) ?? []
 
-  const defaults: Context = { ...(policy.defaultVersion && { version: policy.defaultVersion }), ...(policy.defaultLocale && { locale: policy.defaultLocale }) }
+  const axes = policy.axes ?? {}
+  const configured = (key: string) => Object.hasOwn(axes, key) ? axes[key] : undefined
+  const defaults: Context = { ...Object.fromEntries(Object.entries(axes).flatMap(([name, axis]) => axis.default ? [[name, axis.default]] : [])), ...(policy.defaultVersion && { version: policy.defaultVersion }), ...(policy.defaultLocale && { locale: policy.defaultLocale }) }
   function explain(document: { scope: string; id: string }, requested: Context = {}, allowEntry = true) {
     const editions = editionsOf({ identity: document })
     const strict = resolveDocumentContext(editions, requested)
-    const attempts: { policy: "requested" | "default-locale" | "entry"; context: Context; match: Resolution<Document>["status"]; selectedByOrder: boolean }[] = []
-    function select(candidates: Document[], context: Context, policy: "requested" | "default-locale" | "entry") {
+    const attempts: { policy: "requested" | "default-locale" | "dimension-fallback" | "entry"; context: Context; match: Resolution<Document>["status"]; selectedByOrder: boolean }[] = []
+    function select(candidates: Document[], context: Context, policy: "requested" | "default-locale" | "dimension-fallback" | "entry") {
       const wanted = { ...defaults, ...context }
       const match = resolveDocumentContext(candidates, wanted)
       const compatible = (item: Document, target: Context) => Object.entries(target).every(([key, value]) =>
@@ -97,6 +99,12 @@ export function createEditions<Document extends NavigableDocument>(documents: re
     function navigate(): EditionResolution<Document> {
       const direct = select(editions, requested, "requested")
       if (direct) return { status: "exact", document: direct }
+      for (const [name, axis] of Object.entries(axes)) {
+        if (!axis.fallback || !requested[name] || requested[name] === axis.fallback) continue
+        const fallback = select(editions.filter(page => page.identity.dimensions[name] === axis.fallback),
+          { ...requested, [name]: axis.fallback }, "dimension-fallback")
+        if (fallback) return { status: "fallback", document: fallback }
+      }
       if (editions.length && requested.locale && policy.fallbackToDefaultLocale && policy.defaultLocale !== requested.locale && policy.defaultLocale) {
         const original = select(editions, { ...requested, locale: policy.defaultLocale }, "default-locale")
         if (original) return { status: "fallback", document: original }
@@ -114,6 +122,20 @@ export function createEditions<Document extends NavigableDocument>(documents: re
   function choice(page: NavigableDocument, dimension: string, value: string): EditionChoice {
     const mine = page.identity.dimensions
     const result = { value, current: mine[dimension] === value }
+    const axis = configured(dimension)
+    if (axis) {
+      if (axis.values && !axis.values.includes(value)) return result
+      const candidates = editionsOf(page)
+      const select = (wanted: string) => resolveDocumentContext(candidates.filter(candidate =>
+        candidate.identity.dimensions[dimension] === wanted), { ...mine, [dimension]: wanted })
+      const exact = select(value)
+      if (exact.status === "exact") return { ...result, route: exact.value.route }
+      if (axis.fallback && axis.fallback !== value) {
+        const fallback = select(axis.fallback)
+        if (fallback.status === "exact") return { ...result, route: fallback.value.route, via: "fallback", fallback: axis.fallback }
+      }
+      return result
+    }
     const { resolution } = explain(page.identity, { ...mine, [dimension]: value }, dimension === "version")
     if (resolution.status === "unavailable") return result
     return { ...result, route: resolution.document.route,
@@ -131,15 +153,16 @@ export function createEditions<Document extends NavigableDocument>(documents: re
       const scopeVersions = [...versionsOf.get(page.identity.scope) ?? []]
       // Offered locales, or other versions of the section, make a switcher even for a page with one edition.
       const versioned = mine.version !== undefined && scopeVersions.length > 1
-      const offered = !!policy.locales && mine.locale !== undefined
+      const offered = !!policy.locales && mine.locale !== undefined || Object.keys(mine).some(key => configured(key)?.values?.length)
       const names = editions.length < 2 && !offered && !versioned ? []
         : [...new Set([...editions.flatMap(document => Object.keys(document.identity.dimensions)), ...versioned ? ["version"] : []])]
           .sort((left, right) => rank(left) - rank(right) || order(left, right))
       const dimensions = names.flatMap(dimension => {
         // Versions are those the section publishes; languages are the page's own, plus the ones the project offers.
-        const values = [...new Set([...editions.flatMap(document => document.identity.dimensions[dimension] ?? []),
+        const axis = configured(dimension)
+        const values = axis?.values ?? [...new Set([...editions.flatMap(document => document.identity.dimensions[dimension] ?? []),
           ...dimension === "locale" && policy.locales ? policy.locales : [], ...dimension === "version" ? scopeVersions : []])].sort(natural)
-        return values.length < 2 ? [] : [{ dimension, choices: values.map(value => choice(page, dimension, value)) }]
+        return values.length < 2 ? [] : [{ dimension, ...(axis?.label && { label: axis.label }), choices: values.map(value => choice(page, dimension, value)) }]
       })
       return { current: mine, dimensions,
         editions: editions.length < 2 ? [] : editions.map(document => ({ document, dimensions: document.identity.dimensions, current: document.key === page.key })) }
@@ -213,12 +236,12 @@ export function editionParts(state: EditionsState, text: EditionText = englishEd
   return {
     root: { "data-slot": "editions" } as Record<string, string>,
     dimensions: state.dimensions.map(switcher => ({
-      label: text.dimension(switcher.dimension),
-      attrs: { "data-slot": "edition-dimension", "data-dimension": switcher.dimension, "aria-label": text.dimension(switcher.dimension) } as Record<string, string>,
+      label: switcher.label ?? text.dimension(switcher.dimension),
+      attrs: { "data-slot": "edition-dimension", "data-dimension": switcher.dimension, "aria-label": switcher.label ?? text.dimension(switcher.dimension) } as Record<string, string>,
       choices: switcher.choices.map((choice): EditionPart => {
         const name = text.value(switcher.dimension, choice.value)
         if (!choice.route) return { element: "span", attrs: { "data-slot": "edition-choice", "data-unavailable": "" }, text: text.unavailable(name) }
-        return { element: "a", text: choice.via === "fallback" ? text.fallback(name, text.value("locale", choice.fallback!)) : name,
+        return { element: "a", text: choice.via === "fallback" ? text.fallback(name, text.value(switcher.dimension, choice.fallback!)) : name,
           attrs: { "data-slot": "edition-choice", href: choice.route, "aria-current": choice.current ? "page" : undefined,
             // A fallback opens the original, so it names the original's language.
             hreflang: switcher.dimension === "locale" ? choice.fallback ?? choice.value : undefined, "data-via": choice.via } }

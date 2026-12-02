@@ -69,6 +69,22 @@
     "./scroll-spy": {
       "types": "./dist/scroll-spy.d.ts",
       "default": "./dist/scroll-spy.js"
+    },
+    "./context": {
+      "types": "./dist/context.d.ts",
+      "default": "./dist/context.js"
+    },
+    "./search": {
+      "types": "./dist/search.d.ts",
+      "default": "./dist/search.js"
+    },
+    "./search-behavior": {
+      "types": "./dist/search-behavior.d.ts",
+      "default": "./dist/search-behavior.js"
+    },
+    "./dimension-picker": {
+      "types": "./dist/dimension-picker.d.ts",
+      "default": "./dist/dimension-picker.js"
     }
   },
   "dependencies": {
