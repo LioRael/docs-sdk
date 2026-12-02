@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test"
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
@@ -24,17 +25,29 @@ test.beforeAll(async () => {
   await writeFile(join(scratch, "content/pages/guide/confidential.md"), "# Internal release\n\n" + privateText + "\n")
   const publication = await buildPublication(scratch)
   await run("bun", ["run", "build"], { cwd: app, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" } })
-  server = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "start", "--port", "0", "--hostname", "127.0.0.1"], {
-    cwd: app, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", DOCS_PRIVATE_FIXTURE_TOKEN: privateToken,
+  const deployment = join(scratch, "deployment")
+  const deployedApp = join(deployment, "examples/next")
+  await cp(join(app, ".next/standalone"), deployment, { recursive: true })
+  await cp(join(app, ".next/static"), join(deployedApp, ".next/static"), { recursive: true })
+  const probe = createServer().listen(0, "127.0.0.1")
+  await once(probe, "listening")
+  const address = probe.address()
+  if (!address || typeof address === "string") throw new Error("Expected a loopback port.")
+  await new Promise<void>((resolve, reject) => probe.close(error => error ? reject(error) : resolve()))
+  server = spawn(process.execPath, ["server.js"], {
+    cwd: deployedApp, env: { ...process.env, PORT: String(address.port), HOSTNAME: "127.0.0.1", NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1", DOCS_PRIVATE_FIXTURE_TOKEN: privateToken,
       DOCS_PRIVATE_FIXTURE_FILE: publication.file }, stdio: ["ignore", "pipe", "pipe"],
   })
   closed = once(server, "exit")
+  const errors: Buffer[] = []
+  server.stderr?.on("data", (chunk: Buffer) => errors.push(chunk))
   const lines = createInterface({ input: server.stdout! })
   for await (const line of lines) {
     const found = /http:\/\/127\.0\.0\.1:\d+/.exec(line)?.[0]
     if (found) { origin = found; break }
   }
-  expect(origin).toBeTruthy()
+  expect(origin, Buffer.concat(errors).toString()).toBeTruthy()
 })
 
 test.afterAll(async () => {
@@ -121,6 +134,65 @@ test("a registered Solid island mounts from a Next RSC document after activation
   await page.getByRole("button", { name: "Open Solid counter" }).click()
   await page.getByRole("button", { name: "Solid count 0" }).click()
   await expect(page.getByRole("button", { name: "Solid count 1" })).toBeVisible()
+})
+
+test("Vue and Svelte preview modules stay idle until their own activation", async ({ page }) => {
+  await page.goto(origin + "/guide/preview")
+  for (const name of ["Vue", "Svelte"]) {
+    await expect(page.getByRole("button", { name: name + " count 0" })).toHaveCount(0)
+    await page.getByRole("button", { name: "Open " + name + " counter" }).click()
+    await page.getByRole("button", { name: name + " count 0" }).click()
+    await expect(page.getByRole("button", { name: name + " count 1" })).toBeVisible()
+  }
+  await expect(page.getByRole("button", { name: "Open Solid counter" })).toBeVisible()
+})
+
+test("compiled bindings drive tabs, variants and shareable URLs in React", async ({ browser, page }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const fallback = await context.newPage()
+    await fallback.goto(origin + "/guide/runtime")
+    await expect(fallback.getByText("Node reads the configuration.")).toBeVisible()
+    await expect(fallback.getByText("Bun reads the configuration.")).toBeHidden()
+  } finally { await context.close() }
+  await page.goto(origin + "/guide/runtime?ctx.runtime=bun")
+  await expect(page.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByText("Bun reads the configuration.")).toBeVisible()
+  await page.getByRole("button", { name: "Run runtime badge" }).click()
+  await expect(page.getByText("bun badge", { exact: true })).toBeVisible()
+  await page.getByRole("tab", { name: "Node" }).click()
+  await expect(page).toHaveURL(/ctx\.runtime=node$/)
+  await expect(page.getByText("Node reads the configuration.")).toBeVisible()
+  await expect(page.getByText("Bun reads the configuration.")).toBeHidden()
+  await expect(page.getByText("bun badge", { exact: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Run runtime badge" }).click()
+  await expect(page.getByText("node badge", { exact: true })).toBeVisible()
+})
+
+test("React opens a scoped reference and edits and resets a lazy playground", async ({ page }) => {
+  let references = 0
+  page.on("request", request => { if (request.url().includes("/api/agent/guide/start")) references++ })
+  await page.goto(origin + "/guide/reference")
+  expect(references).toBe(0)
+  await page.getByRole("button", { name: "Preview Installation guide" }).press("Enter")
+  await expect(page.locator("pre").filter({ hasText: "This content is compiled by Docs SDK" })).toContainText("npm install @docs-sdk-dev/next")
+  expect(references).toBe(1)
+  await page.getByRole("button", { name: "Run badge example" }).press("Enter")
+  await expect(page.getByText("Demo badge", { exact: true })).toBeVisible()
+  await page.getByRole("textbox", { name: "label" }).fill("Edited badge")
+  await page.getByRole("switch", { name: "highlighted" }).press("Space")
+  await expect(page.getByText("Edited badge selected", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Reset props" }).click()
+  await expect(page.getByText("Demo badge", { exact: true })).toBeVisible()
+})
+
+test("the default package manager binding restores a supported URL choice", async ({ page }) => {
+  await page.goto(origin + "/guide/reference?pm=pnpm")
+  await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("tabpanel").filter({ hasText: "pnpm add @docs-sdk-dev/next" })).toBeVisible()
+  await page.getByRole("tab", { name: "Bun", exact: true }).click()
+  await expect(page).toHaveURL(/pm=bun$/)
+  await expect(page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" })).toBeVisible()
 })
 
 test("authored tabs preserve their server fallback and activate the matching heading", async ({ browser, page }) => {

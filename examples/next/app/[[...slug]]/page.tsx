@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { SearchDialog } from "@docs-sdk-dev/react/client"
+import { ReferencePreview, SearchDialog } from "@docs-sdk-dev/react/client"
 import { DocsPage } from "@docs-sdk-dev/react/server"
 import { PreviewBindings } from "../../lib/preview"
+import { BadgePlayground, RuntimePlayground } from "../../lib/native-preview"
 import { docs } from "../../lib/docs"
 
 export const revalidate = 60
@@ -22,8 +23,13 @@ export default async function Page({ params }: Props) {
   const page = await docs.getPage(slug)
   if (!page) notFound()
   const islands = page.document.sections.some(section => section.artifacts.some(artifact => artifact.islands?.length))
+  const reference = page.document.identity.id === "reference"
+  const runtime = page.document.identity.id === "runtime"
   return <DocsPage page={page} search={<>
     <SearchDialog endpoint="/api/search" />
     {islands && <PreviewBindings />}
-  </>} link={({ href, ...props }) => <Link href={href} {...props} />} />
+  </>} footer={runtime ? <RuntimePlayground /> : reference && <div className="prose">
+    <ReferencePreview title="Installation guide" href="/guide/start#install" endpoint="/api/agent/guide/start?section=body" />
+    <BadgePlayground />
+  </div>} link={({ href, ...props }) => <Link href={href} {...props} />} />
 }

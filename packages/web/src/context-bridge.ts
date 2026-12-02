@@ -1,5 +1,5 @@
 import type { ContentScope } from "@docs-sdk-dev/core"
-import { createContextStore, type ContextController, type PublishedContext } from "@docs-sdk-dev/core/context"
+import { createContextStore, type ContextController, type ContextStorage, type PublishedContext } from "@docs-sdk-dev/core/context"
 
 export interface IslandContext {
   (name: string, placement?: ContentScope, lifetime?: AbortSignal): ContextController | undefined
@@ -7,6 +7,19 @@ export interface IslandContext {
 }
 
 type StoreOptions = NonNullable<Parameters<typeof createContextStore>[1]>
+
+function contextStorage(provider: () => Storage): ContextStorage {
+  return {
+    read(id) {
+      try { const item = provider().getItem("docs-context:" + id); return item === null ? undefined : JSON.parse(item) } catch { return undefined }
+    },
+    write(id, value) {
+      try { if (value === undefined) provider().removeItem("docs-context:" + id); else provider().setItem("docs-context:" + id, JSON.stringify(value)) } catch { /* Host may prohibit storage. */ }
+    },
+  }
+}
+
+export const browserContextStorage = { local: contextStorage(() => localStorage), session: contextStorage(() => sessionStorage) }
 
 export function createContextBridge(contract: PublishedContext, options: StoreOptions & { signal: AbortSignal }) {
   const root = createContextStore(contract.keys, options)

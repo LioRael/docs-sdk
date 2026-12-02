@@ -15,6 +15,7 @@ export { openPublication } from "./publication.js"
 export interface DocsPublication {
   manifest: Manifest
   readDocument(page: PageEntry): Awaitable<Document>
+  readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
@@ -67,7 +68,8 @@ export function createDocs(settings: {
     const document = await publication.readDocument(entry)
     if (entry.route !== document.route || entry.key !== document.key)
       throw new Error("The rendered document does not match the selected publication entry.")
-    return { document, ...lookup.present(entry) }
+    const context = publication.readContext?.(entry)
+    return { document, ...lookup.present(entry), ...(context && { context }) }
   }
 
   return {

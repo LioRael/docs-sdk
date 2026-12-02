@@ -1,10 +1,11 @@
 import { Children, cloneElement, createElement, Fragment, isValidElement, type ReactNode } from "react"
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { find, html as htmlSchema, svg as svgSchema } from "property-information"
-import type { Artifact, Document, RenderSegment } from "@docs-sdk-dev/core"
+import type { Artifact, ContentScope, Document, RenderSegment } from "@docs-sdk-dev/core"
 import { referenceFragment, rendererFor, type ContentRenderContext, type ContentRenderer, type ContentRenderers } from "@docs-sdk-dev/web/renderers"
 import { CopyCode } from "./copy.js"
 import { ProgressiveTabs } from "./progressive-tabs.js"
+import { BoundCase } from "./context.js"
 
 type RenderableArtifact = Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom">
 type Renderers = ContentRenderers<ReactNode>
@@ -54,23 +55,24 @@ function contentText(node: Html.ChildNode): string {
   return "childNodes" in node ? node.childNodes.map(contentText).join("") : ""
 }
 
-function authoredPanels(nodes: readonly Html.ChildNode[], render: (node: Html.ChildNode, key: number) => ReactNode) {
+function authoredPanels(nodes: readonly Html.ChildNode[], render: (node: Html.ChildNode, key: number) => ReactNode, packageInstall: boolean) {
   const panels = nodes.flatMap((node, index) => {
     if (!("tagName" in node) || node.tagName !== "li") return []
     const first = node.childNodes.findIndex(child => "tagName" in child)
     const heading = node.childNodes[first]
     const label = heading && contentText(heading).trim()
-    return [{ label, value: node.attrs.find(attr => attr.name === "data-docs-tab-value")?.value ?? String(index),
+    return [{ label, hidden: node.attrs.some(attr => attr.name === "hidden"), value: node.attrs.find(attr => attr.name === "data-docs-tab-value")?.value ??
+      (packageInstall && label ? label.toLowerCase() : String(index)),
       content: node.childNodes.filter(child => child !== heading).map(render) }]
   })
   if (!panels.length || panels.some(panel => !panel.label) || new Set(panels.map(panel => panel.value)).size !== panels.length) return
-  return panels as { label: string; value: string; content: ReactNode }[]
+  return panels as { label: string; value: string; content: ReactNode; hidden?: boolean }[]
 }
 
 export function renderArtifact(artifact: RenderableArtifact, context: ContentRenderContext, renderers: Renderers = defaultRenderers): ReactNode | undefined {
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
-  if (!reference && (!artifact.renderPlan || artifact.renderKinds?.every(kind => !renderers[kind]))) return undefined
+  if (!reference && !artifact.html.includes("data-docs-bound-") && (!artifact.renderPlan || artifact.renderKinds?.every(kind => !renderers[kind]))) return undefined
   const plan = new Map<number, RenderSegment>()
   function index(segments: readonly RenderSegment[]) {
     for (const segment of segments) { plan.set(segment.start, segment); index(segment.children) }
@@ -85,10 +87,22 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
     const element = (children: ReactNode[]) => createElement(node.tagName, { ...attrs, key }, ...children)
     const segment = plan.get(node.sourceCodeLocation?.startOffset ?? -1)
     const renderer = segment && rendererFor(renderers, segment)
-    if (!segment || !renderer) return element(childNodes.map(render))
-    if (renderer === builtInTabs && !attrs["data-docs-bound-key"] && !attrs["data-docs-preference"]) {
-      const panels = authoredPanels(childNodes, render)
-      if (panels) return createElement(ProgressiveTabs, { key, panels })
+    const scope = typeof attrs["data-docs-bound-scope"] === "string" ? JSON.parse(attrs["data-docs-bound-scope"]) as ContentScope : undefined
+    const packageInstall = Object.hasOwn(attrs, "data-docs-package-install")
+    const binding = attrs["data-docs-bound-key"] ?? attrs["data-docs-preference"] ?? (packageInstall ? "packageManager" : undefined)
+    if (typeof attrs["data-docs-bound-case"] === "string") return createElement(BoundCase, { key, attributes: attrs, scope,
+      grant: String(attrs["data-docs-bound-grant"] ?? "Tabs"), when: JSON.parse(attrs["data-docs-bound-case"]), children: childNodes.map(render) })
+    if (renderer === builtInTabs || node.tagName === "ul" && typeof attrs["data-docs-bound-key"] === "string") {
+      const panels = authoredPanels(childNodes, render, packageInstall)
+      if (panels) return createElement(ProgressiveTabs, { key, panels, scope, binding: typeof binding === "string" ? binding : undefined })
+    }
+    if (!segment || !renderer) {
+      const body = element(childNodes.map(render))
+      if (node.tagName === "pre" && Object.hasOwn(attrs, "data-docs-bound-code") && renderers.codeBlock === builtInCodeBlock) {
+        const button = createElement(CopyCode, { text: contentText(node).replace(/\n$/, ""), icon: true })
+        return createElement("div", { key, "data-docs-code-frame": "" }, body, createElement("span", { className: "code-copy-float" }, button))
+      }
+      return body
     }
     const slotIndex = segment.slot ? childNodes.findIndex(child => child.sourceCodeLocation?.startOffset === segment.slot!.start) : -1
     const portable = (slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex)).map(render)

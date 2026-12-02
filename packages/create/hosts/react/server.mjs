@@ -10,7 +10,7 @@ import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { Page } from "./page.mjs"
 
-const { manifest, documents, search } = JSON.parse(await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"))
+const { manifest, documents, search, contexts } = JSON.parse(await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"))
 const pages = new Map(documents.map(page => [page.route, page]))
 const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
 const present = createDocumentPresenter(manifest.documents, {
@@ -51,7 +51,7 @@ const server = createServer((request, response) => {
   if (redirect) return response.writeHead(308, { location: redirect }).end()
   const document = route === "/" ? documents[0] : pages.get(route)
   if (!document) return response.writeHead(404).end("Document not found")
-  const page = { ...present(document), document }
+  const page = { ...present(document), document, context: contexts?.[document.key] }
   const pageData = JSON.stringify(page).replaceAll("<", "\\u003c")
   const markup = renderToString(createElement("html", { lang: document.identity.dimensions.locale ?? "en", "data-docs-preset": "default" },
     createElement("head", null, createElement("meta", { charSet: "utf-8" }),

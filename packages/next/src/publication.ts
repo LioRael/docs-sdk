@@ -5,7 +5,7 @@ import type { WebPublication } from "@docs-sdk-dev/node/internal/web-publication
 import type { DocsPublication } from "./server.js"
 
 export async function openPublication(file: string): Promise<DocsPublication> {
-  const { manifest, documents, search, semantic }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  const { manifest, documents, search, semantic, contexts }: WebPublication = JSON.parse(await readFile(file, "utf8"))
   const pages = new Map(documents.map(page => [page.key, page]))
   let searcher: ReturnType<typeof createSearch> | undefined
   let facts: ReturnType<typeof createSemanticReader> | undefined
@@ -28,7 +28,8 @@ export async function openPublication(file: string): Promise<DocsPublication> {
     if (!read) throw new Error("Missing publication Markdown: " + path)
     return read()
   })
-  return { manifest, readDocument, reader, readMarkdown: page => documentMarkdown(readDocument(page)),
+  return { manifest, readDocument, reader, readContext: page => contexts && Object.hasOwn(contexts, page.key) ? contexts[page.key] : undefined,
+    readMarkdown: page => documentMarkdown(readDocument(page)),
     search: (text, options) => (searcher ??= createSearch(search)).query(text, options).results,
     ...(semantic && { resolve: (id, context) => (facts ??= createSemanticReader(semantic)).resolve(id, context) }),
   }

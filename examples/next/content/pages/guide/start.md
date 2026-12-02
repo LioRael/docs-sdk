@@ -13,3 +13,5 @@ npm install @docs-sdk-dev/next
 ```
 
 Read the [reference](./reference.mdx#settings).
+
+Compare commands in the [runtime guide](/guide/runtime/).

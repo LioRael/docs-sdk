@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test"
 import { execFile, spawn } from "node:child_process"
 import { once } from "node:events"
-import { appendFile, mkdtemp, rm, symlink } from "node:fs/promises"
+import { appendFile, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
@@ -18,6 +18,20 @@ test("the generated React host serves readable SSR and activates native controls
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
     await appendFile(join(directory, "content/pages/guide/introduction.md"),
       '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n')
+    await writeFile(join(directory, "content/pages/guide/reading.mdx"), `---
+dimensionDefinitions:
+  inputMethod:
+    kind: preference
+    values: [keyboard, pointer]
+    default: keyboard
+---
+# Reading choices
+
+<Tabs context="inputMethod">
+<Tab title="Keyboard" value="keyboard">Use the keyboard.</Tab>
+<Tab title="Pointer" value="pointer">Use a pointer.</Tab>
+</Tabs>
+`)
     const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: "0" }
     await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], { cwd: directory, env })
     await run(process.execPath, ["build.mjs"], { cwd: directory, env })
@@ -62,6 +76,11 @@ test("the generated React host serves readable SSR and activates native controls
       await expect(input).toBeFocused()
       await input.fill("installation")
       await expect(dialog.getByRole("option", { name: /Introduction.*Installation/ })).toBeVisible()
+      await page.goto(origin! + "/guide/reading/?ctx.inputMethod=pointer")
+      await expect(page.getByRole("tab", { name: "Pointer" })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("tabpanel").filter({ hasText: "Use a pointer." })).toBeVisible()
+      await page.getByRole("tab", { name: "Keyboard" }).click()
+      await expect(page).toHaveURL(/ctx\.inputMethod=keyboard$/)
       expect(errors).toEqual([])
     } finally {
       server.kill()

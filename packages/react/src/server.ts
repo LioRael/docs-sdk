@@ -1,11 +1,13 @@
 import { createElement, type ReactNode } from "react"
 import type { Document } from "@docs-sdk-dev/core"
+import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
 import { ScrollSpy } from "./reading.js"
 import { documentRendererProfile, mergeRenderers } from "@docs-sdk-dev/web/renderers"
 import { DocumentContent, defaultRenderers } from "./content.js"
 import { AdjacentPages, EditionNavigation, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type ReactDocsTheme } from "./theme.js"
+import { ContextSurface } from "./context.js"
 
 export * from "./content.js"
 export * from "./navigation.js"
@@ -16,6 +18,7 @@ export interface PresentedPage {
   document: Document
   navigation: Navigation
   outline: readonly OutlineItem[]
+  context?: PublishedContext
 }
 
 const empty = () => null
@@ -40,7 +43,7 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
       document.description && createElement("p", { className: "article-lead" }, document.description)))
   const pagination = () => slot("Pagination", createElement(AdjacentPages, { navigation, link }))
   const Layout = (surface === "embedded" && theme.EmbeddedLayout) || theme.Layout || uiSdkTheme.Layout!
-  return createElement("div", { className: "docs-ui-panel", "data-docs-page": "" }, createElement(Layout, {
+  const layout = createElement("div", { className: "docs-ui-panel", "data-docs-page": "" }, createElement(Layout, {
     ...region, regions: {
       header: surface === "embedded" ? empty : () => slot("Header", createElement("header",
         { className: "bar", "data-slot": "docs-header" }, createElement("a", { href: "/", className: "brand" }, siteTitle), search)),
@@ -52,4 +55,6 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
       outline: () => slot("Outline", createElement(TableOfContents, { items: outline })),
     },
   }), outline.length > 0 && createElement(ScrollSpy))
+  return page.context ? createElement(ContextSurface, { key: document.key, contract: page.context,
+    edition: document.identity.dimensions, children: layout }) : layout
 }

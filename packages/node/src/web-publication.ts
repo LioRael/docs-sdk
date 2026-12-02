@@ -1,7 +1,8 @@
 import { mkdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { randomUUID } from "node:crypto"
-import { canonicalJson, compileNavigationViews, createManifest, searchRecords, indexSearchRecords, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
+import { canonicalJson, compileNavigationViews, createManifest, dimensionContext, searchRecords, indexSearchRecords, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
+import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { captureExpected, digest, loadProject, pageTitles, project } from "./project.js"
 import { publishDimensions } from "./published-dimensions.js"
@@ -12,6 +13,7 @@ export interface WebPublication {
   documents: Document[]
   search: ReturnType<typeof indexSearchRecords>
   semantic: SemanticIndex
+  contexts?: Record<string, PublishedContext>
 }
 
 export async function compileWebPublication(root: string, expectedSnapshot?: string): Promise<WebPublication> {
@@ -23,7 +25,29 @@ export async function compileWebPublication(root: string, expectedSnapshot?: str
   const search = indexSearchRecords(searchRecords(documents, definition.site?.searchCode))
   const buildRevision = digest(canonicalJson(["native-web-v1", snapshot.revision, documents, index, search]))
   const manifest = createManifest(documents, buildRevision)
-  publishDimensions(manifest, definition)
+  const dimensions = publishDimensions(manifest, definition)
+  const contexts: Record<string, PublishedContext> = Object.create(null)
+  for (const document of documents) {
+    const axes = dimensions?.definitions(document.identity) ?? []
+    const contract = dimensionContext(axes, definition.site?.context)
+    const registered = new Set(contract?.keys.map(key => key.id))
+    const preferences = { ...manifest.preferences }
+    if (!registered.has("packageManager") && !preferences.packageManager && document.sections.some(section =>
+      section.artifacts.some(artifact => artifact.html.includes("data-docs-package-install"))))
+      preferences.packageManager = { default: "npm", values: ["npm", "pnpm", "yarn", "bun"] }
+    const implicit = Object.entries(preferences).filter(([id]) => !registered.has(id))
+    if (implicit.length) {
+      const additions = implicit.map(([id, choice]) => ({ id, default: choice.default ?? choice.values[0]!, values: choice.values }))
+      const names = additions.map(key => key.id)
+      const tabs = contract?.grants.Tabs
+      contexts[document.key] = { keys: [...contract?.keys ?? [], ...additions], grants: { ...contract?.grants,
+        Tabs: { ...tabs, read: [...tabs?.read ?? [], ...names], write: [...tabs?.write ?? [], ...names] } } }
+    } else if (contract) contexts[document.key] = contract
+    const page = contexts[document.key]
+    if (!page) continue
+    const preferenceIDs = new Set(axes.filter(axis => axis.kind === "preference").map(axis => axis.name))
+    contexts[document.key] = { ...page, keys: page.keys.map(key => preferenceIDs.has(key.id) ? { ...key, url: true } : key) }
+  }
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
@@ -31,7 +55,7 @@ export async function compileWebPublication(root: string, expectedSnapshot?: str
   if (definition.site?.navigation?.views || definition.registry?.ordered.some(extension => extension.navigation))
     manifest.navigationViews = compileNavigationViews(definition.site?.navigation?.views, documents, index, definition.registry?.ordered, titles)
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
-  return { manifest, documents, search, semantic: index }
+  return { manifest, documents, search, semantic: index, ...(Object.keys(contexts).length && { contexts }) }
 }
 
 export async function writeWebPublication(root: string, output = ".docs-sdk/web-publication.json", expectedSnapshot?: string) {

@@ -45,7 +45,7 @@ type Playground = {
   name: string
   active(): boolean
   controls: import("@docs-sdk-dev/core").ExampleControls["props"]
-  behavior: ReturnType<typeof import("./playground.js").createPlaygroundBehavior>
+  behavior: Pick<ReturnType<typeof import("./playground.js").createPlaygroundStore>, "values" | "set" | "reset">
 }
 type PlaygroundAccess = { ref: string; name: string; action: "inspect" | "set" | "reset"; field?: string }
 
