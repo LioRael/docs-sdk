@@ -37,7 +37,7 @@ references:
     revision: 3f9a…
 ```
 
-A folder is ordered by its `_meta.json`, which can also name it in the navigation; pages it does not list follow by `order`, then title:
+A folder can declare `meta.json`, `_meta.json`, or a declarative `meta.ts`. Each names the folder and orders its navigation. In the following example, pages it does not list follow by `order`, then title:
 
 ```json title="content/pages/guide/_meta.json"
 { "title": "Guides", "pages": ["overview", "deploy"] }
@@ -60,7 +60,15 @@ The schema reads the whole frontmatter, so it can require `description` too. Doc
 
 ## Review a folder's navigation order
 
-Run `docs nav preview '{"file":"content/pages/guide/_meta.json","pages":["overview","getting-started"]}'` to review the ordered source paths, including nested folders. Unlisted pages follow in their usual order. The preview reads the folder metadata and pages directly.
+In `meta.ts`, export the object directly or use the typed helper. The publisher reads literal titles and page names from the captured file. Use `"..."` to place unlisted pages between explicit entries. A local metadata file can order a mounted Git folder while keeping each page’s upstream identity.
+
+```ts title="content/pages/guide/meta.ts"
+import { defineMeta } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({ title: "Handbook", pages: ["overview", "...", "reference"] })
+```
+
+Run `docs nav preview '{"file":"content/pages/guide/_meta.json","pages":["overview","getting-started"]}'` to review the ordered source paths, including nested folders. Unlisted pages follow in their usual order. The preview reads the folder metadata and pages directly. Navigation edits apply to locally owned JSON metadata. Edit TypeScript declarations in their source file.
 
 Pass the same file and page list to `docs nav apply` with the returned `snapshot` as `expectedSnapshot` and the returned `candidateRevision`. Apply checks both values under the source lock before writing the metadata. Repeating the request returns `already_current` when the local metadata already contains the reviewed bytes, even if later page edits prevent discovery. Rebuild to publish the new order.
 
