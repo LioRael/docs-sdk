@@ -1,0 +1,27 @@
+docs/mdx-components.md
+  s_82470075271117::t_d1147c9ac38458 101-102
+packages/core/src/extension-schema.ts
+  s_82470075271117::t_5762ca1b23304b 5,9-20
+packages/core/src/extensions.ts
+  s_82470075271117::t_e4d3db6541291f 2,4,164-165
+packages/reader/src/document-reader.ts
+  s_82470075271117::t_56a6d43cdd0550 64-65
+tests/content-registry.test.ts
+  s_82470075271117::t_dbfda7d84cfc34 85,88-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "139b2eeef6a7aca3030f24dbf926a38fb4e5bb12",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
