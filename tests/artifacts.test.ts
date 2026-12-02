@@ -73,7 +73,7 @@ test("verification parses the manifest bytes it hashed even if the file changes 
     console.log(JSON.stringify((await verifyArtifacts(root, pin)).snapshot))
   `
   const result = execFileSync(process.execPath, ["--input-type=module", "-e", child,
-    resolve("packages/cli/dist/artifacts.js"), root, revision, manifest("later")], { encoding: "utf8" })
+    resolve("packages/node/dist/artifacts.js"), root, revision, manifest("later")], { encoding: "utf8" })
   assert.deepEqual(JSON.parse(result), { revision: "sealed" })
   assert.equal(await readFile(path, "utf8"), manifest("later"))
   await assert.rejects(verifyArtifacts(root, revision), { code: "DOCS_ARTIFACT_INTEGRITY" })

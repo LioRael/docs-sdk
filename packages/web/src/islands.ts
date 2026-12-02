@@ -16,8 +16,8 @@ export function activateContentIsland(wrapper: HTMLElement): Promise<void> | und
 export interface IslandOptions {
   signal: AbortSignal
   context?(name: string): import("@docs-sdk-dev/core/context").ContextController | undefined
-  /** The host opts into hydration only for a matching framework SSR container. */
-  hydration?(wrapper: HTMLElement, name: string): {host: HTMLElement; adapter: string} | undefined
+  /** The host opts into hydration only for a matching framework and publication revision. */
+  hydration?(wrapper: HTMLElement, name: string): { host: HTMLElement; adapter: string; revision?: string } | undefined
   shadow?(name: string): boolean
   prefetchOnHover?(name: string): boolean
   portalRoot?(wrapper: HTMLElement): Element | ShadowRoot
@@ -63,7 +63,8 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
     let pending: Promise<void> | undefined
     const entry = registry[name]!
     const ssr = options.hydration?.(wrapper, name)
-    const hydration = ssr && entry.hydration && ssr.adapter === entry.hydration.id && ssr.host.parentNode === wrapper ? ssr : undefined
+    const hydration = ssr?.revision && entry.hydration && ssr.revision === entry.hydration.revision
+      && ssr.adapter === entry.hydration.id && ssr.host.parentNode === wrapper ? ssr : undefined
     // Hydration owns the original subtree. Keep its server snapshot for a failed or canceled mount.
     const serverFallback = hydration && fallback.map(node => node.cloneNode(true))
     const restoreServer = () => { if (serverFallback) wrapper.replaceChildren(...serverFallback.map(node => node.cloneNode(true))) }

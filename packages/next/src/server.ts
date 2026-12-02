@@ -2,8 +2,8 @@ import "server-only"
 import { connection } from "next/server.js"
 import type { Metadata } from "next"
 import type { Document } from "@docs-sdk-dev/core"
-import type { SearchResult, createSearch } from "@docs-sdk-dev/core/reader"
-import type { Manifest } from "@docs-sdk-dev/reader"
+import { localeAlternates, type SearchResult, type createSearch, type createSemanticReader } from "@docs-sdk-dev/core/reader"
+import type { Manifest, createReader } from "@docs-sdk-dev/reader"
 import type { PresentedPage } from "@docs-sdk-dev/react/server"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 
@@ -16,6 +16,8 @@ export interface DocsPublication {
   manifest: Manifest
   readDocument(page: PageEntry): Awaitable<Document>
   readMarkdown?(page: PageEntry): Awaitable<string>
+  reader?: ReturnType<typeof createReader>
+  resolve?: ReturnType<typeof createSemanticReader>["resolve"]
   search?(text: string, options?: Parameters<ReturnType<typeof createSearch>["query"]>[1]): Awaitable<readonly SearchResult[]>
 }
 
@@ -32,12 +34,15 @@ function index({ manifest }: DocsPublication) {
   const routes = new Map(manifest.documents.map(page => [route(routeParams(page.route).slug), page]))
   const present = createDocumentPresenter(manifest.documents, { views: manifest.navigationViews,
     declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order }, manifest.outlineView)
-  return { routes, present }
+  return { routes, present, languages: localeAlternates(manifest.documents) }
 }
 
-function metadata(page: PageEntry | undefined, base: string): Metadata {
+function metadata(page: PageEntry | undefined, base: string, languages: ReturnType<typeof localeAlternates>): Metadata {
   if (!page) return {}
-  return { title: page.title, description: page.description, alternates: { canonical: base + page.route } }
+  const alternates = languages.get(page.key)
+  return { title: page.title, description: page.description, alternates: { canonical: base + page.route,
+    ...(alternates && { languages: Object.fromEntries(alternates.map(item => [item.locale, base + item.route])) }),
+  } }
 }
 
 export function createDocs(settings: {
@@ -71,7 +76,8 @@ export function createDocs(settings: {
       return present(publication, lookup, entry)
     },
     async getMetadata(slug: readonly string[]) {
-      return metadata((await publicPage(slug)).entry, base)
+      const { entry, lookup } = await publicPage(slug)
+      return metadata(entry, base, lookup.languages)
     },
     async generateStaticParams() {
       return (await settings.publicPublication()).manifest.documents.map(entry => routeParams(entry.route))
@@ -82,6 +88,20 @@ export function createDocs(settings: {
       if (!publication) return null
       const lookup = index(publication)
       return present(publication, lookup, lookup.routes.get(route(slug)))
+    },
+    async getRedirect(slug: readonly string[]) {
+      const { publication, entry } = await publicPage(slug)
+      if (!entry) return publication.manifest.redirects?.find(item => item.from === route(slug))?.to
+    },
+    async getAgentContext(slug: readonly string[], section?: string) {
+      const { publication, entry } = await publicPage(slug)
+      if (!entry || !publication.reader) return null
+      const excerpt = await publication.reader.read(entry.identity, section)
+      if (!excerpt) return null
+      return { ...excerpt, buildRevision: publication.manifest.buildRevision }
+    },
+    async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
+      return (await settings.publicPublication()).resolve?.(...args) ?? { status: "not-found" as const }
     },
     async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
       const publication = await settings.publicPublication()

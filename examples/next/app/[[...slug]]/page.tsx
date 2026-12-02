@@ -18,7 +18,8 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function Page({ params }: Props) {
-  const page = await docs.getPage((await params).slug ?? [])
+  const { slug = [] } = await params
+  const page = await docs.getPage(slug)
   if (!page) notFound()
   const islands = page.document.sections.some(section => section.artifacts.some(artifact => artifact.islands?.length))
   return <DocsPage page={page} search={<>

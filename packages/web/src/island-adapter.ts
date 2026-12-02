@@ -24,15 +24,15 @@ type Mounted = IslandInstance | (() => void)
 export type IslandMountFunction = (input: IslandMount) => Mounted | Promise<Mounted>
 export type IslandLoader = (() => Promise<IslandMountFunction>) & {
   /** Registered trusted adapter identity, paired with real server markup by the host. */
-  hydration?: { id: string; load(): Promise<IslandMountFunction> }
+  hydration?: { id: string; revision?: string; load(): Promise<IslandMountFunction> }
 }
 
 export function defineIslandAdapter<T>(adapter: IslandAdapter<T>): IslandAdapter<T> { return adapter }
 
-export function createIslandLoader<T>(adapter: IslandAdapter<T>, load: () => Promise<T>): IslandLoader {
+export function createIslandLoader<T>(adapter: IslandAdapter<T>, load: () => Promise<T>, options?: { revision: string }): IslandLoader {
   const entry = (method: IslandAdapter<T>["mount"]) => async () => {
     const module = await load()
     return (input: IslandMount) => method({ ...input, module })
   }
-  return Object.assign(entry(adapter.mount), adapter.hydrate ? {hydration: {id: adapter.id, load: entry(adapter.hydrate)}} : {})
+  return Object.assign(entry(adapter.mount), adapter.hydrate ? {hydration: {id: adapter.id, revision: options?.revision, load: entry(adapter.hydrate)}} : {})
 }

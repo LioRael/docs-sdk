@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createDocumentPresenter, DocsPage } from "@docs-sdk-dev/react/server"
+import { createDocumentPresenter, defineTheme, DocsPage } from "@docs-sdk-dev/react/server"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 
@@ -12,6 +12,7 @@ const present = createDocumentPresenter(manifest.documents, {
   views: manifest.navigationViews, declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy,
 }, manifest.outlineView)
 const styles = themeTokenStyles(resolveTheme())
+const theme = defineTheme({ renderers: { codeBlock: null, tabs: null, codeGroup: null, packageInstall: null } })
 const port = Number(process.env.PORT ?? 3000)
 
 createServer((request, response) => {
@@ -21,6 +22,6 @@ createServer((request, response) => {
   const page = renderToStaticMarkup(createElement("html", { lang: "en", "data-docs-preset": "default" },
     createElement("head", null, createElement("meta", { charSet: "utf-8" }),
       createElement("title", null, document.title), createElement("style", null, styles)),
-    createElement("body", null, createElement(DocsPage, { page: { document, ...present(document) }, siteTitle: "{{name}}" }))))
+    createElement("body", null, createElement(DocsPage, { theme, page: { document, ...present(document) }, siteTitle: "{{name}}" }))))
   response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html>" + page)
 }).listen(port, () => console.log("Documentation is available at http://localhost:" + port))

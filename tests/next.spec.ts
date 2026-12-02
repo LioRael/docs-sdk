@@ -23,9 +23,9 @@ test.beforeAll(async () => {
   await mkdir(join(scratch, "content/pages/guide"), { recursive: true })
   await writeFile(join(scratch, "content/pages/guide/confidential.md"), "# Internal release\n\n" + privateText + "\n")
   const publication = await buildPublication(scratch)
-  await run("bun", ["run", "build"], { cwd: app, env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } })
+  await run("bun", ["run", "build"], { cwd: app, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" } })
   server = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "start", "--port", "0", "--hostname", "127.0.0.1"], {
-    cwd: app, env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", DOCS_PRIVATE_FIXTURE_TOKEN: privateToken,
+    cwd: app, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", DOCS_PRIVATE_FIXTURE_TOKEN: privateToken,
       DOCS_PRIVATE_FIXTURE_FILE: publication.file }, stdio: ["ignore", "pipe", "pipe"],
   })
   closed = once(server, "exit")
@@ -47,6 +47,9 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
   expect(Object.keys(manifest.routes).some(path => path.includes("private"))).toBe(false)
+  const client = await readFile(join(app, ".next/server/app/[[...slug]]/page_client-reference-manifest.js"), "utf8")
+  expect(client).toContain("/react/dist/copy.js")
+  expect(client).not.toMatch(/packages\/(react\/dist\/content|next\/dist\/server|node\/dist\/project)\.js/)
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
@@ -61,9 +64,18 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
     await expect(page.locator("h2#settings")).toHaveText("Settings")
   } finally { await context.close() }
 
+  const cached = await request.get(origin + "/guide/start")
+  expect(cached.headers()["cache-control"]).toContain("s-maxage=60")
   const markdown = await request.get(origin + "/api/markdown/guide/start")
   expect(markdown.headers()["content-type"]).toContain("text/markdown")
   expect(await markdown.text()).toContain("## Install")
+  const agent = await request.get(origin + "/api/agent/guide/start?section=body")
+  expect(agent.ok()).toBe(true)
+  expect((await agent.json()).markdown).toContain("## Install")
+  expect((await request.get(origin + "/api/agent/guide/confidential")).status()).toBe(404)
+  const oldRoute = await request.get(origin + "/old-start", { maxRedirects: 0 })
+  expect(oldRoute.status()).toBe(308)
+  expect(oldRoute.headers().location).toMatch(/^\/guide\/start\/?$/)
   const privateUrl = origin + "/private/guide/confidential"
   const caller = { headers: { cookie: "docs-session=" + privateToken } }
   const [denied, permitted] = await Promise.all([request.get(privateUrl), request.get(privateUrl, caller)])
@@ -108,4 +120,22 @@ test("a registered Solid island mounts from a Next RSC document after activation
   await page.getByRole("button", { name: "Open Solid counter" }).click()
   await page.getByRole("button", { name: "Solid count 0" }).click()
   await expect(page.getByRole("button", { name: "Solid count 1" })).toBeVisible()
+})
+
+test("authored tabs preserve their server fallback and activate the matching heading", async ({ browser, page }) => {
+  const staticBrowser = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const staticPage = await staticBrowser.newPage()
+    await staticPage.goto(origin + "/guide/reference")
+    await expect(staticPage.getByText("The default configuration is ready to use.")).toBeVisible()
+    await expect(staticPage.locator("#overrides")).toBeVisible()
+  } finally { await staticBrowser.close() }
+
+  await page.goto(origin + "/guide/reference#overrides")
+  const advanced = page.getByRole("tab", { name: "Advanced" })
+  await expect(advanced).toHaveAttribute("aria-selected", "true")
+  await expect(page.locator("#overrides")).toBeVisible()
+  await advanced.press("ArrowLeft")
+  await expect(page.getByRole("tab", { name: "Defaults" })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByText("The default configuration is ready to use.")).toBeVisible()
 })

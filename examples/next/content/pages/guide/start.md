@@ -12,4 +12,4 @@ This content is compiled by Docs SDK and rendered on the server.
 npm install @docs-sdk-dev/next
 ```
 
-Read the [reference](./reference.md#settings).
+Read the [reference](./reference.mdx#settings).
