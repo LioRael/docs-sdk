@@ -1,4 +1,4 @@
-import { defineCollection, defineTemplate, markdown, value } from "@docs-sdk-dev/core"
+import { defineTemplate, markdown, value } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContextKey } from "@docs-sdk-dev/core/context"
 
@@ -27,11 +27,9 @@ function prompt(layer: keyof typeof goals, existing: boolean) {
   ].filter(Boolean).join("\n\n")
 }
 
-export const quickStart = defineCollection({
-  id: "onboarding", scope: "get-started",
-  load: () => [{ id: "quick-start", title: "Quick Start", data: {} }],
-  template: defineTemplate({ id: "agent-task", source: "content/quick-start.ts", sections: [
-    { id: "overview", build: () => markdown("Choose what you want to build and where you are starting. Copy the resulting task into a coding agent with access to your project.") },
+export default defineTemplate({
+  id: "agent-task", source: "content/templates/quick-start.template.ts", sections: [
+    { id: "body", build: () => markdown("") },
     { id: "goal", title: "What are you building?", build: () => content.tabs({
       bind: value.bind(value.context(goal)),
       items: () => Object.entries(goals).map(([label, summary]) => ({ value: label, label, content: content.paragraph(summary.split(". ")[0] + ".") })),
@@ -43,5 +41,5 @@ export const quickStart = defineCollection({
       })),
     }) },
     { id: "manual", title: "Set up manually", build: () => markdown("Follow [Installation](/get-started/installation/) for the commands and workspace layout. Use [Choosing an approach](/get-started/choosing-an-approach/) if your application already owns the route.") },
-  ] }),
+  ],
 })
