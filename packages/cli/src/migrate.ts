@@ -449,7 +449,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
   }
   const order = { error: 0, warning: 1, info: 2 }
   return {
-    from: framework, source, ...(sourceBasePath !== `/${base}` && { sourceBasePath }),
+    from: framework, source, ...(sourceBasePath !== `/${base}` && { sourceBasePath: sourceBasePath || "/" }),
     ...(config && { config }),
     pages,
     // A shared meta.json is read once per language; report each finding once.

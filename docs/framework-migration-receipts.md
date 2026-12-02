@@ -6,7 +6,7 @@ Each source row lists its native output, the first located error of each kind wi
 
 Tag `2025-11-25` at `38c84e9f93ad191d9eb26d92b945d17bd0efcaf3`, directory `docs`. 16/143 native pages and 16 old URLs checked. 124 pages have direct errors and 3 depend on a skipped page.
 
-Plan `38b529ae9c2fd2a0467e5d5749f7d4a650fc79375acc7f55beeb2667bbe61ed3`. Built inventory `d9d5a7057d68bebd9d32aeb8187d95de93b718c39f0a96a58b0f4e0946092377`.
+Plan `93df2d7b43331654eeb33f27098b721b33ec0b6f57e67e3f61d5764983c7a63e`. Built inventory `d9d5a7057d68bebd9d32aeb8187d95de93b718c39f0a96a58b0f4e0946092377`.
 
 | Source file | Result |
 | --- | --- |
@@ -257,7 +257,7 @@ Plan `e6a14cf2b632f21a2c9e3bbb00a30940c418a764bfb491637085c837f06f21af`. Built i
 
 Tag `@astrojs/starlight@0.36.2` at `27e8b6caa1756e23da10bc88867976c73e09bf50`, directory `docs/src/content/docs`. 14/391 native pages and 14 old URLs checked. 250 pages have direct errors and 127 depend on a skipped page.
 
-Plan `7cf57441e288bf4a6e4423e4f6f677817c7e9aa6630d20467058bb5d5444ffa9`. Built inventory `e8f21c88a7dda8d67466f70522196efeff78c148a3e890d06aea88f5931a579e`.
+Plan `be1350f57415860512b0914b3bd5414de56c99b3fb8a294207046dfb5977f5aa`. Built inventory `e8f21c88a7dda8d67466f70522196efeff78c148a3e890d06aea88f5931a579e`.
 
 | Source file | Result |
 | --- | --- |
@@ -657,7 +657,7 @@ Plan `7cf57441e288bf4a6e4423e4f6f677817c7e9aa6630d20467058bb5d5444ffa9`. Built i
 
 Tag `v1.6.4` at `1fc537b78cda287fa23c1129a815ad9455fd8106`, directory `docs/en`. 4/36 native pages and 4 old URLs checked. 10 pages have direct errors and 22 depend on a skipped page.
 
-Plan `cee7898d9276a851e03a509ab0d439a15919418066996d62b58534c8f632346e`. Built inventory `2588792b0a891b269a16ba61a7b972b32bc0ef190f85eb76b40fb992d3654ae8`.
+Plan `e970f1656b3f51e4c5a63a03864597c0ef4779de8d5ca17cbe5569ea8cb9b4f4`. Built inventory `2588792b0a891b269a16ba61a7b972b32bc0ef190f85eb76b40fb992d3654ae8`.
 
 | Source file | Result |
 | --- | --- |
@@ -702,7 +702,7 @@ Plan `cee7898d9276a851e03a509ab0d439a15919418066996d62b58534c8f632346e`. Built i
 
 Tag `nextra@4.6.1` at `9c33703b305bf9a8ed5daa40d0ad826dbb921684`, directory `docs/app`. 5/53 native pages and 5 old URLs checked. 48 pages have direct errors and 0 depend on a skipped page.
 
-Plan `d04b4e514f11072c58a26f0c920c91fcc0d91d67da7cf9d6768bdf50bcc936f5`. Built inventory `c0d06db711f8e0a4cc53801df5374a9443ab2b0854f174f947486d7f3d04eced`.
+Plan `5101662f9b7083fbff6521538c2acdbd420eb1c50df5251c9d2ce5284f59ae00`. Built inventory `c0d06db711f8e0a4cc53801df5374a9443ab2b0854f174f947486d7f3d04eced`.
 
 | Source file | Result |
 | --- | --- |
