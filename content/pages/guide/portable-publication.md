@@ -59,9 +59,9 @@ const { outputs } = projectTargets(content, [excerpt, "markdown"])
 ## Define a typed operation
 
 ```ts
-import { createOperationClient, defineTypedOperation, schema } from "@docs-sdk-dev/core"
+import { createOperationClient, defineOperation, schema } from "@docs-sdk-dev/core"
 
-const count = defineTypedOperation({
+const count = defineOperation({
   id: "items.count", version: 1, summary: "Count names.", effect: "read",
   reads: [], changes: [], projectCode: "none", idempotent: true,
   input: schema.object({ names: schema.array(schema.string()) }),
@@ -70,6 +70,6 @@ const count = defineTypedOperation({
 })
 ```
 
-A host creates `createOperationClient([count], { host, allow, digest })` with its own permissions and digest function. Calling `client.run(count, { names: ["one"] })` uses the same validation, version pin, diagnostics envelope and audit path as an operation request. Plain JSON Schema operations remain supported. Use `portableSchema(validator, jsonSchema)` for an existing Standard Schema validator.
+A host creates `createOperationClient([count], { host, allow, digest })` with its own permissions and digest function. Calling `client.run(count, { names: ["one"] })` uses the same validation, version pin, diagnostics envelope and audit path as an operation request. Each side accepts plain JSON Schema or a portable validator. Plain JSON Schema uses the handler’s declared input or inferred return type. For an existing Standard Schema validator, `portableSchema(validator, inputJsonSchema, outputJsonSchema?)` describes its wire format and any transformed output. The client sends the input accepted by the input validator and receives the result returned by the output validator. Existing `defineTypedOperation` declarations continue to work.
 
 Register the operation with the project registry. Use `docs operations --extensions` to inspect its descriptor, `docs op <id> --extensions` to execute it, or `docs mcp --advanced --extensions` to expose permitted operations to an MCP client. Loading extensions executes trusted project configuration.

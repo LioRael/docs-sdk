@@ -1,4 +1,5 @@
 import type { PortableSchema, SchemaInput, SchemaOutput } from "./schema.js"
+import { schemaDescriptor } from "./extension-schema.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { DocsError, isDocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
@@ -46,30 +47,59 @@ export interface Operation<Input = any, Output = any, Host = unknown> {
   output: JsonSchema
   run(input: Input, host: Host): Promise<Output>
 }
-export const defineOperation = <Input, Output, Host>(operation: Operation<Input, Output, Host>) => operation
-
 type AnySchema = PortableSchema<any, any>
+type LegacySchema = JsonSchema & { "~standard"?: never }
+type Definition<I, O, H, In, Out> = Omit<Operation<I, O, H>, "input" | "output" | "run"> & {
+  input: In
+  output: Out
+  run: (input: I, host: H) => Promise<O>
+}
+type PortableDefinition<I extends AnySchema, O extends AnySchema, H> =
+  Definition<NoInfer<SchemaOutput<I>>, NoInfer<SchemaInput<O>>, H, I, O>
+
 // Project config and host dispatch may import separate copies of Core.
 const runtimeSchemas = Symbol.for("@docs-sdk-dev/core/operation-schemas")
-type SchemaBacked = { [runtimeSchemas]?: { input: AnySchema; output: AnySchema } }
+type SchemaBacked = { [runtimeSchemas]?: { input?: AnySchema; output?: AnySchema } }
 declare const wireTypes: unique symbol
-type TypedOperation<I, O, H, Wire, Result> = Operation<I, O, H> & { readonly [wireTypes]?: [Wire, Result] }
+type TypedOperation<I, O, H, Wire, Result> = Operation<I, O, H> & { readonly [wireTypes]: [Wire, Result] }
+type PortableOperation<I extends AnySchema, O extends AnySchema, H> =
+  TypedOperation<SchemaOutput<I>, SchemaInput<O>, H, SchemaInput<I>, SchemaOutput<O>>
 
-/** Standard Schema supplies the implementation types and validation; discovery exposes only JSON Schema. */
-export function defineTypedOperation<I extends AnySchema, O extends AnySchema, H>(
-  definition: Omit<Operation<SchemaOutput<I>, SchemaInput<O>, H>, "input" | "output"> & { input: I; output: O }
-): TypedOperation<SchemaOutput<I>, SchemaInput<O>, H, SchemaInput<I>, SchemaOutput<O>> {
-  const { input, output, ...rest } = definition
-  const operation = { ...rest, input: input.jsonSchema, output: output.outputJsonSchema ?? output.jsonSchema }
-  Object.defineProperty(operation, runtimeSchemas, { value: { input, output } })
+/** Raw JSON Schema uses the handler's types. Portable schemas infer both sides of each transform. */
+export function defineOperation<I, O, H>(definition: Definition<I, O, H, LegacySchema, LegacySchema>): Operation<I, O, H>
+export function defineOperation<I extends AnySchema, O extends AnySchema, H>(definition: PortableDefinition<I, O, H>): PortableOperation<I, O, H>
+export function defineOperation<I extends AnySchema, O, H>(definition: Definition<NoInfer<SchemaOutput<I>>, O, H, I, LegacySchema>): TypedOperation<SchemaOutput<I>, O, H, SchemaInput<I>, O>
+export function defineOperation<I, O extends AnySchema, H>(definition: Definition<I, NoInfer<SchemaInput<O>>, H, LegacySchema, O>): TypedOperation<I, SchemaInput<O>, H, I, SchemaOutput<O>>
+export function defineOperation(definition: Definition<any, any, any, AnySchema | LegacySchema, AnySchema | LegacySchema>) {
+  const { input, output } = definition
+  function validator(schema: AnySchema | LegacySchema, side: string) {
+    if (!("~standard" in schema)) return
+    const portable = schema as AnySchema
+    schemaDescriptor(portable, definition.id + "." + side)
+    return portable
+  }
+  const inputValidator = validator(input, "input")
+  const outputValidator = validator(output, "output")
+  if (!inputValidator && !outputValidator) return definition
+  const operation = { ...definition,
+    input: inputValidator ? inputValidator.jsonSchema : input,
+    output: outputValidator ? outputValidator.outputJsonSchema ?? outputValidator.jsonSchema : output,
+  }
+  Object.defineProperty(operation, runtimeSchemas, { value: { input: inputValidator, output: outputValidator } })
   return operation
 }
 
+/** Compatibility entry for callers that declare both schemas with Standard Schema. */
+export const defineTypedOperation: <I extends AnySchema, O extends AnySchema, H>(definition: PortableDefinition<I, O, H>) => PortableOperation<I, O, H> = defineOperation
+
+type ClientInput<D extends Operation> = D extends { readonly [wireTypes]: [infer I, unknown] } ? I : Parameters<D["run"]>[0]
+type ClientOutput<D extends Operation> = D extends { readonly [wireTypes]: [unknown, infer O] } ? O : Awaited<ReturnType<D["run"]>>
+
 export function createOperationClient<H>(registry: readonly Operation<any, any, H>[], options: Parameters<typeof executeOperation<H>>[2]) {
   return {
-    async run<I, O, Wire, Result>(operation: TypedOperation<I, O, H, Wire, Result>, input: NoInfer<Wire>): Promise<OperationResponse<Result>> {
+    async run<D extends Operation<any, any, H>>(operation: D, input: NoInfer<ClientInput<D>>): Promise<OperationResponse<ClientOutput<D>>> {
       if (registry.find(item => item.id === operation.id) !== operation) throw new DocsError("DOCS_OPERATION_UNKNOWN", "The descriptor does not belong to this registry.")
-      return executeOperation(registry, { operation: operation.id, version: operation.version, input }, options) as Promise<OperationResponse<Result>>
+      return executeOperation(registry, { operation: operation.id, version: operation.version, input }, options) as Promise<OperationResponse<ClientOutput<D>>>
     },
   }
 }
@@ -199,10 +229,10 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
   let response: OperationResponse
   try {
     const schemas = (operation as SchemaBacked)[runtimeSchemas]
-    const parsed = schemas ? await schemas.input["~standard"].validate(input) : { value: input }
+    const parsed = schemas?.input ? await schemas.input["~standard"].validate(input) : { value: input }
     if (parsed.issues) return finish(respond("invalid", schemaIssues(parsed.issues, "input", "DOCS_OPERATION_INPUT")))
     const result = await operation.run(parsed.value, options.host)
-    const projected = schemas ? await schemas.output["~standard"].validate(result) : { value: result }
+    const projected = schemas?.output ? await schemas.output["~standard"].validate(result) : { value: result }
     if (projected.issues) return finish(respond("error", schemaIssues(projected.issues, "result", "DOCS_OPERATION_OUTPUT")))
     const problems = validateSchema(operation.output, projected.value, "result")
     response = problems.length

@@ -164,18 +164,51 @@ test("schema-backed operation calls infer wire types, validate transformed input
   assert.deepEqual(JSON.parse(JSON.stringify(describeOperations([op]))), describeOperations([op]))
 })
 
+test("the unified operation entry preserves handler and wire types for portable, JSON and mixed schemas", async () => {
+  const { createOperationClient, portableSchema } = await import("@docs-sdk-dev/core")
+  const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1, validate(text) {
+    return typeof text === "string" ? { value: text.length } : { issues: [{ message: "Expected a string." }] }
+  } } }, { type: "string" }, { type: "number" })
+  const base = { id: "legacy", version: 1, summary: "Repeat text.", effect: "read", changes: [], idempotent: true } as const
+  const legacy = defineOperation({ ...base, input: { type: "number" }, output: { type: "string" },
+    run: async (count: number, host: { prefix: string }) => host.prefix.repeat(count) })
+  const both = defineOperation({ ...base, id: "both", input: length, output: length,
+    run: async (count, host: { prefix: string }) => host.prefix.repeat(count) })
+  const inputOnly = defineOperation({ ...base, id: "input", input: length, output: { type: "number" }, run: async count => count * 2 })
+  const outputOnly = defineOperation({ ...base, id: "output", input: { type: "number" }, output: length, run: async (count: number) => "x".repeat(count) })
+  const client = createOperationClient([legacy, both, inputOnly, outputOnly], { host: { prefix: "ab" }, allow: ["read"], digest })
+  const legacyResult = await client.run(legacy, 2)
+  const portableResult = await client.run(both, "cat")
+  assert.equal(legacyResult.result?.toUpperCase(), "ABAB")
+  assert.equal(portableResult.result?.toFixed(1), "6.0")
+  assert.equal((await client.run(inputOnly, "abcd")).result, 8)
+  assert.equal((await client.run(outputOnly, 4)).result, 4)
+  // @ts-expect-error raw JSON operation uses the handler's input type.
+  assert.equal((await client.run(legacy, "2")).status, "invalid")
+  // @ts-expect-error callers provide the original string, not the parsed length.
+  assert.equal((await client.run(both, 3)).status, "invalid")
+  // @ts-expect-error numeric wire output cannot be assigned to string.
+  const wrongResult: string | undefined = portableResult.result
+  // @ts-expect-error the inferred legacy result is a string.
+  const wrongLegacy: number | undefined = legacyResult.result
+  // @ts-expect-error the output validator accepts strings from the handler.
+  defineOperation({ ...base, input: length, output: length, run: async () => 4 })
+  // @ts-expect-error the validator may produce any number.
+  defineOperation({ ...base, input: length, output: length, run: async (_count: 1) => "one" })
+})
+
 test("trusted extension operations use the same wire schemas, transforms and dispatch in separate config module instances", async t => {
   const { writeFile } = await import("node:fs/promises")
   const { projectOperations } = await import("../packages/cli/src/operations.ts")
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/ext-ops-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  await writeFile(resolve(root, "docs.config.ts"), `import { defineTypedOperation, portableSchema, schema } from "@docs-sdk-dev/core"
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineOperation, portableSchema, schema } from "@docs-sdk-dev/core"
     import {defineExtension} from "@docs-sdk-dev/core/extensions"
     const normalized = portableSchema({"~standard": { version: 1, vendor: "fixture", validate(value) {
       return typeof value === "string" ? {value:value.length} : {issues:[{message:"Expected text."}]}
     }}}, {type:"string"}, {type:"number"})
-    export default {extensions:[defineExtension({id:"measure", version:"1", operations:[defineTypedOperation({
+    export default {extensions:[defineExtension({id:"measure", version:"1", operations:[defineOperation({
       id:"text.measure",version:1,summary:"Measure the text",effect:"read",changes:[],projectCode:"required",idempotent:true,
       input:schema.object({text:normalized}),output:normalized,run:async ({text})=>"x".repeat(text)})]})]}`)
   await assert.rejects(projectOperations(root, true, false), { code: "DOCS_PROJECT_CODE_DENIED" })
