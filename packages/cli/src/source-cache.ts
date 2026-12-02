@@ -4,6 +4,7 @@ import type { SourceLoadReceipt } from "./source-session.js"
 export interface CachedSource {
   records: readonly SourceRecord<any>[]
   reads: Map<string, string>
+  inputMetadata: Map<string, string>
   missing: Set<string>
   declarations: Map<string, string | undefined>
   globs: SourceLoadReceipt["globs"]

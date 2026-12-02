@@ -148,3 +148,22 @@ test("caught missing reads and file inventories invalidate results, and callback
   await run(dynamic); await run(dynamic)
   assert.equal(calls, 5)
 })
+
+test("same file bytes under a different Git pin refresh source provenance", async () => {
+  const cache = createSourceCache()
+  const source = defineSource({ id: "mounted", cache: { version: "1", inputs: "context" },
+    async discover(ctx) { return [{ id: "record", source: "doc.md", git: (await ctx.read("doc.md")).git }] },
+    extract: row => row.git?.commit,
+  })
+  const group = { id: "guide", from: source }
+  for (const commit of ["a".repeat(40), "b".repeat(40)]) {
+    const transaction = cache.begin()
+    const session = sourceSession(async () => ({ text: "same", revision: "same", git: {
+      source: "handbook", commit, path: "doc.md", ownership: "upstream",
+    } }), ["doc.md"], undefined, [group], false, { cache: transaction, hostRevision: "host" })
+    const [record] = await session.select(group)
+    assert.equal(record?.data, commit)
+    transaction.commit()
+  }
+  assert.deepEqual(cache.stats(), { hits: 0, loads: 2 })
+})

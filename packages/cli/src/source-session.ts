@@ -17,6 +17,7 @@ export interface SourceLoadReceipt {
   fileInventoryRevision?: string
   records: { id: string; context: Record<string, string>; revision: string }[]
 }
+const inputMetadata = (file: Awaited<ReturnType<ReadSource>>) => canonicalJson([!!file.bytes, file.git ?? null])
 const fingerprint = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex")
 
 function portableData(value: unknown, allowUndefined = false, ancestors = new Set<object>()): boolean {
@@ -81,6 +82,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     const track = observe || !!cacheKey
     const declared = new Map<string, string | undefined>()
     let reliable = true
+    const metadata = new Map<string, string>()
     const observed = new Map<string, string>(), missing = new Set<string>()
     const globs = new Map<string, SourceLoadReceipt["globs"][number]>()
     const receipt: SourceLoadReceipt = { adapter: source.sourceId ?? scope, scope, ...(selection && { selectionRevision: fingerprint(selection) }), consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
@@ -93,6 +95,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         throw error
       }
       observed.set(path, value.revision)
+      metadata.set(path, inputMetadata(value))
       return value
     }
     const context: SourceContext = { scope, selection, read: track ? captureRead : read,
@@ -125,7 +128,11 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     async function valid(entry: CachedSource) {
       if (entry.files && entry.files !== fingerprint(files)) return false
       for (const path of entry.missing) if (fileSet.has(path)) return false
-      for (const [path, revision] of entry.reads) if (!fileSet.has(path) || (await read(path)).revision !== revision) return false
+      for (const [path, revision] of entry.reads) {
+        if (!fileSet.has(path)) return false
+        const file = await read(path)
+        if (file.revision !== revision || inputMetadata(file) !== entry.inputMetadata.get(path)) return false
+      }
       for (const [path, revision] of entry.declarations) if (declaration?.(path)?.revision !== revision) return false
       for (const { pattern, exclude, members } of entry.globs) {
         const current = context.glob(pattern, { exclude })
@@ -144,7 +151,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       // Nested loads validate their own inputs. Re-run the parent join so changed child records always flow through.
       if (!cached && cacheKey && reliable && !children.size && portableData(records, true)) {
         try {
-          cached = { records: structuredClone(records), reads: observed, missing, declarations: declared,
+          cached = { records: structuredClone(records), reads: observed, inputMetadata: metadata, missing, declarations: declared,
             globs: [...globs.values()], files: receipt.fileInventoryRevision }
           reuse!.cache.save(cacheKey, cached, false)
         } catch { /* A non-cloneable result stays local to this snapshot. */ }
