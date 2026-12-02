@@ -59,13 +59,15 @@ export function defineCollection<Data>(collection: SourceCollection<Data> | Coll
 
 type TemplateSection<Data> = Template<Data>["sections"][number]
 type SectionParts<Data> = Readonly<Record<string, TemplateSection<Data>["build"] | Omit<TemplateSection<Data>, "id">>>
-type TemplateDeclaration<Data> = Omit<Template<Data>, "sections"> & {
+type TemplateDeclaration<Data> = Omit<Template<Data>, "sections" | "source"> & {
+  source: string | import("./source-reference.js").FileSource
   extends?: Template<Data>; order?: readonly string[]; sections: Template<Data>["sections"] | SectionParts<Data>
 }
 
 /** Declare named sections or reuse an explicit base with the same compiler and ordering semantics. */
 export function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): Template<Data> {
-  const { extends: base, order, sections: parts, ...metadata } = declaration
+  const { extends: base, order, sections: parts, source, ...rest } = declaration
+  const metadata = { ...rest, source: typeof source === "string" ? source : source.path }
   const sections: Template<Data>["sections"] = Array.isArray(parts) ? parts : Object.entries(parts).map(([id, part]) =>
     typeof part === "function" ? { id, build: part } : { ...part, id })
   if (base) return { ...extendTemplate(base, { ...metadata, sections, order }), ...metadata }
@@ -114,3 +116,5 @@ export function workspace(pattern: string, mounts: Readonly<Record<string, Modul
 export { legacyPages, type LegacyPage } from "./legacy-page.js"
 
 export { defineClaim } from "./contracts.js"
+
+export * from "./source-reference.js"

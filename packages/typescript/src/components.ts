@@ -2,7 +2,7 @@ import { assignedComponents, publicComponentNames, publicComponentSymbol, valueS
 import { reactRender } from "./react-render.js"
 import ts from "typescript"
 import { resolvePackageEntries } from "./package-exports.js"
-import { DocsError, inlineCode, type ReadSource, type Template } from "@docs-sdk-dev/core"
+import { DocsError, inlineCode, type ModuleSource, type PackageSource, type FileSource, type ReadSource, type Template } from "@docs-sdk-dev/core"
 import type { SourceContext } from "@docs-sdk-dev/core/authoring"
 import { componentEntities, extractProgramComponent, type ExtractedComponent } from "./index.js"
 
@@ -49,7 +49,7 @@ export interface PublicComponent {
   entry: string
   source: string
 }
-export function components(options: { entry?: string | readonly string[]; packageJson?: string; exclude?: readonly string[]; tsconfig?: string; select?: readonly string[];
+export function components(options: { entry?: string | readonly string[] | ModuleSource | PackageSource | FileSource; packageJson?: string; exclude?: readonly string[]; tsconfig?: string; select?: readonly string[];
   onUncertain?: (candidate: PublicComponent) => void;
   id?: (name: string) => string; filter?: (candidate: PublicComponent) => boolean;
   classify?: (candidate: PublicComponent, inferred: boolean) => boolean;
@@ -78,7 +78,9 @@ export function components(options: { entry?: string | readonly string[]; packag
       getCurrentDirectory: () => "/", getCanonicalFileName: name => name, useCaseSensitiveFileNames: () => true,
       getDefaultLibFileName: opts => "/node_modules/typescript/lib/" + ts.getDefaultLibFileName(opts), getNewLine: () => "\n", writeFile() {},
     }
-    const patterns = typeof options.entry === "string" ? [options.entry] : options.entry ?? []
+    const reference = options.entry && typeof options.entry === "object" && "kind" in options.entry ? options.entry : undefined
+    const patterns: readonly string[] = reference ? (reference.kind === "package" ? [] : [reference.path])
+      : typeof options.entry === "string" ? [options.entry] : Array.isArray(options.entry) ? options.entry : []
     const paths = [...new Set(patterns.flatMap(pattern => /[*?{\[]/.test(pattern)
       ? glob(pattern, { exclude: options.exclude }).map(path => "/" + path) : ["/" + pattern]))].sort()
     const config = "/" + (options.tsconfig ?? "tsconfig.json")
@@ -91,6 +93,18 @@ export function components(options: { entry?: string | readonly string[]; packag
       const diagnostic = parsed.error ?? result.errors[0]
       if (diagnostic) throw new DocsError("DOCS_TYPESCRIPT_CONFIG", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"), { source: config.slice(1) })
       configured = { ...compilerOptions, ...result.options, types: [], noEmit: true }
+    }
+    if (reference?.kind === "package") {
+      const manifestPath = "/node_modules/" + reference.package + "/package.json"
+      const metadata = sourceFile(manifestPath)
+      if (!metadata) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing installed package manifest.", { source: manifestPath })
+      const manifest = JSON.parse(metadata.text)
+      if (manifest.name !== reference.package || manifest.version !== reference.version)
+        throw new DocsError("DOCS_SOURCE_REFERENCE", "Installed package does not match the requested name and version.", { source: manifestPath })
+      const entry = ts.resolveModuleName(reference.package, "/__docs_consumer__.mts", configured, host, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule
+      if (!entry || !/\.d\.[cm]?ts$/.test(entry.resolvedFileName))
+        throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing public package declarations.", { source: reference.package })
+      paths.push(entry.resolvedFileName)
     }
     if (options.packageJson) {
       const file = sources.get("/" + options.packageJson)
@@ -105,7 +119,8 @@ export function components(options: { entry?: string | readonly string[]; packag
     if (!paths.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Supply a captured TypeScript entry, a matching glob or a package exports manifest.")
     const program = ts.createProgram(paths, configured, host)
     const checker = program.getTypeChecker()
-    const selected = new Set(options.select)
+    const selection = reference && "export" in reference ? [reference.export] : options.select
+    const selected = new Set(selection)
     const missing = new Set(selected)
     const entries = []
     const seen = new Map<string, ts.Declaration>()
@@ -114,16 +129,16 @@ export function components(options: { entry?: string | readonly string[]; packag
       const module = entry && checker.getSymbolAtLocation(entry)
       if (!module) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Expected a captured public TypeScript module.", { source: path.slice(1) })
       for (const name of publicComponentNames(module, checker)) {
-        if (options.select && !selected.has(name)) continue
+        if (selection && !selected.has(name)) continue
         const declaration = publicComponentSymbol(module, name, checker)?.valueDeclaration
         if (!declaration) continue
         const candidate = { name: name, entry: path.slice(1), source: declaration.getSourceFile().fileName.slice(1) }
         missing.delete(name)
         if (options.filter && !options.filter(candidate)) continue
         const inferred = /^[A-Z]/.test(name) && returnsJsx(declaration, checker)
-        if (!inferred && options.onUncertain && /^[A-Z]/.test(name) && !options.select && !options.classify
+        if (!inferred && options.onUncertain && /^[A-Z]/.test(name) && !selection && !options.classify
           && checker.getTypeAtLocation(declaration).getCallSignatures().length) options.onUncertain(candidate)
-        if (!(options.classify?.(candidate, inferred) ?? (options.select ? true : inferred))) continue
+        if (!(options.classify?.(candidate, inferred) ?? (selection ? true : inferred))) continue
         if (seen.get(name) === declaration) continue
         seen.set(name, declaration)
         const component = extractProgramComponent(program, { source: path, export: name }, file => {

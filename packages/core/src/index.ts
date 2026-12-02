@@ -14,3 +14,5 @@ export * from "./frontmatter.js"
 
 export * from "./schema.js"
 export * from "./diagnostics.js"
+
+export * from "./source-reference.js"

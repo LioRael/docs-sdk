@@ -104,7 +104,13 @@ export function mount(signal: AbortSignal) {
     const file = element.dataset.docsExample
     const name = element.dataset.docsExampleName
     if (!file || !name) continue
-    const load = Object.hasOwn(examples, file) ? examples[file] : undefined
+    const loader = Object.hasOwn(examples, file) ? examples[file] : undefined
+    const exported = element.dataset.docsExampleExport
+    const load = loader && exported && exported !== "default" ? async () => {
+      const module = await loader() as Record<string, Example>
+      if (!Object.hasOwn(module, exported) || typeof module[exported] !== "function") throw new Error("Missing example export: " + exported)
+      return { default: module[exported]! }
+    } : loader
     const controls = element.dataset.docsControls ? JSON.parse(element.dataset.docsControls) as ExampleControls : undefined
     const component = controls && Object.hasOwn(examples, controls.source) ? examples[controls.source] as unknown as () => Promise<Record<string, unknown>> : undefined
     if (load) {

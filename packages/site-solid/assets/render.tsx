@@ -358,7 +358,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
               data-docs-example-context={artifact.example.context && JSON.stringify(artifact.example.context)}
-              data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id}
+              data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id} data-docs-example-export={artifact.example.export}
               data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}>
               {fumadocs && <p>{labels.exampleNoScript}</p>}
             </div>
