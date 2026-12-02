@@ -82,9 +82,12 @@ test("registered component source policy runs before validating MDX props", () =
 test("versioned facts preserve producer bytes and migrate on typed reads", async () => {
   const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1, validate(input) {
     return typeof input === "string" ? { value: input.length } : { issues: [{ message: "Expected a string." }] }
-  } } }, { type: "string" })
+  } } }, { type: "string" }, { type: "number" })
   const fact = defineEntityType({ name: "label", version: 2, schema: length, migrations: new Map([[1, old => String(old)]]) })
   const registry = createRegistry({ extensions: [defineExtension({ id: "labels", version: "2", entityTypes: [fact] })] })
+  assert.deepEqual(registry.descriptor[0]!.entityTypes[0]!.outputSchema, { type: "number" })
+  const missing = { ...fact, schema: { "~standard": length["~standard"] } }
+  assert.throws(() => createRegistry({ extensions: [{ id: "missing", version: "1", entityTypes: [missing] }] }), { code: "DOCS_EXTENSION_SCHEMA" })
   const created = registry.entity.label.fact("name", "hello", { provenance: [] })
   const compiled = buildSemanticIndex([], { digest, registry, entities: [created, { ...created, id: "label:legacy", data: 123, schemaVersion: 1 }] })
   assert.deepEqual(compiled.diagnostics, [])

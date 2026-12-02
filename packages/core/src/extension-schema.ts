@@ -2,9 +2,21 @@ import { DocsError } from "./model.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { extensionAttributes, isJsonValue, type AttributeSchema } from "./content-schema.js"
 
-export type DataSchema<Input = any, Output = any> = StandardSchemaV1<Input, Output> & { readonly jsonSchema?: unknown }
+export type DataSchema<Input = any, Output = any> = StandardSchemaV1<Input, Output> & { readonly jsonSchema?: unknown; readonly outputJsonSchema?: unknown }
 export type InputOf<S> = S extends StandardSchemaV1<infer Input, any> ? Input : never
 export type OutputOf<S> = S extends StandardSchemaV1<any, infer Output> ? Output : never
+
+/** Portable wire contracts are required for published type discovery, including external validators. */
+export function schemaDescriptor(schema: DataSchema, name: string) {
+  function json(value: unknown) {
+    if ((typeof value !== "boolean" && (!value || typeof value !== "object" || Array.isArray(value))) || !isJsonValue(value))
+      throw new DocsError("DOCS_EXTENSION_SCHEMA", `Expected a portable JSON Schema for ${name}. Supply the wire contract with portableSchema().`)
+    return value
+  }
+  if (schema?.["~standard"]?.version !== 1 || typeof schema["~standard"].validate !== "function")
+    throw new DocsError("DOCS_EXTENSION_SCHEMA", `Invalid Standard Schema for ${name}.`)
+  return { schema: json(schema.jsonSchema), ...(schema.outputJsonSchema !== undefined && { outputSchema: json(schema.outputJsonSchema) }) }
+}
 
 /** Producer projections are synchronous; validated defaults must themselves be portable JSON. */
 export function validateData<S extends DataSchema>(schema: S, input: unknown, name: string): OutputOf<S> {

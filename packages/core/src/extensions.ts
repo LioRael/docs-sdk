@@ -1,7 +1,7 @@
 import { defineContext, readingContext, type ReadingPreferences, type Context, type EntityInput, type EntityVariant, type Resolution, isEntityId } from "@docs-sdk-dev/reader"
-import { isJsonValue, type JsonValue } from "./content-schema.js"
+import { isJsonValue } from "./content-schema.js"
 import { contentProjections, createContent, projectRegisteredBlock, type ContentType } from "./content-registry.js"
-import { validateData, readEntityData, type DataSchema, type EntityDefinition, type InputOf, type OutputOf } from "./extension-schema.js"
+import { validateData, readEntityData, schemaDescriptor, type DataSchema, type EntityDefinition, type InputOf, type OutputOf } from "./extension-schema.js"
 export { defineEntityType } from "./extension-schema.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError, type Collection, type Template } from "./model.js"
@@ -161,8 +161,8 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   const descriptor = ordered.map(e => ({
     id: e.id, version: e.version, dependencies: [...new Set([...(e.extends ?? []).map(d => d.id), ...Object.keys(e.requires ?? {}).sort()])], ...(e.requires && { requires: e.requires }),
     components: (e.components ?? []).map(c => c.name),
-    contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({ id, name, version, kind, ...(mdx && { mdx }), ...(schema.jsonSchema !== undefined && { schema: schema.jsonSchema as JsonValue }) })),
-    entityTypes: (e.entityTypes ?? []).map(({ name, version, schema }) => ({ name, version, ...(schema.jsonSchema !== undefined && { schema: schema.jsonSchema as JsonValue }) })),
+    contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({ id, name, version, kind, ...(mdx && { mdx }), ...schemaDescriptor(schema, id) })),
+    entityTypes: (e.entityTypes ?? []).map(({ name, version, schema }) => ({ name, version, ...schemaDescriptor(schema, name) })),
     relations: (e.relations ?? []).map(({ name, from, to, context, impact, cardinality, ordered }) => ({ name, from, to, context, impact, cardinality, ordered })),
     dimensions: e.dimensions, operations: describeOperations(e.operations ?? []),
     providers: (e.providers ?? []).map(p => p.id), collections: (e.collections ?? []).map(c => c.id),
