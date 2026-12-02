@@ -1,0 +1,21 @@
+docs/design-audit/index-and-receipts.md
+  s_82470075271117::t_f6a25306db0b28 16,18-25,34-58
+docs/design-audit/runtime-template.md
+  s_82470075271117::t_f6a25306db0b28 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "71a59c1c75254b155a0222b651c49382d5e782d2",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
