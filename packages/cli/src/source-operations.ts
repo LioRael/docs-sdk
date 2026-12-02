@@ -1,3 +1,4 @@
+import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
@@ -11,12 +12,19 @@ async function readLock(path: string) {
 
 const remoteRepository = (repository: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(repository) ? new URL(repository) : undefined
 const sourceName = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
-export async function updateGitSource(root: string, name: string, action: "sync" | "restore"): Promise<{ source: string; lock: string; commit?: string; revision?: string; files: number; ownership: string }> {
+export async function updateGitSource(root: string, name: string, action: "sync" | "restore", signal?: AbortSignal): Promise<{ source: string; lock: string; commit?: string; revision?: string; files: number; ownership: string }> {
   const config = join(root, "docs.sources.json")
   const original = await readFile(config, "utf8")
   const settings = JSON.parse(original)
   if (!sourceName.test(name) || settings?.schemaVersion !== 1 || !settings.sources || !Object.hasOwn(settings.sources, name))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a source registered in docs.sources.json.", { source: name })
+  const access = sourceAccess(settings)
+  if (access.timeoutMs) signal = AbortSignal.any([AbortSignal.timeout(access.timeoutMs), ...(signal ? [signal] : [])])
+  if (!access.allowed(name)) throw new DocsError("DOCS_SOURCE_PERMISSION", "Source is outside the granted synchronization scope.", { source: name })
+  const checkActive = () => {
+    if (signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source synchronization was cancelled.", { source: name })
+  }
+  checkActive()
   const spec = settings.sources[name]
   const state = join(root, ".docs-sdk")
   await mkdir(state, { recursive: true })
@@ -27,8 +35,9 @@ export async function updateGitSource(root: string, name: string, action: "sync"
   })
   try {
     if (spec?.kind === "http-json") return await syncHttpSource(root, name, spec, action, async () => {
+      checkActive()
       if (await readFile(config, "utf8") !== original) throw new DocsError("DOCS_WRITE_CONFLICT", "HTTP source declaration changed during synchronization.", { source: name })
-    })
+    }, signal)
     if (!spec || typeof spec.repository !== "string" || !spec.repository || typeof spec.ref !== "string" || !spec.ref
       || (spec.directory !== undefined && typeof spec.directory !== "string"))
       throw new DocsError("DOCS_GIT_SOURCE", "Expected a repository path, ref and optional directory.", { source: name })
@@ -47,9 +56,10 @@ export async function updateGitSource(root: string, name: string, action: "sync"
       await restoreGitSource(repo, join(state, "git"), pin)
       return pin
     }
-    const pin = remote ? await withFetchedGitSource(remote, spec.ref, tracked?.commit, state, restore)
+    const pin = remote ? await withFetchedGitSource(remote, spec.ref, tracked?.commit, state, restore, signal)
       : await restore(resolve(root, spec.repository))
     const bytes = JSON.stringify(pin, null, 2) + "\n"
+    checkActive()
     if (await readFile(config, "utf8") !== original) throw new DocsError("DOCS_WRITE_CONFLICT", "Git source configuration changed during restoration.", { source: name })
     if (await readLock(path) !== previous) throw new DocsError("DOCS_WRITE_CONFLICT", "Tracked Git source lock changed during restoration.", { source: file })
     if (action === "sync" && bytes !== previous) {
@@ -65,15 +75,17 @@ export async function updateGitSource(root: string, name: string, action: "sync"
 
 /** Mount verified upstream pages and provider inputs into the project snapshot. The cache and upstream working tree stay read-only. */
 export async function mountGitSources(root: string, files: Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>,
-  publicAssets: Map<string, Uint8Array>) {
+  publicAssets: Map<string, Uint8Array>, authorized?: SourceAccess) {
   const configuration = files.get("docs.sources.json")
   if (!configuration) return
   const settings = JSON.parse(configuration.text)
   if (settings?.schemaVersion !== 1 || !settings.sources || typeof settings.sources !== "object" || Array.isArray(settings.sources))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a version 1 sources object.", { source: "docs.sources.json" })
+  const access = sourceAccess(settings, authorized)
   for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; providerInputs?: boolean | string[]; mount?: {
     scope: string; dimensions?: Record<string, string>; assets?: string[]
   }; directory?: string }][]) {
+    if (!access.allowed(name)) continue
     if (spec && "kind" in spec && spec.kind === "http-json") {
       if (!sourceName.test(name)) throw new DocsError("DOCS_HTTP_SOURCE", "Invalid HTTP source name.", { source: name })
       const target = "sources/" + name + "/snapshot.json"

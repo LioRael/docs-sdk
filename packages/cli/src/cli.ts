@@ -5,6 +5,16 @@ import type { OperationEffect } from "@docs-sdk-dev/core"
 import { commands, help, parseCommand, usage } from "./commands.js"
 import { formatDiagnostics, formatResult, outputFormat, styleFor, withoutOutputFlags } from "./human.js"
 
+async function runCancellable<T>(operation: string, run: (signal?: AbortSignal) => Promise<T>) {
+  if (!["docs.build", "sources.inspect", "sources.sync", "sources.restore"].includes(operation)) return run()
+  const controller = new AbortController()
+  const interrupt = () => controller.abort()
+  process.once("SIGINT", interrupt)
+  process.once("SIGTERM", interrupt)
+  try { return await run(controller.signal) }
+  finally { process.off("SIGINT", interrupt); process.off("SIGTERM", interrupt) }
+}
+
 // `--root <dir>` names the project when the caller cannot set the working directory, as many MCP clients cannot.
 const argv = process.argv.slice(2)
 const rootFlag = argv.indexOf("--root")
@@ -94,7 +104,7 @@ try {
     const input = positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
     const { execute, projectOperations } = await import("./operations.js")
     const registry = await projectOperations(root, args.includes("--extensions"), !args.includes("--no-project-code"))
-    const response = await execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"), registry)
+    const response = await runCancellable(positional[0] ?? "", signal => execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"), registry, signal))
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {
@@ -103,7 +113,7 @@ try {
     const request = parseCommand(command, args.filter(arg => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")))
     if (!request) throw new Error(usage)
     const { execute } = await import("./operations.js")
-    const response = await execute(root, request, undefined, allowProjectCode)
+    const response = await runCancellable(request.operation, signal => execute(root, request, undefined, allowProjectCode, undefined, signal))
     if (response.status !== "ok") {
       printDiagnostics(response.diagnostics)
       process.exitCode = 1

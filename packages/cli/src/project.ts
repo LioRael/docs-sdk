@@ -1,3 +1,4 @@
+import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
 import {folderInput} from "./folder-metadata.js"
 import {groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
@@ -26,7 +27,7 @@ import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
 
-export async function capture(root: string) {
+export async function capture(root: string, authorized?: SourceAccess) {
   const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
   const selection = await snapshotSelection(root)
@@ -51,7 +52,7 @@ export async function capture(root: string) {
     }
   }
   await walk("")
-  await mountGitSources(root, files, publicAssets)
+  await mountGitSources(root, files, publicAssets, authorized)
   const inputs = [...files].map(([path, file]) => [path, file.revision])
   const revision = digest(JSON.stringify(environment ? [inputs, environment.revision] : inputs))
   return { files, publicAssets, revision, ...(environment && { environment }) }
@@ -265,7 +266,9 @@ const collectionHost = new WeakMap<ProjectDefinition, {
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, { declarationsOnly = false, inspectSources = false, sourceCache }: { declarationsOnly?: boolean; inspectSources?: boolean; sourceCache?: SourceCacheTransaction } = {}): Promise<ProjectDefinition> {
+export interface SourceHostOptions { sourceAccess?: SourceAccess; signal?: AbortSignal }
+
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, { declarationsOnly = false, inspectSources = false, sourceCache, sourceAccess: authorized, signal }: SourceHostOptions & { declarationsOnly?: boolean; inspectSources?: boolean; sourceCache?: SourceCacheTransaction } = {}): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
   if (!entry && !extensions.length && !moduleFile) {
@@ -351,12 +354,17 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
     return input
   }
-  const extraction = createExtractionSession(readProviderInput)
+  const spec = snapshot.files.get("docs.sources.json")?.text
+  const access = sourceAccess(spec ? JSON.parse(spec) : undefined, authorized)
+  const signals = [signal, access.timeoutMs && AbortSignal.timeout(access.timeoutMs)].filter((s): s is AbortSignal => !!s)
+  const extraction = createExtractionSession(readProviderInput, { ...access, signal: signals.length ? AbortSignal.any(signals) : undefined })
+  const allowedFiles = Object.freeze([...snapshot.files.keys()].filter(access.allowsPath).sort())
+  extraction.check()
   if (definition.providers?.some(provider => provider.prepare)) {
     const providers = definition.providers
     definition = { ...definition, providers: await verifyResult(() => prepareProviders(providers, {
-      files: Object.freeze([...snapshot.files.keys()].sort()), read: extraction.read,
-    })) }
+      files: allowedFiles, read: extraction.read,
+    }, extraction)) }
   }
   collectionHost.set(definition, host)
   if (declarationsOnly) return definition
@@ -388,7 +396,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     resourceExamples.push(groupExamples(id, markdown, [asset]))
   }
   const baseEntities = [...definition.entities ?? [], ...entities]
-  const prepared = await verifyResult(loader => definition.prepareSources?.(extraction.read, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined, extraction, async path => {
+  const prepared = await verifyResult(loader => definition.prepareSources?.(extraction.read, baseEntities, allowedFiles, inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined, extraction, async path => {
     const input = snapshot.files.get(path)
     if (!input || input.git || !/\.[cm]?[jt]s$/.test(path))
       throw new DocsError("DOCS_DISCOVERY_METADATA", "Expected a locally owned project metadata module.", {source:path})
@@ -403,7 +411,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const resolved = { ...definition, ...((resourceExamples.length || discovered.length) && {examples:[...definition.examples ?? [], ...resourceExamples, ...discovered]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...((providers.length || assets.size) && { providerReceipts: receipts, providerAssets: assets,
       sourceReceipts: () => [...definition.sourceReceipts?.() ?? [], ...receipts.map(receipt => ({
-        adapter: receipt.id, scope: receipt.id, consumers: [receipt.id],
+        adapter: receipt.id, scope: receipt.id, consumers: [receipt.id], ...(access.revision && { accessRevision: access.revision }),
         reads: receipt.inputs.map(input => ({ path: input.source, revision: input.revision })), missing: [], globs: [],
         records: (extraction.providers.get(receipt.id)?.facts ?? []).map(fact => ({ id: fact.id, context: fact.context ?? {}, revision: digest(canonicalJson(fact)) })),
         provider: receipt,

@@ -41,7 +41,7 @@ export interface PublicationSource {
   /** Open the active publication. With an inventory SHA-256, refuse any other active publication. */
   open(expectedInventoryRevision?: string): Promise<Awaited<ReturnType<typeof openPinnedReader>> & { inventoryRevision: string }>
 }
-export interface Host { root: string; publication?: PublicationSource }
+export interface Host { root: string; signal?: AbortSignal; publication?: PublicationSource }
 
 const none: JsonSchema = { type: "object", additionalProperties: false }
 const text: JsonSchema = { type: "string", minLength: 1 }
@@ -552,11 +552,11 @@ const answersSchema: JsonSchema = { type: "object", required: ["producer", "vers
     required: ["text", "citations"], additionalProperties: false, properties: { text, citations: paths } } } } }
 
 /** Compile the project and publish it, as `docs build` and every rebuild of `docs dev` do. */
-export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
-  return buildSnapshot(root, await capture(root), projections, providers, assemblies, builders)
+export async function buildSite(root: string, projections?: ProjectionCache, providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, sourceHost: import("./project.js").SourceHostOptions = {}) {
+  return buildSnapshot(root, await capture(root, sourceHost.sourceAccess), projections, providers, assemblies, builders, root, sourceHost)
 }
 async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
-  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root) {
+  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root, sourceHost: import("./project.js").SourceHostOptions = {}) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
   const [disk, search, semantic, entityStore] = await Promise.all([
@@ -573,10 +573,15 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   }
   const entityStats = outputBuilders.entities?.stats()
   const sourceCache = assemblies?.sources?.begin()
-  const definition = await loadProject(root, snapshot, undefined, providers, false, { sourceCache })
-  const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
+  const pending = new Map<string, import("@docs-sdk-dev/core").ProviderCacheEntry>()
+  const staged = providers && { get: (id: string, key: string) => providers.get(id, key), set: (id: string, entry: import("@docs-sdk-dev/core").ProviderCacheEntry) => pending.set(id, entry) }
+  const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
+  const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
+  if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
+  const result = await publish(root, snapshot, documents, { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
     registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
+  if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
   sourceCache?.commit()
   const after = outputBuilders.entities?.stats()
   const entityIndex = after && entityStats && {reused:after.reused - entityStats.reused, compiled:after.compiled - entityStats.compiled}
@@ -730,9 +735,9 @@ export const operations = [
     summary: "Inspect adapter inputs, source revisions, discovery probes and shared placements for one captured project.",
     effect: "read", changes: [], idempotent: true, input: snapshotPinInput,
     output: { type: "object", required: ["snapshotRevision", "sources"], properties: { snapshotRevision: sha256, sources: { type: "array" } } },
-    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
       const snapshot = await captureExpected(root, expectedSnapshot)
-      const definition = await loadProject(root, snapshot, undefined, undefined, false, { inspectSources: true })
+      const definition = await loadProject(root, snapshot, undefined, undefined, false, { inspectSources: true, signal })
       await project(snapshot, definition).compile()
       return { snapshotRevision: snapshot.revision, sources: definition.sourceReceipts?.() ?? [] }
     } }),
@@ -744,7 +749,7 @@ export const operations = [
     output: { type: "object", required: ["source", "lock", "files", "ownership"], properties: {
       source: text, lock: text, commit: text, revision: text, files: offset, ownership: { enum: ["upstream"] },
     } },
-    run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
+    run: ({ name }: { name: string }, { root, signal }: Host) => updateGitSource(root, name, action, signal),
   })),
   defineOperation({
     id: "block.inspect", version: 1, reads: ["sources", "host-state"], projectCode: "none", effect: "read", changes: [], idempotent: true,
@@ -895,8 +900,8 @@ export const operations = [
       snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset, directory: text,
       projectionCache: buildCacheStats, searchTextCache: buildCacheStats, semanticShardCache: buildCacheStats,
     } },
-    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
-      return buildSnapshot(root, await captureExpected(root, expectedSnapshot))
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
+      return buildSnapshot(root, await captureExpected(root, expectedSnapshot), undefined, undefined, undefined, {}, root, { signal })
     },
   }),
   defineOperation({
@@ -1636,6 +1641,6 @@ export async function projectOperations(root: string, includeExtensions: boolean
   return [...operations, ...extra]
 }
 
-export function execute(root: string, request: OperationRequest, allow: readonly OperationEffect[] = ["read", "write"], allowProjectCode = true, registry: readonly Operation<any, any, Host>[] = operations) {
-  return executeOperation(registry, request, { host: { root }, allow, allowProjectCode, digest, onAudit: record => audit(root, record) })
+export function execute(root: string, request: OperationRequest, allow: readonly OperationEffect[] = ["read", "write"], allowProjectCode = true, registry: readonly Operation<any, any, Host>[] = operations, signal?: AbortSignal) {
+  return executeOperation(registry, request, { host: { root, signal }, allow, allowProjectCode, digest, onAudit: record => audit(root, record) })
 }

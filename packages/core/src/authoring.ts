@@ -14,6 +14,7 @@ export type { Collection, Entry, Template }
 export { enrichSource } from "./enrich-source.js"
 
 export interface SourceContext {
+  readonly signal?: AbortSignal
   /** Read verified output of a provider registered in this same project capture. */
   readProvider?(id: string): readonly import("./semantic.js").EntityInput[]
   resolveSource?<T>(source: SourceInstance<T>): Promise<readonly SourceRecord<T>[]>
@@ -46,6 +47,7 @@ export interface SourceCollection<Data> {
 }
 
 export interface SourceAdapterContext extends SourceContext {
+  external(name: string): ReturnType<ReadSource>
   readProvider(id: string): readonly import("./semantic.js").EntityInput[]
   read: ReadSource & { json(path: string): Promise<unknown> }
 }
@@ -54,7 +56,11 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
     const file = await context.read(path)
     try { return JSON.parse(file.text) } catch { throw new DocsError("DOCS_SOURCE_INVALID", "Expected valid JSON.", { source: path }) }
   } })
-  return { scope: context.scope, read, selection: context.selection, get files() { return context.files },
+  return { scope: context.scope, read, signal: context.signal,
+    external(name) {
+      if (!context.read.external) throw new DocsError("DOCS_SOURCE_PERMISSION", "No external input was granted.", { source: name })
+      return context.read.external(name)
+    }, selection: context.selection, get files() { return context.files },
     glob: context.glob, stat: context.stat, readDeclaration: context.readDeclaration, resolveSource: context.resolveSource,
     readProvider(id) {
       if (!context.readProvider) throw new DocsError("DOCS_SOURCE_MISSING", "No provider registry in this source context.", { source: id })

@@ -7,6 +7,7 @@ export interface CachedSource {
   inputMetadata: Map<string, string>
   missing: Set<string>
   declarations: Map<string, string | undefined>
+  providerInputs?: Map<string, string>
   globs: SourceLoadReceipt["globs"]
   files?: string
 }

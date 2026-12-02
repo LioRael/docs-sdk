@@ -28,15 +28,16 @@ export interface ContentProvider {
 }
 export interface ProviderDiscovery { files: readonly string[]; read: ReadSource }
 
-export async function prepareProviders(providers: readonly ContentProvider[], snapshot: ProviderDiscovery) {
+export async function prepareProviders(providers: readonly ContentProvider[], snapshot: ProviderDiscovery, session = createExtractionSession(snapshot.read)) {
   return Promise.all(providers.map(async provider => {
     if (!provider.prepare) return provider
     const selected = new Set<string>()
-    const prepared = await provider.prepare({ files: snapshot.files, read: async path => {
+    const read: ReadSource = async path => {
       const input = await snapshot.read(path)
       selected.add(path)
       return input
-    } })
+    }
+    const prepared = await session.run(provider, "prepare", async () => undefined, () => provider.prepare!({ files: snapshot.files, read: session.reader(read) }))
     if (prepared.id !== provider.id || prepared.prepare)
       throw new DocsError("DOCS_PROVIDER_INVALID", "Preparation must return a ready provider with the original ID.", { source: provider.id })
     if (!selected.size) return prepared
@@ -111,15 +112,17 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       inputs.set(source, { source, revision: file.revision, ...(file.git && { git: { ...file.git } }) })
       return { get text() { return file.text }, revision: file.revision, ...(file.git && { git: { ...file.git } }), ...(file.bytes && { bytes: () => new Uint8Array(file.bytes!()) }) }
     }
+    session.reader(readInput)
     if (declared) await Promise.all([...declared].map(readInput))
     const ordered = orderedInputs()
-    const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered, ...(declaration ? [declaration] : [])]) : undefined
+    const key = declared && reuse ? JSON.stringify([reuse.hostRevision, provider.revision, ordered, ...(session.accessRevision ? [session.accessRevision] : []), ...(declaration ? [declaration] : [])]) : undefined
     let reused = false
     const result = await session.run(provider, "provider", async () => {
       const existing = key ? await reuse!.cache.get(provider.id, key) : undefined
       reused = !!existing && existing.key === key
       return reused ? structuredClone(existing!.output) : undefined
     }, () => provider.collect(readInput))
+    session.check()
     if (declaration) verifyProviderOutput(provider.id, declaration, result)
     for (const relation of result.relations ?? []) relations.push(relation)
     for (const entity of result.entities) entities.push(entity)
@@ -139,7 +142,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
       diagnostics: result.diagnostics ?? [],
       ...(declaration && { declaration: { ...declaration, refresh: declared ? "captured-inputs" : "per-run" } }) }
     receipts.push(receipt)
-    session.providers.set(provider.id, { facts: result.entities, receipt })
+    session.providers.set(provider.id, { facts: result.entities, receipt, captured: !!declared })
   }
   return { entities, relations, receipts, assets }
 }

@@ -1,4 +1,4 @@
-export { registerCollection, type ProjectFactory } from "./project.js"
+export { registerCollection, type SourceHostOptions, type ProjectFactory } from "./project.js"
 export { audit, execute, operations, type Host, type PublicationSource } from "./operations.js"
 export { agentGuide } from "./guide.js"
 export { commands, parseCommand, utilityCommands, type Command } from "./commands.js"

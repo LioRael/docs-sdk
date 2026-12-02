@@ -184,6 +184,9 @@ export interface Document {
   entities?: readonly EntityInput[]
 }
 export interface ReadSource {
+  readonly signal?: AbortSignal
+  /** Read a host-authorized, pinned external snapshot. */
+  external?(name: string): ReturnType<ReadSource>
   /** Byte-capable hosts can also expose an independent copy of the original input on demand. */
   (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>
 }

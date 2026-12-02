@@ -86,7 +86,7 @@ async function readPage(name: string, url: URL, token: string | undefined, signa
 }
 
 export async function syncHttpSource(root: string, name: string, spec: HttpSource, action: "sync" | "restore",
-  checkConfig: () => Promise<void>) {
+  checkConfig: () => Promise<void>, hostSignal?: AbortSignal) {
   const url = endpoint(name, spec)
   const file = name + ".http-lock.json", path = join(root, file)
   const previous = await readFile(path, "utf8").catch(error => { if (error.code !== "ENOENT") throw error })
@@ -97,14 +97,18 @@ export async function syncHttpSource(root: string, name: string, spec: HttpSourc
   const token = spec.bearerEnv && process.env[spec.bearerEnv]
   if (spec.bearerEnv && !token) throw invalid(name, "Set the configured bearer token environment variable before synchronization.")
   const notionVersion = spec.request?.kind === "notion" ? spec.request.version : undefined
-  const signal = AbortSignal.timeout(spec.timeoutMs ?? 30_000)
+  const timeout = AbortSignal.timeout(spec.timeoutMs ?? 30_000)
+  const signal = hostSignal ? AbortSignal.any([timeout, hostSignal]) : timeout
   const pageUrl = new URL(url)
   const seen = new Set<string>()
   const pages: string[] = [], rows: unknown[] = []
   let remaining = limit
   let bytes: Buffer
   for (;;) {
-    const page = await readPage(name, pageUrl, token, signal, remaining, notionVersion)
+    const page = await readPage(name, pageUrl, token, signal, remaining, notionVersion).catch(error => {
+      if (hostSignal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "HTTP source synchronization was cancelled.", { source: name })
+      throw error
+    })
     remaining -= page.bytes.length
     if (!spec.pagination) { bytes = page.bytes; break }
     const { items, next, parameter } = spec.pagination

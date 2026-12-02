@@ -14,6 +14,7 @@ export interface SourceLoadReceipt {
   missing: string[]
   globs: { pattern: string; exclude: readonly string[]; members: readonly string[] }[]
   selectionRevision?: string
+  accessRevision?: string
   provider?: import("@docs-sdk-dev/core").ProviderReceipt
   providers?: string[]
   fileInventoryRevision?: string
@@ -80,15 +81,21 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     dependencies.set(source, children)
     const policy = source.cache
     const cacheKey = reuse && policy?.inputs === "context" && typeof policy.version === "string" && policy.version && source.sourceId &&
-      (!("options" in policy) || portableData(policy.options)) ? fingerprint([reuse.hostRevision, source.sourceId, policy.version,
+      (!("options" in policy) || portableData(policy.options)) ? fingerprint([reuse.hostRevision, extraction.accessRevision ?? null, source.sourceId, policy.version,
         policy.permissions ?? null, "options" in policy ? [policy.options] : [], scope, placements.get(source) ?? [], selection ?? null, !!readDeclaration]) : undefined
     const track = observe || !!cacheKey
     const declared = new Map<string, string | undefined>()
     let reliable = true
     const metadata = new Map<string, string>()
+    const providerInputs = new Map<string, string>()
+    function providerRevision(id: string) {
+      const provider = extraction.providers.get(id)
+      if (!provider?.captured || !portableData(provider.facts, true)) return undefined
+      return fingerprint([provider.receipt.id, provider.receipt.revision, provider.receipt.inputs, provider.facts])
+    }
     const observed = new Map<string, string>(), missing = new Set<string>()
     const globs = new Map<string, SourceLoadReceipt["globs"][number]>()
-    const receipt: SourceLoadReceipt = { adapter: source.sourceId ?? scope, scope, ...(selection && { selectionRevision: fingerprint(selection) }), consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
+    const receipt: SourceLoadReceipt = { ...(extraction.accessRevision && { accessRevision: extraction.accessRevision }), adapter: source.sourceId ?? scope, scope, ...(selection && { selectionRevision: fingerprint(selection) }), consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
     if (observe) receipts.push(receipt)
     const captureRead: ReadSource = async path => {
       let value: Awaited<ReturnType<ReadSource>>
@@ -101,8 +108,8 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       metadata.set(path, inputMetadata(value))
       return value
     }
-    const context: SourceContext = { scope, selection,
-      readMetadataModule: readModule && (async path => {await context.read(path); return readModule(path)}), read: track ? captureRead : read,
+    const context: SourceContext = { scope, selection, signal: read.signal, read: track ? extraction.reader(captureRead) : read,
+      readMetadataModule: readModule && (async path => { await context.read(path); return readModule(path) }),
       get files() { if (track) receipt.fileInventoryRevision ??= fingerprint(files); return files },
       readDeclaration: !track ? declaration : declaration && (path => {
         try {
@@ -114,10 +121,14 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       readProvider(id) {
         const resolved = extraction.providers.get(id)
         if (!resolved) throw new DocsError("DOCS_SOURCE_MISSING", "Unknown registered provider: " + id, { source: id })
-        reliable = false // Per-run providers may change with no captured file change.
+        if (track) {
+          const revision = providerRevision(id)
+          if (revision) providerInputs.set(id, revision)
+          else reliable = false // A per-run producer cannot attest that its external input set was complete.
+        }
         if (observe) {
           receipt.providers = [...new Set([...(receipt.providers ?? []), id])].sort()
-          for (const input of resolved.receipt.inputs) observed.set(input.source, input.revision)
+
         }
         return structuredClone(resolved.facts)
       },
@@ -147,6 +158,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         const file = await read(path)
         if (file.revision !== revision || inputMetadata(file) !== entry.inputMetadata.get(path)) return false
       }
+      for (const [id, revision] of entry.providerInputs ?? []) if (providerRevision(id) !== revision) return false
       for (const [path, revision] of entry.declarations) if (declaration?.(path)?.revision !== revision) return false
       for (const { pattern, exclude, members } of entry.globs) {
         const current = context.glob(pattern, { exclude })
@@ -168,7 +180,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       // Nested loads validate their own inputs. Re-run the parent join so changed child records always flow through.
       if (!cached && cacheKey && reliable && !children.size && portableData(records, true)) {
         try {
-          cached = { records: structuredClone(records), reads: observed, inputMetadata: metadata, missing, declarations: declared,
+          cached = { records: structuredClone(records), reads: observed, inputMetadata: metadata, missing, declarations: declared, providerInputs,
             globs: [...globs.values()], files: receipt.fileInventoryRevision }
           reuse!.cache.save(cacheKey, cached, false)
         } catch { /* A non-cloneable result stays local to this snapshot. */ }
@@ -178,6 +190,11 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         for (const [path, revision] of cached?.declarations ?? declared) {
           if (revision === undefined) absent.add(path)
           else reads.set(path, revision)
+        }
+        const providers = [...new Set([...(receipt.providers ?? []), ...(cached?.providerInputs ?? providerInputs).keys()])].sort()
+        if (providers.length) {
+          receipt.providers = providers
+          for (const id of providers) for (const input of extraction.providers.get(id)!.receipt.inputs) reads.set(input.source, input.revision)
         }
         receipt.reads = [...reads.keys()].sort().map(path => ({ path, revision: reads.get(path)! }))
         receipt.missing = [...absent].sort()

@@ -25,7 +25,7 @@ function git(repository: string, args: string[]) {
   return execute("git", ["--no-replace-objects", "-C", repository, ...args], { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 })
 }
 /** Fetch one ref or locked commit into a temporary bare repository. No upstream files are checked out. */
-export async function withFetchedGitSource<T>(url: URL, ref: string, commit: string | undefined, state: string, read: (repo: string) => Promise<T>) {
+export async function withFetchedGitSource<T>(url: URL, ref: string, commit: string | undefined, state: string, read: (repo: string) => Promise<T>, signal?: AbortSignal) {
   if ((url.protocol !== "https:" && !(url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)))
     || url.username || url.password || url.search || url.hash)
     throw invalid("Use an HTTPS repository URL without credentials, query or fragment, or loopback HTTP.", "repository")
@@ -35,9 +35,10 @@ export async function withFetchedGitSource<T>(url: URL, ref: string, commit: str
     await git(repo, ["init", "--bare", "--quiet"])
     // Detached maintenance could still be writing when this single-use repository is removed.
     const fetch = (revision: string, shallow: boolean) => execute("git", ["-C", repo, "-c", "http.followRedirects=false", "fetch", "--quiet", "--no-auto-gc", "--no-tags", ...(shallow ? ["--depth=1"] : []), "--", url.href, revision],
-      { env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ALLOW_PROTOCOL: url.protocol.slice(0, -1) }, timeout: 120_000 })
+      { env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ALLOW_PROTOCOL: url.protocol.slice(0, -1) }, timeout: 120_000, signal })
     try { await fetch(commit ?? ref, true) }
     catch (error) {
+      if (signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Git source synchronization was cancelled.")
       // Some servers advertise only branch tips. Fetch that branch's history, then read the lock's commit.
       if (!commit || !/unadvertised object|not our ref|couldn.t find remote ref/i.test(String(error))) throw error
       await fetch(ref, false)
