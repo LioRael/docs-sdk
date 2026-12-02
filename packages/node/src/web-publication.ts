@@ -6,7 +6,9 @@ import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { captureExpected, digest, loadProject, pageTitles, project } from "./project.js"
 import { publishDimensions } from "./published-dimensions.js"
-import { checkSite, publicationOptions, validateSemantics } from "./web.js"
+import { assetFiles, checkSite, publicationOptions, validateSemantics } from "./web.js"
+
+export interface WebResourceAsset { sha256: string; base64: string }
 
 export interface WebPublication {
   manifest: Manifest
@@ -14,6 +16,7 @@ export interface WebPublication {
   search: ReturnType<typeof indexSearchRecords>
   semantic: SemanticIndex
   contexts?: Record<string, PublishedContext>
+  resources?: Record<string, WebResourceAsset>
 }
 
 export async function compileWebPublication(root: string, expectedSnapshot?: string): Promise<WebPublication> {
@@ -21,9 +24,14 @@ export async function compileWebPublication(root: string, expectedSnapshot?: str
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition, undefined, undefined, undefined, { renderPlan: true }).compile()
   const { index } = validateSemantics(documents, publicationOptions(definition))
-  const redirects = checkSite(documents, definition.redirects, undefined, definition)
+  const resources = Object.fromEntries([...definition.providerAssets ?? []]
+    .filter(([path]) => path.startsWith("resource-assets/"))
+    .map(([path, bytes]) => [path, { sha256: digest(bytes), base64: Buffer.from(bytes).toString("base64") }]))
+  const hasResources = Object.keys(resources).length > 0
+  const redirects = checkSite(documents, definition.redirects, hasResources ? assetFiles(snapshot, definition.providerAssets) : undefined, definition)
   const search = indexSearchRecords(searchRecords(documents, definition.site?.searchCode))
-  const buildRevision = digest(canonicalJson(["native-web-v1", snapshot.revision, documents, index, search]))
+  const buildRevision = digest(canonicalJson(["native-web-v1", snapshot.revision, documents, index, search,
+    ...(hasResources ? [Object.entries(resources).map(([path, asset]) => [path, asset.sha256])] : [])]))
   const manifest = createManifest(documents, buildRevision)
   const dimensions = publishDimensions(manifest, definition)
   const contexts: Record<string, PublishedContext> = Object.create(null)
@@ -55,7 +63,7 @@ export async function compileWebPublication(root: string, expectedSnapshot?: str
   if (definition.site?.navigation?.views || definition.registry?.ordered.some(extension => extension.navigation))
     manifest.navigationViews = compileNavigationViews(definition.site?.navigation?.views, documents, index, definition.registry?.ordered, titles)
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
-  return { manifest, documents, search, semantic: index, ...(Object.keys(contexts).length && { contexts }) }
+  return { manifest, documents, search, semantic: index, ...(Object.keys(contexts).length && { contexts }), ...(hasResources && { resources }) }
 }
 
 export async function writeWebPublication(root: string, output = ".docs-sdk/web-publication.json", expectedSnapshot?: string) {

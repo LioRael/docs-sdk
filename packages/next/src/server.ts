@@ -5,18 +5,21 @@ import type { Document } from "@docs-sdk-dev/core"
 import { localeAlternates, type SearchResult, type createSearch, type createSemanticReader } from "@docs-sdk-dev/core/reader"
 import type { Manifest, createReader } from "@docs-sdk-dev/reader"
 import type { PresentedPage } from "@docs-sdk-dev/react/server"
+import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication"
+import { isProviderAssetPath } from "@docs-sdk-dev/core"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 
 type PageEntry = Manifest["documents"][number]
 type Awaitable<T> = T | Promise<T>
 
-export { openPublication } from "./publication.js"
+export { openPublication, publicPublication } from "./publication.js"
 
 export interface DocsPublication {
   manifest: Manifest
   readDocument(page: PageEntry): Awaitable<Document>
   readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
+  readResource?(path: string): Awaitable<WebResourceAsset | undefined>
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
   search?(text: string, options?: Parameters<ReturnType<typeof createSearch>["query"]>[1]): Awaitable<readonly SearchResult[]>
@@ -30,6 +33,12 @@ function route(slug: readonly string[]) {
 function routeParams(path: string) {
   return { slug: path.split("/").filter(Boolean).map(decodeURIComponent) }
 }
+
+const assetTypes = new Map([
+  ["js", "text/javascript"], ["mjs", "text/javascript"], ["css", "text/css"], ["txt", "text/plain"], ["json", "application/json"],
+  ["svg", "image/svg+xml"], ["png", "image/png"], ["jpg", "image/jpeg"], ["webp", "image/webp"], ["gif", "image/gif"],
+  ["avif", "image/avif"], ["woff", "font/woff"], ["woff2", "font/woff2"], ["wasm", "application/wasm"],
+])
 
 function index({ manifest }: DocsPublication) {
   const routes = new Map(manifest.documents.map(page => [route(routeParams(page.route).slug), page]))
@@ -63,13 +72,13 @@ export function createDocs(settings: {
     }
     return { publication, lookup, entry: lookup.routes.get(route(slug)) }
   }
-  async function present(publication: DocsPublication, lookup: ReturnType<typeof index>, entry: PageEntry | undefined): Promise<PresentedPage | null> {
+  async function present(publication: DocsPublication, lookup: ReturnType<typeof index>, entry: PageEntry | undefined, isPublic = true): Promise<PresentedPage | null> {
     if (!entry) return null
     const document = await publication.readDocument(entry)
     if (entry.route !== document.route || entry.key !== document.key)
       throw new Error("The rendered document does not match the selected publication entry.")
     const context = publication.readContext?.(entry)
-    return { document, ...lookup.present(entry), ...(context && { context }) }
+    return { document, ...lookup.present(entry), ...(context && { context }), ...(isPublic && publication.readResource && { resourceBase: base }) }
   }
 
   return {
@@ -89,7 +98,19 @@ export function createDocs(settings: {
       const publication = await settings.authorizePrivate?.()
       if (!publication) return null
       const lookup = index(publication)
-      return present(publication, lookup, lookup.routes.get(route(slug)))
+      return present(publication, lookup, lookup.routes.get(route(slug)), false)
+    },
+    async getResourceAsset(path: readonly string[], request?: Request) {
+      const name = ["resource-assets", ...path].join("/")
+      if (!path.length || path.some(part => part.includes("/")) || !isProviderAssetPath(name)) return new Response(null, { status: 404 })
+      const asset = await (await settings.publicPublication()).readResource?.(name)
+      if (!asset) return new Response(null, { status: 404 })
+      const etag = '"' + asset.sha256 + '"'
+      const headers = { etag, "cache-control": "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff",
+        "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream" }
+      const validators = request?.headers.get("if-none-match")?.split(",").map(tag => tag.trim().replace(/^W\//, ""))
+      if (validators?.includes(etag) || validators?.includes("*")) return new Response(null, { status: 304, headers })
+      return new Response(request?.method === "HEAD" ? null : Buffer.from(asset.base64, "base64"), { headers })
     },
     async getRedirect(slug: readonly string[]) {
       const { publication, entry } = await publicPage(slug)

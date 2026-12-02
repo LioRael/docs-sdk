@@ -2,8 +2,13 @@ import { defineComponent, defineConfig } from "@docs-sdk-dev/next/config"
 import { defineCollection, defineTemplate, value } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContext } from "@docs-sdk-dev/core/context"
+import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { defineBuildProfile, esbuildBuildProfile } from "@docs-sdk-dev/next/build-profile"
 
 const runtime = { id: "runtime", default: "node", values: ["node", "bun"] }
+const style = { id: "exampleStyle", default: "plain", values: ["plain", "accent"] }
+const plain = esbuildBuildProfile({ id: "plain", kind: "example", version: "1", match: { exampleStyle: "plain" },
+  preview: resource => ({ markdown: "Activate the " + resource.context.exampleStyle + " profile to see the example." }) })
 const example = defineTemplate({ id: "live-commands", source: "docs.config.ts", sections: [{ id: "body", build() {
   return [content.tabs({ bind: value.bind(value.context("runtime")), items: [
     { value: "node", label: "Node", content: content.code("node verify.mjs", "sh") },
@@ -15,9 +20,14 @@ const example = defineTemplate({ id: "live-commands", source: "docs.config.ts", 
 
 export default defineConfig({
   site: { title: "Docs SDK integration" },
-  context: defineContext({ keys: [runtime], preferences: [runtime], grants: {
-    Tabs: { read: ["runtime"], write: ["runtime"] }, Dynamic: { read: ["runtime"] },
+  context: defineContext({ keys: [runtime, style], preferences: [runtime, style], grants: {
+    Tabs: { read: ["runtime", style.id], write: ["runtime", style.id] }, Dynamic: { read: ["runtime"] },
   } }),
+  providers: [resourceProvider({ id: "profile-fixture", steps: [], targets: [],
+    sources: style.values.map(exampleStyle => ({ id: "example:profile-feedback", context: { exampleStyle }, source: "content/profiles/" + exampleStyle + ".ts" })),
+    buildProfiles: [plain, defineBuildProfile(plain, { id: "accent", match: { exampleStyle: "accent" }, inputs: ["content/profiles/accent.css", "content/profiles/marker.svg"] }),
+      { id: "unused", kind: "example", version: "1", match: { exampleStyle: "unused" }, build: async () => { throw new Error("Unused profile ran.") } }],
+  })],
   collections: [defineCollection({ id: "runtime-guide", scope: "guide", source: "docs.config.ts", template: example,
     load: () => [{ id: "runtime", title: "Runtime guide", data: {} }] })],
   redirects: [{ from: "/old-start/", to: "/guide/start/" }],

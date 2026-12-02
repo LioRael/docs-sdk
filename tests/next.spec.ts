@@ -66,6 +66,9 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
+  expect(staticHtml).not.toContain("data-docs-anchor-contract=")
+  const referenceHtml = await readFile(join(app, ".next/server/app/guide/reference.html"), "utf8")
+  expect(referenceHtml).toMatch(/id="settings" data-reference-heading=""/)
 
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
@@ -193,6 +196,38 @@ test("the default package manager binding restores a supported URL choice", asyn
   await page.getByRole("tab", { name: "Bun", exact: true }).click()
   await expect(page).toHaveURL(/pm=bun$/)
   await expect(page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" })).toBeVisible()
+})
+
+test("Next ships only selected profile scripts, styles and source with the traced publication", async ({ page, request }) => {
+  const loaded = new Set<string>()
+  page.on("request", event => {
+    const path = new URL(event.url()).pathname
+    if (path.startsWith("/resource-assets/")) loaded.add(path)
+  })
+  await page.goto(origin + "/guide/profiles")
+  const activate = page.getByRole("button", { name: "Run example", exact: true })
+  await expect(page.getByText("Activate the plain profile to see the example.")).toBeVisible()
+  await expect(activate).toBeVisible()
+  expect(loaded.size).toBe(0)
+  await activate.click()
+  await page.getByRole("button", { name: "Plain profile" }).click()
+  await expect(page.getByRole("button", { name: "Plain activated" })).toBeVisible()
+  expect([...loaded].some(path => path.includes("/accent/"))).toBe(false)
+  await page.getByRole("tab", { name: "Accent" }).click()
+  await expect(page.getByText("Activate the accent profile to see the example.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Plain activated" })).toHaveCount(0)
+  await activate.click()
+  const accented = page.getByRole("button", { name: "Accent profile" })
+  await expect(accented).toHaveCSS("color", "rgb(102, 51, 153)")
+  const css = [...loaded].find(path => path.includes("/accent/") && path.endsWith(".css"))!
+  expect(css).toBeTruthy()
+  const response = await request.get(origin + css)
+  expect(response.headers()["content-type"]).toContain("text/css")
+  expect((await request.get(origin + css, { headers: { "if-none-match": response.headers().etag! } })).status()).toBe(304)
+  await page.getByText("Example source", { exact: true }).click()
+  await expect(page.locator("details[open] code")).toContainText('import "./accent.css"')
+  expect([...loaded].some(path => path.endsWith(".svg"))).toBe(true)
+  expect((await request.get(origin + "/resource-assets/profile-fixture/unused/missing.js")).status()).toBe(404)
 })
 
 test("authored tabs preserve their server fallback and activate the matching heading", async ({ browser, page }) => {

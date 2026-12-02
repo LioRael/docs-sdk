@@ -11,6 +11,7 @@ import { Input } from "@ui-sdk/solid/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import type { ExampleControls } from "@docs-sdk-dev/core"
+import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { fill, readClientLabels } from "./labels.ts"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
@@ -137,19 +138,8 @@ async function mountResource(host: HTMLElement, variant: WebVariant, signal: Abo
   host.append(surface)
   const {mountContentIslands} = await import("@docs-sdk-dev/solid/islands")
   if (signal.aborted) return
-  mountContentIslands(host, {[variant.id]: async () => {
-    const module = await import(/* @vite-ignore */ assetUrl(resource.entry))
-    const mount = module[resource.export]
-    if (typeof mount !== "function") throw new Error("Missing resource preview export " + resource.export)
-    return async input => {
-      const styles = resource.css.map(path => {const link = document.createElement("link"); link.rel = "stylesheet"; link.href = assetUrl(path); document.head.append(link); return link})
-      try {
-        const instance = await mount(input)
-        if (!instance || typeof instance.dispose !== "function") throw new Error("Expected a disposable preview.")
-        return () => {try {instance.dispose()} finally {for (const link of styles) link.remove()}}
-      } catch (error) {for (const link of styles) link.remove(); throw error}
-    }
-  }}, {signal, context:bridge, agentConfirmation:name => name, onError: error => console.error("Could not mount the resource preview.", error)})
+  mountContentIslands(host, {[variant.id]: resourceIsland(resource, assetUrl)},
+    {signal, context:bridge, agentConfirmation:name => name, onError: error => console.error("Could not mount the resource preview.", error)})
 }
 function observeExampleContext(ids: readonly string[], bridge: ContextBridge | undefined, signal: AbortSignal, publish: (context: Record<string,string>) => void) {
   let values: Record<string,string> = {}

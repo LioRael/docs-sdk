@@ -1,5 +1,11 @@
 import type { Artifact, Document, RenderElement, RenderKind, Section } from "@docs-sdk-dev/core"
 
+export const anchorContractAttribute = "data-docs-anchor-contract"
+
+export function artifactAnchors(artifact: Pick<Artifact, "headings" | "anchors">) {
+  return [...artifact.headings?.map(heading => heading.id) ?? [], ...artifact.anchors ?? []]
+}
+
 export interface ContentRenderContext {
   readonly document: Pick<Document, "identity" | "title" | "route" | "meta" | "template" | "references">
   readonly section: Pick<Section, "id" | "title">

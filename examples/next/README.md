@@ -8,6 +8,9 @@ From the repository root, run `bun install --frozen-lockfile` and `bun run build
 - `/guide/preview` loads its Solid, Vue or Svelte runtime and module when the corresponding island is activated. Vue and Svelte source files are compiled to JavaScript by the example's Next loaders.
 - `/guide/runtime` updates compiled tabs and a separate content variant from the document's authorized Context binding. Its URL accepts `?ctx.runtime=bun`.
 - `/guide/reference` has an on-demand section preview and a React playground with editable, resettable props.
+- `/guide/profiles` uses two registered Build Profiles. Switching the reading choice changes the portable fallback. Activating an example loads only the selected entry and its styles, and opening the source loads the exact captured file. The stylesheet lives inside the preview's shadow root.
+
+The production wrapper checks the actual HTML emitted by Next. Custom renderers keep each canonical anchor once under the corresponding document section. Independent React hosts can run `checkRenderedDocumentAnchors` at their HTML response boundary.
 
 For a standalone application, start with `docs init handbook --framework next`. Its build compiles the documentation before `next build`. A Vercel project can use the generated Next app as its root. Keep the compiled publication as a traced server input.
 

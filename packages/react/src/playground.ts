@@ -10,7 +10,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
 import type { ContentScope, Context, ExampleControls } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
-import { useIslandContext } from "./context.js"
+import { useVariantContext } from "./context.js"
 
 type Example = ComponentType<Record<string, unknown>>
 type PlaygroundVariant = {
@@ -23,11 +23,7 @@ type PlaygroundVariant = {
 export function VariantPlayground({ name, variants, initialContext, scope }: {
   name: string; variants: readonly PlaygroundVariant[]; initialContext?: Context; scope?: ContentScope
 }) {
-  const bridge = useIslandContext()
-  const [observed, setObserved] = useState<Context>()
-  const keys = useMemo(() => [...new Set(variants.flatMap(variant => Object.keys(variant.context)))], [variants])
-  useEffect(() => bridge?.observeSelectors?.(keys, setObserved), [bridge, keys])
-  const selected = resolveContext(variants, { ...initialContext, ...observed, ...scope?.values })
+  const selected = resolveContext(variants, useVariantContext(variants, initialContext, scope))
   if (selected.status !== "exact") return createElement("p", { role: "status" }, selected.status === "ambiguous"
     ? "More than one example matches this context." : "Example unavailable for this context.")
   const variant = selected.value

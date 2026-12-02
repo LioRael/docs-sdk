@@ -19,6 +19,7 @@ export interface PresentedPage {
   navigation: Navigation
   outline: readonly OutlineItem[]
   context?: PublishedContext
+  resourceBase?: string
 }
 
 const empty = () => null
@@ -29,6 +30,7 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
 }): ReactNode {
   const { document, navigation, outline } = page
   const rendererProfile = profile ?? documentRendererProfile(document)
+  const windowSize = navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
   const locale = document.identity.dimensions.locale ?? "en"
   const region = { document, navigation, locale, siteTitle }
   const slot = (component: keyof Omit<ReactDocsTheme, "Layout" | "EmbeddedLayout" | "renderers" | "profiles">, children: ReactNode) => {
@@ -36,7 +38,7 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
     return Region ? createElement(Region, { ...region, children }) : children
   }
   const content = () => createElement(DocumentContent, { document, locale, profile: rendererProfile, surface,
-    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)) })
+    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)), resourceBase: page.resourceBase })
   const articleHeader = () => slot("ArticleHeader",
     createElement("header", { className: "article-head", "data-slot": "docs-title" },
       createElement("h1", null, document.title),
@@ -51,7 +53,7 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
       footer: () => slot("Footer", footer), pagination, content, articleHeader,
       article: () => createElement("main", null, createElement("article", null, articleHeader(),
         createElement(EditionNavigation, { editions: navigation.editions, link }), content(), pagination())),
-      navigation: () => slot("Sidebar", createElement(NavigationTree, { sections: navigation.sections, link })),
+      navigation: () => slot("Sidebar", createElement(NavigationTree, { sections: navigation.sections, link, windowSize })),
       outline: () => slot("Outline", createElement(TableOfContents, { items: outline })),
     },
   }), outline.length > 0 && createElement(ScrollSpy))

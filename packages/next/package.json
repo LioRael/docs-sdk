@@ -33,6 +33,10 @@
       "types": "./dist/build.d.ts",
       "default": "./dist/build.js"
     },
+    "./build-profile": {
+      "types": "./dist/build-profile.d.ts",
+      "default": "./dist/build-profile.js"
+    },
     "./config": {
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
@@ -44,7 +48,8 @@
     "@docs-sdk-dev/core": "0.3.0",
     "@docs-sdk-dev/web": "0.3.0",
     "@docs-sdk-dev/node": "0.3.0",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "esbuild": "0.28.2"
   },
   "peerDependencies": {
     "next": "^16.4.6",

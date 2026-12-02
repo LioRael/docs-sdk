@@ -1,4 +1,12 @@
-import { navigationPath, type PublishedNavigation, type NavigationPlacement } from "@docs-sdk-dev/core/reader"
+import { navigationPath, type NavigationNode, type PublishedNavigation, type NavigationPlacement } from "@docs-sdk-dev/core/reader"
+
+export function firstDirectoryRoute(node: NavigationNode): string | undefined {
+  if (node.items[0]) return node.items[0].route
+  for (const child of node.children) {
+    const route = firstDirectoryRoute(child)
+    if (route) return route
+  }
+}
 
 /** A host supplies the current document and, optionally, a placement retained by its router. */
 export function createNavigationBehavior(view: PublishedNavigation, documentKey: string, placement?: string) {

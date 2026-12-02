@@ -25,6 +25,8 @@ UI SDK Core, Solid and React were tested at `0.1.0-beta.16`. Its public `defineP
 - `docs init --framework react|next` shares authored content, config and command contracts with the default Solid Site. `docs prepare-web` creates a server-side input in `.docs-sdk`.
 - Native publications optionally carry the compiled Context contract for each page. `DocsPage` uses it to bind authored tabs, package-manager choices, and compiled content branches. Independent hosts that construct a `PresentedPage` can pass `context`; older publications still render the static projection.
 - `ReferencePreview`, `Playground`, and `VariantPlayground` are React client components. Keep example loaders in a client registry and pass the document's slot from the App Router. The shared store validates declared controls, and the shared resolver chooses the example for the effective Context.
+- React renderer overrides keep each canonical anchor exactly once in its document section. The generated React host checks the response HTML. A Next project using the native `next build` command directly can call `checkNextRenderedAnchors()` after prerendering, or use `buildNext()` as the starter does. For custom request-time renderers, validate the HTML at your host's response boundary or exercise it in deployment tests.
+- Next accepts the shared `defineBuildProfile()` contract and provides an `esbuildBuildProfile()` adapter for captured modules, CSS and assets. Declare runtime packages and versions in the profile, and supply an import map for modules externalized by that adapter. Projects needing other transforms can supply their own build function. The public resource route serves only the published manifest entries. Private preview assets need an application-owned authorized handler.
 
 ## Verification
 
@@ -71,7 +73,7 @@ The three generated starters at `fa6f52fd` used the same two pages and one code 
 | Sidebar page switch | 132 ms | 133 ms | 102 ms |
 | JavaScript through first copy (gzip) | 99,776 B | 192,914 B | 240,857 B |
 
-In consecutive five-trial runs before the shared profile update, serving precompressed JavaScript and CSS reduced the React starter's median first copy from 1,027 ms to 579 ms. React's page hydration and the larger React and Next script payloads still warrant profiling on larger publications.
+In consecutive five-trial runs before the shared profile update, serving precompressed JavaScript and CSS reduced the React starter's median first copy from 1,027 ms to 579 ms.
 
 To repeat the browser comparison, scaffold all three starters with the same name and add a fenced shell block containing `npm install example` to `content/pages/guide/introduction.md`. Build Solid with `docs build`, React with `npm run build`, and Next with `npm run build -- --webpack`. Start React and Next in production and point the runner to their origins.
 
@@ -79,9 +81,29 @@ To repeat the browser comparison, scaffold all three starters with the same name
 node scripts/bench-native-interaction.mjs <solid-site-output> <react-origin> <next-origin> 5
 ```
 
+### 1,000-page production acceptance
+
+Baseline `7ddfccf9` and the final acceptance changes built the same generated corpus for each host. Next confirmed all 1,000 guide pages in its prerender manifest. The harness ran candidate, baseline, baseline, candidate with five rotated Chromium trials per run and the same throttling as above. The table gives browser medians across ten trials per host and revision. Build times are medians of two runs.
+
+| Measurement | Solid baseline → candidate | React baseline → candidate | Next baseline → candidate |
+| --- | ---: | ---: | ---: |
+| DOMContentLoaded | 345 → 343 ms | 743 → 687 ms | 183 → 138 ms |
+| First confirmed copy | 694 → 657 ms | 940 → 810 ms | 658 → 555 ms |
+| Sidebar page switch | 158 → 155 ms | 241 → 118 ms | 293 → 113 ms |
+| Page HTML + scripts through first copy (gzip) | 113,188 → 113,184 B | 221,550 → 219,243 B | 269,534 → 251,882 B |
+| Sidebar links in the measured initial DOM | 2,000 → 2,000 | 1,000 → 12 | 1,000 → 12 |
+
+The Next production build took 25.26 → 12.37 s. The generated host reuses its public publication across page reads and refreshes it after an atomic replacement. Request-authorized publications still use independent reads. Shared navigation windowing keeps the current branch and entry links for the other branches. The new preview code added 4,566 B of compressed React scripts and 3,887 B of compressed Next scripts. Smaller page HTML reduced the combined transfer on both hosts.
+
+Worktree-local native publication timings varied with checkout location. A same-directory rerun of the native preparation command with four alternating samples per revision yielded 604 → 482 ms. A separate canonical Site rerun with sibling input directories yielded warm builds of 1,790 → 1,791 ms and single-page edits of 1,314 → 1,323 ms. All measured warm and edit builds hit the adapter cache. These timings describe local development hardware and generated content.
+
+```sh
+node scripts/bench-large-native.mjs <compiled-checkout> 1000 5
+node scripts/bench-web-hosts.mjs <compiled-baseline-checkout> <compiled-candidate-checkout> 1000
+```
+
 ## Open acceptance work
 
-- React custom-renderer anchor enforcement remains open.
-- General-purpose Next example build profiles, Edge, static export, and the full Fumadocs migration exercise remain open.
+- Edge, static export, and the full Fumadocs migration exercise remain open.
 - The React starter's browser bundle hydrates the composed page. Smaller activation scopes and a complete standalone interactive layout remain open.
-- Large-corpus cross-host interaction and activation benchmarks, full visual parity and the release process remain open.
+- Full visual parity and the release process remain open.

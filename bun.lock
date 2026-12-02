@@ -255,6 +255,7 @@
         "@docs-sdk-dev/react": "0.3.0",
         "@docs-sdk-dev/reader": "0.3.0",
         "@docs-sdk-dev/web": "0.3.0",
+        "esbuild": "0.28.2",
         "server-only": "0.0.1",
       },
       "peerDependencies": {
@@ -390,6 +391,7 @@
       "dependencies": {
         "@docs-sdk-dev/core": "0.3.0",
         "@ui-sdk/core": "0.1.0-beta.16",
+        "parse5": "8.1.1",
       },
     },
   },

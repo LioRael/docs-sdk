@@ -1,19 +1,26 @@
 import { createElement, type ReactNode } from "react"
 import type { NavigationNode, OutlineItem } from "@docs-sdk-dev/core/reader"
+import { firstDirectoryRoute, navigationWindow } from "@docs-sdk-dev/web/navigation"
 
 export type DocsLink = (props: { href: string; children: ReactNode; "aria-current"?: "page" }) => ReactNode
 const anchor: DocsLink = props => createElement("a", props)
 
-export function NavigationTree({ sections, link: Link = anchor, label = "Documentation" }: {
-  sections: readonly NavigationNode[]; link?: DocsLink; label?: string
+export function NavigationTree({ sections, link: Link = anchor, label = "Documentation", windowSize }: {
+  sections: readonly NavigationNode[]; link?: DocsLink; label?: string; windowSize?: number
 }) {
-  const list = (nodes: readonly NavigationNode[]): ReactNode => createElement("ul", null, nodes.map(node =>
-    createElement("li", { key: node.scope },
+  const view = <T,>(items: readonly T[], active: (item: T) => boolean) => windowSize === undefined ? items : navigationWindow(items, active, windowSize)
+  const gap = (index: number) => createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
+  const list = (nodes: readonly NavigationNode[]): ReactNode => createElement("ul", null, view(nodes, node => node.active).map((node, index) => {
+    if (!node) return gap(index)
+    const href = windowSize !== undefined && !node.active ? firstDirectoryRoute(node) : undefined
+    if (href) return createElement("li", { key: node.scope }, createElement(Link, { href, children: node.label }))
+    return createElement("li", { key: node.scope },
       createElement("span", null, node.label),
-      !!node.items.length && createElement("ul", null, node.items.map(item =>
+      !!node.items.length && createElement("ul", null, view(node.items, item => item.current).map((item, index) => item ?
         createElement("li", { key: item.entity }, createElement(Link, { href: item.route,
-          "aria-current": item.current ? "page" : undefined, children: item.title })))),
-      !!node.children.length && list(node.children))))
+          "aria-current": item.current ? "page" : undefined, children: item.title })) : gap(index))),
+      !!node.children.length && list(node.children))
+  }))
   return createElement("nav", { className: "sidebar", "data-slot": "docs-sidebar", "aria-label": label }, list(sections))
 }
 

@@ -52,7 +52,7 @@ export async function createProject(target: string, options: { name?: string; ve
     manifest.scripts = {
       "prepare-docs": "docs prepare-web", check: "docs check",
       dev: framework === "next" ? "npm run prepare-docs && next dev" : "npm run build && npm start",
-      build: "npm run prepare-docs && " + (framework === "next" ? "next build" : "node build.mjs"),
+      build: "npm run prepare-docs && node build.mjs",
       start: framework === "next" ? "next start" : "node server.mjs",
     }
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")

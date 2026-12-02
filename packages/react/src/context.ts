@@ -1,7 +1,7 @@
 "use client"
 
-import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react"
-import type { ContentScope } from "@docs-sdk-dev/core"
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import type { ContentScope, Context } from "@docs-sdk-dev/core"
 import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
 import { browserContextStorage, createContextBridge } from "@docs-sdk-dev/web/context-bridge"
 
@@ -60,6 +60,14 @@ export function ContextSurface({ contract, edition, children }: {
 
 export function useIslandContext() {
   return useContext(Surface)?.bridge
+}
+
+export function useVariantContext(variants: readonly { context: Context }[], initial?: Context, scope?: ContentScope) {
+  const bridge = useIslandContext()
+  const [observed, setObserved] = useState<Context>()
+  const keys = useMemo(() => [...new Set(variants.flatMap(variant => Object.keys(variant.context)))], [variants])
+  useEffect(() => bridge?.observeSelectors?.(keys, setObserved), [bridge, keys])
+  return { ...initial, ...observed, ...scope?.values }
 }
 
 export function useBoundContext(name: string | undefined, scope?: ContentScope) {

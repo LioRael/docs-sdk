@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createDocumentPresenter } from "@docs-sdk-dev/react/server"
+import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
@@ -61,6 +62,11 @@ const server = createServer((request, response) => {
     createElement("body", null, createElement("div", { id: "docs-root" }, createElement(Page, { page })),
       createElement("script", { id: "docs-page-data", type: "application/json", dangerouslySetInnerHTML: { __html: pageData } }),
       createElement("script", { type: "module", src: "/_docs/client.js" }))))
+  try { checkRenderedDocumentAnchors(markup) }
+  catch (error) {
+    console.error(error)
+    return response.writeHead(500).end("The document renderer produced invalid anchors.")
+  }
   response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html>" + markup)
 })
 server.listen(port, () => console.log("Documentation is available at http://localhost:" + server.address().port))

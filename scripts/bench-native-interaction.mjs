@@ -40,7 +40,7 @@ try {
         }
         page.on("response", collect)
         const opened = performance.now()
-        await page.goto(origin + route)
+        const document = await page.goto(origin + route)
         await page.getByRole("button", { name: /^Copy(?: code)?$/ }).press("Enter")
         await page.getByRole("button", { name: "Copied", exact: true }).waitFor()
         const copyMs = Math.round(performance.now() - opened)
@@ -51,6 +51,8 @@ try {
         const dclMs = await page.evaluate(() => Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd))
         const initialJS = await Promise.all([...scripts.values()].map(response => response.body()))
         const scriptGzip = initialJS.reduce((total, body) => total + gzipSync(body).length, 0)
+        const sidebarLinks = await page.locator(".sidebar a").count()
+        const htmlGzip = gzipSync((await document.body())).length
 
         const link = page.locator(".sidebar a[href*='/guide/writing']").first()
         await link.waitFor()
@@ -58,7 +60,7 @@ try {
         await link.click()
         await page.getByRole("heading", { level: 1, name: "Writing pages" }).waitFor()
         const navigationMs = Math.round(performance.now() - selected)
-        console.log(JSON.stringify({ host, trial, dclMs, copyMs, navigationMs, scriptGzip }))
+        console.log(JSON.stringify({ host, trial, dclMs, copyMs, navigationMs, scriptGzip, sidebarLinks, htmlGzip }))
       } finally { await context.close() }
     }
   }

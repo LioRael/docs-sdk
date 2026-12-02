@@ -1,6 +1,7 @@
 import { webExampleVariants } from "@docs-sdk-dev/core"
 import { documentRendererProfile } from "@docs-sdk-dev/web/renderers"
-import { checkRenderedContent } from "./content-anchors.ts"
+import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
+import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
 import { Breadcrumb, Pagination as PageNavigation, NavigationTree, createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/solid/navigation"
@@ -50,14 +51,6 @@ const editionText = (labels: Labels): EditionText => ({
 })
 const homePages = new WeakMap<readonly Document[], Document | null>()
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
-
-function firstRoute(node: NavigationNode): string | undefined {
-  if (node.items.length) return node.items[0]!.route
-  for (const child of node.children) {
-    const route = firstRoute(child)
-    if (route) return route
-  }
-}
 
 export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
   if (!localPage) return defaultHtmlPage(...args)
