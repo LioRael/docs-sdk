@@ -70,3 +70,18 @@ const count = defineOperation({
 A host creates `createOperationClient([count], { host, allow, digest })` with its own permissions and digest function. Calling `client.run(count, { names: ["one"] })` uses the same validation, version pin, diagnostics envelope and audit path as an operation request. Each side accepts plain JSON Schema or a portable validator. Plain JSON Schema uses the handler’s declared input or inferred return type. For an existing Standard Schema validator, `portableSchema(validator, inputJsonSchema, outputJsonSchema?)` describes its wire format and any transformed output. The client sends the input accepted by the input validator and receives the result returned by the output validator. Existing `defineTypedOperation` declarations continue to work.
 
 Register the operation with the project registry. Use `docs operations --extensions` to inspect its descriptor, `docs op <id> --extensions` to execute it, or `docs mcp --advanced --extensions` to expose permitted operations to an MCP client. Loading extensions executes trusted project configuration.
+
+## Pin the source of an installed template
+
+A registry preview accepts a `source.package` reference. Its export names an entry in the installed package's `docsSdkTemplates` catalog. The preview checks the package version and the template definition without importing the package's JavaScript.
+
+```ts
+import { source } from "@docs-sdk-dev/core"
+
+const input = {
+  source: source.package("example-templates", { version: "1.0.0", export: "tutorial" }),
+  mode: "package",
+}
+```
+
+Pass `input` to `template.registry.preview` and include the returned `review` digest when invoking `template.registry.apply`. A provider can declare `source.file("./data.json")` in its inputs. The provider receipt records the normalized path and the revision of the bytes the host read.
