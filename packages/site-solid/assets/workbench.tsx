@@ -122,7 +122,7 @@ function Workbench() {
       <Show when={source()} fallback={<>
         <p>Generated from {selected().origin?.source ?? selected().template?.id ?? selected().key}</p>
         <label>Create source<select disabled={busy()} value={format()} onChange={event => { setFormat(event.currentTarget.value); setReview(undefined) }}>
-          <option value="overlay">Pinned overlay</option><option value="markdown">Markdown page</option><option value="json">JSON document</option>
+          <option value="overlay">Pinned overlay</option><option value="markdown">Markdown page</option><option value="mdx">MDX page</option><option value="json">JSON document</option>
         </select></label>
       </>}>{loaded => <><fieldset disabled={busy()} style="border:0;padding:0;margin:0"><TemplateForm source={loaded()} draft={draft()} change={edit} /></fieldset><label>{loaded().file}<Textarea aria-label="Page source" disabled={busy()} value={draft()} onValueChange={edit} spellcheck={false} /></label></>}</Show>
       <div class="actions">

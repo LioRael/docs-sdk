@@ -1,5 +1,6 @@
-import { DocsError, type Provenance } from "./model.js"
-import { resolveContext } from "./semantic.js"
+import { readFactScalar } from "@docs-sdk-dev/reader/composition"
+import { DocsError, isDocsError, type Provenance } from "./model.js"
+import { isEntityId, resolveContext } from "./semantic.js"
 import type { Context, EntityType, EntityVariant, Relation, RelationType, SemanticEntity, SemanticIndex } from "./semantic.js"
 
 export type ContractSeverity = "error" | "warning"
@@ -32,8 +33,38 @@ export interface Contract {
   id: string
   description: string
   appliesTo: EntityType
+  /** Require this specific subject and check each of its published editions. */
+  subject?: string
   severity: ContractSeverity
   check(target: { entity: SemanticEntity; variant: EntityVariant }, view: ContractView): string | null
+}
+
+/** Check literal, type-sensitive expectations against the public fields of a semantic fact. */
+export function defineClaim(options: { ref: string; assert: Readonly<Record<string, string | number | boolean>>; id?: string;
+  severity?: ContractSeverity }): Contract {
+  const { ref } = options
+  if (!isEntityId(ref)) throw new DocsError("DOCS_CONTRACT_CONFIG", "A claim needs a typed entity ID.")
+  const assertions = Object.entries(options.assert).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+  if (!assertions.length || assertions.some(([key, value]) => !/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(key)
+    || !(typeof value === "string" || typeof value === "boolean" || Number.isFinite(value))))
+    throw new DocsError("DOCS_CONTRACT_CONFIG", "A claim needs named scalar expectations.")
+  const id = options.id ?? "claim:" + ref + ":" + assertions.map(([key]) => key).join(",")
+  return { id, subject: ref, appliesTo: ref.split(":")[0]!, severity: options.severity ?? "error",
+    description: "Check " + ref + " against " + JSON.stringify(Object.fromEntries(assertions)),
+    check: ({ variant }) => {
+      const issues: string[] = []
+      for (const [selector, expected] of assertions) {
+        try {
+          const actual = readFactScalar(variant.data, ref, selector, id)
+          if (actual !== expected) issues.push(selector + " expected " + JSON.stringify(expected) + ", found " + JSON.stringify(actual))
+        } catch (error) {
+          if (!isDocsError(error) || error.code !== "DOCS_CONTENT_SELECTOR") throw error
+          issues.push(error.message)
+        }
+      }
+      return issues.length ? issues.join(". ") : null
+    },
+  }
 }
 
 /** Per-project settings. An exception names an entity ID (all variants) or a variant ID, with a reason. */
@@ -193,8 +224,15 @@ export function checkContracts(index: SemanticIndex, view: ContractView, options
     const severity = settings.severity ?? contract.severity
     const exceptions = settings.exceptions ?? []
     const waivedViolations = new Set<number>()
+    if (contract.subject && !view.entity(contract.subject) && (!exceptionScope || exceptionScope.has(contract.subject))) {
+      checked++
+      const exception = exceptions.findIndex(item => item.entity === contract.subject)
+      if (exception !== -1) waivedViolations.add(exception)
+      findings.push({ contract: contract.id, severity, entity: contract.subject, evidence: [],
+        message: "Missing claim subject " + contract.subject + ".", ...(exception !== -1 && { waived: exceptions[exception]!.reason }) })
+    }
     for (const entity of index.entities) {
-      if (entity.type !== contract.appliesTo) continue
+      if (entity.type !== contract.appliesTo || (contract.subject && entity.id !== contract.subject)) continue
       for (const variant of entity.variants) {
         const selected = !only || only.has(variant.variantId)
         const exception = exceptions.findIndex(item => item.entity === entity.id || item.entity === variant.variantId)

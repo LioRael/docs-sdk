@@ -496,16 +496,16 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
     from: () => [{ id: "intro", title: "Start", slug: "start-here", dimensions: { locale: "en" }, source: "docs.config.ts", data: {} }],
     template: { id: "note", source: "docs.config.ts", sections: [{ id: "intro", title: "Introduction", build: () => ({ markdown: ${JSON.stringify(text)} }) }] }
   }] }`
-  await writeFile(source, config("First edition."))
+  await writeFile(source, config("First edition. Use {token} or `{token}`."))
   const identity = { scope: "notes", id: "intro", dimensions: { locale: "en" } }
-  for (const format of ["markdown", "json", "overlay"] as const) {
+  for (const format of ["markdown", "mdx", "json", "overlay"] as const) {
     const input = { identity, format }
     const review = await previewScaffold(root, input)
     const path = join(root, review.file)
     await assert.rejects(readFile(path), { code: "ENOENT" })
     await writeFile(source, config("Second edition."))
     await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_PLAN_STALE" })
-    await writeFile(source, config("First edition."))
+    await writeFile(source, config("First edition. Use {token} or `{token}`."))
     await applyScaffold(root, { ...input, review: (await previewScaffold(root, input)).review })
     assert.equal(await readFile(path, "utf8"), review.source)
     const snapshot = await capture(root)
@@ -513,6 +513,7 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
     assert.equal(page.origin?.kind, format === "overlay" ? "overlay" : "authored")
     assert.match(page.route, /start-here\/$/)
     assert.match(page.sections[0].artifacts[0].markdown, /First edition/)
+    assert.match(page.sections[0].artifacts[0].html, /Use \{token\} or <code>\{token\}<\/code>/)
     await assert.rejects(applyScaffold(root, { ...input, review: review.review }), { code: "DOCS_SCAFFOLD_SOURCE" })
     await rm(path)
   }
@@ -622,4 +623,35 @@ test("legacy page provenance tracks the original source and missing Markdown sta
   assert.notDeepEqual(changed.entities?.find(entity => entity.type === "legacy")?.provenance, before)
   for (const url of ["javascript:void(0)", "//outside.example/page", "https://[", "https://user@example.org/"])
     await assert.rejects(compile(url), { code: "DOCS_LEGACY_URL" })
+})
+
+test("a configured claim checks each edition, source evidence, scalar types and a removed subject", async t => {
+  const { check } = await import("../packages/cli/src/check.ts")
+  const { symlink } = await import("node:fs/promises")
+  const root = await mkdtemp(resolve(".docs-sdk/claim-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  const subject = "setting:server"
+  async function configure(values: unknown[]) {
+    const entities = values.map((port, index) => ({ id: subject, type: "setting", context: { version: String(index + 1) },
+      data: { defaults: { port } }, provenance: [{ source: "config.ts", revision: digest(JSON.stringify(port)) }] }))
+    await writeFile(join(root, "docs.config.ts"), `import { defineClaim } from "@docs-sdk-dev/core/authoring"
+      export default { entities: ${JSON.stringify(entities)}, contractRules: [
+        defineClaim({ id: "server-port", ref: "setting:server", assert: { "defaults.port": 8080 } })
+      ] }`)
+  }
+  await configure([8080, 8080])
+  assert.equal((await check(root)).status, "pass")
+  await configure([8080, "8080"])
+  const changed = await check(root, { changed: true })
+  assert.equal(changed.status, "fail")
+  assert.equal(changed.findings.length, 1)
+  assert.match(changed.findings[0].message, /expected 8080, found "8080"/)
+  assert.equal(changed.findings[0].evidence[0].source, "config.ts")
+  await configure([{}])
+  assert.match((await check(root)).findings[0].message, /Expected a scalar/)
+  await configure([])
+  const removed = await check(root)
+  assert.equal(removed.status, "fail")
+  assert.match(removed.findings[0].message, /Missing claim subject/)
 })

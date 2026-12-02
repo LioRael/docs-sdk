@@ -53,3 +53,23 @@ A translated edition names the edition it translates and the revision it was mad
 ```
 
 `from` lists only the dimensions that differ. The revision is the source page's `authored` value, which `docs entity` shows. It covers the text people wrote and leaves out what is generated from code, so regenerated reference tables do not mark translations stale. When someone edits the English prose, `translation-current` warns on the French edition and gives the revision to set once the translation is reviewed.
+
+## Check a documented value
+
+Use a claim when readers rely on a particular value supplied by a provider. For example, if a provider exports the `setting:server` entity with a nested default port, declare the expected value in `docs.config.ts`.
+
+```ts
+import { defineClaim } from "@docs-sdk-dev/core/authoring"
+
+export default {
+  contractRules: [
+    defineClaim({
+      id: "server-port",
+      ref: "setting:server",
+      assert: { "defaults.port": 8080 },
+    }),
+  ],
+}
+```
+
+Each edition of the subject must satisfy every field in the assertion. The number `8080` and the string `"8080"` are distinct. A missing subject, an absent field, a non-scalar field or a different value produces a finding. Run `docs check` to see the edition and its source evidence. This check reads semantic data. To verify that a service actually listens on that port, supply a separate runtime test.

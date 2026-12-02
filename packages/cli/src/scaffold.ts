@@ -1,10 +1,10 @@
 import { lstat, mkdir, realpath } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import { canonicalJson, DocsError, documentKey, documentMarkdown, sectionMarkdown, type Identity } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, documentKey, documentMarkdown, markdownAsMdx, sectionMarkdown, type Identity } from "@docs-sdk-dev/core"
 import { capture, captureExpected, digest, loadProject, pagesDirectory, project } from "./project.js"
 import { createSource, withSourceLock } from "./source-write.js"
 
-export type ScaffoldInput = { identity: Identity; format: "markdown" | "json" | "overlay" }
+export type ScaffoldInput = { identity: Identity; format: "markdown" | "mdx" | "json" | "overlay" }
 
 /** Compile the prospective source through reconciliation before offering its exact bytes for review. */
 export async function previewScaffold(root: string, { identity, format }: ScaffoldInput) {
@@ -15,12 +15,14 @@ export async function previewScaffold(root: string, { identity, format }: Scaffo
   const upstream = documents.find(page => page.key === key)
   if (upstream?.origin?.kind !== "generated") throw new DocsError("DOCS_SCAFFOLD_SOURCE", "Select an exact generated edition without an authored replacement or overlay.", { source: key })
   const editions = Object.entries(upstream.identity.dimensions).sort(([a], [b]) => a.localeCompare(b)).map(([name, value]) => "@" + name + "=" + value)
-  const file = [pagesDirectory, upstream.identity.scope, ...editions, upstream.identity.id + (format === "markdown" ? ".md" : ".doc.json")].join("/")
+  const prose = format === "markdown" || format === "mdx"
+  const extension = format === "mdx" ? ".mdx" : format === "markdown" ? ".md" : ".doc.json"
+  const file = [pagesDirectory, upstream.identity.scope, ...editions, upstream.identity.id + extension].join("/")
   if (snapshot.files.has(file)) throw new DocsError("DOCS_WRITE_CONFLICT", "The destination already exists.", { source: file })
   const fields = { ...upstream.meta, title: upstream.title, description: upstream.description, references: upstream.references,
     slug: upstream.route.split("/").filter(Boolean).at(-1), ...(upstream.translation && { translatedFrom: upstream.translation.revision }) }
-  const source = format === "markdown" ? "---\n" + Object.entries(fields).filter(([, value]) => value !== undefined)
-    .map(([name, value]) => JSON.stringify(name) + ": " + JSON.stringify(value)).join("\n") + "\n---\n" + documentMarkdown(upstream)
+  const source = prose ? "---\n" + Object.entries(fields).filter(([, value]) => value !== undefined)
+    .map(([name, value]) => JSON.stringify(name) + ": " + JSON.stringify(value)).join("\n") + "\n---\n" + (format === "mdx" ? markdownAsMdx(documentMarkdown(upstream), file) : documentMarkdown(upstream))
     : JSON.stringify(format === "overlay" ? { kind: "overlay", upstreamRevision: upstream.origin.upstreamRevision, sections: {} }
       : { schemaVersion: 2, kind: "document", ...fields, blocks: upstream.sections.map(section => ({
         type: "markdown", blockId: section.id, value: sectionMarkdown(section).trimEnd(),

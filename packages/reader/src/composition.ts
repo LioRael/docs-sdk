@@ -50,7 +50,7 @@ export interface ViewDependency {
 }
 
 /** Resolve the same scalar selector for JSON blocks and authored MDX. */
-export function selectFactValue(data: unknown, target: string, selector: string, source: string) {
+export function readFactScalar(data: unknown, target: string, selector: string, source: string) {
   let value = data
   for (const key of selector.split(".")) {
     if (!key || !record(value) || !Object.hasOwn(value, key))
@@ -59,7 +59,11 @@ export function selectFactValue(data: unknown, target: string, selector: string,
   }
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
     throw new DocsError("DOCS_CONTENT_SELECTOR", `Expected a scalar at ${target}.${selector} in ${source}.`, { source })
-  return String(value)
+  return value
+}
+
+export function selectFactValue(data: unknown, target: string, selector: string, source: string) {
+  return String(readFactScalar(data, target, selector, source))
 }
 
 /** Materialize an independently placed document. Includes and custom blocks read the same context-pinned index. */

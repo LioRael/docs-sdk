@@ -481,7 +481,7 @@ const registryOutput: JsonSchema = { type: "object", required: ["file", "review"
     pin: { type: "object" }, previous: { type: "object" }, definition: { type: "object" } } }
 
 const scaffoldInput: JsonSchema = { type: "object", additionalProperties: false, required: ["identity", "format"],
-  properties: { identity: documentIdentity, format: { enum: ["markdown", "json", "overlay"] } } }
+  properties: { identity: documentIdentity, format: { enum: ["markdown", "mdx", "json", "overlay"] } } }
 const scaffoldOutput: JsonSchema = { type: "object", required: ["key", "file", "source", "snapshot", "review", "removedSections", "flattenedArtifacts"],
   properties: { key: text, file: text, source: text, snapshot: sha256, review: sha256,
     removedSections: { type: "array", items: text }, flattenedArtifacts: { type: "array", items: text } } }

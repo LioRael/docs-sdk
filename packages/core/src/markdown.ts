@@ -24,6 +24,18 @@ const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state:
 } }
 const parser = markdownParser().use(remarkStringify, { handlers: componentPrinter as never })
 const blockPrinter = markdownParser().use(remarkStringify, { fences: true, bullet: "-" })
+const mdxPrinter = markdownParser().use(remarkMdx).use(remarkStringify, { fences: true, bullet: "-" })
+
+/** Serialize the portable Markdown projection as literal MDX without turning prose into expressions. */
+export function markdownAsMdx(markdown: string, source: string) {
+  const tree = parser.parse(markdown)
+  function check(node: Node) {
+    if (node.type === "html") throw new DocsError("DOCS_SCAFFOLD_MDX", "Raw HTML needs an authored MDX projection.", { source, line: node.position?.start.line })
+    if ("children" in node && Array.isArray(node.children)) for (const child of node.children) check(child)
+  }
+  for (const child of tree.children) check(child)
+  return mdxPrinter.stringify(tree)
+}
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined
 const parseMdx = (text: string) => (mdx ??= createMdxParser()).parse(text)
