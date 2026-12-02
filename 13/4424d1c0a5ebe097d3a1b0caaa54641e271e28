@@ -1,0 +1,21 @@
+packages/core/src/outputs.ts
+  s_82470075271117::t_392c008968efb7 126
+tests/migration-redirect.spec.ts
+  s_82470075271117::t_175c2f79031401 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "134424d1c0a5ebe097d3a1b0caaa54641e271e28",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
