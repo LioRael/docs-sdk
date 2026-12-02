@@ -1,14 +1,13 @@
 import { diffArtifacts, type ArtifactInventory } from "@docs-sdk-dev/reader"
-import { sealArtifacts } from "./artifacts.js"
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError, canonicalJson, documentMarkdown, type Document, resolveOrder, createCompiler } from "@docs-sdk-dev/core"
-import { capture, captureExpected, digest, loadProject, project, projectPath, toolchainState, type Snapshot } from "./project.js"
+import { capture, captureExpected, digest, loadProject, materializeSnapshot, project, projectPath, replaceSnapshotInput, toolchainState, type Snapshot } from "./project.js"
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { replaceSource, withSourceLock } from "./source-write.js"
 import { moveOrder, writeOrder } from "./move.js"
-import { siteBasePath, siteRoot, withDelivery, writeOutputs } from "./web.js"
+import { preparePublication, publicationOptions, siteBasePath, siteRoot, withDelivery } from "./web.js"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 type Request = { schemaVersion: 1; binding: string; expectedSnapshot: string; artifactDiff?: boolean;
@@ -100,6 +99,7 @@ export async function inspectPage(root: string, { binding, expectedSnapshot, lim
 }
 
 export async function plan(root: string, request: Request) {
+  let moduleDirectory: string | undefined
   try {
     if (request?.schemaVersion !== 1 || typeof request.binding !== "string"
       || typeof request.expectedSnapshot !== "string" || request.operation?.type !== "section.move"
@@ -127,10 +127,13 @@ export async function plan(root: string, request: Request) {
     if (JSON.stringify(order) === JSON.stringify(next)) return { status: "no_changes" as const }
     const candidate = writeOrder(original.text, next)
     const before = await input.compile()
-    const replacement = { file, text: candidate }
-    const changedProvider = definition.providerReceipts?.some(receipt => receipt.inputs.some(input => input.source === file))
-    const updatedDefinition = changedProvider ? await loadProject(root, snapshot, replacement) : definition
-    const updated = project(snapshot, updatedDefinition, replacement, fragments)
+    const candidateSnapshot = replaceSnapshotInput(snapshot, file, candidate)
+    const state = resolve(root, ".docs-sdk")
+    await mkdir(state, { recursive: true })
+    moduleDirectory = await mkdtemp(resolve(state, "candidate-"))
+    await materializeSnapshot(moduleDirectory, candidateSnapshot, root)
+    const updatedDefinition = await loadProject(root, candidateSnapshot, undefined, undefined, false, { moduleDirectory })
+    const updated = project(candidateSnapshot, updatedDefinition, undefined, fragments)
     const after = await updated.compile()
     const shared = new Set([...input.bindingsForFile(file), ...updated.bindingsForFile(file)])
     const beforeByKey = new Map(before.map(document => [document.key, document]))
@@ -164,20 +167,18 @@ export async function plan(root: string, request: Request) {
         : document.mode === "replacement" ? "whole-page-replacement" : document.customOrder ? "entry-order-override" : "same-output"
       impact.push({ key, identity: document.identity, route: document.route, changed, reason, before: beforeOrder, after: afterOrder })
     }
-    // Hold the preview revision constant across both deliveries so revision stamping alone cannot create a diff.
-    const previewRevision = digest(candidate)
-    async function deliver(documents: Document[], config: typeof definition) {
+    async function deliver(inputs: Snapshot, documents: Document[], config: typeof definition) {
       let inventory: ArtifactInventory | undefined
-      await withDelivery(root, snapshot, documents, config, async (output, web) => {
-        await writeOutputs(output, documents, previewRevision, web, { ...config, snapshot })
-        if (request.artifactDiff) inventory = (await sealArtifacts(output, previewRevision)).inventory
+      const options = publicationOptions(config)
+      await withDelivery(root, inputs, documents, options, async (output, web) => {
+        inventory = (await preparePublication(output, web, inputs, documents, options)).inventory
       })
-      return inventory
+      return inventory!
     }
-    const afterInventory = await deliver(after, updatedDefinition)
+    const afterInventory = await deliver(candidateSnapshot, after, updatedDefinition)
     let artifactChanges: ArtifactChange[] | undefined
-    if (afterInventory) {
-      const beforeInventory = (await deliver(before, definition))!
+    if (request.artifactDiff) {
+      const beforeInventory = await deliver(snapshot, before, definition)
       const changes = diffArtifacts(beforeInventory, afterInventory)
       artifactChanges = []
       for (const change of ["added", "modified", "removed"] as const) for (const path of changes[change])
@@ -214,6 +215,8 @@ export async function plan(root: string, request: Request) {
       : { code: "DOCS_PLAN_INCOMPLETE", severity: "error", message: String(error) }
     return { status: error instanceof DocsError && error.code !== "DOCS_PLAN_INCOMPLETE" ? "invalid" : "incomplete",
       diagnostics: [diagnostic] }
+  } finally {
+    if (moduleDirectory) await rm(moduleDirectory, { recursive: true, force: true })
   }
 }
 

@@ -14,11 +14,11 @@ import { packageIncludes } from "./package-includes.js"
 import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash, randomUUID } from "node:crypto"
-import { readFile, readdir, realpath, lstat } from "node:fs/promises"
+import { mkdir, symlink, writeFile, readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
-import { resolve, relative, isAbsolute, sep, posix } from "node:path"
+import { dirname, resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
 import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, documentDimensions, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, createGenerationCache, prepareProviders, createExtractionSession, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -64,6 +64,42 @@ export async function capture(root: string, authorized?: SourceAccess) {
   const inputs = [...files].map(([path, file]) => [path, file.revision])
   const revision = snapshotDigest(inputs, environment?.revision)
   return { files, publicAssets, revision, ...(environment && { environment }) }
+}
+
+export function replaceSnapshotInput(snapshot: Snapshot, path: string, text: string): Snapshot {
+  const bytes = Buffer.from(text)
+  const files = new Map(snapshot.files)
+  files.set(path, { text, revision: digest(bytes), bytes: () => new Uint8Array(bytes) })
+  const publicAssets = new Map(snapshot.publicAssets)
+  if (publicAssets.has(path)) publicAssets.set(path, bytes)
+  return { ...snapshot, files, publicAssets, revision: snapshotDigest([...files].map(([path, file]) => [path, file.revision]), snapshot.environment?.revision) }
+}
+
+/** Give filesystem-based module loaders the exact bytes from this snapshot. */
+export async function materializeSnapshot(directory: string, snapshot: Snapshot, installedAt?: string) {
+  const directories = new Set([directory])
+  for (const [path, file] of snapshot.files) {
+    const target = resolve(directory, path)
+    if (!target.startsWith(directory + sep)) throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected a project-relative snapshot path.", { source: path })
+    const folder = dirname(target)
+    if (!directories.has(folder)) {
+      await mkdir(folder, { recursive: true })
+      directories.add(folder)
+    }
+    await writeFile(target, file.bytes?.() ?? file.text)
+  }
+  if (installedAt) {
+    // A nested project module can resolve a different installed dependency than the root config.
+    for (const folder of directories) {
+      if (folder === directory) continue
+      directories.add(dirname(folder))
+      const modules = resolve(installedAt, relative(directory, folder), "node_modules")
+      const installed = await realpath(modules).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error
+      })
+      if (installed) await symlink(installed, resolve(folder, "node_modules"), "junction")
+    }
+  }
 }
 
 export async function captureExpected(root: string, expectedSnapshot?: string) {
@@ -276,7 +312,10 @@ const collectionHost = new WeakMap<ProjectDefinition, {
 
 export interface SourceHostOptions { sourceAccess?: SourceAccess; signal?: AbortSignal }
 
-export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string }, providerCache?: ProviderCacheStore, includeModule = false, { declarationsOnly = false, inspectSources = false, sourceCache, sourceAccess: authorized, signal }: SourceHostOptions & { declarationsOnly?: boolean; inspectSources?: boolean; sourceCache?: SourceCacheTransaction } = {}): Promise<ProjectDefinition> {
+export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string },
+  providerCache?: ProviderCacheStore, includeModule = false,
+  { declarationsOnly = false, inspectSources = false, sourceCache, sourceAccess: authorized, signal, moduleDirectory = root }:
+    SourceHostOptions & { declarationsOnly?: boolean; inspectSources?: boolean; moduleDirectory?: string; sourceCache?: SourceCacheTransaction } = {}): Promise<ProjectDefinition> {
   const { entry, extensions, legacy } = discoverConfig(snapshot.files)
   const moduleFile = includeModule && snapshot.files.has("content/documentation.module.ts") ? "content/documentation.module.ts" : undefined
   if (!entry && !extensions.length && !moduleFile) {
@@ -286,7 +325,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     return definition
   }
   if (!legacy && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
-  const moduleRoot = await realpath(root)
+  const moduleRoot = await realpath(moduleDirectory)
   const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
   let scope = loaders.get(key)
   if (!scope) {
@@ -304,7 +343,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       const captured = snapshot.files.get(source)
       if (!captured && snapshot.files.has(inputConfig))
         throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
-      const current = captured && await readFile(resolve(root, source)).catch((error: NodeJS.ErrnoException) => {
+      const current = captured && await readFile(resolve(moduleRoot, source)).catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT" && error.code !== "ENOTDIR" && error.code !== "EISDIR") throw error
       })
       if (!current || digest(current) !== captured?.revision)
@@ -317,7 +356,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   let definition = await verifyResult<ProjectDefinition>(async loader => {
     const importFile = async (path: string) => path.endsWith(".template.json")
       ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
-      : loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
+      : loader.import(pathToFileURL(resolve(moduleRoot, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
       const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {}, declarationHost(root))

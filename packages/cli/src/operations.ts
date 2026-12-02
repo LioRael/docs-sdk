@@ -31,7 +31,7 @@ import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { capture, captureExpected, digest, loadProject, withProjectCode, project, type createPageAssemblyCache, type Snapshot } from "./project.js"
 import { apply, inspect, inspectPage, plan, planArtifacts, planInputs, preview, readPlanContent } from "./templates.js"
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
-import { type OutputBuilders, assetFiles, checkSite, publish, siteSettings, validateSemantics } from "./web.js"
+import { type OutputBuilders, assetFiles, checkSite, publicationOptions, publish, siteSettings, validateSemantics } from "./web.js"
 
 /**
  * A published site that read operations consult instead of the project's `dist/site`, such as a deployed static site.
@@ -585,8 +585,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
   const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
   if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
-  const result = await publish(root, snapshot, documents, { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    registry: definition.registry, publication: definition.publication, dimensionDeclarations: definition.dimensionDeclarations, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
+  const result = await publish(root, snapshot, documents, publicationOptions(definition), outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
   if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
   sourceCache?.commit()
