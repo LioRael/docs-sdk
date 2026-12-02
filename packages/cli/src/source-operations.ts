@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { DocsError, isProviderAssetPath, type Provenance } from "@docs-sdk-dev/core"
+import { syncHttpSource, mountHttpSource } from "./http-source.js"
 import { openGitSource, pinGitSource, restoreGitSource, withFetchedGitSource, type GitSourceLock } from "./git-source.js"
 
 async function readLock(path: string) {
@@ -10,19 +11,13 @@ async function readLock(path: string) {
 
 const remoteRepository = (repository: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(repository) ? new URL(repository) : undefined
 const sourceName = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
-export async function updateGitSource(root: string, name: string, action: "sync" | "restore") {
+export async function updateGitSource(root: string, name: string, action: "sync" | "restore"): Promise<{ source: string; lock: string; commit?: string; revision?: string; files: number; ownership: string }> {
   const config = join(root, "docs.sources.json")
   const original = await readFile(config, "utf8")
   const settings = JSON.parse(original)
   if (!sourceName.test(name) || settings?.schemaVersion !== 1 || !settings.sources || !Object.hasOwn(settings.sources, name))
     throw new DocsError("DOCS_GIT_SOURCE", "Expected a source registered in docs.sources.json.", { source: name })
   const spec = settings.sources[name]
-  if (!spec || typeof spec.repository !== "string" || !spec.repository || typeof spec.ref !== "string" || !spec.ref
-    || (spec.directory !== undefined && typeof spec.directory !== "string"))
-    throw new DocsError("DOCS_GIT_SOURCE", "Expected a repository path, ref and optional directory.", { source: name })
-  const remote = remoteRepository(spec.repository)
-  const file = name + ".git-lock.json"
-  const path = join(root, file)
   const state = join(root, ".docs-sdk")
   await mkdir(state, { recursive: true })
   const writer = join(state, name + ".git-source.lock")
@@ -31,6 +26,15 @@ export async function updateGitSource(root: string, name: string, action: "sync"
     throw error
   })
   try {
+    if (spec?.kind === "http-json") return await syncHttpSource(root, name, spec, action, async () => {
+      if (await readFile(config, "utf8") !== original) throw new DocsError("DOCS_WRITE_CONFLICT", "HTTP source declaration changed during synchronization.", { source: name })
+    })
+    if (!spec || typeof spec.repository !== "string" || !spec.repository || typeof spec.ref !== "string" || !spec.ref
+      || (spec.directory !== undefined && typeof spec.directory !== "string"))
+      throw new DocsError("DOCS_GIT_SOURCE", "Expected a repository path, ref and optional directory.", { source: name })
+    const remote = remoteRepository(spec.repository)
+    const file = name + ".git-lock.json"
+    const path = join(root, file)
     const previous = await readLock(path)
     if (action === "restore" && !previous) throw new DocsError("DOCS_GIT_SOURCE", "Missing tracked source lock. Sync this source first.", { source: file })
     const tracked: GitSourceLock | undefined = action === "restore" ? JSON.parse(previous!) : undefined
@@ -70,6 +74,14 @@ export async function mountGitSources(root: string, files: Map<string, { text: s
   for (const [name, spec] of Object.entries(settings.sources) as [string, { repository: string; providerInputs?: boolean | string[]; mount?: {
     scope: string; dimensions?: Record<string, string>; assets?: string[]
   }; directory?: string }][]) {
+    if (spec && "kind" in spec && spec.kind === "http-json") {
+      if (!sourceName.test(name)) throw new DocsError("DOCS_HTTP_SOURCE", "Invalid HTTP source name.", { source: name })
+      const target = "sources/" + name + "/snapshot.json"
+      if (files.has(target)) throw new DocsError("DOCS_HTTP_SOURCE", "HTTP mount would replace an existing project input.", { source: target })
+      const http = spec as unknown as Parameters<typeof mountHttpSource>[2]
+      files.set(target, await mountHttpSource(root, name, http, files.get(name + ".http-lock.json")?.text))
+      continue
+    }
     const inputs = spec?.providerInputs
     const selected = Array.isArray(inputs) ? inputs : []
     if ((inputs !== undefined && typeof inputs !== "boolean" && !Array.isArray(inputs))

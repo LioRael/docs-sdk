@@ -669,11 +669,11 @@ export const operations = [
     output: registryOutput, run: (input: RegistryInput & { review: string }, { root }: Host) => applyRegistry(root, input) }),
   ...(["sync", "restore"] as const).map(action => defineOperation({
     id: "sources." + action, version: 1, reads: ["sources", "host-state", "upstream"], projectCode: "required",
-    summary: action === "sync" ? "Resolve a registered Git source and save its selected commit and content lock." : "Restore a registered Git source cache from its tracked lock.",
+    summary: action === "sync" ? "Resolve a registered Git or HTTP JSON source and save its revision lock." : "Restore a registered source cache from its tracked lock.",
     effect: "write", changes: action === "sync" ? ["sources", "host-state"] : ["host-state"], idempotent: action === "restore",
     input: { type: "object", required: ["name"], additionalProperties: false, properties: { name: text } },
-    output: { type: "object", required: ["source", "lock", "commit", "files", "ownership"], properties: {
-      source: text, lock: text, commit: text, files: offset, ownership: { enum: ["upstream"] },
+    output: { type: "object", required: ["source", "lock", "files", "ownership"], properties: {
+      source: text, lock: text, commit: text, revision: text, files: offset, ownership: { enum: ["upstream"] },
     } },
     run: ({ name }: { name: string }, { root }: Host) => updateGitSource(root, name, action),
   })),

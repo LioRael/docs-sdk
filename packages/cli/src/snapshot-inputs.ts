@@ -27,7 +27,7 @@ export async function snapshotSelection(root: string) {
     throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected distinct environment variable names.", { source: inputConfig, field: "environment" })
   const roots = [...standard, ...value.include as string[]]
   return { bytes, environment: environment as string[] | undefined, includes(path: string) {
-    return webEnvironmentInput(path) || /^(?:[^/]+\.git-lock\.json|tsconfig[^/]*\.json)$/.test(path)
+    return webEnvironmentInput(path) || /^(?:[^/]+\.(?:git|http)-lock\.json|tsconfig[^/]*\.json)$/.test(path)
       || roots.some(root => path === root || path.startsWith(root + "/") || root.startsWith(path + "/"))
   } }
 }

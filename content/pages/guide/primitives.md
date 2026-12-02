@@ -264,3 +264,13 @@ An adapter can implement `readPublishedBatch(ids, releaseRevision)` to read the 
 For a document or fragment tree, pass its entity identity, placement ID and context to `composeView`. Set `factRevision` to require a particular root fact. The result records reads from nested fragments and custom projections. Use `affectedViews` for composed documents. Re-run a collection query against the next set of records and compare selections with `diffCollectionViews` to detect new matches.
 
 For static output, select records from the publication being built. A request-time host supplies only records the current reader can access and keeps the result within that request.
+
+### Authenticated JSON snapshots
+
+Declare an HTTP JSON export in `docs.sources.json`. The optional `bearerEnv` names a variable available to the sync process.
+
+```json
+{"schemaVersion":1,"sources":{"articles":{"kind":"http-json","url":"https://cms.example.com/exports/articles","bearerEnv":"DOCS_CMS_BEARER"}}}
+```
+
+Run `docs sources sync articles` to capture the endpoint’s UTF-8 JSON response and write `articles.http-lock.json`. Commit the lock with the configuration. A source adapter can read `sources/articles/snapshot.json` from its source context. Builds verify and read those bytes offline. On a fresh checkout, `docs sources restore articles` retrieves the pinned bytes and fails if the endpoint has changed. A warm restore verifies the existing cache. Sync accepts a single response of up to 16 MiB over HTTPS or loopback HTTP. The lock records the credential-free URL and digest. Re-sync to review a new revision.
