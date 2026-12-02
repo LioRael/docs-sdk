@@ -1,0 +1,35 @@
+docs/framework-migration-evidence.md
+  s_82470075271117::t_8c63a9f9b9077c 5,9
+packages/cli/src/framework-migration.ts
+  s_82470075271117::t_48912ca9a8c5d4 109-125,127,130,134,153,160,163,171,218
+packages/cli/src/migrate.ts
+  s_82470075271117::t_5a676f850d0bb9 577,632,669-670
+packages/cli/src/operations.ts
+  s_82470075271117::t_2b6e5823eda82a 23,1270,1314
+tests/fixtures/framework-migrations/mintlify/project/community/governance.mdx
+  s_82470075271117::t_2fd8e05a1ee18d 1-172
+tests/fixtures/framework-migrations/mintlify/project/community/sep-guidelines.mdx
+  s_82470075271117::t_61f3869da62b0a 1-105
+tests/fixtures/framework-migrations/mintlify/project/community/working-interest-groups.mdx
+  s_82470075271117::t_5d4b20f13fac5a 1-129
+tests/fixtures/framework-migrations/pins.json
+  s_82470075271117::t_6a4fcbbdea5986 22-33
+tests/framework-migration.test.ts
+  s_82470075271117::t_4154490e16947c 6,12,32,35,58-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1972defb57c1adc770f6413d45afffa947934f8b",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
