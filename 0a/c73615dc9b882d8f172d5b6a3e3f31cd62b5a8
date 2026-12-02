@@ -6,6 +6,7 @@ packages/cli/src/project.ts
   s_82470075271117::t_dba36c9c1feb0c 456
 packages/cli/src/web.ts
   s_82470075271117::t_d2719ab2b53475 104
+  s_82470075271117::t_402a37cffa5434 67
 packages/site-solid/assets/registry/component.tsx
   s_82470075271117::t_6d94c611df986e 1-5
 packages/site-solid/assets/registry/site.ts
@@ -18,6 +19,7 @@ packages/site-solid/package.json
   s_82470075271117::t_0b673957126f3e 74-87
 packages/site-solid/src/index.ts
   s_82470075271117::t_576e575accf6f2 26-34,224,240-246,462,502
+  s_82470075271117::t_402a37cffa5434 441
 tests/eject.test.ts
   s_82470075271117::t_41d96761b582dc 14,22,26,37-41
 ---
