@@ -1,3 +1,4 @@
+import { playground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
@@ -110,16 +111,16 @@ test("the read-only MDX operation previews both targets at a pinned revision wit
   const { previewMdx } = await import("../packages/cli/src/mdx-preview.ts")
   const { readFile } = await import("node:fs/promises")
   const file = "content/pages/guide/authoring.mdx"
-  const original = await readFile(file, "utf8")
-  const first = await previewMdx(process.cwd(), { file })
+  const original = await readFile(playground + "/" + file, "utf8")
+  const first = await previewMdx(playground, { file })
   const element = first.elements.find(item => item.component === "Callout")!
   const edit = { type: "mdx.attribute" as const, component: element.component, offset: element.offset, name: "title", expected: null, value: "Review edition" }
-  const preview = await previewMdx(process.cwd(), { file, edit, expectedRevision: first.revision })
+  const preview = await previewMdx(playground, { file, edit, expectedRevision: first.revision })
   assert.match(preview.preview.html, /Review edition/)
   assert.match(preview.preview.markdown, /Review edition/)
   assert.notEqual(preview.candidateRevision, first.revision)
-  assert.equal(await readFile(file, "utf8"), original)
-  await assert.rejects(previewMdx(process.cwd(), { file, edit, expectedRevision: "old" }), { code: "DOCS_PLAN_STALE" })
+  assert.equal(await readFile(playground + "/" + file, "utf8"), original)
+  await assert.rejects(previewMdx(playground, { file, edit, expectedRevision: "old" }), { code: "DOCS_PLAN_STALE" })
 })
 
 test("audience views pin the reviewed release and scope exports, reads and cache revisions", async () => {

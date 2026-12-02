@@ -9,7 +9,7 @@ import { componentReference } from "../packages/solid/src/component-reference.ts
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const read = async (path: string) => {
   const text = path === "undocumented.tsx"
-    ? "interface P {\n  label: string\n}\nexport function Bare(props: P) {\n  return null\n}\n" : await readFile(path, "utf8")
+    ? "interface P {\n  label: string\n}\nexport function Bare(props: P) {\n  return null\n}\n" : await readFile("apps/playground/" + path, "utf8")
   return { text, revision: digest(text) }
 }
 const disclosure = { source: "site/disclosure.tsx", export: "Disclosure", example: "site/disclosure-example.tsx",
@@ -137,7 +137,7 @@ test("facts extracted from code do not change the authored revision a translatio
   const after = authored((await build({ bare: true })).index)
   assert.equal(after, before)
   const read = async (path: string) => {
-    const text = await readFile(path, "utf8")
+    const text = await readFile("apps/playground/" + path, "utf8")
     return { text: path === "site/disclosure.tsx" ? text.replace("/**", "/** Changed in code.\n *") : text, revision: digest(path + "x") }
   }
   const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [

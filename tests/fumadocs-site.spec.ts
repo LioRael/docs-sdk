@@ -13,7 +13,7 @@ test("the host routes authored help and provider-backed reference pages through 
     const faq = join(dir, "faq.mdx")
     const prose = '# Licensing\n\n<SupportNote title="Renewal">\n\nKeep your **receipt**.\n\n</SupportNote>'
     await writeFile(faq, prose)
-    const spec = JSON.parse(await readFile("content/api/components.openapi.json", "utf8"))
+    const spec = JSON.parse(await readFile("apps/playground/content/api/components.openapi.json", "utf8"))
     const file = join(dir, "registry.json")
     await writeFile(file, JSON.stringify(spec))
     let live = await handbook(faq, file)

@@ -1,6 +1,7 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import { existsSync } from "node:fs"
@@ -88,7 +89,7 @@ test("a full build in the values style publishes, links, redirects and indexes t
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/edition-urls-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const files: Record<string, string> = {
       "content/pages/tool/@version=v2/@locale=en/install.md": "# Install\n\nRun the installer, then [configure](./configure.md).\n",

@@ -105,7 +105,7 @@ test("document reader explains a miss instead of returning a different edition",
 
 test("component reference extracts typed props from real source and traces them to line ranges", async () => {
   const read = async (path: string) => {
-    const text = await readFile(path, "utf8")
+    const text = await readFile("apps/playground/" + path, "utf8")
     return { text, revision: digest(text) }
   }
   const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [{
@@ -125,7 +125,7 @@ test("component reference extracts typed props from real source and traces them 
     { name: "children", type: "JSX.Element", required: true, description: "Content revealed when the disclosure opens." },
     { name: "defaultOpen", type: "boolean", required: false, description: "Whether the disclosure starts expanded." },
   ])
-  const source = (await readFile("site/disclosure.tsx", "utf8")).split("\n")
+  const source = (await readFile("apps/playground/site/disclosure.tsx", "utf8")).split("\n")
   for (const prop of props) {
     const { range, symbol } = prop.provenance[0]!
     assert.match(source[range!.start - 1]!, new RegExp(`^\\s*${(prop.data as { name: string }).name}\\??:`))
@@ -145,7 +145,7 @@ test("component reference extracts typed props from real source and traces them 
 
 test("shards round-trip the index and load only the subjects a query touches", async () => {
   const read = async (path: string) => {
-    const text = await readFile(path, "utf8")
+    const text = await readFile("apps/playground/" + path, "utf8")
     return { text, revision: digest(text) }
   }
   const collection = componentReference({ id: "components", scope: "components", source: "content/project.ts", entries: [

@@ -1,6 +1,7 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/cli/src/project.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"
@@ -18,7 +19,7 @@ test("published sidebars preserve reachability with full, section and window nav
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/compact-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     for (const [group, count] of [["a", 130], ["b", 130]] as const) {
       await mkdir(resolve(root, `content/pages/generated-${group}`), { recursive: true })
@@ -84,7 +85,7 @@ test("nested scopes are folders, open only on the current page's path; header ta
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/folders-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const pages = [["reference/api/pets", "list-pets", "List pets"], ["reference/api/pets", "get-pet", "Get a pet"], ["reference/api/store", "order", "Order"]]
     for (const [scope, id, title] of pages) {

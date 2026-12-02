@@ -1,7 +1,8 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs, { writeFileSync } from "node:fs"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { syncBuiltinESMExports } from "node:module"
 import { resolve } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
@@ -41,7 +42,7 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
   let events: Awaited<ReturnType<typeof listen>> | undefined
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const scope = resolve(root, "docs.inputs.json")
     const settings = (include: string[]) => JSON.stringify({ schemaVersion: 1, include })

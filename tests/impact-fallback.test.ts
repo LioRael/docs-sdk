@@ -1,3 +1,4 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
@@ -11,7 +12,7 @@ test("impact reports added files, and falls back to file attribution, saying why
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const fixture = await mkdtemp(resolve(source, ".docs-sdk/impact-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(source, file), resolve(fixture, file), { recursive: true })))
+    await copyPlayground(fixture)
     await symlink(resolve(source, "node_modules"), resolve(fixture, "node_modules"), "dir")
     const snapshot = await capture(fixture)
     const definition = await loadProject(fixture, snapshot)

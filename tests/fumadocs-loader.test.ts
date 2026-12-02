@@ -53,7 +53,7 @@ test("a Fumadocs catalogue reports missing pages, changed provider facts and rem
   const { auditCatalog } = await import("../examples/fumadocs/src/coverage.ts")
   const dir = await mkdtemp(join(tmpdir(), "docs-sdk-fumadocs-audit-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
-  const spec = "content/api/components.openapi.json"
+  const spec = "apps/playground/content/api/components.openapi.json"
   const page = join(dir, "catalog.md")
   const original = await readFile("examples/fumadocs/content/components.md", "utf8")
   await writeFile(page, original)

@@ -26,5 +26,5 @@ export async function auditCatalog(specFile: string, pageFile: string) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  console.log(JSON.stringify(await auditCatalog(process.argv[2] ?? "content/api/components.openapi.json",
+  console.log(JSON.stringify(await auditCatalog(process.argv[2] ?? "apps/playground/content/api/components.openapi.json",
     process.argv[3] ?? "examples/fumadocs/content/components.md"), null, 2))

@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { createCompiler, documentMarkdown } from "@docs-sdk-dev/core"
 import { commands, operations, parseCommand, utilityCommands } from "@docs-sdk-dev/cli"
-import { cliCommands, cliReference } from "../content/cli-reference.ts"
+import { cliCommands, cliReference } from "../apps/playground/content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {

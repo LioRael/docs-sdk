@@ -8,7 +8,7 @@ import { chromium } from "@playwright/test"
 import { serve } from "./bench-static-server.mjs"
 
 const cli = resolve("packages/cli/dist/cli.js")
-const staticServer = await serve(resolve("dist/site"))
+const staticServer = await serve(resolve("apps/playground/dist/site"))
 const rounds = []
 await mkdir(".docs-sdk", {recursive:true})
 try {

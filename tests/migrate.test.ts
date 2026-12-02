@@ -1,3 +1,4 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { inspectMdx } from "@docs-sdk-dev/core"
@@ -284,8 +285,8 @@ test("apply writes ready pages atomically as discovered pages, and the migrated 
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/migrate-apply-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src", "tests/fixtures/fumadocs"].map(file =>
-      cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
+    await cp(resolve("tests/fixtures/fumadocs"), resolve(root, "tests/fixtures/fumadocs"), { recursive: true })
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const faq = resolve(root, source, "faq.md")
     const asset = resolve(root, "public/downloads/kit #1")

@@ -1,6 +1,7 @@
+import { copyPlayground } from "./fixtures/playground.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
@@ -12,7 +13,7 @@ test("frontmatter sets the slug, keeps custom fields, and pins entities that doc
   await mkdir(resolve(checkout, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(checkout, ".docs-sdk/frontmatter-"))
   try {
-    await Promise.all(["content", "site", "package.json", "bun.lock", "packages/cli/src"].map(file => cp(resolve(checkout, file), resolve(root, file), { recursive: true })))
+    await copyPlayground(root)
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     const compile = async () => {
       const snapshot = await capture(root)

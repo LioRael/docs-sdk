@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "apps/*",
     "packages/*",
     "examples/*"
   ],
@@ -13,21 +14,23 @@
     "starter": "node --import tsx scripts/starter.ts",
     "build:packages": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json",
     "docs": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js",
-    "build": "bun --silent run docs build",
-    "dev": "bun run docs dev",
+    "build": "bun --silent run docs build --root apps/web",
+    "dev": "bun run docs dev --root apps/web",
     "check": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && tsc --noEmit",
-    "test": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx --test tests/*.test.ts",
+    "test": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node scripts/playground-inputs.mjs && node --import tsx --test tests/*.test.ts",
     "guide": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js guide > packages/cli/llms.txt",
     "test:pack": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/test-pack.ts",
     "test:theme-visual": "node --import tsx scripts/compare-theme.ts",
-    "test:browser": "playwright test",
+    "test:browser": "bun run build && bun run build:playground && playwright test",
     "bench": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench.ts",
     "eval:authoring": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/eval-authoring.ts",
     "bench:site": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts",
     "bench:markdown": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench-markdown.ts",
     "bench:search": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts",
     "release:version": "changeset version && bun install --lockfile-only && bun run guide && bun run docs:package",
-    "docs:package": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/package-docs.ts"
+    "docs:package": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/package-docs.ts",
+    "build:playground": "node scripts/playground-inputs.mjs && bun --silent run docs build --root apps/playground",
+    "dev:playground": "node scripts/playground-inputs.mjs && bun run docs dev --root apps/playground"
   },
   "dependencies": {
     "@docs-sdk-dev/cli": "workspace:*",

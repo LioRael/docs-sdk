@@ -20,10 +20,11 @@ This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `
 bun install --frozen-lockfile
 bun run check                  # tsc -b packages, then tsc --noEmit
 bun run test                   # node:test unit tests (tests/*.test.ts)
-bun run build                  # build dist/site (HTML, Markdown, manifest, semantic index, example assets)
+bun run build                  # build apps/web/dist/site (HTML, Markdown, manifest, semantic index, example assets)
 bun run dev                    # docs dev: build, serve on :4173, rebuild on save, reload pages
 bunx playwright install chromium
-bun run test:browser           # Playwright (tests/*.spec.ts), needs a prior build
+bun run build:playground       # build the demo and visual test site in apps/playground
+bun run test:browser           # build both apps and run Playwright (tests/*.spec.ts)
 bun run test:pack              # pack and install the npm tarballs in scratch projects
 bun run bench 1000
 bun run bench:site 100 1000      # phased real-build timings with generated pages
@@ -35,7 +36,7 @@ CI (`.github/workflows/ci.yml`) runs check, test, build, the retrieval eval (`bu
 
 ## CLI
 
-Use `bun run docs dev`, `build`, `context` and `check` for routine work. Edit Markdown with native file tools. The operation registry in `packages/cli/src/operations.ts` supplies advanced transaction, inspection, publishing and MCP APIs. Use `docs guide --advanced` for the full catalog. Keep changes, effects and schemas accurate. Run `bun run guide` and `bun run docs:package` after changing agent guidance.
+Use `bun run dev` and `bun run build` for the official site. For project commands pass the application root, for example `bun run docs context "install" --root apps/web` or `bun run docs check --root apps/web`. Edit Markdown with native file tools. The operation registry in `packages/cli/src/operations.ts` supplies advanced transaction, inspection, publishing and MCP APIs. Use `docs guide --advanced` for the full catalog. Keep changes, effects and schemas accurate. Run `bun run guide` and `bun run docs:package` after changing agent guidance.
 
 ## Architecture
 
@@ -46,7 +47,7 @@ Use `bun run docs dev`, `build`, `context` and `check` for routine work. Edit Ma
 - `packages/cli` (`@docs-sdk-dev/cli`): Node host. `project.ts` captures project snapshots and loads `docs.config.ts` through tsx; `templates.ts` and `move.ts` implement `section.move`; `mcp.ts` serves the operations as MCP tools over stdio (read-only unless `--allow read,write`); `web.ts` writes HTML, Markdown, manifest and semantic shards (`encodeSemanticShards`), writes `dependencies.json`, `contracts.json` and the snapshot record, fails on unwaived contract errors, passes declared examples to the Solid build, then publishes a revision atomically.
 - `packages/solid` (`@docs-sdk-dev/solid`): Solid 2 site adapter (Vite SSR and client builds; `assets/client.tsx` is a small bootstrap that connects the Agent Bridge (`agent.ts`) with `?agent=1` on localhost, mounts UI SDK search, and loads examples and the sharded search engine on demand) and the component reference preset, which uses the TypeScript provider and adds the Solid example entity and page template. The renderer draws navigation from Core and does not know sample scope names.
 - `examples/react`: private workspace that renders pages with React from the manifest and semantic index only (`tests/react-example.test.ts`); it must never depend on a Solid package. It uses `createElement`, since the repo's JSX settings target Solid.
-- Pages are the Markdown/MDX files under `content/pages` (folder = scope, file name = ID, first `#` heading = title, frontmatter `description`/`order`/`title`/`id`, `_meta.json` for folder order and name); add a page by adding a file, not by editing `docs.config.ts`. `docs.config.ts` declares collections (generated references), `site`, `redirects` and `contracts`; `content/`, `site/` hold sample content and components. `starter/` is copied by `bun run starter`; `packages/create` (`create-docs-sdk`) makes a new project from `packages/create/template` against published packages, checked end to end by `bun run test:pack`.
+- Official content lives in `apps/web/content/pages`. `apps/web/docs.config.ts` uses public SDK packages. Sample components, visual tests, sample releases and their retrieval fixtures belong to `apps/playground`. Both apps have their own build and publication history. For each app, pages are the Markdown/MDX files under `content/pages` (folder = scope, file name = ID, first `#` heading = title, frontmatter `description`/`order`/`title`/`id`, `_meta.json` for folder order and name); add a page by adding a file, not by editing `docs.config.ts`. `docs.config.ts` declares collections (generated references), `site`, `redirects` and `contracts`; `apps/playground/content/` and `apps/playground/site/` hold sample content and components. `starter/` is copied by `bun run starter`; `packages/create` (`create-docs-sdk`) makes a new project from `packages/create/template` against published packages, checked end to end by `bun run test:pack`.
 
 ### Semantic model rules
 
