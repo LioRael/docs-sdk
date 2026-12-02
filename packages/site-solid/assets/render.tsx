@@ -389,9 +389,10 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
               data-docs-example-island={artifact.example.framework && exampleModuleKey(artifact.example)}
+              data-docs-example-group-fallback={artifact.example.groupFallbackHtml}
               data-docs-example-scope={artifact.example.contextScope && JSON.stringify(artifact.example.contextScope)}
               data-docs-example-variants={artifact.example.variants && JSON.stringify(webExampleVariants(artifact.example.variants))}
-              data-docs-example-context={artifact.example.context && JSON.stringify(artifact.example.context)}
+              data-docs-example-context={JSON.stringify(artifact.example.projectionContext ?? artifact.example.context)}
               data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id} data-docs-example-export={artifact.example.export}
               data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}>
               {fumadocs && <p>{labels.exampleNoScript}</p>}

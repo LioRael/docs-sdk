@@ -417,7 +417,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     assets.set(path, bytes)
   }
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
-  const discovered = (prepared?.examples ?? []).map(asset => groupExamples(asset.example.id, asset.markdown, [asset]))
+  const discovered = (prepared?.examples ?? []).map(asset => groupExamples(asset.example.id, asset, [asset]))
   const resolved = { ...definition, ...((resourceExamples.length || discovered.length) && {examples:[...definition.examples ?? [], ...resourceExamples, ...discovered]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...((providers.length || assets.size) && { providerReceipts: receipts, providerAssets: assets,
       sourceReceipts: () => [...definition.sourceReceipts?.() ?? [], ...receipts.map(receipt => ({

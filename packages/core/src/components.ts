@@ -1,3 +1,4 @@
+import { canonicalJson } from "@docs-sdk-dev/reader"
 import { groupExamples, type DefinedExample } from "./source-reference.js"
 import type { LiteralBlock } from "./content-schema.js"
 import { validateData, type DataSchema, type OutputOf } from "./extension-schema.js"
@@ -126,7 +127,19 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
       if (group) group.push(asset); else byId.set(id, [asset])
     }
     const assets = new Map<string, DefinedExample>()
-    for (const [id, group] of byId) assets.set(id, group.length === 1 ? group[0]! : groupExamples(id, id, group))
+    for (const [id, group] of byId) {
+      if (group.length === 1) { assets.set(id,group[0]!); continue }
+      // Discovery can register one wrapped variant per file. Only a separately authored group
+      // fallback or a fallback shared by all the records is valid outside their contexts.
+      const fallbackKey = (item: {markdown:string;fallbackBlocks?:readonly LiteralBlock[]}) => canonicalJson([item.markdown,item.fallbackBlocks ?? null])
+      const explicit = group.filter(item => item.example.variants &&
+        (item.example.variants.length > 1 || fallbackKey(item) !== fallbackKey(item.example.variants[0]!)))
+      const defaults = explicit.length ? explicit : group
+      const first = defaults[0]!
+      const shared = defaults.every(item => fallbackKey(item) === fallbackKey(first))
+      if (!shared && explicit.some(item => item.fallbackBlocks)) throw new DocsError("DOCS_EXAMPLE_AMBIGUOUS", "Conflicting group fallbacks for " + id, {source})
+      assets.set(id, groupExamples(id, shared ? first : id, group))
+    }
     registry.set("Example", { name: "Example", props: { ref: { type: "string", required: true }, context:{type:"json"}, locked:{type:"json"} }, exampleAssets: assets })
   }
   return registry

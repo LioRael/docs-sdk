@@ -1,0 +1,11 @@
+{
+  "id": "printed",
+  "module": "print.tsx",
+  "export": "Counter",
+  "framework": "react",
+  "projection": {
+    "semantic": [
+      {"type":"paragraph","children":[{"type":"strong","children":[{"type":"text","value":"Printed ultramarine"}]}]}
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import {DocsError, type ExampleVerification} from "./model.js"
 import {isProviderAssetPath} from "./providers.js"
 import {filePattern} from "./resource-discovery.js"
 import {canonicalJson,contextKey,isEntityId} from "./semantic.js"
-import {defineExample,source} from "./source-reference.js"
+import {defineExample,source,type ExampleProjection} from "./source-reference.js"
 
 type Framework = "solid" | "react" | "vue" | "svelte"
 export interface ExampleCandidate {
@@ -12,6 +12,7 @@ export interface ExampleCandidate {
   when?: Record<string,string>
   framework?: Framework
   export?: string
+  projection?: ExampleProjection
   markdown?: string
   files?: readonly string[]
   verify?: ExampleVerification
@@ -93,12 +94,17 @@ export function examples(options: {root:string; discover?:readonly ExampleDiscov
       const module = relative(item.module,prefix)
       const when = item.when ?? {}
       const key = item.id + "@" + contextKey(when)
-      const prior = variants.get(key)
-      if (prior && canonicalJson(prior) === canonicalJson(item)) continue
-      if (prior) invalid("Conflicting " + key + " sources: " + [prior[declaredAt] ?? prior.module,item[declaredAt] ?? item.module].sort().join(", "),root)
-      variants.set(key,item)
       const framework = item.framework ?? when.framework ?? "solid"
       if (!["react","solid","vue","svelte"].includes(framework)) invalid("Unsupported example framework " + framework,module)
+      const example = defineExample({ id:item.id, source:source.module(module,{export:item.export ?? "default"}), context:when,
+        projection:item.projection, markdown:item.markdown ?? (item.projection === undefined ? item.id : undefined),
+        verify:item.verify, execution:{framework:framework as Framework} })
+      const descriptor = { ...item, ...(item.projection !== undefined && {projection:example.fallbackBlocks
+        ? {semantic:example.fallbackBlocks} : {markdown:example.markdown}}) }
+      const prior = variants.get(key)
+      if (prior && canonicalJson(prior) === canonicalJson(descriptor)) continue
+      if (prior) invalid("Conflicting " + key + " sources: " + [prior[declaredAt] ?? prior.module,item[declaredAt] ?? item.module].sort().join(", "),root)
+      variants.set(key,descriptor)
       const paths = [...new Set([module,...item.files?.map(file => relative(file,prefix)) ?? []])]
       const metadata = item[declaredAt]
       const inputs = metadata ? [...new Set([...paths, relative(metadata,prefix)])] : paths
@@ -106,11 +112,9 @@ export function examples(options: {root:string; discover?:readonly ExampleDiscov
         const file = await context.read(path)
         return {source:path,revision:file.revision,git:file.git}
       }))
-      const example = defineExample({id:item.id, source:source.module(module,{export:item.export ?? "default"}), context:when,
-        markdown:item.markdown ?? item.id, verify:item.verify, execution:{framework:framework as Framework}})
       example.example.files = paths
-      const {[declaredAt]: _location, ...descriptor} = item
-      const data = {...descriptor,module,files:paths}
+      const {[declaredAt]: _location, ...metadataFields} = descriptor
+      const data = {...metadataFields,module,files:paths}
       records.push({id:item.id,title:item.id,dimensions:when,source:module,data,provenance,example,
         entities:[{id:"example:"+item.id,type:"example",context:when,data,provenance}]})
     }

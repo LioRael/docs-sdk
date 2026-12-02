@@ -8,10 +8,12 @@ test("a distinct CSP-restricted preview origin reads and updates granted context
   const base = await mkdtemp(resolve(".docs-sdk/frame-"))
   const app = resolve(base,"app"), preview = resolve(base,"preview")
   await Promise.all([mkdir(app),mkdir(preview)])
-  const host = await createServer({root:app, configFile:false, server:{host:"127.0.0.1",port:0},logLevel:"error"})
+  // These fixture files are written once both origins are known. HMR can otherwise
+  // reload the host between the frame click and the context update.
+  const host = await createServer({root:app, configFile:false, server:{hmr:false,host:"127.0.0.1",port:0},logLevel:"error"})
   await host.listen()
   const hostOrigin = new URL(host.resolvedUrls!.local[0]!).origin
-  const remote = await createServer({root:preview,configFile:false,server:{host:"127.0.0.1",port:0,
+  const remote = await createServer({root:preview,configFile:false,server:{hmr:false,host:"127.0.0.1",port:0,
     headers:{"Content-Security-Policy":"default-src 'none'; script-src 'self'; connect-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors " + hostOrigin}},logLevel:"error"})
   try {
     await remote.listen()

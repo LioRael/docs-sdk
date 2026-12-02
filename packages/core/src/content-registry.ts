@@ -4,7 +4,7 @@ import { boundTabs } from "./bound-tabs.js"
 import { dynamicContent } from "./context.js"
 import { DocsError } from "./model.js"
 import { validateData, type DataSchema, type InputOf, type OutputOf } from "./extension-schema.js"
-import { isContentTree, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type JsonValue, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
+import { isLiteralProjection, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type JsonValue, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
 import type { AnnotationProjection, BlockProjection } from "@docs-sdk-dev/reader/composition"
 
 type InlineInput = string | Inline | readonly (string | Inline)[]
@@ -108,7 +108,7 @@ export const content = createContent()
 export function projectRegisteredBlock(type: BlockType<string, DataSchema>, data: JsonValue, children: readonly LiteralBlock[]) {
   if (children.length && type.kind === "block") throw new DocsError("DOCS_CONTENT_INVALID", `${type.id} does not accept children.`)
   const blocks = type.project(data, children)
-  if (!isContentTree({ schemaVersion: 1, blocks }) || !blocks.length || blocks.some(block => !["markdown", "media", "paragraph", "heading", "list", "blockquote", "codeBlock", "table"].includes(block.type)))
+  if (!isLiteralProjection(blocks))
     throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid portable projection from ${type.id}.`)
   const entry = type.outline?.(data)
   if (!entry) return blocks
