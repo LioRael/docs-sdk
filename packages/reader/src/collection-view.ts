@@ -91,12 +91,13 @@ export function diffCollectionViews<Value>(before: ReturnType<typeof queryCollec
 // A host can place the same query at different routes without changing record identities.
 export interface QueryView<Value> extends ViewPlacement {
   query: CollectionQuery<Value>
-  link: (record: { id: string; value: Value; variant: string }) => { href: string; title: string }
+  link?: (record: { id: string; value: Value; variant: string }) => { href: string; title: string }
 }
 
 export function resolveQueryView<Value>(view: QueryView<Value>, records: Iterable<CollectionRecord<Value>>) {
   const selection = queryCollection(records, view.query)
-  const navigation = selection.items.map(item => ({ id: item.id, variant: item.variant, ...view.link(item) }))
+  const link = view.link
+  const navigation = link ? selection.items.map(item => ({ id: item.id, variant: item.variant, ...link(item) })) : []
   const list: ListBlock = { type: "list", ordered: false, items: navigation.map(link => ({
     blocks: [{ type: "paragraph", children: [{ type: "link", url: link.href, children: [{ type: "text", value: link.title }] }] }],
   })) }
@@ -113,7 +114,7 @@ type QueryDefinition<Value extends object> = ViewPlacement & {
   where?: Partial<Pick<Value, FieldOf<Value, Scalar>>>
   sortBy?: FieldOf<Value, string | number>
   groupBy?: FieldOf<Value, string | readonly string[]>
-  link: QueryView<Value>["link"]
+  link?: QueryView<Value>["link"]
 }
 
 export function defineView(definition: ContentView): ContentView

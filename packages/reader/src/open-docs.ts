@@ -61,6 +61,24 @@ export async function openDocs({ revision, host, packages = [] }: { revision: st
         return loader ? loader.resolve(id, { ...context, ...dimensions }) : { status: "not-found" as const }
       },
       withContext(dimensions: Context) { return scoped({ ...context, ...dimensions }) },
+      /** Resolve only the members declared by a published facts collection, in its recorded order. */
+      async collection<Value>(name: string, project: (data: unknown, id: string) => Value, options: { type?: EntityType } = {}) {
+        const loader = await semantic()
+        const catalog = "catalog:" + name
+        if (!loader || (await loader.resolve(catalog, context)).status !== "exact")
+          throw new DocsError("DOCS_QUERY_SOURCE", "Missing published collection " + name + ".")
+        const membership = await loader.relations(catalog, { type: "contains", context })
+        const ids = [...new Set(membership.map(edge => edge.target))].filter(id => !options.type || id.startsWith(options.type + ":"))
+        const records: CollectionRecord<Value>[] = []
+        for (const id of ids) {
+          const selected = await loader.resolve(id, context)
+          if (selected.status === "ambiguous") throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + id + ".")
+          if (selected.status !== "exact") continue
+          const variant = selected.value
+          records.push({ id, context: variant.context, revision: variant.revision, value: project(variant.data, id), provenance: variant.provenance })
+        }
+        return records
+      },
       async entities<Value>(type: EntityType, project: (data: unknown, id: string) => Value, subjectPrefix = "") {
         const records: CollectionRecord<Value>[] = []
         const loader = await semantic()

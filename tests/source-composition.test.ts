@@ -50,3 +50,38 @@ export default {collections:[defineCollection({id:"ui",from:documented,template}
   assert.ok(!changed.facts!.some(fact => fact.id.endsWith("--statuses")))
   assert.equal(changed.pages[0]!.provenance.find(origin => origin.symbol === "stories")?.revision, digest(JSON.stringify(stories)))
 })
+
+test("a Reader-only consumer opens named facts collections and resolves a data view with no page links", async t => {
+  const { buildSite } = await import("../packages/cli/src/operations.ts")
+  const { openDocs } = await import("@docs-sdk-dev/reader")
+  const { defineView } = await import("@docs-sdk-dev/reader/collection")
+  const root = await mkdtemp(join(tmpdir(), "docs-published-source-query-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await mkdir(join(root, "content/pages/help"), { recursive: true })
+  await writeFile(join(root, "content/pages/help/index.md"), "# Help")
+  await copyFile("examples/storybook/content/sources/storybook-index.json", join(root, "stories.json"))
+  await writeFile(join(root, "docs.config.ts"), `
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { storybook } from "@docs-sdk-dev/core/sources"
+const input = storybook({index:"stories.json"})
+export default {collections:[
+  defineCollection({id:"stories",from:input,where:{type:"story"},sortBy:"name"}),
+  defineCollection({id:"empty",from:input,where:{name:"Missing"}})]}
+`)
+  const build = await buildSite(root)
+  const directory = join(root, build.directory)
+  const reader = await openDocs({ revision: build.inventoryRevision, host: { sha256: digest, readBytes: file => readFile(join(directory, file)) } })
+  type Story = { name: string; type: string }
+  const rows = await reader.collection("stories", data => data as Story, { type: "storybook" })
+  assert.deepEqual(rows.map(row => row.value.name), ["Default", "Statuses"])
+  assert.deepEqual(await reader.collection("empty", data => data), [])
+  await assert.rejects(reader.collection("missing", data => data), { code: "DOCS_QUERY_SOURCE" })
+  const view = defineView<Story>({ id: "browse", from: "stories", where: { type: "story" }, groupBy: "type", sortBy: "name" })
+  const result = view.resolve(new Map([["stories", rows]]), { offset: 1, limit: 1 })
+  assert.equal(result.selection.total, 2)
+  assert.equal(result.selection.items[0]?.value.name, "Statuses")
+  assert.deepEqual(result.selection.groups.map(g => g.key), ["story"])
+  assert.deepEqual(result.navigation, [])
+  assert.deepEqual(reader.manifest.documents.map(d => d.title), ["Help"])
+})

@@ -78,7 +78,8 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     const pages: PageInput[] = [], entities: EntityInput[] = []
     for (const collection of collections) {
       const members = new Map<string, { type: "contains"; target: string; context?: Record<string, string>; order: number }>()
-      for (const record of await select(collection)) {
+      const selected = await select(collection)
+      for (const record of selected) {
         if (record.document) pages.push(record.document)
         const contributed: EntityInput[] = [...record.entities ?? []]
         if (contributed.length) entities.push(...contributed)
@@ -94,7 +95,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
           if (!members.has(key)) members.set(key, { type: "contains", target: fact.id, context: fact.context, order: members.size })
         }
       }
-      if (publishMembership && members.size) entities.push({ id: "catalog:" + collection.id, type: "catalog",
+      if (publishMembership && (members.size || !selected.length)) entities.push({ id: "catalog:" + collection.id, type: "catalog",
         data: { collection: collection.id }, provenance: [{ source: collection.source ?? "docs.config.ts" }], relations: [...members.values()] })
     }
     return { pages, entities }
