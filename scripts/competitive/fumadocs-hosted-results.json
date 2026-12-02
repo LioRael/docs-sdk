@@ -1,11 +1,27 @@
 {
   "sourceRevision": "794a87cef5cef0c130a207d64fcd0c79a1fd5516",
   "deployment": "https://fumadocs-3wpi97e9n-fumadocs.vercel.app",
-  "inventoryRevision": "ca374e49463f7c59d75482ce00a007a449f0982d5659dcd19c25b09302e514f7",
+  "inventoryRevision": "87092248d56905c49ac7e42e38c02f01ca8ea0eaefa4c018197dc6c4cd991095",
   "sourceLocales": 465,
   "applicableRoutes": 1152,
   "nativeRoutes": 696,
   "upstreamProjectionRoutes": 456,
   "verifiedOriginalRedirects": 189,
-  "routesWithProjectionWarnings": 291
+  "routesWithProjectionWarnings": 291,
+  "reproduction": {
+    "productRevision": "b7b03b650d248d4f00d212bcac38c9c240a557a1",
+    "productCheckouts": 2,
+    "publishedDirectories": 2,
+    "frozenDependencyInstalls": 2,
+    "webBuildCache": "off",
+    "nativeCoverageSha256": "2b6d790cc07f5e5e19aa1c72b0b3d154c7b5ff0f083145838980f183199f23ff",
+    "capturedBundlesVerifiedPerBuild": 30,
+    "inventoriedFilesVerifiedPerBuild": 4834,
+    "identicalFileSha256": {
+      "migration-receipt.json": "219fcbc3d29c0dbc2b51b9b101bf320b0e91733595b8df09b1150b0e20745648",
+      "migration-routes.json": "c27e40581b66edb29db93109341b170644a8bd7fda857e16b0f678bf705e1256",
+      "dist/site/manifest.json": "a51219328cdbb4433ed6c8b706978b525f3cfdf263810b90a6b7e62c87100ab9",
+      "dist/site/artifacts.json": "87092248d56905c49ac7e42e38c02f01ca8ea0eaefa4c018197dc6c4cd991095"
+    }
+  }
 }
