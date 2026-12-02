@@ -117,3 +117,26 @@ export default {collections:[
   assert.equal(api.records.length, 3)
   assert.ok(api.records.every(item => /^[a-f0-9]{64}$/.test(item.revision)))
 })
+
+test("source field pushdown skips unrelated file partitions and matches local Reader filtering", async () => {
+  const { sourceSession } = await import("../packages/cli/src/source-session.ts")
+  const { matchesFields } = await import("@docs-sdk-dev/reader/collection")
+  type Row = { category: string; id: string }
+  const files: Record<string, Row[]> = { "api.json": [{ category: "api", id: "publish" }], "ui.json": [{ category: "ui", id: "button" }] }
+  const read = async (file: string) => ({ text: JSON.stringify(files[file]), revision: digest(JSON.stringify(files[file])) })
+  const load = async (ctx: import("@docs-sdk-dev/core/authoring").SourceContext) => {
+    const paths = ctx.selection?.category ? [ctx.selection.category + ".json"] : ctx.glob("*.json")
+    return (await Promise.all(paths.map(async path => (JSON.parse((await ctx.read(path)).text) as Row[])
+      .map(data => ({ id: data.id, title: data.id, data, source: path }))))).flat()
+  }
+  const where = { category: "api" }
+  const collection = { id: "notes", where, from: Object.assign(load, { sourceId: "partitioned", acceptsSelection: true }) }
+  const runtime = sourceSession(read, Object.keys(files), undefined, [collection], true)
+  const selected = await runtime.select(collection)
+  assert.deepEqual(selected.map(record => record.id), Object.values(files).flat().filter(row => matchesFields(row, where)).map(row => row.id))
+  assert.deepEqual(runtime.receipts[0]?.reads.map(row => row.path), ["api.json"])
+  const all = await runtime.select({ ...collection, where: undefined })
+  assert.equal(all.length, 2)
+  assert.equal(runtime.receipts.length, 2)
+  assert.equal(runtime.receipts[1]?.selectionRevision, undefined)
+})

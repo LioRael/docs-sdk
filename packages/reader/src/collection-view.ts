@@ -108,6 +108,13 @@ export function resolveQueryView<Value>(view: QueryView<Value>, records: Iterabl
 type FieldOf<Value, Kind> = Extract<{ [Key in keyof Value]-?: Value[Key] extends Kind ? Key : never }[keyof Value], string>
 type Scalar = string | number | boolean | null
 
+/** Portable record predicates use only own scalar fields. A producer can send the same terms to an adapter. */
+export type FieldSelection = Readonly<Record<string, string | number | boolean | null>>
+export function matchesFields(value: unknown, fields: Readonly<Record<string, unknown>>): boolean {
+  return Object.entries(fields).every(([key, expected]) => typeof value === "object" && value !== null &&
+    Object.hasOwn(value, key) && (value as Record<string, unknown>)[key] === expected)
+}
+
 /** Bind a named record source to a placed view using the ordinary edition, paging and dependency rules. */
 type QueryDefinition<Value extends object> = ViewPlacement & {
   from: string
@@ -130,9 +137,8 @@ function queryView<Value extends object>(definition: QueryDefinition<Value>) {
     resolve(sources: ReadonlyMap<string, Iterable<CollectionRecord<Value>>>, page: Pick<CollectionQuery<Value>, "offset" | "limit" | "context"> = {}) {
       const records = sources.get(from)
       if (!records) throw new DocsError("DOCS_QUERY_SOURCE", "Missing collection source " + from + ".")
-      const fields = Object.entries(where ?? {}) as [keyof Value, unknown][]
-      return resolveQueryView({ ...view, query: { ...page,
-        filter: value => fields.every(([key, expected]) => Object.hasOwn(value, key) && value[key] === expected),
+      return resolveQueryView<Value>({ ...view, query: { ...page,
+        filter: where && (value => matchesFields(value, where)),
         compare: sortBy && ((a, b) => a[sortBy] < b[sortBy] ? -1 : a[sortBy] > b[sortBy] ? 1 : 0),
         groupBy: groupBy && (value => value[groupBy] as string | readonly string[]),
       } }, records)

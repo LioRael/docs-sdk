@@ -15,6 +15,8 @@ export { enrichSource } from "./enrich-source.js"
 export interface SourceContext {
   resolveSource?<T>(source: SourceInstance<T>): Promise<readonly SourceRecord<T>[]>
   scope: string
+  /** Optional exact-match terms for adapters that explicitly support selection pushdown. */
+  selection?: import("@docs-sdk-dev/reader/collection").FieldSelection
   read: ReadSource
   /** Optional synchronous host for TypeScript declaration and package metadata probes. */
   readDeclaration?(virtualPath: string): { text: string; revision: string } | undefined
@@ -24,7 +26,7 @@ export interface SourceContext {
 }
 
 export type SourceRecord<Data> = Entry<Data> & { document?: PageInput }
-export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string }
+export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly acceptsSelection?: boolean }
 
 export interface SourceCollection<Data> {
   id: string
@@ -45,7 +47,8 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
     const file = await context.read(path)
     try { return JSON.parse(file.text) } catch { throw new DocsError("DOCS_SOURCE_INVALID", "Expected valid JSON.", { source: path }) }
   } })
-  return { ...context, read }
+  return { scope: context.scope, read, selection: context.selection, get files() { return context.files },
+    glob: context.glob, stat: context.stat, readDeclaration: context.readDeclaration, resolveSource: context.resolveSource }
 }
 
 type Seed = { id: string; source: string; title?: string }
@@ -58,6 +61,7 @@ type Discovery<Item extends Seed, Data> = {
 type LoadedRecord<Data> = Omit<Extract<Entry<Data>, { data: Data }>, "title"> & { title?: string; document?: PageInput }
 type Loader<Options, Data> = {
   id: string
+  acceptsSelection?: boolean
   options: StandardSchemaV1<any, Options>
   record?: StandardSchemaV1<any, Data>
   load(options: Options, context: SourceAdapterContext): { records: readonly LoadedRecord<Data>[] } | Promise<{ records: readonly LoadedRecord<Data>[] }>
@@ -88,7 +92,7 @@ export function defineSource<Item extends Seed, Options, Data>(adapter: Discover
       await Promise.all((await adapter.discover(config, context)).map(async seed => ({ ...seed, data: await adapter.extract(seed, context) })))
     return Promise.all(records.map(async record => ({ ...record, title: record.title ?? record.id,
       data: adapter.record ? await sourceValue(adapter.record, record.data, record.source ?? adapter.id, record.id) : record.data })))
-  }, { sourceId: adapter.id })
+  }, { sourceId: adapter.id, acceptsSelection: adapter.acceptsSelection })
   return Object.assign(async (host: SourceContext) => {
     const context = adapterContext(host)
     const seeds = await adapter.discover(context)

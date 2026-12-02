@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
 import { canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
@@ -11,6 +12,7 @@ export interface SourceLoadReceipt {
   reads: { path: string; revision: string }[]
   missing: string[]
   globs: { pattern: string; exclude: readonly string[]; members: readonly string[] }[]
+  selectionRevision?: string
   fileInventoryRevision?: string
   records: { id: string; context: Record<string, string>; revision: string }[]
 }
@@ -19,7 +21,8 @@ const fingerprint = (value: unknown) => createHash("sha256").update(canonicalJso
 /** One capture and one project authority. Distinct configured instances have independent results. */
 export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false) {
   const receipts: SourceLoadReceipt[] = []
-  const results = new Map<SourceInstance<any>, { scope: string; records: Promise<readonly SourceRecord<any>[]> }>()
+  type Loaded = { scope: string; records: Promise<readonly SourceRecord<any>[]> }
+  const results = new Map<SourceInstance<any>, Map<string, Loaded>>()
   const dependencies = new Map<SourceInstance<any>, Set<SourceInstance<any>>>()
   function dependsOn(source: SourceInstance<any>, target: SourceInstance<any>, visited = new Set<SourceInstance<any>>()): boolean {
     if (source === target) return true
@@ -36,21 +39,24 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       scopes.set(source, values)
     }
   }
-  function load(source: SourceInstance<any>, scope: string) {
-    const existing = results.get(source)
+  function load(source: SourceInstance<any>, scope: string, selection?: FieldSelection) {
+    const key = canonicalJson(selection ?? null)
+    const queries = results.get(source) ?? new Map<string, Loaded>()
+    results.set(source, queries)
+    const existing = queries.get(key)
     if (existing) return existing
-    const children = new Set<SourceInstance<any>>()
+    const children = dependencies.get(source) ?? new Set<SourceInstance<any>>()
     dependencies.set(source, children)
     const observed = new Map<string, string>(), missing = new Set<string>()
     const globs = new Map<string, SourceLoadReceipt["globs"][number]>()
-    const receipt: SourceLoadReceipt = { adapter: source.sourceId ?? scope, scope, consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
+    const receipt: SourceLoadReceipt = { adapter: source.sourceId ?? scope, scope, ...(selection && { selectionRevision: fingerprint(selection) }), consumers: [...scopes.get(source) ?? []].sort(), reads: [], missing: [], globs: [], records: [] }
     if (observe) receipts.push(receipt)
     const captureRead: ReadSource = async path => {
       const value = await read(path)
       observed.set(path, value.revision)
       return value
     }
-    const context: SourceContext = { scope, read: observe ? captureRead : read,
+    const context: SourceContext = { scope, selection, read: observe ? captureRead : read,
       get files() { if (observe) receipt.fileInventoryRevision ??= fingerprint(files); return files },
       readDeclaration: !observe ? readDeclaration : readDeclaration && (path => {
         const value = readDeclaration(path)
@@ -84,7 +90,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record) }))
       return records
     }) }
-    results.set(source, result)
+    queries.set(key, result)
     return result
   }
   async function select(collection: SourceCollection<any>) {
@@ -93,7 +99,11 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     const groups = await Promise.all(sources.map(async source => {
       const placements = scopes.get(source)
       const sourceScope = placements && placements.size > 1 ? source.sourceId ?? [...placements].sort()[0]! : scope
-      const loaded = load(source, sourceScope)
+      // Differently filtered placements share one complete extraction. Nested dependencies always request all records.
+      const terms = collection.where
+      const push = source.acceptsSelection && placements?.size === 1 && terms && typeof terms === "object" &&
+        Object.values(terms).every(value => value === null || ["string", "number", "boolean"].includes(typeof value))
+      const loaded = load(source, sourceScope, push ? terms as FieldSelection : undefined)
       return (await loaded.records).map(record => {
         const document = record.document
         return document ? { ...record, originScope: loaded.scope, document: { ...document, scope: document.scope === loaded.scope ? scope
@@ -103,8 +113,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     const seen = new Set<string>()
     const records = groups.flat().filter(record => {
       const where = collection.where
-      return !where || (typeof where === "function" ? where(record.data) : Object.entries(where)
-        .every(([key, value]) => record.data && Object.hasOwn(record.data, key) && record.data[key] === value))
+      return !where || (typeof where === "function" ? where(record.data) : matchesFields(record.data, where))
     })
     for (const record of records) {
       const key = canonicalJson([record.document?.scope ?? scope, record.id, record.dimensions ?? {}])
