@@ -63,11 +63,25 @@ Line numbers refer to the December 2 Space exports. Specification 20 is [Documen
 | 317–328 | Edition picker, search, example tabs/controls, document tree and inspection have SDK domain contracts and Solid interaction tests. `site.spec.ts`, `registered-examples.spec.ts`, `navigation-host.spec.ts`; write-capable inspector stays in the development host. |
 | 329–343 | Single-file changes, shared order, example source and theme-only changes use revisioned inputs. Untracked inputs fall back conservatively. `page-assembly-cache.test.ts`, `web-cache.test.ts`, `projection-cache.test.ts`, `semantic-incremental.test.ts`. A shared reorder measures unrelated-template reuse and zero example compilations in the same build. |
 | 344–347 | Complete component example, local patches, custom order, whole-page replacement, editions and independent consumer. `workflow.test.ts` and `scripts/test-pack.ts`. |
-| 351–353 | Adding an entry reuses the template; a shared move affects editions; an entry-level order retains its original sequence. `core.test.ts` and the shared-edit integration in `workflow.test.ts`. |
-| 354–357 | replace:false plus after, omit:true, before:null and replace:null are verified against final text and inspector data in `core.test.ts` and `workflow.test.ts`. |
-| 358–361 | Whole-page replacement does not execute default bodies. Partial order appends omitted IDs; unknown/repeated IDs fail before writing. Stable IDs drive anchors independently of translated titles and order. `core.test.ts`, `site.spec.ts`, `workflow.test.ts`. |
-| 362–365 | Missing projections, stale plans, repeated apply and reads without Solid are checked by `core.test.ts`, `apply-safety.test.ts`, `scripts/test-pack.ts`. |
-| 366–369 | Verify full ordering across all three projections, JavaScript-disabled reading and cache reuse for the same template edit. `workflow.test.ts`, `site.spec.ts`, `semantic-incremental.test.ts`. |
+| 351 | Additional entries reuse the same section declarations and render new data. `core.test.ts`, `workflow.test.ts`. |
+| 352 | A shared move changes the order of every participating edition. The CLI workflow verifies published results after apply. |
+| 353 | Explicit entry ordering survives the shared move. The impact preview identifies custom ordering in `workflow.test.ts`. |
+| 354 | A false replacement suppresses the default body and retains the appended fragment. `core.test.ts` checks both strings. |
+| 355 | Omission removes the section from the document. The inspector reports its patch location and restoration instruction in `workflow.test.ts`. |
+| 356 | Clearing the inherited prefix retains the default body in `core.test.ts`. |
+| 357 | Clearing an inherited replacement restores the original body in `core.test.ts`. |
+| 358 | Whole-page replacement keeps the same ID and edition, and skips all template bodies. `core.test.ts`. |
+| 359 | Missing IDs in a partial order are appended in declaration order. `core.test.ts` asserts the complete resulting order. |
+| 360 | Unknown and repeated IDs produce distinct diagnostics. Invalid plans leave the source bytes intact. `core.test.ts`, `apply-safety.test.ts`. |
+| 361 | Stable section IDs drive fragment links across translated titles and reordering. `workflow.test.ts`, `read-heading.test.ts`. |
+| 362 | Missing text projections fail validation. `core.test.ts` exercises an unknown MDX component. |
+| 363 | Patch edits and changes to collection membership invalidate the saved snapshot. `workflow.test.ts` exercises both. |
+| 364 | A repeated apply reports the candidate already current and preserves bytes. `workflow.test.ts`. |
+| 365 | A fresh consumer installs the Reader and reads sections without a browser, Solid, UI SDK or stylesheet. `scripts/test-pack.ts`. |
+| 366 | A shared move republishes HTML, Markdown and manifest with the same order. `workflow.test.ts`. |
+| 367 | Static HTML retains the primary body and navigable links with JavaScript disabled. `site.spec.ts`. |
+| 368 | A shared reorder reuses the other template and compiled example module. `semantic-incremental.test.ts` compares the cold and incremental publications. |
+| 369 | Focus and keyboard behavior run in Chromium. Dependency boundaries and cache counters use the independent install and incremental runs above. |
 | 370–382 | M0–M4 roadmap. Current minimum alternate host is the React consumer specified in Space 15 L35/L94; old-template compatibility belongs to [Lenso migration](lenso.md). Both CLI entry points use the same host. |
 | 383–390 | Standard Schema and source snapshots, isolated examples, legacy migration limitations, alternate host and packed exports are checked as separate capabilities. The note explicitly calls these choices subsequent validation rather than M1 prerequisites. |
 

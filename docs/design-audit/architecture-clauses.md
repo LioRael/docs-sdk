@@ -945,7 +945,7 @@ This is a historical checkpoint or past baseline. Its pass counts, versions and 
 
 ### React consumer and adapter scope
 
-`tests/react-example.test.ts` renders a consumer from published artifacts; a general first-class React/Next Framework package is unverified.
+`tests/react-example.test.ts` renders a consumer from published artifacts; a native React Framework package is explicitly deferred by Hybrid Rendering §13 (document 10 L188–192). That later decision accepts an independent React consumer and framework-specific islands for this iteration.
 
 ### Reader dependency budget
 
