@@ -102,3 +102,9 @@ docs scaffold preview '{"identity":{"scope":"components","id":"button"},"format"
 Choose `markdown` or `json` for an independent authored page, or `overlay` for a small editable file that tracks the generated edition. The preview compiles the candidate and checks that the page keeps its identity and route. `removedSections` lists generated sections whose IDs disappear in the authored page. `flattenedArtifacts` identifies content whose interactive behavior or fact connections may be lost in a static copy.
 
 Run `docs scaffold apply` with the same request plus the returned `review` digest to create the file. A changed source requires another preview. The command refuses to replace an existing authored edition. Removing the created file restores generation on the next build.
+
+## Edit with Workbench
+
+Start `docs dev --workbench` and follow **Open Workbench** from a local page. Choose a document to read its source, open the published preview, or inspect its references, evidence and change impact. For a generated document, choose an overlay or an authored copy and review the proposed file.
+
+Edit Markdown, MDX and JSON in the source field. For a native template instance, Workbench also provides a template selector, scalar fields from its declared schema, and section-order controls. Preview compiles the candidate against the current project and shows the old and proposed source alongside affected pages. Save applies the reviewed bytes. After a save, **Restore previous text** prepares a reverse edit for review. Use **Reload source** after an external change to read the current file. Workbench runs only in the local development server.

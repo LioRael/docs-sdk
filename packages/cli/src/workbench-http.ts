@@ -1,0 +1,63 @@
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import type { IncomingMessage, ServerResponse } from "node:http"
+import type { Manifest } from "@docs-sdk-dev/reader"
+import { previewScaffold, applyScaffold } from "./scaffold.js"
+import { applyWorkbench, previewWorkbench, workbenchSource } from "./workbench.js"
+
+const path = "/__docs/workbench"
+const style = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:CanvasText;background:Canvas;color-scheme:light dark}main{max-width:1100px;margin:auto;padding:24px}header,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid GrayText;padding-bottom:12px}h1{font-size:22px;margin:0}h2{font-size:17px}label{display:grid;gap:6px;margin:14px 0}button,select,textarea,input{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:4px;padding:6px 10px}textarea,pre{width:100%;font:14px/1.55 ui-monospace,monospace;tab-size:2}textarea{min-height:22rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-inline-start:2px solid GrayText;padding:8px 12px}.diff{display:grid;grid-template-columns:1fr 1fr;gap:18px}.diff>*{min-width:0}a{color:LinkText}button:disabled{opacity:.55}@media(max-width:650px){main{padding:14px}.diff{display:block}}`
+
+export function workbenchHandler(root: string) {
+  let bundle: Promise<string> | undefined
+  return async (request: IncomingMessage, response: ServerResponse, url: URL, directory: string) => {
+    const host = request.headers.host ?? ""
+    const peer = request.socket.remoteAddress
+    if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer ?? "") || !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/.test(host)) {
+      response.writeHead(403).end(); return
+    }
+    function send(status: number, type: string, body: string) {
+      response.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" })
+      response.end(body)
+    }
+    try {
+      if (request.method === "GET" && url.pathname === path) {
+        send(200, "text/html; charset=utf-8", '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docs Workbench</title><style>' + style + '</style><main id="workbench"></main><script type="module" src="' + path + '/client.js"></script></html>')
+        return
+      }
+      if (request.method === "GET" && url.pathname === path + "/client.js") {
+        bundle ??= import("@docs-sdk-dev/solid/workbench").then(module => module.buildWorkbench()).catch(error => { bundle = undefined; throw error })
+        send(200, "text/javascript", await bundle); return
+      }
+      if (request.method !== "POST" || request.headers.origin !== "http://" + host || request.headers["content-type"] !== "application/json") {
+        send(403, "text/plain", "Expected a same-origin Workbench request."); return
+      }
+      const chunks: Buffer[] = []
+      let length = 0
+      for await (const bytes of request) {
+        length += bytes.length
+        if (length > 4 * 1024 * 1024) { send(413, "text/plain", "Request exceeds the Workbench edit limit."); return }
+        chunks.push(bytes)
+      }
+      const input = JSON.parse(Buffer.concat(chunks).toString("utf8"))
+      let result
+      switch (url.pathname.slice(path.length)) {
+        case "/pages": {
+          const manifest: Manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
+          result = manifest.documents.map(doc => ({ key: doc.key, title: doc.title, route: (manifest.basePath ?? "") + doc.route,
+            identity: doc.identity, origin: doc.origin, template: doc.template,
+            file: doc.origin?.authored ?? doc.provenance.find(item => item.source.startsWith("content/pages/"))?.source }))
+          break
+        }
+        case "/source": result = await workbenchSource(root, input.file); break
+        case "/preview": result = await previewWorkbench(root, input); break
+        case "/apply": result = await applyWorkbench(root, input); break
+        case "/scaffold-preview": result = await previewScaffold(root, input); break
+        case "/scaffold-apply": result = await applyScaffold(root, input); break
+        default: send(404, "text/plain", "Unknown Workbench operation."); return
+      }
+      send(200, "application/json", JSON.stringify(result))
+    } catch (error) { send(400, "application/json", JSON.stringify({ error: error instanceof Error ? error.message : String(error) })) }
+  }
+}

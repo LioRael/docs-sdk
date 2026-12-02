@@ -565,10 +565,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     async function compileAuthored(page: typeof validated[number], compiler: ReturnType<typeof makeCompiler>) {
       const native = nativeEntities.get(page.file)
       if (page.meta && Object.hasOwn(page.meta, "template")) {
-        const { template: id, data, sections, ...meta } = page.meta
+        const { template: id, data, sections, sectionOrder, ...meta } = page.meta
         const template = typeof id === "string" && definition.templates?.get(id)
         if (!template) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown page template ${String(id)}.`, { source: page.file })
-        const config = validateConfig(template.sections.map(section => section.id), sections === undefined ? {} : { sections }, page.file)
+        const config = validateConfig(template.sections.map(section => section.id), { sections, order: sectionOrder }, page.file)
         const body = page.text?.trim()
         if (body) {
           if (!template.sections.some(section => section.id === "body") || config.sections?.body)

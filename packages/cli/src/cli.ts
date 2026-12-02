@@ -42,7 +42,7 @@ try {
     const port = portFlag === -1 ? undefined : Number(args[portFlag + 1])
     if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port < 65536)) throw new Error("--port takes a port number, such as 4173.")
     const { serveDev } = await import("./dev.js")
-    await serveDev(root, { port })
+    await serveDev(root, { port, workbench: args.includes("--workbench") })
   }
   else if (command === "mcp") {
     // Read-only unless the caller opts in: an agent should not get write tools by default.

@@ -122,7 +122,7 @@ events.addEventListener("message", event => {
 })
 </script>`
 
-export async function serveDev(root: string, options: { port?: number; host?: string; log?: (line: string) => void } = {}): Promise<DevServer> {
+export async function serveDev(root: string, options: { workbench?: boolean; port?: number; host?: string; log?: (line: string) => void } = {}): Promise<DevServer> {
   const log = options.log ?? (line => process.stderr.write(line + "\n"))
   const clients = new Set<ServerResponse>()
   let last: DevMessage | undefined
@@ -232,6 +232,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     throw new DocsError(initial.code, `The first build failed, so there is nothing to serve: ${initial.message}`, { source: initial.source, line: initial.line })
   }
 
+  const workbench = options.workbench ? (await import("./workbench-http.js")).workbenchHandler(root) : undefined
   let mount: { directory: string; basePath: string } | undefined
   async function activeMount() {
     const directory = await realpath(site)
@@ -254,6 +255,8 @@ export async function serveDev(root: string, options: { port?: number; host?: st
     }
     // Resolve the pointer once so routing and file reads use the same publication.
     const { directory: base, basePath } = await activeMount()
+    if (workbench && (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/")))
+      return workbench(request, response, url, base)
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
       const page = await inspectPage(root, base, url.searchParams.get("route") ?? "/")
@@ -292,7 +295,7 @@ export async function serveDev(root: string, options: { port?: number; host?: st
       const html = type.startsWith("text/html")
       response.writeHead(status, { "content-type": type, "cache-control": "no-store" })
       if (!html) return response.end(bytes)
-      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>` : ""
+      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>${workbench ? '<a href="/__docs/workbench">Open Workbench</a>' : ""}` : ""
       response.end(bytes.toString("utf8").replace("</main>", inspect + "</main>").replace("</body>", client + "</body>"))
     }
   }

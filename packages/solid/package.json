@@ -28,6 +28,10 @@
     "./component-reference": {
       "types": "./dist/component-reference.d.ts",
       "default": "./dist/component-reference.js"
+    },
+    "./workbench": {
+      "types": "./dist/workbench.d.ts",
+      "default": "./dist/workbench.js"
     }
   },
   "dependencies": {
