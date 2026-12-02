@@ -85,3 +85,16 @@ const input = {
 ```
 
 Pass `input` to `template.registry.preview` and include the returned `review` digest when invoking `template.registry.apply`. A provider can declare `source.file("./data.json")` in its inputs. The provider receipt records the normalized path and the revision of the bytes the host read.
+
+## Publish an agent skill
+
+Select the documentation an agent needs for a particular task with `publish.skills`. The target writes a portable `SKILL.md`, local Markdown references and a receipt under `delivery/skills/<name>/`. The receipt identifies the owning project's package name and version, the build revision and SHA-256 hashes of the instructions and each selected reference. A consumer can check these hashes against a newer pinned publication before updating its installed copy.
+
+```ts
+publish.skills([{
+  name: "write-a-guide",
+  description: "Write and check a guide for this project.",
+  instructions: "Read the authoring reference before editing a page.",
+  references: [{ name: "authoring", document: { scope: "guide", id: "authoring" }, section: "body" }],
+}])
+```

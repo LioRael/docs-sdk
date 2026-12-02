@@ -8,6 +8,7 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
   "content.scaffold.preview": ["preview", "{}"], "content.scaffold.apply": ["apply", "{}"],
+  "docs.audit": ["--site"],
   "resources.plan": ["plan", "{}"], "resources.materialize": ["materialize", "{}"], "resources.variants": ["variants", "{}"],
   "docs.context.validate": ["--validate", "{}"], "docs.context.available-values": ["--available-values", "{}"],
   "registry.source.preview": ["theme"], "registry.source.apply": ["theme", "--apply", "0".repeat(64)],

@@ -906,6 +906,24 @@ export const operations = [
     run: (input: Parameters<typeof verifySite>[1], { root }: Host) => verifySite(root, input),
   }),
   defineOperation({
+    id: "docs.audit", version: 1, reads: ["sources", "output", "host-state"], projectCode: "required", effect: "read", changes: [],
+    summary: "Audit captured documentation and optionally inspect rendered HTML from a verified Site publication.",
+    idempotent: true, input: { type: "object", additionalProperties: false, properties: { site: { type: "boolean" },
+      expectedSnapshot: sha256, expectedInventoryRevision: sha256 } },
+    output: { type: "object", required: ["status", "snapshotRevision", "diagnostics"], properties: {
+      status: text, snapshotRevision: sha256, diagnostics: { type: "array" }, site: { type: "object" } } },
+    async run(input: { site?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string }, { root }: Host) {
+      const source = await diagnose(root, input.expectedSnapshot)
+      if (!input.site && !input.expectedInventoryRevision) return source
+      const receipt = await verifySite(root, { expectedRevision: input.expectedInventoryRevision })
+      const publication = await published(root, receipt.buildRevision, receipt.inventoryRevision)
+      const report = await (await import("./site-audit.js")).auditSite(publication.manifest, publication.readText)
+      return { ...source, diagnostics: [...source.diagnostics, ...report.findings], site: { status: report.status, checked: report.checked,
+        buildRevision: receipt.buildRevision, inventoryRevision: receipt.inventoryRevision, snapshotRevision: publication.manifest.snapshot?.revision,
+        matchesWorkingSnapshot: publication.manifest.snapshot?.revision === source.snapshotRevision } }
+    },
+  }),
+  defineOperation({
     id: "docs.diagnostics", version: 1, reads: ["sources", "host-state"], projectCode: "required",
     summary: "Locate documentation problems and their evidence, waivers and available repair previews.",
     effect: "read", changes: [], idempotent: true, input: snapshotPinInput,

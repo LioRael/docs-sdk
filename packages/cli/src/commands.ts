@@ -7,6 +7,7 @@ import type { OperationRequest } from "@docs-sdk-dev/core"
  */
 export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
+  { name: "audit", arguments: "[--site]", operation: "docs.audit" },
   { name: "resources", arguments: "plan <request-json>", operation: "resources.plan" },
   { name: "resources", arguments: "variants <request-json>", operation: "resources.variants" },
   { name: "resources", arguments: "materialize <request-json>", operation: "resources.materialize" },
@@ -125,6 +126,9 @@ const json = (value: string | undefined, fallback: unknown) => value === undefin
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
 export function parseCommand(name: string | undefined, args: readonly string[]): OperationRequest | null {
   switch (name) {
+    case "audit":
+      if (args.length > 1 || args.length && args[0] !== "--site") throw new Error("Expected audit [--site].")
+      return { operation: "docs.audit", input: args.length ? { site: true } : {} }
     case "resources":
       if (args.length !== 2 || !["plan", "variants", "materialize"].includes(args[0]!)) throw new Error("Expected resources plan|variants|materialize <request-json>.")
       return { operation: "resources." + args[0], input: json(args[1], null) }
