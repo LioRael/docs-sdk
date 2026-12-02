@@ -57,6 +57,10 @@ export function documentationDiagnostics({ findings = [], documents = [], provid
   for (const item of semantic) values.push({ domain: "semantic", code: item.code, severity: item.severity,
     message: item.message, location: { entity: item.entity, source: item.source }, detail: item })
   values.push(...errors.map(operationDiagnostic))
+  return sortDocumentationDiagnostics(values)
+}
+
+export function sortDocumentationDiagnostics(values: readonly DocumentationDiagnostic[]) {
   const order = { error: 0, warning: 1, info: 2 }
   return values.map(value => ({ value, key: canonicalJson([value.location, value.code, value.domain, value.message, value.detail]) }))
     .sort((a, b) => order[a.value.severity] - order[b.value.severity] || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))

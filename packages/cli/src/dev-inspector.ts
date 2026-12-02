@@ -1,4 +1,4 @@
-import { contractDiagnostic, projectionDiagnostic } from "@docs-sdk-dev/core"
+import { documentationDiagnostics, projectionDiagnostic, sortDocumentationDiagnostics } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
 import { basename, join } from "node:path"
 import { analyzeImpact, type ContractReport, type SourceIndex } from "@docs-sdk-dev/core/reader"
@@ -46,9 +46,14 @@ export async function inspectPage(root: string, directory: string, route: string
   }))
   const contracts: ContractReport | undefined = manifest.contracts && JSON.parse(await published.readText(manifest.contracts.path))
   const findings = contracts?.findings.filter(f => variants.has(f.entity))
-  const diagnostics = [...(findings ?? []).map(contractDiagnostic), ...(doc.losses ?? []).map(loss => projectionDiagnostic(loss, doc.key, loss.section))]
   const index: SourceIndex | undefined = manifest.dependencies && JSON.parse(await published.readText(manifest.dependencies.path))
   const sources = [...new Set(provenance.map(p => p.source))].sort()
+  const diagnostics = sortDocumentationDiagnostics([
+    ...documentationDiagnostics({ findings, providers: manifest.providers }).filter(item => item.domain === "contract" ||
+      (item.location?.source ? sources.includes(item.location.source) : item.related?.some(source => sources.includes(source.source)))),
+    ...(doc.losses ?? []).map(loss => projectionDiagnostic(loss, doc.key, loss.section, edition,
+      doc.sections.find(section => section.id === loss.section)?.provenance)),
+  ])
   const impact = index && await analyzeImpact({ changes: sources.map(path => ({ path, change: "modified" })), sources: index,
     roles: manifest.snapshot?.roles, semantic: reader })
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,7 +71,7 @@ ${doc.origin ? '<h2>Authoring source</h2>' + list([
 <h2>Dependencies</h2>${list(references.map(e => e.source + " → " + e.type + " → " + e.target), "No outgoing references recorded.")}
 <h2>Used by</h2>${list(consumers.map(e => e.source + " → " + e.type + " → " + e.target), "No external uses in this publication.")}
 <h2>Recorded evidence</h2>${list(checks.flat(), "No recorded facts.")}
-<h2>Contract findings</h2>${list(diagnostics.map(f => f.code + " · " + (f.location?.entity ?? f.location?.section ?? "") + " · " + f.message + (f.waived ? " (waived: " + f.waived + ")" : "")), contracts ? "No reported findings for this page and its sections." : "No contract report available.")}
+<h2>Diagnostics</h2>${list(diagnostics.map(f => [f.severity, f.code, f.location?.source && f.location.source + (f.location.line ? ":" + f.location.line : ""), f.message + (f.waived ? " (waived: " + f.waived + ")" : "")].filter(Boolean).join(" · ")), "No reported issues for this page and its sources.")}
 <h2>Impact of editing these sources</h2>${impact ? list(impact.documents.map(d => d.variant), "No document dependants recorded.") : "<p>No dependency index available.</p>"}
 </main></body></html>`
 }

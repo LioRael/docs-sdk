@@ -288,7 +288,7 @@ export function createCompiler(read: ReadSource,
       ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
-      provenance: [{ source, revision: loaded.revision }, assembly, ...receipts.flatMap(item => item.provenance)],
+      provenance: [{ source, ...(loaded.revision !== undefined && { revision: loaded.revision }) }, assembly, ...receipts.flatMap(item => item.provenance)],
     }
   }
 
