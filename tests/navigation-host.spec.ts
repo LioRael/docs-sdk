@@ -6,7 +6,7 @@ import { resolve } from "node:path"
 test("an independent host navigates the public tree by keyboard and tracks async headings in its own scroll surface", async ({ page }) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/navigation-host-"))
-  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({ root, cacheDir: resolve(root, ".vite"), configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
   try {
     await writeFile(resolve(root, "index.html"), `<!doctype html><title>Help host</title><div id="tree"></div>
       <main id="host"><nav><a href="#one">One</a><a href="#two">Two</a></nav>
@@ -74,7 +74,7 @@ test("an independent host navigates the public tree by keyboard and tracks async
 test("an embedded outline tracks the visible heading when an earlier panel replaces the active panel", async ({ page }) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/outline-panels-"))
-  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({ root, cacheDir: resolve(root, ".vite"), configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
   try {
     await writeFile(resolve(root, "index.html"), `<!doctype html><title>Panel outline</title><main>
       <button>Change panel</button><nav><a href="#first">First</a> <a href="#last">Last</a></nav>
