@@ -726,6 +726,19 @@ export function markdownLinks(text: string, options: { mdx?: boolean; lineOffset
 export type ResolveLink = (source: string, url: string) => string
 /** A site link or asset URL after resolving relative document links. */
 export interface SiteLink { url: string; line?: number; image?: true; media?: true }
+/** Typed template content follows the same literal-attribute path as authored MDX. */
+export function bindingMarkup(content: import("./model.js").SemanticContent) {
+  const attr = (key: string, value: string) => " " + key + '="' + value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;") + '"'
+  if ("include" in content) {
+    const target = content.include
+    const attributes = "package" in target ? attr("package", target.package) + attr("export", target.export)
+      : attr("ref", target.scope + "/" + target.id) + (target.section ? attr("section", target.section) : "")
+    return "<Include" + attributes + " />"
+  }
+  const { entity, select, factRevision } = content.reference
+  const pin = factRevision === undefined ? "" : attr("factRevision", factRevision)
+  return select === undefined ? "<Reference" + attr("entity", entity) + pin + " />" : "<Value" + attr("ref", entity) + attr("select", select) + pin + " />"
+}
 export interface PackageInclude {
   package: string
   export: string
@@ -746,7 +759,7 @@ export type ResolvePackageInclude = (target: PackageInclude, context: Record<str
 export type ResolveDocumentInclude = (target: { ref: string; section?: string }, context: Record<string, string>, source: string) => Promise<IncludedMarkdown>
 
 export type ResolveMdxFact = (entity: string, selector: string | undefined, pin: string | undefined,
-  context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"] }
+  context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"]; reference?: IncludedMarkdown["reference"] }
 
 /** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
 export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry) {
@@ -764,7 +777,7 @@ export async function prepareIncludes(text: string, source: string, level: numbe
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
       if (!resolveFact) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot resolve " + props[key] + ".", { source, line: node.position?.start.line })
       const fact = resolveFact(props[key], name === "Value" ? props.select ?? "" : undefined, props.factRevision, context, source)
-      receipts.push({ markdown: "", provenance: fact.provenance, derivedFrom: fact.entity })
+      receipts.push({ markdown: "", provenance: fact.provenance, ...(fact.reference ? { reference: fact.reference } : { derivedFrom: fact.entity }) })
       const child = fact.url ? { type: "link" as const, url: fact.url, children: [{ type: "text" as const, value: fact.text }] }
         : { type: "text" as const, value: fact.text }
       return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
@@ -831,7 +844,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
         message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
     }, components))
   }
-  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx })
+  const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx || preparedTree !== undefined })
   const islands = new Map<string, { module: string; framework?: Exclude<ComponentFramework, "solid"> }>()
   const collect = (node: { type: string; name?: string; island?: boolean; children?: unknown }) => {
     if (node.type === "docsComponent" && node.island) {

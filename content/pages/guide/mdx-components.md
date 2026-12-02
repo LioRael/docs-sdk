@@ -96,3 +96,23 @@ The default size is <Value ref="prop:controls/button#size" select="default" />.
 ```
 
 Both forms record the upstream package, inventory revision, entity, edition and provenance. An optional `factRevision` pins the individual fact. A version mismatch, an unlisted fact or a conflicting identity fails the build.
+
+## Use references in a template
+
+A named template section can return the same document or fact shown in MDX. The compiler discovers collection entries before rendering sections, so an include can target a collection declared later in the configuration.
+
+```ts
+import { defineTemplate, doc, entity, include, packageDoc, reference } from "@docs-sdk-dev/core/authoring"
+
+export default defineTemplate({
+  id: "installation",
+  source: "content/templates/installation.template.ts",
+  sections: {
+    setup: () => include(doc("guide/getting-started", { section: "body" })),
+    upstream: () => include(packageDoc("controls", "installation")),
+    size: () => reference(entity("prop:controls/button#size"), { select: "type" }),
+  },
+})
+```
+
+Local includes follow the consuming edition and its authored replacement. Package includes require a configured publication pin. To read an upstream fact, also list its public export in the package's `facts` setting. Published sections carry the source evidence of each resolved reference. A missing target, stale fact pin or document include cycle fails the build.

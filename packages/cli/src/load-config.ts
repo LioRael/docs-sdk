@@ -1,11 +1,18 @@
 import { defineContext } from "@docs-sdk-dev/reader"
 import { posix } from "node:path"
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
-import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type ProviderReceipt } from "@docs-sdk-dev/core"
+import { DocsError, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
+export interface DiscoveredEntry {
+  identity: Document["identity"]
+  slug?: string
+  entities?: Entry<unknown>["entities"]
+  compile(compiler: Compilation, options: Options): Promise<Document>
+}
+
 /** Opt into dev reuse when the collection depends only on project code, the listed source reads and this revision. */
 export function registerCollection<Data>(collection: Collection<Data>, cache?: { revision: string; inputs: readonly string[] }) {
   return {
@@ -21,7 +28,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections"> & {
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   collections: (read: ReadSource, entities: readonly EntityInput[], files?: readonly string[]) => Record<string, {
-    id: string; generated?: boolean; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract" | "jsonSchema"> & {
+    id: string; generated?: boolean; discover?: (compiler: Compilation, options: Options) => Promise<DiscoveredEntry[]>; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; template: Pick<Template<never>, "id" | "source" | "revision" | "contract" | "jsonSchema"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
     };
     compile: (compiler: Compilation, options: Options) => Promise<Document[]>;
@@ -122,7 +129,15 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
               && !options?.exclude?.some(exclude => posix.matchesGlob(path, exclude))).sort(),
             async stat(path) { return files.includes(path) ? { revision: (await read(path)).revision } : undefined },
           }
-          registry[id] = { ...registerCollection({ ...collection, scope, load: () => collection.from(context) }), generated: true }
+          const bound = { ...collection, scope, load: () => collection.from(context) }
+          registry[id] = { ...registerCollection(bound), generated: true, async discover(compiler, options) {
+            const entries = await bound.load()
+            if (!entries.length) await compiler.collection(bound, [], options)
+            return entries.map(entry => ({
+              identity: { scope, id: entry.id, dimensions: entry.dimensions ?? {} }, slug: entry.slug, entities: entry.entities,
+              async compile(compiler, options) { return (await compiler.collection(bound, [entry], options))[0]! },
+            }))
+          } }
         } else registry[id] = registerCollection(collection)
       }
       return registry
