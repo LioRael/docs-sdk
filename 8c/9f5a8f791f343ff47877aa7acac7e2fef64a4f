@@ -38,6 +38,10 @@ packages/cli/docs/index.md
   s_6d43b82b6c7de4::t_b071c249808ad8 23
 packages/cli/docs/migrate-from-lenso-docs.md
   s_6d43b82b6c7de4::t_8b2297c6c08cd7 1-16
+packages/cli/src/framework-migration.ts
+  s_82470075271117::t_9299ea53b6d5b9 4
+packages/cli/src/commands.ts
+  s_82470075271117::t_9299ea53b6d5b9 81
 ---
 {
   "schema_version": "authorship/3.0.0",
