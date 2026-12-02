@@ -1,9 +1,11 @@
 /** Pin the same upstream tree and source-locale denominator as the original Experience trial. */
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, posix, resolve } from "node:path"
+import { hostedLinkResolver, retainHostedLinks } from "./fumadocs-hosted-links.mjs"
 import { prepareFumadocsArticle } from "./fumadocs-broad-adapter.mjs"
 import { markdownLinks, parsePageFrontmatter } from "@docs-sdk-dev/core"
 import { migrateFumadocs, applyFumadocs } from "../../packages/cli/dist/migrate.js"
@@ -43,6 +45,18 @@ try {
     if (!snippets.has(path)) snippets.set(path, execFileSync("git", ["show", revision + ":" + path], { cwd:clone, encoding:"utf8" }))
     return snippets.get(path)
   }
+  const iconTar = join(trial, "lucide-static.tgz")
+  const iconPackage = process.env.FUMADOCS_LUCIDE_TARBALL
+    ? await readFile(process.env.FUMADOCS_LUCIDE_TARBALL)
+    : Buffer.from(await (await fetch("https://registry.npmjs.org/lucide-static/-/lucide-static-1.71.0.tgz")).arrayBuffer())
+  const iconIntegrity = "sha512-" + createHash("sha512").update(iconPackage).digest("base64")
+  assert.ok(read("pnpm-lock.yaml").includes("lucide-static@1.71.0:\n    resolution: {integrity: " + iconIntegrity + "}"))
+  await writeFile(iconTar, iconPackage)
+  execFileSync("tar", ["-xf", iconTar, "-C", trial, "package/icons", "package/LICENSE"])
+  const iconDir = join(trial, "package/icons")
+  const iconAssets = new Set((await readdir(iconDir)).filter(file => file.endsWith(".svg")).map(file => file.slice(0,-4)))
+  const usedIcons = new Set()
+  const sourceAssets = new Map()
   const sources = new Map()
   for (const page of baseline.pages) {
     const template = page.file.startsWith(frameworkFolder)
@@ -59,10 +73,22 @@ try {
       const destination = page.file.split("/").filter(part => !/^\(.*\)$/.test(part)).map(part => part === "[framework]" ? framework : part).join("/")
       assert.ok(!sources.has(destination), "Conflicting upstream route: " + destination)
       sources.set(destination, page.file)
-      let materialized = prepareFumadocsArticle({ file:"apps/docs/" + page.file, body, framework:template ? framework : undefined, frameworkName:names.get(framework), read })
+      let materialized = prepareFumadocsArticle({ file:"apps/docs/" + page.file, body, framework:template ? framework : undefined, frameworkName:names.get(framework), read, iconAssets })
       const links = markdownLinks(materialized, { mdx: destination.endsWith(".mdx"), sourceRanges:true })
       const edits = new Map()
       for (const { url, range, image, media } of links) {
+        if (image && url.startsWith("/fumadocs-icons/")) usedIcons.add(posix.basename(url))
+        if (image && range && /^\.{1,2}\//.test(url) && !/[?#]/.test(url)) {
+          const input = posix.join("apps/docs", posix.dirname(page.file), url)
+          if (tracked.has(input) && /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(input)) {
+            if (!sourceAssets.has(input)) {
+              const bytes = execFileSync("git", ["show", revision + ":" + input], { cwd: clone, maxBuffer: 32 * 1024 * 1024 })
+              const digest = createHash("sha256").update(bytes).digest("hex")
+              sourceAssets.set(input, { path: "/fumadocs-assets/" + digest + posix.extname(input), bytes })
+            }
+            edits.set(range.start, { end: range.end, text: sourceAssets.get(input).path })
+          }
+        }
         if (image || media) continue
         const first = /^\/docs\/([^/#?]+)/.exec(url)?.[1]
         if (range && first && topLevel.has(first)) edits.set(range.start, { end:range.end, text:"/docs/" + framework + url.slice(5) })
@@ -73,10 +99,20 @@ try {
     }
   }
   await cp(join(original, "public"), join(host, "public"), { recursive: true })
+  for (const { path, bytes } of sourceAssets.values()) await put(host, "public" + path, bytes)
+  for (const icon of usedIcons) await put(host, "public/fumadocs-icons/" + icon, await readFile(join(iconDir, icon)))
+  await put(host, "public/fumadocs-icons/LICENSE", await readFile(join(trial, "package/LICENSE")))
   await symlink(resolve("node_modules"), join(host, "node_modules"), "dir")
   await put(host, "package.json", JSON.stringify({ name:"upstream-migration-trial", type:"module" }))
   await put(host, "docs.inputs.json", JSON.stringify({ schemaVersion:1, include:[] }))
-  const plan = await migrateFumadocs(host, options)
+  let plan = await migrateFumadocs(host, options)
+  const resolveLink = hostedLinkResolver()
+  const receipts = []
+  for (const phase of ["unknown", "dependency", "transitive"]) {
+    receipts.push(...await retainHostedLinks(host, plan, resolveLink, phase))
+    plan = await migrateFumadocs(host, options)
+  }
+  await writeFile(join(trial, "hosted-links.json"), JSON.stringify(receipts, null, 2))
   const skipped = new Map(plan.skipped.map(item => [item.file, item.reason]))
   assert.equal(plan.summary.pages, sources.size)
   assert.equal(sources.size, 1152, "All published source-locale and framework combinations")

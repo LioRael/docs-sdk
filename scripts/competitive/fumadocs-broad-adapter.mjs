@@ -1,5 +1,5 @@
 import { posix } from "node:path"
-import { inspectMdx, materializeFumadocsConditions, parsePageFrontmatter } from "@docs-sdk-dev/core"
+import { inspectMdx, markdownLinks, materializeFumadocsConditions, parsePageFrontmatter } from "@docs-sdk-dev/core"
 import { extractCodeRegion } from "fumadocs-core/mdx-plugins/remark-include"
 
 function codeFence(value, lang, meta) {
@@ -9,20 +9,37 @@ function codeFence(value, lang, meta) {
 }
 
 /** Port the upstream app's static presentation contracts. Retain unknown JSX for the normal migration diagnostics. */
-export function prepareFumadocsArticle({ file, body, framework, frameworkName, read, stack = [] }) {
+export function prepareFumadocsArticle({ file, body, framework, frameworkName, read, iconAssets, stack = [] }) {
   const materialized = materializeFumadocsConditions(body, framework ? { framework } : {})
   const nodes = inspectMdx(materialized, { sourceRanges: true })
   const helpers = nodes.filter(node => node.kind === "esm").map(node => materialized.slice(node.range.start, node.range.end))
   const nameImport = /^import \{ frameworkName \} from ['"]@\/lib\/framework['"];?$/m
   const hasName = framework && helpers.some(text => nameImport.test(text))
   const edits = []
+  // This host uses literal Lucide imports as decorative title metadata. Keep the original SVG in the native article.
+  if (iconAssets) {
+    const imports = new Map()
+    for (const node of nodes.filter(node => node.kind === "esm")) {
+      const raw = materialized.slice(node.range.start, node.range.end)
+      const match = /^import \{ ([A-Z][A-Za-z0-9]+) \} from ['"]lucide-static['"];?$/.exec(raw)
+      if (match) imports.set(match[1], node.range)
+    }
+    for (const node of nodes.filter(node => node.kind === "esm")) {
+      const raw = materialized.slice(node.range.start, node.range.end)
+      const icon = /^export const frontmatter = \{ icon: ([A-Z][A-Za-z0-9]+) \};?$/.exec(raw)?.[1]
+      if (!icon || !imports.has(icon)) continue
+      const slug = icon.replace(/[a-z0-9][A-Z]/g, pair => pair[0] + "-" + pair[1]).toLowerCase()
+      if (!iconAssets.has(slug)) continue
+      edits.push({ ...imports.get(icon), replacement: "" }, { ...node.range, replacement: "![](/fumadocs-icons/" + slug + ".svg)" })
+    }
+  }
   for (const { kind, name, range, literalAttributes: attrs } of nodes) {
     const raw = materialized.slice(range.start, range.end)
     let replacement
     if (hasName && kind === "esm" && nameImport.test(raw)) replacement = raw.replace(nameImport, "")
     if (hasName && kind === "expression" && raw.trim() === "{frameworkName(props.framework)}") replacement = frameworkName
     if (kind === "jsx" && attrs) {
-      if (name === "Installation" && raw.trimEnd().endsWith("/>") && Object.keys(attrs).length === 1 && typeof attrs.name === "string" && /^[a-z0-9-]+$/.test(attrs.name))
+      if (name === "Installation" && raw.trimEnd().endsWith("/>") && Object.keys(attrs).length === 1 && typeof attrs.name === "string" && /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(attrs.name))
         replacement = "Install to your codebase\n\nEasier customization & control.\n\n" + codeFence("npx @fumadocs/cli@latest add " + attrs.name, "bash")
       if (name === "Customization" && raw.trimEnd().endsWith("/>") && !Object.keys(attrs).length)
         replacement = "Install via Fumadocs CLI\n\nFor advanced customization that supported options cannot suffice.\n\n" + codeFence("npx @fumadocs/cli@latest customize", "bash")
@@ -49,8 +66,8 @@ export function prepareFumadocsArticle({ file, body, framework, frameworkName, r
             inner = block.slice(block.indexOf(">") + 1, block.lastIndexOf("</section>"))
           }
           // Unresolved relative content links belong to the included file; keep the include for explicit adaptation.
-          if (/\]\((?!https?:|\/|#)[^)]/m.test(inner)) continue
-          replacement = prepareFumadocsArticle({ file:target, body:inner, framework, frameworkName, read, stack:[...stack,file] })
+          if (markdownLinks(inner, { mdx: target.endsWith(".mdx") }).some(({ url }) => !/^(?:[a-z][a-z0-9+.-]*:|[\/#])/i.test(url))) continue
+          replacement = prepareFumadocsArticle({ file:target, body:inner, framework, frameworkName, read, iconAssets, stack:[...stack,file] })
         } else {
           const value = fragment ? extractCodeRegion(source, fragment) : source
           if (typeof value === "string") replacement = codeFence(value, attrs.lang ?? posix.extname(target).slice(1), attrs.meta)
