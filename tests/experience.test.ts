@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
-import { defineCollection, doc, extendTemplate, legacyPages } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, doc, extendTemplate, legacyPages, packageDoc } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
@@ -245,6 +245,14 @@ test("MDX embeds only authorized package exports with exact publication and edit
   const reader = await openDocs({ revision: hosted.inventoryRevision, host: {
     sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
   } })
+  await assert.rejects(reader.readPackage(packageDoc("host-help", "article")), { code: "DOCS_REFERENCE_DENIED" })
+  const composed = await openDocs({ revision: hosted.inventoryRevision, packages: [opened], host: {
+    sha256: digest, readBytes: file => readFile(join(hosted.directory, file)),
+  } })
+  const parts = await composed.compose([doc("help/start"), packageDoc("host-help", "article")])
+  assert.deepEqual(parts.map(item => item.status), ["exact", "exact"])
+  assert.equal((await composed.readPackage(packageDoc("host-help", "undeclared"))).status, "missing")
+  await assert.rejects(composed.readPackage(packageDoc("host-help", "subject")), { code: "DOCS_REFERENCE_INVALID" })
   const records = await reader.entities("section", (_data, id) => id, "help/start")
   assert.deepEqual(records.map(record => record.value), [section.id])
   assert.deepEqual(records[0]!.provenance, section.variants[0]!.provenance)

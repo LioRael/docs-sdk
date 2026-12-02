@@ -72,3 +72,5 @@ const result = directory.resolve(new Map([["apis", records]]), { context: { vers
 ```
 
 The result includes stable IDs, navigation and portable content. After a source change, resolve the same view again and pass the two selections to `diffCollectionViews` to find new, removed, moved and revised members.
+
+A host can compose local sections with named document exports from other verified publications. Pass the opened modules to `openDocs({ revision, host, packages: [module] })`, then call `docs.compose([doc("guide/start"), packageDoc("controls", "install")])`. Import `doc` and `packageDoc` from `@docs-sdk-dev/reader`. Results retain the requested order and the current reading context. An external result carries its software version, inventory revision, identity, source provenance and projection losses. The host selects one publication per package. An undeclared export reports missing, while an unsupplied package raises `DOCS_REFERENCE_DENIED`.

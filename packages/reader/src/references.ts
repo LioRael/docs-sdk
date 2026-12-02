@@ -1,3 +1,4 @@
+import { isSoftwarePackageName } from "./module.js"
 import { DocsError } from "./model.js"
 import { isEntityId } from "./semantic.js"
 
@@ -11,4 +12,10 @@ export function doc(path: string, options: { section?: string } = {}) {
 export function entity(id: string) {
   if (!isEntityId(id)) throw new DocsError("DOCS_REFERENCE_INVALID", "Expected a typed entity ID.", { source: id })
   return { entity: id }
+}
+
+/** A public export of a host-selected documentation module. */
+export function packageDoc(name: string, exported: string) {
+  if (!isSoftwarePackageName(name) || !exported.trim()) throw new DocsError("DOCS_REFERENCE_INVALID", "Expected a package name and public export.")
+  return { package: name, export: exported }
 }

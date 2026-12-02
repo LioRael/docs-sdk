@@ -2,7 +2,7 @@ import type { DocumentModule } from "@docs-sdk-dev/reader"
 import { DocsError, type Collection, type Entry, type ReadSource, type Template } from "./model.js"
 import { readPage } from "./pages.js"
 import { resolveOrder } from "./template.js"
-export { defineContext, doc, entity, type DocumentExport } from "@docs-sdk-dev/reader"
+export { defineContext, doc, entity, packageDoc, type DocumentExport } from "@docs-sdk-dev/reader"
 export { markdown } from "./template.js"
 export type { Collection, Entry, Template }
 
