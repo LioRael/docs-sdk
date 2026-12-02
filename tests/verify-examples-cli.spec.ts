@@ -202,3 +202,32 @@ test("a locked placement cannot verify another variant that reuses its source an
   assert.equal(absent?.export, "Counter")
   assert.equal(absent?.checks[0].status, "skipped")
 })
+
+test("verification finds a later document when a scoped placement selects another variant", async ({projectRoot: root}) => {
+  await mkdir(resolve(root, "site"))
+  await cp(resolve("tests/fixtures/registered-examples/site/react.tsx"), resolve(root, "site/react.tsx"))
+  await writeFile(resolve(root, "docs.config.ts"), `
+    import { defineExample, source } from "@docs-sdk-dev/core"
+    import { defineContext } from "@docs-sdk-dev/core/context"
+    export default {
+      context: defineContext({keys:[{id:"audience",default:"reader",values:["reader","author"]}]}),
+      examples: [defineExample({id:"shared",projection:{markdown:"Shared demo"},verify:{render:true},
+        variants:["reader","author"].map(audience => ({when:{audience}, execution:{framework:"react"},
+          source:source.module("site/react.tsx",{export:"Counter"})}))})]
+    }
+  `)
+  await writeFile(resolve(root, "content/pages/guide/a.mdx"),
+    '# Scoped\n\n<Example ref="shared" context={{"audience":"reader"}} />\n')
+  await writeFile(resolve(root, "content/pages/guide/b.mdx"), '# Authors\n\n<Example ref="shared" context={{"audience":"author"}} />\n')
+  const built = run(root, "build")
+  assert.equal(built.status, 0, built.stderr + built.stdout)
+  const result = run(root, "verify-examples", "--allow-execute", "--example", "shared")
+  assert.equal(result.status, 0, result.stderr + result.stdout)
+  const examples: ExampleResult[] = JSON.parse(result.stdout).examples
+  assert.equal(examples.length, 2)
+  for (const example of examples) {
+    assert.equal(example.checks[0].status, "passed")
+    const route = example.context.audience === "reader" ? "/guide/a/" : "/guide/b/"
+    assert.ok(example.checks[0].detail?.includes(route), example.checks[0].detail)
+  }
+})
