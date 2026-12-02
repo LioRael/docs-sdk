@@ -7,9 +7,11 @@ export function createDocumentPresenter(documents: readonly NavigableDocument[],
   return (document: Parameters<typeof documentParts>[0]) => documentParts(document, navigation, outline)
 }
 
+export type RuntimeSearchOptions = NonNullable<Parameters<ReturnType<typeof createSearch>["query"]>[1]> & { signal?: AbortSignal }
+
 export interface DocsRuntime {
   reader: ReturnType<typeof createReader>
-  search(text: string, options?: Parameters<ReturnType<typeof createSearch>["query"]>[1]): Promise<SearchResult[]>
+  search(text: string, options?: RuntimeSearchOptions): Promise<SearchResult[]>
   present: ReturnType<typeof createDocumentPresenter>
 }
 
@@ -54,11 +56,19 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
     } },
     present: createDocumentPresenter(manifest.documents, { views: manifest.navigationViews, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order, ...options?.navigation ?? navigation }, manifest.outlineView),
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
-      if (options?.search) return options.search(text, queryOptions)
+      queryOptions?.signal?.throwIfAborted()
+      if (options?.search) {
+        const hits = await options.search(text, queryOptions)
+        queryOptions?.signal?.throwIfAborted()
+        return hits
+      }
       if (!manifest.search || !text.trim()) return []
       index ??= publication.readText(manifest.search.path).then(raw => createSearch(JSON.parse(raw) as SearchIndex))
         .catch(error => { index = undefined; throw error })
-      return (await index).query(text, queryOptions).results
+      // An abandoned query does not cancel a shared index load used by other consumers.
+      const loaded = await index
+      queryOptions?.signal?.throwIfAborted()
+      return loaded.query(text, queryOptions).results
     },
   }
 }

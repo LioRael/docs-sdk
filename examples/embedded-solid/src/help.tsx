@@ -8,8 +8,8 @@ import type { Manifest } from "@docs-sdk-dev/core/reader"
 function HelpArticle(props: { href?: (route: string) => string | undefined }) {
   const current = useCurrentDocument()
   const runtime = useContext(DocsProvider)
-  async function search(text: string, identity: Identity, limit: number) {
-    const hits = await runtime.search(text, { context: identity.dimensions, limit })
+  async function search(text: string, identity: Identity, limit: number, signal?: AbortSignal) {
+    const hits = await runtime.search(text, { context: identity.dimensions, limit, signal })
     const href = props.href
     if (!href) return hits
     return hits.flatMap(hit => {
@@ -20,7 +20,7 @@ function HelpArticle(props: { href?: (route: string) => string | undefined }) {
   const related = createMemo(async () => search(current().document.title, current().document.identity, 3))
   return <><Document.Title /><Document.Description /><Document.Content loading={<p>Loading article…</p>} />
     <SectionSearch label="Search help" empty={query => query ? "No matching sections" : "Search this publication"} failure="Search unavailable"
-      search={text => search(text, current().document.identity, 8)}
+      search={(text, signal) => search(text, current().document.identity, 8, signal)}
       navigate={route => location.assign(route)} />
     <Loading><nav aria-label="Related sections">{related().map(hit => <a href={hit.route}>{hit.heading || hit.title} </a>)}</nav></Loading>
   </>

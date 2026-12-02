@@ -345,12 +345,12 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 137 | 插件应有正式扩展点和生命周期，而不是允许随意修改内部对象。 | [Typed extension lifecycle](#typed-extension-lifecycle), [Source authorization](#source-authorization) |
 | 141 | Sources  ·  新内容来源 | [Provider inputs and outputs](#provider-inputs-and-outputs) |
 | 142 | Parsers / Transformers  ·  解析与转换 | [Semantic MDX](#semantic-mdx), [Custom rendering](#custom-rendering) |
-| 143 | Behaviors  ·  新行为 | [Candidate extension points](#candidate-extension-points) |
-| 144 | Primitives  ·  新的组合能力 | [Candidate extension points](#candidate-extension-points) |
+| 143 | Behaviors  ·  新行为 | [Host extension contracts](#host-extension-contracts) |
+| 144 | Primitives  ·  新的组合能力 | [Host extension contracts](#host-extension-contracts) |
 | 145 | Components  ·  语义组件 | [Custom rendering](#custom-rendering) |
 | 146 | Renderers  ·  新渲染器 | [Projection fidelity](#projection-fidelity), [Theme inheritance](#theme-inheritance) |
 | 147 | Navigation  ·  导航生成与组织 | [Extension ordering](#extension-ordering), [Navigation and outline](#navigation-and-outline) |
-| 148 | Search  ·  搜索实现和索引 | [Search interaction](#search-interaction), [Candidate extension points](#candidate-extension-points) |
+| 148 | Search  ·  搜索实现和索引 | [Search interaction](#search-interaction), [Host extension contracts](#host-extension-contracts) |
 | 149 | Dimensions  ·  自定义维度 | [Edition resolution](#edition-resolution) |
 | 150 | CLI  ·  扩展命令 | [Trusted operation extensions](#trusted-operation-extensions) |
 | 151 | Agent Tools  ·  Agent 可调用工具 | [Trusted operation extensions](#trusted-operation-extensions) |
@@ -396,7 +396,7 @@ Lines 33–49 are illustrative APIs. Lines 74–449 form the implementation hist
 | 201 | validate / check  ·  校验内容和配置 | [Documentation contracts](#documentation-contracts) |
 | 202 | inspect  ·  查看文档结构、引用、能力和依赖 | [Command entry points](#command-entry-points), [Located facts](#located-facts) |
 | 203 | generate  ·  生成 API Reference、索引或其他内容 | [API references](#api-references), [TypeScript declarations](#typescript-declarations) |
-| 204 | plugin  ·  插件开发和管理 | [Candidate extension points](#candidate-extension-points), [Extension ordering](#extension-ordering) |
+| 204 | plugin  ·  插件开发和管理 | [Host extension contracts](#host-extension-contracts), [Extension ordering](#extension-ordering) |
 | 205 | CLI 不应复制 Core 的业务逻辑。Agent 也应能通过 JSON 等结构化输出调用命令，避免只为人类设计的终端文本。 | [Command entry points](#command-entry-points), [Agent permissions](#agent-permissions) |
 | 207 | Fumadocs 已经是成熟、功能丰富的文档框架。Docs SDK 不应只通过更多主题、更漂亮的页面或更多普通功能来竞争。 | [Excluded scenario](#excluded-scenario) |
 | 209 | - 从网站框架转向通用文档能力 SDK。 | [Isolated package installs](#isolated-package-installs) |
@@ -807,9 +807,22 @@ Explicit future product or open product decision. Existing consumer evidence doe
 
 `tests/documentation-feedback.test.ts` records local gaps and checks redaction on explicit export.
 
-### Candidate extension points
+### Host extension contracts
 
-A generic pluggable subregistry for this candidate name is unverified. `packages/core/src/extensions.ts` lists the actual public extension points.
+Source 16 lines 138–152 list candidate capabilities. The later [Hybrid RFC](https://chatgpt.com/space/page_8f2bc59bffc881918da0ee401b046d0d) assigns their ownership in §§16.4 and 17.2 (lines 404–433, 490–514). It explicitly allows host code and UI parts to ship separately from the producer extension. The eight candidate rows have these public paths.
+
+| Source 16 line | Public extension and concrete check |
+| --- | --- |
+| 143 · Behaviors | A consumer can implement behavior using public domain functions and host capabilities. In `tests/fixtures/citation-primitive.ts`, the author's `createCitation` composes `createHeadingBehavior` with an injected citation writer. The `solid-content.test.ts` case calls it and checks the exact formatted citation. This implements Hybrid lines 61–78 and 422–433. |
+| 144 · Primitives | The same fixture exports a new `SectionCitation` using the public heading and copy-trigger parts. A separate caller renders the resulting heading and button through Solid SSR without installing a Site, Theme or global component registry. `navigation-host.spec.ts` exercises keyboard behavior and disposal in a browser host. |
+| 145 · Components | `defineComponent` and `defineContentType` register producer-owned semantics, schema, projection and optional framework adapter. `content-registry.test.ts` installs `tests/fixtures/content-extension` in a scratch project, builds its block, inline and container types from native, MDX and template inputs, then reads the published text independently. |
+| 146 · Renderers | The host overrides a namespaced renderer through its renderer map. The installed-extension regression checks renderer-specific HTML and separately invokes the React reader fixture using the portable projection. The independently supplied runtime renderer stays outside the Reader dependency graph. |
+| 147 · Navigation | `defineExtension({ navigation: { transform } })` processes a portable tree per edition. `navigation-views.test.ts` exercises dependencies in order and attributes an invalid destination to the contributing extension. |
+| 148 · Search | Hybrid lines 116 and 326 assign the index and query backend to the host. The `extension-search.mjs` fixture opens a pinned publication, writes and reads its own versioned glossary index and injects ranking into `createDocsRuntime({reader,search})`. The returned top result and limit are asserted, a cancelled lookup rejects, and the runtime cannot read the default index through this host. `search-behavior.spec.ts` separately exercises replacement of requests, filters and result selection at the browser surface. |
+| 149 · Dimensions | `defineExtension({dimensions})` contributes choices to a scoped registry. The registered-dimensions test in `content-registry.test.ts` exercises inferred choices and invalid values. `search-behavior.spec.ts` mounts an independent platform picker, marks an unavailable target and navigates to the chosen route. |
+| 150 · CLI | Hybrid §17.5, lines 575–600, specifies one typed operation shared by CLI and Agent. `operations.test.ts` runs the CLI as a separate process, discovers the project extension with `docs operations --extensions` and dispatches `docs op text.measure '{"text":"third party"}' --extensions --allow read`. The test requires the actual transformed result, 11. The installed command namespace is the operation ID. |
+
+For the related management entry at source 16 line 204, package installation and explicit configuration own registration. `tests/eject.test.ts` copies a selected installed capability and exercises the project's editable replacement. The later RFC (Hybrid lines 512–514) explicitly avoids a mandatory global registry and plugin lifecycle container.
 
 ### Visual review
 
@@ -1045,4 +1058,4 @@ An exhaustive duplicate-interaction or WCAG/assistive-technology certification h
 
 ### Trusted operation extensions
 
-`tests/operations.test.ts` installs a typed `text.measure` operation through a trusted project extension, rejects loading it without code permission, describes its transformed wire schema and dispatches it. The public CLI/MCP operation surface can consume these operations. A standalone extension-defined top-level CLI alias remains a candidate.
+`tests/operations.test.ts` installs a typed `text.measure` operation through a trusted project extension, rejects loading it without code permission, describes its transformed wire schema and dispatches it. The CLI process discovers and dispatches the extension through the public operation ID. Hybrid §17.5 specifies the shared typed operation envelope for CLI, SDK and Agent. The earlier example of a plugin-defined top-level CLI verb has no separate acceptance requirement.
