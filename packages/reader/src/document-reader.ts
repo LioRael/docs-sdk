@@ -8,20 +8,8 @@ import { createDirectoryNavigation, localizedTitles, type LocalizedText, type Na
 import { navigationPath, selectNavigationView, type PublishedNavigation, type NavigationPlacement } from "./navigation-view.js"
 import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
 
-export type ReadingPreferences = Readonly<Record<string, { values: readonly string[]; default?: string }>>
-
-/** Declare reading choices separately from edition identities and routes. */
-export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy {
-  if (!policy || typeof policy !== "object" || Array.isArray(policy)) throw new DocsError("DOCS_CONTEXT_INVALID", "Expected named reading choices.")
-  for (const [name, choice] of Object.entries(policy)) {
-    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(name) || !choice || !Array.isArray(choice.values) || !choice.values.length
-      || choice.values.some(value => typeof value !== "string" || !value.length)
-      || new Set(choice.values).size !== choice.values.length || choice.default !== undefined && !choice.values.includes(choice.default)
-      || name === "packageManager" && choice.values.some(value => !["npm", "pnpm", "yarn", "bun"].includes(value)))
-      throw new DocsError("DOCS_CONTEXT_INVALID", "Expected distinct reading choices and a supported default.", { field: name })
-  }
-  return policy
-}
+import type { ReadingPreferences } from "./dimensions.js"
+export { defineContext, type ReadingPreferences } from "./dimensions.js"
 
 export function readingContext(policy: ReadingPreferences = {}, requested: Context = {}, edition: Context = {}): Context {
   const values = { ...requested, ...edition }

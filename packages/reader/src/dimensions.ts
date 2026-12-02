@@ -1,6 +1,23 @@
 import { DocsError } from "./model.js"
 
+export type ReadingPreferences = Readonly<Record<string, { values: readonly string[]; default?: string }>>
+
+/** Declare reading choices separately from edition identities and routes. */
+export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy {
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) throw new DocsError("DOCS_CONTEXT_INVALID", "Expected named reading choices.")
+  for (const [name, choice] of Object.entries(policy)) {
+    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(name) || !choice || !Array.isArray(choice.values) || !choice.values.length
+      || choice.values.some(value => typeof value !== "string" || !value.length)
+      || new Set(choice.values).size !== choice.values.length || choice.default !== undefined && !choice.values.includes(choice.default)
+      || name === "packageManager" && choice.values.some(value => !["npm", "pnpm", "yarn", "bun"].includes(value)))
+      throw new DocsError("DOCS_CONTEXT_INVALID", "Expected distinct reading choices and a supported default.", { field: name })
+  }
+  return policy
+}
+
 export interface Dimension {
+  /** Omitted for existing edition definitions. Reading preferences do not create routes. */
+  kind?: "edition" | "preference"
   /** Omit to discover the distinct values published for a document. */
   values?: readonly string[]
   default?: string
@@ -14,11 +31,19 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
   const invalid = (name: string): never => { throw new DocsError("DOCS_PROJECT_INVALID", "Invalid dimension definition.", { field: "dimensions." + name }) }
   if (!definitions || typeof definitions !== "object" || Array.isArray(definitions)) invalid("")
   for (const [name, axis] of Object.entries(definitions)) {
-    if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(name) || !axis || typeof axis !== "object" || Array.isArray(axis)
-      || Object.keys(axis).some(key => !["values", "default", "fallback", "label"].includes(key))) invalid(name)
+    if (!axis || typeof axis !== "object" || Array.isArray(axis)
+      || !(axis.kind === "preference" ? /^[A-Za-z][A-Za-z0-9._-]*$/ : /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/).test(name)
+      || axis.kind !== undefined && axis.kind !== "edition" && axis.kind !== "preference"
+      || axis.kind === "preference" && (axis.values === undefined || axis.fallback !== undefined)
+      || Object.keys(axis).some(key => !["values", "default", "fallback", "label", "kind"].includes(key))) invalid(name)
+    if (axis.label !== undefined && (typeof axis.label !== "string" || !axis.label.trim())) invalid(name)
+    if (axis.kind === "preference") {
+      defineContext({ [name]: { values: axis.values!, default: axis.default } })
+      continue
+    }
     if (axis.values !== undefined && (!Array.isArray(axis.values) || !axis.values.length ||
       axis.values.some(value => typeof value !== "string" || !token.test(value)) || new Set(axis.values).size !== axis.values.length)) invalid(name)
-    if (axis.label !== undefined && (typeof axis.label !== "string" || !axis.label.trim())) invalid(name)
+
     for (const value of [axis.default, axis.fallback])
       if (value !== undefined && (typeof value !== "string" || !token.test(value) || axis.values && !axis.values.includes(value))) invalid(name)
   }

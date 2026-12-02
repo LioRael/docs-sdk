@@ -16,7 +16,8 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   }
   await file("docs.config.ts", `import { defineDimensions } from "@docs-sdk-dev/core"
     export default { dimensions: defineDimensions({
-      platform: { values:["web","mac","linux"], default:"web", fallback:"web", label:"Runtime platform" },
+      packageManager: { kind:"preference", values:["npm","bun"], default:"bun" },
+      platform: { kind:"edition", values:["web","mac","linux"], default:"web", fallback:"web", label:"Runtime platform" },
       audience: { values:["authors","readers","admins"], label:"Audience" }
     }) }`)
   for (const [platform, audience] of [["web","authors"], ["mac","authors"], ["web","readers"]])
@@ -24,6 +25,9 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   await buildSite(root)
   const site = resolve(root, "dist/site")
   const manifest: Manifest = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))
+  assert.equal(manifest.documents.length, 3)
+  assert.deepEqual(manifest.preferences?.packageManager, { values: ["npm", "bun"], default: "bun" })
+  assert.ok(manifest.documents.every(page => !Object.hasOwn(page.identity.dimensions, "packageManager")))
   const behavior = createDimensionBehavior(manifest)
   const mac = manifest.documents.find(page => page.identity.dimensions.platform === "mac")!
   const web = manifest.documents.find(page => page.identity.dimensions.platform === "web" && page.identity.dimensions.audience === "authors")!
@@ -39,6 +43,7 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   const html = await readFile(resolve(site, "." + mac.route, "index.html"), "utf8")
   assert.ok(html.includes('aria-label="Runtime platform"') && html.includes('data-via="fallback"') && html.includes("admins (unavailable)"))
   assert.throws(() => defineDimensions({ platform: { values: ["os"], fallback: "other" } }), { code: "DOCS_PROJECT_INVALID" })
+  assert.throws(() => defineDimensions({ packageManager: { kind: "preference", values: ["invalid"] } }), { code: "DOCS_CONTEXT_INVALID" })
   await file("content/pages/help/@platform=other/start.md", "# Other")
   await assert.rejects(buildSite(root), { code: "DOCS_PROJECT_INVALID" })
 })

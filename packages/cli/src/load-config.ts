@@ -71,8 +71,20 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const bundles = [...config.presets ?? [], ...config.extensions ?? []]
   const registry = bundles.length ? createRegistry({ extensions: bundles }) : undefined
   const extensionList = registry?.ordered ?? []
-  const preferences = registry && Object.keys(registry.dimensions).length ? defineContext({ ...registry.dimensions, ...config.preferences }) : config.preferences
-  if (registry && config.preferences) for (const name of Object.keys(config.preferences))
+  const { dimensions, editions } = config
+  const declarations = dimensions !== undefined && !Array.isArray(dimensions) ? defineDimensions(dimensions as DimensionDefinitions) : undefined
+  const axes: Record<string, import("@docs-sdk-dev/reader").Dimension> = Object.create(null)
+  const choices: Record<string, import("@docs-sdk-dev/reader").ReadingPreferences[string]> = Object.create(null)
+  for (const [name, { kind, ...axis }] of Object.entries(declarations ?? {})) {
+    if (kind === "preference") {
+      if (config.preferences && Object.hasOwn(config.preferences, name))
+        throw new DocsError("DOCS_PROJECT_INVALID", "Declare this reading preference once.", { field: "dimensions." + name })
+      choices[name] = { ...axis, values: axis.values! }
+    } else axes[name] = axis
+  }
+  const preferences = Object.keys(choices).length || registry && Object.keys(registry.dimensions).length
+    ? defineContext({ ...registry?.dimensions, ...config.preferences, ...choices }) : config.preferences
+  if (registry) for (const name of Object.keys({ ...config.preferences, ...choices }))
     if (Object.hasOwn(registry.dimensions, name)) throw new DocsError("DOCS_EXTENSION_CONFLICT", `Conflicting project dimension ${name}.`, { source: entry })
   const declared = [...new Set([...extensionList.flatMap(item => item.sources ?? []), ...config.sources ?? []])]
   const sources = declared.filter(source => typeof source === "function")
@@ -141,9 +153,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const discoveredCollections = byId(collections, "collection")
   const contractRules = [...extensionList.flatMap(e => e.contracts ?? []), ...config.contractRules ?? []]
   byId(contractRules, "contract")
-  const { dimensions, editions } = config
-  const axes = dimensions !== undefined && !Array.isArray(dimensions) ? defineDimensions(dimensions as DimensionDefinitions) : undefined
-  const policy = axes ? { ...editions, axes,
+  const policy = Object.keys(axes).length ? { ...editions, axes,
     defaultLocale: axes.locale?.default ?? editions?.defaultLocale,
     defaultVersion: axes.version?.default ?? editions?.defaultVersion,
     locales: axes.locale?.values ?? editions?.locales,
@@ -153,8 +163,8 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return new Map([...discoveredCollections, ...configuredItems(e => e.collections ?? [], configured ?? [], "collection")])
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
-  return { ...config, dimensions: axes ? Object.keys(axes) : dimensions as readonly string[] | undefined, editions: policy,
-    ...(registry && { registry, preferences, components: [...registry.components, ...config.components ?? []], contractRules }),
+  return { ...config, dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
+    ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],
     async prepareSources(read, entities, files, inspect, reuse) {
