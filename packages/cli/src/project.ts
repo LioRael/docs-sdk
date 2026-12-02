@@ -411,7 +411,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   const hostRoot = collectionHost.get(definition)?.root
   const packages = hostRoot && (definition.packageIncludes || definition.federation) ? packageIncludes(hostRoot, definition.packageIncludes ?? {}, definition.federation, authorRoutes) : undefined
   const resolvePackageInclude = packages?.include
-  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact) => createCompiler(read, fragments, (source, url) => {
+  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">) => createCompiler(read, fragments, (source, url) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|[/?#])/i.test(url)) return url
     const [path, suffix] = /^([^?#]*)(.*)$/.exec(url)!.slice(1) as [string, string]
     const sourceDirectory = posix.dirname(source)
@@ -428,7 +428,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
-  }, { renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  }, { renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
   const compiler = makeCompiler()
 
   async function binding(id: string) {
@@ -469,6 +469,26 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       return Object.keys(meta).length ? { ...rest, meta } : rest
     })) : pages
     const { pages: validated, overlays } = entryOverlays(inputs)
+    const nativePages = validated.filter(page => "content" in page && page.content)
+    const nativeEntities = new Map(nativePages.map(page => [page.file, {
+      id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
+      context: page.dimensions ?? {}, data: page.content,
+      provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision }],
+    }]))
+    // Collections can resolve captured provider and native facts before generated pages are assembled.
+    let available: ReturnType<typeof createSemanticReader> | undefined
+    const compiler = makeCompiler(undefined, undefined, { resolve(id, context) {
+      if (!available) {
+        const inputs = [...definition.entities ?? [], ...nativeEntities.values()].map(entity => ({ ...entity, relations: undefined }))
+        const result = buildSemanticIndex([], { digest, registry: definition.registry, entities: inputs })
+        if (result.diagnostics.length) {
+          const first = result.diagnostics[0]!
+          throw new DocsError(first.code, first.message, { source: first.source })
+        }
+        available = createSemanticReader(result.index)
+      }
+      return available.resolve(id, context)
+    } })
     const generated = generatedCompiler(compiler, overlays, digest)
     async function compileCollection(collection: (typeof registry)[string]) {
       const current = await binding(collection.id)
@@ -487,7 +507,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       }))
       const checked = () => restrictions.run(allowed, compile)
       if (!assemblies || !host?.revision || resolvePackageInclude || overlays.size) return checked()
-      const key = digest(JSON.stringify([host.revision, revision, captured, style, linkRevision, options, definition.entities]))
+      const key = digest(JSON.stringify([host.revision, revision, captured, style, linkRevision, options, definition.entities, [...nativeEntities.values()].map(entity => entity.provenance)]))
       return assemblies.collection(collection.id, key, checked)
     }
     assemblies?.retainCollections(Object.values(registry).filter(collection => collection.cache).map(collection => collection.id))
@@ -497,14 +517,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
     for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
       "No generated entry matches " + identity + ".", { source: overlay.file })
-    const nativePages = validated.filter(page => "content" in page && page.content)
-    const nativeEntities = new Map(nativePages.map(page => [page.file, {
-      id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
-      context: page.dimensions ?? {}, data: page.content,
-      provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision }],
-    }]))
     const bindings = validated.some(page => page.file.endsWith(".mdx") && /<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
-    const factIndex = nativeEntities.size || bindings ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
+    const factIndex = nativeEntities.size || bindings || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...outputs.flat().flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
     if (factIndex?.diagnostics.length) {
@@ -570,7 +584,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
           references: artifacts.flatMap(item => item.externalReferences ?? []),
           provenance: [...doc.provenance, ...artifacts.flatMap(item => item.provenance)], losses: artifacts.flatMap(item => item.losses ?? []),
           derivedFrom: section ? sectionEntityId(doc.identity, section.id) : documentEntityId(doc.identity) }
-      }, resolveFact) : compiler
+      }, resolveFact, facts) : page.meta?.template && facts ? makeCompiler(undefined, undefined, facts) : compiler
       const document = await compileAuthored(page, pageCompiler)
       if (imported?.size) for (const section of document.sections) for (const artifact of section.artifacts) {
         const external = artifact.derivedFrom?.filter(id => imported.has(id)) ?? []

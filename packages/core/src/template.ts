@@ -215,6 +215,7 @@ export function createCompiler(read: ReadSource,
     /** Revision of all inputs used by resolveLink. Omit for a resolver whose decisions cannot be cached. */
     linkRevision?: string
     /** Components MDX pages may use, with their Markdown projections. */
+    facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">
     projections?: import("@docs-sdk-dev/reader/composition").ContentProjections
     components?: ComponentRegistry
     /** Revision of the code that defines `components`. Omit when it is unknown, and projections are not reused. */
@@ -230,11 +231,12 @@ export function createCompiler(read: ReadSource,
   async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}) {
     const source = "file" in content ? content.file : content.source ?? assembly.source
     if ("blocks" in content) {
-      const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections)
+      const result = composeContent(content, { kind: "placement", placement: source }, context, options.projections, options.facts)
       const losses = result.content.blocks.flatMap(blockLosses)
       const rendered = projectContentBlocks(result.content.blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, renderGroups: result.content.renderGroups })
-      return { ...rendered, losses: [...rendered.losses, ...losses], derivedFrom: content.derivedFrom,
-        example: undefined, provenance: [{ source }, assembly] }
+      const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity)])]
+      return { ...rendered, losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
+        example: undefined, provenance: [{ source }, assembly, ...result.dependencies.flatMap(dep => dep.provenance)] }
     }
     const file = "file" in content ? await read(source) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: (content as { markdown: string }).markdown, revision: undefined }

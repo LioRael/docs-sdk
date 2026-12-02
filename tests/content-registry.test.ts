@@ -125,9 +125,12 @@ import { createRegistry, defineExtension } from "@docs-sdk-dev/core/extensions"
 const {content} = createRegistry({extensions: [notes]})
 export default { extensions: [defineExtension({id: "lab", version: "1", extends: [notes],
   templates: [{ id:"field", source:"docs.config.ts", sections:[{id:"body", build: () => content.group([
-    content.note({label:"Results"}, [content.measurement({label:"Amber"}), content.paragraph(content.observed({}, "Confirmed"))])
+    content.note({label:"Results"}, [content.measurement({label:"Amber"}), content.paragraph(content.observed({}, "Confirmed"))]),
+    content.include("fragment:guide/reused")
   ])}] }] })] }`)
   await writeFile(resolve(root, "content/pages/guide/from-template.doc.json"), JSON.stringify({ kind: "template", template: "field", title: "Template", data: {} }))
+  await writeFile(resolve(root, "content/pages/guide/reused.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 1, title: "Reused",
+    blocks: [content.paragraph("The source-owned measurement record.")] }))
   const blocks = [{ type: "custom", name: "field/note", attrs: { label: "Results" }, fallbackText: "Results", children: [
     { type: "custom", name: "field/measurement", attrs: { title: "Amber" }, version: 1, fallbackText: "Amber" },
     { type: "paragraph", children: [{ type: "annotation", name: "field/observed", attrs: {}, children: [content.text("Confirmed")] }] },
@@ -144,6 +147,7 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
     const page = await release.reader.read({ scope: "guide", id }, "body")
     const outline = release.manifest.documents.find(doc => doc.identity.id === id)!.sections.flatMap(section => section.outline ?? [])
     assert.deepEqual(outline, [{ anchor: "results", text: "Field: Results", kind: "field/note" }])
+    if (id === "from-template") assert.match(page!.markdown, /source-owned measurement record/)
     assert.match(page!.markdown, /## Results/)
     assert.match(page!.markdown, /Amber/)
     assert.match(page!.markdown, /\*\*Confirmed\*\*/)
