@@ -37,3 +37,17 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
   assert.deepEqual(compiled.embeddedExamples, [example.example])
   assert.throws(() => compileMarkdown('<Example ref="missing" />', "guide.mdx", undefined, 1, undefined, undefined, registry), { code: "DOCS_EXAMPLE_INVALID" })
 })
+
+test("registered islands preserve the named source export and legacy module path", async () => {
+  const { componentRegistry } = await import("@docs-sdk-dev/core")
+  const { compileMarkdown } = await import("../packages/core/src/markdown.ts")
+  const registry = componentRegistry([
+    { name: "Named", web: source.module("site/widgets.tsx", { export: "Panel" }), markdown: () => "Panel" },
+    { name: "Legacy", web: "site/panel.tsx", markdown: () => "Legacy panel" },
+  ])
+  const page = compileMarkdown("<Named />\n\n<Legacy />", "guide.mdx", undefined, 1, undefined, undefined, registry)
+  assert.deepEqual(page.islands, [
+    { name: "Legacy", module: "site/panel.tsx" },
+    { name: "Named", module: "site/widgets.tsx", export: "Panel" },
+  ])
+})
