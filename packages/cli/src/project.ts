@@ -15,7 +15,7 @@ import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-
 import { createCommonJsScope } from "./project-commonjs.js"
 import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
-import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
+import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, prepareProviders, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
@@ -274,7 +274,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   function verifyResult<T>(run: (loader: NamespacedUnregister) => T | Promise<T>): Promise<T> {
     return currentScope.use(run, verifyImports)
   }
-  const definition = await verifyResult<ProjectDefinition>(async loader => {
+  let definition = await verifyResult<ProjectDefinition>(async loader => {
     const importFile = async (path: string) => path.endsWith(".template.json")
       ? { default: await loadRegistryTemplate(root, snapshot.files.get(path)!.text, path) }
       : loader.import(pathToFileURL(resolve(root, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
@@ -301,6 +301,18 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     .filter(([path]) => imported.has(path) || /\.(?:[cm]?[jt]sx?|json|wasm)$|(?:^|\/)(?:bun\.lockb?|pnpm-lock\.yaml|yarn\.lock)$/.test(path))
     .map(([path, file]) => [path, file.revision])])) : undefined
   const host = { root, revision: hostRevision, verifyResult }
+  const readProviderInput: ReadSource = async path => {
+    if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
+    const input = snapshot.files.get(path)
+    if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
+    return input
+  }
+  if (definition.providers?.some(provider => provider.prepare)) {
+    const providers = definition.providers
+    definition = { ...definition, providers: await verifyResult(() => prepareProviders(providers, {
+      files: Object.freeze([...snapshot.files.keys()].sort()), read: readProviderInput,
+    })) }
+  }
   collectionHost.set(definition, host)
   if (declarationsOnly) return definition
   if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
@@ -310,12 +322,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     id: provider.id, revision: provider.revision, inputs: provider.inputs, declaration: provider.declaration,
     collect: (read: ReadSource) => verifyResult(() => provider.collect(read)),
   }))
-  const { entities, relations, receipts, assets } = await runProviders(providers, async path => {
-    if (candidate?.file === path) return { text: candidate.text, bytes: () => Buffer.from(candidate.text), revision: digest(candidate.text) }
-    const input = snapshot.files.get(path)
-    if (!input) throw new DocsError("DOCS_SOURCE_MISSING", "Provider input was absent in the project snapshot.", { source: path })
-    return input
-  }, digest, reuse)
+  const { entities, relations, receipts, assets } = await runProviders(providers, readProviderInput, digest, reuse)
   for (const receipt of receipts) {
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })

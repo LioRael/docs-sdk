@@ -78,3 +78,28 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
   }
   assert.equal((await facts.resolve("snippet:hello", { format: "html" })).status, "unsupported-context")
 })
+
+test("snapshot discovery supports sparse layouts, metadata receipts and deterministic collisions", async () => {
+  const { discover, resourceProvider } = await import("@docs-sdk-dev/core/resources")
+  const { prepareProviders, runProviders } = await import("@docs-sdk-dev/core")
+  const inputs: Record<string, string> = {
+    "examples/react/css/buttons/basic.tsx": "react CSS",
+    "examples/solid/css/buttons/basic.tsx": "solid CSS",
+    "examples/react/css/ignore.tsx": "excluded",
+    "items.json": JSON.stringify([{ id: "example:buttons/basic", context: { framework: "react", styling: "tailwind" }, source: "other.ts" }]),
+    "other.ts": "react Tailwind",
+  }
+  const read = async (path: string) => ({ text: inputs[path]!, revision: digest(inputs[path]!) })
+  const fileSource = discover.files({ root: "examples", pattern: "{framework}/{styling}/{id:**}.tsx", exclude: ["**/ignore.tsx"],
+    map({ file, captures }) { return { id: "example:" + captures.id, context: { framework: captures.framework!, styling: captures.styling! }, source: file } } })
+  const provider = resourceProvider({ id: "widgets", sources: [], discover: [fileSource, discover.metadata(["items.json"])], steps: [], targets: [] })
+  const snapshot = { files: Object.keys(inputs), read }
+  const run = async () => runProviders(await prepareProviders([provider], snapshot), read)
+  const before = await run()
+  assert.equal(before.entities.length, 3)
+  assert.ok(before.receipts[0]?.inputs.some(input => input.source === "items.json"))
+  snapshot.files.reverse()
+  assert.deepEqual(await run(), before)
+  inputs["items.json"] = JSON.stringify([{ id: "example:buttons/basic", context: { framework: "solid", styling: "css" }, source: "other.ts" }])
+  await assert.rejects(run, { code: "DOCS_RESOURCE_INVALID" })
+})

@@ -21,8 +21,32 @@ export interface ContentProvider {
   declaration?: ProviderDeclaration
   /** Complete required source set. Output must depend only on these bytes and the implementation/configuration revision. */
   inputs?: readonly (string | FileSource)[]
+  /** Select sources from the files captured by the host before collection. */
+  prepare?(snapshot: ProviderDiscovery): ContentProvider | Promise<ContentProvider>
   collect(read: ReadSource): ProviderOutput | Promise<ProviderOutput>
 }
+export interface ProviderDiscovery { files: readonly string[]; read: ReadSource }
+
+export async function prepareProviders(providers: readonly ContentProvider[], snapshot: ProviderDiscovery) {
+  return Promise.all(providers.map(async provider => {
+    if (!provider.prepare) return provider
+    const selected = new Set<string>()
+    const prepared = await provider.prepare({ files: snapshot.files, read: async path => {
+      const input = await snapshot.read(path)
+      selected.add(path)
+      return input
+    } })
+    if (prepared.id !== provider.id || prepared.prepare)
+      throw new DocsError("DOCS_PROVIDER_INVALID", "Preparation must return a ready provider with the original ID.", { source: provider.id })
+    if (!selected.size) return prepared
+    const inputs = prepared.inputs && [...new Set([...prepared.inputs.map(item => typeof item === "string" ? item : item.path), ...selected])].sort()
+    return { ...prepared, inputs, async collect(read: ReadSource) {
+      await Promise.all([...selected].map(read))
+      return prepared.collect(read)
+    } }
+  }))
+}
+
 /** Host-owned, in-memory cache. Holds at most one output per provider ID. */
 export type ProviderCache = Map<string, ProviderCacheEntry>
 export interface ProviderCacheEntry { key: string; output: ProviderOutput }
@@ -71,6 +95,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
   const receipts: ProviderReceipt[] = []
   const assets = new Map<string, Uint8Array>()
   for (const provider of providers) {
+    if (provider.prepare) throw new DocsError("DOCS_PROVIDER_INVALID", "Prepare this provider with a captured file list before collecting it.", { source: provider.id })
     if (!provider.id || !provider.revision || ids.has(provider.id))
       throw new DocsError("DOCS_PROVIDER_INVALID", "Providers need a distinct ID and a revision.", { source: provider.id })
     ids.add(provider.id)

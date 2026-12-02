@@ -1,5 +1,7 @@
 import { canonicalJson, contextKey, isEntityId, resolveContext, variantId, type Context, type EntityInput } from "./semantic.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
+export { discover, type ResourceDiscovery } from "./resource-discovery.js"
+import type { ResourceDiscovery } from "./resource-discovery.js"
 import type { ContentProvider } from "./providers.js"
 
 export interface ResourceVariant { id: string; context: Context }
@@ -23,6 +25,7 @@ export interface ResourceExecution {
 }
 export interface ResourceProject {
   id: string
+  discover?: readonly ResourceDiscovery[]
   sources: readonly ResourceSource[]
   steps: readonly ResourceStep[]
   /** Only these requests are materialized by the publication provider. */
@@ -148,6 +151,16 @@ export function createResourceRuntime(project: ResourceProject) {
 /** Publish authored and explicitly requested variants through the normal provider, provenance and Reader paths. */
 export interface ResourceProvider extends ContentProvider { resources: ResourceProject }
 export function resourceProvider(project: ResourceProject): ResourceProvider {
+  if (project.discover?.length) return {
+    resources: project, id: project.id, revision: "discovery",
+    async prepare(snapshot) {
+      const { discover = [], ...definition } = project
+      const results = await Promise.all(discover.map(discovery => discovery(snapshot)))
+      const sources = [...project.sources, ...results.flat()].sort((a, b) => canonicalJson(a).localeCompare(canonicalJson(b)))
+      return resourceProvider({ ...definition, sources })
+    },
+    collect() { throw problem(project.id, "Discover the provider's inputs before materialization.") },
+  }
   const runtime = createResourceRuntime(project)
   const requests = new Map<string, ResourceVariant>()
   for (const item of [...project.sources, ...project.targets]) requests.set(variantId(item.id, item.context), item)
