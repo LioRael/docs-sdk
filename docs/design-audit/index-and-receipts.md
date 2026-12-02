@@ -23,3 +23,13 @@ Line numbers refer to the [23-source catalog](README.md). A dated count or timin
 | 08 L9–10 | Pinned integration regression, four framework exports, context switch and host permissions | [Source and context](source-context.md) and [renderer contracts](experience.md) |
 | 11 L1–2 | Concurrent reads of the same artifact share in-flight transport and integrity work; completion and failure clear that state | tests/artifacts.test.ts exercises shared reads, changed bytes and retry. |
 | 12 L1–3 | Sparse BM25 postings, per-section maximum across prefix expansions, filter and pagination parity | tests/search.test.ts and the retrieval evaluation. The page's 45 comparisons and medians identify its original two indices. |
+
+### Example Runtime decision (19)
+
+The source describes a separate product in §§1–9 and §§11–16. Its independent package, adapter runtime, sandbox infrastructure and associated roadmap were deferred by the later owner decision on page 01. The documentation integration in §10 (L142–144) and its embedding criterion (L209) still apply. The following checks exercise those responsibilities through the Docs SDK entry points.
+
+| Documentation behavior | Executable evidence |
+| --- | --- |
+| Register an example with a module, named export, context and portable fallback. Read the published section independently of the preview. | `tests/example-projections.spec.ts` reads the same publication through a pinned Reader, the static page with JavaScript disabled, and the interactive host. |
+| Select and verify the actual framework variant at a compatible placement. | `tests/verify-examples-cli.spec.ts` runs builds and Chromium mounts for Solid, React, Vue and Svelte. Its two scoped pages use the same export and can each render only one audience variant. |
+| Expose verification separately from presentation, retaining evidence and provenance after publication. | `tests/example-verification-evidence.test.ts` checks the verifier, inputs, environment and variant and exercises a contract and the Inspector. `tests/verify-examples-cli.spec.ts` reads the failed, stale and repaired evidence from real publications. |

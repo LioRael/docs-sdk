@@ -23,7 +23,7 @@ Reviewed the Docs SDK Space project index and its 22 direct children. The catalo
 | 16 | [Docs SDK Product Vision and Architecture](https://chatgpt.com/space/page_bc124294f3fc8191b1e1046274236299) | [Audit record](architecture.md) |
 | 17 | [Docs SDK — Architecture & DX Refactor RFC (2026-11-28)](https://chatgpt.com/space/page_2946e265e30c81919b696e674c16c985) | [Audit record](architecture.md) |
 | 18 | [Docs SDK — Consolidated Engineering & Ecosystem Audit (2026-11-27)](https://chatgpt.com/space/page_1e213ba332d08191b1a52b40ed7914b1) | [Audit record](architecture.md) |
-| 19 | [Example Runtime — Product Vision & Architecture](https://chatgpt.com/space/page_4629979924348191892e98047374c70c) | Independent product deferred. Docs examples use the Core `defineExample` API. |
+| 19 | [Example Runtime — Product Vision & Architecture](https://chatgpt.com/space/page_4629979924348191892e98047374c70c) | [Docs integration and the deferred independent product](index-and-receipts.md#example-runtime-decision-19) |
 | 20 | [Document Runtime & Semantic Model v0.2](https://chatgpt.com/space/page_d3086a4afbf08191888b9a6e39633584) | [Audit record](runtime-template.md) |
 | 21 | [Docs SDK Template System 设计](https://chatgpt.com/space/page_d3476ab536c48191abadc100ebd8b996) | [Audit record](runtime-template.md) |
 | 22 | [Lenso Docs Feature Audit and Docs SDK Migration Strategy](https://chatgpt.com/space/page_a6b342fb0ce88191a0a818b4764e8e2b) | [Audit record](lenso.md) |
