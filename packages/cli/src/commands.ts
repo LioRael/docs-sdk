@@ -9,6 +9,7 @@ export interface Command { name: string; arguments: string; operation: string }
 export const commands: readonly Command[] = [
   { name: "audit", arguments: "[--site]", operation: "docs.audit" },
   { name: "resources", arguments: "plan <request-json>", operation: "resources.plan" },
+  { name: "resources", arguments: "coverage <request-json>", operation: "resources.coverage" },
   { name: "resources", arguments: "variants <request-json>", operation: "resources.variants" },
   { name: "resources", arguments: "materialize <request-json>", operation: "resources.materialize" },
   { name: "context", arguments: "--validate <request-json>", operation: "docs.context.validate" },
@@ -132,7 +133,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       if (args.length > 1 || args.length && args[0] !== "--site") throw new Error("Expected audit [--site].")
       return { operation: "docs.audit", input: args.length ? { site: true } : {} }
     case "resources":
-      if (args.length !== 2 || !["plan", "variants", "materialize"].includes(args[0]!)) throw new Error("Expected resources plan|variants|materialize <request-json>.")
+      if (args.length !== 2 || !["plan", "variants", "coverage", "materialize"].includes(args[0]!)) throw new Error("Expected resources plan|variants|coverage|materialize <request-json>.")
       return { operation: "resources." + args[0], input: json(args[1], null) }
     case "scaffold":
       if (args.length !== 2 || !["preview", "apply"].includes(args[0]!)) throw new Error("Expected scaffold preview|apply <request-json>.")

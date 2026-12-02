@@ -602,20 +602,23 @@ export const operations = [
   ...([
     { id: "resources.plan", action: "plan" },
     { id: "resources.variants", action: "variants" },
+    { id: "resources.coverage", action: "coverage" },
     { id: "resources.materialize", action: "materialize" },
     { id: "docs.context.validate", action: "validate" },
     { id: "docs.context.available-values", action: "available-values" },
   ] as const).map(({ id, action }) => defineOperation({
-    id, version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
+    id, version: 1, reads: action === "coverage" ? ["sources", "output"] : ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
     summary: action === "validate" ? "Validate a choice against the project’s declared profiles and compatibility rules."
       : action === "available-values" ? "List compatible values for one axis while preserving the other selections."
       : action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
+      : action === "coverage" ? "Compare sparse requested contexts against declarations and optionally a pinned published semantic index."
       : action === "variants" ? "Read authored variants and explicitly requested publication targets."
       : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
-    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context } },
+    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context, expectedSnapshot: sha256, ...(action === "coverage" && { contexts: { type: "array", items: context }, expectedInventoryRevision: sha256 }) } },
     output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
-    async run(input: { provider: string; id: string; key: string; context?: Context }, { root }: Host) {
-      const snapshot = await capture(root)
+    async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
+      const { root } = host
+      const snapshot = await captureExpected(root, input.expectedSnapshot)
       const definition = await loadProject(root, snapshot, undefined, undefined, false, true)
       const provider = definition.providers?.find(p => p.id === input.provider) as ResourceProvider | undefined
       if (!provider?.resources) throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", { source: input.provider })
@@ -631,6 +634,20 @@ export const operations = [
       if (action === "variants") return { ...pin, status: "available",
         sources: resources.sources.filter(item => item.id === input.id), targets: resources.targets.filter(item => item.id === input.id) }
       const runtime = createResourceRuntime(resources)
+      if (action === "coverage") {
+        const contexts = input.contexts ?? [...resources.sources, ...resources.targets].filter(row => row.id === input.id).map(row => row.context)
+        const unique = new Map(contexts.map(context => [variantId(input.id, context), context]))
+        const publication = input.expectedInventoryRevision ? await publicationFor(host, undefined, input.expectedInventoryRevision) : undefined
+        const entity = publication?.manifest.semantic ? await createSemanticLoader(publication.manifest.semantic, publication.readText, { digest }).entity(input.id) : undefined
+        const variants = [...unique].sort(([a], [b]) => a.localeCompare(b)).map(([, requestedContext]) => {
+          const plan = runtime.plan({ id: input.id, context: requestedContext })
+          const published = entity?.variants.find(item => "context" in plan && item.variantId === variantId(input.id, plan.context))
+          return { requestedContext, plan, ...(publication && { publication: published ? { status: "materialized", revision: published.revision,
+            provenance: published.provenance } : { status: "absent" } }) }
+        })
+        return { ...pin, status: "available", variants, ...(publication && { inventoryRevision: input.expectedInventoryRevision,
+          matchesWorkingSnapshot: publication.manifest.snapshot?.revision === snapshot.revision }) }
+      }
       const request: ResourceVariant = { id: input.id, context: input.context ?? {} }
       const plan = runtime.plan(request)
       if (action === "plan" || !("source" in plan)) return { ...pin, ...plan }

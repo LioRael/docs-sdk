@@ -144,3 +144,13 @@ docs op resources.plan '{"provider":"examples","id":"snippet:greeting","context"
 ```
 
 Declare supporting files in a step's `inputs` and access their captured text through `execution.inputs`. A step can reject unsupported input with `supports`, or fail verification by throwing in `validate`. Authored variants take precedence. Equal-length, equally specific paths produce an ambiguity that lists the alternatives. Missing variants remain unavailable. Changing a transform or validator requires a new step version.
+
+### Inspect resource coverage
+
+Use the provider ID and semantic resource ID from your configuration. Supply only the contexts your consumer uses. The report plans each request without running transformations. Pass the inventory digest from a build to also check which variants the published Reader can open.
+
+```sh
+docs resources coverage '{"provider":"snippets","id":"snippet:greeting","contexts":[{"format":"plain"},{"format":"upper"}]}'
+```
+
+Each row reports the plan and, when `expectedInventoryRevision` is supplied, the published fact revision and its provenance or an absent result. Check `matchesWorkingSnapshot` before treating a published fact as evidence for current sources. Pass `expectedSnapshot` on a later materialization to reject intervening changes.

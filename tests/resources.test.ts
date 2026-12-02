@@ -69,6 +69,13 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
   assert.equal((await run("resources.materialize") as {text:string}).text, "HELLO")
   const build = await buildSite(root)
   const pinned = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes: path => readFile(join(root, build.directory, path)) })
+  const coverage = await operations.find(op => op.id === "resources.coverage")!.run({ ...input,
+    expectedInventoryRevision: build.inventoryRevision, contexts: [{format:"plain"}, {format:"upper"}, {format:"html"}] } as never, { root }) as {
+      matchesWorkingSnapshot: boolean; variants: { plan: { status: string }; publication: { status: string } }[]
+    }
+  assert.ok(coverage.matchesWorkingSnapshot)
+  assert.deepEqual(coverage.variants.map(row => [row.plan.status, row.publication.status]),
+    [["unavailable", "absent"], ["authored", "materialized"], ["generatable", "materialized"]])
   assert.ok(pinned.manifest.semantic)
   const facts = createSemanticLoader(pinned.manifest.semantic, pinned.readText)
   const result = await facts.resolve("snippet:hello", { format: "upper" })
@@ -177,4 +184,15 @@ export default { publication: {targets:[publish.markdown()]}, collections: read 
   assert.ok(after.hits > before.hits)
   const clean = await buildSite(root)
   assert.equal(incremental.inventoryRevision, clean.inventoryRevision)
+})
+
+test("incomparable matches require disambiguation even when they constrain different numbers of axes", () => {
+  const a = { ...source, context: { language: "ts", framework: "react" } }
+  const b = { ...source, context: { style: "css" } }
+  const context = { ...a.context, ...b.context }
+  const plan = (sources: ResourceProject["sources"]) => createResourceRuntime({ ...project, sources }).plan({ id: source.id, context })
+  assert.equal(plan([a, b]).status, "ambiguous")
+  assert.deepEqual(plan([a, b]), plan([b, a]))
+  const exact = { ...source, context }
+  assert.deepEqual(plan([a, b, exact]), { status: "authored", source: exact, steps: [], context })
 })

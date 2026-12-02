@@ -132,23 +132,26 @@ export type Resolution<Value> =
 
 export function resolveContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
   if (!variants.length) return { status: "not-found" }
-  let specificity = -1
-  let best: Value | undefined
-  let tied: Context[] | undefined
-  for (const variant of variants) {
-    const keys = Object.keys(variant.context)
-    if (keys.length < specificity || !keys.every(key => Object.hasOwn(request, key) && request[key] === variant.context[key])) continue
-    if (keys.length === specificity && best) {
-      tied ??= [best.context]
-      tied.push(variant.context)
-    } else {
-      best = variant
-      specificity = keys.length
-      tied = undefined
-    }
+  const groups = new Map<string, { keys: string[]; values: Value[] }>()
+  for (const value of variants) {
+    const keys = Object.keys(value.context).sort()
+    if (!keys.every(key => Object.hasOwn(request, key) && request[key] === value.context[key])) continue
+    // Matching selectors with identical axes necessarily agree on every value.
+    const shape = JSON.stringify(keys)
+    const group = groups.get(shape)
+    if (group) group.values.push(value)
+    else groups.set(shape, { keys, values: [value] })
   }
-  if (tied) return { status: "ambiguous", candidates: tied }
-  if (best) return { status: "exact", value: best }
+  const maximal: Value[] = []
+  const selectors: Context[] = []
+  for (const group of [...groups.values()].sort((a, b) => b.keys.length - a.keys.length)) {
+    if (selectors.some(other => group.keys.every(key => Object.hasOwn(other, key)))) continue
+    selectors.push(group.values[0]!.context)
+    for (const value of group.values) maximal.push(value)
+  }
+  if (maximal.length === 1) return { status: "exact", value: maximal[0]! }
+  if (maximal.length) return { status: "ambiguous", candidates: maximal.map(value => value.context)
+    .sort((a, b) => sort(contextKey(a), contextKey(b))) }
   return { status: "unsupported-context", available: variants.map(variant => variant.context) }
 }
 
