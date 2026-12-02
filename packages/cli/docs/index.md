@@ -19,3 +19,4 @@ The guides for this installed version. Read the guide for your task. `../llms.tx
 - [API reference](./api-reference.md): Generate one page per OpenAPI operation, with field tables, tag groups and schemas shared across files.
 - [Migrate from Fumadocs](./migrate-from-fumadocs.md): Plan a Fumadocs site's move, see what needs attention, then write the pages and redirects.
 - [Generating documentation](./generating-documentation.md): Discover source entries, validate template data and overlay generated pages.
+- [Reading preferences](./reading-preferences.md)
