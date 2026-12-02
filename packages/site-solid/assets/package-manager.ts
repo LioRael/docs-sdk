@@ -1,5 +1,10 @@
 import { sharedPageContext, type Manifest } from "@docs-sdk-dev/core/document-reader"
 
+export let scoped: Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined
+export async function loadDimensions() {
+  if (document.querySelector("[data-docs-dimensions]")) scoped = await (await import("./scoped-context.ts")).loadScopedContext()
+}
+
 export const managerChange = "docs-package-manager-change"
 
 function edition(page: Document) {
@@ -13,6 +18,11 @@ function policy(): Manifest["preferences"] {
 }
 
 export function pageContext(url = new URL(location.href)) {
+  const current = scoped?.current(url)
+  if (current) {
+    const manager = url.searchParams.get("pm")
+    return {...(manager && ["npm", "pnpm", "yarn", "bun"].includes(manager) && {packageManager:manager}), ...current.state.resolved}
+  }
   const choices = policy()
   const params = new URLSearchParams(url.searchParams)
   const unavailable: string[] = []
@@ -38,6 +48,7 @@ export function pageContext(url = new URL(location.href)) {
 }
 
 export function supportedChoice(name: string, value: string) {
+  if (scoped?.current()?.state.definitions.some(axis => axis.name === name)) return scoped.choices(name).some(item => item.value === value && item.available)
   const fixed = edition(document)[name]
   if (fixed) return value === fixed
   const choices = policy()?.[name]?.values
@@ -45,6 +56,7 @@ export function supportedChoice(name: string, value: string) {
 }
 
 export function selectChoice(name: string, value: string) {
+  if (scoped?.current()?.state.definitions.some(axis => axis.name === name)) return scoped.choose(name, value)
   if (!supportedChoice(name, value) || pageContext()[name] === value) return
   const url = new URL(location.href)
   url.searchParams.set(name === "packageManager" ? "pm" : "ctx." + name, value)
@@ -57,7 +69,9 @@ export function watchPackageManager(listener: () => void, signal: AbortSignal) {
   window.addEventListener("popstate", listener, { signal })
 }
 
-export function withPageContext(href: string, context = pageContext()) {
+export function withPageContext(href: string, context?: Record<string, string>) {
+  if (scoped) return scoped.link(href, context)
+  context ??= pageContext()
   if (!Object.keys(context).length) return href
   const url = new URL(href, location.href)
   const root = document.documentElement.dataset.docsRoot ?? "/"
@@ -71,6 +85,7 @@ export function withPageContext(href: string, context = pageContext()) {
 }
 
 export function canonicalContextUrl(url: URL, page: Document) {
+  if (scoped) return url
   for (const dimension of Object.keys(edition(page))) url.searchParams.delete(dimension === "packageManager" ? "pm" : "ctx." + dimension)
   return url
 }

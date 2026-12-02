@@ -4,12 +4,13 @@ import { sourceSession } from "./source-session.js"
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
 import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
-import { DocsError, routeStyle, urlPolicy, editionPolicy, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
+import { DocsError, documentDimensions, routeStyle, urlPolicy, editionPolicy, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
 export interface DiscoveredEntry {
+  dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   identity: Document["identity"]
   slug?: string
   entities?: Entry<unknown>["entities"]
@@ -19,13 +20,23 @@ export interface DiscoveredEntry {
 /** Opt into dev reuse when the collection depends only on project code, the listed source reads and this revision. */
 export function registerCollection<Data>(collection: Collection<Data>, cache?: { revision: string; inputs: readonly string[] }) {
   return {
-    ...collection, ...(cache && { cache }),
+    ...collection, ...(cache && {cache}),
+    async discover(compiler: Compilation, options: Options): Promise<DiscoveredEntry[]> {
+      const entries = await collection.load()
+      if (!entries.length) await compiler.collection(collection, [], options)
+      return entries.map(entry => ({
+        dimensionDeclarations: documentDimensions(collection.scope, entry, entry.source ?? collection.source ?? collection.template.source),
+        identity: {scope: collection.scope, id: entry.id, dimensions: entry.dimensions ?? {}}, slug: entry.slug, entities: entry.entities,
+        async compile(compiler, options) { return (await compiler.collection(collection, [entry], options))[0]! },
+      }))
+    },
     async compile(compiler: Compilation, options: Options) {
       return compiler.collection(collection, await collection.load(), options)
     },
   }
 }
 export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> & {
+  dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
@@ -82,6 +93,16 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const extensionList = registry?.ordered ?? []
   const { dimensions, editions } = config
   const declarations = dimensions !== undefined && !Array.isArray(dimensions) ? defineDimensions(dimensions as DimensionDefinitions) : undefined
+  const dimensionDeclarations: import("@docs-sdk-dev/reader").DimensionDeclaration[] = []
+  const source = entry ?? "docs.config.ts"
+  if (config.scopes !== undefined && (!config.scopes || typeof config.scopes !== "object" || Array.isArray(config.scopes)))
+    throw new DocsError("DOCS_PROJECT_INVALID", "scopes maps semantic identities to dimension definitions.", {source, field: "scopes"})
+  if (declarations) dimensionDeclarations.push({owner: {kind: "project"}, definitions: declarations, source})
+  for (const [scope, settings] of Object.entries(config.scopes ?? {})) {
+    if (!scope.split("/").every(part => /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(part)) || !settings?.dimensions)
+      throw new DocsError("DOCS_PROJECT_INVALID", "Expected a semantic scope with dimension definitions.", {source, field: "scopes." + scope})
+    dimensionDeclarations.push({owner: {kind: "scope", scope}, definitions: defineDimensions(settings.dimensions), source})
+  }
   const axes: Record<string, import("@docs-sdk-dev/reader").Dimension> = Object.create(null)
   const choices: Record<string, import("@docs-sdk-dev/reader").ReadingPreferences[string]> = Object.create(null)
   for (const [name, { kind, ...axis }] of Object.entries(declarations ?? {})) {
@@ -142,8 +163,8 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const namedQueries = byId(views, "view")
   const placed = new Set<string>()
   for (const page of composed) {
-    const edition = JSON.stringify([page.id, Object.entries(page.dimensions ?? {}).sort()])
-    if (placed.has(edition) || namedQueries.has(page.id)) throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate view " + page.id, {source:page.file})
+    const edition = JSON.stringify([page.scope, page.id, Object.entries(page.dimensions ?? {}).sort()])
+    if (placed.has(edition) || page.scope === "views" && namedQueries.has(page.id)) throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate view " + page.id, {source:page.file})
     placed.add(edition)
   }
   for (const view of views) if (config.site?.navigation?.views && Object.hasOwn(config.site.navigation.views, view.id))
@@ -193,7 +214,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return groups
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
-  return { ...config, pages: [...config.pages ?? [], ...composed], dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
+  return { ...config, ...(dimensionDeclarations.length && {dimensionDeclarations}), pages: [...config.pages ?? [], ...composed], dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
     ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],
@@ -237,18 +258,10 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         if (!original.template) continue
         const template = replacements.size ? effectiveTemplate(original.template) : original.template
         const collection = { ...original, template }
-        if ("from" in collection) {
-          const scope = collection.scope ?? id
-          const bound = { ...collection, scope, load: () => session.select(collection) }
-          registry[id] = { ...registerCollection(bound), generated: true, async discover(compiler, options) {
-            const entries = await bound.load()
-            if (!entries.length) await compiler.collection(bound, [], options)
-            return entries.map(entry => ({
-              identity: { scope, id: entry.id, dimensions: entry.dimensions ?? {} }, slug: entry.slug, entities: entry.entities,
-              async compile(compiler, options) { return (await compiler.collection(bound, [entry], options))[0]! },
-            }))
-          } }
-        } else registry[id] = registerCollection(collection)
+        const generated = "from" in collection
+        const scope = collection.scope ?? id
+        const bound = "from" in collection ? { ...collection, scope, load: () => session.select(collection) } : collection
+        registry[id] = { ...registerCollection(bound), generated }
       }
       return registry
     },

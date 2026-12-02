@@ -58,7 +58,8 @@ export function createManifest(documents: Document[], buildRevision: string, pro
   return assembleManifest(documents, buildRevision, projectMarkdown, headingPositions)
 }
 function assembleManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text, locate: typeof headingPositions): Manifest {
-  return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
+  const dimensionDeclarations = documents.flatMap(document => document.dimensionDeclarations ?? [])
+  return { schemaVersion: 1, buildRevision, ...(dimensionDeclarations.length && {dimensionDeclarations}), documents: documents.map(document => {
     if (document.sections.some(section => section.artifacts.some(artifact => artifact.outline?.length))) semanticOutline(document)
     const base = `content${document.route}`
     return {

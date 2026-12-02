@@ -68,7 +68,7 @@ export const commands: readonly Command[] = [
   { name: "entity", arguments: "<id> [context-json] [--no-relations]", operation: "semantic.entity" },
   { name: "relations", arguments: "<id> [options-json]", operation: "semantic.relations" },
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
-  { name: "context", arguments: "<query> [context-json | --page <url>] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
+  { name: "context", arguments: "<query> [context-json | --page <url>] | --document <identity-json> [context-json] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
   { name: "eval", arguments: "[dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
@@ -301,6 +301,10 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         ...(snapshot >= 0 && { expectedSnapshot: args[snapshot + 1] ?? "" }) } }
     }
     case "context": {
+      if (args[0] === "--document") {
+        if (args.length < 2 || args.length > 3) throw new Error("Expected a document identity and optional requested context as JSON.")
+        return { operation: "docs.context", input: { document: json(args[1], null), ...(args[2] && { context: json(args[2], {}) }) } }
+      }
       if (args[0] === "--validate" || args[0] === "--available-values") {
         if (args.length !== 2) throw new Error("Expected one context request as JSON.")
         return { operation: "docs.context." + args[0].slice(2), input: json(args[1], null) }

@@ -189,3 +189,44 @@ test("graph dependency discovery respects Markdown literals, live values and act
   assert.deepEqual(markdownDependencies("```txt docs-values\n" + value + "\n```", "test.md"), fact)
   assert.deepEqual(markdownDependencies("`" + value + "`\n\n```txt\n" + value + "\n```", "test.md"), local)
 })
+
+test("cached collections discover sibling edition declarations once per unchanged build", async t => {
+  await mkdir(".docs-sdk", {recursive: true})
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/cached-editions-"))
+  t.after(() => rm(root, {recursive: true, force: true}))
+  await mkdir(join(root, "content"), {recursive: true})
+  await writeFile(join(root, "content/default.txt"), "dense")
+  await writeFile(join(root, "content/project.ts"), `
+    import { registerCollection } from "@docs-sdk-dev/cli"
+    let reads = 0
+    export const loadCount = () => reads
+    export const collections = read => Object.fromEntries(["en", "fr"].map(locale => [locale, registerCollection({
+      id:locale, scope:"components", template:{id:"card",source:"content/project.ts",sections:[
+        {id:"body",build:({context})=>({markdown:context.style})}]},
+      load:async () => {
+        reads++
+        return [{id:"card",title:"Card",data:{},dimensions:{locale}, ...(locale === "en" && {
+          dimensionDefinitions:{style:{kind:"preference",values:["dense","roomy"],default:(await read("content/default.txt")).text}}})}]
+      }
+    }, {revision:"1",inputs:locale === "en" ? ["content/default.txt"] : []})]))
+  `)
+  const assemblies = createPageAssemblyCache()
+  async function prepare() {
+    const snapshot = await capture(root)
+    const definition = await loadProject(root,snapshot)
+    return {run: () => project(snapshot,definition,undefined,undefined,assemblies).compile(),
+      count: (definition as typeof definition & {loadCount(): number}).loadCount}
+  }
+  const first = await prepare()
+  for (let build = 0; build < 2; build++) {
+    const docs = await first.run()
+    assert.deepEqual(docs.map(doc => doc.sections[0]!.artifacts[0]!.markdown.trim()), ["dense","dense"])
+    assert.equal(first.count(), 2)
+  }
+  assert.deepEqual(assemblies.collectionStats(), {reused:2,compiled:2})
+  await writeFile(join(root, "content/default.txt"), "roomy")
+  const changed = await prepare()
+  for (let build = 0; build < 2; build++)
+    assert.deepEqual((await changed.run()).map(doc => doc.sections[0]!.artifacts[0]!.markdown.trim()), ["roomy","roomy"])
+  assert.deepEqual(assemblies.collectionStats(), {reused:4,compiled:4})
+})

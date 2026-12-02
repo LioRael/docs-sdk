@@ -23,3 +23,4 @@ The guides for this installed version. Read the guide for your task. `../llms.tx
 - [Migrate from Lenso Docs](./migrate-from-lenso-docs.md): Review a Lenso Docs checkout, migrate compatible content and shared templates to a separate SDK project, and compare its published editions.
 - [Publish without a website](./portable-publication.md): Publish Markdown and semantic shards for a Reader or Agent, select search and add a custom delivery file.
 - [Reading preferences](./reading-preferences.md)
+- [Choose a Reader host](./reader-host.md)

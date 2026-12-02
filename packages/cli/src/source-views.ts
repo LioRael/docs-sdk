@@ -17,7 +17,7 @@ export function isComposedView(value: unknown): value is ComposedView {
 }
 
 export function viewPage(view: ComposedView, source: string): PageInput {
-  return { id:view.id, scope:"views", title:view.title ?? view.id, file:source, parts:view.content,
+  return { id:view.id, scope:view.scope ?? "views", ...(view.dimensionDefinitions && {dimensionDefinitions:view.dimensionDefinitions}), title:view.title ?? view.id, file:source, parts:view.content,
     dimensions:view.dimensions, placementRoute:view.route }
 }
 
@@ -101,7 +101,7 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
             blocks:[{type:"paragraph",children:[{type:"link",url:item.href,children:[{type:"text",value:item.label}]}]}]
           }))})
         }
-        direct.pages.push(viewPage({id:view.id,route:view.route,dimensions,content:[{schemaVersion:1,blocks}]},sources.get(view)!))
+        direct.pages.push(viewPage({id:view.id,route:view.route,dimensions,dimensionDefinitions:view.dimensionDefinitions,content:[{schemaVersion:1,blocks}]},sources.get(view)!))
       }
     }
   }

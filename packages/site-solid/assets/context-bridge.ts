@@ -1,5 +1,5 @@
 import { createContextStore, type ContextController, type PublishedContext } from "@docs-sdk-dev/core/context"
-import { pageContext, selectChoice, supportedChoice, watchPackageManager } from "./package-manager.ts"
+import { scoped, pageContext, selectChoice, supportedChoice, watchPackageManager } from "./package-manager.ts"
 
 export interface IslandContext {
   (name: string, placement?: import("@docs-sdk-dev/core").ContentScope, lifetime?: AbortSignal): ContextController | undefined
@@ -12,6 +12,7 @@ export function createPageBridge(signal: AbortSignal): IslandContext {
   const contract: PublishedContext = JSON.parse(raw)
   const keys = new Set(contract.keys.map(key => key.id))
   const urlKeys = new Set(contract.keys.filter(key => key.url !== false).map(key => key.id))
+  for (const axis of scoped?.current()?.state.definitions ?? []) if (keys.has(axis.name)) urlKeys.add(axis.name)
   function preferences() { return Object.fromEntries(Object.entries(pageContext()).filter(([id]) => urlKeys.has(id))) }
   const storage = (provider: () => Storage) => ({
     read(id: string) {
@@ -28,7 +29,7 @@ export function createPageBridge(signal: AbortSignal): IslandContext {
     if (changed.length) root.batch(() => { for (const [id, value] of changed) root.set(id, value) })
   }, signal)
   for (const id of urlKeys) root.subscribe(id, value => {
-    if (typeof value === "string" && supportedChoice(id, value)) selectChoice(id, value)
+    if (typeof value === "string" && pageContext()[id] !== value && supportedChoice(id, value)) selectChoice(id, value)
   })
   const bridge: IslandContext = (name, placement, lifetime) => {
     if (!Object.hasOwn(contract.grants, name)) return

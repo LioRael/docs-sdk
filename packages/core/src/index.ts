@@ -19,7 +19,8 @@ export * from "./diagnostics.js"
 export * from "./source-reference.js"
 
 export * from "./navigation-builder.js"
-export { defineDimensions, type DimensionDefinitions, type Dimension } from "@docs-sdk-dev/reader"
+export { dimensionContext, documentDimensions } from "./dimension-context.js"
+export { defineDimensions, type DimensionDefinitions, type DimensionSelection, type Dimension } from "@docs-sdk-dev/reader"
 export * from "./context.js"
 export * from "./values.js"
 

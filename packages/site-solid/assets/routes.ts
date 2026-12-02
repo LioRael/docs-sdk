@@ -3,6 +3,7 @@ import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
 
 const pageRegion = ":scope > [data-docs-page-region]"
+const externalControls = (page: Document) => Array.from(page.querySelectorAll("[data-docs-switcher]")).some(node => !node.closest("main"))
 const metadata = 'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"]'
 const identity = (page: Document) => JSON.stringify([
   page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
@@ -13,13 +14,14 @@ const identity = (page: Document) => JSON.stringify([
 export function mountRoutes(options: {
   beforeChange: () => void
   afterChange: (searchChanged: boolean) => void
-}): (href: string) => void {
+}): (href: string, context?: Record<string, string>) => void {
   const current = canonicalContextUrl(new URL(location.href), document)
   if (current.href !== location.href) history.replaceState(history.state, "", current.href)
   document.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return
     const anchor = event.target.closest<HTMLAnchorElement>("a[href]")
     if (!anchor || anchor.hasAttribute("download") || anchor.getAttribute("href")?.startsWith("#")) return
+    if (anchor.closest('[data-slot="editions"], [data-docs-switcher]')) return
     const original = anchor.getAttribute("href")!
     const href = withPageContext(anchor.href)
     if (href === anchor.href) return
@@ -28,7 +30,7 @@ export function mountRoutes(options: {
   }, true)
   const layout = document.querySelector<HTMLElement>("[data-docs-layout]")
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
-    return href => location.assign(withPageContext(href))
+    return (href, context) => location.assign(withPageContext(href, context))
 
   const build = identity(document)
   const scrollPositions = new Map<number, [number, number]>()
@@ -89,6 +91,7 @@ export function mountRoutes(options: {
           next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
           next.documentElement.lang !== document.documentElement.lang || identity(next) !== build ||
           next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
+          externalControls(document) || externalControls(next) ||
           currentNav.length !== nextNav.size || currentNav.some(node => !nextNav.has(node.dataset.docsNav))) {
         fallback()
         return
@@ -138,8 +141,8 @@ export function mountRoutes(options: {
     }
   }
 
-  function navigate(href: string) {
-    const url = new URL(withPageContext(href), location.href)
+  function navigate(href: string, context?: Record<string, string>) {
+    const url = new URL(withPageContext(href, context), location.href)
     if (isInternalPage(url)) void change(url)
     else location.assign(url.href)
   }
