@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react"
 import type { Document } from "@docs-sdk-dev/core"
 import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
 import { ScrollSpy } from "./reading.js"
-import { mergeRenderers } from "@docs-sdk-dev/web/renderers"
+import { documentRendererProfile, mergeRenderers } from "@docs-sdk-dev/web/renderers"
 import { DocumentContent, defaultRenderers } from "./content.js"
 import { AdjacentPages, EditionNavigation, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type ReactDocsTheme } from "./theme.js"
@@ -25,14 +25,15 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
   surface?: "page" | "embedded"
 }): ReactNode {
   const { document, navigation, outline } = page
+  const rendererProfile = profile ?? documentRendererProfile(document)
   const locale = document.identity.dimensions.locale ?? "en"
   const region = { document, navigation, locale, siteTitle }
   const slot = (component: keyof Omit<ReactDocsTheme, "Layout" | "EmbeddedLayout" | "renderers" | "profiles">, children: ReactNode) => {
     const Region = theme[component]
     return Region ? createElement(Region, { ...region, children }) : children
   }
-  const content = () => createElement(DocumentContent, { document, locale, profile, surface,
-    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, profile)) })
+  const content = () => createElement(DocumentContent, { document, locale, profile: rendererProfile, surface,
+    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)) })
   const articleHeader = () => slot("ArticleHeader",
     createElement("header", { className: "article-head", "data-slot": "docs-title" },
       createElement("h1", null, document.title),

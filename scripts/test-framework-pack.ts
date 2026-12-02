@@ -50,9 +50,12 @@ try {
     await createProject(project, { framework })
     const dependencies = [...sdk.filter(name => framework === "next" || name !== "next"), "create-docs-sdk"]
     run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...dependencies.map(name => tarballs.get(name)!)], project)
-    const build = run("npm", ["run", "build"], project)
+    const build = run("npm", ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])], project)
     assert.match(build, /"documents": 2/)
-    if (framework === "next") assert.match(build, /● \/guide\/introduction/)
+    if (framework === "next") {
+      assert.match(build, /● \/guide\/introduction/)
+      assert.match(build, /ƒ \/api\/search/)
+    }
     console.log("Built the independently installed " + framework + " starter.")
   }
 } finally {

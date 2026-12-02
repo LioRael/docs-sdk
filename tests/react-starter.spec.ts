@@ -32,6 +32,10 @@ test("the generated React host serves readable SSR and activates native controls
       lines.close()
       const origin = /http:\/\/localhost:\d+/.exec(line)?.[0]
       expect(origin).toBeTruthy()
+      const script = await page.request.get(origin! + "/_docs/client.js", { headers: { "accept-encoding": "gzip" } })
+      expect(script.headers()["content-encoding"]).toBe("gzip")
+      const uncompressed = await page.request.get(origin! + "/_docs/client.js", { headers: { "accept-encoding": "gzip;q=0" } })
+      expect(uncompressed.headers()["content-encoding"]).toBeUndefined()
 
       const staticContext = await browser.newContext({ javaScriptEnabled: false })
       try {

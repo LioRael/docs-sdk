@@ -66,6 +66,7 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
 
   const cached = await request.get(origin + "/guide/start")
   expect(cached.headers()["cache-control"]).toContain("s-maxage=60")
+  await expect.poll(async () => (await request.get(origin + "/guide/start")).headers()["x-nextjs-cache"]).toBe("HIT")
   const markdown = await request.get(origin + "/api/markdown/guide/start")
   expect(markdown.headers()["content-type"]).toContain("text/markdown")
   expect(await markdown.text()).toContain("## Install")

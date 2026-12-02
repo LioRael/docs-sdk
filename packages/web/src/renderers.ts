@@ -60,6 +60,11 @@ export interface ThemeContent<Node> {
   profiles?: Record<string, RendererProfile<Node>>
 }
 
+export function documentRendererProfile(document: Pick<Document, "meta" | "template">) {
+  if (typeof document.meta?.rendererProfile === "string") return document.meta.rendererProfile
+  return document.template ? "reference" : "page"
+}
+
 export function composeTheme<Node, Theme extends ThemeContent<Node>>(parent: Theme | undefined, overrides: Theme): Theme {
   const profiles = { ...parent?.profiles }
   for (const [name, profile] of Object.entries(overrides.profiles ?? {}))

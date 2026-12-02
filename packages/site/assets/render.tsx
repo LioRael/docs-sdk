@@ -1,4 +1,5 @@
 import { webExampleVariants } from "@docs-sdk-dev/core"
+import { documentRendererProfile } from "@docs-sdk-dev/web/renderers"
 import { checkRenderedContent } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
@@ -126,7 +127,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const compact = site.sidebar === "section" || windowed
   // A page with layout: home in its frontmatter opens the site: the site's name, the page's description as the lead,
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
-  const profile = typeof document.meta?.rendererProfile === "string" ? document.meta.rendererProfile : document.template ? "reference" : "page"
+  const profile = documentRendererProfile(document)
   const renderers = themeRenderers(theme, profile)
   const customLayout = theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default" ? undefined : theme.Layout
   const home = document.meta?.layout === "home"

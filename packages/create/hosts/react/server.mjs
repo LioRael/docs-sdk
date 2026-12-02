@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises"
 import { createServer } from "node:http"
 import { extname } from "node:path"
+import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createDocumentPresenter } from "@docs-sdk-dev/react/server"
@@ -21,7 +22,9 @@ const assets = new Map()
 const assetDirectory = new URL(".docs-sdk/react/", import.meta.url)
 for (const file of await readdir(assetDirectory, { withFileTypes: true })) {
   const type = contentTypes.get(extname(file.name))
-  if (file.isFile() && type) assets.set("/_docs/" + file.name, { type, body: await readFile(new URL(file.name, assetDirectory)) })
+  if (!file.isFile() || !type) continue
+  const body = await readFile(new URL(file.name, assetDirectory))
+  assets.set("/_docs/" + file.name, { type, body, gzip: type.startsWith("text/") ? gzipSync(body) : undefined })
 }
 const port = Number(process.env.PORT ?? 3000)
 let searcher
@@ -34,7 +37,14 @@ const server = createServer((request, response) => {
     return response.writeHead(200, { "content-type": "application/json; charset=utf-8" }).end(JSON.stringify(hits))
   }
   const asset = assets.get(pathname)
-  if (asset) return response.writeHead(200, { "content-type": asset.type }).end(asset.body)
+  if (asset) {
+    const gzip = asset.gzip && request.headers["accept-encoding"]?.split(",").some(part => {
+      const [encoding, weight] = part.split(";")
+      return encoding.trim() === "gzip" && (!weight || Number(weight.split("=")[1]) > 0)
+    })
+    return response.writeHead(200, { "content-type": asset.type, ...(asset.gzip && { vary: "Accept-Encoding" }),
+      ...(gzip && { "content-encoding": "gzip" }) }).end(gzip ? asset.gzip : asset.body)
+  }
 
   const route = pathname.endsWith("/") ? pathname : pathname + "/"
   const redirect = redirects.get(route)
