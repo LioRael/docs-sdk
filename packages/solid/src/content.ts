@@ -7,6 +7,7 @@ import { CodeBlock } from "./code-block.js"
 
 export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-block.js"
 export * from "./choices.js"
+export { createReferenceBehavior, classifyLink, type ReferenceTarget, type ResolvedReference } from "./reference.js"
 export { createPlaygroundBehavior } from "./playground.js"
 export { createApiRequestBehavior, buildRequest, initialValues, parameterKey, credentialKey } from "./api-request.js"
 

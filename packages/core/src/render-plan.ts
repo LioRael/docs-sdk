@@ -1,3 +1,4 @@
+import { classifyLink } from "@docs-sdk-dev/reader"
 /** A sanitized Web projection, retained only when a host has a server theme. */
 export type RenderKind = "heading" | "paragraph" | "link" | "image" | "codeBlock" | "inlineCode" | "table" | "tableHeader" | "tableBody" | "tableRow" | "tableCell" | "tableHeaderCell" | "blockquote" | "list" | "listItem" | "strong" | "emphasis" | "media" | "callout" | "steps" | "tabs" | "codeGroup" | "packageInstall" | "changelog" | "cards" | "accordions" | "fileTree" | "typeTable" | "apiReference" | "componentReference" | `component:${string}`
 
@@ -76,7 +77,7 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
     const classes = code?.properties?.className
     const language = Array.isArray(classes) ? classes.find(token => typeof token === "string" && token.startsWith("language-"))?.slice(9) : undefined
     const variant = kind === "callout" ? origin?.props?.type ?? "note" : kind === "media" ? media?.tagName ?? tag : heading ? tag.slice(1)
-      : href ? href.startsWith("#") ? "anchor" : /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href) ? "external" : "internal" : language
+      : href ? classifyLink(href) : language
     const src = media?.properties?.src ?? attrs.src
     const title = media?.properties?.ariaLabel ?? (pre && caption?.children?.[0]?.value) ?? attrs.title
     const transcript = media && caption?.children?.filter(child => child.tagName === "a")[1]

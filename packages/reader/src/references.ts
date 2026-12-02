@@ -33,3 +33,8 @@ export interface ContentView {
 export function reference(subject: ReturnType<typeof entity>, options: { select?: string; factRevision?: string } = {}) {
   return { reference: { ...subject, ...options } }
 }
+
+/** Classify a resolved link for rendering. URL acceptance and sanitization belong to the projection. */
+export function classifyLink(href: string) {
+  return href.startsWith("#") ? "anchor" : /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href) ? "external" : "internal"
+}

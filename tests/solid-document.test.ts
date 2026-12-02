@@ -97,3 +97,33 @@ test("reading progress follows the host viewport and stops scheduling after disp
   viewport.dispatchEvent(new Event("scroll"))
   assert.equal(frame, undefined)
 })
+
+test("semantic reference previews resolve the requested edition, read one section on demand and honor host access", async () => {
+  const { createReferenceBehavior, classifyLink } = await import("@docs-sdk-dev/solid/content/reference")
+  const identity = { ...page.identity, dimensions: { locale: "en" } }
+  const published = { ...page, identity, key: documentKey(identity) }
+  const reads: string[] = []
+  const runtime = createDocsRuntime({ schemaVersion: 1, buildRevision: "host", documents: [published] } as Manifest, async path => { reads.push(path); return "A section" })
+  let allowed = true
+  const facts = { resolve: async (id: string) => ({ status: "exact" as const, value: {
+    variantId: id, context: {}, revision: "f1", data: { label: "Counter" }, provenance: [],
+  } }) }
+  const reference = createReferenceBehavior({ reader: runtime.reader, facts }, { href: (item, section) => "/embed" + item.route + "#" + section?.id, allowed: () => allowed })
+  const target = { scope: "help", id: "start", section: "setup" }
+  const result = await reference.resolve(target, { locale: "en" })
+  assert.equal(result.status, "exact")
+  if (result.status !== "exact") throw Error("Missing section")
+  assert.equal(result.value.href, "/embed/help/start/#setup")
+  assert.deepEqual(reads, [])
+  assert.equal(await result.value.preview(), "A section")
+  assert.deepEqual(reads, ["setup.md"])
+  assert.equal((await reference.resolve(target, { locale: "fr" })).status, "unsupported-context")
+  assert.equal((await reference.resolve({ ...target, section: "absent" }, { locale: "en" })).status, "not-found")
+  const fact = await reference.resolve({ entity: "component:counter" })
+  assert.equal(fact.status, "exact")
+  allowed = false
+  assert.equal(await result.value.preview(), undefined)
+  assert.equal((await reference.resolve(target, { locale: "en" })).status, "not-found")
+  assert.deepEqual(reads, ["setup.md"])
+  assert.deepEqual(["#setup", "/help", "//example.org", "mailto:docs@example.org"].map(classifyLink), ["anchor", "internal", "external", "external"])
+})
