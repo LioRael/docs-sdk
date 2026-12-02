@@ -101,7 +101,7 @@ export default {collections:[
   defineCollection({id:"ui",from:ui,template:componentTemplate()}), defineCollection({id:"all-components",from:ui}),
   defineCollection({id:"reference",from:api,template:apiTemplate()}), defineCollection({id:"all-api",from:api})]}
 `)
-  const snapshot = await capture(root), projectDefinition = await loadProject(root, snapshot, undefined, undefined, false, true)
+  const snapshot = await capture(root), projectDefinition = await loadProject(root, snapshot, undefined, undefined, false, { inspectSources: true })
   const docs = await project(snapshot, projectDefinition).compile()
   assert.equal(docs.length, 4)
   const receipts = projectDefinition.sourceReceipts!()

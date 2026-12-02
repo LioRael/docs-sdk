@@ -536,7 +536,7 @@ test.describe("without JavaScript", () => {
     await expect(page.locator('link[rel="alternate"][hreflang]'), "a page with one locale has no alternates").toHaveCount(0)
     await expect(page.locator("h2#start-locally"), "headings inside a section have linkable anchors").toHaveText("Start locally")
     await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link"), "a guide outlines its headings")
-      .toHaveText(["Set up with an agent", "Start locally", "Read without a browser", "Maintain a shared template"])
+      .toHaveText(["Set up with an agent", "Preview an existing Markdown folder", "Start locally", "Read without a browser", "Maintain a shared template"])
   })
   test("an old URL redirects to the page that replaced it", async ({ page }) => {
     await openSite(page, "", "/guide/start/")
