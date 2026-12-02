@@ -44,3 +44,7 @@ node scripts/competitive/fumadocs-hosted-migration.mjs /path/to/fumadocs /path/t
 ```
 
 The December 2 follow-up rebuilt the same source tree under two different parent directories. Both complete Reader receipts, route dispositions, warning counts and inventory digests matched. The Site keeps Vite's source-path manifest in its internal build/cache boundary and calculates publication identity from the emitted assets and renderer.
+
+At Docs SDK revision `12a63d75`, two new projects rebuilt from the retained native inputs and all 30 checksum-verified upstream Markdown bundles. Both produced the same route-by-route report, manifest and artifact inventory. Verification read all 4,834 inventoried files in each directory and matched their size and SHA-256. The inventory revision is `ca374e49463f7c59d75482ce00a007a449f0982d5659dcd19c25b09302e514f7`.
+
+Compared with the previous inventory (`6bb16cf0…`), the route-by-route report was byte-identical. The manifest's document records, semantic index references, navigation views and projections were identical. The manifest's snapshot and build revision changed, as did the emitted site assets and HTML.
