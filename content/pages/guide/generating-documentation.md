@@ -184,3 +184,16 @@ export default {
 ```
 
 The independent Reader can query the cities collection. The SDK preset follows JavaScript barrel exports and uses TypeScript's declaration emitter to project JSDoc parameter and return types into the published reference, retaining the original source range and revision.
+
+## Place one source in multiple views
+
+A project with one view can export it directly from `docs.config.ts`. The following example publishes the captured Markdown files and exposes their ordered placement through the published navigation views.
+
+```ts
+import { defineView, files } from "@docs-sdk-dev/core/authoring"
+
+const handbook = files("content/handbook/*.md")
+export default defineView({ id: "handbook", from: handbook, sortBy: "title" })
+```
+
+Declare additional views in the project's `views` array or export one from `content/views/<name>.view.ts`. A view can take a source instance or a collection built from it. Its field filter applies after the collection's filter. Reusing the same source across placements keeps one copy of each authored page. Facts-only placements expose ordered catalog membership under `view/<view-id>` to the pinned Reader.

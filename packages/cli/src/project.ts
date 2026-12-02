@@ -375,6 +375,8 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
   const resolved = { ...definition, ...(resourceExamples.length && {examples:[...definition.examples ?? [], ...resourceExamples]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...(providers.length && { providerReceipts: receipts, providerAssets: assets }),
+    ...(prepared?.navigationViews && { site: { ...definition.site, navigation: { ...definition.site?.navigation,
+      views: { ...definition.site?.navigation?.views, ...prepared.navigationViews } } } }),
     ...(prepared && { pages: [...definition.pages ?? [], ...prepared.pages], privateFacts: prepared.privateFacts }) }
   collectionHost.set(resolved, host)
   return resolved

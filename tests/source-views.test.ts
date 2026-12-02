@@ -1,0 +1,49 @@
+import { defineCollection, defineView, files } from "@docs-sdk-dev/core/authoring"
+import assert from "node:assert/strict"
+import test from "node:test"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { dirname, join, resolve } from "node:path"
+import { buildSite } from "../packages/cli/src/operations.ts"
+import type { Manifest } from "@docs-sdk-dev/reader"
+
+test("a direct Source View publishes authored pages once in stable identities across filtered placements", async t => {
+  const base = resolve(".docs-sdk")
+  await mkdir(base, { recursive: true })
+  const root = await mkdtemp(join(base, "source-view-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  async function file(path: string, body: string) {
+    await mkdir(dirname(join(root, path)), { recursive: true })
+    await writeFile(join(root, path), body)
+  }
+  await file("content/handbook/start.md", "# Start\n\nFrom the original source.")
+  await file("content/handbook/next.md", "# Next")
+  const imports = 'import {defineCollection, defineView, files} from "@docs-sdk-dev/core/authoring"\n'
+  const source = 'const handbook = files("content/handbook/*.md")\n'
+  const build = async () => {
+    const result = await buildSite(root)
+    return JSON.parse(await readFile(join(root, result.directory, "manifest.json"), "utf8")) as Manifest
+  }
+  await file("docs.config.ts", imports + source + 'export default defineView({id:"handbook", from:handbook, sortBy:"title"})')
+  const first = await build()
+  assert.equal(first.documents.length, 2)
+  const original = first.documents.map(page => page.key).sort()
+  await file("docs.config.ts", imports + source + `
+const featured = defineCollection({id:"curated", scope:"content/handbook", from:handbook, where:{title:"Start"}})
+export default {views:[
+  defineView({id:"one",from:featured}), defineView({id:"renamed",from:handbook,sortBy:"title"})
+]}`)
+  const second = await build()
+  assert.deepEqual(second.documents.map(page => page.key).sort(), original)
+  const names = Object.fromEntries(second.navigationViews!.map(view => [view.name, view.nodes.map(node => node.title)]))
+  assert.deepEqual(names.one, ["Start"])
+  assert.deepEqual(names.renamed, ["Next","Start"])
+})
+
+test("source-backed view types follow the source and named collection record fields", () => {
+  const source = files("content/handbook/*.md")
+  const collection = defineCollection({ id: "handbook", from: source })
+  const view = defineView({ id: "overview", from: collection, sortBy: "title", where: { title: "Start" } })
+  assert.equal(view.from, collection)
+  // @ts-expect-error The input records have no releaseDate.
+  defineView({ id: "wrong", from: source, sortBy: "releaseDate" })
+})

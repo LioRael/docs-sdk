@@ -28,7 +28,7 @@ export interface SourceContext {
 export type SourceRecord<Data> = Entry<Data> & { document?: PageInput }
 /** The adapter promises deterministic records using only its options and tracked SourceContext inputs. */
 export interface SourceCachePolicy { version: string; inputs: "context"; permissions?: string }
-export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly acceptsSelection?: boolean; readonly cache?: SourceCachePolicy & { options?: unknown } }
+export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly documentScope?: string; readonly acceptsSelection?: boolean; readonly cache?: SourceCachePolicy & { options?: unknown } }
 
 export interface SourceCollection<Data> {
   id: string
@@ -110,12 +110,14 @@ export function defineSource<Item extends Seed, Options, Data>(adapter: Discover
 export function files(pattern: string, options?: { exclude?: readonly string[] }) {
   const literal = pattern.split(/[*?{\[]/, 1)[0]!
   const prefix = literal.slice(0, literal.lastIndexOf("/") + 1)
-  return async (context: SourceContext) => Promise.all(context.glob(pattern, options)
+  const source = async (context: SourceContext) => Promise.all(context.glob(pattern, options)
     .filter(path => /(?:\.mdx?|\.doc\.json)$/.test(path)).map(async source => {
       const page = readPage(context.scope + "/" + source.slice(prefix.length), (await context.read(source)).text, source)
       const { id, title, slug, dimensions, description, meta, text } = page
       return { id, title, description, dimensions, slug, source, document: page, data: { title, body: text, meta } }
     }))
+  const directory = prefix.replace(/\/$/, "")
+  return Object.assign(source, { documentScope: /^(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(directory) ? directory : "docs" })
 }
 
 export function postTemplate(): Template<{ body: string }> {

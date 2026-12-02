@@ -1,3 +1,4 @@
+import { isSourceView, placeSourceViews, viewCollections } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
@@ -29,7 +30,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
-  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[] }>
+  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
   sourceReceipts?(): readonly import("./source-session.js").SourceLoadReceipt[]
   privateFacts?: readonly EntityInput[]
   providerReceipts?: readonly ProviderReceipt[]
@@ -50,7 +51,7 @@ export function discoverConfig(files: ReadonlyMap<string, unknown>) {
   const entry = files.has("docs.config.ts") ? "docs.config.ts"
     : files.has("content/project.ts") ? "content/project.ts" : undefined
   const extensions = entry === "content/project.ts" ? [] : [...files.keys()].filter(path =>
-    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider|templates\/[^/]+\.template|sources\/[^/]+\.source)\.ts$/.test(path)
+    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider|templates\/[^/]+\.template|sources\/[^/]+\.source|views\/[^/]+\.view)\.ts$/.test(path)
     || /^content\/templates\/[^/]+\.template\.json$/.test(path))
   return { entry, extensions, legacy: entry === "content/project.ts" }
 }
@@ -64,7 +65,8 @@ export function configMigration(files: ReadonlyMap<string, unknown>) {
 export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry: string | undefined, extensions: string[],
   importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
   readDeclaration?: SourceContext["readDeclaration"]): Promise<ProjectDefinition> {
-  const config: DocsConfig = typeof exported === "function" ? await exported({ environment }) : exported
+  const declaration = typeof exported === "function" ? await exported({ environment }) : exported
+  const config: DocsConfig = isSourceView(declaration) ? { views: [declaration] } : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
   if (config.preferences !== undefined) defineContext(config.preferences)
@@ -91,8 +93,14 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const providers: NonNullable<DocsConfig["providers"]>[number][] = []
   const collections: (Collection<any> | SourceCollection<any>)[] = []
   const templates = byId(extensionList.flatMap(e => e.templates ?? []), "template")
+  const views = [...config.views ?? []]
   for (const path of extensions) {
     const value = (await importFile(path)).default
+    if (path.startsWith("content/views/")) {
+      if (!isSourceView(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Expected a source-backed view.", { source: path })
+      views.push(value)
+      continue
+    }
     if (path.startsWith("content/sources/")) {
       if (value?.id && typeof value.collect === "function") { providers.push(value); continue }
       if (typeof value !== "function" || !value.sourceId) throw new DocsError("DOCS_SOURCE_INVALID", "Default-export a named source instance.", { source: path })
@@ -120,6 +128,9 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return result
   }
   // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
+  byId(views, "view")
+  for (const view of views) if (config.site?.navigation?.views && Object.hasOwn(config.site.navigation.views, view.id))
+    throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate navigation view " + view.id, { source: entry })
   const presets = new Set(config.presets ?? [])
   function configuredItems<T extends { id: string }>(get: (extension: typeof extensionList[number]) => readonly T[], explicit: readonly T[], kind: string) {
     byId(explicit, kind)
@@ -160,7 +171,9 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   } : editions
   const groups = (read: ReadSource, entities: readonly EntityInput[]) => {
     const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
-    return new Map([...discoveredCollections, ...configuredItems(e => e.collections ?? [], configured ?? [], "collection")])
+    const groups = new Map([...discoveredCollections, ...configuredItems(e => e.collections ?? [], configured ?? [], "collection")])
+    for (const { from } of views) if (typeof from !== "function" && from.template && !groups.has(from.id)) groups.set(from.id, from)
+    return groups
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return { ...config, dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
@@ -177,10 +190,13 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         names.add(from.sourceId)
         return { id: from.sourceId, from }
       })
-      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent], inspect, reuse)
+      const placements = viewCollections(views, inputs)
+      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse)
       const privateFacts = independent.length ? (await session.collect(independent, false)).entities : []
       prepared = { session, groups: effective }
-      return { ...await session.collect(direct), privateFacts }
+      const collected = await session.collect(direct)
+      const navigationViews = views.length ? await placeSourceViews(session, views, placements, collected) : undefined
+      return { ...collected, privateFacts, navigationViews }
     },
     collections(read, entities, files = []) {
       const effective = prepared?.groups ?? groups(read, entities)

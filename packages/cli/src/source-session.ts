@@ -177,11 +177,11 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     const scope = collection.scope ?? collection.id
     const sources = typeof collection.from === "function" ? [collection.from] : collection.from
     const groups = await Promise.all(sources.map(async source => {
-      const placements = scopes.get(source)
-      const sourceScope = placements && placements.size > 1 ? source.sourceId ?? [...placements].sort()[0]! : scope
+      const placementScopes = scopes.get(source)
+      const sourceScope = placementScopes && placementScopes.size > 1 ? source.sourceId ?? [...placementScopes].sort()[0]! : scope
       // Differently filtered placements share one complete extraction. Nested dependencies always request all records.
       const terms = collection.where
-      const push = source.acceptsSelection && placements?.size === 1 && terms && typeof terms === "object" &&
+      const push = source.acceptsSelection && placements.get(source)?.length === 1 && terms && typeof terms === "object" &&
         Object.values(terms).every(value => value === null || ["string", "number", "boolean"].includes(typeof value))
       const loaded = load(source, sourceScope, push ? terms as FieldSelection : undefined)
       return (await loaded.records).map(record => {

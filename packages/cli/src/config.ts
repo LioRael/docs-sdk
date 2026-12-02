@@ -10,7 +10,15 @@ type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 
 export { definePublication, publish, type DeliveryAdapter, type PublicationConfig } from "./publication-targets.js"
 
+/** Producer-side placement of captured records or a named source collection. */
+export interface SourceView {
+  id: string
+  from: import("@docs-sdk-dev/core/authoring").SourceInstance<any> | SourceCollection<any>
+  where?: Readonly<Record<string, string | number | boolean | null>>
+  sortBy?: string
+}
 export interface DocsConfig {
+  views?: readonly SourceView[]
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig
