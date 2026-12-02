@@ -4,8 +4,9 @@ import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
 
 type Pagination = { items: string; next: string; parameter: string }
-type HttpSource = { kind: "http-json"; url: string; bearerEnv?: string; timeoutMs?: number; pagination?: Pagination }
-type Pin = { schemaVersion: 1; kind: "http-json"; source: string; url: string; sha256: string; pagination?: Pagination; pages?: string[] }
+type CmsRequest = { kind: "notion"; version: string } | { kind: "sanity"; groq: string } | { kind: "contentful"; contentType: string; locale?: string }
+type HttpSource = { kind: "http-json"; url: string; bearerEnv?: string; timeoutMs?: number; pagination?: Pagination; request?: CmsRequest }
+type Pin = { schemaVersion: 1; kind: "http-json"; source: string; url: string; sha256: string; notionVersion?: string; pagination?: Pagination; pages?: string[] }
 const limit = 16 * 1024 * 1024
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const invalid = (source: string, message: string) => new DocsError("DOCS_HTTP_SOURCE", message, { source })
@@ -22,11 +23,25 @@ function endpoint(name: string, spec: HttpSource) {
   if (spec.pagination !== undefined && (!spec.pagination || ![spec.pagination.items, spec.pagination.next, spec.pagination.parameter]
     .every(field => typeof field === "string" && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(field)) || spec.pagination.items === spec.pagination.next))
     throw invalid(name, "Pagination requires an items field, a distinct next cursor field and a query parameter.")
+  const request = spec.request
+  if (request !== undefined) {
+    if (request?.kind === "notion") {
+      if (typeof request.version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(request.version))
+        throw invalid(name, "Expected the Notion-Version date.")
+    } else if (request?.kind === "sanity" && typeof request.groq === "string" && request.groq.trim()) {
+      url.searchParams.set("query", request.groq)
+    } else if (request?.kind === "contentful" && typeof request.contentType === "string" && request.contentType &&
+        (request.locale === undefined || typeof request.locale === "string" && !!request.locale)) {
+      url.searchParams.set("content_type", request.contentType)
+      if (request.locale) url.searchParams.set("locale", request.locale)
+    } else throw invalid(name, "Expected a Notion API version, a Sanity GROQ query or a Contentful content type.")
+  }
+  if (spec.pagination && url.searchParams.has(spec.pagination.parameter)) throw invalid(name, "The cursor parameter conflicts with the fixed request query.")
   return url
 }
 function pin(name: string, spec: HttpSource, text: string): Pin {
   const value = JSON.parse(text)
-  if (value?.schemaVersion !== 1 || value.kind !== "http-json" || value.source !== name || value.url !== endpoint(name, spec).href
+  if (value?.schemaVersion !== 1 || value.kind !== "http-json" || value.source !== name || value.url !== endpoint(name, spec).href || value.notionVersion !== (spec.request?.kind === "notion" ? spec.request.version : undefined)
     || typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) throw invalid(name, "The HTTP source lock differs from its declaration.")
   if (value.pagination?.items !== spec.pagination?.items || value.pagination?.next !== spec.pagination?.next ||
     value.pagination?.parameter !== spec.pagination?.parameter || (spec.pagination && (!Array.isArray(value.pages) ||
@@ -46,8 +61,8 @@ async function replace(path: string, bytes: Uint8Array | string) {
   } finally { await rm(candidate, { force: true }) }
 }
 
-async function readPage(name: string, url: URL, token: string | undefined, signal: AbortSignal, remaining: number) {
-  const response = await fetch(url, { headers: { Accept: "application/json", ...(token && { Authorization: "Bearer " + token }) },
+async function readPage(name: string, url: URL, token: string | undefined, signal: AbortSignal, remaining: number, notionVersion?: string) {
+  const response = await fetch(url, { headers: { Accept: "application/json", ...(notionVersion && { "Notion-Version": notionVersion }), ...(token && { Authorization: "Bearer " + token }) },
     redirect: "manual", signal })
   if (!response.ok || !response.body) {
     await response.body?.cancel()
@@ -81,6 +96,7 @@ export async function syncHttpSource(root: string, name: string, spec: HttpSourc
   if (tracked && await cached(root, tracked.sha256)) return receipt(tracked.sha256)
   const token = spec.bearerEnv && process.env[spec.bearerEnv]
   if (spec.bearerEnv && !token) throw invalid(name, "Set the configured bearer token environment variable before synchronization.")
+  const notionVersion = spec.request?.kind === "notion" ? spec.request.version : undefined
   const signal = AbortSignal.timeout(spec.timeoutMs ?? 30_000)
   const pageUrl = new URL(url)
   const seen = new Set<string>()
@@ -88,7 +104,7 @@ export async function syncHttpSource(root: string, name: string, spec: HttpSourc
   let remaining = limit
   let bytes: Buffer
   for (;;) {
-    const page = await readPage(name, pageUrl, token, signal, remaining)
+    const page = await readPage(name, pageUrl, token, signal, remaining, notionVersion)
     remaining -= page.bytes.length
     if (!spec.pagination) { bytes = page.bytes; break }
     const { items, next, parameter } = spec.pagination
@@ -97,6 +113,8 @@ export async function syncHttpSource(root: string, name: string, spec: HttpSourc
     for (const row of page.data[items]) rows.push(row)
     pages.push(digest(page.bytes))
     const cursor = Object.hasOwn(page.data, next) ? page.data[next] : undefined
+    if (spec.request?.kind === "notion" && (page.data.object !== "list" || page.data.has_more !== (typeof cursor === "string" && !!cursor)))
+      throw invalid(name, "Notion returned inconsistent pagination metadata.")
     if (cursor === null || cursor === undefined) { bytes = Buffer.from(JSON.stringify(rows)); break }
     if (typeof cursor !== "string" || !cursor || seen.has(cursor) || pages.length >= 100)
       throw invalid(name, "Expected a fresh string cursor within the 100-page limit.")
@@ -112,7 +130,7 @@ export async function syncHttpSource(root: string, name: string, spec: HttpSourc
   await mkdir(join(root, ".docs-sdk/http"), { recursive: true, mode: 0o700 })
   await replace(join(root, ".docs-sdk/http", sha256), bytes)
   if (action === "sync") {
-    const lock: Pin = { schemaVersion: 1, kind: "http-json", source: name, url: url.href, sha256, ...(spec.pagination && { pagination: spec.pagination, pages }) }
+    const lock: Pin = { schemaVersion: 1, kind: "http-json", source: name, url: url.href, sha256, ...(notionVersion && { notionVersion }), ...(spec.pagination && { pagination: spec.pagination, pages }) }
     const text = JSON.stringify(lock, null, 2) + "\n"
     if (previous !== text) await replace(path, text)
   }
