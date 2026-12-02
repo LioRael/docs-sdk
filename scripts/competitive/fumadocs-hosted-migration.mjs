@@ -113,9 +113,15 @@ for (const route of coverage.routes) {
     assert.ok(provenance.some(p => p.source === receipt.projection && p.revision === receipt.captureSha), receipt.projection)
   }
 }
-await writeFile(join(root, "migration-routes.json"), JSON.stringify(coverage.routes.map(r => ({ source: r.source, original: r.oldUrl, route: r.route, locale: r.locale, mode: native.has(r.route) ? "native" : "hosted-projection" })), null, 2) + "\n")
+const routes = coverage.routes.map(r => {
+  const warnings = (docs.get(r.route).losses ?? []).filter(loss => loss.severity === "warning")
+  return { source: r.source, original: r.oldUrl, route: r.route, locale: r.locale,
+    mode: native.has(r.route) ? "native" : "hosted-projection", projectionWarnings: warnings.length,
+    ...(warnings.length ? { affectedTargets: [...new Set(warnings.map(loss => loss.target))] } : {}) }
+})
+await writeFile(join(root, "migration-routes.json"), JSON.stringify(routes, null, 2) + "\n")
 const record = { sourceRevision: revision, deployment: host, inventoryRevision: build.inventoryRevision,
   sourceLocales: new Set(coverage.routes.map(r => r.source)).size, applicableRoutes: docs.size, nativeRoutes: native.size,
-  upstreamProjectionRoutes: receipts.size, verifiedOriginalRedirects: redirects }
+  upstreamProjectionRoutes: receipts.size, verifiedOriginalRedirects: redirects, routesWithProjectionWarnings: routes.filter(r => r.projectionWarnings).length }
 await writeFile(join(root, "migration-receipt.json"), JSON.stringify(record, null, 2) + "\n")
 console.log(JSON.stringify(record, null, 2))
