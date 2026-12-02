@@ -436,7 +436,7 @@ try {
   const contracts = docs(headless, "operations") as { id: string; effect: string; reads: string[] }[]
   assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
   assert.deepEqual(contracts.find(operation => operation.id === "docs.read")?.reads, ["output"])
-  assert.deepEqual(contracts.find(operation => operation.id === "docs.eval")?.reads, ["sources", "output"])
+  assert.deepEqual(contracts.find(operation => operation.id === "docs.eval")?.reads, ["sources", "output", "host-state"])
   const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
   assert.deepEqual([response.status, response.effect], ["ok", "read"])
   assert.match(response.result.markdown, /Serve the generated static files/)
