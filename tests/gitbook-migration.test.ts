@@ -22,6 +22,10 @@ test("Git Sync plans capture navigation, pinned attachments and hint contents an
   await file("book/private.md","# Unlisted\nConfidential")
   await file("book/bad.md","# Dynamic\n\n{% embed url=\"external\" %}")
   const command=(...args:string[])=>parseCommand("migrate",["gitbook","--scope","kb","--source-base","/handbook",...args])!
+  const config=await readFile(join(root,".gitbook.yaml"),"utf8")
+  await file(".gitbook.yaml",config.replace("TOC.md","MISSING.md"))
+  assert.equal((await execute(root,command("--preview"))).diagnostics[0]?.code,"DOCS_MIGRATION_SOURCE")
+  await file(".gitbook.yaml",config)
   const inspect=await execute(root,command("--preview"))
   assert.equal(inspect.status,"ok",JSON.stringify(inspect.diagnostics))
   const plan=inspect.result as {planRevision:string;summary:{pages:number;ready:number};diagnostics:{code:string;line:number}[]}

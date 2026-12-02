@@ -164,7 +164,7 @@ async function inspectMigration(root: string, options: MigrationOptions, inputs:
     throw new DocsError("DOCS_OPERATION_INPUT", "Expected an absolute, non-root Fumadocs path such as /docs.", { field: "input.sourceBasePath" })
 
   const diagnostics: MigrationDiagnostic[] = []
-  const summary = gitbook && await gitbookSummary(source,gitbook.summary,readConfig,diagnostics)
+  const summary = gitbook && await gitbookSummary(source,gitbook.summary,readConfig,diagnostics,gitbook.requiresSummary)
   const gitbookFiles = new Set(summary?.entries.map(item=>item.file))
   if(gitbook) gitbookFiles.add(posix.join(source,gitbook.readme))
   const viteUrls = framework === "vitepress" ? await viteCleanUrls(source, await captureConfig(root, inputs), diagnostics) : true
@@ -544,7 +544,7 @@ async function prepareMigration(root: string, options: MigrationOptions & { expe
   const readConfig = await captureConfig(root, inputs)
   const metadata = (page: MigratedPage) => parsePageFrontmatter(inputs.get(page.file)!.text!.split("\n"), page.file).values
   const settings = inspection.from === "gitbook" && await gitbookSettings(readConfig,options.source)
-  const navigation = settings ? gitbookNavigation(await gitbookSummary(inspection.source,settings.summary,readConfig,[]),ready,diagnostics)
+  const navigation = settings ? gitbookNavigation(await gitbookSummary(inspection.source,settings.summary,readConfig,[],settings.requiresSummary),ready,diagnostics)
     : inspection.from !== "fumadocs" && await frameworkNavigation(inspection.from, ready, posix.normalize(inspection.source), readConfig, metadata, diagnostics)
   const aliases = settings ? settings.aliases.flatMap(alias=>{
     const page=ready.find(page=>page.file===posix.join(settings.root,alias.to))

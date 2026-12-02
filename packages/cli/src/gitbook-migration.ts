@@ -15,14 +15,17 @@ export async function gitbookSettings(read:Reader, source?:string) {
   const settings=raw===undefined?{}:parsePageFrontmatter(["---",...raw.split("\n"),"---"],config).values
   const structure=settings.structure as Record<string,unknown>|undefined
   const aliases=Object.entries(settings.redirects ?? {}).map(([from,to])=>({from:local(from,"redirects"),to:local(to,"redirects")}))
-  return {root:posix.join(source ?? ".",local(settings.root ?? ".","root")),aliases,summary:local(structure?.summary ?? "SUMMARY.md","structure.summary"),
+  return {root:posix.join(source ?? ".",local(settings.root ?? ".","root")),aliases,requiresSummary:structure?.summary!==undefined,summary:local(structure?.summary ?? "SUMMARY.md","structure.summary"),
     readme:local(structure?.readme ?? "README.md","structure.readme")}
 }
 interface SummaryItem {file?:string; href?:string; label:string; group:string[]; line:number}
-export async function gitbookSummary(root:string, path:string, read:Reader, diagnostics:MigrationDiagnostic[]) {
+export async function gitbookSummary(root:string, path:string, read:Reader, diagnostics:MigrationDiagnostic[], required=false) {
   const file=posix.join(root,path)
   const text=await read(file)
-  if(text===undefined) return {file,entries:[] as SummaryItem[],inferred:true}
+  if(text===undefined) {
+    if(required) throw new DocsError("DOCS_MIGRATION_SOURCE","The configured Git Sync table of contents is missing.",{source:file})
+    return {file,entries:[] as SummaryItem[],inferred:true}
+  }
   const entries:SummaryItem[]=[]
   const parents:{indent:number;label:string}[]=[]
   let heading:string[]=[]
