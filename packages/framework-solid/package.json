@@ -37,6 +37,22 @@
     "./search-ui": {
       "types": "./dist/search-ui.d.ts",
       "default": "./dist/search-ui.js"
+    },
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "default": "./dist/navigation.js"
+    },
+    "./outline": {
+      "types": "./dist/outline.d.ts",
+      "default": "./dist/outline.js"
+    },
+    "./scroll-spy": {
+      "types": "./dist/scroll-spy.d.ts",
+      "default": "./dist/scroll-spy.js"
+    },
+    "./navigation-tree": {
+      "types": "./dist/navigation-tree.d.ts",
+      "default": "./dist/navigation-tree.js"
     }
   },
   "dependencies": {

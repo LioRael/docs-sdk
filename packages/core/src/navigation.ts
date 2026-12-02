@@ -1,3 +1,4 @@
+import { semanticOutline, type OutlineView, type OutlineDocument } from "@docs-sdk-dev/reader"
 import { documentKey } from "./document-reader.js"
 import type { EditionPolicy } from "./editions.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
@@ -172,7 +173,7 @@ export function scopeBreadcrumbs(sections: readonly NavigationNode[]): ScopeBrea
  * What a page's "On this page" list shows: each titled section, then the shallowest headings inside each section
  * (nested one level under a titled section). Deeper headings stay out so the list stays short.
  */
-export interface OutlineItem { anchor: string; text: string; level: 1 | 2 }
+export interface OutlineItem { anchor: string; text: string; level: number }
 type Heading = { id: string; text: string; depth: number }
 /** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
 export function pageOutline(document: { sections: readonly ({ id: string; title?: string } &
@@ -216,6 +217,6 @@ export function editSource(document: { provenance: readonly { source: string; la
 }
 
 export function documentParts(document: NavigableDocument & Parameters<typeof pageOutline>[0],
-  navigation: ReturnType<typeof createNavigation>) {
-  return { navigation: navigation.for(document), outline: pageOutline(document) }
+  navigation: ReturnType<typeof createNavigation>, view?: OutlineView) {
+  return { navigation: navigation.for(document), outline: view ? semanticOutline(document as OutlineDocument, view) : pageOutline(document) }
 }

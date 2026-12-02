@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test"
+import { createServer } from "vite"
+import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises"
+import { resolve } from "node:path"
+
+test("an independent host navigates the public tree by keyboard and tracks async headings in its own scroll surface", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/navigation-host-"))
+  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  try {
+    await writeFile(resolve(root, "index.html"), `<!doctype html><title>Help host</title><div id="tree"></div>
+      <main id="host"><nav><a href="#one">One</a><a href="#two">Two</a></nav>
+      <div id="pane" style="height:100px; overflow:auto"><h2 id="one">One</h2><p style="height:160px">Text</p><h2 id="two">Two</h2><p style="height:160px">Text</p></div></main>
+      <button id="later">Add heading</button><button id="stop">Disconnect</button><output></output>
+      <script type="module" src="/app.ts"></script>`)
+    await writeFile(resolve(root, "app.ts"), `
+      import { render } from "@solidjs/web"
+      import { createComponent } from "solid-js"
+      import { createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
+      import { InteractiveNavigationTree } from "@docs-sdk-dev/solid/navigation-tree"
+      import { createScrollSpyBehavior } from "@docs-sdk-dev/solid/outline"
+      const state = createNavigationBehavior({ name:"learning", context:{}, reads:[], nodes:[
+        {id:"manual", title:"Manual", kind:"group", children:[
+          { id:"start", document:"start", title:"Start", kind:"document", route:"/product/start/" },
+          { id:"end", document:"end", title:"Finish", kind:"document", route:"/product/end/" }
+        ]}
+      ] }, "start")
+      render(() => createComponent(InteractiveNavigationTree, { state, label:"Product help", navigate(route,id) {
+        document.querySelector("output").textContent = id + " " + route
+      } }), document.querySelector("#tree"))
+      const root = document.querySelector("#host"), pane = document.querySelector("#pane")
+      const spy = createScrollSpyBehavior({ surface:root, scrollRoot:pane, observeChanges:true,
+        links:() => [...root.querySelectorAll("nav a")], target:id => pane.querySelector("#"+id) })
+      document.querySelector("#later").onclick = () => {
+        root.querySelector("nav").insertAdjacentHTML("beforeend", '<a href="#three">Three</a>')
+        pane.insertAdjacentHTML("beforeend", '<h2 id="three">Three</h2><p style="height:200px">Text</p>')
+        pane.scrollTop = pane.scrollHeight
+      }
+      document.querySelector("#stop").onclick = () => { spy.destroy(); pane.scrollTop = 0 }
+    `)
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const tree = page.getByRole("tree", { name: "Product help" })
+    const start = tree.getByRole("treeitem", { name: "Start", exact: true })
+    await start.focus()
+    await start.press("ArrowDown")
+    await page.keyboard.press("Enter")
+    await expect(page.locator("output")).toHaveText("end /product/end/")
+    await expect(page.getByRole("link", { name: "One" })).toHaveAttribute("aria-current", "location")
+    await page.locator("#pane").evaluate(node => { node.scrollTop = node.scrollHeight })
+    await expect(page.getByRole("link", { name: "Two" })).toHaveAttribute("aria-current", "location")
+    await page.getByRole("button", { name: "Add heading" }).click()
+    const three = page.getByRole("link", { name: "Three" })
+    await expect(three).toHaveAttribute("aria-current", "location")
+    await page.getByRole("button", { name: "Disconnect" }).click()
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await expect(three).toHaveAttribute("aria-current", "location")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

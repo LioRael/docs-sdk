@@ -53,7 +53,8 @@ export interface DocsConfig {
      * current path as one link each. `"window"` also limits siblings in large folders; `"all"` (the default) lists every section. `"auto"` switches from all to window above 100 navigation items. `titles` names
      * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
      */
-    navigation?: { sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText> } };
+    outline?: import("@docs-sdk-dev/reader").OutlineView;
+    navigation?: { views?: Record<string, readonly import("@docs-sdk-dev/core").NavigationDefinition[]>; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText> } };
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[];
   /**

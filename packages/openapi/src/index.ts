@@ -823,6 +823,7 @@ const template = defineTemplate<Page>({
         ...markdown([data.operation.deprecated ? `**${data.text.deprecated}**` : "", data.operation.description || data.operation.summary, "```http\n" + `${data.operation.method} ${data.operation.path}` + "\n```",
           data.operation.security ? authentication(data.operation.security, data.text) : ""]
           .filter(Boolean).join("\n\n"), data.spec.source), derivedFrom: [data.api],
+        outline: [{ anchor: "overview", kind: "api-endpoint", text: data.operation.method + " " + data.operation.path, reference: data.api }],
         ...(panel && { widget: { name: requestPanelWidget, props: panel, description: "API request panel" } }) }
     } },
     { id: "parameters", title: "Parameters", build: ({ data: { operation, spec, api, scope, text } }) => operation.parameters.length ? {
@@ -873,6 +874,7 @@ const template = defineTemplate<Page>({
           ...rows.flatMap(row => exampleBlocks(row, text, row.multiple ? row.status + " " + row.contentType : row.status)),
           ...(headerRows.length ? [table([text.status, text.name, text.type, text.required, text.description], headerRows)] : []),
           ...headers.flatMap(({ status, header }) => exampleBlocks(header, text, `${status} ${header.name}`))].join("\n\n"), data.spec.source),
+        outline: [{ anchor: "responses", kind: "api-responses", reference: data.api }],
         derivedFrom: [data.api, ...models.map(schema => `schema:${data.scope}/${schema.name}`)] }
     } },
   ],

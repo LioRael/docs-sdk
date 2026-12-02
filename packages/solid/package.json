@@ -53,6 +53,22 @@
     "./render": {
       "types": "./dist/render.d.ts",
       "default": "./dist/render.js"
+    },
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "default": "./dist/navigation.js"
+    },
+    "./navigation-tree": {
+      "types": "./dist/navigation-tree.d.ts",
+      "default": "./dist/navigation-tree.js"
+    },
+    "./outline": {
+      "types": "./dist/outline.d.ts",
+      "default": "./dist/outline.js"
+    },
+    "./scroll-spy": {
+      "types": "./dist/scroll-spy.d.ts",
+      "default": "./dist/scroll-spy.js"
     }
   },
   "dependencies": {

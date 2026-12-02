@@ -1,5 +1,6 @@
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
+import { compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
@@ -246,7 +247,7 @@ function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
   const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some(key => key !== "sidebar" && key !== "titles"))
+  if (!keys || keys.some(key => key !== "sidebar" && key !== "titles" && key !== "views"))
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
   return navigation
 }
@@ -339,6 +340,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
+  if (site?.navigation?.views) manifest.navigationViews = compileNavigationViews(site.navigation.views, documents, semantics.index)
+  if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (preferences) manifest.preferences = preferences
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
@@ -353,7 +356,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const render = (web: WebBuild, document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
     try {
-      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
+      const html = web.render(document, documents, revision, web.assets, { root, title, labels, preferences, navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths, editUrl, sidebar, titles, dimensions: projectDimensions(dimensions), editions: policy, ...preview && image ? { image } : {} })
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("site.labels"))

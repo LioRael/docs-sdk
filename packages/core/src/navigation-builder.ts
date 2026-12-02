@@ -1,0 +1,111 @@
+import { doc, DocsError, resolveContext, type Context, type PublishedNavigation, type NavigationPlacement, type SemanticIndex } from "@docs-sdk-dev/reader"
+import { queryCollection } from "@docs-sdk-dev/reader/collection"
+import type { Document } from "./model.js"
+import { localizedText, type LocalizedText } from "./navigation.js"
+
+type Reference = ReturnType<typeof doc>
+type NodeOptions = { id?: string; title?: LocalizedText; context?: Context }
+export type NavigationDefinition = NodeOptions & (
+  | { kind: "group"; label: LocalizedText; role?: string; children: readonly NavigationDefinition[] }
+  | { kind: "document"; ref: Reference }
+  | { kind: "link"; href: string; label: LocalizedText }
+  | { kind: "collection"; collection: string }
+  | { kind: "query"; type: string; where?: Readonly<Record<string, string | number | boolean | null>> })
+
+export const nav = {
+  group(label: LocalizedText, children: readonly NavigationDefinition[], options: NodeOptions & { role?: string } = {}): NavigationDefinition {
+    return { ...options, kind: "group", label, children }
+  },
+  document(ref: string | Reference, options: NodeOptions = {}): NavigationDefinition {
+    return { ...options, kind: "document", ref: typeof ref === "string" ? doc(ref) : ref }
+  },
+  section(ref: string | Reference, section: string, options: NodeOptions = {}): NavigationDefinition {
+    return nav.document({ ...(typeof ref === "string" ? doc(ref) : ref), section }, options)
+  },
+  collection(collection: string, options: NodeOptions = {}): NavigationDefinition { return { ...options, kind: "collection", collection } },
+  query(query: { type: string; where?: Readonly<Record<string, string | number | boolean | null>> }, options: NodeOptions = {}): NavigationDefinition {
+    return { ...options, ...query, kind: "query" }
+  },
+  link(label: LocalizedText, href: string, options: NodeOptions = {}): NavigationDefinition { return { ...options, kind: "link", label, href } },
+}
+export const defineNavigation = (nodes: readonly NavigationDefinition[]) => nodes
+
+/** Expand trusted project definitions once per published edition context. Only data crosses the publication boundary. */
+export function compileNavigationViews(definitions: Readonly<Record<string, readonly NavigationDefinition[]>>, documents: readonly Document[], index: SemanticIndex): PublishedNavigation[] {
+  const subjects = new Map<string, Document[]>()
+  const contexts = new Map<string, Context>()
+  for (const page of documents) {
+    const { scope, id, dimensions } = page.identity
+    const key = scope + "/" + id
+    const versions = subjects.get(key)
+    if (versions) versions.push(page)
+    else subjects.set(key, [page])
+    contexts.set(JSON.stringify(Object.entries(dimensions).sort()), dimensions)
+  }
+  const views: PublishedNavigation[] = []
+  const fail = (message: string): never => { throw new DocsError("DOCS_NAVIGATION_INVALID", message) }
+  for (const [name, entries] of Object.entries(definitions)) for (const context of contexts.values()) {
+    const reads = new Map<string, string>()
+    const active = new Set<NavigationDefinition>()
+    const placements = new Set<string>()
+    const selected = new Map<string, Document>()
+    for (const [subject, versions] of subjects) {
+      const result = resolveContext(versions.map(page => ({ context: page.identity.dimensions, page })), context)
+      if (result.status === "ambiguous") fail("Ambiguous navigation edition of " + subject)
+      if (result.status === "exact") selected.set(subject, result.value.page)
+    }
+    function place(node: NavigationDefinition, parent: string): NavigationPlacement[] {
+      if (node.context && !Object.entries(node.context).every(([key, value]) => context[key] === value)) return []
+      const title = (label: LocalizedText) => localizedText(label, context.locale)
+      const ref = node.kind === "document" ? node.ref.scope + "/" + node.ref.id : undefined
+      const key = node.id ?? (node.kind === "group" ? typeof node.label === "string" ? node.label : Object.values(node.label)[0]
+        : node.kind === "document" ? ref + (node.ref.section ? "#" + node.ref.section : "") : node.kind === "link" ? node.href
+        : node.kind === "collection" ? node.collection : node.type)
+      if (!key) return fail("A navigation placement needs a stable key.")
+      const id = parent + "/" + encodeURIComponent(key)
+      if (active.has(node)) return fail("Cycle in navigation at " + id)
+      if (placements.has(id)) return fail("Duplicate navigation placement " + id + ". Set a distinct id.")
+      placements.add(id)
+      if (node.kind === "group") {
+        active.add(node)
+        const children = node.children.flatMap(child => place(child, id))
+        active.delete(node)
+        return [{ id, title: title(node.title ?? node.label), kind: node.role ?? "group", children }]
+      }
+      if (node.kind === "link") {
+        if (!URL.canParse(node.href) || !["https:", "http:"].includes(new URL(node.href).protocol)) return fail("Expected an external HTTP(S) navigation URL: " + node.href)
+        return [{ id, title: title(node.title ?? node.label), kind: "link", route: node.href }]
+      }
+      function link(page: Document, id: string, section?: string): NavigationPlacement {
+        const target = section && page.sections.find(item => item.id === section)
+        if (section && !target) return fail("Unknown section " + section + " on " + page.route)
+        return { id, kind: target ? "section" : "document", document: page.key,
+          title: node.title ? title(node.title) : (target && target.title) || page.title, route: page.route + (target ? "#" + target.id : "") }
+      }
+      if (node.kind === "document") {
+        if (!subjects.has(ref!)) return fail("Unknown document " + ref)
+        const page = selected.get(ref!)
+        return page ? [link(page, id, node.ref.section)] : []
+      }
+      let pages: Document[]
+      if (node.kind === "collection") {
+        pages = [...selected.values()].filter(page => (page.origin?.collection ?? page.binding) === node.collection)
+      } else {
+        const matches = queryCollection(index.entities.filter(entity => entity.type === node.type).flatMap(entity =>
+          entity.variants.map(variant => ({ id: entity.id, context: variant.context, revision: variant.revision, value: variant.data }))),
+          { context, filter: value => Object.entries(node.where ?? {}).every(([key, expected]) =>
+            !!value && typeof value === "object" && Object.hasOwn(value, key) && (value as Record<string, unknown>)[key] === expected) })
+        const facts = new Set(matches.items.map(item => item.id))
+        for (const item of matches.items) reads.set(item.variant, item.revision)
+        pages = [...selected].filter(([subject, page]) => facts.has("document:" + subject)
+          || page.entities?.some(entity => facts.has(entity.id))
+          || page.references?.some(reference => facts.has(reference.object))
+          || page.sections.some(section => section.artifacts.some(artifact => artifact.derivedFrom?.some(id => facts.has(id))))).map(([, page]) => page)
+      }
+      return pages.map(page => link(page, id + "/" + encodeURIComponent(page.identity.scope + "/" + page.identity.id)))
+    }
+    const nodes = entries.flatMap(entry => place(entry, encodeURIComponent(name)))
+    views.push({ name, context, nodes, reads: [...reads].map(([variant, revision]) => ({ variant, revision })) })
+  }
+  return views
+}

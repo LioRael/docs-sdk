@@ -36,6 +36,7 @@ export interface Widget {
   description: string
 }
 export interface Fragment {
+  outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
   /** Losses reported while producing this fragment from another source. */
   losses?: readonly ProjectionLoss[]
   markdown: string
@@ -121,6 +122,8 @@ export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
 
 export interface Artifact {
   renderPlan?: readonly import("./render-plan.js").RenderSegment[]
+
+  outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
   externalReferences?: readonly import("./semantic.js").ExternalReference[]
   markdown: string
   html: string

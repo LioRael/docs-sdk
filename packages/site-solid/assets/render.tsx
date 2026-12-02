@@ -1,6 +1,9 @@
 import { checkRenderedAnchors } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
+import { NavigationTree, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
+import { OutlineLink } from "@docs-sdk-dev/solid/outline"
+import { selectNavigationView, semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
 import type { Document, EditionPolicy } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type EditionPart, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
@@ -55,7 +58,7 @@ function firstRoute(node: NavigationNode): string | undefined {
 }
 
 export function htmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
-  site: { preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
+  site: { navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -66,10 +69,16 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   let navigator = byLocale.get(locale)
   if (!navigator) byLocale.set(locale, navigator = createDocumentPresenter(documents, {
     labels: localizedTitles(site.titles, document.identity.dimensions.locale, site.editions?.defaultLocale),
-    dimensions: site.dimensions, editions: site.editions }))
+    dimensions: site.dimensions, editions: site.editions }, site.outlineView))
   let alternates = alternatesOf.get(documents)
   if (!alternates && siteRoot) alternatesOf.set(documents, alternates = localeAlternates(documents))
   const { navigation, outline } = navigator(document)
+  const viewState = (name: string) => {
+    const model = site.navigationViews && selectNavigationView(site.navigationViews, name, document.identity.dimensions)
+    return model && createNavigationBehavior(model, document.key)
+  }
+  const sidebarView = viewState("sidebar")
+  const headerView = viewState("header")
   // Edition switching is Core's Editions primitive; this adapter only renders its parts.
   let editionModel = editionModels.get(documents)
   if (!editionModel) {
@@ -142,7 +151,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
   const scopedUiSidebar = uiSdk && site.sidebar === undefined
   const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
-  const groups = (desktop: boolean) => <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
+  const groups = (desktop: boolean) => sidebarView ? <div data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}><NavigationTree state={sidebarView} /></div> : <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
     {scopedUiSidebar && !desktop && navigation.sections.length > 1 && <div class="nav-group">
       <p>{labels.primaryNavigation}</p>
       {navigation.sections.map(section => <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>{section.label}</a>)}
@@ -168,7 +177,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       </li>, railGap),
     ]
   }
-  const navigationTree = (scoped: boolean) => <ul>
+  const navigationTree = (scoped: boolean) => sidebarView ? <NavigationTree state={sidebarView} /> : <ul>
     {scoped && activeSection ? railItems(activeSection, 0) : siblings(navigation.sections, activeNode, section => <li data-docs-nav-key={section.scope}>
       {compact && !section.active ? <a href={firstRoute(section)}>{section.label}</a> :
         <><span class="sidebar-group">{section.label}</span><ul>{railItems(section, 1)}</ul></>}
@@ -184,7 +193,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
   const builtIn = fumadocs || uiSdk
   const sidebarIcon = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
-  const sectionPicker = (desktop: boolean) => scopedRail && <div class={desktop ? "scope-switchers scope-header-switchers" : "scope-switchers scope-sidebar-switchers"}
+  const sectionPicker = (desktop: boolean) => !sidebarView && scopedRail && <div class={desktop ? "scope-switchers scope-header-switchers" : "scope-switchers scope-sidebar-switchers"}
     data-viewport={desktop ? "desktop" : "mobile"}><details class="section-picker scope-dropdown scope-choice">
     <summary><span class="fumadocs-scope-value" data-docs-nav={desktop ? "section-value" : "mobile-section-value"}><span class="visually-hidden">{labels.documentationSections} </span>{activeSection?.label ?? labels.documentationNavigation}</span>
       <svg class="fumadocs-scope-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -194,7 +203,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       {navigation.sections.map(section => <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>{section.label}</a>)}
     </nav>
   </details></div>
-  const breadcrumbs = fumadocs ? scopeBreadcrumbs(navigation.sections).slice(scopedRail ? 1 : 0) : []
+  const breadcrumbs = sidebarView ? sidebarView.breadcrumbs.slice(0, -1).map(node => ({ scope: node.id, label: node.title, route: node.route }))
+    : fumadocs ? scopeBreadcrumbs(navigation.sections).slice(scopedRail ? 1 : 0) : []
   if (document.identity.id === "index" && breadcrumbs.at(-1)?.scope === document.identity.scope) breadcrumbs.pop()
   const withinSection = (neighbor: NavigationItem | undefined) => neighbor && (
     !builtIn || !activeSection || navigation.groups.some(group =>
@@ -202,8 +212,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       group.items.includes(neighbor)
     )
   ) ? neighbor : undefined
-  const previous = withinSection(navigation.previous)
-  const next = withinSection(navigation.next)
+  const previous = sidebarView ? sidebarView.previous : withinSection(navigation.previous)
+  const next = sidebarView ? sidebarView.next : withinSection(navigation.next)
   const searchLocales = Object.keys(site.search ?? {}).filter(locale => locale !== "all")
   const searchControl = () => <div class={fumadocs ? "search topbar-controls" : "search"} data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
     data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
@@ -218,7 +228,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       aria-controls="docs-sidebar" aria-expanded="true">{sidebarIcon()}</button>}
     {fumadocs && <button type="button" class="drawer-toggle fumadocs-drawer-toggle" hidden aria-label={labels.menu}
       aria-haspopup="dialog" aria-controls="docs-fumadocs-drawer">{sidebarIcon()}</button>}
-    {!fumadocs && <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
+    {headerView ? <nav aria-label={labels.primaryNavigation} data-docs-nav="primary"><NavigationTree state={headerView} /></nav> : !fumadocs && <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
       {siblings(navigation.sections, activeNode, section => <a aria-current={section.active ? "true" : undefined}
         href={firstRoute(section)}>{section.label}</a>)}
     </nav>}
@@ -250,7 +260,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
       {groups(false)}
     </details>
   </nav>}</Sidebar>
-  const outlineLink = (item: typeof outline[number]) => <a href={`#${item.anchor}`} data-level={item.level}>{item.text}</a>
+  const outlineLink = (item: typeof outline[number]) => <OutlineLink entry={item} />
   const outlineLinks = () => outline.map(outlineLink)
   const markdownHref = `/content${document.route}index.md`
   const agentLinks = () => <>
@@ -258,11 +268,8 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     <a href="/manifest.json">manifest.json</a>
     <a href={markdownHref}>{labels.pageAsMarkdown}</a>
   </>
-  const fumaHeadings = fumadocs && !home ? document.sections.flatMap(section => [
-    ...(section.title ? [{ id: section.id, text: section.title, depth: 2 }] : []),
-    ...section.artifacts.flatMap(artifact => (artifact.headings ?? []).filter(heading => heading.depth >= 2)
-      .map(heading => ({ ...heading, depth: Math.max(section.title ? 3 : 2, heading.depth) }))),
-  ]) : []
+  const fumaHeadings = fumadocs && !home ? semanticOutline(document, site.outlineView ?? { depth: [2, 6] })
+    .map(item => ({ id: item.anchor, text: item.text, depth: item.level })) : []
   const fumaLinks = () => <div class="fumadocs-toc-scroll"><div class="fumadocs-toc-list"><ul>
     {fumaHeadings.map(heading => <li><a data-depth={heading.depth} href={`#${encodeURIComponent(heading.id)}`}>{heading.text}</a></li>)}
   </ul></div></div>
@@ -318,7 +325,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         {actions.map((action, index) => <a class="action" data-primary={index === 0 ? "" : undefined} href={action.href}>{action.text}</a>)}
       </div>}
     </header> : <Heading>
-      {fumadocs && breadcrumbs.length > 0 && <nav class="scope-path" aria-label={labels.breadcrumb}>
+      {(fumadocs || sidebarView) && breadcrumbs.length > 0 && <nav class="scope-path" aria-label={labels.breadcrumb}>
         <ol>{breadcrumbs.map((node, index) => <li>
           {index > 0 && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

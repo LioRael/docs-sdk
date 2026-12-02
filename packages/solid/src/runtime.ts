@@ -2,9 +2,9 @@ import { createContext, createMemo, useContext, type Accessor } from "solid-js"
 import type { Identity } from "@docs-sdk-dev/core"
 import { doc, createNavigation, createReader, createSearch, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
 
-export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions) {
+export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions, outline?: Manifest["outlineView"]) {
   const navigation = createNavigation(documents, options)
-  return (document: Parameters<typeof documentParts>[0]) => documentParts(document, navigation)
+  return (document: Parameters<typeof documentParts>[0]) => documentParts(document, navigation, outline)
 }
 
 export interface DocsRuntime {
@@ -17,7 +17,7 @@ export function createDocsRuntime(manifest: Manifest, readText: (path: string) =
   let index: Promise<ReturnType<typeof createSearch>> | undefined
   return {
     reader: createReader(manifest, readText),
-    present: createDocumentPresenter(manifest.documents, options),
+    present: createDocumentPresenter(manifest.documents, options, manifest.outlineView),
     async search(text, options) {
       if (!manifest.search || !text.trim()) return []
       index ??= readText(manifest.search.path).then(raw => createSearch(JSON.parse(raw) as SearchIndex))

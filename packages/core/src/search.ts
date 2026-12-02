@@ -1,3 +1,4 @@
+import { semanticOutline } from "@docs-sdk-dev/reader"
 import { markdownParser, projectedHeadings, visibleMarkdownText } from "./markdown-parser.js"
 import type { Document } from "./model.js"
 import { documentEntityId, sectionEntityId, variantId, type Context, type IndexTextCache } from "./semantic.js"
@@ -25,9 +26,13 @@ function* searchSections(documents: readonly Document[], code: CodeSearchPolicy,
       const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
       const projection = headings && projectedHeadings.get(headings)
       const text = extract(body, code, projection && projection.text === body + "\n" ? projection.words[code] : undefined)
-      const subheadings = section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
+      const contributions = section.artifacts.flatMap(artifact => artifact.outline ?? [])
+      const subheadings = contributions.length
+        ? semanticOutline({ sections: [section] }).map(({ anchor, text }) => ({ anchor, text }))
+        : section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
+      const labels = contributions.flatMap(item => item.text ? [item.text] : [])
       yield {
-        text,
+        text: labels.length ? [text, ...labels].join(" ") : text,
         // A description summarizes the whole page, so it guides page-level questions to the page's first section.
         description: position === 0 ? document.description : undefined,
         base: {

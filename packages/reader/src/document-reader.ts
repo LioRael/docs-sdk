@@ -4,6 +4,9 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
+import { navigationPath, selectNavigationView, type PublishedNavigation } from "./navigation-view.js"
+import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
+
 export type ReadingPreferences = Readonly<Record<string, { values: readonly string[]; default?: string }>>
 
 /** Declare reading choices separately from edition identities and routes. */
@@ -50,6 +53,8 @@ export function resolveDocumentContext<Document extends { identity: { dimensions
 }
 
 export interface Manifest {
+  navigationViews?: PublishedNavigation[]
+  outlineView?: OutlineView
   preferences?: ReadingPreferences
   /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
   basePath?: string
@@ -72,6 +77,7 @@ export interface Manifest {
     markdown: string
     sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
+      outline?: OutlineContribution[]
       headings?: { id: string; text: string; depth: number }[]
       /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
       headingRanges?: readonly (readonly [number, number])[]
@@ -122,6 +128,15 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   return {
     lookup,
+    navigation(identity: Identity, view = "sidebar", placement?: string) {
+      const page = lookup(identity)
+      const model = page && selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions)
+      return model && { view: model, ...navigationPath(model, page!.key, placement) }
+    },
+    outline(identity: Identity, view?: OutlineView) {
+      const page = lookup(identity)
+      return page ? semanticOutline(page, view) : null
+    },
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {
       const prefix = manifest.basePath ?? ""

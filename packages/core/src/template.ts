@@ -256,7 +256,7 @@ export function createCompiler(read: ReadSource,
     ]
     const { losses: _losses, ...output } = rendered
     return {
-      ...output, ...(widget && { html: output.html + widgetHtml(widget) }),
+      ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
       provenance: [{ source, revision: loaded.revision }, assembly, ...receipts.flatMap(item => item.provenance)],

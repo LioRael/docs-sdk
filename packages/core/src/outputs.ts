@@ -1,3 +1,4 @@
+import { semanticOutline } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
@@ -58,6 +59,7 @@ export function createManifest(documents: Document[], buildRevision: string, pro
 }
 function assembleManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text, locate: typeof headingPositions): Manifest {
   return { schemaVersion: 1, buildRevision, documents: documents.map(document => {
+    if (document.sections.some(section => section.artifacts.some(artifact => artifact.outline?.length))) semanticOutline(document)
     const base = `content${document.route}`
     return {
       key: document.key, identity: document.identity, route: document.route, title: document.title,
@@ -66,6 +68,7 @@ function assembleManifest(documents: Document[], buildRevision: string, projectM
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
+        ...(section.artifacts.some(artifact => artifact.outline?.length) && { outline: section.artifacts.flatMap(artifact => artifact.outline ?? []) }),
         ...publishedHeadings(section, projectMarkdown, locate),
       })),
       ...(() => {
