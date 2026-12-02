@@ -1,5 +1,7 @@
 import type { DocumentModule } from "@docs-sdk-dev/reader"
 import { DocsError, type Collection, type Entry, type ReadSource, type Template } from "./model.js"
+import type { PageInput } from "./template.js"
+import type { StandardSchemaV1 } from "./frontmatter.js"
 import { readPage } from "./pages.js"
 import { resolveOrder } from "./template.js"
 export { defineContext, doc, entity, packageDoc, include, reference, type DocumentExport } from "@docs-sdk-dev/reader"
@@ -17,36 +19,71 @@ export interface SourceContext {
   stat(path: string): Promise<{ revision: string } | undefined>
 }
 
+export type SourceRecord<Data> = Entry<Data> & { document?: PageInput }
+export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string }
+
 export interface SourceCollection<Data> {
   id: string
   scope?: string
   source?: string
   templateConfig?: string
-  template: Template<Data>
-  from(context: SourceContext): readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
+  template?: Template<Data>
+  from: SourceInstance<Data> | readonly SourceInstance<Data>[]
+  where?: (Data extends object ? Partial<Data> : never) | ((data: Data) => boolean)
+  sortBy?: keyof Data & string
 }
 
-/** Discover stable entry metadata and extract each entry's template data from the captured source. */
-export function defineSource<Seed extends { id: string; source: string; title?: string }, Data>(adapter: {
+type Seed = { id: string; source: string; title?: string }
+type Discovery<Item extends Seed, Data> = {
   id: string
-  discover(context: SourceContext): readonly Seed[] | Promise<readonly Seed[]>
-  extract(seed: Seed, context: SourceContext): Data | Promise<Data>
-}) {
-  return async (context: SourceContext): Promise<Entry<Data>[]> => {
+  discover(context: SourceContext): readonly Item[] | Promise<readonly Item[]>
+  extract(seed: Item, context: SourceContext): Data | Promise<Data>
+}
+type LoadedRecord<Data> = Omit<Extract<Entry<Data>, { data: Data }>, "title"> & { title?: string; document?: PageInput }
+type Loader<Options, Data> = {
+  id: string
+  options: StandardSchemaV1<any, Options>
+  record?: StandardSchemaV1<any, Data>
+  load(options: Options, context: SourceContext): { records: readonly LoadedRecord<Data>[] } | Promise<{ records: readonly LoadedRecord<Data>[] }>
+}
+async function sourceValue<T>(schema: StandardSchemaV1<any, T>, value: unknown, source: string, field: string) {
+  const result = await schema["~standard"].validate(value)
+  if (result.issues) {
+    const problem = result.issues[0]
+    const path = problem?.path?.map(item => String(typeof item === "object" ? item.key : item)).join(".")
+    throw new DocsError("DOCS_SOURCE_INVALID", problem?.message ?? "Invalid source data.", { source, field: path ? field + "." + path : field })
+  }
+  return result.value
+}
+
+/** Discover and extract captured records, or configure a schema-validated, data-only loader. */
+export function defineSource<Item extends Seed, Data>(adapter: Discovery<Item, Data>): SourceInstance<Data>
+export function defineSource<Input, Options, Data>(adapter: Loader<Options, Data> & { options: StandardSchemaV1<Input, Options> }): (options: Input) => SourceInstance<Data>
+export function defineSource<Item extends Seed, Options, Data>(adapter: Discovery<Item, Data> | Loader<Options, Data>): SourceInstance<Data> | ((options: any) => SourceInstance<Data>) {
+  if ("load" in adapter) return (options: unknown) => Object.assign(async (context: SourceContext) => {
+    const config = await sourceValue(adapter.options, options, adapter.id, "options")
+    const { records } = await adapter.load(config, context)
+    return Promise.all(records.map(async record => ({ ...record, title: record.title ?? record.id,
+      data: adapter.record ? await sourceValue(adapter.record, record.data, record.source ?? adapter.id, record.id) : record.data })))
+  }, { sourceId: adapter.id })
+  return Object.assign(async (context: SourceContext) => {
     const seeds = await adapter.discover(context)
     return Promise.all(seeds.map(async seed => ({
       ...seed, title: seed.title ?? seed.id, data: await adapter.extract(seed, context),
     })))
-  }
+  }, { sourceId: adapter.id })
 }
 
-/** Collect authored Markdown outside the page directory, reusing the page parser for metadata and body. */
+/** Read original documents once; a template may also consume their title, metadata and authored body. */
 export function files(pattern: string, options?: { exclude?: readonly string[] }) {
-  return async (context: SourceContext) => Promise.all(context.glob(pattern, options).map(async source => {
-    if (!source.endsWith(".md")) throw new DocsError("DOCS_PROJECT_INVALID", "The Markdown source expects .md files.", { source })
-    const { id, title, slug, dimensions, description, meta, text } = readPage(context.scope + "/" + source, (await context.read(source)).text, source)
-    return { id, title, description, dimensions, slug, source, data: { title, body: text, meta } }
-  }))
+  const literal = pattern.split(/[*?{\[]/, 1)[0]!
+  const prefix = literal.slice(0, literal.lastIndexOf("/") + 1)
+  return async (context: SourceContext) => Promise.all(context.glob(pattern, options)
+    .filter(path => /(?:\.mdx?|\.doc\.json)$/.test(path)).map(async source => {
+      const page = readPage(context.scope + "/" + source.slice(prefix.length), (await context.read(source)).text, source)
+      const { id, title, slug, dimensions, description, meta, text } = page
+      return { id, title, description, dimensions, slug, source, document: page, data: { title, body: text, meta } }
+    }))
 }
 
 export function postTemplate(): Template<{ body: string }> {
@@ -54,6 +91,7 @@ export function postTemplate(): Template<{ body: string }> {
     sections: [{ id: "body", build: ({ data, source }) => ({ markdown: data.body, source }) }] }
 }
 
+export function defineCollection<Data>(collection: Omit<SourceCollection<NoInfer<Data>>, "template"> & { template: Template<Data> }): SourceCollection<Data> & { template: Template<Data> }
 export function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>
 export function defineCollection<Data>(collection: Collection<Data>): Collection<Data>
 export function defineCollection<Data>(collection: SourceCollection<Data> | Collection<Data>) { return collection }

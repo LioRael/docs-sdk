@@ -55,7 +55,7 @@ export function components(options: { entry?: string | readonly string[] | Modul
   classify?: (candidate: PublicComponent, inferred: boolean) => boolean;
   map?: (component: ExtractedComponent) => { id?: string; title?: string; description?: string }
 }) {
-  return async ({ scope, read, files, readDeclaration, glob }: SourceContext) => {
+  return Object.assign(async ({ scope, read, files, readDeclaration, glob }: SourceContext) => {
     const sources = new Map<string, Awaited<ReturnType<ReadSource>>>()
     await Promise.all(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)).map(async path => sources.set("/" + path, await read(path))))
     const compilerOptions: ts.CompilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -153,5 +153,5 @@ export function components(options: { entry?: string | readonly string[] | Modul
     }
     if (missing.size) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing selected value exports: " + [...missing].join(", "), { source: paths.join(", ") })
     return entries
-  }
+  }, { sourceId: "components" })
 }

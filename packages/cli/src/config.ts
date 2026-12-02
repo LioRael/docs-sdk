@@ -1,4 +1,4 @@
-import type { ModuleDefinition, SourceCollection } from "@docs-sdk-dev/core/authoring"
+import type { ModuleDefinition, SourceCollection, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 export { defineComponent, type ComponentDefinition, type ComponentProp, type FrontmatterSchema, type StandardSchemaV1 } from "@docs-sdk-dev/core"
@@ -20,6 +20,7 @@ export interface DocsConfig {
   /** Substitute a discovered template wherever the exact source and template ID are used. */
   templateReplacements?: readonly { source: string; id: string; use: string }[]
   module?: ModuleDefinition
+  sources?: readonly (SourceInstance<any> | ContentProvider)[]
   collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections)
   entities?: readonly EntityInput[]
   relations?: readonly RelationContribution[]

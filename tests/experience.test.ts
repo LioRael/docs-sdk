@@ -842,3 +842,44 @@ test("a complete hosted Markdown export retains source evidence and resolves its
   const fact = page.entities?.find(entity => entity.type === "legacy")
   assert.ok(fact?.provenance?.some(p => p.source === projection && p.revision === digest(raw)))
 })
+
+test("template-optional collections compile captured direct documents and share one validated fact source across placements", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-source-session-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const { symlink } = await import("node:fs/promises")
+  await mkdir(join(root, "guides/@locale=fr"), { recursive: true })
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await writeFile(join(root, "guides/start.md"), "# Start\n\n## Using the product\n\n[Example](./example.mdx)")
+  await writeFile(join(root, "guides/example.mdx"), "# Example\n\n<Callout>\n\nOne example.\n\n</Callout>")
+  await writeFile(join(root, "guides/@locale=fr/intro.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 2, title: "Introduction",
+    blocks: [{ type: "markdown", blockId: "native", value: "Texte natif." }] }))
+  await writeFile(join(root, "guides/noise.json"), "{}")
+  await writeFile(join(root, "rows.json"), JSON.stringify([{ id: "a", label: "Alpha", public: true }, { id: "b", label: "Beta", public: false }]))
+  await writeFile(join(root, "docs.config.ts"), `
+import {defineCollection, defineSource, files, defineTemplate} from "@docs-sdk-dev/core/authoring"
+const options = {"~standard": {version:1, vendor:"test", validate:value => ({value})}}
+const record = {"~standard": {version:1, vendor:"test", validate:value => typeof value.label === "string" ? {value} : {issues:[{message:"A label is required",path:["label"]}]}}}
+let reads = 0
+const rows = defineSource({id:"items", options, record, async load(path, ctx) {
+  if (++reads !== 1) throw Error("Shared source loaded twice")
+  return {records:JSON.parse((await ctx.read(path)).text).map(data => ({id:data.id, data, source:path}))}
+}})("rows.json")
+const guide = files("guides/**/*")
+const note = defineTemplate({id:"label", source:"docs.config.ts", sections:{label:({data})=>({markdown:data.label})}})
+export default {sources:[rows], collections:[
+  defineCollection({id:"help", from:[guide]}),
+  defineCollection({id:"catalog", from:rows, where:{public:true}}),
+  defineCollection({id:"entries", from:rows, template:note, where:row=>row.public}),
+]}
+`)
+  async function build() { const snapshot = await capture(root), definition = await loadProject(root, snapshot)
+    return { definition, docs: await project(snapshot, definition).compile() } }
+  const { docs, definition } = await build()
+  assert.deepEqual(docs.map(page => page.route).sort(), ["/entries/a/", "/help/example/", "/help/locale/fr/intro/", "/help/start/"])
+  assert.match(docs.find(page => page.route === "/help/start/")!.sections[0]!.artifacts[0]!.html, /href="\/help\/example\/"/)
+  assert.ok(docs.find(page => page.route === "/help/locale/fr/intro/")!.sections[0]!.artifacts[0]!.markdown.includes("Texte natif."))
+  assert.deepEqual(definition.entities?.map(row => row.id), ["record:items/a"])
+  assert.ok(definition.entities?.[0]?.provenance[0]?.revision)
+  await writeFile(join(root, "rows.json"), '[{"id":"b","label":123}]')
+  await assert.rejects(build(), { code: "DOCS_SOURCE_INVALID", location: { source: "rows.json", field: "b.label" } })
+})

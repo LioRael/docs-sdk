@@ -5,7 +5,7 @@ import { validateData, readEntityData, schemaDescriptor, type DataSchema, type E
 export { defineEntityType } from "./extension-schema.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError, type Collection, type Template } from "./model.js"
-import type { SourceCollection } from "./authoring.js"
+import type { SourceCollection, SourceInstance } from "./authoring.js"
 import type { ContentProvider } from "./providers.js"
 import { describeOperations, type Operation } from "./operations.js"
 import type { Contract } from "./contracts.js"
@@ -34,6 +34,7 @@ export interface Extension {
   entityTypes?: readonly EntityDefinition[]
   relations?: readonly RelationDefinition[]
   components?: readonly ComponentDefinition<any>[]
+  sources?: readonly (SourceInstance<any> | ContentProvider)[]
   providers?: readonly ContentProvider[]
   collections?: readonly (Collection<any> | SourceCollection<any>)[]
   templates?: readonly Template<any>[]

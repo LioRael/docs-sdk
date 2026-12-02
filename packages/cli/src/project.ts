@@ -316,9 +316,9 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   collectionHost.set(definition, host)
   if (declarationsOnly) return definition
   if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
-  if (!definition.providers?.length) return definition
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
-  const providers = definition.providers.map(provider => ({
+  if (!definition.providers?.length && !definition.prepareSources) return definition
+  const providers = (definition.providers ?? []).map(provider => ({
     id: provider.id, revision: provider.revision, inputs: provider.inputs, declaration: provider.declaration,
     collect: (read: ReadSource) => verifyResult(() => provider.collect(read)),
   }))
@@ -327,7 +327,12 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
   }
-  const resolved = { ...definition, entities: [...definition.entities ?? [], ...entities], relations: [...definition.relations ?? [], ...relations], providerReceipts: receipts, providerAssets: assets }
+  const baseEntities = [...definition.entities ?? [], ...entities]
+  const prepared = await verifyResult(() => definition.prepareSources?.(readProviderInput, baseEntities, Object.freeze([...snapshot.files.keys()])))
+  const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
+  const resolved = { ...definition, entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
+    ...(providers.length && { providerReceipts: receipts, providerAssets: assets }),
+    ...(prepared && { pages: [...definition.pages ?? [], ...prepared.pages], privateFacts: prepared.privateFacts }) }
   collectionHost.set(resolved, host)
   return resolved
 }
@@ -509,7 +514,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     let available: ReturnType<typeof createSemanticReader> | undefined
     const compiler = makeCompiler(undefined, undefined, { resolve(id, context) {
       if (!available) {
-        const inputs = [...definition.entities ?? [], ...nativeEntities.values()].map(entity => ({ ...entity, relations: undefined }))
+        const inputs = [...definition.entities ?? [], ...definition.privateFacts ?? [], ...nativeEntities.values()].map(entity => ({ ...entity, relations: undefined }))
         const result = buildSemanticIndex([], { digest, registry: definition.registry, entities: inputs })
         if (result.diagnostics.length) {
           const first = result.diagnostics[0]!
@@ -557,7 +562,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
     const bindings = validated.some(page => page.file.endsWith(".mdx") && /<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
     const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
-      ...definition.entities ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
+      ...definition.entities ?? [], ...definition.privateFacts ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
     if (factIndex?.diagnostics.length) {
       const first = factIndex.diagnostics[0]!
