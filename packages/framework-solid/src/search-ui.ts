@@ -22,7 +22,8 @@ export function SectionSearch(props: {
   renderResult?(hit: SectionHit): JSX.Element
 }) {
   const [hits, setHits] = createSignal<readonly SectionHit[]>([])
-  const [text, setText] = createSignal("")
+  const initial = props.initialQuery ?? ""
+  const [text, setText] = createSignal(initial)
   const [pending, setPending] = createSignal(false)
   const [failed, setFailed] = createSignal(false)
   let revision = 0
@@ -42,7 +43,7 @@ export function SectionSearch(props: {
       if (request === revision) setPending(false)
     }
   }
-  if (props.initialQuery) void query(props.initialQuery)
+  if (initial) queueMicrotask(() => { if (revision === 0) void query(initial) })
   return createComponent(Command, {
     filter: false, get query() { return text() }, onQueryChange: query, onAction: route => props.navigate(route),
     get children() {
