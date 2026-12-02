@@ -9,7 +9,10 @@ export { defineView } from "@docs-sdk-dev/reader/collection"
 export { markdown } from "./template.js"
 export type { Collection, Entry, Template }
 
+export { enrichSource } from "./enrich-source.js"
+
 export interface SourceContext {
+  resolveSource?<T>(source: SourceInstance<T>): Promise<readonly SourceRecord<T>[]>
   scope: string
   read: ReadSource
   /** Optional synchronous host for TypeScript declaration and package metadata probes. */

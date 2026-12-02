@@ -80,6 +80,34 @@ try {
     const installed = join(app, "node_modules", "@docs-sdk-dev", name)
     assert.equal(await realpath(installed), join(await realpath(app), "node_modules", "@docs-sdk-dev", name))
   }
+  const sourceHost = join(app, "source-contract")
+  await createProject(sourceHost)
+  await mkdir(join(sourceHost, "guides"))
+  await writeFile(join(sourceHost, "guides/install.md"), "# Install\n\nRead the [options](./options.doc.json).")
+  await writeFile(join(sourceHost, "guides/options.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 2,
+    title: "Options", blocks: [{ blockId: "primary", type: "markdown", value: "Native structured content." }] }))
+  await writeFile(join(sourceHost, "button.tsx"), 'throw Error("must not execute"); export const Button = (p: { label: string }) => <button>{p.label}</button>')
+  await writeFile(join(sourceHost, "docs.config.ts"), `
+    import { defineCollection, files } from "@docs-sdk-dev/core/authoring"
+    import { components } from "@docs-sdk-dev/typescript"
+    import { defineConfig } from "@docs-sdk-dev/site/config"
+    const ui = components({ entry: "button.tsx" })
+    export default defineConfig({ sources: [ui], collections: [
+      defineCollection({ id: "guide", from: files("guides/**/*") }),
+      defineCollection({ id: "catalog", from: ui }),
+    ] })
+  `)
+  run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--skipLibCheck",
+    "--module", "NodeNext", "--target", "ES2023", "docs.config.ts"], sourceHost)
+  const sourceCli = join(app, "node_modules/.bin/docs")
+  assert.equal(JSON.parse(run(sourceCli, ["build"], sourceHost)).documents, 2)
+  const sourceManifest = JSON.parse(await readFile(join(sourceHost, "dist/site/manifest.json"), "utf8")) as Manifest
+  assert.deepEqual(sourceManifest.documents.map(doc => doc.route).sort(), ["/guide/install/", "/guide/options/"])
+  assert.match(await readFile(join(sourceHost, "dist/site/guide/install/index.html"), "utf8"), /href="\/guide\/options\/"/)
+  const sourceFact = JSON.parse(run(sourceCli, ["entity", "prop:components/button#label"], sourceHost))
+  assert.equal(sourceFact.status, "found")
+  await rm(sourceHost, { recursive: true })
+
   await cp(join(checkout, "starter/docs.config.ts"), join(app, "docs.config.ts"))
   await cp(join(checkout, "starter/content"), join(app, "content"), { recursive: true })
   await cp(join(checkout, "site"), join(app, "site"), { recursive: true })

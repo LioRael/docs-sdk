@@ -878,8 +878,34 @@ export default {sources:[rows], collections:[
   assert.deepEqual(docs.map(page => page.route).sort(), ["/entries/a/", "/help/example/", "/help/locale/fr/intro/", "/help/start/"])
   assert.match(docs.find(page => page.route === "/help/start/")!.sections[0]!.artifacts[0]!.html, /href="\/help\/example\/"/)
   assert.ok(docs.find(page => page.route === "/help/locale/fr/intro/")!.sections[0]!.artifacts[0]!.markdown.includes("Texte natif."))
-  assert.deepEqual(definition.entities?.map(row => row.id), ["record:items/a"])
+  assert.deepEqual(definition.entities?.map(row => row.id), ["record:items/a", "catalog:catalog"])
   assert.ok(definition.entities?.[0]?.provenance[0]?.revision)
   await writeFile(join(root, "rows.json"), '[{"id":"b","label":123}]')
   await assert.rejects(build(), { code: "DOCS_SOURCE_INVALID", location: { source: "rows.json", field: "b.label" } })
+})
+
+test("source enrichment joins by stable key and exact edition with field provenance", async () => {
+  const { enrichSource } = await import("@docs-sdk-dev/core/authoring")
+  const { sourceSession } = await import("../packages/cli/src/source-session.ts")
+  const read = async (path: string) => ({ text: path, revision: digest(path) })
+  const session = sourceSession(read, ["component.ts", "example.fr.tsx", "example.tsx"])
+  let baseReads = 0
+  const base = Object.assign(async () => {
+    baseReads++
+    return [{ id: "button", title: "Button", data: { name: "Button" }, source: "component.ts" }]
+  }, { sourceId: "ui" })
+  const extras = async () => [
+    { id: "primary", title: "Primary", data: { componentId: "button" }, source: "example.tsx" },
+    { id: "local", title: "French", data: { componentId: "button" }, dimensions: { locale: "fr" }, source: "example.fr.tsx" },
+  ]
+  const join = { as: "example" as const, from: extras, foreignKey: (item: { componentId: string }) => item.componentId, required: true }
+  const enriched = enrichSource(base, join)
+  const [record] = await session.select({ id: "preview", from: enriched })
+  assert.deepEqual(record!.data, { name: "Button", example: { componentId: "button" } })
+  assert.deepEqual(record!.provenance, [{ source: "example.tsx", revision: digest("example.tsx"), symbol: "example" }])
+  await session.select({ id: "also", from: base })
+  assert.equal(baseReads, 1)
+  await assert.rejects(session.select({ id: "bad", from: enrichSource(base, { ...join, unmatched: "error" }) }), { code: "DOCS_SOURCE_CONFLICT" })
+  await assert.rejects(session.select({ id: "bad", from: enrichSource(base, { ...join, from: async () => [], required: true }) }), { code: "DOCS_SOURCE_CONFLICT" })
+  await assert.rejects(session.select({ id: "bad", from: enrichSource(base, { ...join, as: "name" }) }), { code: "DOCS_SOURCE_CONFLICT" })
 })

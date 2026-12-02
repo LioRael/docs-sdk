@@ -102,6 +102,8 @@ interface EntryMetadata {
   slug?: string
   dimensions?: Record<string, string>
   source?: string
+  /** Captured secondary sources used to assemble this entry, including field-specific enrichment. */
+  provenance?: readonly Provenance[]
   /** Typed entities a provider extracted for this entry, such as a component and its props. */
   entities?: readonly EntityInput[]
 }

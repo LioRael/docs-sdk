@@ -322,7 +322,7 @@ export function createCompiler(read: ReadSource,
   }
 
   function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string;
-    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"] },
+    dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"]; provenance?: readonly Provenance[] },
     fallback: string) {
     const source = entry.source ?? fallback
     if (typeof entry.title !== "string" || !entry.title.trim()) invalid("A document needs a title.", source)
@@ -336,7 +336,7 @@ export function createCompiler(read: ReadSource,
     return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
       ...(translation ? { translation } : {}),
-      provenance: [{ source, layer: "entry" as const }],
+      provenance: [{ source, layer: "entry" as const }, ...entry.provenance ?? []],
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 

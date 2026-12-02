@@ -18,6 +18,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     const existing = results.get(source)
     if (existing) return existing
     const context: SourceContext = { scope, read, files, readDeclaration,
+      resolveSource: child => load(child, child.sourceId ?? scope).records,
       glob: (pattern, options) => files.filter(path => posix.matchesGlob(path, pattern)
         && !options?.exclude?.some(exclude => posix.matchesGlob(path, exclude))).sort(),
       async stat(path) { return fileSet.has(path) ? { revision: (await read(path)).revision } : undefined },
@@ -59,18 +60,28 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     })
     return records
   }
-  async function collect(collections: readonly SourceCollection<any>[]) {
+  async function collect(collections: readonly SourceCollection<any>[], publishMembership = true) {
     const pages: PageInput[] = [], entities: EntityInput[] = []
     for (const collection of collections) {
+      const members = new Map<string, { type: "contains"; target: string; context?: Record<string, string>; order: number }>()
       for (const record of await select(collection)) {
         if (record.document) pages.push(record.document)
-        if (record.entities?.length) entities.push(...record.entities)
+        const contributed: EntityInput[] = [...record.entities ?? []]
+        if (contributed.length) entities.push(...contributed)
         else if (!record.document && "data" in record) {
           const path = record.source ?? collection.source
-          entities.push({ id: "record:" + record.originScope + "/" + record.id, type: "record", context: record.dimensions,
-            data: record.data, provenance: path ? [{ source: path, revision: (await read(path)).revision }] : [] })
+          const fact: EntityInput = { id: "record:" + record.originScope + "/" + record.id, type: "record", context: record.dimensions,
+            data: record.data, provenance: [...path ? [{ source: path, revision: (await read(path)).revision }] : [], ...record.provenance ?? []] }
+          entities.push(fact)
+          contributed.push(fact)
+        }
+        if (!record.document) for (const fact of contributed) {
+          const key = canonicalJson([fact.id, fact.context ?? {}])
+          if (!members.has(key)) members.set(key, { type: "contains", target: fact.id, context: fact.context, order: members.size })
         }
       }
+      if (publishMembership && members.size) entities.push({ id: "catalog:" + collection.id, type: "catalog",
+        data: { collection: collection.id }, provenance: [{ source: collection.source ?? "docs.config.ts" }], relations: [...members.values()] })
     }
     return { pages, entities }
   }

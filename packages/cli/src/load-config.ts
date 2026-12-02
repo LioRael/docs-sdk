@@ -156,7 +156,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         return { id: from.sourceId, from }
       })
       const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent])
-      const privateFacts = independent.length ? (await session.collect(independent)).entities : []
+      const privateFacts = independent.length ? (await session.collect(independent, false)).entities : []
       prepared = { session, groups: effective }
       return { ...await session.collect(direct), privateFacts }
     },
