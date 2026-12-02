@@ -1,0 +1,85 @@
+README.md
+  s_7ce949f11c7d93::t_d6dd3faf4f0126 10
+apps/web/content/pages/agent/skills.md
+  s_7ce949f11c7d93::t_87115e96c73e4b 30,33-34,38
+apps/web/content/pages/framework/rendering.md
+  s_7ce949f11c7d93::t_9f9ce84ee66fc0 7
+apps/web/content/pages/framework/sources.md
+  s_7ce949f11c7d93::t_899a8c798bc845 7
+apps/web/content/pages/get-started/installation.md
+  s_7ce949f11c7d93::t_ecdcd7f6f72d12 7,14,27
+apps/web/content/pages/get-started/introduction.md
+  s_7ce949f11c7d93::t_656c05ae5d7b2c 15
+apps/web/content/pages/get-started/quick-start.md
+  s_7ce949f11c7d93::t_bb90d1a43fb2d9 8
+apps/web/content/pages/reference/api.md
+  s_7ce949f11c7d93::t_86f7451ae9a4d7 7
+apps/web/content/pages/reference/cli.md
+  s_7ce949f11c7d93::t_f98dc592d9e033 7
+apps/web/content/pages/reference/compatibility.md
+  s_7ce949f11c7d93::t_29cbf90029ec94 12,22
+apps/web/content/pages/reference/migration.md
+  s_7ce949f11c7d93::t_5284761ccebae5 21
+apps/web/content/pages/sdk/reader.md
+  s_7ce949f11c7d93::t_d0a5553db166a8 7
+apps/web/content/pages/site/deploy.md
+  s_7ce949f11c7d93::t_38f38980402afb 11,35
+apps/web/content/templates/quick-start.template.ts
+  s_7ce949f11c7d93::t_a8f97160fd1586 14,42
+packages/cli/docs/6a3b4e037687b9d1473c8798be50f0c5eacf688de63f5252f5f2f889e9bf29b7/artifacts.json
+  s_7ce949f11c7d93::t_ae3152931a4158 1
+packages/cli/docs/6a3b4e037687b9d1473c8798be50f0c5eacf688de63f5252f5f2f889e9bf29b7/content/get-started/installation/index.md
+  s_7ce949f11c7d93::t_7b4ae00c4e8a67 3,10,23
+packages/cli/docs/6a3b4e037687b9d1473c8798be50f0c5eacf688de63f5252f5f2f889e9bf29b7/content/get-started/installation/sections/body.md
+  s_7ce949f11c7d93::t_9436dcb82e1d66 1,8,21
+packages/cli/docs/6a3b4e037687b9d1473c8798be50f0c5eacf688de63f5252f5f2f889e9bf29b7/manifest.json
+  s_7ce949f11c7d93::t_5a5d8e7b726dc7 1
+packages/cli/docs/agent/skills.md
+  s_7ce949f11c7d93::t_d943f5dab23177 26,29-30,34
+packages/cli/docs/framework/rendering.md
+  s_7ce949f11c7d93::t_97d688bc5eb068 3
+packages/cli/docs/framework/sources.md
+  s_7ce949f11c7d93::t_cf4df9f9ff9bc5 3
+packages/cli/docs/get-started/installation.md
+  s_7ce949f11c7d93::t_b331117690434b 3,10,23
+packages/cli/docs/get-started/introduction.md
+  s_7ce949f11c7d93::t_296410f7b902d9 11
+packages/cli/docs/get-started/quick-start.md
+  s_7ce949f11c7d93::t_8030f90239f92a 3,20
+packages/cli/docs/reference/api.md
+  s_7ce949f11c7d93::t_deac39bd4b5c4a 3
+packages/cli/docs/reference/cli.md
+  s_7ce949f11c7d93::t_d6431d17fe37d7 3
+packages/cli/docs/reference/compatibility.md
+  s_7ce949f11c7d93::t_39583efbb59fe7 8,18
+packages/cli/docs/reference/migration.md
+  s_7ce949f11c7d93::t_ce19fc2c4b7be8 17
+packages/cli/docs/sdk/reader.md
+  s_7ce949f11c7d93::t_f7656d05e4fd46 3
+packages/cli/docs/site/deploy.md
+  s_7ce949f11c7d93::t_efb57b25c83913 7,31
+packages/cli/package.json
+  s_7ce949f11c7d93::t_07868cc2ea7eab 94
+packages/cli/skills/docs-sdk/references/setup.md
+  s_7ce949f11c7d93::t_ec8c0a27a25888 3,5
+skills/docs-sdk/references/setup.md
+  s_7ce949f11c7d93::t_fb4745c01c3d56 3,5
+tests/official-onboarding.spec.ts
+  s_7ce949f11c7d93::t_2cb8f9811017ee 37,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "137bddf6e7ac05d2fbb113afb4112fb1468a69cc",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
