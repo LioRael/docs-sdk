@@ -30,7 +30,7 @@ test("a plain Markdown directory builds without initialization and keeps relativ
   const doctor = await execute(root, parseCommand("doctor", [])!, ["read"], false)
   assert.ok((doctor.result as { published: boolean }).published)
   assert.equal(parseCommand("sync", ["upstream"])?.operation, "sources.sync")
-  assert.equal(parseCommand("audit", [])?.operation, "docs.diagnostics")
+  assert.equal(parseCommand("audit", [])?.operation, "docs.audit")
   assert.equal(parseCommand("upgrade", ["source", "layout"])?.operation, "registry.source.preview")
   const initialized = join(root, "new-project")
   const cli = resolve("packages/cli/dist/cli.js")
