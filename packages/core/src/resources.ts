@@ -9,7 +9,7 @@ import type { ResourceDiscovery } from "./resource-discovery.js"
 import type { ContentProvider } from "./providers.js"
 
 export interface ResourceVariant { id: string; context: Context }
-export interface ResourceSource extends ResourceVariant { source: string }
+export interface ResourceSource extends ResourceVariant { source: string; priority?: number }
 export interface ResourceStep {
   id: string
   version: string
@@ -56,6 +56,7 @@ export function createResourceResolver(project: ResourceProject) {
   const steps = new Map<string, ResourceStep>()
   for (const source of project.sources) {
     const name = variantId(source.id, source.context)
+    if (source.priority !== undefined && !Number.isSafeInteger(source.priority)) throw problem(name, "Resource priority must be a safe integer.")
     if (!isEntityId(source.id) || !source.source || names.has(name)) throw problem(name, "Expected a unique, file-backed resource variant.")
     names.add(name)
   }
@@ -80,8 +81,8 @@ export function createResourceResolver(project: ResourceProject) {
     const authored = resolveContext(sources, request.context)
     if (authored.status === "exact") return { status: "authored", source: authored.value, steps: [], context: authored.value.context }
     if (authored.status === "ambiguous") return { status: "ambiguous", candidates: authored.candidates.map(contextKey).sort() }
-    type Path = { source: ResourceSource; context: Context; steps: string[]; seen: Set<string> }
-    let frontier: Path[] = sources.map(source => ({ source, context: source.context, steps: [], seen: new Set([contextKey(source.context)]) }))
+    type Path = { priority?: number; source: ResourceSource; context: Context; steps: string[]; seen: Set<string> }
+    let frontier: Path[] = sources.map(source => ({ source, priority: source.priority, context: source.context, steps: [], seen: new Set([contextKey(source.context)]) }))
     const visited = new Map<string, number>()
     const cycles = new Set<string>()
     let budget = 4096
@@ -97,7 +98,7 @@ export function createResourceResolver(project: ResourceProject) {
         if ((visited.get(key) ?? Infinity) < path.steps.length + 1) continue
         if (--budget < 0) throw problem(request.id, "Derivation planning exceeded its path budget. Narrow the applicable transformations.")
         visited.set(key, path.steps.length + 1)
-        next.push({ source: path.source, context, steps: [...path.steps, step.id], seen: new Set([...path.seen, key]) })
+        next.push({ source: path.source, priority: path.priority, context, steps: [...path.steps, step.id], seen: new Set([...path.seen, key]) })
       }
       // A shorter derivation wins. At equal depth use the existing edition resolver's specificity.
       const found = resolveContext(next, request.context)
@@ -126,6 +127,7 @@ export function createResourceResolver(project: ResourceProject) {
 }
 
 export interface MaterializedResource {
+  priority?: number
   fallback?: { requestedContext: Context; effectiveContext: Context }
   source: string
   text: string
@@ -171,7 +173,7 @@ export function createResourceRuntime(project: ResourceProject) {
       text = signal ? await generate() : await cache.run(revision, generate)
     }
     signal?.throwIfAborted()
-    return { text, context: { ...context }, provenance, steps: lineage, source: source.source,
+    return { text, context: { ...context }, provenance, steps: lineage, source: source.source, ...(source.priority && { priority: source.priority }),
       ...(result.status === "fallback" && { fallback: { requestedContext: request.context, effectiveContext: context } }) }
   }
   return { plan, materialize }
@@ -216,7 +218,7 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
       const groups = new Map<BuildProfile, BuildInput[]>()
       const published = new Set<string>()
       for (const request of requests.values()) {
-        const { source, context, text, steps, provenance } = await runtime.materialize(request, read)
+        const { source, context, text, steps, provenance, priority } = await runtime.materialize(request, read)
         const key = variantId(request.id, context)
         if (published.has(key)) continue
         published.add(key)
@@ -227,7 +229,7 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
           group.push({ key, context, text, file: source, source: provenance })
           groups.set(profile, group)
         }
-        entities.push({ id: request.id, type: kind, context, data: { text, steps }, provenance })
+        entities.push({ id: request.id, type: kind, context, ...(priority && { priority }), data: { text, steps }, provenance })
       }
       const { assets, bundles } = await buildResourceGroups(project.id, groups, read)
       for (const entity of entities) {

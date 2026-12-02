@@ -132,7 +132,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
     const facts = result.recordFactRevisions && digestAsset ? result.entities.map(entity => ({
       variant: variantId(entity.id, entity.context),
-      revision: digestAsset(new TextEncoder().encode(factPayload(entity.type, entity.data, entity.schemaVersion))),
+      revision: digestAsset(new TextEncoder().encode(factPayload(entity.type, entity.data, entity.schemaVersion, entity.priority))),
     })) : undefined
     receipts.push({ ...(facts && { facts }), ...(emitted.length ? { assets: emitted } : {}), id: provider.id, revision: provider.revision, inputs: declared ? ordered : orderedInputs(),
       diagnostics: result.diagnostics ?? [],

@@ -31,6 +31,7 @@ export interface RelationContribution extends RelationInput {
 
 /** An entity variant contributed by a provider or preset. Identical contributions merge; differing data conflicts. */
 export interface EntityInput<Data = unknown> {
+  priority?: number
   schemaVersion?: number
   id: string
   type: EntityType
@@ -42,6 +43,7 @@ export interface EntityInput<Data = unknown> {
 }
 
 export interface EntityVariant<Data = unknown> {
+  priority?: number
   schemaVersion?: number
   variantId: string
   externalReferences?: ExternalReference[]
@@ -98,7 +100,7 @@ export interface SemanticShard {
   schemaVersion: 1
   subject: string
   sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; schemaVersion?: number; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
+  entities: { id: string; type: EntityType; variants: { context: Context; priority?: number; schemaVersion?: number; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
   relations: { propagatesImpact?: true; factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
 }
 
@@ -130,7 +132,7 @@ export type Resolution<Value> =
   | { status: "unsupported-context"; available: Context[] }
   | { status: "ambiguous"; candidates: Context[] }
 
-export function resolveContext<Value extends { context: Context }>(variants: readonly Value[], request: Context): Resolution<Value> {
+export function resolveContext<Value extends { context: Context; priority?: number }>(variants: readonly Value[], request: Context): Resolution<Value> {
   if (!variants.length) return { status: "not-found" }
   const groups = new Map<string, { keys: string[]; values: Value[] }>()
   for (const value of variants) {
@@ -149,8 +151,11 @@ export function resolveContext<Value extends { context: Context }>(variants: rea
     selectors.push(group.values[0]!.context)
     for (const value of group.values) maximal.push(value)
   }
-  if (maximal.length === 1) return { status: "exact", value: maximal[0]! }
-  if (maximal.length) return { status: "ambiguous", candidates: maximal.map(value => value.context)
+  let priority = -Infinity
+  for (const candidate of maximal) priority = Math.max(priority, candidate.priority ?? 0)
+  const preferred = maximal.filter(candidate => (candidate.priority ?? 0) === priority)
+  if (preferred.length === 1) return { status: "exact", value: preferred[0]! }
+  if (preferred.length) return { status: "ambiguous", candidates: preferred.map(value => value.context)
     .sort((a, b) => sort(contextKey(a), contextKey(b))) }
   return { status: "unsupported-context", available: variants.map(variant => variant.context) }
 }

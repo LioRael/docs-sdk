@@ -177,7 +177,7 @@ export interface SemanticDiff {
 export function diffSemanticIndexes(before: SemanticIndex, after: SemanticIndex, changedFiles: readonly string[] = []): SemanticDiff {
   type Entry = { entity: SemanticEntity; variant: SemanticEntity["variants"][number]; data: string }
   const table = (index: SemanticIndex) => new Map(index.entities.flatMap(entity => entity.variants.map(variant =>
-    [variant.variantId, { entity, variant, data: canonicalJson([variant.data, variant.externalReferences ?? []]) }] as [string, Entry])))
+    [variant.variantId, { entity, variant, data: canonicalJson([variant.data, variant.externalReferences ?? [], variant.priority ?? 0]) }] as [string, Entry])))
   const old = table(before)
   const next = table(after)
   const files = new Set(changedFiles)

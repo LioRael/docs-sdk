@@ -14,7 +14,7 @@ const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "super
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 
 /** Canonical producer bytes shared by semantic variants and a provider’s output receipt. */
-export const factPayload = (type: string, data: unknown, schemaVersion?: number) => canonicalJson({ type, data, ...(schemaVersion !== undefined && schemaVersion !== 1 && { schemaVersion }) })
+export const factPayload = (type: string, data: unknown, schemaVersion?: number, priority?: number) => canonicalJson({ type, data, ...(priority && { priority }), ...(schemaVersion !== undefined && schemaVersion !== 1 && { schemaVersion }) })
 
 function dedupe(provenance: readonly Provenance[]) {
   const seen = new Set<string>()
@@ -35,8 +35,8 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
   const diagnostics: SemanticDiagnostic[] = []
   const entities = new Map<string, SemanticEntity>()
   const relations = new Map<string, Relation>()
-  const revision = (type: string, data: unknown, provenance: readonly Provenance[], schemaVersion?: number, externalReferences?: readonly ExternalReference[]) =>
-    options.digest(canonicalJson({ type, data, ...(schemaVersion !== undefined && { schemaVersion }), ...(externalReferences?.length && { externalReferences }), sources: provenance.map(item => [item.source, item.revision ?? null]) }))
+  const revision = (type: string, data: unknown, provenance: readonly Provenance[], schemaVersion?: number, externalReferences?: readonly ExternalReference[], priority?: number) =>
+    options.digest(canonicalJson({ type, data, ...(priority && { priority }), ...(schemaVersion !== undefined && { schemaVersion }), ...(externalReferences?.length && { externalReferences }), sources: provenance.map(item => [item.source, item.revision ?? null]) }))
 
   const orderedEvidence = (items: readonly Provenance[]) => dedupe(items).sort((a, b) => sort(canonicalJson(a), canonicalJson(b)))
   const evidenceRevision = (items: readonly Provenance[]) => options.digest(canonicalJson(orderedEvidence(items)))
@@ -45,6 +45,10 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
     if (!isEntityId(input.id) || !input.id.startsWith(`${input.type}:`)) {
       diagnostics.push({ code: "DOCS_ENTITY_INVALID_ID", severity: "error", entity: input.id, source: origin,
         message: `Entity ID ${input.id} must have the form ${input.type}:<path> without whitespace or @.` })
+      return
+    }
+    if (input.priority !== undefined && !Number.isSafeInteger(input.priority)) {
+      diagnostics.push({ code: "DOCS_ENTITY_SCHEMA", severity: "error", entity: input.id, source: origin, message: "Variant priority must be a safe integer." })
       return
     }
     const definition = options.registry?.entities.get(input.type)
@@ -58,8 +62,8 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
     const id = variantId(input.id, context)
     const provenance = dedupe(input.provenance)
     const schemaVersion = input.schemaVersion ?? (definition && 1)
-    const next: EntityVariant = { variantId: id, context, ...(schemaVersion !== undefined && { schemaVersion }), revision: revision(input.type, input.data, provenance, schemaVersion),
-      factRevision: options.digest(factPayload(input.type, input.data, input.schemaVersion)),
+    const next: EntityVariant = { variantId: id, context, ...(input.priority && { priority: input.priority }), ...(schemaVersion !== undefined && { schemaVersion }), revision: revision(input.type, input.data, provenance, schemaVersion, undefined, input.priority),
+      factRevision: options.digest(factPayload(input.type, input.data, input.schemaVersion, input.priority)),
       provenanceRevision: evidenceRevision(provenance), data: input.data, provenance }
     let entity = entities.get(input.id)
     if (!entity) entities.set(input.id, entity = { id: input.id, type: input.type, variants: [] })
@@ -73,7 +77,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
       if (canonicalJson(existing.provenance) !== canonicalJson(provenance)) {
         existing.provenance = orderedEvidence([...existing.provenance, ...provenance])
         existing.provenanceRevision = evidenceRevision(existing.provenance)
-        existing.revision = revision(input.type, input.data, existing.provenance, schemaVersion)
+        existing.revision = revision(input.type, input.data, existing.provenance, schemaVersion, undefined, input.priority)
       }
     } else entity.variants.push(next)
     const variant = existing ?? next
@@ -91,7 +95,7 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
       }
       if (refs.size) variant.externalReferences = [...refs.keys()].sort().map(key => refs.get(key)!)
     }
-    if (variant.externalReferences) variant.revision = revision(input.type, input.data, variant.provenance, schemaVersion, variant.externalReferences)
+    if (variant.externalReferences) variant.revision = revision(input.type, input.data, variant.provenance, schemaVersion, variant.externalReferences, input.priority)
     for (const relation of input.relations ?? []) relate(input.id, relation, provenance, input.context)
   }
 

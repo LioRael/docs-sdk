@@ -378,3 +378,22 @@ test("context selection handles a large candidate set and keeps only the most sp
   assert.deepEqual(resolveContext([generic, specific, specific], { locale: "en" }), { status: "ambiguous", candidates: [specific.context, specific.context] })
   assert.equal(resolveContext([specific], Object.create({ locale: "en" })).status, "unsupported-context")
 })
+
+test("explicit variant priority survives publication and changes fact identity", async () => {
+  const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
+  const { createSemanticLoader } = await import("@docs-sdk-dev/reader")
+  const { createHash } = await import("node:crypto")
+  const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+  const id = "example:fixture"
+  const inputs: import("@docs-sdk-dev/core").EntityInput[] = [{ id, type: "example", context: { framework: "solid" }, data: "a", provenance: [] },
+    { id, type: "example", context: { style: "css" }, data: "b", provenance: [] }]
+  const original = buildSemanticIndex([], { entities: inputs, digest })
+  const updated = buildSemanticIndex([], { entities: [{ ...inputs[0]!, priority: 2 }, inputs[1]!], digest })
+  assert.deepEqual(updated.diagnostics, [])
+  assert.notEqual(original.index.entities[0]!.variants[0]!.factRevision, updated.index.entities[0]!.variants[0]!.factRevision)
+  const { pointer, files } = encodeSemanticShards(updated.index, { digest })
+  const reader = createSemanticLoader(pointer, async path => files.find(f => f.path === path)!.text, { digest })
+  const result = await reader.resolve(id, { framework: "solid", style: "css" })
+  assert.equal(result.status, "exact")
+  if (result.status === "exact") assert.equal(result.value.data, "a")
+})

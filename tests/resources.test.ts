@@ -193,8 +193,10 @@ test("incomparable matches require disambiguation even when they constrain diffe
   const plan = (sources: ResourceProject["sources"]) => createResourceRuntime({ ...project, sources }).plan({ id: source.id, context })
   assert.equal(plan([a, b]).status, "ambiguous")
   assert.deepEqual(plan([a, b]), plan([b, a]))
+  const preferred = { ...b, priority: 2 }
+  assert.deepEqual(plan([preferred, a]), { status: "authored", source: preferred, steps: [], context: b.context })
   const exact = { ...source, context }
-  assert.deepEqual(plan([a, b, exact]), { status: "authored", source: exact, steps: [], context })
+  assert.deepEqual(plan([a, preferred, exact]), { status: "authored", source: exact, steps: [], context })
 })
 
 test("only an explicit fallback can use a different variant and the consumer can identify its effective context", async () => {
