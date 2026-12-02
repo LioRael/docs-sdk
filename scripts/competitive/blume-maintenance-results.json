@@ -1,0 +1,689 @@
+{
+  "node": "v26.10.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "docsSdkCommit": "9f244bf1c99d235c161e13762fa37d26d16d2557",
+  "blumeVersion": "2.2.7",
+  "blumeTagCommit": "682850524cd1afd697c8eea0b8d34c49a81cf012",
+  "blumeLockSha256": {
+    "bun.lock": "189e820d95243ca214b546c8b8c157cdaf408ccda8c50c1c7293ea9a53034630"
+  },
+  "corpus": {
+    "initial": "d6f7646b4d433768e11ce4ad0781d52b9a4ed177021268b4ead139974d634020",
+    "updated": "db91b0f248c2ade618b1b187d8e5d6a2c2db745743f6a700d5347e42667174a0"
+  },
+  "results": [
+    {
+      "round": 1,
+      "product": "blume",
+      "initialCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 418
+      },
+      "initialBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 6891
+      },
+      "updatedCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 310
+      },
+      "updatedBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 3329
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 36997,
+          "markdownBytes": 189
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 37063,
+          "markdownBytes": 128
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37051,
+          "markdownBytes": 131
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 37238,
+          "markdownBytes": 267
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 37204,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37190,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "guide/handoff.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 37968,
+          "markdownBytes": 178
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "product": "docs-sdk",
+      "initialCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 441
+      },
+      "initialBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 1456
+      },
+      "updatedCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 173
+      },
+      "updatedBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 329
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 6505,
+          "markdownBytes": 142
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 6228,
+          "markdownBytes": 82
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6256,
+          "markdownBytes": 78
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 6706,
+          "markdownBytes": 220
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 6321,
+          "markdownBytes": 85
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6348,
+          "markdownBytes": 78
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "content/guide/handoff/index.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 6796,
+          "markdownBytes": 133
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "product": "docs-sdk",
+      "initialCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 169
+      },
+      "initialBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 563
+      },
+      "updatedCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 168
+      },
+      "updatedBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 331
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 6505,
+          "markdownBytes": 142
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 6228,
+          "markdownBytes": 82
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6256,
+          "markdownBytes": 78
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 6706,
+          "markdownBytes": 220
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 6321,
+          "markdownBytes": 85
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6348,
+          "markdownBytes": 78
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "content/guide/handoff/index.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 6796,
+          "markdownBytes": 133
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "product": "blume",
+      "initialCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 311
+      },
+      "initialBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 6803
+      },
+      "updatedCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 302
+      },
+      "updatedBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 3529
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 36997,
+          "markdownBytes": 189
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 37063,
+          "markdownBytes": 128
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37051,
+          "markdownBytes": 131
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 37238,
+          "markdownBytes": 267
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 37204,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37190,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "guide/handoff.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 37968,
+          "markdownBytes": 178
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "product": "blume",
+      "initialCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 326
+      },
+      "initialBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 6446
+      },
+      "updatedCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 313
+      },
+      "updatedBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 3295
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 36997,
+          "markdownBytes": 189
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 37063,
+          "markdownBytes": 128
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37051,
+          "markdownBytes": 131
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 37238,
+          "markdownBytes": 267
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 37204,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37190,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "guide/handoff.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 37968,
+          "markdownBytes": 178
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "product": "docs-sdk",
+      "initialCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 168
+      },
+      "initialBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 526
+      },
+      "updatedCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 168
+      },
+      "updatedBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 765
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 6505,
+          "markdownBytes": 142
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 6228,
+          "markdownBytes": 82
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6256,
+          "markdownBytes": 78
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 6706,
+          "markdownBytes": 220
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 6321,
+          "markdownBytes": 85
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6348,
+          "markdownBytes": 78
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "content/guide/handoff/index.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 6796,
+          "markdownBytes": 133
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "product": "docs-sdk",
+      "initialCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 210
+      },
+      "initialBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 535
+      },
+      "updatedCheck": {
+        "command": "docs check",
+        "exitCode": 0,
+        "ms": 169
+      },
+      "updatedBuild": {
+        "command": "docs build",
+        "exitCode": 0,
+        "ms": 318
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 6505,
+          "markdownBytes": 142
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 6228,
+          "markdownBytes": 82
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6256,
+          "markdownBytes": 78
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "content/guide/overview/index.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 6706,
+          "markdownBytes": 220
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "content/guide/deploy/index.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 6321,
+          "markdownBytes": 85
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "content/guide/rollback/index.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 6348,
+          "markdownBytes": 78
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "content/guide/handoff/index.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 6796,
+          "markdownBytes": 133
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "product": "blume",
+      "initialCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 308
+      },
+      "initialBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 7194
+      },
+      "updatedCheck": {
+        "command": "blume validate",
+        "exitCode": 0,
+        "ms": 311
+      },
+      "updatedBuild": {
+        "command": "blume build",
+        "exitCode": 0,
+        "ms": 4471
+      },
+      "initialArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "from approval to close",
+          "htmlBytes": 36997,
+          "markdownBytes": 189
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "ten percent",
+          "htmlBytes": 37063,
+          "markdownBytes": 128
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37051,
+          "markdownBytes": 131
+        }
+      ],
+      "updatedArtifacts": [
+        {
+          "route": "/guide/overview/",
+          "html": "guide/overview/index.html",
+          "markdown": "guide/overview.md",
+          "expectedText": "before closing the release",
+          "htmlBytes": 37238,
+          "markdownBytes": 267
+        },
+        {
+          "route": "/guide/deploy/",
+          "html": "guide/deploy/index.html",
+          "markdown": "guide/deploy.md",
+          "expectedText": "twenty percent",
+          "htmlBytes": 37204,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/rollback/",
+          "html": "guide/rollback/index.html",
+          "markdown": "guide/rollback.md",
+          "expectedText": "before reopening traffic",
+          "htmlBytes": 37190,
+          "markdownBytes": 131
+        },
+        {
+          "route": "/guide/handoff/",
+          "html": "guide/handoff/index.html",
+          "markdown": "guide/handoff.md",
+          "expectedText": "in the shift log",
+          "htmlBytes": 37968,
+          "markdownBytes": 178
+        }
+      ]
+    }
+  ]
+}
