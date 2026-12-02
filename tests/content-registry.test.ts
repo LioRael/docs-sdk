@@ -58,6 +58,27 @@ test("registered entity data, references and relation endpoints are checked thro
     relations: [{ type: usesToken.name, target: "design-token:color" }] }] }).diagnostics[0]?.code, "DOCS_RELATION_UNKNOWN")
 })
 
+test("a single-valued relation rejects different targets in overlapping editions", () => {
+  const red = registry.entity["design-token"].fact("red", { value: "#f00" }, { provenance: [] })
+  const blue = registry.entity["design-token"].fact("blue", { value: "#00f" }, { provenance: [] })
+  const component = { id: "component:button", type: "component", data: {}, provenance: [] }
+  const edge = { source: component.id, type: usesToken.name, provenance: [] }
+  const { diagnostics } = buildSemanticIndex([], { digest, registry, entities: [red, blue, component],
+    relations: [{ ...edge, target: red.id }, { ...edge, context: { locale: "en" }, target: blue.id }] })
+  assert.equal(diagnostics[0]?.code, "DOCS_RELATION_CONFLICT")
+})
+
+test("registered component source policy runs before validating MDX props", () => {
+  const internal = defineContentType({ ...swatch, mdx: "Swatch", allowsSource: () => false })
+  const extension = createRegistry({ extensions: [{ id: "private", version: "1", contentTypes: [internal] }] })
+  const components = componentRegistry(extension.components)
+  assert.throws(() => compileMarkdown("<Swatch invalid />", "guest.mdx", undefined, 1, undefined, undefined, components),
+    { code: "DOCS_CONTENT_BLOCK_SOURCE" })
+  const raw = content.group([extension.content.swatch({ value: "Unknown" })])
+  const fallback = composeContent(raw, { kind: "placement", placement: "guest.json" }, {}, extension.projections)
+  assert.ok(fallback.content.losses?.every(loss => loss.severity === "warning"))
+})
+
 test("versioned facts preserve producer bytes and migrate on typed reads", async () => {
   const length = portableSchema<string, number>({ "~standard": { vendor: "test", version: 1, validate(input) {
     return typeof input === "string" ? { value: input.length } : { issues: [{ message: "Expected a string." }] }

@@ -460,6 +460,8 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
   section: string | undefined, project: (node: Node) => Node, projectInline: (nodes: readonly Node[]) => Node[]): ComponentNode {
   const definition = components.get(element.name!)!
   const location = { source, section, line: element.position?.start.line }
+  if (definition.allowsSource && !definition.allowsSource({ kind: "placement", placement: source }))
+    throw new DocsError("DOCS_CONTENT_BLOCK_SOURCE", `Projection for ${definition.name} does not allow this source.`, location)
   const props = componentProps(definition, element.attributes, location)
   if (definition.exampleAssets) {
     if (inline || element.children?.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Use a standalone Example reference with no children.", location)

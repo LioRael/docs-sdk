@@ -1,24 +1,7 @@
 import { DocsError } from "./model.js"
-import type { StandardSchemaV1 } from "./frontmatter.js"
+import { validateData, type DataSchema, type InputOf, type OutputOf } from "./extension-schema.js"
 import { isContentTree, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type JsonValue, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
 import type { AnnotationProjection, BlockProjection } from "@docs-sdk-dev/reader/composition"
-
-export type DataSchema<Input = any, Output = any> = StandardSchemaV1<Input, Output> & { readonly jsonSchema?: unknown }
-export type InputOf<S> = S extends StandardSchemaV1<infer Input, any> ? Input : never
-export type OutputOf<S> = S extends StandardSchemaV1<any, infer Output> ? Output : never
-
-/** Producer projections are synchronous; validated defaults must themselves be portable JSON. */
-export function validateData<S extends DataSchema>(schema: S, input: unknown, name: string): OutputOf<S> {
-  if (schema?.["~standard"]?.version !== 1 || typeof schema["~standard"].validate !== "function") throw new DocsError("DOCS_EXTENSION_SCHEMA", `Invalid Standard Schema for ${name}.`)
-  const result = schema["~standard"].validate(input)
-  if ("then" in result) {
-    void Promise.resolve(result).catch(() => {})
-    throw new DocsError("DOCS_EXTENSION_SCHEMA", `The schema for ${name} must support synchronous projection.`)
-  }
-  if (result.issues) throw new DocsError("DOCS_EXTENSION_SCHEMA", `${name}: ${result.issues.map(issue => issue.message).join(", ")}`)
-  if (!isJsonValue(result.value)) throw new DocsError("DOCS_EXTENSION_SCHEMA", `${name} must produce portable JSON.`)
-  return result.value as OutputOf<S>
-}
 
 type InlineInput = string | Inline | readonly (string | Inline)[]
 const inlines = (value: InlineInput): Inline[] => (Array.isArray(value) ? value : [value]).map(item => typeof item === "string" ? { type: "text", value: item } : item)
@@ -50,6 +33,7 @@ export interface TypeMetadata<Name extends string, S extends DataSchema> {
   version: number
   schema: S
   migrations?: AttributeSchema["migrations"]
+  allowsSource?: BlockProjection["allowsSource"]
   mdx?: string
 }
 export type BlockType<Name extends string, S extends DataSchema> = TypeMetadata<Name, S> & {
@@ -122,8 +106,8 @@ export function contentProjections(types: readonly ContentType[]) {
   const annotations = new Map<string, AnnotationProjection>()
   for (const type of types) {
     const schema: AttributeSchema = { version: type.version, migrations: type.migrations, validate: isJsonValue, normalize: attrs => validateData(type.schema, attrs, type.id) }
-    if (type.kind === "inline") annotations.set(type.id, { schema, renderer: type.id, project: attrs => type.project(attrs) })
-    else blocks.set(type.id, { schema, renderer: type.id, project: (attrs, _read, _parameters, children = []) => projectRegisteredBlock(type, attrs, children) })
+    if (type.kind === "inline") annotations.set(type.id, { schema, renderer: type.id, allowsSource: type.allowsSource, project: attrs => type.project(attrs) })
+    else blocks.set(type.id, { schema, renderer: type.id, allowsSource: type.allowsSource, project: (attrs, _read, _parameters, children = []) => projectRegisteredBlock(type, attrs, children) })
   }
   return { blocks, annotations }
 }

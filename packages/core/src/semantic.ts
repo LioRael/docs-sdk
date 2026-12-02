@@ -1,14 +1,15 @@
 import type { Extension, createRegistry } from "./extensions.js"
-import { readEntityData } from "./extensions.js"
+import { readEntityData } from "./extension-schema.js"
 import type { Document, Provenance } from "./model.js"
 import { type Context, type ExternalReference, type RelationType, type RelationInput, type RelationContribution,
   type EntityInput, type EntityVariant, type SemanticEntity, type Relation, type SemanticIndex, type SemanticPointer,
-  type SemanticShard, type SemanticDiagnostic, variantId, relationId, isEntityId, shardKey, canonicalJson,
+  type SemanticShard, type SemanticDiagnostic, variantId, relationId, isEntityId, shardKey, canonicalJson, relationTypes,
   documentEntityId, sectionEntityId } from "@docs-sdk-dev/reader"
 export { type EntityType, relationTypes, type RelationType, type Context, type ExternalReference, type Evidence,
   type RelationInput, type RelationContribution, type EntityInput, type EntityVariant, type SemanticEntity, type Relation,
   type SemanticIndex, type SemanticPointer, type SemanticShard, type SemanticDiagnostic, contextKey, type Resolution,
   resolveContext, variantId, relationId, isEntityId, shardKey, canonicalJson, documentEntityId, sectionEntityId } from "@docs-sdk-dev/reader"
+const builtInRelations = new Set<string>(relationTypes)
 const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "supersedes"])
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
 
@@ -97,10 +98,10 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
   function compatible(left: Context, right: Context) {
     return Object.entries(left).every(([dimension, value]) => !Object.hasOwn(right, dimension) || right[dimension] === value)
   }
-  const singleTargets = new Map<string, string>()
+  const singleTargets = new Map<string, { context: Context; target: string }[]>()
   function relate(source: string, input: RelationInput, provenance: readonly Provenance[], sourceContext?: Context) {
     const custom = options.registry?.relations.get(input.type)
-    if (input.type.includes("/") && (!custom || !source.startsWith(custom.from + ":") || !input.target.startsWith(custom.to + ":")
+    if (!builtInRelations.has(input.type) && (!custom || !source.startsWith(custom.from + ":") || !input.target.startsWith(custom.to + ":")
       || (custom.ordered === true && (!Number.isSafeInteger(input.order) || input.order! < 0)))) {
       diagnostics.push({ code: "DOCS_RELATION_UNKNOWN", severity: "error", entity: source, source: provenance[0]?.source,
         message: `Invalid or unregistered relation ${source} ${input.type} ${input.target}.` })
@@ -120,12 +121,15 @@ export function buildSemanticIndex(documents: readonly Document[], options: { re
     }
     const id = relationId(input.type, source, input.target, context, input.targetContext)
     if (custom?.cardinality === "one") {
-      const key = canonicalJson([source, input.type, context ?? {}])
-      if (singleTargets.has(key) && singleTargets.get(key) !== id) {
+      const key = canonicalJson([source, input.type])
+      const choices = singleTargets.get(key) ?? []
+      const target = canonicalJson([input.target, input.targetContext ?? null])
+      if (choices.some(choice => compatible(choice.context, dimensions) && choice.target !== target)) {
         diagnostics.push({ code: "DOCS_RELATION_CONFLICT", severity: "error", entity: source, relation: id, message: `Multiple targets for ${input.type} on ${source}.` })
         return
       }
-      singleTargets.set(key, id)
+      choices.push({ context: dimensions, target })
+      singleTargets.set(key, choices)
     }
     const existing = relations.get(id)
     if (existing) {

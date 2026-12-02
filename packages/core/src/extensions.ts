@@ -1,6 +1,8 @@
 import { defineContext, readingContext, type ReadingPreferences, type Context, type EntityInput, type EntityVariant, type Resolution, isEntityId } from "@docs-sdk-dev/reader"
-import { extensionAttributes, isJsonValue, type AttributeSchema, type JsonValue } from "./content-schema.js"
-import { contentProjections, createContent, projectRegisteredBlock, validateData, type ContentType, type DataSchema, type InputOf, type OutputOf } from "./content-registry.js"
+import { isJsonValue, type JsonValue } from "./content-schema.js"
+import { contentProjections, createContent, projectRegisteredBlock, type ContentType } from "./content-registry.js"
+import { validateData, readEntityData, type DataSchema, type EntityDefinition, type InputOf, type OutputOf } from "./extension-schema.js"
+export { defineEntityType } from "./extension-schema.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError, type Collection, type Template } from "./model.js"
 import type { SourceCollection } from "./authoring.js"
@@ -9,15 +11,6 @@ import { describeOperations, type Operation } from "./operations.js"
 import type { Contract } from "./contracts.js"
 
 export { defineContentType, createContent, content } from "./content-registry.js"
-
-interface EntityDefinition<N extends string = string, S extends DataSchema = DataSchema> { name: N; version: number; schema: S; migrations?: AttributeSchema["migrations"] }
-export function defineEntityType<const N extends string, S extends DataSchema>(definition: EntityDefinition<N, S>) { return definition }
-/** Validate and migrate published wire data on a copy before returning its typed view. */
-export function readEntityData<S extends DataSchema>(type: EntityDefinition<string, S>, data: unknown, version: number): OutputOf<S> {
-  if (!isJsonValue(data)) throw new DocsError("DOCS_ENTITY_SCHEMA", `Expected portable JSON for ${type.name}.`)
-  const attrs = extensionAttributes({ name: type.name, attrs: data, version }, { version: type.version, validate: isJsonValue, migrations: type.migrations })
-  return validateData(type.schema, attrs, type.name)
-}
 
 export interface RelationDefinition {
   name: `${string}/${string}`
@@ -138,6 +131,7 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   for (const relation of ordered.flatMap(e => e.relations ?? [])) {
     if (!/^[a-z][a-z0-9.-]*\/[a-z][a-z0-9-]*$/.test(relation.name) || relations.has(relation.name)
       || !/^[a-z][a-z0-9-]*$/.test(relation.from) || !/^[a-z][a-z0-9-]*$/.test(relation.to)
+      || (relation.cardinality !== undefined && !["one", "many"].includes(relation.cardinality)) || (relation.ordered !== undefined && typeof relation.ordered !== "boolean")
       || relation.context === "explicit" && relation.impact === "dependants"
       || !["compatible", "explicit"].includes(relation.context) || !["none", "dependants"].includes(relation.impact))
       fail(`Invalid or duplicate relation type ${relation.name}.`)
@@ -146,7 +140,7 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
   const components = ordered.flatMap(e => e.components ?? [])
   for (const type of types) {
     if (!type.mdx) continue
-    components.push({ name: type.mdx, contentType: type.id, schema: type.schema, projection: { semantic({ props, children }) {
+    components.push({ name: type.mdx, contentType: type.id, allowsSource: type.allowsSource, schema: type.schema, projection: { semantic({ props, children }) {
       if (type.kind === "inline") {
         const body = children[0]
         if (children.length !== 1 || body?.type !== "paragraph") throw new DocsError("DOCS_COMPONENT_PROJECTION", `${type.id} requires inline children.`)

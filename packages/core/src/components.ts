@@ -1,6 +1,5 @@
 import type { LiteralBlock } from "./content-schema.js"
-import type { DataSchema, OutputOf } from "./content-registry.js"
-import { validateData } from "./content-registry.js"
+import { validateData, type DataSchema, type OutputOf } from "./extension-schema.js"
 import { DocsError } from "./model.js"
 
 /** A JSON value, the only kind of prop a page can pass: pages never run code. */
@@ -30,6 +29,7 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   exampleAssets?: ReadonlyMap<string, ReturnType<typeof import("./source-reference.js").defineExample>>
   /** Stable registered type shared with native content sources. */
   contentType?: string
+  allowsSource?(origin: import("@docs-sdk-dev/reader/composition").BlockOrigin): boolean
   description?: string
   props?: D
   /** Markdown (not MDX) for the element. `children` is the element's content, already compiled, as Markdown. */
