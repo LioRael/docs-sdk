@@ -1,0 +1,74 @@
+packages/core/src/navigation-builder.ts
+  s_82470075271117::t_496438fd431d79 1-111
+packages/reader/src/index.ts
+  s_82470075271117::t_496438fd431d79 10-11
+packages/core/src/reader.ts
+  s_82470075271117::t_496438fd431d79 11
+packages/reader/src/navigation-view.ts
+  s_82470075271117::t_496438fd431d79 1-46
+packages/core/src/index.ts
+  s_82470075271117::t_496438fd431d79 16
+packages/cli/src/config.ts
+  s_82470075271117::t_4115a605d1b472 54-55
+packages/cli/src/impact.ts
+  s_82470075271117::t_8b69a0f6b9f33a 4,203-205
+packages/cli/src/publication-diff.ts
+  s_82470075271117::t_44d5721a222bac 38-39
+packages/cli/src/web.ts
+  s_82470075271117::t_268034090288be 1,248,341-342,356
+packages/core/README.md
+  s_82470075271117::t_9d0fb5a2bd0422 110-132
+packages/core/src/model.ts
+  s_82470075271117::t_1346bcccc335a7 39,122
+packages/core/src/navigation.ts
+  s_82470075271117::t_29203908894efc 1,176,220-221
+packages/core/src/outputs.ts
+  s_82470075271117::t_eebc914c1cb953 1,62,71
+packages/core/src/search.ts
+  s_82470075271117::t_2ab4c53a97de59 1,29-33,35
+packages/core/src/template.ts
+  s_82470075271117::t_b75c011591ec6a 266
+packages/framework-solid/README.md
+  s_82470075271117::t_8663ab4d940c21 42
+packages/framework-solid/package.json
+  s_82470075271117::t_7fd6981fa43e90 40-55
+packages/openapi/src/index.ts
+  s_82470075271117::t_485a4151e92116 826,877
+packages/reader/src/document-reader.ts
+  s_82470075271117::t_6d06cece810fbb 7-9,64-65,88,139-147
+packages/reader/src/outline.ts
+  s_82470075271117::t_900ed01d197dd0 1-59
+tests/navigation-host.spec.ts
+  s_82470075271117::t_d0cef32cf12e38 1-18,22-62
+  s_82470075271117::t_96ce4386a7b35c 19-21
+tests/navigation-views.test.ts
+  s_82470075271117::t_8fa2acdf4685ac 1-93
+packages/framework-solid/src/navigation.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+packages/site-solid/assets/outline.ts
+  s_82470075271117::t_96ce4386a7b35c 1-2,4-6
+packages/site-solid/assets/render.tsx
+  s_82470075271117::t_96ce4386a7b35c 2-4,59,70,74-79,150,176,192,202-203,211-212,227,259,267-268,324
+packages/framework-solid/src/navigation-tree.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+packages/framework-solid/src/outline.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+packages/framework-solid/src/scroll-spy.ts
+  s_82470075271117::t_96ce4386a7b35c 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb5fb880abd59a5a138dd34d2bf2394b750ea821",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
