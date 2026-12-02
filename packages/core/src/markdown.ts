@@ -599,7 +599,7 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
-  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, bindings: element.bindings, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static", activation: definition.activation,
+  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, bindings: element.bindings, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static" && definition.activation !== "never", activation: definition.activation,
     children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
@@ -1040,7 +1040,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       }
       const component = components?.get(name)
       if (!component) losses.push(componentLoss(child, name, source))
-      else if ((component.web && component.activation !== "static") || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
+      else if ((component.web && component.activation !== "static" && component.activation !== "never") || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
         message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
     }, components))
   }

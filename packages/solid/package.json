@@ -137,6 +137,10 @@
     "./content/interactive": {
       "types": "./dist/content-interactive.d.ts",
       "default": "./dist/content-interactive.js"
+    },
+    "./island-adapter": {
+      "types": "./dist/island-adapter.d.ts",
+      "default": "./dist/island-adapter.js"
     }
   },
   "dependencies": {

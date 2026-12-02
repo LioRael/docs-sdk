@@ -55,7 +55,7 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   framework?: ComponentFramework
 }
 
-export type IslandActivation = "static" | "visible" | "idle" | "interaction" | "eager"
+export type IslandActivation = "static" | "never" | "visible" | "idle" | "interaction" | "manual" | "eager" | "immediate"
 export type ComponentFramework = "solid" | "react" | "vue" | "svelte"
 export const componentFrameworks: readonly ComponentFramework[] = ["solid", "react", "vue", "svelte"]
 
@@ -100,7 +100,7 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
     if (web !== undefined && (typeof web !== "string" && (web?.kind !== "module" || typeof web.export !== "string" || !web.export.trim())
       || typeof path !== "string" || !path || path.startsWith("/") || path.split("/").includes("..")))
       invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
-    if (definition.activation !== undefined && (!definition.web || !["static", "visible", "idle", "interaction", "eager"].includes(definition.activation)))
+    if (definition.activation !== undefined && (!definition.web || !["static", "never", "visible", "idle", "interaction", "manual", "eager", "immediate"].includes(definition.activation)))
       invalid(index, `${name}.activation requires a web module and a supported activation policy.`)
     if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))
       invalid(index, `${name}.framework is ${componentFrameworks.slice(0, -1).join(", ")} or ${componentFrameworks.at(-1)}.`)
