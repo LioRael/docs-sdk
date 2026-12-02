@@ -32,6 +32,12 @@ const flags = defineSource({
 export default defineCollection({ id: "flags", from: flags, template: postTemplate() })
 ```
 
+### Share a validated adapter
+
+Use a configured source when consumers need different inputs. Supply Standard Schema validators for the adapter's `options` and each `record`. A `load(options, ctx)` adapter returns `{ records }`. Each record carries its stable `id`, project-relative `source` and `data`. The configured discovery form uses `discover(options, ctx)` and `extract(seed, ctx)` with the same validation. Option failures identify the adapter and field. Record failures identify the source file and record field.
+
+Configure one instance and pass it to each collection that consumes those records. A collection without a template can expose facts through the published Reader; add a template when the data should generate pages. Use a source that supplies a document for existing authored pages. Existing collection functions and Content Providers remain supported. The [source runtime guide](./primitives.md) describes input tracking, authorization and cross-snapshot reuse.
+
 ### Validate template data
 
 A template's `schema` accepts a Standard Schema validator. Each section receives its validated output, including defaults and transforms. Invalid data reports the authored source and the failing field, such as `data.summary`. Supply `jsonSchema` when tools need a JSON Schema for the fields. Collection inspection exposes it as `template.dataSchema`.

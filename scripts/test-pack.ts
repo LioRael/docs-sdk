@@ -439,6 +439,19 @@ try {
     import { componentEntities, extractComponent } from "@docs-sdk-dev/typescript"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const read = async path => ({ text: await readFile(path, "utf8"), revision: "r" })
+    const { defineSource } = await import("@docs-sdk-dev/core/authoring")
+    const string = { "~standard": { version: 1, vendor: "installed-fixture", validate: value =>
+      typeof value === "string" ? { value } : { issues: [{ message: "Expected text" }] } } }
+    const makeSource = defineSource({
+      id: "installed-source", options: string, record: string,
+      async load(path, ctx) {
+        return { records: [{ id: "component", source: path, data: (await ctx.read(path)).text }] }
+      },
+    })
+    const host = { read, scope: "consumer" }
+    const [record] = await makeSource("site/disclosure.tsx")(host)
+    assert.equal(record.data, await readFile("site/disclosure.tsx", "utf8"))
+    await assert.rejects(makeSource(17)(host), { code: "DOCS_SOURCE_INVALID" })
     const component = await extractComponent(read, { source: "disclosure.tsx", export: "Disclosure" })
     assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
     const { entities } = componentEntities(component, { id: "component:components/disclosure" })
