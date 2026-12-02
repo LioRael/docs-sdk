@@ -141,7 +141,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 05 L204 | Three migration paths | Historical results in docs/fumadocs-migration-coverage.md. User excluded further Fumadocs work. |
 | 05 L205 | Repeated Agent comparison and experimental 50% target | docs/competitive-agent-benchmark.md and docs/competitive-maintenance.md report measured configurations and inconclusive savings. No new comparative trial. |
 | 05 L206 | Guides, package documentation, examples and release gates | packages/cli/llms.txt, scripts/package-docs.ts and scripts/test-pack.ts. No release was requested. |
-| 05 L207 | Public examples execute against exported contracts | scripts/test-pack.ts exercises its installed consumer corpus. Exhaustive execution of every prose snippet was unverified. |
+| 05 L207 | Public examples execute against exported contracts | tests/public-experience-examples.test.ts executes every displayed example in docs/public-experience-examples.md directly from the guide. The table below maps each design sketch to its runnable public form. |
 | 05 L297 | Automatic component discovery with one collection | tests/typescript-sdk-reference.test.ts and tests/experience.test.ts. |
 | 05 L298 | Add, edit, remove, rename, export and configuration invalidation | tests/source-cache.test.ts and tests/page-assembly-cache.test.ts exercise captured-input and membership changes. |
 | 05 L299 | Authored takeover and restoration across editions | tests/experience.test.ts and packages/cli/src/entry-overlays.ts. |
@@ -176,7 +176,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 07 L338 | Filesystem navigation, metadata and contextual routes | tests/navigation-views.test.ts and tests/navigation.test.ts. |
 | 07 L339 | Registry dependency and source copy, pin/diff/revert | tests/eject.test.ts, tests/installed-theme.test.ts and packages/cli/src/registry-install.ts. Non-template package dependency uses ordinary package imports. |
 | 07 L340 | Default MDX, composition, extensions and typing | tests/default-mdx.test.ts, tests/content-registry.test.ts, tests/embedded-solid.spec.ts and tests/source-views.test.ts. |
-| 07 L341 | Concurrent dev/build/eval, errors and cancellation | tests/isolated-build.test.ts exercises independent publications and retrieval. Per-operation cancellation was not retested across every command. |
+| 07 L341 | Concurrent dev/build/eval, errors and cancellation | tests/isolated-build.test.ts terminates a real CLI process during isolated build, contract check and pinned eval, compares the active publication and baseline bytes, then performs an independent source-edit race and retries evaluation. |
 | 07 L342 | Task-oriented CLI, starter and comparative DX | tests/commands.test.ts, tests/starter.test.ts and docs/experience-architecture-acceptance.md. Historical comparison only. |
 | 07 L343 | Compatibility, pinned artifacts, static path and cross-framework islands | tests/documentation-dependency.test.ts, tests/hybrid-render.test.ts and tests/registered-examples.spec.ts. |
 
@@ -208,7 +208,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 10 L85 | Heading · real anchor and escaped fragment copy | tests/solid-content.test.ts asserts a Unicode fragment. |
 | 10 L86 | Table / type table · structure and alignment | tests/hybrid-render.test.ts asserts the renderer receives cell alignment. |
 | 10 L87 | Callout, steps and cards · labelled/groups/links | packages/solid/src/content.ts; tests/mdx-components.test.ts. |
-| 10 L88 | Accordion · open state, focus, single/multiple | packages/solid/src/choices.ts uses UI SDK accordion. Every focus permutation was not separately tested here. |
+| 10 L88 | Accordion · open state, focus, single/multiple | tests/site.spec.ts exercises single selection, fragment targeting and static disclosure. tests/accordion-multiple.spec.ts builds an authored MDX host and checks Tab focus, Enter/Space and independent expansion with and without JavaScript. |
 | 10 L89 | File tree · hierarchy and expansion | packages/solid/src/content-interactive.ts and tests/mdx-components.test.ts. |
 | 10 L90 | Image/media · preview, zoom and captions | packages/solid/src/content-interactive.ts; tests/hybrid-render.test.ts checks media transcript data. |
 | 10 L91 | Link/reference · semantic link and preview | packages/solid/src/content.ts and packages/solid/src/content-interactive.ts. |
@@ -289,6 +289,31 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 10 L663 | P0 semantic registry, extension ordering and runtime transfer | tests/content-registry.test.ts and tests/navigation-views.test.ts. |
 | 10 L664 | P1 navigation, outline, operations and diagnostics | tests/navigation-views.test.ts and tests/operations.test.ts. |
 | 10 L665 | P2 composable publication | tests/publication-targets.test.ts and tests/offline-publication.test.ts. |
+
+### 05 L207 · Public forms of the design examples
+
+The RFC contains design sketches as well as executable calls. The guide test creates the consumer files from every displayed fence, runs its Node entry point, publishes a package module and checks both Reader results. The table maps the remaining sketches to their actual package form. Helpers supplied by an application in a sketch do not become implicit globals in the SDK.
+
+| Original example | Public call and observed consumer |
+| --- | --- |
+| L23–35, L260–266 | The guide uses `components({entry, select})`, `componentTemplate()` and `defineCollection` to discover the exported Button. |
+| L41–59, L245–255 | `defineTemplate` accepts a source and named section definitions. The guide runs `extendTemplate` with an array of replacements. The “named template parts” case in `tests/experience.test.ts` checks ordering and lineage. |
+| L63–71, L73–77 | `doc`, `entity`, `packageDoc`, `include` and `reference` use published identities. The guide builds a local MDX Include, and the “MDX embeds only authorized package exports” and “inline MDX values” cases in `tests/experience.test.ts` cover cross-package and fact reads. |
+| L80–100 | `openDocs`, `withContext`, `read`, `compose` and `search` use injected artifact reads. `tests/experience.test.ts` checks a missing section and changed bytes; the guide reads both exact results from a published inventory. |
+| L104–113 | The guide publishes its displayed `defineModule` with a document export. `tests/module-imports.test.ts` resolves nested public exports and checks import locks. |
+| L115–123 | `openPackageDocs` resolves the consumer's named package. `tests/documentation-dependency.test.ts` opens physical installations and reads named exports from an offline installation. |
+| L124–133 | `defineView({content})` and `include(packageDoc(...))` consume registered sources and captured dependencies. `tests/source-views.test.ts` publishes a composed view and follows source edits. |
+| L137–148 | `examples/embedded-solid/src/help.tsx` provides the embedded help example. `tests/embedded-solid.spec.ts` mounts an actual app, routes through its handler and enforces session access. |
+| L161–170 | The installed Solid theme supplies real regions and configuration. `tests/installed-theme.test.ts` builds the consumer and detects dependency edits; token and preset shapes use the current public schema in `tests/theme.test.ts`. |
+| L217–227, L229–241 | Native document JSON and explicit template instances run in the “component collection” and “project templates bind Markdown, MDX and JSON” cases of `tests/experience.test.ts`. |
+| L268–285 | The component source accepts a filter and an ID/title mapping. Custom `defineSource` uses captured discovery and extraction. Both execute in `tests/experience.test.ts`. |
+| L310–318 | `tests/value-reference.test.ts` uses the same typed target and field in Markdown, MDX, native JSON and a template, including evidence and escaping. |
+| L323–328 | `defineContext` supports reading preferences and the later extended key/dimension policy. `tests/scoped-context.test.ts` selects one resource dimension and validates grants. |
+| L332–345 | `defineExample` supplies an explicit fallback; a verified external report supplies checks. `tests/source-references.test.ts` renders the named Example. `tests/fact-evidence.test.ts` verifies pinned evidence. `defineClaim` is exercised against a configured project in `tests/experience.test.ts`. |
+| L349–359 | Section ownership uses the registered template and authored overlay files. The “explicit partial overlays” case in `tests/experience.test.ts` follows unmodified values and refuses stale pins. The proposed generic `authored()/derived()` spelling is illustrative. |
+| L363–376 | Typed `defineView` fields, grouping, ordering and edition-aware routes execute in `tests/source-views.test.ts`. `tests/collection-view.test.ts` resolves changes to group membership. The public record source supplies the query domain. |
+| L380–384 | The “workspace federation” case in `tests/experience.test.ts` opens independent package pins, remaps context and checks conflicts and removal. |
+| L388–397 | The public Node adapter is `adaptDependencyDocs` with explicit README and declaration descriptors. The “real installed library” case in `tests/experience.test.ts` adapts picocolors and verifies both exports against installed bytes. |
 
 ## Verification on this worktree
 
