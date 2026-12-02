@@ -1,15 +1,16 @@
 import { posix } from "node:path"
 import type { MigrationDiagnostic } from "./migrate.js"
 
-export const migrationFrameworks = ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra"] as const
+export const migrationFrameworks = ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra", "gitbook"] as const
 export type MigrationFramework = typeof migrationFrameworks[number]
 export const defaultContentDirectory: Record<MigrationFramework, string> = {
-  fumadocs: "content/docs", mintlify: "docs", docusaurus: "docs", starlight: "src/content/docs", vitepress: "docs", nextra: "content",
+  fumadocs: "content/docs", mintlify: "docs", docusaurus: "docs", starlight: "src/content/docs", vitepress: "docs", nextra: "content", gitbook: ".",
 }
 
 export function sourceUrl(framework: MigrationFramework, base: string, folder: string, filename: string, meta: Record<string, unknown>) {
   const name = framework === "docusaurus" ? filename.replace(/^\d+[-_.]/, "") : filename
   const parts = folder.split("/").filter(Boolean)
+  if (framework === "gitbook" && filename.toLowerCase() === "readme") return posix.join("/",base,...parts)
   if (framework === "nextra" && filename === "page") return posix.join("/", base, ...parts.filter(part => !/^\(.*\)$/.test(part)))
   if ((framework === "docusaurus" || framework === "starlight") && typeof meta.slug === "string") {
     return posix.join("/", base, meta.slug.startsWith("/") || framework === "starlight" ? "" : folder, meta.slug)
@@ -36,6 +37,31 @@ export function frameworkFixes(framework: MigrationFramework, file: string, line
     if (marker) {
       if (!fence) fence = marker
       else if (marker[0] === fence[0] && marker.length >= fence.length) fence = ""
+    }
+    if (framework === "gitbook" && outside && !marker) {
+      const open = /^\s*\{%\s*hint\s+style=["'](info|warning|danger|success)["']\s*%\}\s*$/.exec(line)
+      if (open && !container) {
+        container = {kind:"hint",start:i+1}
+        issue("MIGRATE_CONTAINER","info",i+1,"Preserve the GitBook hint label and content.","> **"+open[1]+"**")
+        continue
+      }
+      if (container && /^\s*\{%\s*endhint\s*%\}\s*$/.test(line)) {
+        issue("MIGRATE_CONTAINER","info",i+1,"End GitBook hint.","");container=undefined;continue
+      }
+      const embed = /^\s*\{%\s*embed\s+url="(https?:\/\/[^"<>\s]+)"\s*%\}\s*$/.exec(line)
+      if (embed) {
+        const url=embed[1]!.replaceAll("\\#","#")
+        issue("MIGRATE_GITBOOK_EMBED","warning",i+1,"The portable page links to the embed. Its external interactive UI stays on the original host.","<"+url+">")
+        continue
+      }
+      const reference = /^\s*\{%\s*page-ref\s+page="([^"<>\s]+\.md(?:#[\w-]+)?)"\s*%\}\s*$/.exec(line)
+      if(reference) {
+        issue("MIGRATE_GITBOOK_PAGE","info",i+1,"Preserve the local page reference.","["+reference[1]+"](<"+reference[1]+">)")
+        continue
+      }
+      if (/\{%|\{\{/.test(line)) {issue("MIGRATE_DIRECTIVE","error",i+1,"Review this unsupported GitBook directive or variable.");continue}
+      const anchor=/^(#{1,6}\s+.*?)\s+(?:\{#([\w-]+)\}|<a\s+(?:href=["']#[^"']+["']\s+)?(?:id|name)=["']([\w-]+)["'](?:\s+href=["']#[^"']+["'])?\s*><\/a>)\s*$/.exec(line)
+      if(anchor){issue("MIGRATE_ANCHOR","info",i+1,"Keep the GitBook heading anchor.",anchor[1]+" [#"+(anchor[2]??anchor[3])+"]");continue}
     }
     if (container) {
       if (outside && /^\s*:::\s*$/.test(line)) { issue("MIGRATE_CONTAINER", "info", i + 1, "End the labeled Markdown quotation.", ""); container = undefined }

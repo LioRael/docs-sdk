@@ -1553,13 +1553,13 @@ export const operations = [
   defineOperation({
     id: "docs.migrate.apply", version: 1, reads: ["sources", "host-state"], projectCode: "none",
     summary: "Write reviewed pages, metadata and redirects to a new folder atomically. Pass expectedPlan to require the reviewed bytes and recognize an identical retry.",
-    effect: "write", changes: ["sources"], idempotent: true,
+    effect: "write", changes: ["sources", "host-state"], idempotent: true,
     input: { type: "object", required: ["from"], additionalProperties: false, properties: {
-      ...migrationSource,
+      ...migrationSource, revert:{type:"boolean",description:"Move unmodified output of the reviewed plan out of the project content tree."},
       expectedPlan: { type: "string", pattern: "^[0-9a-f]{64}$", description: "Revision returned by the reviewed migration plan." },
       target: { ...text, description: "The folder to create, content/pages/<scope> (the default). It must not exist." } } },
     output: { type: "object", required: ["status", "target", "planRevision", "written", "skipped", "redirects", "next"], properties: {
-      ...migrationOutputFields, status: { enum: ["applied", "already-current"] }, written: paths, next: text,
+      ...migrationOutputFields, status: { enum: ["applied", "already-current", "reverted"] }, written: paths, next: text,
     } },
     run: (input: Parameters<typeof applyMigration>[1], { root }: Host) => applyMigration(root, input),
   }),
