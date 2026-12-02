@@ -124,3 +124,15 @@ test("a Vue or Svelte component fails the web build with the packages to install
       (error: unknown) => error instanceof DocsError && error.code === "DOCS_COMPONENT_INVALID" && error.message.includes(`Install ${packages} in this project`))
   }
 })
+
+test("MDX inspection recognizes literal fact references and standalone document includes", () => {
+  const source = [
+    'See <Reference entity="component:button" /> and <Value ref="Button.props.size.default" />.',
+    '<Include ref="guide/start" section="body" />',
+    '<Include package="docs" export="start" />',
+    '<Include ref="guide/start" extra="unsupported" />',
+    'Inline <Include ref="guide/start" />.',
+    '<Value ref="setting:size" select={dynamic} />',
+  ].join("\n\n")
+  assert.deepEqual(inspectMdx(source).map(item => item.supported), [true, true, true, true, false, false, false])
+})

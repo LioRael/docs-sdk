@@ -226,6 +226,16 @@ test("generated template bindings resolve later collections, authored takeovers 
   assert.match(count!.artifacts[0]!.markdown, /17/)
   assert.ok(count!.artifacts[0]!.derivedFrom?.includes("setting:limits"))
   assert.deepEqual(buildSemanticIndex(pages, { digest }).diagnostics, [])
+  const overlayDir = join(root, "content/pages/guide")
+  await mkdir(overlayDir, { recursive: true })
+  const overlay = join(overlayDir, "start.doc.json")
+  const patch = { kind: "overlay", upstreamRevision: pages[0]!.origin!.upstreamRevision,
+    sections: { body: { after: reference(entity("setting:limits"), { select: "size" }) } } }
+  await writeFile(overlay, JSON.stringify(patch))
+  assert.match((await compile())[0]!.sections[0]!.artifacts[1]!.markdown, /17/)
+  await writeFile(target, "# Start\n\nRevised source.")
+  await assert.rejects(compile(), { code: "DOCS_OVERLAY_STALE" })
+  await rm(overlay)
   await writeFile(target, "# Start\n\nAuthored text.")
   assert.match((await compile())[0]!.sections[0]!.artifacts[0]!.markdown, /Authored text/)
   await writeFile(target, '# Start\n\n<Include ref="guide/start" />')

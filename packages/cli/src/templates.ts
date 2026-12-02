@@ -20,9 +20,22 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
   const input = project(snapshot, await loadProject(root, snapshot))
   const { collection, file, ids, config } = await input.binding(id)
   const docs = (await input.compile()).filter(document => document.binding === id)
+  const identifier = { type: "string", pattern: "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" }
+  const text = { type: "string" }
   const fragment = { oneOf: [
     { type: "object", required: ["file"], additionalProperties: false, properties: { file: { type: "string", minLength: 1 } } },
     { type: "object", required: ["markdown"], additionalProperties: false, properties: { markdown: { type: "string" }, source: { type: "string" } } },
+    { type: "object", required: ["include"], additionalProperties: false, properties: { source: text, include: { oneOf: [
+      { type: "object", required: ["scope", "id"], additionalProperties: false, properties: {
+        scope: { type: "string", pattern: "^[a-z0-9]+(?:[./-][a-z0-9]+)*$" }, id: identifier, section: identifier } },
+      { type: "object", required: ["package", "export"], additionalProperties: false, properties: {
+        package: { type: "string", pattern: "^(?:@[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*/)?[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*$" },
+        export: { type: "string", pattern: "\\S" } } },
+    ] } } },
+    { type: "object", required: ["reference"], additionalProperties: false, properties: { source: text, reference: {
+      type: "object", required: ["entity"], additionalProperties: false, properties: {
+        entity: { type: "string", pattern: "^[a-z][a-z0-9-]*:[^\\s@]+$" }, select: text, factRevision: text },
+    } } },
   ] }
   const insert = { oneOf: [fragment, { type: "array", items: fragment }, { type: "null" }] }
   const evidence = (items: Document["provenance"]) => items.map(item =>

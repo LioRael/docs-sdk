@@ -177,6 +177,19 @@ function attributes(node: Jsx) {
   }
   return values
 }
+/** Shape shared by MDX inspection, literal edits and compile-time resolution. */
+function bindingAttributes(node: Jsx, topLevel: boolean) {
+  if (node.children?.length) return null
+  const props = attributes(node)
+  if (!props || Object.keys(props).length !== node.attributes?.length) return null
+  const only = (...names: string[]) => Object.keys(props).every(key => names.includes(key))
+  if (node.name === "Value" && props.ref && only("ref", "select", "factRevision")) return props
+  if (node.name === "Reference" && props.entity && only("entity", "factRevision")) return props
+  if (topLevel && node.name === "Include" && node.type === "mdxJsxFlowElement"
+    && (props.ref && only("ref", "section") && (props.section === undefined || props.section)
+      || props.package && props.export && only("package", "export"))) return props
+  return null
+}
 const blank = (node: Jsx) => node.type === "text" && !node.value?.trim()
 /**
  * The items (Step or Tab) a child of their container holds: a block element, or one-line elements the parser joined
@@ -674,12 +687,12 @@ export interface MdxConstruct {
 export function inspectMdx(text: string, options: { lineOffset?: number; components?: ComponentRegistry } = {}): MdxConstruct[] {
   const constructs: MdxConstruct[] = []
   const offset = options.lineOffset ?? 0
-  function visit(node: Jsx & { position?: { start: { line: number }; end: { line: number } } }, insideSteps = false, item?: (node: Jsx) => boolean) {
+  function visit(node: Jsx & { position?: { start: { line: number }; end: { line: number } } }, insideSteps = false, item?: (node: Jsx) => boolean, topLevel = false) {
     const line = node.position ? node.position.start.line + offset : undefined
     const endLine = node.position ? node.position.end.line + offset : undefined
     if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line,
-        supported: supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
+        supported: !!bindingAttributes(node, topLevel) || supported(node) || !!codeGroup(node) || !!packageInstall(node) || supportedTabs(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false)
           || (!!node.name && !!options.components?.has(node.name)) })
@@ -722,7 +735,7 @@ export function inspectMdx(text: string, options: { lineOffset?: number; compone
     }
     if (Array.isArray(node.children)) node.children.forEach(child => visit(child as never))
   }
-  visit(parseMdx(text) as never)
+  for (const node of parseMdx(text).children) visit(node as never, false, undefined, true)
   return constructs
 }
 
@@ -847,11 +860,9 @@ export async function prepareIncludes(text: string, source: string, level: numbe
     const element = node as Jsx
     const name = element.name
     if (name && !components?.has(name) && (name === "Reference" || name === "Value") && element.type.startsWith("mdxJsx")) {
-      const props = attributes(element)
+      const props = bindingAttributes(element, false)
       const key = name === "Reference" ? "entity" : "ref"
-      const valid = name === "Reference" ? ["entity", "factRevision"] : ["ref", "select", "factRevision"]
-      if (!props?.[key] || element.children?.length || Object.keys(props).some(key => !valid.includes(key))
-        || Object.keys(props).length !== element.attributes?.length)
+      if (!props)
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
       if (!resolveFact) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot resolve " + props[key] + ".", { source, line: node.position?.start.line })
       const fact = resolveFact(props[key], name === "Value" ? props.select ?? "" : undefined, props.factRevision, context, source)
@@ -869,12 +880,12 @@ export async function prepareIncludes(text: string, source: string, level: numbe
     const element = node as Jsx
     if (element.type !== "mdxJsxFlowElement" || element.name !== "Include" || components?.has("Include")) { blocks.push(node); continue }
     const at = { source, line: node.position?.start.line }
-    const props = attributes(element)
+    const props = bindingAttributes(element, true)
     let result: IncludedMarkdown
-    if (props?.ref && element.attributes?.length === (props.section ? 2 : 1) && !element.children?.length) {
+    if (props?.ref) {
       if (!resolveDocument) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot compose local document references.", at)
       result = await resolveDocument({ ref: props.ref, section: props.section }, context, source)
-    } else if (props?.package && props.export && element.attributes?.length === 2 && !element.children?.length) {
+    } else if (props?.package) {
       if (!resolve) throw new DocsError("DOCS_CONTENT_REFERENCE", "Declare the package and its publication pin in packageIncludes.", at)
       result = await resolve({ package: props.package, export: props.export }, context, source)
     } else throw new DocsError("DOCS_CONTENT_REFERENCE", "Include expects literal ref and optional section, or package and export.", at)
