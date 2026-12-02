@@ -30,6 +30,27 @@ type ObjectValue<F extends Fields, Mode extends "input" | "output"> =
   { [K in Exclude<keyof F, OptionalKeys<F>>]: NonNullable<F[K]["~standard"]["types"]>[Mode] } &
   { [K in OptionalKeys<F>]?: NonNullable<F[K]["~standard"]["types"]>[Mode] }
 
+type Member = readonly [string | number, AnySchema, unknown]
+
+function validateMembers<T>(members: Member[], assemble: (pairs: [string | number, unknown][]) => T) {
+  const pairs: [string | number, unknown][] = []
+  const issues: StandardSchemaV1.Issue[] = []
+  function accept(key: string | number, result: StandardSchemaV1.Result<unknown>) {
+    if (result.issues) for (const issue of result.issues) issues.push({ ...issue, path: [key, ...issue.path ?? []] })
+    else pairs.push([key, result.value])
+  }
+  function visit(start: number): StandardSchemaV1.Result<T> | Promise<StandardSchemaV1.Result<T>> {
+    for (let i = start; i < members.length; i++) {
+      const [key, schema, value] = members[i]!
+      const parsed = schema["~standard"].validate(value)
+      if ("then" in parsed) return parsed.then(result => { accept(key, result); return visit(i + 1) })
+      accept(key, parsed)
+    }
+    return issues.length ? { issues } : { value: assemble(pairs) }
+  }
+  return visit(0)
+}
+
 export const schema = {
   string: () => literalSchema<string>({ type: "string" }),
   number: () => literalSchema<number>({ type: "number" }),
@@ -39,32 +60,21 @@ export const schema = {
   optional: <S extends AnySchema>(value: S) => ({ ...value, optional: true as const }),
   array<S extends AnySchema>(item: S): PortableSchema<SchemaInput<S>[], SchemaOutput<S>[]> {
     const jsonSchema: JsonSchema = { type: "array", items: item.jsonSchema }
-    return portableSchema<SchemaInput<S>[], SchemaOutput<S>[]>({ "~standard": { version: 1, vendor: "docs-sdk", async validate(value) {
+    return portableSchema<SchemaInput<S>[], SchemaOutput<S>[]>({ "~standard": { version: 1, vendor: "docs-sdk", validate(value) {
       if (!Array.isArray(value)) return { issues: [{ message: "Expected array." }] }
-      const output = []
-      for (const [index, member] of value.entries()) {
-        const parsed = await item["~standard"].validate(member)
-        if (parsed.issues) return { issues: parsed.issues.map(issue => ({ ...issue, path: [index, ...issue.path ?? []] })) }
-        output.push(parsed.value)
-      }
-      return { value: output }
+      return validateMembers(value.map((member, i) => [i, item, member]), pairs => pairs.map(([, value]) => value))
     } } }, jsonSchema)
   },
   object<const F extends Fields>(fields: F): PortableSchema<ObjectValue<F, "input">, ObjectValue<F, "output">> {
     const entries = Object.entries(fields)
     const jsonSchema: JsonSchema = { type: "object", properties: Object.fromEntries(entries.map(([key, field]) => [key, field.jsonSchema])),
       required: entries.filter(([, field]) => !("optional" in field && field.optional === true)).map(([key]) => key), additionalProperties: false }
-    return portableSchema<ObjectValue<F, "input">, ObjectValue<F, "output">>({ "~standard": { version: 1, vendor: "docs-sdk", async validate(value) {
+    return portableSchema<ObjectValue<F, "input">, ObjectValue<F, "output">>({ "~standard": { version: 1, vendor: "docs-sdk", validate(value) {
       const issues = validateSchema(jsonSchema, value)
       if (issues.length) return { issues: standardIssues(issues) }
-      const output: [string, unknown][] = []
-      for (const [key, field] of entries) {
-        if (!Object.hasOwn(value as object, key)) continue
-        const parsed = await field["~standard"].validate((value as Record<string, unknown>)[key])
-        if (parsed.issues) return { issues: parsed.issues.map(issue => ({ ...issue, path: [key, ...issue.path ?? []] })) }
-        output.push([key, parsed.value])
-      }
-      return { value: Object.fromEntries(output) as ObjectValue<F, "output"> }
+      const members: Member[] = entries.filter(([key]) => Object.hasOwn(value as object, key))
+        .map(([key, field]) => [key, field, (value as Record<string, unknown>)[key]])
+      return validateMembers(members, pairs => Object.fromEntries(pairs) as ObjectValue<F, "output">)
     } } }, jsonSchema)
   },
 }
