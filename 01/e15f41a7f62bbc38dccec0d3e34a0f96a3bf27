@@ -1,0 +1,21 @@
+scripts/competitive/maintenance-traces.mjs
+  s_82470075271117::t_31678855cdcc94 1-35
+docs/competitive-maintenance.md
+  s_82470075271117::t_47186efc747c70 111-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01e15f41a7f62bbc38dccec0d3e34a0f96a3bf27",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
