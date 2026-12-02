@@ -1,0 +1,36 @@
+tests/agent-evals/tasks.py
+  s_7ce949f11c7d93::t_2b872cf4762d33 2,9-15,30,44-49,55-61,63-67,78-83,86-96,98-107,109-112,114-117,119-121,124-128,130-133,135-148,151-155,157-159,161-164,170-172,175-185,187-191,194-196,198-205,212,220-224
+tests/agent-evals/results/typechecks.json
+  s_7ce949f11c7d93::t_7ae182ae750800 1-155
+tests/agent-evals/results/clean-install.json
+  s_7ce949f11c7d93::t_21fc3bf035a6c4 1-50
+tests/agent-evals/evidence.py
+  s_7ce949f11c7d93::t_d32c5b7a28b0ba 1-102
+tests/agent-evals/clean-install.py
+  s_7ce949f11c7d93::t_6c39331d82ae9c 1-63
+tests/agent-evals/README.md
+  s_7ce949f11c7d93::t_f94191a76d862b 29-40
+  s_7ce949f11c7d93::t_10f4190f97b9c4 41-42
+tests/agent-evals/typecheck.py
+  s_7ce949f11c7d93::t_21fc3bf035a6c4 1-78
+tests/agent-evals/run.py
+  s_7ce949f11c7d93::t_2b872cf4762d33 2,11-13,55-60,74-78,94-110,113-131,133-136,138-147,150-160,162-170,172-182,184,186-220,223-232,234-265,270-284,286-288
+tests/agent-evals/results/REPORT.md
+  s_7ce949f11c7d93::t_e7ea546bd05d6d 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f2b3dab87e4487a8992a82f26dec40c9a294894",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
