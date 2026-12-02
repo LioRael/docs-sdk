@@ -1,0 +1,92 @@
+/* Reading theme candidate. Copy into site/style.css on a site using the default layout. */
+:root {
+  --paper: #fbfcff;
+  --ink: #20233c;
+  --secondary: #505970;
+  --index: #29294e;
+  --index-text: #f4f2ff;
+  --index-secondary: #d5d5ed;
+  --link: #3c49a0;
+  --wash: #eef1fa;
+}
+:root[data-docs-theme="dark"] {
+  --paper: #181b2c; --ink: #eeeffc; --secondary: #b3bad1;
+  --index: #25243f; --link: #bcc6ff; --wash: #22273b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-docs-theme="light"]) {
+    --paper: #181b2c; --ink: #eeeffc; --secondary: #b3bad1;
+    --index: #25243f; --link: #bcc6ff; --wash: #22273b;
+  }
+}
+body {
+  --bg: var(--paper); --fg: var(--ink); --muted: var(--secondary);
+  --accent: var(--link); --subtle: var(--wash);
+  color: var(--ink); background: var(--paper);
+}
+.bar {
+  max-inline-size: none; padding-inline: clamp(1.25rem, 3vw, 4rem);
+  height: 66px; padding-block-end: 0; background: var(--paper);
+}
+.brand { display: inline-flex; align-items: center; gap: .6em; }
+.brand::before {
+  content: ""; width: 17px; height: 21px; border-radius: 1px 5px 2px 1px;
+  background: var(--link); box-shadow: -3px 2px 0 var(--paper), -5px 3px 0 var(--link);
+  transform: skewY(-10deg);
+}
+.ui-quickstart { background: var(--index); color: var(--index-text); border-radius: .35rem; }
+.ui-repository, .search [data-slot="dialog-trigger"] { border-color: var(--control); border-radius: .35rem; }
+.bar nav [aria-current] { color: var(--link); font-weight: 650; }
+.layout > main { max-inline-size: 52rem; padding-block-start: clamp(2rem, 5vw, 5rem); }
+.article-title h1, .hero h1 {
+  font-family: Baskervville, Georgia, serif;
+  font-size: clamp(2.6rem, 4.2vw, 4.5rem);
+  font-weight: 500; line-height: 1.04; letter-spacing: -.05em;
+}
+.article-title { align-items: center; }
+.article-neighbors a { background: transparent; }
+.article-lead, .hero .lead { max-inline-size: 46ch; font-size: 1.17rem; line-height: 1.55; color: var(--secondary); }
+main .prose { color: var(--ink); font-size: 1rem; line-height: 1.7; }
+main .prose h2, main section > h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.04em; }
+main .prose h2::after { display: none; }
+.prose [data-docs-code-frame] { background: var(--wash); box-shadow: none; border-radius: .4rem; }
+.prose [data-docs-code-frame] > figcaption { background: transparent; border-color: color-mix(in srgb, var(--ink) 16%, transparent); }
+.prose [data-docs-code-frame] > pre { padding-block: 1.15rem; }
+.outline p, .nav-group p, .scope {
+  font: 600 .875rem/1.4 Geist, system-ui, sans-serif;
+  text-transform: none; letter-spacing: 0;
+}
+.ui-outline-rail { border: 0; }
+.outline { padding-block-start: clamp(2rem, 5vw, 5rem); }
+.outline nav a { font-size: .875rem; }
+@media (min-width: 1024px) {
+  .layout, .layout[data-layout="home"] {
+    padding-inline: 0 clamp(1.25rem, 3vw, 4rem);
+    max-inline-size: 108rem; column-gap: clamp(1rem, 3vw, 4rem);
+    grid-template-columns: clamp(13rem, 18vw, 19rem) minmax(0, 1fr) clamp(10rem, 15vw, 16rem);
+  }
+  .layout[data-layout="home"] { grid-template-columns: clamp(13rem, 18vw, 19rem) minmax(0, 1fr); }
+  .ui-sidebar-rail {
+    background: var(--index); border: 0; border-start-end-radius: 1.25rem;
+    --fg: var(--index-text); --muted: var(--index-secondary); --accent: var(--index-text);
+  }
+  .sidebar {
+    padding: 3rem 1.1rem 3rem clamp(1.2rem, 2.6vw, 3rem);
+    color: var(--index-text); scrollbar-width: thin;
+  }
+  .sidebar .nav-group p { color: var(--index-secondary); margin-block-end: 1rem; }
+  .sidebar a { color: var(--index-secondary); padding: .36rem .65rem; border-radius: .28rem; }
+  .sidebar a:hover, .sidebar a:focus-visible { color: white; background: #3b3c63; }
+  .sidebar a[aria-current] { background: #4b4c79; color: #fff; font-weight: 650; box-shadow: none; }
+  .layout > main { padding-inline: clamp(.75rem, 2.4vw, 3rem); }
+}
+@media (max-width: 767px) {
+  .bar { height: 56px; }
+  .layout > main { padding-block-start: 2rem; }
+  .article-lead { font-size: 1.05rem; }
+  .article-neighbors { gap: 0; }
+}
+@media (max-width: 1023px) {
+  .bar { padding-inline-end: calc(var(--docs-ui-gutter) + 40px); }
+  .brand::before { margin-inline-start: 5px; flex-shrink: 0; }
+}
