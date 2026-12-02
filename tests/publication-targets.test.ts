@@ -32,3 +32,22 @@ export default defineConfig({ publication: definePublication({ targets: [publish
   await assert.rejects(buildSite(root), { code: "DOCS_PUBLICATION_INVALID" })
   assert.equal((await openPinnedReader(build.inventoryRevision, host)).buildRevision, build.buildRevision)
 })
+
+test("independent checkouts at different depths publish the same web inventory", async t => {
+  const directory = resolve(".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const parent = await mkdtemp(resolve(directory, "portable-web-"))
+  t.after(() => rm(parent, { recursive: true, force: true }))
+  const revisions = []
+  for (const project of [resolve(parent, "one"), resolve(parent, "nested/two")]) {
+    await mkdir(resolve(project, "content/pages/guide"), { recursive: true })
+    await writeFile(resolve(project, "content/pages/guide/intro.md"), "# Start here\n\nRead this first.\n")
+    const build = await buildSite(project)
+    const publication = await openPinnedReader(build.inventoryRevision, {
+      sha256: digest, readBytes: path => readFile(resolve(project, build.directory, path)),
+    })
+    await assert.rejects(publication.readText(".vite/manifest.json"), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    revisions.push(build.inventoryRevision)
+  }
+  assert.equal(revisions[1], revisions[0])
+})

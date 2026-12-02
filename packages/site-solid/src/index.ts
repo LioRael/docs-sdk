@@ -587,7 +587,13 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
-  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), manifest, [...styles], theme, diagramScript]))
+  // Vite keys its private manifest by paths relative to the project. Only the emitted files
+  // and selected entry are part of the publication, even when the adapter is installed elsewhere.
+  const assetsDirectory = join(output, "assets")
+  const assetFiles = (await readdir(assetsDirectory, { withFileTypes: true, recursive: true }))
+    .filter(entry => entry.isFile()).map(entry => relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort()
+  const assetDigests = await Promise.all(assetFiles.map(async file => [file, digest(await readFile(join(assetsDirectory, file)))]))
+  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), clientEntry.file, assetDigests, [...styles], theme, diagramScript]))
   return { render: htmlPage, assets: { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }, examples: built, cache: status, identity,
     capturedInputs: inputs, search: searchFiles }
 }

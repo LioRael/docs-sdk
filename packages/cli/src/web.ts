@@ -509,7 +509,10 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "publication" | "site">,
   run: (output: string, web?: WebBuild) => Promise<void>) {
   if (publicationTargets(options.publication).targets.has("web"))
-    return withWeb(root, snapshot, documents, web => run(web.output, web), options.site?.theme)
+    return withWeb(root, snapshot, documents, async web => {
+      await rm(join(web.output, ".vite/manifest.json"), { force: true })
+      await run(web.output, web)
+    }, options.site?.theme)
   const directory = resolve(root, ".docs-sdk")
   await mkdir(directory, { recursive: true })
   const stage = await mkdtemp(join(directory, "portable-"))
