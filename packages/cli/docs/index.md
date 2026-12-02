@@ -15,7 +15,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 ## Build with an Agent
 
 - [Build with an agent](./agent/overview.md)
-- [Install the Docs SDK skill](./agent/skills.md)
+- [Install the Docs SDK Skill](./agent/skills.md)
 - [Working with agents](./agent/working-with-agents.md)
 - [Documentation for agents](./agent/documentation.md)
 - [Common workflows](./agent/workflows.md)
@@ -28,7 +28,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Publish languages and versions](./site/editions.md)
 - [Customize the reading experience](./site/appearance.md)
 - [Help readers find an answer](./site/search.md)
-- [Deploy a static site](./site/deploy.md)
+- [Deploy a site](./site/deploy.md)
 
 ## Docs Framework
 

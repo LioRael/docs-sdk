@@ -1,6 +1,6 @@
 # Build with an agent
 
-For a first project, choose your starting point in the [Quick Start](../get-started/quick-start.md) and copy the task into a coding agent with access to your repository. For an established site, name the page or feature you want to change and what a reader should be able to do afterward.
+Start with the [official Skill packaged in npm](skills.md). For a first project, choose your starting point in the [Quick Start](../get-started/quick-start.md) and copy the task into a coding agent with access to your repository. For an established site, name the page or feature you want to change and what a reader should be able to do afterward.
 
 The coding agent works on your sources. A reader asking a question about the published product needs a different entry point: [Markdown, Context or MCP](documentation.md).
 

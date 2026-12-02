@@ -1,6 +1,6 @@
 # Choosing an approach
 
-**I need a documentation website.** Start with [Docs Site](installation.md). You provide the pages, the site builds navigation and search, and a static host serves the result.
+**I need a documentation website.** Start with [Docs Site](installation.md). You provide the pages, the site builds navigation and search, and you choose [static hosting or the built-in SSR server](../site/deploy.md).
 
 **My app already owns the URL and layout.** Use [Framework rendering](../framework/rendering.md) to connect published content to your host. Keep an existing router, authentication boundary or application shell. Add interactive islands only to sections that need them.
 

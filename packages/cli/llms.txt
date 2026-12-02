@@ -1,6 +1,6 @@
 # Docs SDK agent guide (@docs-sdk-dev/cli 0.3.0)
 
-Read docs/index.md and skills/docs-sdk/SKILL.md inside the installed CLI package. Edit Markdown in content/pages or follow generated sections to their source.
+Start with skills/docs-sdk/SKILL.md in the installed CLI package. Read the matching task guide from docs/index.md. Edit Markdown in content/pages or follow generated sections to their source.
 
 Use `docs context QUERY [context-json]` to find applicable published sections and source evidence.
 Use `docs context --document <identity-json> [context-json]` to inspect inherited dimensions, real editions and the reason for a fallback.

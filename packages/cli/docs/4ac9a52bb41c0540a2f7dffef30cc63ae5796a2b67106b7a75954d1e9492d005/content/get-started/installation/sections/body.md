@@ -18,7 +18,7 @@ npm run check
 npm run build
 ```
 
-Deploy the contents of `dist/site/`. The generated project records the compatible package versions and commands in its own `package.json`.
+For static hosting, deploy the contents of `dist/site/`. For request-time rendering with the built-in Site server, follow [Deploy a site](https://docs-sdk.dev/site/deploy/#serve-the-site-at-request-time) using a distribution that supports Site SSR. The npm 0.3.0 CLI supports the static path. The generated project records the compatible package versions and commands in its own `package.json`.
 
 ## Add docs to an existing repository
 
@@ -32,4 +32,4 @@ Move one real guide into `content/pages/guide/`, preserve its title, then build 
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-Use the README, scripts and declarations shipped with that installation. The website tracks the source tree. The [compatibility reference](https://docs-sdk.dev/reference/compatibility/) covers the package boundaries, including the standalone Reader.
+For agent-assisted setup, load the [official Skill from that CLI installation](https://docs-sdk.dev/agent/skills/). Use the README, scripts and declarations shipped with that installation. The website tracks the source tree. The [compatibility reference](https://docs-sdk.dev/reference/compatibility/) covers the package boundaries, including the standalone Reader.

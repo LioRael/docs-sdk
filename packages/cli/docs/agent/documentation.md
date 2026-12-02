@@ -2,7 +2,7 @@
 
 ## Work on a Docs SDK project
 
-Start in the package directory of the consuming application. The CLI ships `llms.txt` with the short command guide and `docs/index.md` with links into its version's manual. Read the page that applies to the change. Resolve installed package versions from the same workspace as the application. When the website describes a newer API, check the installed package's exports and declarations.
+Start in the package directory of the consuming application. Read the official Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md` and follow its task reference. For an older release without the Skill, use its own README, guide and declaration files. The CLI ships `llms.txt` with the short command guide and `docs/index.md` with links into its version's manual. Read the page that applies to the change. Resolve installed package versions from the same workspace as the application. When the website describes a newer API, check the installed package's exports and declarations.
 
 ## Answer a question about your product
 

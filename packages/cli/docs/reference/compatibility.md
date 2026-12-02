@@ -5,6 +5,7 @@ The producer CLI and Site build run on Node.js 22.12 or later. The repository us
 | Consumer | Runtime boundary |
 | --- | --- |
 | Static Site | A Node build emits files. A static host serves the result. |
+| Site SSR | A Node process serves the built site with `docs start`. Build with `docs build --ssr` on a distribution that includes these commands. npm 0.3.0 supports static Site builds. |
 | Solid Framework | The rendering APIs target Solid 2. Check peer requirements for the runtime, renderer and UI SDK packages you use. |
 | Custom host | Use the portable Reader with your own byte access and SHA-256 implementation. A host built with React can read the same publication. |
 | Node consumer | The Reader's Node subpath resolves installed documentation relative to the importing module. |

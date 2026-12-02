@@ -4,7 +4,7 @@ description: "Choose who owns the route, the rendering and the publication."
 
 # Choosing an approach
 
-**I need a documentation website.** Start with [Docs Site](/get-started/installation/). You provide the pages, the site builds navigation and search, and a static host serves the result.
+**I need a documentation website.** Start with [Docs Site](/get-started/installation/). You provide the pages, the site builds navigation and search, and you choose [static hosting or the built-in SSR server](/site/deploy/).
 
 **My app already owns the URL and layout.** Use [Framework rendering](/framework/rendering/) to connect published content to your host. Keep an existing router, authentication boundary or application shell. Add interactive islands only to sections that need them.
 

@@ -2,6 +2,7 @@
 
 | Command | Purpose |
 | --- | --- |
+| `docs start [--host <address>] [--port <port>]` | Serve a Site built with docs build --ssr, rendering pages on each request. |
 | `docs preview [--port <port>]` | Serve an existing publication without loading project code or rebuilding. |
 | `docs init [new-or-empty-directory]` | Create a Docs Site project with the create-docs-sdk starter. |
 | `docs typegen [publication-dir [--pin <inventory-sha256>]]` | Print TypeScript declarations for the published document IDs, sections and module exports. |
@@ -35,7 +36,7 @@
 | `docs sources sync <name>` | Resolve a registered Git or HTTP JSON source and save its revision lock. |
 | `docs sources restore <name>` | Restore a registered source cache from its tracked lock. |
 | `docs module publish [--expected-snapshot <sha256>]` | Publish declared public document exports to a local content-addressed release in dist/docs. |
-| `docs build [--expected-snapshot <sha256>]` | Compile the project and publish HTML, Markdown, manifest and indexes atomically. |
+| `docs build [--ssr] [--expected-snapshot <sha256>]` | Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer. |
 | `docs build --isolated [--expected-snapshot <sha256>]` | Build an independently pinned publication and caches in a fresh private run directory for verification. |
 | `docs diff <baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]` | Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers. |
 | `docs diff-page <request-json>` | Read one page of publication changes. A continuation pins both verified inventories and the selected section. |

@@ -16,7 +16,10 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost" })
   await page.goto("http://localhost/get-started/quick-start/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
-  for (const [layer, task] of [["Site", "Publish a static"], ["Framework", "Render one documentation"], ["SDK", "Read one section"]]) {
+  for (const [layer, task] of [
+    ["Site (static)", "Publish a static"], ["Site (SSR)", "Serve one real guide"],
+    ["Framework", "Render one documentation"], ["SDK", "Read one section"],
+  ]) {
     await page.getByRole("tab", { name: layer, exact: true }).click()
     for (const kind of ["Existing project", "New project"]) {
       await page.getByRole("tab", { name: kind, exact: true }).click()
@@ -24,6 +27,17 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
       await expect(code).toHaveCount(1)
       const expected = (await code.locator("code").innerText()).trimEnd()
       expect(expected.startsWith(task)).toBeTruthy()
+      expect(expected).toContain("node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md")
+      expect(expected).toContain("matching @docs-sdk-dev/cli npm tarball")
+      expect(expected).toContain("If that release has no Skill")
+      if (layer === "Site (SSR)") {
+        expect(expected).toContain("docs build --ssr")
+        expect(expected).toContain("docs start")
+        expect(expected).toContain("Verify the response HTML")
+        expect(expected).toContain("0.3.0 CLI lacks Site SSR")
+      }
+      if (layer === "Site (static)" && kind === "New project")
+        expect(expected).toContain("npm create docs-sdk@0.3.0 handbook")
       expect(expected).toContain(kind === "New project" ? "new directory" : "Inspect this repository")
       await page.getByRole("button", { name: /Copy( code)?$/i }).click()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected)

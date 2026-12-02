@@ -1,18 +1,38 @@
 ---
-description: "Use the workflow that matches the packages installed in your project."
+description: "Load the official Docs SDK Skill from the npm package that matches your project."
 ---
 
-# Install the Docs SDK skill
+# Install the Docs SDK Skill
 
-The official skill helps a coding agent choose a layer, locate the relevant guide and verify its work. From a project with the Docs SDK CLI installed, open `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`. If dependencies are hoisted, look in the workspace's node_modules. The directory next to that file contains the references for that release.
+The official `docs-sdk` Skill ships inside the `@docs-sdk-dev/cli` npm package. Load it from the CLI installation that owns the project's build. This keeps its instructions on the same release as the executable.
 
-For an agent that discovers project skills under `.agents/skills`, copy the **whole skill directory** there. From the directory containing the installation:
+## Use the installed Skill
+
+From the documentation workspace, identify its installed version:
+
+```sh
+npm ls @docs-sdk-dev/cli
+```
+
+Point your agent at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`. For hoisted dependencies, use the package location in the workspace that installed the CLI. The agent can read the Skill directly and open its references as needed.
+
+If your client discovers Skills in `.agents/skills`, copy the directory, including any references. Run this from the directory containing both the project and its CLI installation, adjusting the source path for a hoisted install:
 
 ```sh
 mkdir -p .agents/skills
 cp -R node_modules/@docs-sdk-dev/cli/skills/docs-sdk .agents/skills/
 ```
 
-For other clients, use their project skill directory or point the agent directly at the installed file. Preserve the project's own instructions when adding the path to `AGENTS.md`. Reload the client and ask it to identify the skill and the SDK version it will use.
+Reload the client and ask it to identify the loaded Skill and installed CLI version. After an SDK upgrade, point it at the new package or refresh the copied directory. Preserve existing project instructions when adding a Skill pointer to `AGENTS.md`.
 
-Before the first install, the [official skill source](https://github.com/LioRael/docs-sdk/tree/main/skills/docs-sdk) is accessible from the repository. Switch to the installed copy once the project has dependencies. After upgrading, refresh any copied directory and check the matching [local guides](/agent/documentation/).
+## Before a project exists
+
+Choose the intended CLI version and read its Skill directly from npm. For example, run these commands in an empty temporary directory to inspect the published 0.3.0 package:
+
+```sh
+npm pack @docs-sdk-dev/cli@0.3.0
+tar -xzf docs-sdk-dev-cli-0.3.0.tgz
+cat package/skills/docs-sdk/SKILL.md
+```
+
+Continue with the matching [installation instructions](/get-started/installation/). Once installed, use the project's copy. Skill contents vary by release: 0.3.0 includes a single Skill file, while this edition also includes task references. If an older package has no Skill, use the README, bundled Markdown, CLI guide and exported types from that exact package.

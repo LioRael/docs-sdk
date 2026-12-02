@@ -7,6 +7,8 @@ npm run check
 npm run build
 ```
 
+For a Site SSR change, use the installed CLI to run `docs build --ssr` and `docs start`. Fetch a real route and verify its heading and article text in the returned HTML. See [server deployment](../site/deploy.md#serve-the-site-at-request-time).
+
 Open the resulting page in the preview, follow a link to it, and check any heading link you documented. Read its Markdown artifact as well when an agent will consume the result. For a change to a shared template, check a second page that uses it.
 
 With the current CLI, `docs check --changed` checks the affected documents against the local publication. Use `docs audit --site` after building to inspect the published links, redirects and metadata. If the project has retrieval cases, run `docs eval` and check that the reader's question still finds its intended section.

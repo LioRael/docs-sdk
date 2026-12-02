@@ -9,7 +9,7 @@ Start in the package that owns the documentation. Read its package manifest, loc
 
 ## Find the contract for this installation
 
-Use the installed package version, including any workspace link. The CLI ships an index at `node_modules/@docs-sdk-dev/cli/docs/index.md`. Open the index and the guide that answers your task. The index and filenames can differ between releases. Under a strict package manager, look beside the resolved CLI executable or resolve the CLI entry from its owning package.
+Use the official Skill shipped with the matching npm CLI at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`. Prefer that copy when a client has a different version installed. For a fresh project, inspect the target npm tarball before setup. If an older release lacks the Skill, follow its README, local docs and public types. Identify the installed package version, including any workspace link. The CLI ships an index at `node_modules/@docs-sdk-dev/cli/docs/index.md`. Open the index and the guide that answers your task. The index and filenames can differ between releases. Under a strict package manager, look beside the resolved CLI executable or resolve the CLI entry from its owning package.
 
 When only a Reader or Framework package is installed, use its public exports and declarations. Older releases may lack an entry described by the current website. Check the actual package before using it. For an empty project, use [setup](references/setup.md). A new project needs a bootstrap entry it can read before installing anything.
 
@@ -17,7 +17,7 @@ When only a Reader or Framework package is installed, use its public exports and
 
 | Requested result | Start here |
 | --- | --- |
-| New documentation site or a handbook beside an existing app | [Set up a project](references/setup.md) |
+| Static or server-rendered Docs Site, or a handbook beside an existing app | [Set up a project](references/setup.md) |
 | Write a page, repair a link, add an edition or change appearance | [Maintain a site](references/site.md) |
 | Render documentation in a host, read published data or resolve dependency documentation | [Integrate a host or Reader](references/integration.md) |
 | Bring in external records, generate references or share an extension | [Connect and extend](references/extension.md) |

@@ -8,7 +8,7 @@ Start with a page in Markdown. Docs SDK gives that page a web address, a Markdow
 
 Choose how much of the system to use:
 
-- **Docs Site** builds the reading experience as static files. Start here for a handbook, product manual or developer site.
+- **Docs Site** owns the website, including routing and layout. Publish static files or run its SSR server on a supported release. Start here for a handbook, product manual or developer site.
 - **Docs Framework** lets an existing application own the route and layout. Use it to put reference material beside the feature it explains.
 - **Docs SDK** lets a tool read or produce documentation without a website. Use it for offline help, package documentation and questions that need a source.
 

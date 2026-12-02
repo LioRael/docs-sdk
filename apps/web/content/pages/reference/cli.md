@@ -14,6 +14,7 @@ Run the installed `docs` executable from the project directory. A scaffolded pro
 | Compile inputs and validate links | `docs validate` |
 | Check semantic promises | `docs check` |
 | Publish a local revision | `docs build` |
+| Build and run the Site SSR server | `docs build --ssr`, then `docs start` |
 | Verify the active revision | `docs verify` |
 | Query published content | `docs context "your question"` |
 | Explain downstream effects of an edit | `docs impact` |
