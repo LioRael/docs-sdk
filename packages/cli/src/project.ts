@@ -389,9 +389,13 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   const baseEntities = [...definition.entities ?? [], ...entities]
   const prepared = await verifyResult(() => definition.prepareSources?.(extraction.read, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined, extraction))
+  for (const [path, bytes] of prepared?.assets ?? []) {
+    if (assets.has(path)) throw new DocsError("DOCS_SOURCE_ASSET", "A provider already publishes " + path + ".")
+    assets.set(path, bytes)
+  }
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
   const resolved = { ...definition, ...(resourceExamples.length && {examples:[...definition.examples ?? [], ...resourceExamples]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
-    ...(providers.length && { providerReceipts: receipts, providerAssets: assets,
+    ...((providers.length || assets.size) && { providerReceipts: receipts, providerAssets: assets,
       sourceReceipts: () => [...definition.sourceReceipts?.() ?? [], ...receipts.map(receipt => ({
         adapter: receipt.id, scope: receipt.id, consumers: [receipt.id],
         reads: receipt.inputs.map(input => ({ path: input.source, revision: input.revision })), missing: [], globs: [],
@@ -583,7 +587,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const nativeEntities = new Map(nativePages.map(page => [page.file, {
       id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
       context: page.dimensions ?? {}, data: page.content,
-      provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision }],
+      provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : ("sourceRevision" in page ? page.sourceRevision : undefined) ?? snapshot.files.get(page.file)?.revision }],
     }]))
     // Collections can resolve captured provider and native facts before generated pages are assembled.
     let available: ReturnType<typeof createSemanticReader> | undefined

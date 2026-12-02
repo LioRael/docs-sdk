@@ -16,6 +16,8 @@ export interface PageInput {
   scope: string
   title: string
   file: string
+  /** Revision supplied by the producer for a virtual native document. */
+  sourceRevision?: string
   description?: string
   dimensions?: Record<string, string>
   slug?: string
@@ -411,7 +413,7 @@ export function createCompiler(read: ReadSource,
     const losses = projected.flatMap(blockLosses)
     const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
     return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
-      revision: (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
+      revision: page.sourceRevision ?? (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
   }
 
   return {

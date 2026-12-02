@@ -56,6 +56,10 @@
     "./dependency": {
       "types": "./dist/dependency.d.ts",
       "default": "./dist/dependency.js"
+    },
+    "./notion": {
+      "types": "./dist/notion.d.ts",
+      "default": "./dist/notion.js"
     }
   },
   "dependencies": {

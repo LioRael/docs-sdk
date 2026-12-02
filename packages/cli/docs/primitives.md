@@ -285,3 +285,50 @@ A paginated HTTP JSON source can declare `pagination: {items: "articles", next: 
 `notionBlocks({ file, id, title })`, `sanityDocuments({ file })` and `contentfulEntries({ file })` are optional adapters exported by `@docs-sdk-dev/core/sources`. Pair a source with `cmsTemplate()` in a collection. A pinned Notion block list, Sanity GROQ response or Contentful Delivery entry collection can become Reader documents with source provenance and a queryable `cms:<scope>/<id>` fact. The fact includes the upstream fields returned for that record. Select public fields at synchronization time. The adapters also accept tracked local JSON snapshots.
 
 The HTTP declaration accepts a `request` with `kind: "notion"` and a Notion API `version`, `kind: "sanity"` and a `groq` query, or `kind: "contentful"` with a `contentType` and optional `locale`. Only explicit source synchronization makes authenticated requests. Notion supports cursor pagination for direct leaf blocks. Sanity accepts Portable Text paragraphs and headings. Contentful expects one complete page of entries in a resolved locale. Unsupported rich-text nodes produce diagnostics identifying the field in the captured snapshot. See the source configurations and supported node types in the repository's `examples/cms` project.
+
+## Publish a Notion page tree or data source
+
+Use the producer-side `notion` adapter for direct documents. A page root follows child pages and their nested blocks. A data source root queries its member pages using the Notion API version `2025-09-03`. Both paths follow cursors to completion and publish portable content. The default document ID is the upstream page UUID without hyphens, so renaming the page preserves its identity and route.
+
+```ts
+import { notion } from "@docs-sdk-dev/cli/notion"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+
+const connection = notion.connect({ token: () => process.env.NOTION_TOKEN })
+const policy = {
+  audience: "public",
+  revision: "public-v2",
+  page: (page: Readonly<Record<string, unknown>>) =>
+    ["2f8b2fedad0c44c190292ee06346ea81", "b5850fabb786439da452e3dbcc585d66"]
+      .includes(String(page.id).replaceAll("-", "")),
+}
+const handbook = notion({
+  root: { page: "2f8b2fedad0c44c190292ee06346ea81" },
+  connection,
+  policy,
+})
+const releases = notion({
+  root: { dataSource: "9710cd1863bf44d284a3233df51d26a3" },
+  connection,
+  policy,
+  properties: { status: "Status", date: "Release date" },
+})
+export default {
+  collections: [
+    defineCollection({ id: "handbook", from: handbook }),
+    defineCollection({ id: "releases", from: releases, where: { status: "Stable" }, sortBy: "date" }),
+  ],
+}
+```
+
+For one root you can pass `token` directly. Select one page or data source ID per source. For a legacy database, retrieve its concrete data source ID first. Use `sourceId` to name multiple differently mapped instances of the same root and audience. An optional `documentId(page)` can map a permanent upstream ID to a project identifier. Change the presentation route separately with `slug(page)`.
+
+A build performs a fresh scan. Set a publication policy for each audience. With no policy the audience is the integration itself, and all pages it can read below the chosen root are eligible. A page predicate receives the upstream metadata before body extraction. A block predicate can remove a subtree. Mentions and relation properties export targets only when the scan has admitted the target page. Explicit property mappings publish status, select, date start, scalar, rich text, title or relation fields. The `cms:<scope>/<id>` fact records admitted block IDs and zero-based nested positions. An unsupported block retains its text or a readable type label and a located projection warning.
+
+To publish static attachments, allow their exact HTTPS origins in `policy.assetOrigins`. The build downloads those bytes without forwarding the Notion token, emits a content-addressed file and replaces the temporary URL. Supported types are PNG, JPEG, GIF, WebP, MP3, MP4 and PDF, up to 32 MiB per file. Other attachments can use a trusted host's `policy.assetProxy({page, block})` URL. That host is responsible for viewer authentication and grant checks. Without either option readers see the caption and the CMS fact records the omission.
+
+Failed network scans and invalid or repeated cursors abort the build and preserve the active revision. A fresh authoritative access denial excludes the affected page and its children. An invalid connection token excludes the entire root. Trigger another build on access changes and replace the published revision. Serve private publications behind an audience-aware host and retire access to previous revisions there. A copy already downloaded by a reader stays in that reader's possession.
+
+For explicit server refreshes, await `notion.scan(options)`. Persist its JSON only after success in storage restricted to that audience. To build offline, use `notion.pinned(snapshot, { revision, audience, policyRevision })` with an independently selected pin and current grant version. Rotate the grant version and require a new authorized scan after a revocation. Ordinary independent Readers consume the sealed publication with no Notion adapter, network request or credential.
+
+The adapter's request and file formats follow the [Notion data source query](https://developers.notion.com/reference/query-a-data-source), [block children](https://developers.notion.com/reference/get-block-children), and [file object](https://developers.notion.com/reference/file-object) references.

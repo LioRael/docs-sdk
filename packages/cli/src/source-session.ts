@@ -2,7 +2,7 @@ import type { CachedSource, SourceReuse } from "./source-cache.js"
 import { createHash } from "node:crypto"
 import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
-import { createExtractionSession, canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
+import { createExtractionSession, isProviderAssetPath, canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
 
 /** Producer-side evidence, excluding raw record values and credential values. */
@@ -182,7 +182,9 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         receipt.missing = [...absent].sort()
         receipt.globs = [...(cached?.globs ?? globs.values())].sort((a, b) => canonicalJson([a.pattern, a.exclude]).localeCompare(canonicalJson([b.pattern, b.exclude])))
         if (cached?.files) receipt.fileInventoryRevision = cached.files
-        receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record) }))
+        receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record.assets?.length
+          ? { ...record, assets: record.assets.map(asset => ({ path: asset.path, revision: createHash("sha256").update(asset.bytes).digest("hex") })) }
+          : record) }))
       }
       return records
     }) }
@@ -227,11 +229,20 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
   }
   async function collect(collections: readonly SourceCollection<any>[], publishMembership = true) {
     const pages: PageInput[] = [], entities: EntityInput[] = []
+    const assets = new Map<string, Uint8Array>()
     for (const collection of collections) {
       const members = new Map<string, { type: "contains"; target: string; context?: Record<string, string>; order: number }>()
       const selected = await select(collection)
       for (const record of selected) {
         if (record.document) pages.push(record.document)
+        for (const asset of record.assets ?? []) {
+          if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array))
+            throw new DocsError("DOCS_SOURCE_ASSET", "Expected a relative asset path and bytes.", { source: collection.id })
+          const existing = assets.get(asset.path)
+          if (existing && !Buffer.from(existing).equals(asset.bytes))
+            throw new DocsError("DOCS_SOURCE_ASSET", "Conflicting source asset " + asset.path, { source: collection.id })
+          assets.set(asset.path, asset.bytes)
+        }
         const contributed: EntityInput[] = [...record.entities ?? []]
         if (contributed.length) entities.push(...contributed)
         else if (!record.document && "data" in record) {
@@ -249,7 +260,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       if (publishMembership && (members.size || !selected.length)) entities.push({ id: "catalog:" + collection.id, type: "catalog",
         data: { collection: collection.id }, provenance: [{ source: collection.source ?? "docs.config.ts" }], relations: [...members.values()] })
     }
-    return { pages, entities }
+    return { pages, entities, assets }
   }
   return { select, collect, receipts }
 }

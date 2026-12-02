@@ -27,7 +27,7 @@ export interface SourceContext {
   stat(path: string): Promise<{ revision: string } | undefined>
 }
 
-export type SourceRecord<Data> = Entry<Data> & { document?: PageInput }
+export type SourceRecord<Data> = Entry<Data> & { document?: PageInput; assets?: readonly import("./providers.js").ProviderAsset[] }
 /** The adapter promises deterministic records using only its options and tracked SourceContext inputs. */
 export interface SourceCachePolicy { version: string; inputs: "context"; permissions?: string }
 export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly documentScope?: string; readonly acceptsSelection?: boolean; readonly cache?: SourceCachePolicy & { options?: unknown } }

@@ -50,6 +50,11 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
       const ref = page.scope + "/" + page.id
       links.set(ref, nav.document(ref))
     }
+    for (const [path, bytes] of output.assets) {
+      const previous = direct.assets.get(path)
+      if (previous && !Buffer.from(previous).equals(bytes)) throw new DocsError("DOCS_SOURCE_ASSET", "Conflicting source view asset.", { source: path })
+      direct.assets.set(path, bytes)
+    }
     direct.entities.push(...output.entities)
     if (placement.template) for (const record of await session.select(placement)) {
       const ref = placement.scope + "/" + record.id
