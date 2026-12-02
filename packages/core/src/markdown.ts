@@ -228,6 +228,7 @@ function bindingAttributes(node: Jsx, topLevel: boolean) {
   if (!props || Object.keys(props).length !== node.attributes?.length) return null
   const only = (...names: string[]) => Object.keys(props).every(key => names.includes(key))
   if (node.name === "Value" && props.ref && only("ref", "select", "factRevision", "args")) return props
+  if (node.name === "APIReference" && props.entity?.startsWith("api:") && only("entity", "factRevision")) return props
   if (node.name === "Reference" && props.entity && only("entity", "factRevision")) return props
   if (topLevel && node.name === "Include" && node.type === "mdxJsxFlowElement"
     && (props.ref && only("ref", "section") && (props.section === undefined || props.section)
@@ -436,6 +437,22 @@ function tabPanels(node: Jsx) {
   if (!labels || labels.length === panels.length || panels.every(({ tab }) => tabLabel(tab) !== null)) return panels
 }
 
+/** The MDX and fenced spellings feed the same code, diagram and equation renderers. */
+function literalCode(node: Jsx): Extract<Node, {type:"code"}> | undefined {
+  if (node.type !== "mdxJsxFlowElement" || !["CodeBlock","Diff","Math","Mermaid"].includes(node.name ?? "")) return
+  const props = attributes(node)
+  if (!props || Object.keys(props).length !== node.attributes?.length ||
+      Object.keys(props).some(key => key !== "code" && !(key === "language" && node.name === "CodeBlock"))) return
+  const children = (node.children ?? []) as Node[]
+  const child = children.length === 1 ? children[0] : undefined
+  const code = props.code ?? (child?.type === "code" ? child.value : child?.type === "paragraph" && child.children.length === 1 &&
+    child.children[0]?.type === "text" ? child.children[0].value : undefined)
+  if (code === undefined || props.code !== undefined && children.length) return
+  const lang = node.name === "CodeBlock" ? props.language ?? (child?.type === "code" ? child.lang : undefined) : node.name!.toLowerCase()
+  if (lang && !/^[a-zA-Z0-9_+#.-]+$/.test(lang)) return
+  return {type:"code",value:code,lang,...(child?.type === "code" && {meta:child.meta})}
+}
+
 /** Every code panel has an authored display name. Keep arbitrary MDX out of this literal projection. */
 function codeGroup(node: Jsx) {
   if (node.type !== "mdxJsxFlowElement" || node.name !== "CodeGroup" || node.attributes?.length) return
@@ -640,6 +657,10 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
   if (original.type === "mdxJsxFlowElement" && original.name) onElement?.(node, original.name)
   if (components && original.type === "mdxJsxFlowElement" && original.name && components.has(original.name))
     return projectComponent(original, false, components, source, section, project, projectInline) as unknown as Node
+  if (original.name === "Playground" && components?.get("Example")?.exampleAssets)
+    return projectComponent({...original,name:"Example"}, false, components, source, section, project, projectInline) as unknown as Node
+  const code = literalCode(original)
+  if (code) return {...code, position:node.position}
   const element = codeGroup(original) ?? packageInstall(original) ?? original
   const media = semanticMedia(element)
   if (media) return mediaParagraph(media, node.position)
@@ -759,10 +780,10 @@ export function inspectMdx(text: string, options: { lineOffset?: number; compone
         && typeof attr.name === "string" && (attr.value === null || typeof attr.value === "string"))
       constructs.push({ kind: "jsx", name: node.name ?? "<>", line, ...span, ...(span && { endLine }),
         ...(literal && { literalAttributes: Object.fromEntries(node.attributes!.map(attr => [attr.name!, typeof attr.value === "string" ? attr.value : true as const])) }),
-        supported: !!bindingAttributes(node, topLevel) || supported(node) || !!codeGroup(node) || !!packageInstall(node) || !!tabPanels(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
+        supported: !!bindingAttributes(node, topLevel) || supported(node) || !!literalCode(node) || !!codeGroup(node) || !!packageInstall(node) || !!tabPanels(node) || !!supportedList(node) || supportedFiles(node) || !!typeTableRows(node) || !!semanticMedia(node)
           || (insideSteps && node.name === "Step" && Object.keys(attributes(node) ?? { x: 1 }).length === 0)
           || (insideSteps && node.name === "Tab" && tabLabel(node) !== null) || (item?.(node) ?? false)
-          || (!!node.name && !!options.components?.has(node.name)) })
+          || (node.name === "Playground" && !!options.components?.get("Example")?.exampleAssets) || (!!node.name && !!options.components?.has(node.name)) })
       const slots = node.name && options.components?.get(node.name)?.slots
       if (slots) {
         const seen = new Set<string>()
@@ -1041,9 +1062,9 @@ export async function prepareIncludes(text: string, source: string, level: numbe
         expression.value = JSON.stringify(readValue(reference, line))
       }
     }
-    if (name && !components?.has(name) && (name === "Reference" || name === "Value") && element.type.startsWith("mdxJsx")) {
+    if (name && !components?.has(name) && (name === "Reference" || name === "APIReference" || name === "Value") && element.type.startsWith("mdxJsx")) {
       const props = bindingAttributes(element, false)
-      const key = name === "Reference" ? "entity" : "ref"
+      const key = name === "Value" ? "ref" : "entity"
       if (!props)
         throw new DocsError("DOCS_CONTENT_REFERENCE", "Expected literal " + name + " attributes.", { source, line: node.position?.start.line })
       let reference = name === "Value" && parseValueReference(props[key]!)

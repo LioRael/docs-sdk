@@ -344,7 +344,7 @@ export function createCompiler(read: ReadSource,
     const binding = "include" in content || "reference" in content ? bindingMarkup(content) : undefined
     const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
     const values = valueProjection(context, source)
-    const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
+    const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
     const included = includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text)
       ? await prepareIncludes(loaded.text, source, headingLevel ?? 1, context, options.resolvePackageInclude, options.resolveDocumentInclude, options.resolveFact, binding ? undefined : localComponents, (ref,line,local) => values.readValue(ref,line,undefined,local), !includes && !source.endsWith(".mdx"), (component, key, line) => {
         const grant = options.contextBridge?.grants[component]
