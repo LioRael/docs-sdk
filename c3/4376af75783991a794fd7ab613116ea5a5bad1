@@ -12,6 +12,10 @@ packages/cli/src/templates.ts
   s_82470075271117::t_a814f4372beb2a 1-2,14,17-18,106,167-185,189,210,247-253
 tests/workflow.test.ts
   s_82470075271117::t_f7ab728586522c 502,516,521-535
+docs/design-audit/runtime-template.md
+  s_82470075271117::t_113fb53d8bb893 61
+docs/design-audit/index-and-receipts.md
+  s_82470075271117::t_113fb53d8bb893 16,18-25,44-68
 ---
 {
   "schema_version": "authorship/3.0.0",
