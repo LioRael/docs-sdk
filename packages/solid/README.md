@@ -60,3 +60,5 @@ return <CodeBlock.Root behavior={behavior}>
 The clipboard writer, package choices, playground inputs, API request transport and Agent permissions accept host callbacks. Use `/content/code-block`, `/content/choices`, `/content/playground` and `/content/api-request` for individual behaviors. The `/agent` entry exports `createDocsAgent` and `createDocumentNavigationActions`. Supply the current allowed links and a navigation function. Site exposes this bridge on localhost with `?agent=1`. Project island actions require a person by default.
 
 For custom hosts, `mountContentIslands(root, registry, { signal })` from `/islands` discovers registered wrappers under the supplied surface. Each loader resolves to a mount function that returns its disposer. Abort when replacing the view. Site retains the readable fallback while loading and restores it on disposal.
+
+Add `--browser` to check Chromium paint, no-JavaScript reading, soft navigation, island disposal and retained heap across eight transitions. The [benchmark record](../../docs/hybrid-rendering-benchmark.md) includes a static baseline.

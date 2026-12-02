@@ -447,7 +447,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
     <div class={uiSdk ? "appearance footer-appearance" : "appearance"} data-docs-appearance hidden />
   </footer></Footer>
   const Layout = customLayout ?? (uiSdk ? uiSdkTheme.Layout : undefined)
-  const softNavigation = builtIn && Object.entries(theme).every(([name, component]) => name === "EmbeddedLayout" || (name === "Layout" && !customLayout) || !component)
+  const softNavigation = builtIn && !customLayout && ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.ArticleHeader, theme.Pagination].some(Boolean)
   const defaultLayout = () => <>
     {!fumadocs && header()}
     <div class={fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={home ? "home" : undefined}>

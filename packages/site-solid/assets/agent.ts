@@ -5,11 +5,11 @@ import { readClientLabels } from "./labels.ts"
 function targets() {
   const siteRoot = document.documentElement.dataset.docsRoot ?? "/"
   const result = new Map<string, DocumentTarget>()
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href]')) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href], [data-slot="docs-outline"] nav a[href^="#"]')) {
     const url = new URL(link.href)
     if (url.origin !== location.origin || !url.pathname.startsWith(siteRoot) || !url.pathname.endsWith("/")) continue
     const href = url.pathname + url.search + url.hash
-    if (!result.has(href)) result.set(href, { href, label: link.textContent.trim(), kind: link.closest("[data-docs-toc]") ? "outline" : "document" })
+    if (!result.has(href)) result.set(href, { href, label: link.textContent.trim(), kind: link.closest('[data-docs-toc], [data-slot="docs-outline"]') ? "outline" : "document" })
   }
   return [...result.values()]
 }
