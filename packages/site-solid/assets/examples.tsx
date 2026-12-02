@@ -1,3 +1,4 @@
+import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content/playground"
 import { createSignal, For, Show, onCleanup, onSettled, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
@@ -52,8 +53,7 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
   const [example, setExample] = createSignal<Example>()
   const [error, setError] = createSignal(false)
   // With controls, the component itself renders with the reader's props, starting from the example's own.
-  const initial = () => Object.fromEntries((props.controls?.props ?? []).map(control => [control.name, control.value]))
-  const [values, setValues] = createSignal<Record<string, Value>>(initial())
+  const { values, set, reset } = createPlaygroundBehavior(() => props.controls)
   let pending: Promise<void> | undefined
   let disposed = false
   onCleanup(() => { disposed = true })
@@ -87,7 +87,7 @@ function Playground(props: { name: string; load: Loader; inline?: boolean; contr
     })()}
   </div>
   const controls = () => props.controls && example() && <Controls inline={props.inline} controls={props.controls} values={values()}
-    set={(name, value) => setValues(current => ({ ...current, [name]: value }))} reset={() => setValues(initial())} />
+    set={set} reset={reset} />
   if (props.inline) {
     onSettled(() => open(true))
     return <>{controls()}{preview()}</>

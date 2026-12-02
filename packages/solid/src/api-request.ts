@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js"
 /**
  * The request a "Try it" panel sends, from its props and what the reader typed. Kept free of the DOM so it can be
  * tested on its own. The props come from `@docs-sdk-dev/openapi` (`requestPanel`); this file reads them by shape.
@@ -85,4 +86,57 @@ export function formatBody(text: string, contentType: string | null) {
     try { return JSON.stringify(JSON.parse(text), null, 2) } catch { return text }
   }
   return text
+}
+
+
+export function createApiRequestBehavior(data: PanelProps, options: { signal: AbortSignal; fetch: typeof fetch; onInvalid?(): void }) {
+  const fetchRequest = options.fetch
+  const text = data.text
+  const shownBody = 100_000
+  type Result = { status: string; headers: [string, string][]; body: string }
+  const [values, setValues] = createSignal<Record<string, string>>(initialValues(data))
+  const set = (key: string) => (value: string) => setValues(current => ({ ...current, [key]: value }))
+  const value = (key: string) => values()[key] ?? ""
+  const [pending, setPending] = createSignal(false)
+  const [status, setStatus] = createSignal("")
+  const [result, setResult] = createSignal<Result>()
+  const [bodyError, setBodyError] = createSignal("")
+  let controller: AbortController | undefined
+  const dispose = () => controller?.abort()
+
+  async function send() {
+    if (options.signal.aborted) return
+    let request: ReturnType<typeof buildRequest>
+    try { request = buildRequest(data, values()) } catch (error) {
+      setBodyError((error as Error).message)
+      setStatus((error as Error).message)
+      options.onInvalid?.()
+      return
+    }
+    controller?.abort()
+    const own = controller = new AbortController()
+    const stop = () => own.abort()
+    options.signal.addEventListener("abort", stop, { once: true })
+    setPending(true)
+    setResult(undefined)
+    setStatus(text.sending)
+    const started = performance.now()
+    try {
+      const response = await fetchRequest(request.url, { method: request.method, headers: request.headers, body: request.body,
+        signal: own.signal, credentials: "omit", cache: "no-store" })
+      const received = await response.text()
+      if (own.signal.aborted) return
+      const line = `${response.status} ${response.statusText}`.trim()
+      const formatted = formatBody(received, response.headers.get("content-type"))
+      setResult({ status: line, headers: [...response.headers], body: formatted.length > shownBody ? formatted.slice(0, shownBody) + "\n…" : formatted })
+      setStatus(`${line} · ${Math.round(performance.now() - started)} ms`)
+    } catch {
+      if (!own.signal.aborted) setStatus(text.requestFailed)
+    } finally {
+      options.signal.removeEventListener("abort", stop)
+      if (controller === own) setPending(false)
+    }
+  }
+
+  return { set, value, pending, status, result, bodyError, setBodyError, send, dispose }
 }

@@ -1,6 +1,7 @@
 import { fragment } from "./fragment.ts"
 import { render } from "@solidjs/web"
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@ui-sdk/solid/accordion"
+import { Accordion as Parts } from "@docs-sdk-dev/solid/content/choices"
+const { Root: Accordion, Header: AccordionHeader, Item: AccordionItem, Panel: AccordionPanel, Trigger: AccordionTrigger } = Parts
 
 export function mount(signal: AbortSignal) {
   for (const host of Array.from(document.querySelectorAll<HTMLElement>("[data-docs-accordions]")).reverse()) {

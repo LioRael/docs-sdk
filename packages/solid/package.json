@@ -85,6 +85,38 @@
     "./dimension-picker": {
       "types": "./dist/dimension-picker.d.ts",
       "default": "./dist/dimension-picker.js"
+    },
+    "./islands": {
+      "types": "./dist/islands.d.ts",
+      "default": "./dist/islands.js"
+    },
+    "./agent": {
+      "types": "./dist/agent.d.ts",
+      "default": "./dist/agent.js"
+    },
+    "./content": {
+      "types": "./dist/content.d.ts",
+      "default": "./dist/content.js"
+    },
+    "./content/code-block": {
+      "types": "./dist/code-block.d.ts",
+      "default": "./dist/code-block.js"
+    },
+    "./content/choices": {
+      "types": "./dist/choices.d.ts",
+      "default": "./dist/choices.js"
+    },
+    "./content/playground": {
+      "types": "./dist/playground.d.ts",
+      "default": "./dist/playground.js"
+    },
+    "./content/api-request": {
+      "types": "./dist/api-request.d.ts",
+      "default": "./dist/api-request.js"
+    },
+    "./content/interactive": {
+      "types": "./dist/content-interactive.d.ts",
+      "default": "./dist/content-interactive.js"
     }
   },
   "dependencies": {

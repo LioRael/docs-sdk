@@ -44,3 +44,19 @@ Pass an already opened publication to a Solid host with `createDocsRuntime({ rea
 Use `createDimensionBehavior(manifest)` from `@docs-sdk-dev/solid/context` to read a page's offered editions and their exact routes. `DimensionSwitcher.Option` renders a link or an unavailable label. `DimensionPicker` from `/dimension-picker` renders the same choices as a keyboard-operable UI SDK Select and passes the selected route to the host.
 
 Use `createSearchBehavior({ search, select, filters, historyLimit })` from `@docs-sdk-dev/solid/search-behavior` in a custom inline search, sidebar or dialog. The backend receives `(text, { signal, filters })` and returns ranked hits. `query` and `setFilters` supersede pending requests. Observe `status()` and `results()`, invoke `select(hit)` for the current result, and dispose the behavior with its host. Query history is opt-in per instance. `/search` exports the headless Command/Dialog parts and the ready-made `SectionSearch` used by Docs Site.
+
+## Headless content
+
+Import `Heading`, `CodeBlock`, `Table`, `TypeTable`, `Callout`, `Steps`, `Cards`, `FileList`, `Media`, `Reference`, `CodeGroup`, `ContentTabs`, `Accordion`, `PackageInstall`, `Playground` and `ApiReference` from `@docs-sdk-dev/solid/content`. Each family exposes semantic parts. Supply children, labels and classes in your host. FileList uses nested lists and native disclosures. The browser-only `/content/interactive` entry adds keyboard tree, reference popover and media dialog parts. Interactive content requires the SDK's optional UI SDK peer.
+
+```tsx
+const behavior = createCodeBlockBehavior(() => ({ value: "bun install", language: "sh" }))
+return <CodeBlock.Root behavior={behavior}>
+  <CodeBlock.CopyTrigger>Copy command</CodeBlock.CopyTrigger>
+  <CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport>
+</CodeBlock.Root>
+```
+
+The clipboard writer, package choices, playground inputs, API request transport and Agent permissions accept host callbacks. Use `/content/code-block`, `/content/choices`, `/content/playground` and `/content/api-request` for individual behaviors. The `/agent` entry exports `createDocsAgent` and `createDocumentNavigationActions`. Supply the current allowed links and a navigation function. Site exposes this bridge on localhost with `?agent=1`. Project island actions require a person by default.
+
+For custom hosts, `mountContentIslands(root, registry, { signal })` from `/islands` discovers registered wrappers under the supplied surface. Each loader resolves to a mount function that returns its disposer. Abort when replacing the view. Site retains the readable fallback while loading and restores it on disposal.

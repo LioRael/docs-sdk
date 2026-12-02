@@ -64,6 +64,16 @@ try {
 
   await createProject(app)
   install(app, packages)
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { renderToString } from "@solidjs/web"
+    import { Heading } from "@docs-sdk-dev/solid/content"
+    import { renderArtifact } from "@docs-sdk-dev/solid/render"
+    import { mountContentIslands } from "@docs-sdk-dev/solid/islands"
+    assert.match(renderToString(() => Heading.Root({ depth: 2, anchor: "host", children: "Host" })), /id="host"/)
+    assert.equal(renderArtifact({ html: "<p>Static</p>" }, { profile: "page" }), "<p>Static</p>")
+    assert.equal(typeof mountContentIslands, "function")
+  `], app)
   for (const name of packages) {
     const installed = join(app, "node_modules", "@docs-sdk-dev", name)
     assert.equal(await realpath(installed), join(await realpath(app), "node_modules", "@docs-sdk-dev", name))

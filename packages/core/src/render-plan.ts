@@ -49,7 +49,8 @@ export function planWebContent(root: HtmlNode, stringify: (node: HtmlNode) => st
     const name = start === undefined ? undefined : origins.get(start)
     if (name && start !== undefined) origins.delete(start)
     const heading = /^h[1-6]$/.test(tag)
-    const kind = typeof attrs.dataDocsComponent === "string" ? `component:${attrs.dataDocsComponent}` as const
+    const kind = typeof attrs.dataDocsType === "string" ? `component:${attrs.dataDocsType}` as const
+      : typeof attrs.dataDocsComponent === "string" ? `component:${attrs.dataDocsComponent}` as const
       : name && Object.hasOwn(components, name) ? components[name]
       : heading ? "heading" : parent === "pre" && tag === "code" ? undefined : elements[tag]
     const href = typeof attrs.href === "string" ? attrs.href : undefined

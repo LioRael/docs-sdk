@@ -35,8 +35,12 @@ test("project components read as their projection without scripts and mount as i
     const errors: string[] = []
     page.on("pageerror", error => errors.push(error.message))
     await page.goto(url)
+    const activate = page.getByRole("button", { name: "Open Counter" })
+    await expect(page.getByRole("button", { name: "Retries: 3" })).toHaveCount(0)
+    await activate.focus()
+    await activate.press("Enter")
     const button = page.getByRole("button", { name: "Retries: 3" })
-    await expect(button).toBeVisible()
+    await expect(button).toBeFocused()
     await expect(page.locator(".counter-note")).toHaveText("Each click counts one retry.")
     await expect(page.locator(".counter-note strong")).toHaveText("retry")
     await button.click()
@@ -65,6 +69,40 @@ test("project components read as their projection without scripts and mount as i
     await expect(page.locator(".reveal-body")).toHaveCount(0)
     await reveal.click()
     await expect(page.locator(".reveal-body strong")).toHaveText("shape")
+    await page.goto(url + "?agent=1")
+    await page.waitForFunction(() => "docsAgent" in window)
+    await expect(page.getByRole("button", { name: "Open Counter" })).toBeVisible()
+    const denied = await page.evaluate(() =>
+      (window as unknown as { docsAgent: { act(request: unknown): Promise<{ ok: boolean }> } }).docsAgent.act({
+        steps: [{ ref: "Open Counter", action: "press" }],
+      }))
+    expect(denied.ok).toBe(false)
+    const navigation = await page.evaluate(() => {
+      const bridge = (window as unknown as { docsAgent: { navigation: {
+        list(): { href: string }[]; open(href: string): { ok: boolean }
+      } } }).docsAgent.navigation
+      return { targets: bridge.list(), unknown: bridge.open("https://unavailable.invalid/") }
+    })
+    expect(navigation.targets.length).toBeGreaterThan(0)
+    expect(navigation.unknown.ok).toBe(false)
+    await expect(page.getByRole("button", { name: "Open Counter" })).toBeVisible()
+    await activate.click()
+    const settings = page.getByRole("button", { name: "Counter settings" })
+    await expect(settings).toHaveAttribute("aria-expanded", "false")
+    const custom = await page.evaluate(() => {
+      const bridge = (window as unknown as { docsAgent: ReturnType<typeof import("@ui-sdk/solid/agent").createAgent> }).docsAgent
+      const settings = bridge.snapshot().find(item => item.label === "Counter settings")!
+      return bridge.act({ steps: [{ ref: settings.ref, action: "setOpen", args: [true] }] })
+    })
+    expect(custom.ok).toBe(false)
+    await expect(settings).toHaveAttribute("aria-expanded", "false")
+    await settings.click()
+    await expect(settings).toHaveAttribute("aria-expanded", "true")
+    await page.evaluate(() => window.addEventListener("counter-disposed", () => { document.documentElement.dataset.counterDisposed = "true" }))
+    await page.locator('#body a[href="/guide/next/"]').click()
+    await expect(page).toHaveURL(/\/guide\/next\//)
+    await expect(page.locator("html")).toHaveAttribute("data-counter-disposed", "true")
+    await expect(page.locator("[data-docs-component-root]")).toHaveCount(0)
     expect(errors).toEqual([])
   } finally {
     await staticContext.close()

@@ -1,21 +1,28 @@
-import { createAgent } from "@ui-sdk/solid/agent"
+import { createDocsAgent, createDocumentNavigationActions, readingAction, type DocumentTarget } from "@docs-sdk-dev/solid/agent"
 import { pageContext } from "./package-manager.ts"
 import { readClientLabels } from "./labels.ts"
 
-// Agents may open example previews and use search; nothing on the site changes data, so no step needs a person.
-const allowed = new Set(["collapsible", "dialog", "command"])
+function targets() {
+  const siteRoot = document.documentElement.dataset.docsRoot ?? "/"
+  const result = new Map<string, DocumentTarget>()
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href]')) {
+    const url = new URL(link.href)
+    if (url.origin !== location.origin || !url.pathname.startsWith(siteRoot) || !url.pathname.endsWith("/")) continue
+    const href = url.pathname + url.search + url.hash
+    if (!result.has(href)) result.set(href, { href, label: link.textContent.trim(), kind: link.closest("[data-docs-toc]") ? "outline" : "document" })
+  }
+  return [...result.values()]
+}
 
-export function connect() {
-  const agent = createAgent({ allow: ({ component, label, action }) => allowed.has(component)
-    || (component === "tabs" && action === "setValue")
-    || (component === "select" && action === "setValue" && label === readClientLabels().searchLanguage) })
+export function connect(navigate: (href: string) => void) {
   const context = () => ({
     url: location.href,
     dimensions: pageContext(),
     buildRevision: document.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
     markdown: document.querySelector<HTMLElement>("[data-docs-markdown]")?.dataset.docsMarkdown,
   })
-  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { context }) })
+  const agent = createDocsAgent({ context, allow: action => readingAction(action, readClientLabels()) })
+  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { navigation: createDocumentNavigationActions(targets, navigate) }) })
   Object.defineProperty(window, "docsExamples", { value: agent })
   return agent
 }

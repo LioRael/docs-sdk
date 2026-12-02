@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, Show } from "solid-js"
+import { For, onCleanup, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
@@ -6,11 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/solid/f
 import { Input } from "@ui-sdk/solid/input"
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@ui-sdk/solid/password-input"
 import { Textarea } from "@ui-sdk/solid/textarea"
-import { buildRequest, credentialKey, formatBody, initialValues, parameterKey, type PanelParameter, type PanelProps } from "./api-request.ts"
-
-/** Longer response bodies are cut, so a large download cannot stall the page. */
-const shownBody = 100_000
-type Result = { status: string; headers: [string, string][]; body: string }
+import { createApiRequestBehavior, credentialKey, parameterKey, type PanelParameter, type PanelProps } from "@docs-sdk-dev/solid/content/api-request"
 
 function Secret(props: { label: string; show: string; value: string; set: (value: string) => void }) {
   return <Field class="api-request-field">
@@ -29,49 +25,13 @@ function Secret(props: { label: string; show: string; value: string; set: (value
 function Panel(props: { data: PanelProps; signal: AbortSignal }) {
   const data = props.data
   const text = data.text
-  const [values, setValues] = createSignal<Record<string, string>>(initialValues(data))
-  const set = (key: string) => (value: string) => setValues(current => ({ ...current, [key]: value }))
-  const value = (key: string) => values()[key] ?? ""
-  const [pending, setPending] = createSignal(false)
-  const [status, setStatus] = createSignal("")
-  const [result, setResult] = createSignal<Result>()
-  const [bodyError, setBodyError] = createSignal("")
-  let controller: AbortController | undefined
   let bodyControl: HTMLTextAreaElement | undefined
-  onCleanup(() => controller?.abort())
-
-  async function send(event: SubmitEvent) {
+  const request = createApiRequestBehavior(data, { signal: props.signal, fetch, onInvalid: () => bodyControl?.focus() })
+  const { set, value, pending, status, result, bodyError, setBodyError } = request
+  onCleanup(request.dispose)
+  function send(event: SubmitEvent) {
     event.preventDefault()
-    let request: ReturnType<typeof buildRequest>
-    try { request = buildRequest(data, values()) } catch (error) {
-      setBodyError((error as Error).message)
-      setStatus((error as Error).message)
-      bodyControl?.focus()
-      return
-    }
-    controller?.abort()
-    const own = controller = new AbortController()
-    const stop = () => own.abort()
-    props.signal.addEventListener("abort", stop, { once: true })
-    setPending(true)
-    setResult(undefined)
-    setStatus(text.sending)
-    const started = performance.now()
-    try {
-      const response = await fetch(request.url, { method: request.method, headers: request.headers, body: request.body,
-        signal: own.signal, credentials: "omit", cache: "no-store" })
-      const received = await response.text()
-      if (own.signal.aborted) return
-      const line = `${response.status} ${response.statusText}`.trim()
-      const formatted = formatBody(received, response.headers.get("content-type"))
-      setResult({ status: line, headers: [...response.headers], body: formatted.length > shownBody ? formatted.slice(0, shownBody) + "\n…" : formatted })
-      setStatus(`${line} · ${Math.round(performance.now() - started)} ms`)
-    } catch {
-      if (!own.signal.aborted) setStatus(text.requestFailed)
-    } finally {
-      props.signal.removeEventListener("abort", stop)
-      if (controller === own) setPending(false)
-    }
+    void request.send()
   }
 
   const parameterField = (parameter: PanelParameter) => <Field class="api-request-field">

@@ -4,7 +4,7 @@ import { dynamic } from "@solidjs/web"
 import { createCompiler, type Document } from "@docs-sdk-dev/core"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { defineTheme, themeRenderers, type ContentRendererProps } from "@docs-sdk-dev/solid/theme"
-import { checkRenderedAnchors } from "../packages/site-solid/assets/content-anchors.ts"
+import { checkRenderedContent } from "../packages/site-solid/assets/content-anchors.ts"
 
 const document = { route: "/guide/sample/", title: "Sample", identity: { scope: "guide", id: "sample", dimensions: {} } }
 const context = { document, section: { id: "body" }, source: undefined, locale: "en", surface: "page" as const }
@@ -32,8 +32,8 @@ test("renderer inheritance and profiles preserve nested content, variants and ca
   assert.match(html, /<mark[^>]*><a href="#section">local<\/a><\/mark>/)
   assert.match(html, /<i[^>]*><a href="https:\/\/example.org\/">external<\/a><\/i>/)
   assert.match(html, /<h2 id="section">Section<\/h2>/)
-  checkRenderedAnchors(artifact, html)
-  assert.throws(() => checkRenderedAnchors(artifact, renderArtifact(artifact, context, { heading: () => "missing" })), { code: "DOCS_RENDERER_ANCHOR" })
+  checkRenderedContent(artifact, html)
+  assert.throws(() => checkRenderedContent(artifact, renderArtifact(artifact, context, { heading: () => "missing" })), { code: "DOCS_RENDERER_ANCHOR" })
   assert.doesNotMatch(renderArtifact(artifact, context, themeRenderers(theme, "print")), /<i[ >]/)
   assert.equal(artifact.markdown, text)
 })

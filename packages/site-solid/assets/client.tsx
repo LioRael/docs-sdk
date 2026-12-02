@@ -78,7 +78,6 @@ function report(error: unknown) {
 }
 
 async function start() {
-  if (agentMode) (await import("./agent.ts")).connect()
   if (document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")) {
     navigation = await import("./navigation.tsx")
     navigation.mount()
@@ -96,6 +95,7 @@ async function start() {
       void mountPage().catch(report)
     },
   })
+  if (agentMode) (await import("./agent.ts")).connect(navigate)
   if (container) {
     search = await mountSearch(container, navigate, agentMode || document.documentElement.dataset.docsPreset !== "default")
     container.hidden = false

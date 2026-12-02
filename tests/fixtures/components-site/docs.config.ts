@@ -13,12 +13,14 @@ export default defineConfig({
       props: { start: { type: "number" }, label: { type: "string", required: true } },
       markdown: ({ props, children }) => `${children}\n\n${props.label}: ${props.start ?? 0}.`,
       web: "site/counter.tsx",
+      activation: "interaction",
     }),
     defineComponent({
       name: "Toggle",
       props: { title: { type: "string", required: true } },
       markdown: ({ props, children }) => `**${props.title}**\n\n${children}`,
       web: "site/toggle.tsx",
+      activation: "eager",
       framework: "react",
     }),
     defineComponent({
@@ -26,6 +28,7 @@ export default defineConfig({
       props: { label: { type: "string", required: true }, start: { type: "number" } },
       markdown: ({ props, children }) => `${children}\n\n${props.label}: ${props.start ?? 0}.`,
       web: "site/tally.vue",
+      activation: "idle",
       framework: "vue",
     }),
     defineComponent({

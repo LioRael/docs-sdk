@@ -1,4 +1,4 @@
-import { checkRenderedAnchors } from "./content-anchors.ts"
+import { checkRenderedContent } from "./content-anchors.ts"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
 import { NavigationTree, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
@@ -360,7 +360,7 @@ export function htmlPage(document: Document, documents: Document[], revision: st
         {section.artifacts.map((artifact, index) => <>
           <div class="prose" innerHTML={(() => {
             const body = renderers ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers) : artifact.html
-            if (body !== artifact.html) checkRenderedAnchors(artifact, body)
+            if (body !== artifact.html) checkRenderedContent(artifact, body)
             const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
               `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
             return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)

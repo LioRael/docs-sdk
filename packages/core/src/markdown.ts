@@ -13,13 +13,13 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
 import { pageBodyOffset } from "./pages.js"
-import { componentProps, type ComponentFramework, type ComponentRegistry } from "./components.js"
+import { componentProps, type ComponentFramework, type IslandActivation, type ComponentRegistry } from "./components.js"
 
 /**
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
  * `fallback` keeps the compiled children for an island to mount with.
  */
-interface ComponentNode { example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; children: Node[]; content: Node[]; position?: Node["position"] }
+interface ComponentNode { example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
@@ -61,7 +61,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   const content = component.island && component.content.length
     ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
   return { type: "element", tagName, properties: { dataDocsComponent: component.name, dataDocsProps: component.props,
-    ...(component.island && { dataDocsIsland: "" }) }, children: [...children, ...content] }
+    ...(component.island && { dataDocsIsland: "", ...(component.activation && { dataDocsActivation: component.activation }) }) }, children: [...children, ...content] }
 } } as {}
 
 // A titled code block becomes a figure captioned with its title. The sanitizer allows figure and figcaption, which
@@ -87,8 +87,8 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
-      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
@@ -524,7 +524,7 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
-  return { type: "docsComponent", name: definition.name, props: JSON.stringify(props), inline, island: !!definition.web,
+  return { type: "docsComponent", name: definition.name, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static", activation: definition.activation,
     children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
@@ -901,7 +901,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
       if (child.position?.start.offset !== undefined) origins?.set(child.position.start.offset, name)
       const component = components?.get(name)
       if (!component) losses.push(componentLoss(child, name, source))
-      else if (component.web || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
+      else if ((component.web && component.activation !== "static") || component.exampleAssets) losses.push({ target: "markdown", kind: "mdx-component", severity: "info", source, line: child.position?.start.line,
         message: `<${name}> is interactive on the web; Markdown shows its text projection.` })
     }, components))
   }

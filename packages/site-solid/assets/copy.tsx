@@ -1,3 +1,4 @@
+import { createCodeBlockBehavior } from "@docs-sdk-dev/solid/content/code-block"
 import { createSignal, onCleanup } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
@@ -35,12 +36,13 @@ export function mount(signal: AbortSignal) {
       block.classList.add("has-copy")
     }
     const dispose = render(() => {
+      const behavior = createCodeBlockBehavior(() => ({ value: code }))
       const [label, setLabel] = createSignal(labels.copyCode)
       let timer: ReturnType<typeof setTimeout>
       onCleanup(() => clearTimeout(timer))
       async function copy() {
         let message = labels.copied
-        try { await navigator.clipboard.writeText(code) } catch { message = labels.copyFailed }
+        try { await behavior.copy() } catch { message = labels.copyFailed }
         if (signal.aborted) return
         status.textContent = message
         setLabel(message)
