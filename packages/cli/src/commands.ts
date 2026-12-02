@@ -16,6 +16,7 @@ export const commands: readonly Command[] = [
   { name: "sources", arguments: "restore <name>", operation: "sources.restore" },
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
   { name: "build", arguments: "[--expected-snapshot <sha256>]", operation: "docs.build" },
+  { name: "build", arguments: "--isolated [--expected-snapshot <sha256>]", operation: "docs.build.isolated" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
@@ -54,7 +55,7 @@ export const commands: readonly Command[] = [
   { name: "trace", arguments: "<id> [context-json] [--max-steps <count>] [--include-editions]", operation: "semantic.trace" },
   { name: "context", arguments: "<query> [context-json | --page <url>] | --batch <json> | --package <name> --export <name> | --intent <goal> --provider <name>... [--from <directory>] [--context <json>]", operation: "docs.context" },
   { name: "search", arguments: "<query> [context-json] [--limit <count>] [--cursor <cursor>]", operation: "docs.search" },
-  { name: "eval", arguments: "[dataset]", operation: "docs.eval" },
+  { name: "eval", arguments: "[dataset] [--run <isolated-run>]", operation: "docs.eval" },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   { name: "impact", arguments: "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]", operation: "docs.impact" },
   { name: "context", arguments: "--changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]", operation: "contracts.check" },
@@ -142,7 +143,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
     case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")
-      return { operation: `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
+      return { operation: name === "build" && args.includes("--isolated") ? "docs.build.isolated" : `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
     }
     case "diff": {
       const baseline = args.indexOf("--baseline-pin"), current = args.indexOf("--current-pin")
@@ -288,7 +289,12 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
       return write === -1 ? { operation: "docs.migrate", input: { ...input, ...(preview >= 0 && { includeContent: true }) } }
         : { operation: "docs.migrate.apply", input: { ...input, ...writeValue ? { target: args[write + 1]! } : {}, ...(pin >= 0 && { expectedPlan: args[pin + 1] ?? "" }) } }
     }
-    case "eval": return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
+    case "eval": {
+      const flag = args.indexOf("--run")
+      if (flag < 0) return { operation: "docs.eval", input: args[0] ? { dataset: args[0] } : {} }
+      if (flag > 1 || args.length !== flag + 2) throw new Error("Expected eval [dataset] --run <isolated-run>.")
+      return { operation: "docs.eval", input: { ...(flag === 1 && { dataset: args[0] }), run: args[flag + 1] } }
+    }
     case "translations": {
       const value = (flag: string) => { const index = args.indexOf(flag); return index === -1 ? undefined : args[index + 1] ?? "" }
       const input = { scope: value("--scope"), locale: value("--locale"), version: value("--version"), expectedSnapshot: value("--expected-snapshot") }

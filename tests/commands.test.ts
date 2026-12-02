@@ -8,6 +8,7 @@ import { cliCommands, cliReference } from "../content/cli-reference.ts"
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
 const samples: Record<string, string[]> = {
   "content.scaffold.preview": ["preview", "{}"], "content.scaffold.apply": ["apply", "{}"],
+  "docs.build.isolated": ["--isolated"],
   "template.registry.list": [],
   "template.registry.preview": ["template", "@docs-sdk-dev/core", "tutorial", "copy"],
   "template.registry.apply": ["template", "@docs-sdk-dev/core", "tutorial", "copy", "--apply", "0".repeat(64)],

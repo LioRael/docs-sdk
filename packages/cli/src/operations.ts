@@ -5,8 +5,8 @@ import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import { readingContext, validateContext, availableContextValues } from "@docs-sdk-dev/reader"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
 import { configMigration } from "./load-config.js"
-import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
-import { isAbsolute, relative, resolve, sep } from "node:path"
+import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
+import { basename, isAbsolute, relative, resolve, sep } from "node:path"
 import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
   type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
@@ -547,13 +547,13 @@ export async function buildSite(root: string, projections?: ProjectionCache, pro
   return buildSnapshot(root, await capture(root), projections, providers, assemblies, builders)
 }
 async function buildSnapshot(root: string, snapshot: Snapshot, projections?: ProjectionCache,
-  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}) {
+  providers?: ProviderCacheStore, assemblies?: ReturnType<typeof createPageAssemblyCache>, builders: OutputBuilders = {}, stateRoot = root) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
   const [disk, search, semantic] = await Promise.all([
-    !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(root) : undefined,
-    indexes && !builders.search ? openBuildCache(root, "search-text", isText) : undefined,
-    indexes && !builders.semantic ? openBuildCache(root, "semantic-shards", isText) : undefined,
+    !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on" ? openProjectionCache(stateRoot) : undefined,
+    indexes && !builders.search ? openBuildCache(stateRoot, "search-text", isText) : undefined,
+    indexes && !builders.semantic ? openBuildCache(stateRoot, "semantic-shards", isText) : undefined,
   ])
   const outputBuilders = {
     manifest: builders.manifest,
@@ -562,7 +562,7 @@ async function buildSnapshot(root: string, snapshot: Snapshot, projections?: Pro
   }
   const definition = await loadProject(root, snapshot, undefined, providers)
   const result = await publish(root, snapshot, await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile(), { relations: definition.relations, entities: definition.entities, providerReceipts: definition.providerReceipts, providerAssets: definition.providerAssets, contracts: definition.contracts, contractRules: definition.contractRules, site: definition.site,
-    registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders)
+    registry: definition.registry, publication: definition.publication, preferences: definition.preferences, redirects: definition.redirects, dimensions: definition.dimensions, editions: definition.editions, urls: definition.urls }, outputBuilders, stateRoot)
   await Promise.all([disk?.save(), search?.save(), semantic?.save()])
   const receipt = { ...result, snapshotRevision: snapshot.revision, ...(disk && { projectionCache: disk.stats }),
     ...(search && { searchTextCache: search.stats }), ...(semantic && { semanticShardCache: semantic.stats }) }
@@ -811,6 +811,28 @@ export const operations = [
     } },
     async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
       return buildSnapshot(root, await captureExpected(root, expectedSnapshot))
+    },
+  }),
+  defineOperation({
+    id: "docs.build.isolated", version: 1, reads: ["sources"], projectCode: "required",
+    summary: "Build an independently pinned publication and caches in a fresh private run directory for verification.",
+    effect: "write", changes: ["host-state"], idempotent: false, input: snapshotPinInput,
+    output: { type: "object", required: ["run", "directory", "snapshotRevision", "buildRevision", "inventoryRevision", "documents"],
+      properties: { run: text, directory: text, snapshotRevision: sha256, buildRevision: sha256, inventoryRevision: sha256, documents: offset } },
+    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+      const snapshot = await captureExpected(root, expectedSnapshot)
+      const base = resolve(await realpath(root), ".docs-sdk")
+      await mkdir(base, { recursive: true })
+      if (await realpath(base) !== base) throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
+      const state = await mkdtemp(resolve(base, "isolated-"))
+      try {
+        const result = await buildSnapshot(root, snapshot, undefined, undefined, undefined, {}, state)
+        const run = basename(state)
+        return { ...result, run, directory: ".docs-sdk/" + run + "/dist/site" }
+      } catch (error) {
+        await rm(state, { recursive: true, force: true })
+        throw error
+      }
     },
   }),
   defineOperation({
@@ -1274,10 +1296,11 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.eval", version: 1, reads: ["sources", "output"], projectCode: "none",
+    id: "docs.eval", version: 1, reads: ["sources", "output", "host-state"], projectCode: "none",
     summary: "Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source?",
     effect: "read", changes: [], idempotent: true,
     input: { type: "object", additionalProperties: false, properties: {
+      run: { type: "string", pattern: "^isolated-[a-zA-Z0-9]{6}$", description: "Read the publication produced by docs build --isolated." },
       dataset: { ...text, description: "Project-relative dataset path. Default content/evals/retrieval.json." },
       expectedDatasetRevision: { ...sha256, description: "Require these exact dataset bytes." },
       expectedIndexRevision: { ...sha256, description: "Require this published search index." }, expectedInventoryRevision: searchInventoryPin } },
@@ -1287,8 +1310,8 @@ export const operations = [
       recall: { type: "number", minimum: 0, maximum: 1 }, mrr: { type: "number", minimum: 0, maximum: 1 },
       citations: { type: "object", required: ["checked", "correct"], properties: { checked: offset, correct: offset } },
       questions: retrievalQuestions, dataset: text, datasetRevision: sha256, indexRevision: sha256, buildRevision: text, inventoryRevision: sha256 } },
-    async run({ dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
-      dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
+    async run({ run, dataset = "content/evals/retrieval.json", expectedDatasetRevision, expectedIndexRevision, expectedInventoryRevision }: {
+      run?: string; dataset?: string; expectedDatasetRevision?: string; expectedIndexRevision?: string; expectedInventoryRevision?: string }, { root }: Host) {
       const path = resolve(root, dataset)
       const local = relative(resolve(root), path)
       if (!local || local.startsWith("..") || isAbsolute(local)) throw new DocsError("DOCS_OPERATION_INPUT", "The dataset must be inside the project.", { field: "input.dataset" })
@@ -1299,7 +1322,10 @@ export const operations = [
       const parsed: unknown = JSON.parse(bytes.toString("utf8"))
       const issues = validateSchema(datasetSchema, parsed, "dataset")
       if (issues.length) throw new DocsError("DOCS_EVAL_INVALID", `${issues[0]!.path}: ${issues[0]!.message}`, { source: dataset })
-      const { search, receipt, path: indexPath } = await searchIndex({ root }, undefined, expectedInventoryRevision)
+      const projectRoot = await realpath(root)
+      const runRoot = run ? resolve(projectRoot, ".docs-sdk", run) : projectRoot
+      if (run && await realpath(runRoot) !== runRoot) throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
+      const { search, receipt, path: indexPath } = await searchIndex({ root: runRoot }, undefined, expectedInventoryRevision)
       if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
         throw new DocsError("DOCS_EVAL_REVISION", "The search index differs from the expected revision.", { source: indexPath })
       return { dataset, datasetRevision, ...receipt, ...evaluateRetrieval(parsed as RetrievalDataset, search) }

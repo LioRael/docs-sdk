@@ -51,3 +51,10 @@ Zed runs LSP servers that an extension registers. Write a small extension whose 
   }
 }
 ```
+
+
+## Verify changes alongside a live preview
+
+Keep `docs dev` running while another process runs `docs check` and `docs build --isolated`. The isolated build reads the same source snapshot and uses its own publication pointer, history and persistent caches. Its output includes a run ID, an inventory digest and a project-relative output directory. Use `docs eval --run <run-id>` to evaluate that build while you continue editing. Add `--expected-snapshot <sha256>` to the build to require a reviewed source revision.
+
+You can remove the run's `.docs-sdk/isolated-…` directory when verification is complete. Interrupting the process can leave a private run directory. The development server and ordinary `docs build` continue to use `dist/site`.

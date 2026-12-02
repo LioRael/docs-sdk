@@ -20,7 +20,7 @@ import { captureThemePackage, themePackageName, themePackagePrefix } from "./the
 type AdapterBuild = Awaited<ReturnType<typeof import("@docs-sdk-dev/site-solid").buildSite>>
 type WebBuild = Omit<AdapterBuild, "capturedInputs"> & { projectionInputs: Record<string, string | null> }
 export async function withWeb(root: string, snapshot: Snapshot, documents: readonly Document[],
-  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig) {
+  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig, stateRoot = root) {
   let adapter: typeof import("@docs-sdk-dev/site-solid")
   try {
     adapter = await import("@docs-sdk-dev/site-solid")
@@ -31,6 +31,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
     }
     throw error
   }
+  // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
   const output = join(stage, "public")
@@ -47,7 +48,7 @@ export async function withWeb(root: string, snapshot: Snapshot, documents: reado
       module: asset.source, export: asset.export, framework: asset.framework,
     }
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
-    const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(root, ".docs-sdk/cache/web"),
+    const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(stateRoot, ".docs-sdk/cache/web"),
       toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
     const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
@@ -507,20 +508,20 @@ export async function writeOutputs(output: string, documents: Document[], revisi
 }
 
 export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "publication" | "site">,
-  run: (output: string, web?: WebBuild) => Promise<void>) {
+  run: (output: string, web?: WebBuild) => Promise<void>, stateRoot = root) {
   if (publicationTargets(options.publication).targets.has("web"))
     return withWeb(root, snapshot, documents, async web => {
       await rm(join(web.output, ".vite/manifest.json"), { force: true })
       await run(web.output, web)
-    }, options.site?.theme)
-  const directory = resolve(root, ".docs-sdk")
+    }, options.site?.theme, stateRoot)
+  const directory = resolve(stateRoot, ".docs-sdk")
   await mkdir(directory, { recursive: true })
   const stage = await mkdtemp(join(directory, "portable-"))
   try { await run(stage) } finally { await rm(stage, { recursive: true, force: true }) }
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}) {
+  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root) {
   let revision = ""
   let inventoryRevision = ""
   let webCache: "hit" | "miss" | "off" = "off"
@@ -547,13 +548,13 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
           throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Asset differs from provider ${provider.id}'s receipt.`, { source: asset.path })
       }
     }
-    await withPublicationLock(root, async () => {
+    await withPublicationLock(stateRoot, async () => {
       if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
       for (const [key, revision] of Object.entries(web?.projectionInputs ?? {})) {
         if (key.startsWith(themePackagePrefix) && (await captureThemePackage(root, key.slice(themePackagePrefix.length)))?.revision !== revision)
           throw new Error("Theme package changed during build. Retry.")
       }
-      const dist = resolve(root, "dist")
+      const dist = resolve(stateRoot, "dist")
       const versions = join(dist, "revisions")
       await mkdir(versions, { recursive: true })
       const target = join(versions, revision)
@@ -563,10 +564,10 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
         if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
         await verifyLocalPublication(target, inventoryRevision)
       }
-      await activatePublication(root, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
+      await activatePublication(stateRoot, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
         inventoryRevision, files: snapshotSourceMap(snapshot) })
     })
-  })
+  }, stateRoot)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
   return { ...(basePath && { basePath }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", webCache: webCache as "hit" | "miss" | "off" }
