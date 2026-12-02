@@ -2,6 +2,7 @@ packages/cli/src/project.ts
   s_82470075271117::t_e0201392465b54 1,356-370,374
 packages/cli/src/web.ts
   s_82470075271117::t_fa6a6b2a73b843 43
+  s_82470075271117::t_7a2bed40efe7f8 67
 packages/core/src/model.ts
   s_82470075271117::t_b077d5080bf0fb 38-39
 packages/core/src/resource-build.ts
