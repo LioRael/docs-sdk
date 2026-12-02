@@ -1,0 +1,91 @@
+packages/solid/src/scroll-spy.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 12,42-43,51-52,55,59,65-67
+tests/workflow.test.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 490-599
+packages/cli/src/project.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 17,21,38,55,62,69-104,315-318,328,346,359
+.changeset/template-validation-targets.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-5
+packages/cli/src/registry-source.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 9,18-22,24,32-38,65-120
+packages/cli/src/registry-install.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 4,16
+tests/commands.test.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 29
+.changeset/embedded-outline-reflow.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-5
+tests/navigation-host.spec.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 144-173
+packages/cli/src/operations.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 32,34,503-506,517,521,588,1080,1106,1120-1130
+  s_7ce949f11c7d93::t_aab1daec8b4f66 1131
+docs/design-audit/index-and-receipts.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 16,18-25,34-68
+tests/value-reference.test.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 185-193
+packages/cli/src/templates.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-2,6-7,10,13,16-17,25-30,33-34,67,102,106,130-136,170-186,190,207,211,218-219,250-255
+  s_7ce949f11c7d93::t_5ef7a6868e8251 256
+packages/reader/src/content-schema.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 71-75
+.changeset/scoped-example-verification-route.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-5
+docs/design-audit/source-architecture-recheck.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-29
+docs/source-catalog-adapters.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 42
+tests/eject.test.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 163-169,207-261
+  s_7ce949f11c7d93::t_b0463cf0a6a0eb 262
+.changeset/pinned-registry-source.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-5
+scripts/test-pack.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 200
+tests/notion-source.test.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 47,99-106,144,146-156,219,221-237
+packages/cli/src/verify-examples.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 5,50-53
+docs/design-audit/experience.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 64,177,180,199,246,321-328
+.changeset/notion-nesting-portable-compute.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 1-6
+docs/design-audit/runtime-template.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 61
+packages/cli/src/web.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 17,72,533-564,574-575
+packages/cli/src/commands.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 60,162,198-204,276,279
+docs/design-audit/README.md
+  s_7ce949f11c7d93::t_9164d84afc98d1 26,31-40
+  s_7ce949f11c7d93::t_5f8e74ce693af3 41
+packages/cli/src/notion.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 3,319-320,324-326,339,343-347,381-385,387-394
+tests/verify-examples-cli.spec.ts
+  s_7ce949f11c7d93::t_9164d84afc98d1 205-233
+apps/web/content/pages/agent/validation.md
+  s_7ce949f11c7d93::t_b6cd0f21c7064f 19-22
+apps/web/content/pages/framework/sources.md
+  s_7ce949f11c7d93::t_abaaef0938415d 28-33
+packages/cli/docs/agent/validation.md
+  s_7ce949f11c7d93::t_f36a10a45a8827 15-18
+packages/cli/docs/framework/sources.md
+  s_7ce949f11c7d93::t_a8e1e34080629e 24-29
+packages/cli/docs/reference/cli/commands.md
+  s_7ce949f11c7d93::t_96757e9f97d5bb 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e26eed5930121120df63a89437f4a5a5e1bdb49d",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
