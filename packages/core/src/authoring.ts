@@ -17,6 +17,7 @@ export interface SourceContext {
   readProvider?(id: string): readonly import("./semantic.js").EntityInput[]
   resolveSource?<T>(source: SourceInstance<T>): Promise<readonly SourceRecord<T>[]>
   scope: string
+  readMetadataModule?(path: string): Promise<unknown>
   /** Optional exact-match terms for adapters that explicitly support selection pushdown. */
   selection?: import("@docs-sdk-dev/reader/collection").FieldSelection
   read: ReadSource
@@ -27,7 +28,7 @@ export interface SourceContext {
   stat(path: string): Promise<{ revision: string } | undefined>
 }
 
-export type SourceRecord<Data> = Entry<Data> & { document?: PageInput; assets?: readonly import("./providers.js").ProviderAsset[] }
+export type SourceRecord<Data> = Entry<Data> & { document?: PageInput; example?: import("./source-reference.js").DefinedExample; assets?: readonly import("./providers.js").ProviderAsset[] }
 /** The adapter promises deterministic records using only its options and tracked SourceContext inputs. */
 export interface SourceCachePolicy { version: string; inputs: "context"; permissions?: string }
 export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly documentScope?: string; readonly acceptsSelection?: boolean; readonly cache?: SourceCachePolicy & { options?: unknown } }

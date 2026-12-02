@@ -388,13 +388,19 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     resourceExamples.push(groupExamples(id, markdown, [asset]))
   }
   const baseEntities = [...definition.entities ?? [], ...entities]
-  const prepared = await verifyResult(() => definition.prepareSources?.(extraction.read, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined, extraction))
+  const prepared = await verifyResult(loader => definition.prepareSources?.(extraction.read, baseEntities, Object.freeze([...snapshot.files.keys()]), inspectSources, sourceCache && hostRevision ? { cache: sourceCache, hostRevision } : undefined, extraction, async path => {
+    const input = snapshot.files.get(path)
+    if (!input || input.git || !/\.[cm]?[jt]s$/.test(path))
+      throw new DocsError("DOCS_DISCOVERY_METADATA", "Expected a locally owned project metadata module.", {source:path})
+    return (await loader.import(pathToFileURL(resolve(root,path)).href, import.meta.url + "?docs-config-entry")).default
+  }))
   for (const [path, bytes] of prepared?.assets ?? []) {
     if (assets.has(path)) throw new DocsError("DOCS_SOURCE_ASSET", "A provider already publishes " + path + ".")
     assets.set(path, bytes)
   }
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
-  const resolved = { ...definition, ...(resourceExamples.length && {examples:[...definition.examples ?? [], ...resourceExamples]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
+  const discovered = (prepared?.examples ?? []).map(asset => groupExamples(asset.example.id, asset.markdown, [asset]))
+  const resolved = { ...definition, ...((resourceExamples.length || discovered.length) && {examples:[...definition.examples ?? [], ...resourceExamples, ...discovered]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
     ...((providers.length || assets.size) && { providerReceipts: receipts, providerAssets: assets,
       sourceReceipts: () => [...definition.sourceReceipts?.() ?? [], ...receipts.map(receipt => ({
         adapter: receipt.id, scope: receipt.id, consumers: [receipt.id],

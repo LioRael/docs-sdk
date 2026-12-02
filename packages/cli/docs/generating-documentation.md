@@ -193,3 +193,29 @@ export default defineView({ id: "handbook", from: handbook, sortBy: "title" })
 ```
 
 Declare additional views in the project's `views` array or export one from `content/views/<name>.view.ts`. A view can take a source instance or a collection built from it. Its field filter applies after the collection's filter. Reusing the same source across placements keeps one copy of each authored page. Facts-only placements expose ordered catalog membership under `view/<view-id>` to the pinned Reader.
+
+## Discover runnable examples
+
+Register `examples({root:"./examples"})` in `sources`, or use it as a collection's `from` when the examples need named Reader membership. The default convention reads `<id>.<framework>.<extension>`, including nested IDs. For example, `examples/table/basic.react.tsx` supplies the React variant of `table/basic`. Place it in a document with `<Example ref="table/basic" />`.
+
+```ts
+import { discover, examples } from "@docs-sdk-dev/core/sources"
+
+const demos = examples({
+  root: "./examples",
+  discover: [
+    discover.files({
+      pattern: "{framework}/{styling}/{id:**}.tsx",
+      map: ({ file, captures }) => ({
+        id: captures.id,
+        module: file,
+        when: { framework: captures.framework, styling: captures.styling },
+      }),
+    }),
+    discover.modules({ pattern: "**/example.meta.json" }),
+    discover.modules({ pattern: "**/example.meta.ts" }),
+  ],
+})
+```
+
+A custom strategy receives root-relative filenames and a captured reader and can return candidates asynchronously. Supplying `discover` replaces the default convention. Metadata exports an object or array, with paths relative to its own folder. For example, `{id:"table/basic",when:{framework:"vue"},module:"./Table.vue",files:["./rows.ts"],markdown:"Vue table."}` runs the native Vue component and makes both files available in the source panel. Set `export` for a named module export. JSON metadata is portable. TypeScript metadata runs in the trusted project configuration host and can import local helpers. The compiler diagnoses competing modules for an identical ID and context.

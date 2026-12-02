@@ -40,7 +40,7 @@ function portableData(value: unknown, allowUndefined = false, ancestors = new Se
 }
 
 /** One capture and one project authority. Distinct configured instances have independent results. */
-export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false, reuse?: SourceReuse, extraction = createExtractionSession(read)) {
+export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = [], observe = false, reuse?: SourceReuse, extraction = createExtractionSession(read), readModule?: SourceContext["readMetadataModule"]) {
   read = extraction.read
   const declarations = new Map<string, ReturnType<NonNullable<SourceContext["readDeclaration"]>>>()
   const declaration = readDeclaration && ((path: string) => {
@@ -101,7 +101,8 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       metadata.set(path, inputMetadata(value))
       return value
     }
-    const context: SourceContext = { scope, selection, read: track ? captureRead : read,
+    const context: SourceContext = { scope, selection,
+      readMetadataModule: readModule && (async path => {await context.read(path); return readModule(path)}), read: track ? captureRead : read,
       get files() { if (track) receipt.fileInventoryRevision ??= fingerprint(files); return files },
       readDeclaration: !track ? declaration : declaration && (path => {
         try {

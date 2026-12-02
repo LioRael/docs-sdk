@@ -4,7 +4,7 @@ import type { ResourceSource } from "./resources.js"
 
 export type ResourceDiscovery = (snapshot: ProviderDiscovery) => readonly ResourceSource[] | Promise<readonly ResourceSource[]>
 
-function filePattern(pattern: string) {
+export function filePattern(pattern: string) {
   const names = new Set<string>()
   let expression = "^"
   for (let i = 0; i < pattern.length;) {

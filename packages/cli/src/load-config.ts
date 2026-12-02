@@ -30,7 +30,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
-  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse, extraction?: import("@docs-sdk-dev/core").ExtractionSession): Promise<{ pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; assets?: ReadonlyMap<string, Uint8Array>; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
+  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse, extraction?: import("@docs-sdk-dev/core").ExtractionSession, readModule?: SourceContext["readMetadataModule"]): Promise<{ examples: import("@docs-sdk-dev/core").DefinedExample[]; pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; assets?: ReadonlyMap<string, Uint8Array>; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
   sourceReceipts?(): readonly import("./source-session.js").SourceLoadReceipt[]
   privateFacts?: readonly EntityInput[]
   providerReceipts?: readonly ProviderReceipt[]
@@ -182,7 +182,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],
-    async prepareSources(read, entities, files, inspect, reuse, extraction) {
+    async prepareSources(read, entities, files, inspect, reuse, extraction, readModule) {
       const effective = groups(read, entities)
       const inputs = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item)
       const direct = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item && !item.template)
@@ -193,13 +193,20 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         return { id: from.sourceId, from }
       })
       const placements = viewCollections(views, inputs)
-      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse, extraction)
+      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse, extraction, readModule)
       const privateFacts = independent.length ? (await session.collect(independent, false, record => !record.document)).entities : []
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)
       const standalone = await session.collect(independent, false, record => !!record.document)
       const navigationViews = await placeSourceViews(session, views, placements, collected, standalone)
-      return { ...collected, privateFacts, navigationViews }
+      const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
+      for (const collection of [...inputs, ...independent, ...placements]) {
+        const members = typeof collection.from === "function" ? [collection.from] : collection.from
+        if (!members.some(source => "exampleSource" in source && source.exampleSource)) continue
+        for (const record of await session.select(collection)) if (record.example)
+          examples.set(JSON.stringify(record.example), record.example)
+      }
+      return { ...collected, privateFacts, navigationViews, examples: [...examples.values()] }
     },
     collections(read, entities, files = []) {
       const effective = prepared?.groups ?? groups(read, entities)

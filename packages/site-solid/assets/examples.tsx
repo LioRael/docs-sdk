@@ -194,26 +194,29 @@ function mountVariants(element: HTMLElement, variants: WebVariant[], signal: Abo
     if (next.export) host.dataset.docsExampleExport = next.export
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
-    const source = document.createElement("details")
-    const title = document.createElement("summary")
-    title.textContent = next.source
-    const code = document.createElement("code")
-    const pre = document.createElement("pre")
-    pre.append(code)
-    source.append(title, pre)
-    source.addEventListener("toggle", async () => {
-      if (!source.open || code.hasChildNodes()) return
-      try {
-        let text: string
-        if (next.resource) {
-          const response = await fetch(assetUrl(next.resource.source), {signal: controller.signal})
-          if (!response.ok) throw new Error("Source unavailable")
-          text = await response.text()
-        } else text = (await sources[next.source]!()).default
-        if (!controller.signal.aborted) code.textContent = text
-      } catch { if (!controller.signal.aborted) code.textContent = "Source unavailable." }
-    }, {signal: controller.signal})
-    element.append(host, source)
+    element.append(host)
+    for (const path of next.files ?? [next.source]) {
+      const source = document.createElement("details")
+      const title = document.createElement("summary")
+      title.textContent = path
+      const code = document.createElement("code")
+      const pre = document.createElement("pre")
+      pre.append(code)
+      source.append(title, pre)
+      source.addEventListener("toggle", async () => {
+        if (!source.open || code.hasChildNodes()) return
+        try {
+          let text: string
+          if (next.resource) {
+            const response = await fetch(assetUrl(next.resource.source), {signal: controller.signal})
+            if (!response.ok) throw new Error("Source unavailable")
+            text = await response.text()
+          } else text = (await sources[path]!()).default
+          if (!controller.signal.aborted) code.textContent = text
+        } catch { if (!controller.signal.aborted) code.textContent = "Source unavailable." }
+      }, {signal: controller.signal})
+      element.append(source)
+    }
     if (next.resource) void mountResource(host, next, controller.signal, localBridge)
     else mount(controller.signal, register, localBridge, element)
   }
