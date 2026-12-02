@@ -72,7 +72,8 @@ function collectInputs(documents: readonly Document[], options: SemanticOptions,
       const examples = section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []]).flatMap((asset): readonly import("./model.js").ExampleModule[] => asset.variants ?? [asset]).map(example => ({ id: example.id, source: example.source, ...(example.resource && {resource:example.resource.id}), ...(example.export && { export: example.export }), ...(example.context && { context: example.context }), ...(example.framework && { framework: example.framework }) }))
       add({ id: sectionEntityId(document.identity, section.id), type: "section", context, provenance,
         externalReferences: section.artifacts.flatMap(artifact => artifact.externalReferences ?? []),
-        data: { title: section.title, content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),
+        data: { title: section.title, ...(section.generation && {generation:{generator:section.generation.generator, revision:section.generation.revision,
+          inputs:section.generation.inputs, parametersRevision:options.digest(canonicalJson(section.generation.target))}}), content: options.digest(section.artifacts.map(artifact => artifact.markdown).join("\n\n")),
           ...(examples.length ? { examples } : {}),
           ...(valueReads.size && {valueReads:[...valueReads].sort(([a],[b])=>sort(a,b)).map(([,item])=>item)}),
           ...(section.artifacts.some(artifact => artifact.losses?.length)

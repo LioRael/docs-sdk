@@ -3,6 +3,7 @@ import { isProviderAssetPath, type ProviderAsset } from "./providers.js"
 import { resolveContext, type Context } from "./semantic.js"
 
 export interface BuildInput {
+  files?: readonly {path:string;text:string}[]
   /** A semantic variant ID, stable across changes to its source path. */
   key: string
   file: string

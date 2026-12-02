@@ -485,6 +485,7 @@ export function createCompiler(read: ReadSource,
           }
           const omit = select("omit")
           const title = select("title").value ?? definition.title
+          let generation: import("./generation.js").GenerationPlan | undefined
           const artifacts: Document["sections"][number]["artifacts"] = []
           if (!omit.value) {
             const before = select("before")
@@ -494,10 +495,13 @@ export function createCompiler(read: ReadSource,
             const sectionInput = { data, source, context: entry.dimensions ?? {} }
             let body: Contents | null
             if (!defaultBody) body = replace.value === false ? null : replace.value!
-            else if (sectionGeneration && definition.prepare) {
+            else if (definition.prepare) {
               const prepared = definition.prepare(sectionInput)
-              const key = JSON.stringify([sectionGeneration.revision, template.source, template.id, options.definitionRevision, collection.id, id, prepared.key])
-              body = await sectionGeneration.cache.run(key, prepared.generate)
+              if (prepared.plan) generation = {...prepared.plan,generator:template.id+"/"+id,
+                inputs:[...prepared.plan.inputs,...(options.definitionRevision ? [{source:template.source,revision:options.definitionRevision}] : [])]}
+              try {
+                body = sectionGeneration ? await sectionGeneration.cache.run(JSON.stringify([sectionGeneration.revision,template.source,template.id,options.definitionRevision,collection.id,id,prepared.key]),prepared.generate) : prepared.generate()
+              } catch (error) {throw new DocsError("DOCS_TEMPLATE_GENERATION",error instanceof Error ? error.message : String(error),{source:template.source,document:base.key,section:id})}
             } else body = definition.build(sectionInput)
             for (const [contents, origin, position] of [
               [before.value, before, "before"],
@@ -517,7 +521,7 @@ export function createCompiler(read: ReadSource,
           }
           if (!artifacts.length && definition.required) throw new DocsError("DOCS_REQUIRED_SECTION_EMPTY",
             `Required section ${id} must have content.`, { source: omit.value ? omit.source : source, section: id, document: base.key })
-          if (artifacts.length) sections.push({ id, title, artifacts })
+          if (artifacts.length) sections.push({ id, title, artifacts, ...(generation && {generation}) })
           if (omit.value) omitted.push({ id, provenance: [{ source: omit.source, layer: omit.layer }] })
         }
         return { ...common, mode: "template" as const, customOrder: own.order !== undefined, sections, omitted }

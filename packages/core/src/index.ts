@@ -23,4 +23,4 @@ export { defineDimensions, type DimensionDefinitions, type Dimension } from "@do
 export * from "./context.js"
 export * from "./values.js"
 
-export { createGenerationCache, defineDerivedSection } from "./generation.js"
+export { createGenerationCache, defineDerivedSection, type GenerationPlan, type GenerationRevision } from "./generation.js"

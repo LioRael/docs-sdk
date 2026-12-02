@@ -89,7 +89,7 @@ export interface Template<Data> {
     required?: boolean
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
     build: (context: { data: Data; source: string; context?: Readonly<Record<string, string>> }) => Contents | null
-    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => { key: string; generate(): Contents | null }
+    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => { plan?: import("./generation.js").GenerationPlan; key: string; generate(): Contents | null }
   }[]
   /** Validates entry input and supplies the normalized data to every section. */
   schema?: StandardSchemaV1<unknown, Data>
@@ -156,6 +156,7 @@ export interface Artifact {
   derivedFrom?: readonly string[]
 }
 export interface Section {
+  generation?: import("./generation.js").GenerationPlan
   id: string
   title?: string
   artifacts: Artifact[]

@@ -224,3 +224,11 @@ const demos = examples({
 
 A custom strategy receives root-relative filenames and a captured reader and can return candidates asynchronously. Supplying `discover` replaces the default convention. Metadata exports an object or array, with paths relative to its own folder. For example, `{id:"table/basic",when:{framework:"vue"},module:"./Table.vue",files:["./rows.ts"],markdown:"Vue table."}` runs the native Vue component and makes both files available in the source panel. Set `export` for a named module export. JSON metadata is portable. TypeScript metadata runs in the trusted project configuration host and can import local helpers. The compiler diagnoses competing modules for an identical ID and context.
 
+
+## Review and validate a derivation
+
+Use `defineDerivation` from `@docs-sdk-dev/core/resources` to declare input variants, targets, ordered transformations, and an implementation revision. Register the result with `resourceProvider`. Set configuration and environment revision identifiers when either can affect output. Step validators check intermediate text and staged files. A target validator can use `when` to select target contexts, and `inputs` to declare extra files that affect validation.
+
+`await runtime.plan(target, read)` captures a serializable plan without running transformations. Pass the reviewed plan to `runtime.execute(plan, read, signal)` to get a materialized, stale, failed or cancelled record. Steps may stage text files with `host.stage(path, text)`. Run `runtime.validate(plan, output, read)` to check target contracts against staged output independently. The CLI exposes the same operations through `docs resources plan`, `materialize` and `validate`.
+
+For generated template sections, `defineDerivedSection` accepts `inputs(entry)` to select parameters, `dependencies(entry)` and revision identifiers. The generated section records its inputs and the shared generation plan. A template override with an authored replacement keeps its own provenance.

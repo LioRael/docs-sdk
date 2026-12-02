@@ -1,4 +1,4 @@
-import { createResourceRuntime, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
+import { createResourceRuntime, type DerivationPlan, type MaterializedResource, type ResourceProvider, type ResourceVariant } from "@docs-sdk-dev/core/resources"
 import { applySourceResource, previewSourceResource, type SourceResource } from "./registry-source.js"
 import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
@@ -12,7 +12,7 @@ import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/prom
 import { fileURLToPath } from "node:url"
 import { basename, isAbsolute, relative, resolve, sep } from "node:path"
 import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSemanticIndexBuilder, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
-  type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
+  type ReadSource, type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, evaluateAnswers, type EvaluationAnswers, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
@@ -620,19 +620,21 @@ export const operations = [
     { id: "resources.variants", action: "variants" },
     { id: "resources.coverage", action: "coverage" },
     { id: "resources.materialize", action: "materialize" },
+    { id: "resources.validate", action: "validate-output" },
     { id: "docs.context.validate", action: "validate" },
     { id: "docs.context.available-values", action: "available-values" },
   ] as const).map(({ id, action }) => defineOperation({
     id, version: 1, reads: action === "coverage" ? ["sources", "output"] : ["sources"], projectCode: "required", effect: "read", changes: [], idempotent: true,
     summary: action === "validate" ? "Validate a choice against the project’s declared profiles and compatibility rules."
+      : action === "validate-output" ? "Validate a staged resource against its pinned plan and target contracts without rerunning transformations."
       : action === "available-values" ? "List compatible values for one axis while preserving the other selections."
       : action === "plan" ? "Explain the derivation path from captured resource declarations without running transformations."
       : action === "coverage" ? "Compare sparse requested contexts against declarations and optionally a pinned published semantic index."
       : action === "variants" ? "Read authored variants and explicitly requested publication targets."
       : "Execute and validate one resource transformation against captured sources and return its output and provenance.",
-    input: { type: "object", additionalProperties: false, required: action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context, expectedSnapshot: sha256, ...(action === "coverage" && { contexts: { type: "array", items: context }, verify: { type: "boolean" }, expectedInventoryRevision: sha256 }) } },
+    input: { type: "object", additionalProperties: false, required: action === "validate-output" ? ["provider","id","plan","output"] : action === "validate" ? ["provider"] : ["provider", action === "available-values" ? "key" : "id"], properties: { provider: text, key: text, id: text, context, expectedSnapshot: sha256, ...((action === "materialize" || action === "validate-output") && {plan:{type:"object",required:["provider","requested","generation","schemaVersion","steps","path"],properties:{schemaVersion:{enum:[1]},provider:text,requested:{type:"object",required:["id","context"],properties:{id:text,context}},generation:{type:"object"},steps:{type:"array"},path:{type:"object"}}}}), ...(action === "validate-output" && {output:{type:"object"}}), ...(action === "coverage" && { contexts: { type: "array", items: context }, verify: { type: "boolean" }, expectedInventoryRevision: sha256 }) } },
     output: { type: "object", required: ["status", "snapshotRevision"], properties: { status: text, snapshotRevision: sha256 } },
-    async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; verify?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
+    async run(input: { provider: string; id: string; key: string; context?: Context; contexts?: Context[]; plan?: DerivationPlan; output?: MaterializedResource; verify?: boolean; expectedSnapshot?: string; expectedInventoryRevision?: string }, host: Host) {
       const { root } = host
       const snapshot = await captureExpected(root, input.expectedSnapshot)
       const definition = await loadProject(root, snapshot, undefined, undefined, false, { declarationsOnly: true })
@@ -649,12 +651,14 @@ export const operations = [
       }
       if (action === "variants") return { ...pin, status: "available",
         sources: resources.sources.filter(item => item.id === input.id), targets: resources.targets.filter(item => item.id === input.id) }
-      const runtime = createResourceRuntime(resources)
-      const materialize = (request: ResourceVariant) => runtime.materialize(request, async source => {
+      const runtime = createResourceRuntime({...resources, revision:{...resources.revision ?? {implementation:"1"},
+        configuration:digest(canonicalJson([resources.revision?.configuration,snapshot.revision]))}})
+      const read: ReadSource = async source => {
         const file = snapshot.files.get(source)
         if (!file) throw new DocsError("DOCS_SOURCE_MISSING", "Resource input is absent from the project snapshot.", { source })
         return file
-      })
+      }
+      const materialize = (request: ResourceVariant) => runtime.materialize(request,read)
       if (action === "coverage") {
         const contexts = input.contexts ?? [...resources.sources, ...resources.targets].filter(row => row.id === input.id).map(row => row.context)
         const unique = new Map(contexts.map(context => [variantId(input.id, context), context]))
@@ -680,11 +684,16 @@ export const operations = [
           matchesWorkingSnapshot: publication.manifest.snapshot?.revision === snapshot.revision }) }
       }
       const request: ResourceVariant = { id: input.id, context: input.context ?? {} }
-      const plan = runtime.explain(request)
-      if (action === "plan" || !("source" in plan)) return { ...pin, ...plan,
-        provenance: plan.dependencies.map(source => ({ source, revision: snapshot.files.get(source)?.revision ?? null })) }
-      const result = await withProjectCode(definition, () => materialize(request))
-      return { ...pin, status: "materialized", ...result }
+      const explanation = runtime.explain(request)
+      const plan = input.plan ?? await runtime.plan(request,read)
+      if (plan.provider !== input.provider || plan.requested.id !== request.id ||
+        (input.context && canonicalJson(plan.requested.context) !== canonicalJson(input.context)))
+        throw new DocsError("DOCS_DERIVATION_STALE","The reviewed plan belongs to a different provider or target.")
+      if (action === "plan" || !input.plan && !("source" in explanation))
+        return {...pin,...explanation,plan,provenance:plan.generation.inputs}
+      if (action === "validate-output") return {...pin,...await withProjectCode(definition,()=>runtime.validate(plan,input.output!,read))}
+      const record = await withProjectCode(definition,()=>runtime.execute(plan,read))
+      return record.status === "materialized" ? {...pin,...record.output,status:record.status,plan} : {...pin,...record}
     },
   })),
   defineOperation({ id: "content.scaffold.preview", version: 1, reads: ["sources"], projectCode: "required", effect: "read", changes: [],

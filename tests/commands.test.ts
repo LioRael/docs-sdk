@@ -12,7 +12,7 @@ const samples: Record<string, string[]> = {
   "registry.preview": ["preview", "theme", "--registry", "registry.json"],
   "registry.apply": ["apply", "theme", "--registry", "registry.json", "--review", "a".repeat(64)],
   "docs.audit": ["--site"],
-  "resources.coverage": ["coverage", "{}"], "resources.plan": ["plan", "{}"], "resources.materialize": ["materialize", "{}"], "resources.variants": ["variants", "{}"],
+  "resources.coverage": ["coverage", "{}"], "resources.plan": ["plan", "{}"], "resources.materialize": ["materialize", "{}"], "resources.validate":["validate","{}"], "resources.variants": ["variants", "{}"],
   "docs.context.validate": ["--validate", "{}"], "docs.context.available-values": ["--available-values", "{}"],
   "registry.source.preview": ["theme"], "registry.source.apply": ["theme", "--apply", "0".repeat(64)],
   "docs.doctor": [],
