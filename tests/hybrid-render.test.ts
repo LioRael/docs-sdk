@@ -75,3 +75,34 @@ test("generated reference renderers select section variants while retaining nest
     embeddedExamples: [{ id: "basic", source: "site/usage.tsx" }] }
   assert.throws(() => checkRenderedContent(example, "<p>Lost preview</p>"), { code: "DOCS_RENDERER_ISLAND" })
 })
+
+test("renderers receive complete titled code, media transcripts and aligned table cells without reconstructing HTML", async () => {
+  const text = [
+    '```ts title="demo.ts"', 'const n = "<original>"', '```',
+    '', '<Video src="/talk.mp4" title="Talk" transcript="/transcript.txt" transcriptTitle="Read it" />',
+    '', '| Value |', '| ---: |', '| One |',
+  ].join("\n")
+  const artifact = await compile(text, "figures.mdx")
+  const seen: string[] = []
+  const html = renderArtifact(artifact, context, {
+    codeBlock: { variants: { ts: props => {
+      assert.equal(props.node.tag, "figure")
+      assert.equal(props.node.title, "demo.ts")
+      assert.equal(props.node.value, 'const n = "<original>"')
+      seen.push("code")
+      return props.renderDefault()
+    } } },
+    media: { variants: { video: props => {
+      assert.equal(props.node.tag, "figure")
+      assert.equal(props.node.src, "/talk.mp4")
+      assert.equal(props.node.title, "Talk")
+      assert.deepEqual(props.node.transcript, { href: "/transcript.txt", title: "Read it" })
+      seen.push("media")
+      return props.renderDefault()
+    } } },
+    tableCell: props => { assert.equal(props.node.align, "right"); seen.push("cell"); return props.renderDefault() },
+  })
+  assert.deepEqual(seen, ["code", "media", "cell"])
+  assert.match(html, /<figcaption>demo.ts<\/figcaption>/)
+  assert.match(html, /<a href="\/transcript.txt">Read it<\/a>/)
+})

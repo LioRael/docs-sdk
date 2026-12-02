@@ -17,6 +17,8 @@ export interface ContentRendererProps {
   readonly context: ContentRenderContext
   readonly children: JSX.Element
   renderDefault(): JSX.Element
+  /** Render a trusted replacement for the visible preview while retaining the client mount and its original child slot. */
+  renderIslandFallback?(render: (portable: JSX.Element) => JSX.Element): JSX.Element
 }
 export type ContentRenderer = (props: ContentRendererProps) => JSX.Element
 type Variant<Kind> = Kind extends "heading" ? 1 | 2 | 3 | 4 | 5 | 6
