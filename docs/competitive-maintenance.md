@@ -61,6 +61,22 @@ The editing arms had the same file tools. Their scores provide no demonstrated r
 
 Docs Site also integrates shared reading context across navigation, search, example selection and Agent output. Its development Inspector follows the current context to sources and change impact. These behaviors have executable product tests. A team needing them and the static Markdown starter has a concrete reason to evaluate the complete site. This experiment did not implement an equivalent custom Fumadocs integration or measure its maintenance cost or reader preference. [Edition and search browser test](../tests/site.spec.ts) · [Contextual example and Inspector browser test](../tests/contextual-example.spec.ts) · [Development Inspector test](../tests/dev.test.ts)
 
+## Experience Architecture rerun
+
+At SDK commit `f4dd8aef`, all five arms passed all four trials. The offline grader matched all 640 required field changes. The renderer independently rebuilt all 20 submissions from four distinct sets of engine and content inputs. The control settings and fixture were the same as above. [Run receipt](../scripts/competitive/maintenance-experience-results.json)
+
+| Arm | Total seconds | Input tokens | Cached input | Output tokens | Context/Check requests | Explicit Context7 reads | Completed shell calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fumadocs | 469.2 | 1,619,914 | 1,441,920 | 9,993 | 0 | 0 | 53 |
+| fumadocs-sdk | 419.8 | 1,490,828 | 1,313,280 | 9,061 | 1 | 0 | 39 |
+| site-files | 435.3 | 1,430,751 | 1,230,464 | 8,267 | 0 | 0 | 35 |
+| site-context | 426.7 | 1,316,202 | 1,174,656 | 7,628 | 8 | 0 | 47 |
+| fumadocs-context7 | 427.8 | 1,316,821 | 1,154,048 | 8,685 | 0 | 6 | 42 |
+
+Compared with native Fumadocs, Docs Site with Context/Check used 9.1% less wall time and 18.8% fewer total input and output tokens. The 50% target was missed on both measures. Each arm had two observations per task, running concurrently with other arms. These figures describe the fixture and model sessions in this run.
+
+Pass `scripts/competitive/maintenance-experience-results.json` to the report and renderer scripts below to reproduce the scoring and validate the rendered content.
+
 ## Reproduction
 
 To verify archived edits and counts, run the following from a checkout containing the result receipt. This uses Node's standard library and makes no network or model request.
