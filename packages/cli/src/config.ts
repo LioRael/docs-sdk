@@ -13,6 +13,8 @@ export interface DocsConfig {
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig
+  /** Upgradeable capability bundles. Individual contributions can be selected with selectExtension. */
+  presets?: readonly import("@docs-sdk-dev/core/extensions").Extension[]
   extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[]
   examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[]
   preferences?: import("@docs-sdk-dev/reader").ReadingPreferences

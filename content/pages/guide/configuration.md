@@ -304,3 +304,28 @@ Installed packages can offer editable TypeScript, JavaScript or CSS under `site/
 ```
 
 Run `docs eject accent --package my-docs-assets` to review it. Package source is read as text during preview and apply. Review executable source before building your project. After changing the installed package version, preview again to see the old and new bytes and pins. Local edits are preserved by refusing an overwrite. To roll back an untouched resource, restore the previous package version, preview and apply it. For an edited file, use your project's version history to reconcile changes.
+
+## Start with a preset
+
+A preset is a versioned Extension. Add it to `presets` in `docs.config.ts` to use the source and recommended page template together. Each adapter remains independently importable.
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { knowledgeBase, changelog } from "@docs-sdk-dev/core/presets"
+import { componentLibrary, sdkReference } from "@docs-sdk-dev/typescript"
+import { apiReferencePreset } from "@docs-sdk-dev/openapi"
+
+export default defineConfig({
+  presets: [
+    knowledgeBase({ pattern: "articles/**/*.md" }),
+    changelog({ pattern: "releases/*.md" }),
+    componentLibrary({ entry: "src/components/index.ts" }),
+    sdkReference({ entry: "src/api.ts", exports: ["ClientOptions"] }),
+    apiReferencePreset("openapi.json"),
+  ],
+})
+```
+
+Use `documentation({ pattern: "handbook/**/*.md" })` from `@docs-sdk-dev/core/presets` for a guide outside the normal pages directory. The three Markdown presets publish the author's prose under the requested scope. Component and SDK presets derive pages from the public TypeScript exports. The OpenAPI preset derives operation pages from the supplied specification. For projects with an explicit `docs.inputs.json`, include the external files those adapters read.
+
+An explicit project collection or provider with the same ID takes precedence over a preset recommendation. Conflicting recommendations without an explicit choice produce a diagnostic. Use `selectExtension(preset, ["collections"])` to retain named capabilities, or remove the preset from the configuration. Pin the installed adapter version in your package manager when updating the underlying implementation.

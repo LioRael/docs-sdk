@@ -49,75 +49,85 @@ export interface PublicComponent {
   entry: string
   source: string
 }
-export function components(options: { entry?: string | readonly string[] | ModuleSource | PackageSource | FileSource; packageJson?: string; exclude?: readonly string[]; tsconfig?: string; select?: readonly string[];
+export interface ComponentOptions { entry?: string | readonly string[] | ModuleSource | PackageSource | FileSource; packageJson?: string; exclude?: readonly string[]; tsconfig?: string; select?: readonly string[];
   onUncertain?: (candidate: PublicComponent) => void;
   id?: (name: string) => string; filter?: (candidate: PublicComponent) => boolean;
   classify?: (candidate: PublicComponent, inferred: boolean) => boolean;
   map?: (component: ExtractedComponent) => { id?: string; title?: string; description?: string }
-}) {
-  return Object.assign(async ({ scope, read, files, readDeclaration, glob }: SourceContext) => {
-    const sources = new Map<string, Awaited<ReturnType<ReadSource>>>()
-    await Promise.all(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)).map(async path => sources.set("/" + path, await read(path))))
-    const compilerOptions: ts.CompilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-      jsx: ts.JsxEmit.Preserve, noLib: !readDeclaration, types: [], strict: true }
-    const missingFiles = new Set<string>()
-    function sourceFile(path: string) {
-      const captured = sources.get(path)
-      if (captured || !readDeclaration || missingFiles.has(path)) return captured
-      const input = readDeclaration(path)
-      if (input) sources.set(path, input)
-      else missingFiles.add(path)
-      return input
-    }
-    const host: ts.CompilerHost = {
-      fileExists: path => !!sourceFile(path), readFile: path => sourceFile(path)?.text,
-      getSourceFile(path, target) {
-        const file = sourceFile(path)
-        return file && ts.createSourceFile(path, file.text, target, true)
-      },
-      getCurrentDirectory: () => "/", getCanonicalFileName: name => name, useCaseSensitiveFileNames: () => true,
-      getDefaultLibFileName: opts => "/node_modules/typescript/lib/" + ts.getDefaultLibFileName(opts), getNewLine: () => "\n", writeFile() {},
-    }
-    const reference = options.entry && typeof options.entry === "object" && "kind" in options.entry ? options.entry : undefined
-    const patterns: readonly string[] = reference ? (reference.kind === "package" ? [] : [reference.path])
-      : typeof options.entry === "string" ? [options.entry] : Array.isArray(options.entry) ? options.entry : []
-    const paths = [...new Set(patterns.flatMap(pattern => /[*?{\[]/.test(pattern)
-      ? glob(pattern, { exclude: options.exclude }).map(path => "/" + path) : ["/" + pattern]))].sort()
-    const config = "/" + (options.tsconfig ?? "tsconfig.json")
-    let configured: ts.CompilerOptions = compilerOptions
-    if (options.tsconfig || sources.has(config)) {
-      const parsed = ts.readConfigFile(config, name => host.readFile(name))
-      const result = ts.parseJsonConfigFileContent(parsed.config ?? {}, {
-        ...host, useCaseSensitiveFileNames: true, readDirectory: () => paths.length ? paths : [...sources.keys()].filter(name => /\.[cm]?tsx?$/.test(name)),
-      }, config.slice(0, config.lastIndexOf("/")) || "/", undefined, config)
-      const diagnostic = parsed.error ?? result.errors[0]
-      if (diagnostic) throw new DocsError("DOCS_TYPESCRIPT_CONFIG", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"), { source: config.slice(1) })
-      configured = { ...compilerOptions, ...result.options, types: [], noEmit: true }
-    }
-    if (reference?.kind === "package") {
-      const manifestPath = "/node_modules/" + reference.package + "/package.json"
-      const metadata = sourceFile(manifestPath)
-      if (!metadata) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing installed package manifest.", { source: manifestPath })
-      const manifest = JSON.parse(metadata.text)
-      if (manifest.name !== reference.package || manifest.version !== reference.version)
-        throw new DocsError("DOCS_SOURCE_REFERENCE", "Installed package does not match the requested name and version.", { source: manifestPath })
-      const entry = ts.resolveModuleName(reference.package, "/__docs_consumer__.mts", configured, host, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule
-      if (!entry || !/\.d\.[cm]?ts$/.test(entry.resolvedFileName))
-        throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing public package declarations.", { source: reference.package })
-      paths.push(entry.resolvedFileName)
-    }
-    if (options.packageJson) {
-      const file = sources.get("/" + options.packageJson)
-      if (!file) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing package manifest.", { source: options.packageJson })
-      const manifest = JSON.parse(file.text)
-      const base = "/" + options.packageJson.slice(0, options.packageJson.lastIndexOf("/") + 1)
-      const publicFiles = [...sources.keys()].filter(name => name.startsWith(base)).map(name => "./" + name.slice(base.length))
-      const { entries, diagnostics } = resolvePackageEntries(manifest, base + "__consumer__.tsx", configured, host, undefined, publicFiles)
-      if (diagnostics.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Unresolved public entries: " + diagnostics.map(item => item.specifier).join(", "), { source: options.packageJson })
-      paths.push(...entries.map(entry => entry.source))
-    }
-    if (!paths.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Supply a captured TypeScript entry, a matching glob or a package exports manifest.")
-    const program = ts.createProgram(paths, configured, host)
+}
+
+
+export async function capturedProgram(options: Pick<ComponentOptions, "entry" | "exclude" | "packageJson" | "tsconfig">,
+  { read, files, readDeclaration, glob }: SourceContext, emitDeclarations = false) {
+  const sources = new Map<string, Awaited<ReturnType<ReadSource>>>()
+  await Promise.all(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)).map(async path => sources.set("/" + path, await read(path))))
+  const compilerOptions: ts.CompilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+    jsx: ts.JsxEmit.Preserve, noLib: !readDeclaration, types: [], strict: true }
+  const missingFiles = new Set<string>()
+  function sourceFile(path: string) {
+    const captured = sources.get(path)
+    if (captured || !readDeclaration || missingFiles.has(path)) return captured
+    const input = readDeclaration(path)
+    if (input) sources.set(path, input)
+    else missingFiles.add(path)
+    return input
+  }
+  const host: ts.CompilerHost = {
+    fileExists: path => !!sourceFile(path), readFile: path => sourceFile(path)?.text,
+    getSourceFile(path, target) {
+      const file = sourceFile(path)
+      return file && ts.createSourceFile(path, file.text, target, true)
+    },
+    getCurrentDirectory: () => "/", getCanonicalFileName: name => name, useCaseSensitiveFileNames: () => true,
+    getDefaultLibFileName: opts => "/node_modules/typescript/lib/" + ts.getDefaultLibFileName(opts), getNewLine: () => "\n", writeFile() {},
+  }
+  const reference = options.entry && typeof options.entry === "object" && "kind" in options.entry ? options.entry : undefined
+  const patterns: readonly string[] = reference ? (reference.kind === "package" ? [] : [reference.path])
+    : typeof options.entry === "string" ? [options.entry] : Array.isArray(options.entry) ? options.entry : []
+  const paths = [...new Set(patterns.flatMap(pattern => /[*?{\[]/.test(pattern)
+    ? glob(pattern, { exclude: options.exclude }).map(path => "/" + path) : ["/" + pattern]))].sort()
+  const config = "/" + (options.tsconfig ?? "tsconfig.json")
+  let configured: ts.CompilerOptions = compilerOptions
+  if (options.tsconfig || sources.has(config)) {
+    const parsed = ts.readConfigFile(config, name => host.readFile(name))
+    const result = ts.parseJsonConfigFileContent(parsed.config ?? {}, {
+      ...host, useCaseSensitiveFileNames: true, readDirectory: () => paths.length ? paths : [...sources.keys()].filter(name => /\.[cm]?tsx?$/.test(name)),
+    }, config.slice(0, config.lastIndexOf("/")) || "/", undefined, config)
+    const diagnostic = parsed.error ?? result.errors[0]
+    if (diagnostic) throw new DocsError("DOCS_TYPESCRIPT_CONFIG", ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"), { source: config.slice(1) })
+    configured = { ...compilerOptions, ...result.options, types: [], noEmit: true }
+  }
+  if (reference?.kind === "package") {
+    const manifestPath = "/node_modules/" + reference.package + "/package.json"
+    const metadata = sourceFile(manifestPath)
+    if (!metadata) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing installed package manifest.", { source: manifestPath })
+    const manifest = JSON.parse(metadata.text)
+    if (manifest.name !== reference.package || manifest.version !== reference.version)
+      throw new DocsError("DOCS_SOURCE_REFERENCE", "Installed package does not match the requested name and version.", { source: manifestPath })
+    const entry = ts.resolveModuleName(reference.package, "/__docs_consumer__.mts", configured, host, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule
+    if (!entry || !/\.d\.[cm]?ts$/.test(entry.resolvedFileName))
+      throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing public package declarations.", { source: reference.package })
+    paths.push(entry.resolvedFileName)
+  }
+  if (options.packageJson) {
+    const file = sources.get("/" + options.packageJson)
+    if (!file) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Missing package manifest.", { source: options.packageJson })
+    const manifest = JSON.parse(file.text)
+    const base = "/" + options.packageJson.slice(0, options.packageJson.lastIndexOf("/") + 1)
+    const publicFiles = [...sources.keys()].filter(name => name.startsWith(base)).map(name => "./" + name.slice(base.length))
+    const { entries, diagnostics } = resolvePackageEntries(manifest, base + "__consumer__.tsx", configured, host, undefined, publicFiles)
+    if (diagnostics.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Unresolved public entries: " + diagnostics.map(item => item.specifier).join(", "), { source: options.packageJson })
+    paths.push(...entries.map(entry => entry.source))
+  }
+  if (!paths.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Supply a captured TypeScript entry, a matching glob or a package exports manifest.")
+  const program = ts.createProgram(paths, emitDeclarations ? { ...configured, declaration: true, noEmit: false, emitDeclarationOnly: true } : configured, host)
+  return { program, paths, reference, sources }
+}
+
+export function components(options: ComponentOptions) {
+  return Object.assign(async (context: SourceContext) => {
+    const { scope } = context
+    const { program, paths, reference, sources } = await capturedProgram(options, context)
     const checker = program.getTypeChecker()
     const selection = reference && "export" in reference ? [reference.export] : options.select
     const selected = new Set(selection)

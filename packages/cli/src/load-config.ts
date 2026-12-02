@@ -66,7 +66,8 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
   if (config.preferences !== undefined) defineContext(config.preferences)
-  const registry = config.extensions?.length ? createRegistry({ extensions: config.extensions }) : undefined
+  const bundles = [...config.presets ?? [], ...config.extensions ?? []]
+  const registry = bundles.length ? createRegistry({ extensions: bundles }) : undefined
   const extensionList = registry?.ordered ?? []
   const preferences = registry && Object.keys(registry.dimensions).length ? defineContext({ ...registry.dimensions, ...config.preferences }) : config.preferences
   if (registry && config.preferences) for (const name of Object.keys(config.preferences))
@@ -104,6 +105,13 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     }
     return result
   }
+  // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
+  const presets = new Set(config.presets ?? [])
+  function configuredItems<T extends { id: string }>(get: (extension: typeof extensionList[number]) => readonly T[], explicit: readonly T[], kind: string) {
+    const configured = byId([...new Set([...extensionList.filter(e => !presets.has(e)).flatMap(get), ...explicit])], kind)
+    const defaults = byId(extensionList.filter(e => presets.has(e)).flatMap(get).filter(item => !configured.has(item.id)), kind)
+    return new Map([...defaults, ...configured])
+  }
   const qualified = (value: { source: string; id: string }) => JSON.stringify([value.source, value.id])
   const replacements = new Map<string, Template<any>>()
   for (const rule of config.templateReplacements ?? []) {
@@ -126,7 +134,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   }
   const authoredTemplates = replacements.size ? new Map(Array.from(templates, ([id, template]) => [id, effectiveTemplate(template)])) : templates
   const discoveredProviders = byId(providers, "provider")
-  const explicitProviders = byId([...new Set([...extensionList.flatMap(e => e.providers ?? []), ...config.providers ?? [], ...declared.filter(source => typeof source !== "function")])], "provider")
+  const explicitProviders = configuredItems(e => [...e.providers ?? [], ...(e.sources ?? []).filter(source => typeof source !== "function")], [...config.providers ?? [], ...(config.sources ?? []).filter(source => typeof source !== "function")], "provider")
   const discoveredCollections = byId(collections, "collection")
   const contractRules = [...extensionList.flatMap(e => e.contracts ?? []), ...config.contractRules ?? []]
   byId(contractRules, "contract")
@@ -139,7 +147,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   } : editions
   const groups = (read: ReadSource, entities: readonly EntityInput[]) => {
     const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
-    return new Map([...discoveredCollections, ...byId([...extensionList.flatMap(e => e.collections ?? []), ...configured ?? []], "collection")])
+    return new Map([...discoveredCollections, ...configuredItems(e => e.collections ?? [], configured ?? [], "collection")])
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return { ...config, dimensions: axes ? Object.keys(axes) : dimensions as readonly string[] | undefined, editions: policy,

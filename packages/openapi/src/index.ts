@@ -1,3 +1,4 @@
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node as YamlNode } from "yaml"
@@ -939,4 +940,12 @@ export function openapi(spec: string, options: Omit<Parameters<typeof apiReferen
 /** Default OpenAPI sections, usable with a custom source or extendTemplate. */
 export function apiTemplate() {
   return template
+}
+
+/** Install the OpenAPI source and recommended page template as one selectable Extension. */
+export function apiReferencePreset(spec: string, options: Parameters<typeof openapi>[1] & { scope?: string } = {}) {
+  const { scope = "api", ...settings } = options
+  return defineExtension({ id: "presets/api-reference/" + scope, version: "1", collections: [
+    { id: scope, scope, source: spec, from: openapi(spec, settings), template: apiTemplate() },
+  ] })
 }
