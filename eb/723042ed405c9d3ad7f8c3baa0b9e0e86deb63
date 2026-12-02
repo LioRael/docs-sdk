@@ -1,0 +1,29 @@
+packages/cli/src/verify-examples.ts
+  s_7ce949f11c7d93::t_1c9062a8eaf05b 5,50-53
+tests/verify-examples-cli.spec.ts
+  s_82470075271117::t_b95f865f5bd872 205-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb723042ed405c9d3ad7f8c3baa0b9e0e86deb63",
+  "prompts": {},
+  "sessions": {
+    "s_7ce949f11c7d93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23826-5e60-7560-8d89-4512409932e8",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
