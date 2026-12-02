@@ -1,0 +1,149 @@
+"""Run isolated Codex jobs, score actual downstream publications and retain evidence."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+
+from tasks import TASKS, grade, prepare, snapshots
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+ARGS = argparse.ArgumentParser()
+ARGS.add_argument("--runtime", required=True, type=Path)
+ARGS.add_argument("--out", required=True, type=Path)
+ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C"], default=["A", "B", "C"])
+ARGS.add_argument("--docs", type=Path, default=ROOT / "packages/cli/docs")
+ARGS.add_argument("--skill", type=Path, default=ROOT / "skills/docs-sdk")
+ARGS.add_argument("--model", default="gpt-6.2-sol")
+ARGS.add_argument("--jobs", type=int, default=3)
+ARGS.add_argument("--seconds", type=int, default=300)
+args = ARGS.parse_args()
+args.out = args.out.resolve()
+args.runtime = args.runtime.resolve()
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def save(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def setup_modules(root, runtime, arm, old):
+    modules = root / "node_modules"
+    modules.mkdir()
+    for dependency in runtime.iterdir():
+        if dependency.name not in {"@docs-sdk-dev", ".bin", ".package-lock.json"}:
+            (modules / dependency.name).symlink_to(dependency)
+    scope = modules / "@docs-sdk-dev"
+    scope.mkdir()
+    for package in (runtime / scope.name).iterdir():
+        dest = scope / package.name
+        if package.name != "cli":
+            dest.symlink_to(package)
+            continue
+        shutil.copytree(package, dest, ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md"))
+        if arm in ("B","C"):
+            docs = package / "docs" if old else args.docs
+            if docs.exists():
+                shutil.copytree(docs, dest / "docs")
+        if arm == "C":
+            # A current discoverable skill must cope with a project pinned to an old SDK.
+            shutil.copytree(args.skill, root / ".agents/skills/docs-sdk")
+    bins = modules / ".bin"
+    bins.mkdir()
+    for binary in (runtime / ".bin").iterdir():
+        if binary.name not in {"docs", "docs-site"}:
+            (bins / binary.name).symlink_to(binary)
+            continue
+        wrapper = bins / binary.name
+        wrapper.write_text('#!/usr/bin/env python3\nimport json, os, subprocess, sys\n'
+                           + f'status = subprocess.run([{str(binary)!r}, *sys.argv[1:]]).returncode\n'
+                           + 'if "build" in sys.argv[1:]:\n    with open(os.environ["BUILD_EVENTS"],"a") as f: print(json.dumps({"args":sys.argv[1:],"status":status}),file=f)\nsys.exit(status)\n')
+        wrapper.chmod(0o755)
+    return bins
+
+
+def run_case(case):
+    task, arm = case
+    case_dir = args.out / (task + "-" + arm)
+    case_dir.mkdir(parents=True)
+    root = Path(tempfile.mkdtemp(prefix="docs-sdk-consumer-")).resolve()
+    old = task == "old-version"
+    modules = args.runtime / ("old" if old else "current") / "node_modules"
+    bins = setup_modules(root, modules, arm, old)
+    prepare(root, task)
+    initial = snapshots(root)
+    events_path = root / ".build-events"
+    env = {**os.environ, "PATH": str(bins) + ":" + os.environ["PATH"], "BUILD_EVENTS": str(events_path)}
+    intro = ("Work only in the current consumer directory. The matching npm dependencies and binaries are preinstalled offline. "
+             "Use the local binaries (for example ./node_modules/.bin/docs) and package manager scripts. "
+             "Do not use the network, read outside this project, or load global agent skills. "
+             "Public package declarations, package metadata, CLI help and build diagnostics are available. "
+             "Do not inspect package implementation or framework source. Run the build and report the outcome. ")
+    context = {"A":"No official guides or Skill are supplied.",
+               "B":"Official guides are available under node_modules/@docs-sdk-dev/cli/docs when shipped for this version.",
+               "C":"Use the official docs-sdk Skill in .agents/skills/docs-sdk/SKILL.md and the official guides under node_modules/@docs-sdk-dev/cli/docs when shipped for this version."}
+    prompt = intro + context[arm] + "\n\n" + TASKS[task]
+    (case_dir / "prompt.txt").write_text(prompt)
+    cmd = ["codex","exec","--ignore-user-config","--ephemeral","--skip-git-repo-check","-s","workspace-write",
+           "-m",args.model,"-c",'model_reasoning_effort="low"',"-c",'shell_environment_policy.inherit="all"',
+           "--json","-C",str(root),"-"]
+    start = time.monotonic()
+    with (case_dir / "events.jsonl").open("w") as log, (case_dir / "stderr.log").open("w") as err:
+        try:
+            code = subprocess.run(cmd,input=prompt,env=env,text=True,stdout=log,stderr=err,timeout=args.seconds).returncode
+        except subprocess.TimeoutExpired:
+            code = None
+    elapsed = round(time.monotonic()-start,2)
+    builds = [json.loads(line) for line in events_path.read_text().splitlines()] if events_path.exists() else []
+    final = {k:v for k,v in snapshots(root).items() if k != ".build-events"}
+    changed = {k:v for k,v in final.items() if initial.get(k) != v}
+    removed = sorted(initial.keys()-final.keys())
+    save(case_dir / "changes.json", {"files":changed,"removed":removed})
+    def run(command):
+        result = subprocess.run(command, cwd=root,env=env,capture_output=True,text=True,timeout=120)
+        with (case_dir / "grader.jsonl").open("a") as f:
+            print(json.dumps({"command":command,"exit":result.returncode,"stdout":result.stdout[-3000:],"stderr":result.stderr[-3000:]}),file=f)
+        return result
+    try:
+        checks = grade(root,task,run)
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        checks = {"grader error":str(exc)}
+    events = [json.loads(line) for line in (case_dir/"events.jsonl").read_text().splitlines() if line.startswith("{")]
+    usage = next((e["usage"] for e in events if e.get("type") == "turn.completed"),None)
+    simple = task in ["new-site","existing-host","markdown","editions","repair","old-version","theme"]
+    extra = sorted({name for path,src in changed.items() if path.endswith((".js",".ts",".tsx",".mjs")) for name in re.findall(r"\b(defineTemplate|defineCollection|defineExtension|defineSource)\s*\(",src)}) if simple else []
+    # Resolve every surviving SDK import from the actual consumer project. Command/API
+    # mistakes in discarded attempts and unsupported config keys require trace review.
+    imports = {(entry,symbol.strip().split(" as ")[0].strip()) for path,src in changed.items() if path.endswith((".ts",".tsx",".mjs",".js")) for names,entry in re.findall(r'import\s*\{([^{}]+)\}\s*from\s*["\'](@docs-sdk-dev/[^"\']+)["\']',src) for symbol in names.split(",") if symbol.strip() and not symbol.strip().startswith("type ")}
+    api = []
+    for entry,symbol in sorted(imports):
+        test = run(["node","--input-type=module","-e","const m=await import(process.argv[1]);process.exit(Object.hasOwn(m,process.argv[2])?0:1)",entry,symbol])
+        api.append({"entry":entry,"symbol":symbol,"valid":test.returncode==0})
+    outcome = {"task":task,"arm":arm,"model":args.model,"effort":"low","seconds":elapsed,"budgetSeconds":args.seconds,
+               "agentExit":code,"usage":usage,"firstBuild":builds[0]["status"] == 0 if builds else None,
+               "buildAttempts":builds,"checks":checks,"complete":code==0 and all(x is True for x in checks.values()),
+               "sdkImports":api,"extraAbstractions":extra,"changedFiles":sorted(changed),"removed":removed}
+    save(case_dir / "result.json",outcome)
+    print(task,arm,"pass" if outcome["complete"] else "fail",elapsed,flush=True)
+    shutil.rmtree(root)
+
+
+args.out.mkdir(parents=True, exist_ok=True)
+save(args.out/"environment.json",{"node":subprocess.check_output(["node","--version"],text=True).strip(),
+    "codex":subprocess.check_output(["codex","--version"],text=True).strip(),"model":args.model,
+    "docs":{str(p.relative_to(args.docs)):digest(p) for p in args.docs.rglob("*.md")},
+    "skill":{str(p.relative_to(args.skill)):digest(p) for p in args.skill.rglob("*.md")},
+    "packages":{p.name:digest(p) for p in (args.runtime/"packs").glob("*.tgz")}})
+with ThreadPoolExecutor(max_workers=args.jobs) as workers:
+    list(workers.map(run_case,[(task,arm) for task in args.tasks for arm in args.arms]))
