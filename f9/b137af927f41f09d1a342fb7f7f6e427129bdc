@@ -1,0 +1,37 @@
+.changeset/runtime-search-cancel.md
+  s_82470075271117::t_8fb9ccae62b70f 1-5
+docs/design-audit/architecture-clauses.md
+  s_82470075271117::t_53ac34a3e09826 348-349,353,399,810,812-825,1061
+examples/embedded-solid/src/help.tsx
+  s_82470075271117::t_b2b5edf4523d88 11-12,23
+packages/framework-solid/README.md
+  s_82470075271117::t_d0444ec542c822 44-45
+packages/solid/src/runtime.ts
+  s_82470075271117::t_d809dfc34d5114 10-11,14,59-64,68-71
+tests/content-registry.test.ts
+  s_82470075271117::t_367705fc62ee86 202-217,221
+tests/fixtures/citation-primitive.ts
+  s_82470075271117::t_2f27c6539fa945 1-22
+tests/fixtures/extension-search.mjs
+  s_82470075271117::t_4ee09c543e756f 1-58
+tests/operations.test.ts
+  s_82470075271117::t_65b877b94f5b46 220-225
+tests/solid-content.test.ts
+  s_82470075271117::t_3d69d623d93e2c 2,87-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9b137af927f41f09d1a342fb7f7f6e427129bdc",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
