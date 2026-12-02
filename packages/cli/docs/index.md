@@ -21,7 +21,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Common workflows](./agent/workflows.md)
 - [Verify documentation changes before publishing](./agent/validation.md)
 
-## site
+## Docs Site
 
 - [Write a page](./site/authoring.md)
 - [Organize pages and navigation](./site/navigation.md)
@@ -30,21 +30,21 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Help readers find an answer](./site/search.md)
 - [Deploy a static site](./site/deploy.md)
 
-## framework
+## Docs Framework
 
 - [Bring existing content into a publication](./framework/sources.md)
 - [Generate reference documentation](./framework/generation.md)
 - [Embed documentation in a Solid application](./framework/rendering.md)
 - [Share an extension across projects](./framework/extensions.md)
 
-## sdk
+## Docs SDK
 
 - [Document identity and resolution](./sdk/identity.md)
 - [Read a pinned publication](./sdk/reader.md)
 - [Publish documentation as a dependency](./sdk/publication.md)
 - [Check contracts and change impact](./sdk/contracts.md)
 
-## reference
+## Reference
 
 - [Public API](./reference/api.md)
 - [Configuration](./reference/configuration.md)
