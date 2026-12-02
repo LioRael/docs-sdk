@@ -22,9 +22,9 @@ export function createDevBuilder(root: string) {
     const before = projections.stats()
     try {
       const result = await buildSite(root, projections, providers, assemblies, { manifest, search: search.records, semantic: semantic.encode })
-      const after = projections.stats()
+      const after = projections.stats(), sourceAfter = assemblies.sources!.stats()
       return { event: { type: "built", documents: result.documents, webCache: result.webCache,
-        sources: { reused: assemblies.sources!.stats().hits - sourceStats.hits, compiled: assemblies.sources!.stats().loads - sourceStats.loads },
+        sources: { reused: sourceAfter.hits - sourceStats.hits, stored: sourceAfter.loads - sourceStats.loads },
         collections: { reused: assemblies.collectionStats().reused - previousCollections.reused, compiled: assemblies.collectionStats().compiled - previousCollections.compiled },
         pages: { reused: assemblies.stats().reused - previousPages.reused, compiled: assemblies.stats().compiled - previousPages.compiled },
         projections: { reused: after.hits - before.hits, compiled: after.misses - before.misses } } }

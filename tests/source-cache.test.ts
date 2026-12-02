@@ -115,3 +115,36 @@ export default { publication: { targets: ["markdown"] }, collections: [{ id: "wi
   assert.match(await readFile(join(directory, manifest.documents[0].markdown), "utf8"), /caption/)
   assert.deepEqual(cache.sources!.stats(), { hits: 1, loads: 2 })
 })
+
+test("caught missing reads and file inventories invalidate results, and callbacks keep configured sources uncached", async () => {
+  const { DocsError, schema } = await import("@docs-sdk-dev/core")
+  const cache = createSourceCache(), inputs = new Map<string, string>()
+  let calls = 0
+  const source = defineSource({ id: "conditional", cache: { version: "1", inputs: "context" },
+    options: schema.object({}), async load(_, ctx) {
+      calls++
+      const value = await ctx.read("optional.txt").then(file => file.text, () => "missing")
+      return { records: [{ id: "result", data: { value, members: [...ctx.files] } }] }
+    } })
+  const run = async (instance: ReturnType<typeof source>) => {
+    const transaction = cache.begin(), group = { id: "test", from: instance }
+    const session = sourceSession(async path => {
+      const text = inputs.get(path)
+      if (text === undefined) throw new DocsError("DOCS_SOURCE_MISSING", "missing")
+      return { text, revision: text }
+    }, [...inputs.keys()], undefined, [group], false, { cache: transaction, hostRevision: "1" })
+    const records = await session.select(group)
+    transaction.commit()
+    return records
+  }
+  await run(source({})); await run(source({}))
+  assert.equal(calls, 1)
+  inputs.set("optional.txt", "present")
+  await run(source({}))
+  inputs.set("other.md", "unread")
+  await run(source({}))
+  assert.equal(calls, 3)
+  const dynamic = Object.assign(source({}), { cache: { inputs: "context" as const, version: "1", options: { classify: () => true } } })
+  await run(dynamic); await run(dynamic)
+  assert.equal(calls, 5)
+})
