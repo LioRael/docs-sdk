@@ -28,3 +28,13 @@ test("the shipped skill is valid and names only commands the CLI has", async () 
   assert.deepEqual(used.filter(name => !known.has(name)), [], "every command the skill teaches exists")
   for (const path of ["llms.txt", "docs/index.md", "skills/docs-sdk/SKILL.md"]) await access(`packages/cli/${path}`)
 })
+
+test("the CLI ships every framework migration skill with the current source instructions", async () => {
+  const names = (await readdir("skills")).filter(name => name.startsWith("docs-sdk-migrate-")).sort()
+  assert.deepEqual(names, ["docusaurus", "fumadocs", "mintlify", "nextra", "starlight", "vitepress"].map(name => "docs-sdk-migrate-" + name))
+  for (const name of names) {
+    const skill = await readFile("skills/" + name + "/SKILL.md", "utf8")
+    assert.ok(skill.startsWith("---\nname: " + name + "\ndescription: "))
+    assert.equal(await readFile("packages/cli/skills/" + name + "/SKILL.md", "utf8"), skill)
+  }
+})

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
 import { tmpdir } from "node:os"
@@ -464,6 +464,33 @@ try {
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/)
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/primitives.md"), "utf8"), /^# Primitives/)
   assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"), "utf8"), /^---\nname: docs-sdk/)
+  for (const framework of ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra"]) {
+    const skill = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk-migrate-" + framework, "SKILL.md"), "utf8")
+    const command = skill.match(/^docs (migrate .*?) --preview > migration-plan\.json$/m)?.[1]
+    assert.ok(command, framework)
+    const args = command.split(" ")
+    assert.equal(args[1], framework)
+    assert.ok(skill.includes("docs " + command + ' --write --expected-plan "$revision"'))
+    const project = join(scratch, "migration-" + framework)
+    const directory = join(project, args[2]!)
+    if (framework === "fumadocs") {
+      await mkdir(directory, { recursive: true })
+      await writeFile(join(directory, "guide.mdx"), "# Portable guide\n\n## Install\n\nRead the guide.\n")
+    } else {
+      const fixture = join(checkout, "tests/fixtures/framework-migrations", framework, "project")
+      await cp(fixture, framework === "mintlify" || framework === "vitepress" ? directory : project, { recursive: true })
+      for (const path of await readdir(project, { recursive: true })) {
+        if (path.endsWith(".fixture")) await rename(join(project, path), join(project, path.slice(0, -8)))
+      }
+    }
+    const executable = join(headless, "node_modules/.bin/docs")
+    const plan = JSON.parse(run(executable, [...args, "--preview"], project))
+    assert.ok(plan.summary.ready > 0, framework)
+    run(executable, [...args, "--write", "--expected-plan", plan.planRevision], project)
+    for (const file of plan.files) {
+      assert.equal(await readFile(join(project, plan.target, file.path), "utf8"), file.text, file.path)
+    }
+  }
   assert.equal(run(join(headless, "node_modules/.bin/docs"), ["guide"], headless), shipped, "docs guide prints the shipped llms.txt")
   assert.match(shipped, /docs context/)
   // Without the Web adapter, building says what to install instead of failing on a missing module.
