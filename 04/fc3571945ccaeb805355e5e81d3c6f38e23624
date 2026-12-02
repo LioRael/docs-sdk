@@ -1,0 +1,53 @@
+packages/core/src/index.ts
+  s_c86777ada0407e::t_9db2e56c0f84c6 10
+packages/cli/src/project.ts
+  s_c86777ada0407e::t_927fc5edba1439 424,526-540,542-550,553-556,579,584
+  s_c86777ada0407e::t_09ae5f060b63cd 522-524
+  s_c86777ada0407e::t_68a2ccaf3347c4 5,236,298,404-405,479
+  s_c86777ada0407e::t_9db2e56c0f84c6 14-15,406,423,493-494,496-521,525,541,551-552
+content/pages/guide/mdx-components.md
+  s_c86777ada0407e::t_09ae5f060b63cd 46-84
+tests/experience.test.ts
+  s_c86777ada0407e::t_e226c388d9118a 198-258
+  s_c86777ada0407e::t_341848dff72cc0 259-281
+  s_c86777ada0407e::t_e88ac2b71cea42 282-305
+packages/core/src/markdown.ts
+  s_c86777ada0407e::t_927fc5edba1439 725-726,732-733,768-775,790-791
+  s_c86777ada0407e::t_bf2e8bb6fcd8a4 718-724,727-731,737,739-740,762-764,766-767,776-789,792-802,804,806
+  s_c86777ada0407e::t_9db2e56c0f84c6 734-736,738,741-761,765
+packages/cli/src/package-includes.ts
+  s_c86777ada0407e::t_68a2ccaf3347c4 1-36
+packages/cli/src/config.ts
+  s_c86777ada0407e::t_68a2ccaf3347c4 11-12
+packages/reader/src/composition.ts
+  s_c86777ada0407e::t_9db2e56c0f84c6 52-64,121-122
+packages/core/src/model.ts
+  s_c86777ada0407e::t_bf2e8bb6fcd8a4 121
+packages/core/src/template.ts
+  s_c86777ada0407e::t_bf2e8bb6fcd8a4 222,228,236,238-239,305,331,379
+  s_c86777ada0407e::t_927fc5edba1439 221
+  s_c86777ada0407e::t_09ae5f060b63cd 243-245,248,260-261,306
+  s_c86777ada0407e::t_9db2e56c0f84c6 4,220,232-233
+packages/reader/src/module.ts
+  s_c86777ada0407e::t_68a2ccaf3347c4 131
+packages/core/src/semantic.ts
+  s_c86777ada0407e::t_bf2e8bb6fcd8a4 146
+packages/cli/docs/mdx-components.md
+  s_c86777ada0407e::t_09ae5f060b63cd 42-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "04fc3571945ccaeb805355e5e81d3c6f38e23624",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
