@@ -61,6 +61,39 @@ test("an independent host navigates the public tree by keyboard and tracks async
   }
 })
 
+test("an embedded outline tracks the visible heading when an earlier panel replaces the active panel", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/outline-panels-"))
+  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  try {
+    await writeFile(resolve(root, "index.html"), `<!doctype html><title>Panel outline</title><main>
+      <button>Change panel</button><nav><a href="#first">First</a> <a href="#last">Last</a></nav>
+      <article style="height:160px;overflow:auto"><section><h2 id="first">First</h2></section>
+      <section hidden><h2 id="last">Last</h2></section><p style="height:400px">Body</p></article></main>
+      <script type="module" src="/app.js"></script>`)
+    await writeFile(resolve(root, "app.js"), `
+      import {createScrollSpyBehavior} from "@docs-sdk-dev/solid/scroll-spy"
+      const surface = document.querySelector("main")
+      createScrollSpyBehavior({ surface, scrollRoot: surface.querySelector("article"),
+        links: () => [...surface.querySelectorAll("nav a")], target: id => document.getElementById(id) })
+      surface.querySelector("button").onclick = () => { for (const section of surface.querySelectorAll("section")) section.hidden = !section.hidden }
+    `)
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const first = page.getByRole("link", { name: "First" }), last = page.getByRole("link", { name: "Last" })
+    await expect(first).toHaveAttribute("aria-current", "location")
+    await expect(last).not.toHaveAttribute("aria-current")
+    await page.getByRole("button").click()
+    await expect(last).toHaveAttribute("aria-current", "location")
+    await expect(first).not.toHaveAttribute("aria-current")
+    await page.getByRole("button").click()
+    await expect(first).toHaveAttribute("aria-current", "location")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test("the Site sidebar keeps named placements and their keyboard disclosure across a windowed soft navigation", async ({ page, browser }) => {
   test.setTimeout(90_000)
   const { serveDev } = await import("../packages/cli/src/dev.ts")

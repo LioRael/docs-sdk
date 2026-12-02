@@ -18,7 +18,10 @@ export function createScrollSpyBehavior(options: {
   function update() {
     frame = 0
     const cutoff = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientHeight / 4 : win.innerHeight / 4
-    const current = ordered.findLast(target => target.getBoundingClientRect().top <= cutoff)
+    const current = ordered.findLast(target => {
+      const rect = target.getBoundingClientRect()
+      return rect.top <= cutoff && rect.height > 0 && target.checkVisibility?.() !== false
+    })
     if (current === active) return
     active = current
     for (const { link, target } of entries) {
@@ -43,16 +46,20 @@ export function createScrollSpyBehavior(options: {
     for (const { link } of entries) link.removeAttribute("aria-current")
     schedule()
   }
-  const observer = options.observeChanges ? new MutationObserver(refresh) : undefined
+  // Switching tabs or opening a disclosure changes heading visibility without moving the scroll root.
+  const observer = new MutationObserver(records => {
+    if (records.some(record => record.type === "childList")) refresh()
+    else schedule()
+  })
   function destroy() {
     controller.abort()
-    observer?.disconnect()
+    observer.disconnect()
     win.cancelAnimationFrame(frame)
     options.signal?.removeEventListener("abort", destroy)
   }
   if (options.signal?.aborted) destroy()
   else {
-    observer?.observe(surface, { childList: true, subtree: true })
+    observer.observe(surface, { attributes: true, attributeFilter: ["hidden", "open"], childList: !!options.observeChanges, subtree: true })
     ;(scrollRoot ?? win).addEventListener("scroll", schedule, { passive: true, signal })
     win.addEventListener("resize", schedule, { signal })
     options.signal?.addEventListener("abort", destroy, { once: true })
