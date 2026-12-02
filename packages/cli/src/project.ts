@@ -392,7 +392,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const id = entity.id.slice("example:".length)
     const markdown = bundle.preview.markdown
     const resource = {id:entity.id, entry:bundle.entry, source:bundle.preview.source, css:bundle.css ?? [], export:bundle.preview.export ?? "mount"}
-    const asset = {markdown, example: {id, source:entity.provenance[0]?.source ?? resource.source, context:entity.context ?? {}, resource}}
+    const asset = {markdown, example: {id, source:bundle.sourceFile ?? entity.provenance[0]?.source ?? resource.source, context:entity.context ?? {}, resource}}
     resourceExamples.push(groupExamples(id, markdown, [asset]))
   }
   const baseEntities = [...definition.entities ?? [], ...entities]

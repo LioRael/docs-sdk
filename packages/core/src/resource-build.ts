@@ -38,6 +38,8 @@ export function defineBuildProfile(base: BuildProfile, overrides?: Partial<Build
     runtime: { ...base.runtime, ...overrides.runtime } } : base
 }
 export interface ResourceBundle extends BuildEntry {
+  /** Original selected source file, independent of the sorted receipt and emitted asset path. */
+  sourceFile?: string
   profile: string
   version: string
   runtime: Readonly<Record<string, string>>
@@ -79,7 +81,7 @@ export async function buildResourceGroups(provider: string, groups: Map<BuildPro
         if (!entry.preview.markdown?.trim() || !source || new TextDecoder().decode(source.bytes) !== input.text || !/\.m?js$/.test(entry.entry))
           throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "A preview needs a JavaScript entry, portable text, and the exact materialized source asset.", {source:input.file})
       }
-      bundles.set(input.key, { ...(entry.preview && {preview: {...entry.preview, source: published(entry.preview.source)}}), profile: profile.id, version: profile.version, runtime: { ...profile.runtime }, environment,
+      bundles.set(input.key, { sourceFile: input.file, ...(entry.preview && {preview: {...entry.preview, source: published(entry.preview.source)}}), profile: profile.id, version: profile.version, runtime: { ...profile.runtime }, environment,
         entry: published(entry.entry), css: entry.css?.map(published) ?? [], assets: entry.assets?.map(published) ?? [] })
     }
   }

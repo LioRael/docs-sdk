@@ -96,7 +96,10 @@ test("MDX and template examples load the named exports and dispose each framewor
     let loads = 0
     page.on("load", () => loads++)
     const choice = (field: string) => page.getByRole("combobox", {name: field})
+    // These registered commands use visible activation; their static projections exist before mount.
+    await page.locator('[data-docs-component="Command"]').scrollIntoViewIfNeeded()
     await expect(page.getByText("npm install @acme/react", {exact:true})).toBeVisible()
+    await page.locator('[data-docs-component="LockedCommand"]').scrollIntoViewIfNeeded()
     await expect(page.getByText("npm install @acme/vue", {exact:true})).toBeVisible()
     await page.getByRole("tab", {name:"Bun", exact:true}).first().click()
     await expect(choice("packageManager")).toHaveValue("bun")

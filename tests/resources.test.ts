@@ -166,6 +166,7 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
   if (result.status !== "exact") return
   const { bundle } = result.value.data as { bundle: import("@docs-sdk-dev/core/resources").ResourceBundle }
   assert.equal(bundle.profile, "web")
+  assert.equal(bundle.sourceFile, "content/message.ts")
   assert.equal(bundle.environment[0]?.revision, digest(".example { color: rebeccapurple }"))
   assert.equal(bundle.css?.length, 1)
   assert.match(await pinned.readText(bundle.css![0]!), /\.example/)
